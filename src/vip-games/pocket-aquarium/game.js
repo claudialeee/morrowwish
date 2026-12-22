@@ -837,7 +837,7 @@ growRoles=r=>{const o=r.cfg.order,roles=r.fish.map(()=>({kind:'spare',target:-1}
 // invite a feed the order can't spare. It still gets hungry and can sulk; its tag still says ready.
 growQuiet=r=>{if(r.mode!=='grow'||!r.cfg.order?.fish?.length)return null;const roles=growRoles(r);let need=0;
  roles.forEach((ro,i)=>{if(ro.kind==='need')need+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));});
- if(!need||r.stock>need)return null;return new Set(roles.map((ro,i)=>ro.kind==='ready'?i:-1).filter(i=>i>=0));};
+ if(!need)return null;return new Set(roles.map((ro,i)=>ro.kind==='ready'||ro.kind==='spare'&&r.fish[i].hunger<r.fish[i].sp.peck?i:-1).filter(i=>i>=0));};
 // Every feed is a choice: a grow day has a fixed food budget (no refills): the feeds the order still needs, what a rare bonus needs (from the most grown adult;
 // Days 4 and 7 start one adult at 7/9) plus 2 for aim, plus G_SLACK and G_PER_SPARE per spare fish (one more on a no-sulk or water-order day). Feeding a spare spends the order's food; leaving it hungry makes it
 // sulk: no heart lost in a grow run, but the sulking fish stirs the sand (G_SULK_MUD sludge, clouding the water until it
@@ -903,8 +903,8 @@ hook('update',(dt,r)=>{const e=r.ext.growDays;if(e&&e.promise&&!e.promiseTold){e
   if(roles[k].kind==='ready'&&f.sulk<=0){if(f.hunger>=0){f.hunger=-1;f.warned=false;}f.content=Math.max(f.content,3);}// topped up every frame: it never runs out (no phantom hungry sound)
   else if(r.index<3&&f.promise&&f.hunger>0)f.hunger-=dt*.4;}
   // Days 1-2: while no growing fish is hungry, the one closest to hungry gets there three times as fast (less waiting)
-  if(r.index<2&&!r.fish.some((f,k)=>roles[k].kind!=='ready'&&f.hunger>=0&&f.sulk<=0)){let m=null;
-   r.fish.forEach((f,k)=>{if(roles[k].kind!=='ready'&&roles[k].kind!=='bonus'&&f.sulk<=0&&f.hunger<0&&(!m||f.content<m.content))m=f;});if(m)m.content-=dt*2;}}
+  if(r.index<3&&!r.fish.some((f,k)=>roles[k].kind==='need'&&f.hunger>=0&&f.sulk<=0)){let m=null;
+   r.fish.forEach((f,k)=>{if(roles[k].kind==='need'&&f.sulk<=0&&f.hunger<0&&(!m||f.content<m.content))m=f;});if(m)m.content-=dt*2;}}
  // the broken promise's fish leaves the tank (after the fish loop, so no fish is skipped this frame); roles are read again
  if(e&&e.leaving){const f=e.leaving,k=r.fish.indexOf(f);e.leaving=null;if(k>=0){addPop(f.x,Math.max(top()+10,f.y-f.size-12),L().gPromisePop,true,true);r.fish.splice(k,1);e.roleNow=growRoles(r).map(ro=>ro.kind);hud();}}
  // a twist line that takes the ♥ fish into the order keeps the promise: the friend gets it with the order, so it is no longer at stake
@@ -1010,8 +1010,8 @@ growEnd=(r,reason)=>{
 // ---------- guided first Day 1 (tutorial) ----------
 // Steps: 1 feed (tap the bubble), 2 grow (two more bites to Adult), 3 pick (green food, then tap), 4 show. One short coach line per
 // step; only the control the step needs is live and outlined (.tut-hi); the clock is frozen and nothing can be lost.
-Object.assign(T.en,{tut:{1:'Tap the orange bubble to feed',2:'Again! Watch it grow',3:'Pick green food, then tap',4:'Order done! Tap Show',pick:'Green food first'}});
-Object.assign(T.zh,{tut:{1:'点橙色气泡，喂它',2:'再喂，看它长大',3:'先选绿色鱼食，再点它',4:'订单完成！点展示',pick:'先选绿色鱼食'}});
+Object.assign(T.en,{tut:{1:'Tap the orange bubble to feed',2:'Wait for a bubble, tap again',3:'Pick green food, then tap',4:'Order done! Tap Show',pick:'Green food first'}});
+Object.assign(T.zh,{tut:{1:'点橙色气泡，喂它',2:'等气泡出来，再点它',3:'先选绿色鱼食，再点它',4:'订单完成！点展示',pick:'先选绿色鱼食'}});
 const gTutStep=r=>r&&r.mode==='grow'&&r.cfg.tut&&r.ext.tut?r.ext.tut.step:0;
 hook('newRun',r=>{if(r.mode!=='grow'||!r.cfg.tut)return;r.coachStep=0;r.ext.tut={step:1,o:0,g:1,g0:r.fish[0].growth|0,gg:r.fish[1].growth|0,wait:0,pickAt:-9};});
 hook('update',(dt,r)=>{const t=r.mode==='grow'&&r.cfg.tut&&r.ext.tut;if(!t||r.ended)return;
@@ -1037,6 +1037,19 @@ hook('hud',r=>{if(!gTutStep(r))$('coach').classList.remove('tut');});
 // hold (no sulk can come) and the coach re-prompts; the next tap lets the day run again.
 const G_IDLE_S=6;Object.assign(T.en,{gIdle:'Clock paused: tap a bubble to feed'});Object.assign(T.zh,{gIdle:'时钟停了：点气泡喂鱼'});
 hook('drop',()=>{const r=run;if(r&&r.mode==='grow')r.ext.lastIn=r.t;});
+// Stranger 35db6edc: a tap that no hungry fish can take costs nothing (no food, no water) and says what to tap instead:
+// with a bubble up, an arrow over each hungry fish; with none, "Wait for a bubble".
+Object.assign(T.en,{gWaitPop:'Wait for a bubble',gTapPop:'Tap a bubble'});Object.assign(T.zh,{gWaitPop:'等气泡',gTapPop:'点气泡'});
+const gFreeTap=!(DEBUG&&q.get('pa_freetap')==='0');
+hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.noRefill&&r.ext.growDays;if(!gFreeTap||!e||!r.cfg.order?.fish?.length||e.swapOffer||r.stock<=0||e.shown)return;
+ const g=r.ext.grow;if(g&&g.armed)return;
+ const hungry=r.fish.filter(f=>f.hunger>=0&&f.sulk<=0);
+ if(hungry.some(f=>Math.hypot(x-(f.x+8),y-(f.y-f.size-10))<=28||Math.hypot(x-f.x,y-f.y)<=f.size+30))return;
+ if(hungry.length){addPop(x,y,L().gTapPop,true);for(const f of hungry)addPop(f.x,Math.max(top()+10,f.y-f.size-30),'↓');}else addPop(x,y,L().gWaitPop,true);
+ sfx('aq_empty');return false;});
+// The ★ rule is said as its day opens (before the player can Show), not only on the result card.
+Object.assign(T.en,{gStarRule:'★ fish gets hungry halfway: grow it for +10 shells'});Object.assign(T.zh,{gStarRule:'★ 鱼下半天才饿：喂大它 +10 贝壳'});
+hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow'||r.cfg.bonus!=='grow'||e.twistMsg)return;e.twistMsg=L().gStarRule;e.twistUntil=6;});
 const gIdleOn=!(DEBUG&&q.get('pa_idle')==='0');// pa_idle=0: tests that wait out a clock
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.index<=1&&!r.cfg.tut&&!r.ended&&r.ext.growDays;if(!e||e.shown||!gIdleOn)return;
  const idle=r.t-(r.ext.lastIn??0)>G_IDLE_S;if(idle!==!!e.idle){e.idle=idle;hud();}if(!idle)return;

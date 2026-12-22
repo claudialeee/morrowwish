@@ -12,7 +12,7 @@ const SAVEKEY="mwvip:mw:pocket-aquarium:journey-v1";
 async function newPage({save=null,query="",viewport={width:1280,height:900},lang="en"}={}){
  const ctx=await browser.newContext({viewport});const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));
  await ctx.addInitScript(([k,s])=>{if(sessionStorage.getItem("seeded"))return;sessionStorage.setItem("seeded","1");if(s)localStorage.setItem(k,JSON.stringify(s));},[SAVEKEY,save]);
- await page.goto(page0+"?lang="+lang+"&pa_debug=1"+(/pa_tut=/.test(query)?"":"&pa_tut=0")+(/pa_fresh=/.test(query)?"":"&pa_fresh=0")+(/pa_idle=/.test(query)?"":"&pa_idle=0")+query,{waitUntil:"load"});await page.waitForTimeout(500);
+ await page.goto(page0+"?lang="+lang+"&pa_debug=1"+(/pa_tut=/.test(query)?"":"&pa_tut=0")+(/pa_fresh=/.test(query)?"":"&pa_fresh=0")+(/pa_idle=/.test(query)?"":"&pa_idle=0")+(/pa_freetap=/.test(query)?"":"&pa_freetap=0")+query,{waitUntil:"load"});await page.waitForTimeout(500);
  return {ctx,page,errors,peek:()=>page.evaluate(()=>window.__PA_DEBUG__.peek()),saved:()=>page.evaluate(()=>window.__PA_DEBUG__.save())};
 }
 // Feed the hungriest fish once with a real tap just ahead of it (picks its food first). Returns false if nobody is hungry.
@@ -451,6 +451,30 @@ try{
    await page.click("#overlay .gday[data-i='1']");await page.waitForTimeout(300);const t0=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).time;await page.waitForTimeout(11000);
    const p=await page.evaluate(()=>({...window.__PA_DEBUG__.peek(),coach:document.getElementById("coach").textContent}));
    check("grow days: an idle Day 2 player is paused and re-prompted: the clock holds after 6 s, no sulk, the coach says to tap a bubble",p.state==="playing"&&t0-p.time<8&&p.sulks===0&&/Clock paused: tap a bubble/.test(p.coach)&&!errors.length,JSON.stringify({t0,t:p.time,sulks:p.sulks,coach:p.coach}));});
+  await sec("idle through Day 2",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3]),query:"&pa_idle=1&pa_speed=8"});keep(ctx);page.setDefaultTimeout(4000);
+   // frozen line 3: a player who never taps on Day 2 cannot lose it. At 8x, 16 s idle is about 128 game seconds, longer than the 90 s day.
+   await page.click("#overlay .gday[data-i='1']");await page.waitForTimeout(300);const c2=await GD(page,"cfg",1);await page.waitForTimeout(16000);
+   const p=await page.evaluate(()=>({...window.__PA_DEBUG__.peek(),coach:document.getElementById("coach").textContent}));
+   check("grow days: idling through a whole Day 2 (about 128 s at 8x, the day is "+c2.time+" s) never ends or fails it: still playing, clock held, no sulk",p.state==="playing"&&p.time>=c2.time-8&&p.sulks===0&&/Clock paused/.test(p.coach),JSON.stringify({day:c2.time,t:p.time,sulks:p.sulks,state:p.state,coach:p.coach}));
+   const idx=p.fish.map((f,i)=>i);for(const i of idx)await GD(page,"setStage",i,2);await page.waitForTimeout(200);await page.click("#showBtn");await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});
+   const s=await page.evaluate(()=>window.__PA_DEBUG__.save());
+   check("grow days: after idling, the same Day 2 can still be cleared (1★ or more)",(s.x.grow.days[1]|0)>=1&&!errors.length,JSON.stringify({days:s.x.grow.days,errors}));});
+  await sec("free wrong tap",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3]),query:"&pa_freetap=1"});keep(ctx);page.setDefaultTimeout(4000);
+   // stranger 35db6edc stuck points 1-2: a tap no hungry fish can take costs no food and no water and says what to tap instead
+   await page.click("#overlay .gday[data-i='1']");await page.waitForTimeout(300);const box=await page.locator("#sea").boundingBox();
+   const G=(m,...a)=>page.evaluate(([m,a])=>window.__PA_FEAT__.growCore[m](...a),[m,a]);const pk=()=>page.evaluate(()=>window.__PA_DEBUG__.peek());
+   let p=await pk();for(let i=0;i<p.fish.length;i++)await G("full",i);await page.waitForTimeout(100);p=await pk();
+   const pops=()=>page.evaluate(()=>[...document.querySelectorAll("#tank .pop")].map(e=>e.textContent));
+   await page.mouse.click(box.x+40,box.y+box.height-60);await page.waitForTimeout(120);const q1=await pops(),p1=await pk();
+   check("grow days: a tap with no bubble up costs nothing (food and water unchanged) and says Wait for a bubble",p1.stock===p.stock&&p1.water>=p.water-0.01&&p1.pellets?.length!==1&&q1.includes("Wait for a bubble"),JSON.stringify({s0:p.stock,s1:p1.stock,w0:p.water,w1:p1.water,q1}));
+   await G("hungry",0);await page.waitForTimeout(120);p=await pk();const f=p.fish[0];const fx=f.x<p.W/2?p.W-30:30;
+   await page.mouse.click(box.x+fx,box.y+box.height-60);await page.waitForTimeout(120);const q2=await pops(),p2=await pk();
+   check("grow days: a tap away from the hungry fish costs nothing and points at its bubble (Tap a bubble, an arrow over it)",p2.stock===p.stock&&q2.includes("Tap a bubble")&&q2.includes("↓"),JSON.stringify({s0:p.stock,s2:p2.stock,q2}));
+   await page.mouse.click(box.x+f.x+8,box.y+f.y-f.size-10);await page.waitForTimeout(150);const p3=await pk();
+   check("grow days: a tap on the bubble still feeds (one food spent)",p3.stock===p.stock-1&&!errors.length,JSON.stringify({s0:p.stock,s3:p3.stock,errors}));});
+  await sec("star rule up front",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3,3])});keep(ctx);page.setDefaultTimeout(4000);
+   await page.click("#overlay .gday[data-i='2']");await page.waitForTimeout(400);const c=await page.textContent("#coach");
+   check("grow days: the ★ bonus rule is on the coach line as its day (Day 3) opens, before Show is possible",/★ fish gets hungry halfway: grow it for \+10 shells/.test(c)&&!errors.length,JSON.stringify({c,errors}));});
   await sec("daily tide",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3])});keep(ctx);page.setDefaultTimeout(4000);
    const m0=await page.locator("#overlay .g-daily").textContent().catch(()=>"");
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await fillDay1(page);await GD(page,"setRun",{water:95,sulks:0});await page.waitForTimeout(200);await ringBell(page);
