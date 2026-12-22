@@ -9,7 +9,7 @@ let saves=0;
 const S={cats:[{uid:'hero'}],vipGuardianBells:{harbor:2},resonance:{completed:['forge:E-03']},resonanceExploration:{interactions:{'regional-boss:tidecave':true}}};
 globalThis.State={S,save(){saves++;return {ok:true};}};
 const toasts=[];globalThis.__game={scene:'map',battle:null,toast:m=>toasts.push(m)};
-const T=await import(new URL('guardian-trials.mjs?v=vip-story-24',root).href);
+const T=await import(new URL('guardian-trials.mjs?v=vip-story-28',root).href);
 const failed=[];
 function check(name,fn){try{fn();}catch(e){failed.push(name+': '+e.message.split('\n')[0]);}}
 
