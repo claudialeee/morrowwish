@@ -430,7 +430,7 @@ function install(){
  const lightWild=region=>region==="harbor"&&!!window.State?.S?.vipRpg?.firstWin&&(window.State.S.vipRpg.wild|0)<2;
  const guidedFirst=b=>!!(b._guidedGuardian&&b._firstSafe);
  /* rule J (Addendum J, director 22:05Z): fight 1 has 4 lunges; dodging 3 earns +1 Chime; the 3rd and 4th lunge twice; the guardian holds 30% HP until the 4th resolves */
- const J=Object.freeze({lunges:4,mark:3,gapHit:3.2,gapDodge:4.2,second:.6,mark0:["闪开 3 次：+1 铃音","Dodge 3: +1 Chime"],angry:["它更凶了：连扑两次！","Angrier now: it lunges twice!"],lock:["🔒 还没完：躲过它的猛扑","🔒 Not yet: dodge its lunges"],open:["锁开了！打倒它","Unlocked! Finish it"],got:["闪开 3 次！+1 铃音","3 dodges! +1 Chime"]});
+ const J=Object.freeze({failsafe:45,lunges:4,mark:3,gapHit:3.2,gapDodge:4.2,second:.6,mark0:["闪开 3 次：+1 铃音","Dodge 3: +1 Chime"],angry:["它更凶了：连扑两次！","Angrier now: it lunges twice!"],lock:["🔒 还没完：躲过它的猛扑","🔒 Not yet: dodge its lunges"],open:["锁开了！打倒它","Unlocked! Finish it"],got:["闪开 3 次！+1 铃音","3 dodges! +1 Chime"]});
  const GUIDED_LEAD=2.6;/* s: lead-in before the first guided glow, with the line already up */
  /* director 17686126 #2: the decision line is held on screen, just above the player's controls, from the glow until the lunge
     resolves (the old floating text was cut to 11 characters and lasted half a second). The Dodge button pulses meanwhile. */
@@ -444,7 +444,7 @@ function install(){
  /* rule J: the HUD counter, the +1 Chime mark, and the 30% hold with its visible lock (director 22:05Z condition 1) */
  function jHud(b,L){const ui=document.getElementById("battle-ui");if(!ui)return;let c=document.getElementById("sb-j-mark");if(!guidedFirst(b)){c?.remove();return;}if(!c){c=document.createElement("div");c.id="sb-j-mark";c.setAttribute("role","status");ui.append(c);}const d=Math.min(J.mark,L?.dodges|0),t=tr(["闪开 "+d+"/"+J.mark+" · +1 铃音","Dodge "+d+"/"+J.mark+" · +1 Chime"]);if(c.textContent!==t)c.textContent=t;c.classList.toggle("sb-j-done",d>=J.mark);}
  function jLock(b,on){const track=document.querySelector(".battle-enemy-track");let k=document.getElementById("sb-j-lock");if(!on){if(k&&!k.classList.contains("sb-j-open")){k.classList.add("sb-j-open");setTimeout(()=>k.remove(),900);}return;}if(!track)return;if(!k){k=document.createElement("div");k.id="sb-j-lock";const s=document.createElement("span");k.append(s);track.append(k);}k.classList.remove("sb-j-open");const s=k.firstChild,t=tr(J.lock);if(s.textContent!==t)s.textContent=t;}
- function jAfter(b,L,me,n,hit){b._sbJHold=n<J.lunges;jLock(b,b._sbJHold);jHud(b,L);
+ function jAfter(b,L,me,n,hit){b._sbJHold=!b._sbJFree&&n<J.lunges;jLock(b,b._sbJHold);jHud(b,L);
   if(!b._sbJMark&&(L.dodges|0)>=J.mark){b._sbJMark=true;const paid=bonusChimes("j:dodge3",1);b.vfx.text(me.x,me.y-118,tr(paid?J.got:["闪开 3 次！","3 dodges!"]),"#ffd36b",20);}
   if(n>1)b.vfx.text(me.x,me.y-92,n>=J.lunges?tr(J.open):hit?tr(["被扑中了 · 闪开 "+Math.min(J.mark,L.dodges|0)+"/"+J.mark,"Hit · dodged "+Math.min(J.mark,L.dodges|0)+"/"+J.mark]):tr(["躲开了！它晕住 3 秒 · "+Math.min(J.mark,L.dodges|0)+"/"+J.mark,"Dodged! Stunned 3 s · "+Math.min(J.mark,L.dodges|0)+"/"+J.mark]),hit?"#ff8a8a":"#ffd36b",20);}
  function bellLunge(b,r,dt){
@@ -462,7 +462,7 @@ function install(){
    for(const f of living(b))if((f.inv||0)>0||(f.dashT>0&&!f._dashIn))L.safe.add(f);lungeSafe(L,me);
    if(L.t>0)return true;
    let hit=false;const hp0=me.hp;for(const f of living(b)){if(L.safe.has(f)||Math.hypot(f.x-L.tx,f.y-L.ty)>LUNGE.radius)continue;hit=true;b.hurtMe(f.maxhp*(guidedFirst(b)?.4:b._vipW3?.lunge||LUNGE.hit),f.x,f.y,f);}
-   /* review s9 r2 #3: in the loop fights the stake is the player's own cat; an ally in the zone does not cost the player Ultimate */const meHit=!L.safe.has(me)&&Math.hypot(me.x-L.tx,me.y-L.ty)<=LUNGE.radius;if(b._vipWild)hit=meHit;
+   /* review s9 r2 #3: in the loop fights the stake is the player's own cat; an ally in the zone does not cost the player Ultimate */const meHit=!L.safe.has(me)&&Math.hypot(me.x-L.tx,me.y-L.ty)<=LUNGE.radius;if(b._vipWild||guidedFirst(b))hit=meHit;/* review 9c r3 #3: in fight 1 the J count is the player's own dodge too */
    b.vfx.ring(L.tx,L.ty,{r0:16,vr:160,life:.45,color:hit?"#ff5a5a":"#9fe3a8",width:5});
    /* rule J3: a double lunge dashes again 0.6 s later at where the player is now; it counts as one lunge, dodged only if both dashes miss */if(L.double&&!L.second){L.second=true;L.anyHit=hit;L.phase="glow";L.t=J.second;L.ring=0;L.tx=me.x;L.ty=me.y;L.ox=e.x;L.oy=e.y;L.safe=new Set();L.safeShown=false;e.pose="windup";lungeCall(b,false);lungeCall(b,true);return true;}hit=hit||!!L.anyHit;
    /* scorer B 9b fix 2: one float on the player per lunge; fight 1 and the loop fights name the outcome there, so nothing piles on the boss */if(!guidedFirst(b)&&!b._vipWild)b.vfx.text(L.tx,L.ty-60,hit?tr(["被扑中了！下次发光时先闪避","Hit! Dodge the next glow"]):tr(["躲开了！快反击","Dodged! Counter now"]),hit?"#ff8a8a":"#9fe3a8",18);
@@ -470,11 +470,11 @@ function install(){
   return false;
  }
  function tick(b,dt){
-  const r=b.regionalCombat;/* rule J2: the mark counter is on the HUD from the end of the lessons */if(guidedFirst(b)&&!b.coach&&!b.done)jHud(b,r?.lunge);/* review s9 r2 #9: a lunge caught mid-glow by a capture or the last enemy falling is called off */if(r?.lunge&&(r.lunge.phase==="glow"||r.lunge.phase==="dash")&&(b.captureSeq||!b.liveEnemies?.().length||(r.lunge.e&&!r.lunge.e.alive))){/* review s9 r4 #3: the lunger itself fell */r.lunge.phase="idle";r.lunge.next=LUNGE.period;for(const e of b.enemies||[])if(e?.pose==="windup")e.pose=null;}if(document.getElementById("sb-lunge-call")&&(b.done||!(r?.lunge&&(r.lunge.phase==="glow"||r.lunge.phase==="dash"))))lungeCall(b,false);if(r)echoClock(r);if(r)paintEcho(b);if(!r||b.done||b.captureSeq||b.coachHoldsEnemies?.()||b.game.battleHelpOpen||b.duoRun||b.duoCinematic||b.ultCinematic)return;
+  const r=b.regionalCombat;/* rule J2: the mark counter is on the HUD from the end of the lessons */if(guidedFirst(b)&&!b.coach&&!b.done)jHud(b,r?.lunge);/* director 22:36Z failsafe: past 45 s of fight 1 the hold always lifts, so no rule-J bug can lock fight 1 */if(guidedFirst(b)&&!b._sbJFree&&(b.t||0)>J.failsafe){b._sbJFree=true;if(b._sbJHold){b._sbJHold=false;jLock(b,false);const me=b.me?.();if(me)b.vfx.text(me.x,me.y-92,tr(J.open),"#ffd36b",20);}}/* review s9 r2 #9: a lunge caught mid-glow by a capture or the last enemy falling is called off */if(r?.lunge&&(r.lunge.phase==="glow"||r.lunge.phase==="dash")&&(b.captureSeq||!b.liveEnemies?.().length||(r.lunge.e&&!r.lunge.e.alive))){/* review s9 r4 #3: the lunger itself fell */r.lunge.phase="idle";r.lunge.next=LUNGE.period;for(const e of b.enemies||[])if(e?.pose==="windup")e.pose=null;}if(document.getElementById("sb-lunge-call")&&(b.done||!(r?.lunge&&(r.lunge.phase==="glow"||r.lunge.phase==="dash"))))lungeCall(b,false);if(r)echoClock(r);if(r)paintEcho(b);if(!r||b.done||b.captureSeq||b.coachHoldsEnemies?.()||b.game.battleHelpOpen||b.duoRun||b.duoCinematic||b.ultCinematic)return;
   // starbell-5: the bell-house rematch uses its glow-then-lunge pattern all fight; the guided first fight gets one real,
   // unprompted lunge after its four lessons (scorer B afa36e3f: "a tutorial wearing a boss costume"), then it can be finished.
   /* review s9 r1 #1: the loop fights (wild 2 and 3) get the glow-then-lunge too, so the +25 dodge / -15 hit Ultimate rule (starbell-9 line 1) and RISK's "when it glows it lunges" are real. */
-  const lungeFight=b.libraryEncounter?.bossId==="bellhouse"||(guidedFirst(b)&&!b.coach&&!b._postLungeDone)||!!b._vipWild;
+  const lungeFight=b.libraryEncounter?.bossId==="bellhouse"||(guidedFirst(b)&&!b.coach&&(!b._postLungeDone||(r?.lunge?.count|0)<J.lunges))/* review 9c r3 #1: rule J keeps the lunges coming after the first, until the 4th lifts the hold */||!!b._vipWild;
   if(lungeFight&&living(b).length&&b.liveEnemies().length&&bellLunge(b,r,dt))return;
   if(guidedFirst(b))return;/* scorer B 9b fix 1 + director fix 5: fight 1 teaches move, attack and dodge only; no guardian bell casts, so no 听铃/回响 there */
   if((r.hazardEnabled===false&&!b.postgameRuins)||!living(b).length||!b.liveEnemies().length)return;

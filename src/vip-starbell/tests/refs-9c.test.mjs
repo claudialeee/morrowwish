@@ -9,7 +9,7 @@ check('1: each grade has its own sound (early, late and miss pitches differ; per
  assert.match(rc,/chime\("c5",\{rate:grade==="early"\?\.84:grade==="late"\?\.6:\.71,volume:\.45,cracked:true\}\)/);assert.match(rc,/chime\("e5",\{rate:\(echoPitch\[r\.region\]\|\|1\)\*\(perfect\?1\.12:1\)\}\)/);});
 const wc=await import(pathToFileURL(path.join(root,'js/rpg/win-card.mjs')).href).catch(()=>null);
 check('2: JMARK words: 3+ dodges are clean and pay +1; fewer name the mark',()=>{assert.ok(wc?.JMARK,'JMARK exported');
- assert.deepEqual(wc.JMARK(4),['闪开 4/4：干净！+1 铃音','Dodged 4/4: clean! +1 Chime']);assert.deepEqual(wc.JMARK(3),['闪开 3/4：干净！+1 铃音','Dodged 3/4: clean! +1 Chime']);
- assert.deepEqual(wc.JMARK(1),['闪开 1/4 · 闪开 3 次得 +1 铃音','Dodged 1/4 · dodge 3 for +1 Chime']);
+ assert.deepEqual(wc.JMARK(4),['闪开 3/3：干净！+1 铃音','Dodged 3/3: clean! +1 Chime']);assert.deepEqual(wc.JMARK(3),['闪开 3/3：干净！+1 铃音','Dodged 3/3: clean! +1 Chime']);
+ assert.deepEqual(wc.JMARK(1),['闪开 1/3 · 闪开 3 次得 +1 铃音','Dodged 1/3 · dodge 3 for +1 Chime']);
  assert.match(src('js/rpg/win-card.mjs'),/if\(card\.jmark\)box\.append\(el\(doc,"div","rc-line rc-jmark",tr\(card\.jmark\)\)\);/);});
 console.log('refs-9c: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);
