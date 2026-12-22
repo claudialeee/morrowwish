@@ -293,6 +293,18 @@ check('F2 failsafe: a held walk always goes on the second tap, and an owner who 
  const n=s.events.filter(e=>e.type==='riskyReHold').length;for(let i=0;i<60*4&&g.test.walk();i++){g.test.step(1/60);assert.equal(g.test.hold(),false,'no re-hold after the player chose to go')}assert.equal(s.events.filter(e=>e.type==='riskyReHold').length,n);
 });
 
+check('F1b: the points lift is for the clockless rooms only; a lifted room 2 escape keeps a star, room 3 keeps its points gate',()=>{
+ for(const st of [1,2]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();s.started=true;const o=s.owner;o.mode='nap';o.t=1e9;o.path=[];for(const it of s.items)it.state='gone';s.score=0;s.got=g.test.cfg.need;
+  place(g,s.door.x+.5,s.door.y+.5);g.test.step(.5);if(st===1){assert.equal(s.result?.kind,'escape','room 2 lifts');assert.ok(s.result.stars>=1,'room 2 lifted escape keeps a star')}else{assert.ok(g.test.shortBy()>0,'room 3 keeps the gate');assert.notEqual(s.result?.kind,'escape','room 3: no 0-point escape')}}
+ const g=boot(),s=g.s();for(const it of s.items)it.state='gone';s.items[0].state='fall';assert.ok(g.test.shortBy()>0,'a falling pot still counts');
+});
+check('R11-3: the turn line waits while a walk is held, so it never sits beside the risky line',()=>{
+ let fired=0,inHold=0;for(let run=0;run<60;run++){const g=boot({seed:{act:{tut:1}}}),s=g.s();g.test.cfg.windup=.6;let r=(run*7919+1)%233280;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
+  for(let i=0;i<60*30&&!s.done;i++){if(i%40===0)g.tap(Math.floor(rnd()*10)+.5,Math.floor(rnd()*7)+.5);const h=g.test.hold(),n=s.events.filter(e=>e.type==='turnSee').length;g.test.step(1/60);
+   if(s.events.filter(e=>e.type==='turnSee').length>n){fired++;if(h||g.test.hold())inHold++;break}}}
+ assert.ok(fired>=20,'the line fired in '+fired+' of 60 runs');assert.equal(inHold,0,'fired during a hold '+inHold+' times');
+});
+
 const bad=results.filter(r=>r[0]!=='ok');
 for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
 if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tap checks failed`);process.exit(1)}

@@ -289,7 +289,7 @@ check('J1: the guided room 1 needs 4 fish, and the owner is back on the route ri
 check('J2: room 1 star 3 is "not seen moving": an unseen escape is 3 stars, a seen-moving one is 2; the card lists both conditions and room 2',()=>{
  for(const lost of [false,true])for(const lang of ['en','zh']){const g=boot({lang}),s=g.s();playTutorial(g);s.owner.mode='nap';s.owner.t=1e9;s.star3Lost=lost;s.star3Why=lost?'move':'';s.got=g.test.cfg.need;s.score=9000;s.susp=0;
   const c=s.cat;c.x=s.door.x+.5;c.y=s.door.y+.5;for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);assert.equal(s.result?.kind,'escape',lang);assert.equal(s.result.stars,lost?2:3,lang+' lost='+lost);
-  const h=g.nodes.get('resultHint').textContent.split('\n'),X=g.test.strings[lang];assert.equal(h[0],X.sr1+' ✓ · '+X.sr3room1+(lost?' ○':' ✓'),lang+': the star checklist');assert.equal(h[h.length-1],X.nextRoom2,lang+': names room 2');assert.equal(h.length,2,lang+': checklist and next room only (the checklist names the lost star; card fits 320x568)')}
+  const h=g.nodes.get('resultHint').textContent.split('\n'),X=g.test.strings[lang];assert.equal(h[0],X.sr1+' ✓ · '+X.sr3room1+(lost?' ○':' ✓'),lang+': the star checklist');assert.equal(h[h.length-1],X.nextRoom2,lang+': names room 2');assert.equal(h.length,lost?3:2,lang+': checklist, the one-line tip when lost, next room');if(lost)assert.equal(h[1],X.tipClose1,lang+': the short room 1 tip says how')}
 });
 check('J3: the ↻ turn line comes once by 60 s of a guided run, never during the guide or within 1.5 s of its end, and the flap line waits its turn',()=>{
  for(let seed=1;seed<=6;seed++){const g=boot(),s=g.s(),R=rng(seed);playTutorial(g);const end=s.played;let at=null;
@@ -302,6 +302,14 @@ check('J3: the ↻ turn line comes once by 60 s of a guided run, never during th
 });
 check('J4: room 2 is the vacuum room the room 1 card names',()=>{
  const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);assert.ok(g.s().vacuum,'room 2 has the vacuum');assert.match(g.test.strings.en.nextRoom2,/vacuum/);assert.match(g.test.strings.zh.nextRoom2,/吸尘器/);
+});
+
+check('F3 failsafe (round 11): the freeze wait lifts after 3 taps off the cat or 25 s idle; the cat is frozen for the player and the guide goes on',()=>{
+ for(const mode of ['taps','idle']){const g=boot(),s=g.s();const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);const t1=g.test.tutorial();g.tap(t1.target.x+.5,t1.target.y+.5);
+  for(let i=0;i<80&&!g.test.tutorial().wait;i++)g.test.step(.05);assert.equal(g.test.tutorial().wait,true,mode+': scenario waits');
+  if(mode==='taps'){for(let k=0;k<3;k++){g.tap(9.5,0.5);g.test.step(.3)}}else g.test.step(25.2);
+  g.test.step(.1);assert.equal(g.test.tutorial().wait,false,mode+': the wait lifted');assert.ok(s.events.some(e=>e.type==='tutFreezeAuto'),mode+': auto freeze');
+  g.test.step(5);assert.equal(g.test.tutorial().step,'fish',mode+': on to the fish');assert.equal(s.done,false)}
 });
 
 const bad=results.filter(r=>r[0]!=='ok');
