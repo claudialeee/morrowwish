@@ -143,7 +143,7 @@ try{
  // Real clicks start days and press buttons; window.__PA_FEAT__.growDays (debug only) sets fish stages and rings the bell.
  {const GS=(days=[],album=[],extra={})=>({v:1,days:{},open:0,daily:{date:"",best:0},met:[],shells:0,x:{grow:{days,album,...extra}}});
   const GD=(page,fn,...a)=>page.evaluate(([fn,a])=>{const g=window.__PA_FEAT__?.growDays;if(!g)throw new Error("no growDays helper");return g[fn](...a);},[fn,a]);
-  const sec=async(name,fn)=>{if(process.env.GROW_ONLY&&!name.includes(process.env.GROW_ONLY))return;let c=null;try{await fn(x=>c=x);}catch(e){check("grow days: "+name,false,String(e).split("\n")[0]);}finally{await c?.close().catch(()=>{});}};
+  const sec=async(name,fn)=>{if(process.env.GROW_ONLY&&!process.env.GROW_ONLY.split("|").some(x=>name.includes(x)))return;let c=null;try{await fn(x=>c=x);}catch(e){check("grow days: "+name,false,String(e).split("\n")[0]);}finally{await c?.close().catch(()=>{});}};
   const ovl=page=>page.textContent("#overlay").catch(()=>"");
   const fillDay1=async page=>{const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());const idx=p.fish.map((f,i)=>[f,i]).filter(([f])=>f.kind==="orange").map(([,i])=>i);for(const i of idx.slice(0,2))await GD(page,"setStage",i,2);};
   const ringBell=async page=>{await GD(page,"bell");await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await page.waitForTimeout(150);};
