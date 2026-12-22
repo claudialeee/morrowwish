@@ -112,5 +112,7 @@
 .lf-shut i:nth-child(2){transition-delay:.04s}.lf-shut i:nth-child(3){transition-delay:.08s}.lf-shut i:nth-child(4){transition-delay:.12s}.lf-shut i:nth-child(5){transition-delay:.16s}
 .lf-shut.is-go i{transform:translateY(0)}
 .lf-dim{background:#05070f;opacity:0;transition:opacity .08s}
-.lf-line.is-fx{transform-origin:left center;transition:opacity .3s,transform .35s ease-out}.lf-line.is-fx.is-pop{transform:scale(1.25)}
+.lf-line.is-fx{transform-origin:left center;transition:opacity .3s,transform .35s ease-out}.lf-line.is-fx.is-pop{transform:scale(1.12)}
+/* Effect chips stack, one per line, so a popped chip never covers the next (elsewhere-7b). */
+.lf-line.is-fx{display:table;max-width:calc(100% - 24px)}
 .lf-art.is-gold::after{background:#c9973b}

@@ -161,7 +161,8 @@ const SCENES={
     res:[["crane",L("当然。我去跟客人们打个招呼。","Of course. I'll go say hello to the guests.")],["fx",L("克兰先去拉拢客人了","Crane goes off to work the guests first.")]]}],
   next:"dome"},
  dome:{place:s=>s.res?(s.f.override?"dome":"domeShut"):(s.f.skipped||(s.beat||0)>=1)?"domeShut":"dome",time:"17:00",act:1,beats:true,coach:L("百叶窗关了。你怎么办？","The shutters are down. What do you do?"),
-  lines:s=>(s.f.skipped?a=>a.slice(2):a=>a)([["hale",L("这是地球观景穹顶。那位是天文学家艾拉。","This is the Earth Dome. That's Ella, our astronomer.")],
+  // A skipped opening keeps Hale naming Ella: the replay needs her before Crane blames "your astronomer".
+  lines:s=>(s.f.skipped?a=>[a[0],...a.slice(2)]:a=>a)([["hale",L("这是地球观景穹顶。那位是天文学家艾拉。","This is the Earth Dome. That's Ella, our astronomer.")],
    [N,L("地球正从地平线上升起——","Earth is rising over the horizon—")],
    [N,L("哐！所有百叶窗同时砸下来。","CLANG. Every shutter slams down at once.")],
    [N,L("窗外一阵细细的沙沙声，像撒了把沙。然后停了。","Outside, a fine pattering, like sand on glass. Then it stops.")],

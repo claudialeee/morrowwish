@@ -64,5 +64,9 @@ for(let run=0;run<3000;run++){
      continue}}
    continue}
   core.next()}}
+// elsewhere-7b: a replay that skips the opening still has Hale name Ella before Crane blames "your astronomer".
+{core.use('moon',{v:1,found:['quiet'],secret:false,runs:1,run:null},{track(){},lang:()=>'en'});core.skip();
+ for(let i=0;i<40&&core.s.at!=='dome';i++){const g=core.beats();if((core.s.beat||0)<g.length-1){core.s.beat++;continue}const sc=core.scene();if(sc.choices&&!core.s.res){core.pick(core.choicesOf()[0].i);continue}core.next()}
+ const said=core.beats().flat().map(txt).join(' ');hits.replayElla=1;if(!/That's Ella, our astronomer/.test(said)||said.indexOf('Ella')>said.indexOf('Your astronomer'))fail('the replay dome must name Ella before Crane blames her: '+said.slice(0,200))}
 for(const [k,n] of Object.entries(hits))if(!n)fail('probe never ran: '+k);
 console.log('Elsewhere VIP rule H: probes '+JSON.stringify(hits));

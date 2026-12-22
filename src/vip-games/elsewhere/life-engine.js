@@ -6,7 +6,7 @@ const LIVES=()=>window.ELSEWHERE_LIVES||{};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const UI={
  start:["醒来","Wake up"],resume:["继续","Continue"],restart:["从头再来","Start over"],next:["继续 →","Continue →"],
- notes:["线索","Clues"],showClue:["出示哪条线索？","Which clue do you show?"],newest:["最新线索","Newest clue"],lookBack:["刚才的话","Earlier lines"],coachClue:["线索都收在这里","Your clues live here"],you:["你","You"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（免费，不占次数）","(free: does not use a look)"],clock:["计时开始！","The clock is running!"],wait:["读完再开始计时","The clock starts once you have read"],
+ notes:["线索","Clues"],showClue:["出示哪条线索？","Which clue do you show?"],newest:["最新线索","Newest clue"],lookBack:["刚才的话","Earlier lines"],coachClue:["线索都收在这里","Your clues live here"],you:["你","You"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（免费，不占次数）","(free: does not use a look)"],clock:["还剩 %n 秒","%n s left"],wait:["限时 %n 秒 · 读完后开始","Timed: %n s · starts after reading"],
  leave:["离开","Leave"],onemore:["还来得及再去一个地方：","Time for one more place:"],back:["回去 →","Go back →"],go:["去","Go to"],onward:["继续 →","Onward →"],
  hurry:["快选！","Quick!"],silent:["你一时说不出话。","You can't find the words."],timeup:["时间到，你没来得及选。","Time's up: you didn't choose."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
@@ -138,6 +138,8 @@ const runLog=new WeakMap(),logOf=()=>{let l=runLog.get(s);if(!l)runLog.set(s,l={
 // Story screens carry no clue list (the 线索 chip holds it). On a choice screen, one line shows the newest clue.
 function shelfHtml(sc){if(!beatsOn(sc)||beatPending||view!=="play"||s.res)return "";const ids=s.clues.slice(0,Math.max(0,s.clues.length-hideClues)).filter(c=>life.clues[c]);
  const id=ids[ids.length-1];if(!id)return "";const c=life.clues[id];
+ const all=beatsOf(allLines(sc)),grp=all[Math.min(s.beat||0,all.length-1)]||[];if(grp.some(l=>l[0]==="clue"&&l[1]===id))return "";
+ const sh=logOf().shelf||(logOf().shelf={}),key=s.at+"|"+(s.beat||0);if(sh[id]&&sh[id]!==key)return "";sh[id]=key;
  return '<div class="lf-shelf"><p>'+esc(U("newest"))+'</p><ul><li><b>'+esc(T(c.t))+'</b> '+esc(T(c.d))+'</li></ul></div>'}
 function notesHtml(){
  const list=s.clues.slice(0,Math.max(0,s.clues.length-hideClues)).map(c=>life.clues[c]).filter(Boolean),past=logOf().lines.slice(-30);
@@ -161,7 +163,7 @@ function sceneHtml(){
    return hp.length?'<p class="lf-meta">'+esc(U("onemore"))+'</p>'+hp.map(p=>btn("hop",U("go")+" "+T(life.places[p]),"lf-choice",p)).join(""):btn("next",left>0?U("leave"):last?U("onward"):U("back"),left>0?"lf-quiet":"big-btn")})();
  }else if(sc.choices&&!s.res){
   const f=life.art?.[place];
-  act=(val(sc.timer,s)?'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("wait"))+'</p><div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+(()=>{const all=choicesOf(sc),cards=all.filter(x=>x.c.card&&life.clues[x.c.card]),rest=all.filter(x=>!cards.includes(x));
+  act=(val(sc.timer,s)?'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("wait",{n:val(sc.timer,s)}))+'</p><div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+(()=>{const all=choicesOf(sc),cards=all.filter(x=>x.c.card&&life.clues[x.c.card]),rest=all.filter(x=>!cards.includes(x));
    // Clue play: choices backed by a clue show as the clue itself in a small sheet, so the player matches clue to claim.
    const cl=val(sc.claim,s);claimText=cl?T(cl[1]):"";
    return (cards.length?'<div class="lf-sheet">'+(cl?'<p class="lf-claim"><b>'+esc(T(life.people[cl[0]]||cl[0]))+'</b>'+esc(claimText)+'</p>':'')+'<p class="lf-meta">'+esc(U("showClue"))+'</p><div class="lf-chips">'+cards.map(({c,i})=>btn("pick",T(life.clues[c.card].t),"lf-choice lf-chip",i)).join("")+'</div></div>':'')+
@@ -227,9 +229,9 @@ function render(){
  newEls=kids.slice(same?Math.min(painted.n,kids.length):0);painted={key:pkey,n:kids.length};
  newEls.forEach(el=>el.classList.add("is-pre"));if(newEls.length)requestAnimationFrame(()=>requestAnimationFrame(()=>newEls.forEach(el=>el.classList.remove("is-pre"))));
  const settled=Date.now()+(newEls.length?FADE+80:0);fadeEnd=newEls.length?Date.now()+FADE:0;
- // Freshly shown choices ignore taps for 0.5 s after their fade, so a rhythmic Continue tap never picks one by accident.
+ // Freshly drawn choices hold a tap for their first 150 ms and then commit it (never drop it), so no tap is lost.
  const ck=view==="play"&&root.querySelector(".lf-actions .lf-choice")?(s.at+"|"+(s.beat||0)+"|"+(s.picks?.length||0)+"|"+(s.looked?.length||0)):"";
- if(ck&&ck!==choiceKey)choiceGuard=Date.now()+FADE+500;choiceKey=ck;
+ if(ck&&ck!==choiceKey)choiceGuard=Date.now()+150;choiceKey=ck;
  const sc=view==="play"&&scene();
  if(sc&&val(sc.timer,s)&&sc.choices&&!s.res&&!beatPending){const secs=val(sc.timer,s);
   // The clock starts only once the last choice is fully on screen, so small phones get the same time to decide as desktops.
@@ -244,13 +246,15 @@ function render(){
   const readUntil=readFor.until;
   const go=()=>{if(!s||s.at!==at||s.res)return;const wait=readUntil-Date.now();if(wait>0&&!(clock&&clock.at===at)){clearTimeout(timer);timer=setTimeout(go,wait);return}
    if(!clock||clock.at!==at){clock={at,end:Date.now()+secs*1000};fx("tick")}
-   const cue=root.querySelector("[data-lf-cue]");if(cue){cue.textContent=U("clock");cue.classList.add("is-on")}
    const left=Math.max(0,clock.end-Date.now());
+   // A visible countdown in whole seconds once the clock runs (rule H2: it always agrees with the bar).
+   const cue=root.querySelector("[data-lf-cue]"),show=()=>{if(cue&&s&&s.at===at&&!s.res)cue.textContent=U("clock",{n:Math.max(1,Math.ceil((clock.end-Date.now())/1000))})};if(cue){show();cue.classList.add("is-on")}
    if(bar){bar.style.transitionDuration="0s";bar.style.width=(100*left/(secs*1000))+"%";requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transitionDuration=(left/1000)+"s";bar.style.width="0%"}))}
    clearTimeout(timer);stopTicks();timer=setTimeout(()=>{if(s&&s.at===at&&!s.res){
     // Rule H1: the time's-up line shows at once, the same as a tapped choice's result (not one Continue later).
     const n0=beatsOn(sc)?beatsOf(allLines(sc)).length:0;pick(sc.timeout??-1,true);if(beatsOn(sc)&&scene()===sc)s.beat=Math.min(n0,beatsOf(allLines(sc)).length-1);render()}},left);
-   for(const k of [3000,2000,1000])if(left>k)ticks.push(setTimeout(()=>{if(s&&s.at===at&&!s.res)fx("tick")},left-k))};
+   for(const k of [3000,2000,1000])if(left>k)ticks.push(setTimeout(()=>{if(s&&s.at===at&&!s.res)fx("tick")},left-k));
+   for(let k=Math.ceil(left/1000)-1;k>=1;k--)ticks.push(setTimeout(show,left-k*1000))};
   const last=[...root.querySelectorAll('[data-lf="pick"]')].pop();
   if(clock&&clock.at===at)go();else if(last&&window.IntersectionObserver){watch?.disconnect();watch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){watch.disconnect();go()}},{threshold:1});watch.observe(last)}else go();
  }
@@ -310,6 +314,8 @@ function settle(){
  if(Math.abs(d)>2)window.scrollTo({top:window.scrollY+d,behavior:"instant"});
  // A ringed (hinted) option is never left below the fold.
  const rg=root.querySelector(".is-ring");if(rg){const r=rg.getBoundingClientRect(),limit=vh-(pinned?bar.offsetHeight:0)-8;if(r.bottom>limit)window.scrollTo({top:window.scrollY+r.bottom-limit,behavior:"instant"})}}
+let held=0;
+const hold=e=>{const w=choiceGuard-Date.now();if(w<=0)return false;clearTimeout(held);held=setTimeout(()=>onClick(e),w+5);return true};
 function onClick(e){
  let b=e.target.closest?.("[data-lf]");
  // A tap on the story text continues, the same as the Continue button in the bar below it.
@@ -328,10 +334,10 @@ function onClick(e){
  // In a tutorial scene, the first line an action adds is the next one on screen.
  const sc0=scene(),n0=beatsOn(sc0)?beatsOf(allLines(sc0)).length:0,queue=()=>{if(beatsOn(sc0)&&scene()===sc0)s.beat=Math.min(n0,beatsOf(allLines(sc0)).length-1)};closeNotes=true;
  if(k==="jump"){jump();queue();render();settle();return}
- if(k==="pick"){if(Date.now()<choiceGuard)return;pick(+v);queue();render();settle();return}
- if(k==="look"){if(Date.now()<choiceGuard)return;look(+v);queue();render();settle();return}
- if(k==="visit"){if(Date.now()<choiceGuard)return;visit(v);render();settle();return}
- if(k==="hop"){if(Date.now()<choiceGuard)return;hop(v);render();settle();return}
+ if(k==="pick"){if(hold(e))return;pick(+v);queue();render();settle();return}
+ if(k==="look"){if(hold(e))return;look(+v);queue();render();settle();return}
+ if(k==="visit"){if(hold(e))return;visit(v);render();settle();return}
+ if(k==="hop"){if(hold(e))return;hop(v);render();settle();return}
  if(k==="next"){next();render();settle();return}
 }
 let wired=false;
