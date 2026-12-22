@@ -569,7 +569,7 @@ var LongWayStoryApi = (function () {
     }
     // the line follows what the player actually said to the invitation; a "yes" that was missed is always told,
     // even when someone else was met (the met resident's line no longer hides it)
-    if (inv.person && !inv.done && NAMES[inv.person] && (!who || inv.answer === 'yes')) {
+    if (inv.person && !inv.done && NAMES[inv.person] && (!who || (inv.answer === 'yes' && who !== inv.person))) {
       var pool = inv.answer === 'yes' ? MISSED : inv.answer === 'no' ? SKIPPED : UNANSWERED;
       lines.push(sub(pick(pool, d), 'p', NAMES[inv.person]));
     }

@@ -24,12 +24,12 @@ function homeRace(t,out,walkMin,msPerMin){
   const k=(+msPerMin||1)/1000,leftMin=Math.max(0,out-t);
   return {left:Math.max(0,Math.ceil(leftMin*k)),walk:Math.max(1,Math.ceil((+walkMin||0)*k)),hurry:(+walkMin||0)>=leftMin};
 }
-// The dusk warning fires once, before sunset, as soon as the walk home would eat the time left before the lanterns go
-// out (less a margin to turn round and react), and in any case an hour before sunset.
+// The dusk warning fires once, by distance only (scorer F r3): when the walk home would eat the time left before the
+// lanterns go out, less a margin to turn round and react. Near home it stays quiet and the evening is yours.
 const DUSK_MARGIN=30; // game minutes: 10 s of real walking at rate 1
 function duskDue(t,sunset,out,walkMin,margin){
-  if(!(t<sunset)||t<sunset-240)return false;
-  return t>=sunset-60||(+walkMin||0)+(margin==null?DUSK_MARGIN:margin)>=out-t;
+  if(!(t<out)||t<sunset-240)return false;
+  return (+walkMin||0)+(margin==null?DUSK_MARGIN:margin)>=out-t;
 }
 // What a cue-line way is tagged with (the same tags tag() prints in the line): chain keep/break, closing soon,
 // a quest piece, who is there, never seen.
@@ -42,18 +42,20 @@ function cueTags(x,o){
   if(tg.includes('new'))out.push('new');
   return out;
 }
-// The second way offered next to the main cue: never one that carries a tag the main cue carries (two "keeps the
-// chain", two "new"...), never an untagged twin of the same sense; when the main cue is points only, a quest piece
+// The second way offered next to the main cue: never one that shares the main cue's chain-kept, quest or resident tag, never an untagged twin of the same sense; when the main cue is points only, a quest piece
 // or a resident's cue comes first. cands is in preference order; returns the pick or null.
 function pickAlt(main,cands,o){
   if(!main)return null;const mt=cueTags(main,o),plain=!mt.some(k=>k==='quest'||k.startsWith('who:'));
   const ok=(cands||[]).filter(x=>{if(!x||x.id===main.id)return false;const xt=cueTags(x,o);
-    if(xt.some(k=>mt.includes(k)))return false;
+    // scorer F r3: dedupe only on what makes a way worth more (chain kept, a quest piece, a resident); every unseen moment is "new" and many close soon, so those never block the fork
+    if(xt.some(k=>(k==='keep'||k==='quest'||k.startsWith('who:'))&&mt.includes(k)))return false;
     if(!xt.length&&!mt.length&&x.sense===main.sense)return false;
     return true});
   if(plain){const p=ok.find(x=>cueTags(x,o).some(k=>k==='quest'||k.startsWith('who:')));if(p)return p}
   return ok[0]||null;
 }
+// scorer F r3: Ada asks on the first evening, so on day 1 the HUD row and the "for Ada" tags stay hidden until she has asked
+const liveQuest=v=>{const q=v&&v.raw&&v.raw.quest;return q&&!(P&&P.dayIndex===0&&(+q.from||1)<=1)?q:null};
 const PURE={walkPlan,homeRace,duskDue,cueTags,pickAlt,DUSK_MARGIN};
 if(typeof document==='undefined')return PURE;
 const MAP=G.LongWayMap,MO=G.LongWayMoments,W=G.LongWayWorld||{},ST=G.LongWayStroll,META=G.LongWayMeta||{};
@@ -544,7 +546,7 @@ function renderCueLine(){
       // a real choice: the line also names the best other way to go, and while a chain is on, which way keeps it
       const chainTag=x=>!v.comboLive||!v.lastSense?'':x.sense!==v.lastSense?' <b class="nz-keep">'+esc(fmt('chainKeep',{n:Math.min(v.combo+1,99)}))+'</b>':' <small class="nz-same">'+esc(t('chainSame'))+'</small>';
       // appeal (choices): each way says what it is worth besides the chain - when it closes, a new moment, who is there, a quest piece
-      const tag=x=>{const tg=arr(x.tags),q=v.raw&&v.raw.quest,bits=[];
+      const tag=x=>{const tg=arr(x.tags),q=liveQuest(v),bits=[];
         if(x.to!=null&&x.phase!=='coming'&&x.to-v.t<=150)bits.push(fmt('tagTill',{h:hm(x.to)}));
         if(tg.includes('quest')&&q&&SHORT[q.person])bits.push(fmt('tagQuest',{p:tr(SHORT[q.person])}));
         if(x.person&&SHORT[x.person])bits.push(fmt('tagWho',{p:tr(SHORT[x.person])}));
@@ -552,7 +554,7 @@ function renderCueLine(){
         return chainTag(x)+(bits.length?' <small class="nz-tags">· '+esc(bits.join(' · '))+'</small>':'')};
       // never two ways with the same tag: pickAlt skips any second way that shares a tag with the main cue
       const alt=c?pickAlt(c,cueList.filter(x=>x.id!==c.id&&x.place!==c.place&&x.catchable!==false&&x.reachable!==false&&x.strength>=0.3&&!(x.x===pos.x&&x.y===pos.y))
-        .sort((a,b)=>((b.sense!==c.sense)-(a.sense!==c.sense))||pull(b)-pull(a)||a.dist-b.dist),{t:v.t,comboLive:v.comboLive,lastSense:v.lastSense,quest:!!(v.raw&&v.raw.quest&&SHORT[v.raw.quest.person])}):null;
+        .sort((a,b)=>((b.sense!==c.sense)-(a.sense!==c.sense))||pull(b)-pull(a)||a.dist-b.dist),{t:v.t,comboLive:v.comboLive,lastSense:v.lastSense,quest:!!(liveQuest(v)&&SHORT[liveQuest(v).person])}):null;
       if(c)html='<span class="nz-cue-g">'+(CUE_GLYPH[c.sense]||'✨')+'</span><span class="nz-cue-t">'+(c.yesterday?'<span class="nz-yday">'+esc(t('cueYesterday'))+'</span> ':'')+esc(tr(c.hint))+' <b class="nz-arrow">'+esc((ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist})))+'</b>'+tag(c)+(c.known&&c.name?'<br><small>'+esc(tr(c.name))+'</small>':'')+
         (alt?'<br><small class="nz-alt">'+esc(fmt('cueOr',{g:CUE_GLYPH[alt.sense]||'✨',p:placeName(alt.place),a:(ARROW[alt.dir]||'')+' '+(alt.dist===1?t('tile1'):fmt('tiles',{n:alt.dist}))}))+'</small>'+tag(alt):'')+'</span>';
       else html='<span class="nz-cue-t">'+esc(t('quiet'))+'</span>';}
@@ -617,7 +619,8 @@ function frameView(dt){
   // the few px of slack (view width minus whole columns) fall on the left
   if(mw>W2&&innerWidth<800){const sl=W2-Math.floor(W2/tile)*tile,lo=(bw>W2?bx0:0)-sl,hi=bw>W2?bx0+bw-W2:mw-W2;tx=Math.max(lo,Math.min(hi,Math.round((tx+sl)/tile)*tile-sl))}
   // R3: rows too. The top edge rests on a row edge and the few px left under the last whole row are covered by a plain strip, so no row is cut
-  rowSlack=0;if(mh>H2){const rows=Math.floor(H2/tile)*tile;rowSlack=H2-rows;ty=Math.max(0,Math.min(mh-Math.min(rows,Math.floor(Hv/tile)*tile),Math.round(ty/tile)*tile))}
+  rowSlack=0;if(mh>H2){const rows=Math.floor(H2/tile)*tile;rowSlack=H2-rows;if(rowSlack>tile*0.4)rowSlack=0; // scorer F r3: a deep leftover shows the next row instead of an empty strip; only a thin sliver is covered
+  ty=Math.max(0,Math.min(mh-Math.min(rows,Math.floor(Hv/tile)*tile),Math.round(ty/tile)*tile))}
   if(el.slack&&el.slack._h!==rowSlack){el.slack.style.height=rowSlack+'px';el.slack.hidden=!rowSlack;el.slack._h=rowSlack}
   if(!camInit||reduced()){camX=tx;camY=ty;camInit=true}
   else{const k=Math.min(1,dt/180);camX+=(tx-camX)*k;camY+=(ty-camY)*k;if(Math.abs(tx-camX)<0.3)camX=tx;if(Math.abs(ty-camY)<0.3)camY=ty}
@@ -631,7 +634,7 @@ function updateHUD(){
   const h=document.querySelector('.nz-hud');if(!h)return;const v=vw(),c=S.ctx||{};
   const set=(sel,txt)=>{if(!EMOJI)txt=deEmoji(txt);const e=h.querySelector(sel);if(e&&e.textContent!==txt)e.textContent=txt};
   set('.nz-clock-g',clockGlyph(v.t));set('.nz-clock-t',hm(v.t));
-  {const q=v.raw&&v.raw.quest,ql=q&&q.state==='open'?storyCall('questLine',q):null;set('.nz-quest',ql?tr(ql):'')}
+  {const q=liveQuest(v),ql=q&&q.state==='open'?storyCall('questLine',q):null;set('.nz-quest',ql?tr(ql):'')}
   set('.nz-ff',v.gazing&&!v.moving?'⏩×'+(ST.GAZE_BLANKET&&arr(P.gear).includes('blanket')?ST.GAZE_BLANKET:arr(P.gear).includes('blanket')?9:ST.GAZE||6):'');
   set('.nz-pts','★ '+Math.round(v.points));{const sv=v.savour&&v.savour.id?v.savour:null;set('.nz-combo',sv?(sv.chain?fmt('chainOn',{n:Math.min(v.combo+1,99)}):v.combo>1?'×'+v.combo:''):v.comboLive?fmt('chain',{n:Math.min(v.combo+1,99),m:Math.max(1,Math.ceil(v.comboLeft||0)),g:v.lastSense?t('s_'+v.lastSense):''}):v.combo>1?'×'+v.combo:'')}
   h.classList.toggle('night',v.t>=(c.sunset||1170));
@@ -738,9 +741,8 @@ function idleNudge(now){if(!lastInput)lastInput=now;const v=vw();if(v.moving||(v
   if(nudges>=2||now-lastInput<(nudges?30000:12000))return;nudges++;lastInput=now;const c=topCue();
   toast(c?fmt('tNudge',{a:(ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist}))}):t('tNudgeQuiet'),'hint');try{G.MorrowwishAudio&&G.MorrowwishAudio.note&&G.MorrowwishAudio.note(659.25)}catch(_){}}
 function duskBeat(now){const v=vw(),ss=(S.ctx||{}).sunset||1170,out=ss+(ST.LANTERN_MIN||90),pos=v.pos,away=!isHome();
-  // warn by distance: as soon as the walk home (plus DUSK_MARGIN) would use up the time before the lanterns go out,
-  // and an hour before sunset at the latest
-  if(!S.duskWarned&&away&&pos&&v.t<ss&&v.t>=ss-240){const hw=homeWalk(v);
+  // warn by distance only: as soon as the walk home (plus DUSK_MARGIN) would use up the time before the lanterns go out
+  if(!S.duskWarned&&away&&pos&&v.t<out&&v.t>=ss-240){const hw=homeWalk(v);
     if(duskDue(v.t,ss,out,hw.min)){S.duskWarned=true;const d=hw.steps,rc=homeRace(v.t,out,hw.min,msPerMin());
       toast(fmt('tDusk',{a:ARROW[dir8(pos,map.home)]||'',n:d===1?t('tile1'):fmt('tiles',{n:d}),w:rc.walk,s:rc.left}),'sunset')}}
   const lit=v.t>=ss&&v.t<out&&away&&!S.lanternHome;const ck=document.querySelector('.nz-clock');if(ck)ck.classList.toggle('hurry',lit);
@@ -795,7 +797,7 @@ function onEvent(e){
       const ts=arr(e.tiles).filter(p=>p&&isFinite(p.x)&&isFinite(p.y));if(ts.length){newWays=ts.map(p=>({x:p.x,y:p.y}));newWaysUntil=performance.now()+9000;tone([523.25,659.25,783.99,1046.5],110,true)}
       renderTiles();renderCues();break}
     // appeal (story): a quest piece and a finished quest say so at once
-    case 'questStep':{const ql=storyCall('questLine',(vw().raw||{}).quest);toast('✓ '+(ql?tr(ql):fmt('tQuestStep',{n:e.got&&e.got.length||e.got||0,m:e.need&&e.need.length||e.need||3})),'grant');tone([659.25,783.99],140,true);break}
+    case 'questStep':{if(!liveQuest(vw())){tone([659.25,783.99],140,true);break}const ql=storyCall('questLine',(vw().raw||{}).quest);toast('✓ '+(ql?tr(ql):fmt('tQuestStep',{n:e.got&&e.got.length||e.got||0,m:e.need&&e.need.length||e.need||3})),'grant');tone([659.25,783.99],140,true);break}
     case 'quest':if(e.state==='done'){toast(fmt('tQuestDone',{p:SHORT[e.person]?tr(SHORT[e.person]):'',b:e.bonus||0}),'catch');tone([523.25,659.25,783.99,1046.5,1318.5],120,true);sfx('success')}break;
     case 'meet':toast(fmt('tMeet',{p:personName(e.person)})+(e.text?' · '+tr(e.text):''),'meet');break;
     case 'favour':grantToast({favour:e.favour});break;

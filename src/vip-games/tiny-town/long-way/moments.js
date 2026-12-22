@@ -154,7 +154,7 @@ var LongWayMomentsApi = (function () {
     mo("saturday_market", "people", "square", 480, 660, "🧺", "Saturday market", "周六集市",
       "Everyone you know, and a few you don't yet.", "认识的人都在，还有几位新面孔。", { weekday: [5], stay: 20 }),
     mo("old_map", "sight", "square", 540, 690, "🗺️", "A torn old map", "旧地图残页",
-      "A stall sells you half a map for a smile.", "摊主用一个微笑换给你半张地图。", { weekday: [5], grants: { gear: "mappiece" } }),
+      "A stall sells you half a map for a smile.", "摊主用一个微笑换给你半张地图。", { weekday: [1, 5], grants: { gear: "mappiece" } }),
     mo("noon_bell", "sound", "square", 705, 735, "🔔", "The noon bell", "正午钟声",
       "Twelve slow notes. Nobody checks a watch.", "十二声慢钟。没人看表。", { pad: 0 }),
     mo("chess_players", "people", "square", 840, 1020, "♟️", "Old men at chess", "老人下棋",
