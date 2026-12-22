@@ -60,7 +60,7 @@ export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart
  fails assist slow
  fork railBoost rb resetAssist midCp open msg room wide tw font measureText width easy guide guideOn guided helpN helpUntil doomed flipSafe safe shift snaps bgT bgS T S0 D autoK crashN crashX goal ok rescue s0 A J RXn coach RXc rw arcD arcEnd arcJob arcRun arcSeen arcStart arcX1 k2 nx pre q tx
  rewound
- crash crashes wallXs RXd rewind lastStars mark ry crashShow crashY arcT p2 hw hx ownN nowN nowX q2 hl again ownX plan l2 l2st sx sy j q3 hx win teachN teachOK tapWin base gain o1 on slow nowT hadWin RU gOk pOk pace G lvF ok tm T n2 fork forkDone RXf fk teach inW nowOn ya y0 gx gy lvC Set af gold has helped new rule forkTap lane missedForks missed lead teachRep teachWait t0 x0 tw lostG lostT lz RXk RXh left gold preR hitCost pt tOn pen sayAfter goldGone untap wn lostQ cueUp`;
+ crash crashes wallXs RXd rewind lastStars mark ry crashShow crashY arcT p2 hw hx ownN nowN nowX q2 hl again ownX plan l2 l2st sx sy j q3 hx win teachN teachOK tapWin base gain o1 on slow nowT hadWin RU gOk pOk pace G lvF ok tm T n2 fork forkDone RXf fk teach inW nowOn ya y0 gx gy lvC Set af gold has helped new rule forkTap lane missedForks missed lead teachRep teachWait t0 x0 tw lostG lostT lz RXk RXh left gold preR hitCost pt tOn pen goldGone untap wn cueUp lq timeGone`;
 
 // Reviewed text styles (size + colour): the #304 / Dash styles already in the classic VIP, plus the teaching line
 // "20#e0faff" (GRAVITY-SPEC.md). A new style fails and is printed for review.
