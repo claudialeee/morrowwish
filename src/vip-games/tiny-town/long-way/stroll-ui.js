@@ -208,7 +208,7 @@ const T={
   phoneAgain:{en:'📱 Bzz… “Are you there?”',zh:'📱 嗡……“在吗？”'},
   evePhoneOk:{en:'Phone: in the sea ✓',zh:'手机：扔进海里了 ✓'},evePhoneNo:{en:'Phone: still buzzing ✗ · from tonight it sleeps in a drawer',zh:'手机：还在震 ✗ · 今晚起它就睡在抽屉里'},
   eveCombo:{en:'Best combo ×{n}',zh:'最佳连击 ×{n}'},eveInviteOk:{en:'Invitation: you went ✓',zh:'邀请：去了 ✓'},eveInviteNo:{en:'Invitation: not today',zh:'邀请：今天没去'},
-  eveTomorrow:{en:'Tomorrow’s cues: {n}',zh:'明天的线索：{n} 条'},eveTomorrowSub:{en:'What you saw but skipped will call you back, earlier and stronger.',zh:'看见了却没去的，明天会更早、更浓地召唤你。'},
+  eveTomorrow:{en:'Tomorrow’s cues: {n}',zh:'明天的线索：{n} 条'},eveTom3:{en:'Tomorrow, worth getting up for',zh:'明天值得早起的'},tomNew:{en:'❔ something new',zh:'❔ 没见过的'},eveTomorrowSub:{en:'What you saw but skipped will call you back, earlier and stronger.',zh:'看见了却没去的，明天会更早、更浓地召唤你。'},
   evePostcard:{en:'A postcard for the journal',zh:'一张明信片收进手记'},nextDay:{en:'Next day ☀️',zh:'第二天 ☀️'},
   // journal
   jTitle:{en:'Journal',zh:'手记'},jMoments:{en:'Moments',zh:'小时刻'},jPeople:{en:'People',zh:'镇上的人'},jGear:{en:'Gear',zh:'装备'},jPostcards:{en:'Postcards',zh:'明信片'},
@@ -1143,11 +1143,20 @@ function eveningHTML(){
   const sn=m.senses||{};const chips=SENSES.filter(s=>+sn[s]>0).map(s=>'<span class="lw-chip sense">'+esc(t('s_'+s)+' '+sn[s])+'</span>').join('');
   h+='<h3 class="lw-h3">'+esc(t('eveSavoured'))+'</h3>'+(chips?'<div class="lw-chips">'+chips+'</div>':'');
   h+=sav.length?'<ul class="lw-list catches">'+sav.map(id=>'<li>'+esc(mName(id))+(firsts.has(id)?' <span class="lw-chip new">'+esc(t('tNew'))+'</span>':'')+'</li>').join('')+'</ul>':'<p class="lw-muted">'+esc(t('eveNone'))+'</p>';
+  // GAMEPLAY-PLAN (a)(f), director C4/E2: every evening names tomorrow's three moments with their times (morning,
+  // midday, later; new ones stay a "?" until you savour them) - the reason to play one more day
+  {const tl=tomorrowList();if(tl.length)h+='<h3 class="lw-h3">'+esc(t('eveTom3'))+'</h3><ul class="lw-list nz-tom">'+tl.map(x=>'<li><b>'+esc(hm(x.from))+'</b> · '+esc(placeName(x.m.place))+' · '+esc(P.moments&&P.moments[x.m.id]!=null?mName(x.m.id):(CUE_GLYPH[x.m.sense]?CUE_GLYPH[x.m.sense]+' ':'')+t('s_'+x.m.sense)+' · '+t('tagNew'))+'</li>').join('')+'</ul>'}
   const tm=arr(m.tomorrow).length;
   h+='<h3 class="lw-h3">'+esc(fmt('eveTomorrow',{n:tm}))+'</h3>'+(tm?'<p class="lw-muted">'+esc(t('eveTomorrowSub'))+'</p>':'');
   if(m.postcard)h+='<h3 class="lw-h3">'+esc(t('evePostcard'))+'</h3>'+postcardHTML(m.postcard);
   return h+'<div class="lw-row end">'+btn('journal',t('journalBtn'))+btn('next',t('nextDay'),'primary')+'</div>';
 }
+function tomorrowList(){try{const Mo=G.LongWayMoments;if(!Mo||!P)return [];const ctx=Mo.dayContext(P.seed,P.dayIndex);const zs=new Set(arr(ST.openZones(P)));
+  const pv={gear:arr(P.gear),moments:P.moments||{},people:P.people||{},unlocked:arr(P.unlocked),zones:[...zs],dayIndex:P.dayIndex};
+  const l=arr(Mo.forDay(ctx,pv,[])).map(x=>({m:x.moment,from:x.windows[0][0]})).filter(x=>{const pl=placeById(x.m.place),tl=pl&&tileAt(pl.x,pl.y);return tl&&zs.has(tl.zone)&&!x.m.homeOk})
+    .sort((a,b)=>(P.moments[a.m.id]!=null)-(P.moments[b.m.id]!=null)||a.from-b.from);
+  const out=[],used=new Set();for(const [a,b] of [[300,600],[600,900],[900,1300]]){const x=l.find(y=>y.from>=a&&y.from<b&&!used.has(y.m.place));if(x){used.add(x.m.place);out.push(x)}}
+  return out.sort((a,b)=>a.from-b.from)}catch(_){return []}}
 function menuHTML(){
   return '<div class="lw-row between"><h2>'+esc(t('title'))+'</h2>'+btn('closeModal',t('close'))+'</div><div class="lw-col">'+
     (driftOk(S?vw():null)?btn('drift',t('driftBtn'),'block primary'):'')+btn('journal',t('journalBtn'),'block')+btn('howto',t('howTo'),'block')+
