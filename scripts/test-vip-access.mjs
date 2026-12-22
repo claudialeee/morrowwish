@@ -286,3 +286,33 @@ console.log("VIP access tests passed: login, signed session, protected HTML/JS, 
 await import("./test-vip-starbell-echo.mjs");
 // Isolated VIP games: copies, two-way isolation, storage guard and Worker routing.
 await import("./test-vip-isolation.mjs");
+
+// Live smoke retry: a deployment's production alias switches edge by edge, so a parallel request
+// can reach the previous Worker for a few seconds and get its 404 for a file new in this release.
+// A fake server that answers 404 then 200 must pass; one that always answers 404 (or 503) must fail.
+{
+  const {checkVipGameAssets}=await import("./test-vip-live-assets.mjs");
+  const http=await import("node:http");
+  const hits=new Map();
+  const server=http.createServer((req,res)=>{
+    const p=new URL(req.url,"http://x").pathname,n=(hits.get(p)||0)+1;hits.set(p,n);
+    if(req.headers.cookie!=="mw_vip=t"){res.writeHead(401);return res.end();}
+    if(p.endsWith("/")&&p.split("/").length===5){res.writeHead(200,{"Content-Type":"text/html"});return res.end('<script src="/'+p.split("/")[3]+'/a.js"></script><a href="sub/">s</a>');}
+    const mode=p.split("/")[3];
+    const status=mode==="late"?(n<=2?404:200):mode==="late5xx"?(n<=1?503:200):mode==="gone"?404:mode==="down"?503:200;
+    res.writeHead(status,{"Content-Type":"application/javascript"});res.end(status===200?"ok":"Not found");
+  });
+  await new Promise(r=>server.listen(0,"127.0.0.1",r));
+  const origin="http://127.0.0.1:"+server.address().port,logs=[];
+  const run=games=>checkVipGameAssets({origin,cookie:"mw_vip=t",games,retry:{delaysMs:[5,5,5,5,5],deadlineMs:5000},log:m=>logs.push(m),warn:m=>logs.push(m)});
+  try{
+    const late=await run(["late","late5xx"]);
+    assert.deepEqual(late.failures,[],"a file that answers 404 or 503 and then 200 must pass after a retry");
+    assert.ok(logs.some(m=>/attempt 1\/6 HTTP 404/.test(m)),"each retry is logged");
+    hits.clear();
+    const gone=await run(["gone","down"]);
+    assert.deepEqual(gone.failures.sort(),["down /vip/content/down/a.js HTTP 503","down /vip/content/down/sub/ HTTP 503","gone /vip/content/gone/a.js HTTP 404","gone /vip/content/gone/sub/ HTTP 404"],"a file that is really missing still fails");
+    assert.equal(hits.get("/vip/content/gone/a.js"),6,"a missing file is tried six times, no more");
+  }finally{server.close();}
+  console.log("VIP live smoke retry: 404/503-then-200 passes, always-404/503 fails after 6 logged attempts.");
+}
