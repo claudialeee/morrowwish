@@ -38,6 +38,7 @@
 .lf-notes ul{margin:0 0 12px;padding-left:1.1em}
 .lf-notes li{margin:.45em 0;font-size:15px;line-height:1.5}
 .lf-notes p{margin:0 0 12px;color:var(--muted)}
+.lf-log{margin:0 0 12px;padding-left:1.3em;max-height:30vh;overflow:auto}.lf-log li{margin:.35em 0;font-size:15px;line-height:1.5;color:#3a4558}
 .lf-stars{margin:0;font-size:24px;letter-spacing:.12em;color:#c9973b}
 .lf-gallery{margin-top:16px}
 .lf-gallery ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:8px 0;padding:0;list-style:none}
