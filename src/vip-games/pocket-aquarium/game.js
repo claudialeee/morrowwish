@@ -924,8 +924,8 @@ hook('update',(dt,r)=>{const e=r.ext.growDays;if(e&&e.promise&&!e.promiseTold){e
  if(e&&r.cfg.order?.fish?.length&&!e.shown){const roles=growRoles(r);for(const [k,f] of r.fish.entries()){
   if(roles[k].kind==='ready'&&f.sulk<=0){if(f.hunger>=0){f.hunger=-1;f.warned=false;}f.content=Math.max(f.content,3);}// topped up every frame: it never runs out (no phantom hungry sound)
   else if(r.index<3&&f.promise&&f.hunger>0)f.hunger-=dt*.4;}
-  // Days 1-2: while no growing fish is hungry, the one closest to hungry gets there three times as fast (less waiting)
-  if(r.index<3&&!r.fish.some((f,k)=>roles[k].kind==='need'&&f.hunger>=0&&f.sulk<=0)){let m=null;
+  // Days 1-2: while no growing fish is hungry, the one closest to hungry gets there three times as fast (less waiting); from Day 3 (a7 gap 1) bubbles come on their own clocks, so several stand at once
+  if(r.index<2&&!r.fish.some((f,k)=>roles[k].kind==='need'&&f.hunger>=0&&f.sulk<=0)){let m=null;
    r.fish.forEach((f,k)=>{if(roles[k].kind==='need'&&f.sulk<=0&&f.hunger<0&&(!m||f.content<m.content))m=f;});if(m)m.content-=dt*2;}}
  // the broken promise's fish leaves the tank (after the fish loop, so no fish is skipped this frame); roles are read again
  if(e&&e.leaving){const f=e.leaving,k=r.fish.indexOf(f);e.leaving=null;if(k>=0){addPop(f.x,Math.max(top()+10,f.y-f.size-12),L().gPromisePop,true,true);r.fish.splice(k,1);e.roleNow=growRoles(r).map(ro=>ro.kind);hud();}}
@@ -971,9 +971,9 @@ Object.assign(T.en,{gWakeAt:'after order'});Object.assign(T.zh,{gWakeAt:'备齐�
 // A5 (director 12:27Z): Day 2 "Who first?" and the clouded water; Day 3 keeps the pairing (busy order, see GAMEPLAY-PLAN A5).
 const G_PAIR_DAY=1,G_PAIR_LAST=2,G_PAIR_HUNGER=2.6,G_PAIR_MUD=3;// Day 3: a sulk = 3 sludge (-21% water for 25 s)
 const G_CLOUD_START=5,G_CLOUD_RATE=2,G_CLOUD_CLEAR=.3,G_WHO_SHELLS=10,G_WHO_SULK=15;// director 12:40Z: -15%, so a fast N-first player can still keep 70%
-Object.assign(T.en,{gCloudRule:'Hungry fish cloud the water: feed fast to keep 70%',gWhoRule:'Who first? +10 shells, or keep the water?',
+Object.assign(T.en,{gCloudRule:'Hungry fish cloud the water: feed fast to keep 70%',gWhoRule:'Who first? The {a}: +10 · the {b} sulks 8 s · water −15%',
  gWhoN:' · first: +10',gWhoU:' · second: sulks, water −15%',gWhoWon:'+10 shells!',gWhoLost:'Bonus lost'});
-Object.assign(T.zh,{gCloudRule:'饿着的鱼会弄浑水：快喂，保持 70%',gWhoRule:'先喂谁？要 +10 贝壳，还是保住水质？',
+Object.assign(T.zh,{gCloudRule:'饿着的鱼会弄浑水：快喂，保持 70%',gWhoRule:'先喂谁？先喂{a} +10 · {b}会闹 8 秒 · 水 −15%',
  gWhoN:' · 先喂 +10',gWhoU:' · 后喂会闹 · 水 −15%',gWhoWon:'+10 贝壳！',gWhoLost:'奖励没了'});
 const gWhoTag=(r,f)=>{const w=r&&r.ext.growDays?.who;if(!w||w.done||f.hunger<0)return '';const l=L();return f===w.n?l.gWhoN:f===w.u?l.gWhoU:'';};
 hook('fed',f=>{const r=run;if(!r||r.mode!=='grow'||r.index<G_PAIR_DAY||r.index>G_PAIR_LAST||!r.ext.growDays||r.cfg.tut)return;const e=r.ext.growDays,roles=growRoles(r),k=r.fish.indexOf(f);
@@ -985,7 +985,7 @@ hook('fed',f=>{const r=run;if(!r||r.mode!=='grow'||r.index<G_PAIR_DAY||r.index>G
   // the round: this feed leaves the fish one bite from Adult, and the other order fish is still growing
   if(!w&&k>=0&&roles[k].kind==='need'&&(f.growth|0)===GROW_AT[roles[k].target]-1){const j=r.fish.findIndex((x,i)=>i!==k&&roles[i].kind==='need'&&x.sulk<=0);
    if(j>=0){const u=r.fish[j];e.who={n:f,u,done:false};f.content=Math.min(f.content,1.5);u.content=Math.min(u.content,1.5);if(u.hunger>=0)u.content=1.5,u.hunger=-1;
-    e.twistMsg=L().gWhoRule;e.twistUntil=r.t+7;r.intro=Math.max(r.intro||0,7);hud();}}
+    e.twistMsg=tr(L().gWhoRule,{a:L().gNoun[f.type],b:L().gNoun[u.type]});e.twistUntil=r.t+7;r.intro=Math.max(r.intro||0,7);hud();}}
   return;}
  // Day 3: the fed order fish comes back with the other one (two bubbles), so filling the order stays busy
  if(k>=0&&roles[k].kind==='bonus')f.content=Math.min(f.content,1.2);// the priced wait: its 2nd feed comes right after the 1st
@@ -993,6 +993,9 @@ hook('fed',f=>{const r=run;if(!r||r.mode!=='grow'||r.index<G_PAIR_DAY||r.index>G
 hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow'||r.cfg.tut||r.index<G_PAIR_DAY||r.index>G_PAIR_LAST)return;r.cloud=r.index===G_PAIR_DAY?G_CLOUD_START:0;r.water=100-r.cloud;
  if(r.index===G_PAIR_DAY){r.sulkMud=0;e.twistMsg=L().gCloudRule;e.twistUntil=5;e.tipLater=true;}else r.sulkMud=G_PAIR_MUD;});
 // Day 2: a sulk's water cost is held to Show (in the cloud, not a 25 s sludge)
+// scorer F r2 #2: the Day 4 current, said with its direction before it moves a bubble
+Object.assign(T.en,{gCurrentR:'The current → carries bubbles right: tap when the fish swims upstream',gCurrentL:'The current ← carries bubbles left: tap when the fish swims upstream'});Object.assign(T.zh,{gCurrentR:'水流 → 会把气泡往右带：等鱼游到上游再点',gCurrentL:'水流 ← 会把气泡往左带：等鱼游到上游再点'});
+hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow'||r.index!==3||!r.cfg.current)return;e.twistMsg=r.cfg.current>0?L().gCurrentR:L().gCurrentL;e.twistUntil=7;});
 hook('sulk',f=>{const r=run;if(r&&r.mode==='grow'&&r.index===G_PAIR_DAY&&r.ext.growDays&&!r.cfg.tut)r.cloud=(r.cloud||0)+G_WHO_SULK;});
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.index>=G_PAIR_DAY&&r.index<=G_PAIR_LAST&&r.ext.growDays;if(!e||e.shown||r.cfg.tut)return;
  if(e.tipLater&&r.t>=5){e.tipLater=false;if(!(e.who&&!e.who.done&&e.twistUntil>r.t))e.twistMsg=tr(L().gTipRule,{v:gVisitor(r.cfg)[0],n:G_TIP_S}),e.twistUntil=r.t+5;}
@@ -1104,8 +1107,8 @@ growEnd=(r,reason)=>{
 // ---------- guided first Day 1 (tutorial) ----------
 // Steps: 1 feed (tap the bubble), 2 grow (two more bites to Adult), 3 pick (green food, then tap), 4 show. One short coach line per
 // step; only the control the step needs is live and outlined (.tut-hi); the clock is frozen and nothing can be lost.
-Object.assign(T.en,{tut:{1:'Tap the bubble: food picks itself',2:'Wait for a bubble, tap again',3:'Lesson: pick green, feed the green fish',4:'Order done! Tap Show',pick:'Green food first'}});
-Object.assign(T.zh,{tut:{1:'点气泡就行 · 鱼食会自己换',2:'等气泡出来，再点它',3:'教学：选绿色鱼食，喂绿鱼',4:'订单完成！点展示',pick:'先选绿色鱼食'}});
+Object.assign(T.en,{tut:{1:'Tap the bubble: food picks itself',2:'Tap the next bubble',3:'Lesson: pick green, feed the green fish',4:'Order done! Tap Show',pick:'Green food first'}});
+Object.assign(T.zh,{tut:{1:'点气泡就行 · 鱼食会自己换',2:'再点下一个气泡',3:'教学：选绿色鱼食，喂绿鱼',4:'订单完成！点展示',pick:'先选绿色鱼食'}});
 const gTutStep=r=>r&&r.mode==='grow'&&r.cfg.tut&&r.ext.tut?r.ext.tut.step:0;
 hook('newRun',r=>{if(r.mode!=='grow'||!r.cfg.tut)return;r.coachStep=0;r.ext.tut={step:1,o:0,g:1,g0:r.fish[0].growth|0,gg:r.fish[1].growth|0,wait:0,pickAt:-9};});
 hook('update',(dt,r)=>{const t=r.mode==='grow'&&r.cfg.tut&&r.ext.tut;if(!t||r.ended)return;
@@ -1154,7 +1157,7 @@ hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.cfg.tut&&!r.ended&&r.ext.grow
  const idle=r.index<=1?r.t-(r.ext.lastIn??0)>G_IDLE_S:r.ext.lastIn==null;/* from Day 3 the clock starts at the first tap */if(idle!==!!e.idle){e.idle=idle;hud();}if(!idle)return;
  if(isFinite(r.time))r.time=Math.min(r.cfg.time,r.time+dt);
  for(const f of r.fish)if(f.hunger>=0)f.hunger=Math.min(f.hunger,f.sp.peck+f.sp.starve*r.patience*.5);});
-hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!e.idle||state!=='playing'||(r.ext.lastIn==null&&(e.twistUntil>r.t||r.t<=G_IDLE_S)))return;const c=$('coach'),m=gOrderState(r).filled?tr(L().gShowHowNo,{v:gVisitor(r.cfg)[0]}):L().gIdle;if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');});
+hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!e.idle||state!=='playing'||(!r.fish.some(f=>f.hunger>=0&&f.sulk<=0)&&!gOrderState(r).filled)||(r.ext.lastIn==null&&(e.twistUntil>r.t||r.t<=G_IDLE_S)))return;const c=$('coach'),m=gOrderState(r).filled?tr(L().gShowHowNo,{v:gVisitor(r.cfg)[0]}):L().gIdle;if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');});
 hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!(e.sulkN>0)||state!=='playing'||e.twistUntil>r.t||e.swapOffer||r.stock<=0)return;const c=$('coach'),m=tr(L().gSulkWait,{n:e.sulkN});if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');});
 // each bubble points at its own fish: a "▼" in the fish's food colour under the bubble (a text glyph, like the keyboard "+")
 hook('draw',c=>{const r=run;if(!r||r.mode!=='grow'||state!=='playing')return;c.save();c.font='900 13px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='top';c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#073b45';
