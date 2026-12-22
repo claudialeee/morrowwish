@@ -394,6 +394,7 @@ await import('./test-pawsibly-vip-music-prompt.mjs');
 await import('./test-pawsibly-vip-coach-tag.mjs');
 await import('./test-pawsibly-vip-yarn-cursor.mjs');
 await import('./test-pawsibly-vip-tricks.mjs');
+await import('./test-pawsibly-vip-classic-art.mjs');
 await import('./test-pawsibly-vip-suspicion.mjs');
 await import('./test-pawsibly-vip-ninelives.mjs');
 await import('./test-pawsibly-vip-lang.mjs');
