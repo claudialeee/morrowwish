@@ -326,7 +326,7 @@ function prep(lv){
   // rail:"floor"|"ceil" makes a boost count only on that rail (the other lane is the star lane); no rail: both.
   else if(o.t==="boost")W.boosts.push({x,w:Math.max(20,num(o.w,400)),rail:o.rail==="floor"?"f":o.rail==="ceil"?"c":""});
   // A text is a coach line (its own row, see draw) unless mark:true: then a label at (x, y) in the lanes, beside a thing.
-  else if(o.t==="text")W.texts.push({x,y:num(o.y,268),en:String(o.en||""),cn:String(o.cn||o.en||""),arc:o.arc===true,coach:o.mark!==true});
+  else if(o.t==="text")W.texts.push({x,y:num(o.y,268),en:String(o.en||""),cn:String(o.cn||o.en||""),arc:o.arc===true,coach:o.mark!==true,lane:o.lane==="floor"?"f":o.lane==="ceil"?"c":""});
   else if(o.t==="boss")W.bosses.push({x,n:Math.max(1,Math.floor(num(o.n,1)))});
   // Gravity lock: taps do nothing while the runner's world x is inside [x, x+w]. Its label is a level text line.
   else if(o.t==="lock"){const w=Math.max(20,num(o.w,400));W.locks.push({x,w});W.texts.push({x,y:268,en:"GRAVITY LOCKED",cn:"重力锁定"},{x:x+w,y:268,en:"FLIPS BACK ON",cn:"可以翻转了"});}
@@ -781,7 +781,9 @@ draw(){
  // Sideways a line is drawn from when its left edge scrolls in (so a long line still has time to be read).
  // A level's own coach lines ("text" objects) are not drawn in the lanes: a row off the lanes shows them
  // (plan (e)); lock and beat labels and FINISH still mark their place on the course.
- for(const o of W.texts){if(o.coach)continue;const lab=L(o.en,o.cn),[x,y]=P?[270,960-sxOf(o.x)]:[sxOf(o.x),Math.max(120,Math.min(420,o.y))];
+ // A label with a lane (the two-wall TAP labels) shows only while the ball is on that side, and upright it sits on
+ // the ball's side, so it never reads "tap now" beside the far wall (director 17:12Z item 3).
+ for(const o of W.texts){if(o.coach||o.lane&&o.lane!==S.g)continue;const lab=L(o.en,o.cn),[x,y]=P?[o.lane?at(o.x,o.lane==="f"?340:196)[0]:270,960-sxOf(o.x)]:[sxOf(o.x),Math.max(120,Math.min(420,o.y))];
   if(P?y>130&&y<NEAR:x-textW(lab,20)/2<990&&ahead(x,lab,20))labels.push([x,y,lab,20]);}
  {const fx=W.length+PX;if(on(fx)){const s=sxOf(fx);
   for(let y=104;y<432;y+=64){if(P){const X=mapX(y);if(920-s>=TOP&&960-s<=BOT)line(X,960-s,X,920-s,"#85e9ff35",4);}else line(s,y,s+40,y,"#85e9ff35",4);}

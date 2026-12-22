@@ -21,6 +21,7 @@ window.FD_LEVELS=[
   {t:"wall",x:1200,from:"floor",n:1},
   {t:"wall",x:2145,from:"ceil",n:1},
   {t:"wall",x:2625,from:"floor",n:1},
+  {t:"text",x:2400,y:250,en:"BOOST RAIL: TOUCH IT TO SPEED UP · WATCH AHEAD",cn:"加速轨道：碰到就变快 · 小心前面"},
   // F1 (taught): the runner is on the ceiling; the gold is on the floor side.
   {t:"text",x:2900,y:250,en:"FORK: GOLD OR BOOST, PICK ONE",cn:"岔口：金星或加速，选一边"},
   {t:"boost",x:2930,w:300,rail:"ceil"},
@@ -57,9 +58,9 @@ window.FD_LEVELS=[
   // The run-out: two walls 300 px apart at the level's own speed, each with its own label (review R13-H).
   {t:"text",x:8810,y:250,en:"TWO WALLS: TAP, THEN TAP AGAIN",cn:"两面墙：点一下，再点一下"},
   {t:"wall",x:8640,from:"floor",n:1},
-  {t:"text",x:8640,y:320,en:"TAP",cn:"点一下",mark:true},
+  {t:"text",x:8640,y:320,en:"TAP",cn:"点一下",mark:true,lane:"floor"},
   {t:"wall",x:8940,from:"ceil",n:1},
-  {t:"text",x:8940,y:215,en:"TAP AGAIN",cn:"再点一下",mark:true}
+  {t:"text",x:8940,y:215,en:"TAP AGAIN",cn:"再点一下",mark:true,lane:"ceil"}
  ]},
  {id:"L02",name:{en:"Pinch Point",cn:"夹缝"},speed:310,timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
   {t:"text",x:1273,y:250,en:"PINK BLOCK: FLIP TO THE OPEN SIDE",cn:"粉色方块：翻到空着的一边"},
