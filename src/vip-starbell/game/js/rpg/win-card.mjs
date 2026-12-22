@@ -58,10 +58,11 @@ export function planCard(S,b,before){
  const key=first?"first":guard?"guardian":null;
  return {growth:growthOf(S,before),memory:key?[...MEMORY[key]]:null,cliff:key?[...CLIFF[key]]:null,
   talent:points(S)>0&&!first?offers(S).slice(0,2).map(t=>t.id):[], // director 09:38Z: the first win (before 回响 is taught) has no talent pick; the point waits
-goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main quest, never a different place */first,did:first?[...DID]:null,waiting:first&&points(S)>0,lunge:b?._vipLunge==="dodge"?[...LUNGE_DODGE]:b?._vipLunge==="hit"?[...LUNGE_HIT]:null};}
+goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main quest, never a different place */first,did:first?[...DID]:null,waiting:first&&points(S)>0,lunge:b?._vipLunge==="dodge"?[...LUNGE_DODGE]:b?._vipLunge==="hit"?LUNGE_HIT(b._vipLungeLoss|0,b._vipLungePct|0):null};}
 // director CHANGES 1 (Addendum A): the card names what the lunge answer earned.
 export const LUNGE_DODGE=Object.freeze(["你躲开了它的猛扑：必杀能量直接充满","You dodged its lunge: your Ultimate filled up"]);
-export const LUNGE_HIT=Object.freeze(["你被猛扑击中：少了血，也没拿到必杀能量。下次它发光时先闪避","The lunge hit you: HP lost and no Ultimate. Dodge when it glows next time"]);
+// director 12:50Z: the hit's cost is stated with its number.
+export const LUNGE_HIT=(n,pct)=>["被猛扑击中：−"+n+" 血（−"+pct+"%），也没拿到必杀能量。下次它发光时先闪避","The lunge hit you: −"+n+" HP (−"+pct+"%) and no Ultimate. Dodge when it glows next time"];
 // starbell-5: every win names the next thing to unlock and how far away it is (RPG-CORE "Next unlock: X, N to go").
 export function nextUnlock(S){
  const R=S?.vipRpg||{},done=S?.resonance?.completed||[],cats=S?.cats||[];

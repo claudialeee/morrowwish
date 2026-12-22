@@ -72,7 +72,7 @@ check('starbell-5 r7: the card opens on Victory, folds extras into Details, keep
 });
 check('Addendum A change 1: the card names what the first-fight lunge answer earned',()=>{
  const S={...hero(2,5),vipRpg:{v:1,firstWin:1}};globalThis.State.S=S;
- assert.deepEqual(W.planCard(S,{_vipLunge:'dodge'},{level:2,xp:0}).lunge,[...W.LUNGE_DODGE]);assert.deepEqual(W.planCard(S,{_vipLunge:'hit'},{level:2,xp:0}).lunge,[...W.LUNGE_HIT]);assert.equal(W.planCard(S,{},{level:2,xp:0}).lunge,null);
- const rc=fs.readFileSync(fileURLToPath(new URL('../game/js/resonance/regional-combat.mjs',import.meta.url)),'utf8');assert.match(rc,/b\._vipLunge=hit\?"hit":"dodge";if\(!hit\)\{b\.gainUlt\?\.\(100\)/);
+ assert.deepEqual(W.planCard(S,{_vipLunge:'dodge'},{level:2,xp:0}).lunge,[...W.LUNGE_DODGE]);assert.deepEqual(W.planCard(S,{_vipLunge:'hit',_vipLungeLoss:33,_vipLungePct:24},{level:2,xp:0}).lunge,W.LUNGE_HIT(33,24));assert.match(W.LUNGE_HIT(33,24)[0],/−33 血（−24%）/);assert.equal(W.planCard(S,{},{level:2,xp:0}).lunge,null);
+ const rc=fs.readFileSync(fileURLToPath(new URL('../game/js/resonance/regional-combat.mjs',import.meta.url)),'utf8');assert.match(rc,/b\._vipLunge=hit\?"hit":"dodge";/);assert.match(rc,/if\(!hit\)\{b\.gainUlt\?\.\(100\)/);assert.match(rc,/b\._vipLungeLoss=Math\.max\(0,Math\.round\(hp0-me\.hp\)\)/);
 });
 console.log(`VIP Starbell win card: ${n} checks passed (growth, memory, forced talent pick, cliffhanger, goal; chapter card).`);
