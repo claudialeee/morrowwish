@@ -128,7 +128,7 @@ class CatEntity {
     this.x += this.walkVX*step;
     this.y += this.walkVY*step;
 
-    const leftBound=Math.min(56,this.W*.22),rightBound=this.W-leftBound;
+    const leftBound=Math.min(56,this.W*.22),rightBound=Math.max(leftBound+40,Math.min(this.W-leftBound,this.rightLimit??Infinity));
     const groundTop=Math.min(this.H*.54,this.H-88),groundBottom=Math.max(groundTop+20,this.H-72);
     if(this.x<leftBound){this.x=leftBound;this.vx=Math.abs(this.vx);this.walkVX=Math.max(0,this.walkVX);}
     if(this.x>rightBound){this.x=rightBound;this.vx=-Math.abs(this.vx);this.walkVX=Math.min(0,this.walkVX);}
@@ -775,6 +775,16 @@ class YardScene {
   }
   update(dt) {
     const mouse = this.game.mouse;
+    // Cats stay left of the right-hand button column, name tag included (feedback ledger r7: 汤圆 stood behind
+    // the side buttons on the seek screen and its 「汤圆 Lv.2」 tag was cut off by them).
+    this._fabT=(this._fabT||0)-dt;
+    if(this._fabT<=0){this._fabT=.5;
+      const doc=typeof document!=='undefined'?document:null;
+      const col=doc?.getElementById?.('yard-actions'),cv=this.game?.canvas||doc?.querySelector?.('#stage canvas');
+      const r=col&&col.offsetParent&&col.getClientRects().length?col.getBoundingClientRect():null,c=cv?.getBoundingClientRect?.();
+      this._rightLimit=r&&c&&c.width&&r.left>c.left+c.width*.5?(r.left-c.left)*(this.game?.W||c.width)/c.width-44:null;
+    }
+    for(const e of this.entities)e.rightLimit=this._rightLimit;
     // A cat heading to a structure steers itself first, then runs normal motion.
     for(const e of this.entities){
       if(e._buildTarget)this.stepBuildTarget(e,dt);
