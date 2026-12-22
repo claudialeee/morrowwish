@@ -247,7 +247,7 @@ try{
    const {ctx,page}=await newPage({save:GS([1,1,1,1,1,1,1,1,1,1,1],alb),viewport:{width:vw,height:vh},lang:lg});keep(ctx);page.setDefaultTimeout(5000);
    await page.click("#overlay .gday[data-i='11']");await page.waitForTimeout(300);const box=await page.locator("#sea").boundingBox();await page.mouse.click(box.x+5,box.y+5);await page.waitForTimeout(300);
    const roles=await GD(page,"roles");for(const [i,r] of roles.entries())if(r.kind==="need")await GD(page,"setStage",i,r.target);
-   await GD(page,"setRun",{water:72});await page.waitForTimeout(300);await page.click("#showBtn");
+   await GD(page,"setRun",{water:72,sulks:2});await page.waitForTimeout(300);await page.click("#showBtn");
    await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await page.waitForTimeout(900);
    const m=await page.evaluate(()=>{const R=e=>e.getBoundingClientRect(),ov=document.querySelector("#overlay"),ac=R(document.querySelector("#overlay .card>.actions"));
     const els=[...document.querySelectorAll("#overlay .stars, #overlay .g-why, #overlay .checks li, #overlay .g-new, #overlay .shells-won")];
