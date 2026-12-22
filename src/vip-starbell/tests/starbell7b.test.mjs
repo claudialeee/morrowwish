@@ -1,0 +1,18 @@
+// VIP Starbell starbell-7b: director fix order items left partial in starbell-7 (fix 3 corner button, fix 2 mode changeable, fix 7 shorter en card). Source checks; no DOM.
+// SB7_ROOT may point at another checkout's src/vip-starbell/game (red-first run against ad7f921e3).
+import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
+const root=process.env.SB7_ROOT||path.join(path.dirname(fileURLToPath(import.meta.url)),'../game');
+const src=f=>fs.readFileSync(path.join(root,f),'utf8');
+let n=0,failed=0;const all=!!process.env.SB7_ALL;const check=(name,fn)=>{try{fn();n++;if(all)console.log('PASS '+name);}catch(e){e.message=name+': '+e.message;if(!all)throw e;failed++;console.log('FAIL '+e.message.split('\n')[0]);}};
+const rc=src('js/resonance/regional-combat.mjs'),wc=src('js/rpg/win-card.mjs'),css=src('css/vip-polish.css');
+check('fix 3: Gran\'s wild fights fold Help, Auto/Manual, Retreat and the region box into one corner button',()=>{
+ assert.match(rc,/ui\.dataset\.sbFirst="wild";foldWildTools\(ui\);/);
+ assert.match(rc,/b\.id="sb-hud-more"/);assert.match(rc,/ui\.classList\.toggle\("sb-more-open"\)/);assert.match(rc,/ui\.classList\.remove\("sb-more-open"\)/);
+ assert.match(css,/#battle-ui\[data-sb-first=wild\] #sb-hud-more\{display:inline-flex;min-height:44px/);
+ assert.match(css,/#sb-hud-more\{display:none\}/);});
+check('fix 2: Auto/Manual stays changeable in the wild fights (inside the corner button)',()=>{
+ assert.match(css,/\[data-sb-first=wild\]\.sb-more-open #btn-auto/);assert.match(css,/\[data-sb-first=wild\]\.sb-more-open #cb-region-combat\{display:block!important\}/);});
+check('fix 7: the en first-win card is shorter (short lines; stat gains fold into Details in en)',()=>{
+ assert.match(wc,/"First fight, and you drove off the beast!"/);assert.match(wc,/"You dodged the lunge: Ultimate full"/);
+ assert.match(wc,/\(zh\(\)\?box:more\)\.append\(el\(doc,"div","rc-small rc-gains"/);assert.doesNotMatch(wc,/You just fought your first battle/);});
+if(failed){console.log(failed+' failed');process.exit(1);}console.log('starbell7b: '+n+' passed');

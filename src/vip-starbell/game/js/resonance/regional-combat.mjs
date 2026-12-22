@@ -1,16 +1,16 @@
-import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-43";
-import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-43";
-import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-43";
+import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-44";
+import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-44";
+import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-44";
 import {drawGuardianCast,guardianColors} from "./guardian-effects.mjs?v=guardian-art-20261127";
-import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-43";
+import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-44";
 import {activateCompanionTalents} from "./companion-talents.mjs";
-import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-43";
+import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-44";
 import {canonArt,visibleBounds} from "./canon22-art.mjs";
-import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-43";
+import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-44";
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
 // Regional combat extensions: attach to actual CaptureBattle instances, never to campaign state.
 // Wild cats remain collectible; scripted Forge/Finale encounters use separate adapters.
-import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-43";
+import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-44";
 import {chime,chord,unlockEcho} from "./echo-audio.mjs?v=vip-echo-1";
 export const REGION_KITS=Object.freeze({
  harbor:{name:["风铃镇","Windchime Town"],enemy:["铃舌兽","Belltongue Beast"],npcs:["jiedeng","qilan"],element:"water",color:"#e7c775",kind:"surge",period:6.2,support:["真铃支援","True chime support"]},
@@ -413,6 +413,11 @@ function install(){
  // at the spot where you stood when the glow began. Dodge (or step out of the ring) and it misses, staggering for a counter.
  const LUNGE=Object.freeze({first:4.2,period:6.4,glow:1.0,dash:.28,radius:58,hit:.26,stagger:1.6});
  /* review r6 #1: only the first, coached guardian fight gets the scripted lunge; later regional bosses keep their own kit. */
+ /* starbell-7b (director fix 3): in Gran's wild fights, Help, Auto/Manual, Retreat and the region box fold into one corner button. */
+ const MORE_LABEL=["⋯ 更多","⋯ More"];
+ const foldWildTools=ui=>{const tools=ui.querySelector(".battle-tools");if(!tools)return;ui.classList.remove("sb-more-open");let b=tools.querySelector("#sb-hud-more");
+  if(!b){b=document.createElement("button");b.type="button";b.id="sb-hud-more";b.className="btn ghost tiny-btn";b.onclick=()=>{const open=ui.classList.toggle("sb-more-open");b.setAttribute("aria-expanded",String(open));};tools.prepend(b);}
+  b.textContent=window.MorrowwishI18n?.get?.()==="zh"?MORE_LABEL[0]:MORE_LABEL[1];b.setAttribute("aria-expanded","false");};
  const lightWild=region=>region==="harbor"&&!!window.State?.S?.vipRpg?.firstWin&&(window.State.S.vipRpg.wild|0)<2;
  const guidedFirst=b=>!!(b._guidedGuardian&&b._firstSafe);
  const GUIDED_LEAD=2.6;/* s: lead-in before the first guided glow, with the line already up */
@@ -511,7 +516,7 @@ function install(){
    const skyMethods=region==="sky"?window.CatBondResonance?.view?.()?.support?.find(x=>x.region==="sky")?.methods||[]:[];const skyMethod=skyMethods.includes("fast-courier")?"fast-courier":skyMethods.includes("escort-flight")?"escort-flight":null;
    this.battle.regionalCombat={region,kit,hazardEnabled:manifestation,next:3.7,cast:null,cycle:0,supportAvailable,supportUsed:false,skyMethod};
    /* starbell-7 (scorer B 08423fd4 crit 2 #2): the first wild fights for Gran's tassel keep the light first-fight HUD. */
-   if(lightWild(region)){const ui=document.getElementById("battle-ui");if(ui)ui.dataset.sbFirst="wild";}
+   if(lightWild(region)){const ui=document.getElementById("battle-ui");if(ui){ui.dataset.sbFirst="wild";foldWildTools(ui);}}
    if(manifestation&&this.battle.enemies[1]){
     const e=this.battle.enemies[1];e.regionalEnemy=region;e.combatName=["游荡回响","Wandering Echo"];e.element=kit.element;e.role=kit.kind==="gale"?"ambusher":kit.kind==="mirror"?"sharpshooter":"skirmisher";
     e.maxhp=Math.max(45,Math.round(e.maxhp*.48));e.hp=e.maxhp;e.poiseMax=Math.round(e.maxhp*.55);e.poise=e.poiseMax;e.regionalCd=2.6;e.regionalCycle=0;e.rotation=[];e.ultSkill=null;

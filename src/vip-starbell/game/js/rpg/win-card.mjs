@@ -5,8 +5,8 @@
 //  4. the cliffhanger / next question and a 30-60 s goal, with one Continue.
 // After Windchime's last scene (harbor:H-05) a chapter card shows the twist, Skye joining and the six-bell strip.
 // Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
-import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-43";
-import {GRAN,SLOT2} from "./wild-loop.mjs?v=vip-rpg-15";
+import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-44";
+import {GRAN,SLOT2} from "./wild-loop.mjs?v=vip-rpg-16";
 
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
 const tr=p=>zh()?p[0]:p[1];
@@ -14,7 +14,7 @@ const BELL=new URL("../../assets/npc/props/bell-sunlit.webp",import.meta.url).hr
 
 // Lines (DESIGN.md §2.2: 一人一半，走散了也找得到 is the Bellkeeper's own promise; the player does not know it yet).
 export const MEMORY=Object.freeze({
- first:["铃舌兽散开的一瞬，你听见一句很远的话：“一人一半，走散了也找得到。”","As the beast scattered, a voice from far away: “One half each. Then we can always find each other.”"],
+ first:["铃舌兽散开的一瞬，你听见一句很远的话：“一人一半，走散了也找得到。”","A far voice: “One half each, so we can always find each other.”"],
  guardian:["雾散开时，又有一小段回忆回到了铃里。","As the mist cleared, a little more memory came back into the bell."]});
 export const CLIFF=Object.freeze({
  first:["是谁跟你说过这句话？……暮铃按了两下铃坠，什么都没说。","Who said that to you? …Luna taps her pendant twice and says nothing."],
@@ -60,7 +60,7 @@ export function planCard(S,b,before){
   talent:points(S)>0&&!first?offers(S).slice(0,2).map(t=>t.id):[], // director 09:38Z: the first win (before 回响 is taught) has no talent pick; the point waits
 goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main quest, never a different place */first,did:first?[...DID]:null,waiting:first&&points(S)>0,lunge:b?._vipLunge==="dodge"?[...LUNGE_DODGE]:b?._vipLunge==="hit"?LUNGE_HIT(b._vipLungeLoss|0,b._vipLungePct|0):null};}
 // director CHANGES 1 (Addendum A): the card names what the lunge answer earned.
-export const LUNGE_DODGE=Object.freeze(["你躲开了它的猛扑：必杀能量直接充满","You dodged its lunge: your Ultimate filled up"]);
+export const LUNGE_DODGE=Object.freeze(["你躲开了它的猛扑：必杀能量直接充满","You dodged the lunge: Ultimate full"]);
 // director 12:50Z: the hit's cost is stated with its number.
 export const LUNGE_HIT=(n,pct)=>["被猛扑击中：−"+n+" 血（−"+pct+"%），也没拿到免费充满的必杀。下次它发光时先闪避","The lunge hit you: −"+n+" HP (−"+pct+"%) and no free Ultimate. Dodge when it glows next time"];
 // starbell-5: every win names the next thing to unlock and how far away it is (RPG-CORE "Next unlock: X, N to go").
@@ -77,7 +77,7 @@ export function recapLine(raw,isZh){try{const r=JSON.parse(raw||"null");if(!Arra
 // Director 09:42Z: the guided first win still shows the talent point it earned, waiting for 回响.
 export const WAITING=Object.freeze(["铃纹点数 +1 · 下一场胜利时可选","Bell Talent point +1 · choose it after your next win"]);
 // VIP stranger run 09:12Z ("我打了啥？"): the first win says what the player just did.
-export const DID=Object.freeze(["你刚才：第一次出战，就亲手赶走了铃舌兽！","You just fought your first battle and drove off the Belltongue Beast yourself!"]);
+export const DID=Object.freeze(["你刚才：第一次出战，就亲手赶走了铃舌兽！","First fight, and you drove off the beast!"]);
 
 const CSS=`#sb-rpg-card{position:absolute;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;background:rgba(28,22,40,.62);padding:12px;box-sizing:border-box}
 #sb-rpg-card .rc-box{width:min(94vw,420px);max-height:92%;overflow:auto;box-sizing:border-box;padding:16px;border-radius:16px;background:#fff8ea;border:2px solid #cdbb96;color:#3d3326;display:flex;flex-direction:column;gap:10px;text-align:center}
@@ -121,7 +121,7 @@ export function showWinCard(doc,card,onDone){
  if(card.growth){const g=card.growth;
   if(!card.result)box.append(el(doc,"h2",null,tr(["胜利！这一战的成长","Victory! What this fight gave you"])));
   box.append(el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));
-  if(g.gains?.length)box.append(el(doc,"div","rc-small rc-gains",g.gains.map(tr).join(" · ")));
+  if(g.gains?.length)(zh()?box:more).append(el(doc,"div","rc-small rc-gains",g.gains.map(tr).join(" · ")));/* starbell-7b (director fix 7): the en card is shorter; stat gains fold into Details */
   const bar=el(doc,"div","rc-bar"),fill=el(doc,"div","rc-fill");bar.append(fill);box.append(bar);
   if(card.did)box.append(el(doc,"div","rc-line",tr(card.did)));if(card.lunge)box.append(el(doc,"div","rc-line rc-lunge",tr(card.lunge)));/* review r7 #2: what you just did stays on the face */
   if(card.waiting)box.append(el(doc,"div","rc-small",tr(WAITING)));

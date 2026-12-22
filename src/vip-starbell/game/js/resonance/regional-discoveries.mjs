@@ -1,4 +1,4 @@
-import {sideKeepsakes,sideKey,trailPerkKey} from "./side-adventures.mjs?v=vip-story-43";
+import {sideKeepsakes,sideKey,trailPerkKey} from "./side-adventures.mjs?v=vip-story-44";
 // Region-specific optional environmental discoveries; no narrative proof or economy changes.
 const raw={
   "harbor": {

@@ -13,7 +13,7 @@ check('item 2: the guided lunge line goes up as soon as the lessons end and is h
  const lead=+(rc.match(/const GUIDED_LEAD=([\d.]+)/)||[])[1];assert.ok(lead>=2.5,'lead-in >= 2.5 s, got '+lead);});
 check('crit 2 #2: Gran\'s-tassel wild fights wear the light first-fight HUD',()=>{
  assert.match(rc,/lightWild=region=>region==="harbor"&&!!window\.State\?\.S\?\.vipRpg\?\.firstWin&&\(window\.State\.S\.vipRpg\.wild\|0\)<2/);
- assert.match(rc,/if\(lightWild\(region\)\)\{const ui=document\.getElementById\("battle-ui"\);if\(ui\)ui\.dataset\.sbFirst="wild";\}/);});
+ assert.match(rc,/if\(lightWild\(region\)\)\{const ui=document\.getElementById\("battle-ui"\);if\(ui\)\{?ui\.dataset\.sbFirst="wild";/);});
 check('crit 2 #1 and review N3: the light wild menu is Windchime-only after battle 1, and drops the control-mode picker',()=>{
  assert.match(ui,/window\.WorldMap\?\.currentRegion==="harbor"&&State\.S\?\.vipRpg\?\.firstWin&&\(State\.S\?\.vipRpg\?\.wild\|0\)<2\)this\.trimWildPrep\(\)/);
  assert.match(ui,/\.prebattle-squad,\.prebattle-control-grid'\)/);});
