@@ -228,7 +228,7 @@ check('rooms 1-2: a frozen cat re-sighted again and again keeps star 3 (no peak 
   s.susp=60;s.peak=60;g.test.step(1/60);assert.equal(s.star3Lost,false,st+': a 60% peak alone costs nothing in rooms 1-2');
   for(const f of s.fish)f.taken=true;s.got=s.fish.length;s.score=99999;s.susp=0;s.cat.x=s.door.x+.5;s.cat.y=s.door.y+.5;for(let i=0;i<120&&!s.done;i++)g.test.step(1/60);
   assert.equal(s.result.kind,'escape');assert.equal(s.result.stars,3,st+': 3 stars despite the peak')}
- const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.5);s.susp=150;g.test.step(1/60);
+ const g=boot({seed:{act:{tut:1,turnSeen:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.5);s.susp=150;g.test.step(1/60);
  assert.equal(s.star3Why,'susp');g.test.step(6.5);assert.match(g.coach(),/Too suspicious: star 3 lost/,'the coach row names suspicion, as the pop did');
  for(const f of s.fish)f.taken=true;s.got=s.fish.length;s.score=99999;s.susp=0;s.cat.x=s.door.x+.5;s.cat.y=s.door.y+.5;for(let i=0;i<120&&!s.done;i++)g.test.step(1/60);
  assert.equal(s.result.stars,2);assert.match(g.el('resultHint').textContent,/suspicion filled up/);
@@ -310,6 +310,11 @@ check('F3 failsafe (round 11): the freeze wait lifts after 3 taps off the cat or
   if(mode==='taps'){for(let k=0;k<2;k++){g.tap(9.5,0.5);g.test.step(.3)}assert.equal(g.test.tutorial().wait,true,'2 taps: still waits');g.tap(9.5,0.5);g.test.step(.3)}else{g.test.step(24);assert.equal(g.test.tutorial().wait,true,'24 s: still waits');g.test.step(1.2)}
   g.test.step(.1);assert.equal(g.test.tutorial().wait,false,mode+': the wait lifted');assert.ok(s.events.some(e=>e.type==='tutFreezeAuto'),mode+': auto freeze');
   g.test.step(5);assert.equal(g.test.tutorial().step,'fish',mode+': on to the fish');assert.equal(s.done,false)}
+});
+
+check('F4 failsafe (supervisor): any guide step other than freeze moves on by itself after 4 taps off its target',()=>{
+ const g=boot(),s=g.s();assert.equal(g.test.tutorial().step,'walk');for(let k=0;k<3;k++){g.tap(9.5,0.5);g.test.step(.2)}assert.equal(g.test.tutorial().step,'walk','3 taps: still the walk step');
+ g.tap(9.5,0.5);g.test.step(.2);assert.equal(g.test.tutorial().step,'freeze','the 4th moves on');assert.ok(s.events.some(e=>e.type==='tutSkipAuto'));
 });
 
 const bad=results.filter(r=>r[0]!=='ok');

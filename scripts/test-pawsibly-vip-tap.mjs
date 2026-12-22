@@ -305,6 +305,12 @@ check('R11-3: the turn line waits while a walk is held, so it never sits beside 
  assert.ok(fired>=20,'the line fired in '+fired+' of 60 runs');assert.equal(inHold,0,'fired during a hold '+inHold+' times');
 });
 
+check('S1 (supervisor): a hold that starts right after the turn line shows only the risky line; on a returning save the turn line waits out the 6 s pot label',()=>{
+ let both=0,early=0;for(let run=0;run<40;run++){const g=boot({seed:{act:{tut:1}}}),s=g.s();g.test.cfg.windup=.6;let r=(run*7919+1)%233280;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
+  for(let i=0;i<60*30&&!s.done;i++){if(i%40===0)g.tap(Math.floor(rnd()*10)+.5,Math.floor(rnd()*7)+.5);g.test.step(1/60);const c=g.test.coach();if(/↻/.test(c)&&/tap again/.test(c))both++;const e=s.events.find(e=>e.type==='turnSee');if(e&&e.t<=6)early++}}
+ assert.equal(both,0,'frames with the turn and risky lines together');assert.equal(early,0,'turn line inside the first 6 s');
+});
+
 const bad=results.filter(r=>r[0]!=='ok');
 for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
 if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tap checks failed`);process.exit(1)}
