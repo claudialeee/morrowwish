@@ -455,7 +455,7 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 /* tt-7b (f60 A5): the dusk clock is a second small line inside the clock chip: the HUD keeps one row, nothing overlaps */
 .nz-clock{display:inline-grid;grid-template-columns:auto auto auto;column-gap:4px;align-items:center}
 .nz-clock .nz-clock-g{grid-row:1/3}.nz-clock .nz-clock-t{grid-column:2;grid-row:1}.nz-clock .nz-dusk{grid-column:2;grid-row:2;margin:0;font-size:10.5px;line-height:1.1}.nz-clock .nz-ff{grid-column:3;grid-row:1/3}
-.nz-clock .nz-dusk:empty{display:none}
+.nz-clock .nz-tdusk[hidden]{display:none}
 
 /* tt-7b: the hold's own fill bar on the held button with the gold window (>= 10 px); wait looks different from savour */
 .nz-pick{position:relative}
@@ -466,3 +466,9 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 .nz-pbar .w[hidden]{display:none}
 .nz-pick.held{padding-bottom:16px}
 .nz-act[data-mode="wait"]{background:#5f6f86;border-color:#4d5b70}
+
+/* tt-8: the dusk clock is a sun on a bar (14 px), in the clock's second row; the HUD keeps one row */
+.nz-clock .nz-tdusk{grid-column:2;grid-row:2;position:relative;display:block;min-width:46px;height:14px;border-radius:7px;background:linear-gradient(90deg,#ffe8a3,#f6b26b 70%,#7a6ca8);opacity:.95}
+.nz-clock .nz-tdusk .nz-sunf{position:absolute;left:0;top:0;bottom:0;width:var(--f,0%);border-radius:7px 0 0 7px;background:rgba(0,0,0,.18)}
+.nz-clock .nz-tdusk .nz-sun{position:absolute;top:50%;left:var(--f,0%);transform:translate(-50%,-50%);font-size:12px;line-height:1;font-weight:400}
+.nz-clock .nz-tdusk.low{box-shadow:0 0 0 1px #c0504d}

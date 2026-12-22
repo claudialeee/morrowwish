@@ -123,7 +123,7 @@ var LongWayMomentsApi = (function () {
     /* ---------------- town (34) ---------------- */
     mo("first_loaves", "taste", "bakery", 360, 480, "🍞", "First loaves", "第一炉面包",
       "The baker hands you the first warm loaf.", "面包师递来刚出炉的第一个面包。"),
-    mo("baker_backdoor", "taste", "bakery", 330, 450, "🥖", "The first tray, round the back", "后门的头一盘",
+    mo("baker_backdoor", "taste", "bakery", 420, 510, "🥖", "The first tray, round the back", "后门的头一盘",
       "Ada slides you a crust straight off the stone.", "阿朵从炉石上直接递你一块面包皮。", { needs: { person: { baker: 2 } } }),
     mo("cinnamon_buns", "taste", "bakery", 900, 990, "🥐", "Sunday buns", "周日肉桂卷",
       "Sticky fingers, still warm from the tray.", "手指黏黏的，还带着烤盘的温度。", { weekday: [6] }),
