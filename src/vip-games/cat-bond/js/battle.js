@@ -3125,9 +3125,7 @@ class CaptureBattle {
     } else if (kind === 'aoe') {
       this.lobAoe(f, aim, sk, f.dmg * pow, col);
     } else if (kind === 'dash') {
-      // Your own dash says it fired (scorer A at 817b7664 en #012: "Tapping Dash Pounce showed no clear effect").
-      if(f===this.me?.()){const en=window.MorrowwishI18n?.get?.()!=='zh';this.floater(f.x,f.y-70,'💨 '+(en?'Dash!':'冲刺！'),'#ffe08a',18,true);
-        this.vfx?.ring?.(f.x,f.y-10,{color:col||'#ffd36b',r:46});}
+      this.dashCallout(f,col);
       this.dashLunge(f, aim, sk, f.dmg * pow * 1.5, col);
     } else if (kind === 'leap') {
       this.leapSlam(f, aim, sk, f.dmg * pow * 1.7, col);
@@ -3943,6 +3941,13 @@ class CaptureBattle {
     return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
   }
 
+  // Your own dash or pounce says it fired (scorer A at 817b7664 en #012: "Tapping Dash Pounce showed no clear
+  // effect"). The starter 疾扑冲刺 has no learned skill and takes skillE's classic-pounce path, so it is called there too.
+  dashCallout(f,col){
+    if(f!==this.me?.())return;const en=window.MorrowwishI18n?.get?.()!=='zh';
+    this.floater(f.x,f.y-70,'💨 '+(en?'Dash!':'冲刺！'),'#ffe08a',18,true);
+    this.vfx?.ring?.(f.x,f.y-10,{color:col||'#ffd36b',r:46});
+  }
   skillE(f, aim) {
     f = f || this.me(); if (f.cd.e > 0) return false;
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
@@ -3968,7 +3973,9 @@ class CaptureBattle {
       this.vfx.shockwave(f.x,f.y,col);
       this.vfx.burst(f.x,f.y,{count:12,color:col,angle:aim+Math.PI,spread:1.2,speed:220});
       this.regularSkillAccent(f,f.element,aim);
+      this.dashCallout(f,col);
     }
+    if(sk&&sk.kind==='pounce')this.dashCallout(f,col);
     this.gainUlt(6,f);
     this.markMoveSeen(f,sk);
     // The dash animation is the feedback: no blocking combat toast.

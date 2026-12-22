@@ -220,6 +220,15 @@ for (const lang of ['zh', 'en']) {
   check(/State\.S\.vipRunaway/.test(w) && /vipRunaway=\{id:b\.wild\.id/.test(g), 'a runaway comes back at the same bush next visit (world.js / game.js)');
   check(/它躲回草丛了 · 下次再来/.test(g), 'the runaway line is shown');
 }
+// Item 7 (scorer A at 817b7664 en #012): the starter 疾扑冲刺 has no learned skill and takes skillE's classic-pounce
+// path; that path, a learned pounce and a learned dash all call the 「💨 冲刺！」 callout.
+{
+  const bt = fs.readFileSync(root + 'battle.js', 'utf8');
+  const se = bt.slice(bt.indexOf('  skillE(f, aim) {'), bt.indexOf('  skillE(f, aim) {') + 1800);
+  check(/starterEPounce[\s\S]*?this\.dashCallout\(f,col\)/.test(se), 'the starter Dash Pounce (no learned E) shows the dash callout');
+  check(/sk\.kind==='pounce'\)this\.dashCallout/.test(se), 'a learned pounce shows the dash callout');
+  check(/kind === 'dash'\) \{\s*this\.dashCallout\(f,col\)/.test(bt), 'a learned dash shows the dash callout');
+}
 // 7. No hint names its answer.
 {
   const answerWords = { play: /玩|逗|play/i, soothe: /安抚|抚摸|轻抚|sooth/i, treat: /鱼|喂|fish|treat|feed/i };
