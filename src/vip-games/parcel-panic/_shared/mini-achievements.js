@@ -95,7 +95,7 @@ function requirement(b){
  case 'maxCombo':return tr('单局连续喂食 '+b.goal+' 次','Feed '+b.goal+' fish in a row');
  case 'grade':return tr('单局达到 '+(['','B','A','S'][b.goal])+' 评级','Earn grade '+(['','B','A','S'][b.goal])+' in one run');
  // Switch-track mode (the default VIP game) has days on a route map, not five shifts; classic keeps its own wording.
- case 'shiftReached':return trackMode()?tr('打通第 '+b.goal+' 天的线路','Reach day '+b.goal+' on the route maps'):tr('单局撑到第 '+b.goal+' 班','Reach shift '+b.goal+' in one run');
+ case 'shiftReached':return trackMode()?tr('玩到第 '+b.goal+' 天','Reach day '+b.goal+' on the route maps'):tr('单局撑到第 '+b.goal+' 班','Reach shift '+b.goal+' in one run');
  case 'dayDone':return trackMode()?tr('跑完一天的线路图，不超过 4 件退货','Finish a day\'s route map with 4 returns or fewer'):tr('完成全部五个班次','Finish all five shifts');
  case 'stars':return tr('拿到 '+b.goal+' 星评价','Earn '+b.goal+' stars for a day');
  case 'perfects':return tr('单局 '+b.goal+' 次完美分拣','Sort '+b.goal+' PERFECTs in one run');
@@ -160,7 +160,10 @@ function render(){
  if(last){
   textNode('div',tr('本局 '+last.score+' 分 · 个人最佳 '+state.best,'Run '+last.score+' pts · Personal best '+state.best)+(last.record?tr(' · 新纪录',' · New record'):''),
    'mw-ach-meta',card);
-  if(last.awards.length)textNode('div',tr('新解锁：','Newly unlocked: ')+last.awards.map(name).join(' · '),'mw-ach-recent',card);
+  // A failed route day does not announce "reach day n" on its own failed card (Parcel director 14:36Z fix 6); the badge is still kept.
+  const failedDay=trackMode()&&window.mwTrackResult&&window.mwTrackResult.done===false&&!window.mwTrackResult.endless;
+  const shown=last.awards.filter(b=>!(failedDay&&b.stat==='shiftReached'));
+  if(shown.length)textNode('div',tr('新解锁：','Newly unlocked: ')+shown.map(name).join(' · '),'mw-ach-recent',card);
  }else textNode('div',tr('完成挑战解锁徽章，无需注册账号。','Complete challenges to unlock badges. No sign-up needed.'),'mw-ach-meta',card);
  const next=nextBadge();
  if(next)textNode('div',tr('下个目标：','Next target: ')+name(next)+' · '+requirement(next),'mw-ach-next',card);

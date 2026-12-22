@@ -1,6 +1,6 @@
 /* Morrow Wish unified language switch. No external translation requests or tracking. */
 // Release-scope marker: language entry-point changes receive site-level browser QA.
-// Keep the first-visit Simplified Chinese behavior covered by the scoped release check.
+// VIP Parcel Panic copy: a first visit follows the browser language (zh* -> Chinese, else English), as the VIP Pawsibly copy does.
 // Verify this entry point and every localized game shell against production bytes.
 (()=>{"use strict";
 const KEY="morrowwish.language";
@@ -8,7 +8,9 @@ let lang=(()=>{let explicit=null;
  try{const q=new URLSearchParams(location.search).get("lang");if(q==="zh"||q==="en")explicit=q;}catch(_){}
  if(explicit){try{localStorage.setItem(KEY,explicit)}catch(_){}return explicit;}
  try{const saved=localStorage.getItem(KEY);if(saved==="zh"||saved==="en")return saved;}catch(_){}
- return "zh"; // Simplified Chinese is the first-visit default; saved or URL-selected choices take priority.
+ // First visit: the browser's preferred language decides; any zh* gives Chinese, anything else (or nothing) gives English.
+ try{const nav=typeof navigator==="undefined"?null:navigator;const first=(nav&&nav.languages&&nav.languages.length?nav.languages[0]:nav&&nav.language)||"";if(/^zh/i.test(String(first)))return "zh";}catch(_){}
+ return "en";
 })();
 // Prevent a first-paint language mismatch on all game pages.
 try{document.documentElement.lang=lang==="zh"?"zh-CN":"en";}catch(_){}

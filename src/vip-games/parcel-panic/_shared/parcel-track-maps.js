@@ -12,13 +12,18 @@ TRACK.MAPS=[
   parcels:{count:12,gap:2.6,first:0.6,colours:[0,1],express:0,mystery:0,expressTime:14,squeeze:true},spawns:["A"]},
 
  {id:"m2",target:1220,name:{en:"Three Bays",zh:"三个车位"},
-  tip:{en:"Each switch only sets the next box. Pink boxes start after the first six. Tap a truck to send it now.",zh:"每次只管下一件。前六件之后才有粉色包裹。点货车，它马上出发。"},
+  tip:{en:"Switches stay where you set them. The second switch sorts gold from pink.",zh:"道岔拨到哪边就停在哪边。第二个道岔分开黄色和粉色。"},
+  // One new piece at a time (stranger runs at edbb7f16 and 85dc56f6): one switch and two bays for the first six boxes,
+  // then the second switch and the pink bay open with a pink box; the truck tap is coached later (board).
+  // parcel-6 (director 14:36Z fix 2): Day 2 adds one idea, the second switch. All three bays are open from the start, the
+  // new switch is taught at its first wrong box, and sending a truck early waits for day 3.
+  newSw:"S2",noShip:true,
   grid:[7,11],speed:1.1,
   nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:3,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:3},
    S2:{x:3,y:5,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:5},
    T0:truck(1,10,0,4,5),T1:truck(3,10,1,4,5),T2:truck(5,10,2,4,5)},
   edges:[["A","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
-  parcels:{count:26,gap:3.2,first:2.4,intro:6,colours:[0,1,2],express:0,mystery:0,expressTime:17},spawns:["A"]},
+  parcels:{count:26,gap:3.2,first:2.4,intro:6,ramp:[[0,5],[6,4.8],[12,4.2],[18,3.6]],colours:[0,1,2],express:0,mystery:0,expressTime:17},spawns:["A"]},
 
  {id:"m3",target:1200,name:{en:"The Siding",zh:"暂存支线"},
   tip:{en:"Truck gone? Park a box in the siding, then tap it to release.",zh:"货车开走了？先把包裹停进暂存线，再点击放行。"},
@@ -101,7 +106,9 @@ TRACK.MAPS=[
 // who never calls early still meets a rising bar (the third star is the callers' bar).
 // Day 1 cannot be lost (a box at the wrong truck rides round again) and days 1-2 never end on returns: the first
 // possible fail is day 3.
-TRACK.MAPS.forEach((m,i)=>{m.allow2=i<4?2:i<6?1:0;m.forgive=i===0;m.noFail=i<2;});
+TRACK.MAPS.forEach((m,i)=>{m.allow2=i<4?2:i<6?1:0;m.forgive=i===0;m.noFail=i<1;if(i===1){m.maxReturns=10;m.forgiveFirst=6;m.passAtCap=true;}
+ // Day 3 cannot fail before the siding is taught: a wrong box rides round again until the siding has released a box once.
+ if(i===2)m.forgiveTillLesson=true;});
 // One new piece per day (GAMEPLAY-PLAN c; express waits for day 4, so days 2-3 add one thing each). The result card
 // shows the next day's yard with this piece lit (kind: which nodes light up) and says what it is.
 const TEACH={m2:["switch","A second switch and a third truck","第二个道岔，第三辆货车"],m3:["siding","The siding: park a box while its truck is away","暂存支线：货车不在时，包裹先停一停"],
