@@ -389,15 +389,24 @@ class Game {
     if(kinds.includes(kind)&&!seen.includes(kind))seen.push(kind);
     let step=Math.max(0,Math.min(5,Number(tour.step)||0));
     const current=kinds[step]===kind;
-    let moved=false;
+    let moved=false;const ticked=[];
     while(step<kinds.length&&seen.includes(kinds[step])){
       metric('bond_first_tour_step',{step:kinds[step],number:step+1});
-      step++;moved=true;
+      ticked.push(kinds[step]);step++;moved=true;
     }
     if(!moved){State.save();return false;}
     tour.step=step;
     State.save();
     this.refreshFirstQuest();
+    // Say which steps were just ticked off, so moving past one never looks like a skip
+    // (stranger at 72dbbc751: "jumped from 1/5 to 3/5 without me petting anything").
+    const names={pet:['摸摸新伙伴','Pet your new friend'],battle:['找野猫打一场','Find a wild cat'],
+      duo:['双猫合击','Duo attack'],workshop:['派猫去工坊','Send cats to work'],map:['去地图逛逛','Explore the map']};
+    if(ticked.length&&this.scene!=='battle'){
+      const zh=window.MorrowwishI18n?.get?.()==='zh';
+      this.toast((zh?'✓ 冒险指引已完成：':'✓ Adventure guide done: ')+ticked.map(k=>names[k][zh?0:1]).join(zh?'、':', ')+
+        (ticked.length>1?(zh?'（之前已经做过）':' (you had already done it)'):''));
+    }
     return current;
   }
 
@@ -893,7 +902,7 @@ class Game {
         life: 1, ch: '✨', color: '#ffd36b', size: 14 + Math.random() * 8,
       });
     }
-    this.toast('✨ 找到了一只野生猫猫！');
+    // No toast here: the capture-prep panel that opens next already says 发现野生猫猫 and a toast covered that title (scorer A at 72dbbc75).
   }
 
   petCat(entity) {
@@ -1567,7 +1576,11 @@ class Game {
       const pct=max?Math.max(0,Math.min(100,100*total/max)):0;
       fill.style.width=pct.toFixed(1)+'%';
       const en=window.MorrowwishI18n?.get?.()!=='zh';
-      hpbar.setAttribute('aria-label',en?'Enemy health':'野猫血量');
+      hpbar.setAttribute('aria-label',en?'Wild cat spirit: empty it to befriend':'野猫斗志：打空就收服');
+      // One clear bar per wild cat (scorer A at 72dbbc75: two unlabelled bars, which one befriends?): this one is named.
+      const spiritLabel=document.getElementById('battle-spirit-label');
+      const spiritText=en?'Spirit · empty = befriend':'斗志 · 打空就收服';
+      if(spiritLabel&&spiritLabel.textContent!==spiritText)spiritLabel.textContent=spiritText;
       hpbar.setAttribute('aria-valuenow',String(Math.round(pct)));
     }
     // Live POISE HUD uses a separate, visibly thicker meter. Display only:
@@ -1645,7 +1658,10 @@ class Game {
             b.duoField.remaining.toFixed(1)+(zh?'秒':'s');
         }else{
           const absent=[b.duo.a,b.duo.b].find(cat=>!b.team.some(f=>f.alive&&f.cat.uid===cat.uid));
-          duoLabel.textContent=absent?(zh?State.catName(absent)+' 已离场':State.catName(absent)+' off field'):b.duoReady()
+          // After a cast the charge can refill before the 17 s cooldown ends; a greyed "100%" read as a dead button
+          // (scorer A at 72dbbc75: en #45 "stayed at 100%"), so a cooling duo says so.
+          duoLabel.textContent=absent?(zh?State.catName(absent)+' 已离场':State.catName(absent)+' off field'):b.duoCd>0
+            ?'💞 '+(zh?'双猫合击 · 冷却 '+Math.ceil(b.duoCd)+'秒':'Duo · cooldown '+Math.ceil(b.duoCd)+'s'):b.duoReady()
             // Short and matching the hint "Tap Duo" (stranger at cf7fcaeb5: the long move name was cut to "Blossomfire…").
             ?'💞 '+(zh?'双猫合击！':'Duo ready!')
             :'💞 '+(zh?'双猫合击 · ':'Duo Ultimate · ')+Math.floor(b.duoCharge)+'%';
@@ -1715,6 +1731,15 @@ class Game {
   }
 
   // show/clear a cooldown overlay on a move button
+  denyCooldownTap(btn,cd){
+    if(!btn)return;
+    const zh=window.MorrowwishI18n?.get?.()==='zh';
+    btn.dataset.cdNote=zh?'冷却中 '+cd.toFixed(1)+'秒':'Cooling '+cd.toFixed(1)+'s';
+    btn.classList.remove('cd-denied');void btn.offsetWidth;btn.classList.add('cd-denied');
+    clearTimeout(btn._cdDeniedTimer);
+    btn._cdDeniedTimer=setTimeout(()=>btn.classList.remove('cd-denied'),900);
+  }
+
   renderCd(id, cd) {
     const el = document.getElementById(id); if (!el) return;
     let ov = el.querySelector('.cd');
@@ -2044,6 +2069,20 @@ class Game {
     set('top',Math.round(low+6)+'px');set('left','50%');set('right','auto');set('transform','translateX(-50%)');
     set('width','min(calc(100% - 24px),340px)');set('max-height','44px');
   }
+  // Yard toasts: just below the guide card, and over the tab bar while a panel is open, so they never cover a panel title
+  // (scorer A at 72dbbc75: the bond-task toast sat on the guide card edge, the found-cat toast on the prep title).
+  placeYardToast(wrap) {
+    if(!wrap||this.scene==='battle'||!wrap.firstElementChild)return;
+    const base=wrap.offsetParent?.getBoundingClientRect?.();if(!base)return;
+    const panel=document.getElementById('panel'),tab=document.getElementById('tabbar');
+    if(panel?.classList.contains('open')&&panel.dataset.mandatory!=='true'&&tab?.offsetParent){
+      const t=tab.getBoundingClientRect(),h=wrap.offsetHeight||36;
+      wrap.style.top=Math.round(t.top-base.top+Math.max(0,(t.height-h)/2))+'px';return;
+    }
+    const g=document.getElementById('first-quest'),r=g&&g.offsetParent&&g.textContent.trim()?g.getBoundingClientRect():null;
+    wrap.style.top=r&&r.height?Math.round(r.bottom-base.top+6)+'px':'';
+  }
+
   toast(msg) {
     const wrap = document.getElementById('toasts');if(!wrap)return;
     const localized=!!msg&&typeof msg==='object'&&('zh' in msg||'en' in msg);
@@ -2087,9 +2126,8 @@ class Game {
     if(!battle){if(wrap.lastElementChild?.textContent===message)return;wrap.replaceChildren();}
     // Never on top of the guide banner (stranger at fe2be84e: the two stacked at the top): sit just below it.
     if(!battle)for(const k of ['top','left','right','transform','width','max-height'])wrap.style.removeProperty(k);
-    if(!battle){const g=document.getElementById('first-quest'),r=g&&g.offsetParent&&g.textContent.trim()?g.getBoundingClientRect():null,base=wrap.offsetParent?.getBoundingClientRect?.();
-      wrap.style.top=r&&base&&r.height?Math.round(r.bottom-base.top+6)+'px':'';}
     el.textContent=message;wrap.appendChild(el);
+    if(!battle){this.placeYardToast(wrap);requestAnimationFrame(()=>this.placeYardToast(wrap));setTimeout(()=>this.placeYardToast(wrap),350);}
     if(battle)this.placeBattleToast(wrap);
     const long=battle&&this._battleToastLong;this._battleToastLong=false;
     setTimeout(()=>{if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},battle?(long?2400:850):1600);

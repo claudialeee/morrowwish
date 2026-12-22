@@ -146,6 +146,9 @@ const UI = {
           this.game.syncTouchBattleUI();
           return;
         }
+        // An ignored tap on a cooling move shakes and says so (scorer A at 72dbbc75: en #12/#15, no feedback).
+        const f=b.me?.(),cd=m==='dodge'?f?.dodgeCd:m==='ult'?b.ultCd:f?.cd?.[m];
+        if(!b.autoMode&&cd>0.05)this.game.denyCooldownTap(btn,cd);
         if (m === 'dodge') b.dodge(); else b.castMove(m);
       });
     });
@@ -671,8 +674,10 @@ const UI = {
       +'<button id="map-squad-cancel" type="button" class="btn ghost">'+(en?'Cancel':'取消')+'</button></div>');
     this.bindSquadPicker(selected);
     document.getElementById('map-squad-best').onclick=()=>{
+      const before=[...selected];
       selected.splice(0,selected.length,...this.getStrongestBattleTeam().map(cat=>cat.uid));
       this.bindSquadPicker(selected);
+      this.noteBestTeam('map-squad-best',before,selected,en);
     };
     document.getElementById('map-squad-save').onclick=()=>{
       State.S.battlePrefs={...(State.S.battlePrefs||{}),teamUids:[...selected]};
@@ -2856,8 +2861,10 @@ const UI = {
     this.bindSquadPicker(selected,refreshPreview);
     this.refreshBattlePrepSkills(selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),en);
     document.getElementById('bp-best-team').onclick=()=>{
+      const before=[...selected];
       selected.splice(0,selected.length,...this.getStrongestBattleTeam().map(cat=>cat.uid));
       this.bindSquadPicker(selected,refreshPreview);
+      this.noteBestTeam('bp-best-team',before,selected,en);
     };
     const options=[...document.querySelectorAll('#panel .capture-mode-option[data-battle-auto]')];
     for(const button of options){
@@ -2910,6 +2917,21 @@ const UI = {
   },
 
   // ---------- capture prep ----------
+  // 一键最强上阵 must show what it did (scorer A at 72dbbc75: zh #046, no visible change): a note under the button
+  // naming the starters, or saying the team was already the strongest, and a flash on the team summary.
+  noteBestTeam(buttonId,before,after,en){
+    const btn=document.getElementById(buttonId);const host=btn?.parentElement;if(!host)return;
+    const same=before.length===after.length&&before.every((uid,i)=>uid===after[i]);
+    const names=after.slice(0,2).map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean).map(c=>State.catName(c));
+    let note=host.querySelector('.best-team-note');
+    if(!note){note=document.createElement('p');note.className='best-team-note';note.setAttribute('role','status');host.appendChild(note);}
+    note.textContent=same?(en?'✓ Already your strongest team':'✓ 已经是最强阵容了')
+      :(en?'✓ Strongest team set · starters: ':'✓ 已换上最强阵容 · 首发：')+names.join(en?' + ':' + ');
+    for(const el of [note,document.getElementById('battle-team-summary')].filter(Boolean)){
+      el.classList.remove('best-team-flash');void el.offsetWidth;el.classList.add('best-team-flash');
+    }
+  },
+
   openCapturePrep(wildSp) {
     wildSp={...wildSp,encounterRoll:wildSp.encounterRoll??Math.random(),encounterRegion:'yard'};
     const cats = State.S.cats;
@@ -3036,8 +3058,10 @@ const UI = {
     });
     refreshSel();
     document.getElementById('cp-best-team').onclick=()=>{
+      const before=[...this.teamUids];
       this.teamUids=this.getStrongestBattleTeam(sorted).map(cat=>cat.uid);
       refreshSel();
+      this.noteBestTeam('cp-best-team',before,this.teamUids,english);
     };
     const changeBattleMode=auto=>{
       if(autoLocked)auto=false;

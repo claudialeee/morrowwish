@@ -7814,7 +7814,9 @@ class CaptureBattle {
   hpTag(ctx, x, y, frac, color, label, poise=null) {
     // Enemy health cards show a WIDER, THICKER poise meter than HP.
     // Display-only: restored warm gold poise; red while staggered/broken.
-    const w=86,h=6,poiseW=96,poiseH=5,cardW=poise?poiseW+10:w+14;
+    // VIP: the spirit (HP) bar is the one that befriends, so it is the big bar; poise is a thin secondary line
+    // (scorer A at 72dbbc75: two bars, which one empties to befriend?).
+    const w=96,h=8,poiseW=72,poiseH=3,cardW=poise?w+10:w+14;
     ctx.save();
     ctx.fillStyle='rgba(255,250,239,.94)';
     ctx.strokeStyle='rgba(114,124,101,.28)';
@@ -7833,7 +7835,7 @@ class CaptureBattle {
       const broken=(poise.stagger||0)>0;
       const shattered=(poise.current||0)<=0;
       const amount=shattered?0:Math.max(0,Math.min(1,poise.current/poise.max));
-      const yy=y+5;
+      const yy=y+8;
       ctx.fillStyle=(broken||shattered)?'rgba(210,95,90,.19)':'rgba(205,161,65,.24)';
       rr(ctx,x-poiseW/2,yy,poiseW,poiseH,5);ctx.fill();
       if(amount>0){
@@ -7846,10 +7848,10 @@ class CaptureBattle {
         ctx.strokeStyle='#df847d';ctx.lineWidth=1.6;
         rr(ctx,x-poiseW/2,yy,poiseW,poiseH,5);ctx.stroke();
       }
-      ctx.textAlign='center';ctx.font='800 10px system-ui, sans-serif';
-      ctx.fillStyle=(broken||shattered)?'#ae534b':'#90641e';
+      ctx.textAlign='center';ctx.font=(broken||shattered)?'800 10px system-ui, sans-serif':'700 9px system-ui, sans-serif';
+      ctx.fillStyle=(broken||shattered)?'#ae534b':'rgba(144,100,30,.75)';
       ctx.fillText(broken?('虚弱 '+poise.stagger.toFixed(1)+'s'):
-        (shattered?'破防':(poise.recovering?'恢复中':'韧性')),x,y+29);
+        (shattered?'破防':(poise.recovering?'恢复中':'韧性')),x,y+25);
     }
     ctx.restore();
   }

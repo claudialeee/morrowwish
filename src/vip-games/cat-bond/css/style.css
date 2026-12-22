@@ -5148,3 +5148,23 @@ h2 .cb-ico-named{width:1.1em;height:1.1em}
  #panel>.card.cat-highlight-card>.capture-result-actions .btn{flex:1 1 40%;min-height:40px;padding:8px 10px;font-size:13px;margin:0}
  #panel>.card.cat-highlight-card>.capture-result-actions #cr-next{flex-basis:100%}
 }
+
+/* VIP day4 (scorer A at 72dbbc75): one clear bar per wild cat. The spirit bar is named and is the main bar;
+   the poise bar under it is a thin secondary line. */
+#battle-ui .battle-spirit-row{display:flex;align-items:center;gap:5px;width:100%;min-width:0}
+#battle-ui .battle-spirit-label{flex:none;font:900 10px/1 system-ui,sans-serif;color:#b4524a;white-space:nowrap}
+#battle-ui .battle-spirit-row .battle-enemy-track{flex:1 1 auto;min-width:40px;height:9px!important;min-height:9px}
+#battle-ui .battle-poise-row{opacity:.8}
+#battle-ui .battle-poise-track{height:3px!important;border-width:0}
+#battle-ui .battle-poise-label{font-size:8px!important;font-weight:700!important}
+/* VIP day4: an ignored tap on a cooling move shakes and names the wait (scorer A at 72dbbc75). */
+@keyframes cbCdDenied{0%,100%{translate:0 0}20%{translate:-4px 0}40%{translate:4px 0}60%{translate:-3px 0}80%{translate:2px 0}}
+#battle-ui .move.cd-denied{animation:cbCdDenied .36s ease;position:relative}
+#battle-ui .move.cd-denied::after{content:attr(data-cd-note);position:absolute;bottom:calc(100% + 4px);left:50%;
+  transform:translateX(-50%);z-index:5;padding:3px 7px;border-radius:9px;background:rgba(62,52,58,.9);color:#fff;
+  font:800 10px/1.1 system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+#battle-ui #ult-btn.cd-denied::after,#battle-ui #mv-dodge.cd-denied::after{left:auto;right:0;transform:none}
+/* VIP day4: 一键最强上阵 says what it did. */
+#panel .best-team-note{margin:6px 0 0;font:800 12px/1.35 system-ui,sans-serif;color:#3f7a52;text-align:center}
+@keyframes cbBestFlash{0%{background:#fff1b8;box-shadow:0 0 0 3px #f3d36b88}100%{background:transparent;box-shadow:none}}
+#panel .best-team-flash{animation:cbBestFlash 1.2s ease;border-radius:8px}
