@@ -52,11 +52,11 @@ function openingEncounter(api){
 /* starbell-8 line 0: the Skye (H-01) and Alder (H-03) lines that fight first marked read are played once after the first win,
    in Windchime, as the first story pull. Read-only: it records nothing in the story engine. */
 function replayLateTalk(){
- const S=window.State.S,R=S?.vipRpg,stage=document.getElementById("stage");if(!R?.firstWin||!Array.isArray(R.lateTalk)||!R.lateTalk.length||R.lateTalkDone||!stage||document.getElementById("cb-late-talk"))return false;
+ /* starbell-9c (director 20:34Z item 2): the replay waits until wild fight 2 is won, so the path to wild fight 2 stays within 8 taps */const S=window.State.S,R=S?.vipRpg,stage=document.getElementById("stage");if(!R?.firstWin||(R.wild|0)<1||!Array.isArray(R.lateTalk)||!R.lateTalk.length||R.lateTalkDone||!stage||document.getElementById("cb-late-talk"))return false;
  /* review s9 r1 #5: never over a pending win card, the Book, a chapter cinematic, another story overlay, or outside the Windchime map */
  if(window.__sbRpgCardPending||window.ResonanceBook?.isOpen?.()||window.__game?.scene!=="map"||window.__game?.battle||S?.resonanceExploration?.location!=="harbor"||document.querySelector("#panel.open,#sb-rpg-card,.res-chapter-cinematic,.resonance-cinematic-host:not([hidden]),.cb-story-overlay.is-visible,.res-dialogue[aria-modal=true],.vip-talents"))return false;
  const lines=["harbor:H-01","harbor:H-03"].filter(id=>R.lateTalk.includes(id)).flatMap(id=>campaign.scenes.find(x=>x.id===id)?.lines||[]).filter(l=>l?.text);
- /* starbell-9b line 4: the one talk between the win card and the next prep card ends on the goal line */if(lines.length)lines.push({speaker:"player",text:{zh:"下一步：帮阿婆拿回铃穗 · 在广场赢野猫战",en:"Next: get Gran's tassel back · win wild-cat fights in the square"}});if(!lines.length){R.lateTalkDone=true;return false;}
+ /* starbell-9b line 4: the one talk between the win card and the next prep card ends on the goal line */if(lines.length)lines.push({speaker:"player",text:{zh:"下一步：在广场再赢 1 场野猫战，拿回阿婆的铃穗",en:"Next: win 1 more wild-cat fight in the square for Gran's tassel"}});if(!lines.length){R.lateTalkDone=true;return false;}
  R.lateTalkDone=true;try{window.State.save?.();}catch{}
  const root=document.createElement("div");root.id="cb-late-talk";root.className="cb-story-overlay is-visible res-host res-home-conversation";
  const panel=document.createElement("section");panel.className="res-dialogue";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");const art=document.createElement("img");art.className="res-portrait";art.alt="";

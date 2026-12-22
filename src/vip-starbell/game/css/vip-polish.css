@@ -173,3 +173,5 @@ html #panel .card:has(.sb-bench)>:not(h2):not(.sb-bench):not(.card-close){displa
 html #panel .sb-prep-new{font-weight:750;color:#6b4a12}
 html #sb-rpg-card .rc-pull{font-weight:800;color:#5b3a1a;text-align:center}
 html #sb-rpg-card .rc-hint{text-align:center}
+/* starbell-9c: a merged story card (H-04, H-05 on the first play) scrolls inside the dialogue instead of overflowing at 320 */
+.res-host .res-dialogue[data-merged] .res-line{white-space:pre-line;max-height:min(42vh,300px);overflow-y:auto;font-size:15px!important;line-height:1.5!important}
