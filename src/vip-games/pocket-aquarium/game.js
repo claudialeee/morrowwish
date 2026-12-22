@@ -789,7 +789,8 @@ function growData(){
  const d=Array.isArray(g.days)?g.days:[],days=Array.from({length:GROW_DAYS_N},(_,i)=>Math.min(3,fin(d[i])));
  const album=Array.isArray(g.album)?[...new Set(g.album.filter(k=>typeof k==='string'&&G_ALBUM.includes(k)))]:[];
  const b=Array.isArray(g.best)?g.best:[],best=Array.from({length:GROW_DAYS_N},(_,i)=>Number.isFinite(b[i])&&b[i]>=0?Math.min(999,Math.floor(b[i])):-1);// best: food left on the day's best 3-star finish (-1: none yet)
- return save.x.grow={days,album,best};
+ // tried: a day has been played (the map shows its full text); freeHelp: the free Day 2 helper was used
+ return save.x.grow={days,album,best,...(g.tried?{tried:true}:{}),...(g.freeHelp?{freeHelp:true}:{})};
 }
 const gPlace=i=>Math.floor(i/3);
 // Why day i is locked ('' when open).
@@ -945,10 +946,10 @@ hook('hud',r=>{
  r.introText=()=>{const v=gVisitor(r.cfg);return e.twistMsg&&r.t<e.twistUntil?e.twistMsg:e.told?tr(L().gShowHow,{v:v[0]}):tr(L().gWants,{v:v[0],o:gOrderText(r.cfg)})+' '+tr(L().gFoodDay,{n:r.stockMax})+'';};
  // first tip with no bubble showing yet: say to wait for one (a fish eats only while it shows its food bubble); the
  // intro, twist and swap lines and an urgent food warning all win over it
- if(state==='playing'&&r.coachStep===1&&!r.fish.some(f=>f.hunger>=0&&f.sulk<=0)){const c=$('coach'),m=l.gWaitBubble;if(!c.classList.contains('urgent')&&c.textContent!==m)c.textContent=m;}
+ if(state==='playing'&&r.coachStep===1&&r.stock>3&&!r.fish.some(f=>f.hunger>=0&&f.sulk<=0)){const c=$('coach'),m=l.gWaitBubble;if(!c.classList.contains('urgent')&&c.textContent!==m)c.textContent=m;}
+ // food that clouds the water: say why, once in a while (the intro, twist and swap lines win over it)
+ if(state==='playing'&&e.mudUntil>r.t){const c=$('coach'),m=l.gMudWhy;if(!c.classList.contains('urgent')&&c.textContent!==m)c.textContent=m;}
  if(state==='playing'&&r.intro>0){const c=$('coach'),m=r.introText();if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');}
- // food that clouds the water: say why, once in a while
- if(state==='playing'&&e.mudUntil>r.t){const c=$('coach'),m=l.gMudWhy;if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');}
  // The out-of-food swap offer wins over every other coach line (a hungry-fish alert or a first-day tip would hide it).
  if(state==='playing'&&e.swapOffer){const c=$('coach'),m=tr(l.gSwapNow,{n:G_SWAP_FOOD});if(c.textContent!==m)c.textContent=m;c.classList.add('urgent');}
  const can=!r.ended&&(state==='playing'||state==='paused')&&o.fish.length>0&&s.filled;if(showBtn.hidden!==!can)showBtn.hidden=!can;
@@ -1030,8 +1031,8 @@ const growMapScreen={grow:true,render(){
  const fresh=!total&&!g.album.length&&!g.tried;
  const firstLock=g.days.findIndex((_,i)=>!!gLock(i,g));
  overlay.replaceChildren(h('div',{class:'card g-map'},
-  h('div',{class:'kicker'},l.gKicker),h('h2',{},l.gTitle),fresh?null:h('p',{class:'g-lead'},l.gLead),
-  h('p',{class:'small g-next'+(fresh?' g-first':'')},tr(l.gNext,{d:n+1,p:l.places[cfg.place]})+' · '+tr(l.gWants,{v:v[0]+(lang==='en'?', '+v[1]+',':'（'+v[1]+'）'),o:gOrderText(cfg)})),
+  fresh?null:h('div',{class:'kicker'},l.gKicker),h('h2',{},l.gTitle),fresh?null:h('p',{class:'g-lead'},l.gLead),
+  h('p',{class:'small g-next'+(fresh?' g-first':'')},(fresh?'':tr(l.gNext,{d:n+1,p:l.places[cfg.place]})+' · ')+tr(l.gWants,{v:v[0]+(lang==='en'?', '+v[1]+',':'（'+v[1]+'）'),o:gOrderText(cfg)})),
   fresh?null:h('p',{class:'small g-story'},l.gStory[n]),
   cfg.twist?h('p',{class:'small g-twist'},gTwistText(cfg)):null,
   h('div',{class:'actions'},h('button',{class:'play',id:'growStart',type:'button',on:()=>startGrow(n)},tr(l.gPlay,{d:n+1}))),
@@ -1416,7 +1417,7 @@ if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{tide:{
 // ======== end feature: tide ========
 
 if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,shells:run.shells,stockMax:run.stockMax,sink:run.sink,settle:run.settle,refill:run.refill,ext:JSON.parse(JSON.stringify(run.ext)),index:run.index,place:run.place,t:run.t,W,H,score:run.score,fed:run.fed,wasted:run.wasted,goal:run.cfg.goal,water:run.water,hearts:run.hearts,stock:run.stock,time:run.time,choice,
- patience:run.patience,fish:run.fish.map(f=>({kind:KINDS[f.type],stage:f.stage,growth:f.growth,x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
+ patience:run.patience,fish:run.fish.map(f=>({kind:KINDS[f.type],type:f.type,stage:f.stage,growth:f.growth,x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:[],current:run.rules.current,ventOn:false}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 
 size();setLang(lang,true);choose(0);show(homeFor('grow'));hud();previous=performance.now();requestAnimationFrame(animate);

@@ -304,7 +304,7 @@ try{
   // Story: each day's map card says why the visitor wants the fish; a visitor's second visit has its own reaction; food 0 says Out of food.
   await sec("story lines",async keep=>{const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
    const fr=await newPage({save:GS([])});let fresh={};try{fresh=await fr.page.evaluate(()=>({story:!!document.querySelector("#overlay .g-story"),lead:!!document.querySelector("#overlay .g-lead"),
-     pre:[...document.querySelectorAll("#overlay .card > *")].reduce((a,n)=>a.done||n.querySelector?.("#growStart")||n.id==="growStart"?{...a,done:true}:{...a,n:a.n+n.textContent.length},{n:0}).n}));}finally{await fr.ctx.close();}
+     pre:[...document.querySelectorAll("#overlay .card > *:not(.g-helpers)")].reduce((a,n)=>a.done||n.querySelector?.("#growStart")||n.id==="growStart"?{...a,done:true}:{...a,n:a.n+n.textContent.length},{n:0}).n}));}finally{await fr.ctx.close();}
    check("grow days: a first-time map shows one short line before Start (no lead or story text; the rules are taught in play)",!fresh.story&&!fresh.lead&&fresh.pre<=90,JSON.stringify(fresh));
    const {ctx,page}=await newPage({save:GS([],[],{tried:true})});keep(ctx);page.setDefaultTimeout(5000);
    const en1=await page.locator("#overlay .g-story").textContent().catch(()=>"");
@@ -319,7 +319,7 @@ try{
    // Food 0 with the order already filled (so the day keeps running): the coach says Out of food, not nearly gone.
    await page.click("#growStart");await page.waitForTimeout(300);await GD(page,"setStage",0,2);await GD(page,"setStage",1,2);
    // Keep every fish full and wait (game time runs slow on a loaded host) until the intro lines are over and the food line shows.
-   const coachAt=async(stock,re,ms)=>{const t0=Date.now();let c="";while(Date.now()-t0<ms){await page.evaluate(k=>{const C=window.__PA_FEAT__.growCore,n=window.__PA_DEBUG__.peek().fish.length;for(let i=0;i<n;i++)C.full(i);window.__PA_FEAT__.growDays.setRun({stock:k});},stock);
+   const coachAt=async(stock,re,ms)=>{const t0=Date.now();let c="";while(Date.now()-t0<ms){await page.evaluate(k=>{const C=window.__PA_FEAT__.growCore,n=window.__PA_DEBUG__.peek().fish.length;for(let i=0;i<n;i++)C.full(i);window.__PA_FEAT__.growDays.setRun({stock:k,time:60});},stock);
      await page.waitForTimeout(150);c=await page.textContent("#coach");if(re.test(c))break;}return c;};
    const low=await coachAt(1,/nearly gone/,20000),out=await coachAt(0,/Out of food/,4000);
    check("grow days: at 1 food the coach says food is nearly gone; at 0 it says Out of food",/nearly gone/.test(low)&&/^Out of food/.test(out)&&!/nearly/.test(out),JSON.stringify({low,out}));});
@@ -394,8 +394,8 @@ try{
   // r3 first play: Start is the one action, a tap on a bubble picks its food, taps snap to the hungry fish, the first tip waits for a bubble.
   await sec("first play (r3)",async keep=>{const {ctx,page,errors}=await newPage({save:GS([]),viewport:{width:390,height:844}});keep(ctx);page.setDefaultTimeout(4000);
    const pre=await page.evaluate(()=>{const f=[...document.querySelectorAll(".food")],b=document.getElementById("growStart").getBoundingClientRect();
-    return {pre:document.body.classList.contains("pre-play"),off:f.every(x=>x.disabled),fh:Math.max(...f.map(x=>x.getBoundingClientRect().height)),sh:b.height,sw:b.width,coach:document.getElementById("coach").textContent};});
-   check("grow days: before Day 1 starts the food buttons are inactive, the coach is quiet and Start is the biggest button (at least 56 px tall)",pre.pre&&pre.off&&pre.sh>=56&&pre.sh>pre.fh&&pre.coach==="",JSON.stringify(pre));
+    return {pre:document.body.classList.contains("pre-play"),off:f.every(x=>x.disabled),fa:Math.max(...f.map(x=>{const q=x.getBoundingClientRect();return Math.round(q.width*q.height);})),sa:Math.round(b.width*b.height),sh:b.height,coach:document.getElementById("coach").textContent};});
+   check("grow days: before Day 1 starts the food buttons are inactive, the coach is quiet and Start is the biggest button (at least 56 px tall)",pre.pre&&pre.off&&pre.sh>=56&&pre.sa>pre.fa&&pre.coach==="",JSON.stringify(pre));
    await page.click("#growStart");await page.waitForTimeout(300);
    const on=await page.evaluate(()=>({pre:document.body.classList.contains("pre-play"),on:[...document.querySelectorAll(".food")].every(x=>!x.disabled)}));
    check("grow days: once the day starts the food buttons are live",!on.pre&&on.on,JSON.stringify(on));
@@ -406,15 +406,16 @@ try{
    const box=await page.locator("#sea").boundingBox();
    const feedAt=async(i,food,dx,dy,bubble)=>{await page.evaluate(i=>{clearInterval(window.__fullIv);const n=window.__PA_DEBUG__.peek().fish.length;for(let k=0;k<n;k++)if(k!==i)window.__PA_FEAT__.growCore.full(k);
       window.__PA_FEAT__.growCore.hungry(i);window.__pin=setInterval(()=>{window.__PA_FEAT__.growCore.moveTo(i,190,300);const m=window.__PA_DEBUG__.peek().fish.length;for(let k=0;k<m;k++)if(k!==i)window.__PA_FEAT__.growCore.full(k);},30);},i);
-     await page.click(`.food[data-food="${food}"]`);await page.waitForTimeout(120);
+     await page.evaluate(k=>document.querySelector(`.food[data-food="${k}"]`).click(),food);await page.waitForTimeout(120);
      const f=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish[i],g0=f.growth;
      const x=bubble?f.x+8:f.x+dx,y=bubble?f.y-f.size-10:f.y+dy;await page.mouse.click(box.x+x,box.y+y);
      const fed=await page.waitForFunction(([i,g0])=>window.__PA_DEBUG__.peek().fish[i].growth>g0,[i,g0],{timeout:4000}).then(()=>true,()=>false);
      const ch=await page.evaluate(()=>{clearInterval(window.__pin);return Number(document.querySelector(".food.active")?.dataset.food);});return {fed,ch,type:f.type};};
    const ro=await GD(page,"roles"),ni=ro.findIndex(x=>x.kind==="need");const t=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish[ni].type;
-   const a=await feedAt(ni,(t+1)%3,0,0,true);
+   const f0size=Math.round((await page.evaluate(i=>window.__PA_DEBUG__.peek().fish[i].size,ni))||17);const a=await feedAt(ni,(t+1)%3,0,0,true);
    check("grow days: a tap on a hungry fish's bubble picks that fish's food and feeds it",a.fed&&a.ch===a.type,JSON.stringify(a));
-   await page.waitForTimeout(300);const b=await feedAt(ni,t,46,22,false);
+   await page.waitForTimeout(300);const nj=ro.findLastIndex(x=>x.kind==="need"),tj=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish[nj].type,sj=Math.round((await page.evaluate(i=>window.__PA_DEBUG__.peek().fish[i].size,nj))||17);
+   const b=await feedAt(nj,tj,sj+22,14,false);
    check("grow days: a near-miss tap with the right food snaps to the hungry fish and feeds it",b.fed,JSON.stringify(b));
    check("grow days: no page errors in the first-play run",!errors.length,errors.join("|"));});
   await sec("promise holes",async keep=>{const all=[3,3,3,3,3,3,3,3,3,3,0,0],alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];

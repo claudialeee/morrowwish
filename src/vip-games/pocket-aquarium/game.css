@@ -174,5 +174,5 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
 .checks li.capped .mark{color:#f7d79a}
 /* F1: before a Grow & Show day starts the tray is inactive and Start is the one big action */
 body.grow-ui.pre-play .food{opacity:.4;pointer-events:none}
-#growStart{min-height:56px;font-size:20px;padding:14px 32px}
+#growStart{min-height:64px;font-size:22px;padding:16px 40px}
 .g-map .g-first{font-size:15px}
