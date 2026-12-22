@@ -174,7 +174,9 @@ try{
    check("grow days: the result card shows the visitor's reaction, order lines with Done, the water line and Next day / Try again / Map (Day 1 has no bonus)",/Mina/.test(card)&&/Done/.test(card)&&/Water 70%/.test(card)&&!/Bonus/.test(card)&&await page.locator("#growNext").count()===1&&await page.locator("#growRetry").count()===1&&await page.locator("#growToMap").count()===1,card.slice(0,200));
    check("grow days: the grow result card is a guarded screen object",await GD(page,"guard")===true);
    check("grow days: the album records the two adult oranges at the Tide Pool",s.x.grow.album.includes("0-2-0"),JSON.stringify(s.x.grow.album));
-   await page.click("#growNext");await page.waitForTimeout(250);const p2=await peek();
+   await page.click("#growNext");await page.waitForTimeout(250);const bn=await page.locator("#overlay .g-board:not(.grey) .g-card").count();
+   check("grow days: Next day on a board day opens the order board first (a7)",bn===2,String(bn));
+   await page.click("#overlay .g-card[data-card='1']");await page.click("#growStart");await page.waitForTimeout(250);const p2=await peek();
    check("grow days: Next day starts Day 2",p2?.mode==="grow"&&p2.index===1&&!errors.length,`mode=${p2?.mode} index=${p2?.index} errors=${errors.join("|")}`);});
   await sec("food budget, sulks and Show",async keep=>{const {ctx,page,errors,peek}=await newPage({});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#growStart");await page.waitForTimeout(250);const p0=await peek(),coach=await page.textContent("#coach");

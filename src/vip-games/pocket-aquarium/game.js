@@ -1012,7 +1012,9 @@ const gHungerPts=r=>Math.round(Math.min(r.ext.growDays?.hungerCloud||0,100-gWate
 gLevel=r=>{const ro=growRoles(r),g=r.fish.filter((f,k)=>ro[k].kind==='need').map(f=>f.growth|0);return g.length>1&&g.every(x=>x===g[0]);};
 // below 70%: the meter turns red and pulses (CSS .murky) and one loud line, once per day
 Object.assign(T.en,{gMurky:'Water is clouding! Feed the hungry fish first',gPreSulk:'sulks in {n}s'});Object.assign(T.zh,{gMurky:'水变浑了！先喂饿着的鱼',gPreSulk:'再等 {n} 秒会闹'});
-hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.ext.growDays;if(!e||e.shown||r.cfg.tut||e.murkTold||gWaterNow(r)>=70||e.twistUntil>r.t||e.sulkN>0)return;e.murkTold=true;e.twistMsg=L().gMurky;e.twistUntil=r.t+4;r.intro=Math.max(r.intro||0,4);addPop(W/2,top()+24,L().gMurky,true,true);sfx('aq_warn');hud();});
+hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.ext.growDays;if(!e||e.shown||r.cfg.tut||gWaterNow(r)>=70)return;
+ if(!e.murkPop){e.murkPop=true;addPop(W/2,top()+24,L().gMurky,true,true);sfx('aq_warn');}// the toast at once
+ if(e.murkTold||e.twistUntil>r.t||e.sulkN>0)return;e.murkTold=true;e.twistMsg=L().gMurky;e.twistUntil=r.t+4;r.intro=Math.max(r.intro||0,4);hud();});// the coach line when no other line is up
 // before a sulk bites: once its bubble has waited about 3 s, an order fish counts down to the sulk on its tag
 const gPreSulkN=(r,f)=>{if(!r||r.mode!=='grow'||r.cfg.tut||f.sulk>0||f.hunger<0)return 0;const left=f.sp.peck+f.sp.starve*r.patience-f.hunger;return left>0&&f.hunger>=3?Math.ceil(left):0;};// once a bubble has waited about 3 s
 Object.assign(T.en,{gSulkWater:'A sulk clouds the water: under 70% costs the 2nd star',gSulkLeft:'sulks {n}s',gSulkWait:'It sulks for {n} s, then feed it again'});Object.assign(T.zh,{gSulkWater:'闹脾气会弄浑水：低于 70% 就少 1 颗星',gSulkLeft:'闹 {n} 秒',gSulkWait:'它在闹脾气：{n} 秒后再喂它'});
@@ -1180,7 +1182,7 @@ const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(
  // one row per star (director 13:4xZ: 2 done rows on a 1-star card read wrong): ★ the order, ★ water 70%, ★ a clean clear
  const ord=cfg.order.fish.map(o=>gLineText(o));if(cfg.order.water)ord.push(tr(l.gWater,{w:cfg.order.water}));
  const lines=[['★ '+ord.join(' · '),!!r.c1,1],['★ '+l.gStar2,!!r.c2,1],['★ '+l.gStar3,!!r.c3,1]];let cleanAt=!r.c3&&(r.swapped||r.broke)?2:-1;if(cfg.bonus)lines.push([l.gBonus[cfg.bonus],r.bonusOk]);
- const acts=[];if(canNext)acts.push(h('button',{class:'play',type:'button',id:'growNext',on:()=>startGrow(r.index+1)},l.btnNext));
+ const acts=[];if(canNext)acts.push(h('button',{class:'play',type:'button',id:'growNext',on:()=>G_BOARD[r.index+1]?show(growMapScreen):startGrow(r.index+1)},l.btnNext));
  const tutR=!!cfg.tut&&canNext;// the guided Day 1 card: stars, Mina's line, the album entry and one button
  if(!tutR)acts.push(h('button',{class:canNext?'ghost':'play',type:'button',id:'growRetry',on:()=>startGrow(r.index)},l.btnRetry),h('button',{class:'ghost',type:'button',id:'growToMap',on:()=>show(growMapScreen)},l.btnMap));
  overlay.replaceChildren(h('div',{class:'card g-result'},
