@@ -611,14 +611,15 @@ return{init(l){
 },
 tick(dt){
  if(!S||ended)return;bgT+=dt;
- // The guide prompt comes up to 30 steps (0.5 s) before a crash, at the first step a flip is safe, so a player who
- // taps on the prompt (slowed to 20%) clears; at 12 steps it came at the last safe step, and a tap a step late crashed.
+ // The guide prompt shows up to 30 steps (0.5 s) before a crash, at the first step a flip is safe, so a player who taps
+ // on it clears; at 12 steps it came at the last safe step, and a tap a step late crashed.
  if(guided){
   if(guideOn){if(pending>0){guideOn=false;toast=null;}}
   else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,30)&&flipSafe(S,W,60)){
    const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;
    say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);}
-  if(guideOn)dt*=.2;}
+  // Slow to 20% only in the last 12 steps (as before): a prompt alone never changes the pace of a player who taps in time.
+  if(guideOn&&doomed(S,W,12))dt*=.2;}
  acc+=dt;
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
  while(acc>=STEP-1e-9&&!ended){acc-=STEP;let f=pending>0;
