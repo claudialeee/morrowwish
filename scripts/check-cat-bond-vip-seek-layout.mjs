@@ -53,6 +53,29 @@ for (let i = 0; i < 60; i++) pair.update(1 / 30);
 const [p1, p2] = pair.entities;
 assert.ok(Math.abs(p1.x - p2.x) >= 70 || Math.abs(p1.y - p2.y) >= 30, `320: two yard cats' tags clear each other (${p1.x.toFixed(0)} vs ${p2.x.toFixed(0)})`);
 for (const e of pair.entities) assert.ok(Math.abs(e.x - 110) >= 92, '320: both cats still clear of the bush');
+// Four wandering cats (the phone cap) crowded on one side of a 320px yard: after settling, no two
+// name tags overlap for more than a brief moment over 30 seconds (seeded wander, several bushes).
+let seed = 7;
+const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+for (const bx of [100, 142, 178, 230]) {
+  const crowd = scene(320, { x: bx, y: 600 }, [[236, 620], [240, 640], [232, 660], [250, 600]]);
+  for (const e of crowd.entities) {
+    const clamp = e.update;
+    e.update = function () { this.x += (rand() - .5) * 6; this.y += (rand() - .5) * 4; clamp.call(this); };
+  }
+  let run = 0, worst = 0;
+  for (let f = 0; f < 900; f++) {
+    crowd.update(1 / 30);
+    if (f < 60) continue;
+    const es = crowd.entities;
+    let hit = false;
+    for (let i = 0; i < es.length; i++) for (let j = i + 1; j < es.length; j++)
+      if (Math.abs(es[i].x - es[j].x) < 70 && Math.abs(es[i].y - es[j].y) < 26) hit = true;
+    for (const e of es) if (Math.abs(e.x - bx) < 88 && e.y - 600 > -150 && e.y - 600 < 120) hit = true;
+    run = hit ? run + 1 : 0; worst = Math.max(worst, run);
+  }
+  assert.ok(worst <= 10, `320, bush ${bx}, four wandering cats: longest overlap ${worst} frames`);
+}
 // A found (or absent) wild cat leaves the yard cats where they are.
 const still = scene(390, { x: 195, y: 650 }, [[195, 640]]);
 still.hide.found = true;

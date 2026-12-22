@@ -715,44 +715,43 @@ class YardScene {
   // "Lv · rarity" tag never sits under a yard cat's body or name tag. Sideways only; art unchanged.
   keepClearOfHide(dt){
     const h=this.hide;if(!h||h.found||!h.spot)return;
-    const W=this.game.W,gap=hideClearance(W);
-    // The same side walls CatEntity.update clamps every cat to.
+    const W=this.game.W,H=this.game.H,gap=hideClearance(W);
+    // The same walls and ground band CatEntity.update clamps every cat to.
     const lo=Math.min(56,W*.22),hi=W-lo;
-    const fits=x=>x>=lo&&x<=hi;
-    const settle=(e,goal,dir)=>{
-      e.x+=(goal-e.x)*Math.min(1,dt*6);
-      e.x=Math.max(lo,Math.min(hi,e.x));
-      // Stop walking back toward the bush (both the wander and the eased walk velocity).
-      if(Math.sign(e.vx||0)===-dir)e.vx=0;
-      if(Math.sign(e.walkVX||0)===-dir)e.walkVX=0;
-    };
-    const inWindow=e=>{const dy=e.y-h.spot.y;return dy>=-150&&dy<=120;};
-    const movable=this.entities.filter(e=>!e._buildTarget&&!(e._playBuildT>0)&&inWindow(e));
+    const top=Math.min(H*.54,H-88),bottom=Math.max(top+20,H-72);
+    const movable=this.entities.filter(e=>!e._buildTarget&&!(e._playBuildT>0)&&
+      e.y-h.spot.y>=-150&&e.y-h.spot.y<=120);
+    if(!movable.length)return;
+    // Columns outside the bush zone on each side, TAG_SPACING apart, inside the walls.
+    const columns=dir=>{const out=[];for(let x=h.spot.x+dir*gap;x>=lo&&x<=hi;x+=dir*TAG_SPACING)out.push(x);
+      if(!out.length){const edge=dir>0?hi:lo;if(Math.abs(edge-h.spot.x)>=gap)out.push(edge);}return out;};
+    const cols={'-1':columns(-1),'1':columns(1)};
+    const sides={'-1':[],'1':[]};
     for(const e of movable){
-      const dx=e.x-h.spot.x;
-      if(Math.abs(dx)>=gap)continue;
-      let dir=dx===0?(h.spot.x<W/2?1:-1):Math.sign(dx);
-      if(!fits(h.spot.x+dir*gap))dir=-dir;
-      settle(e,h.spot.x+dir*gap,dir);
+      let dir=e.x<h.spot.x?-1:e.x>h.spot.x?1:(h.spot.x<W/2?1:-1);
+      if(!cols[dir].length)dir=-dir;
+      sides[dir].push(e);
     }
-    // Cats moved to the same side must not stack their name tags: the one farther from the bush
-    // steps further out (staying inside the walls and outside the bush) until the tags clear.
-    for(let i=0;i<movable.length;i++)for(let j=i+1;j<movable.length;j++){
-      const a=movable[i],b=movable[j];
-      if(Math.abs(a.y-b.y)>=30||Math.abs(a.x-b.x)>=TAG_SPACING)continue;
-      const out=Math.abs(a.x-h.spot.x)>=Math.abs(b.x-h.spot.x)?a:b,other=out===a?b:a;
-      let dir=Math.sign(out.x-other.x)||Math.sign(out.x-h.spot.x)||1;
-      let goal=other.x+dir*TAG_SPACING;
-      if(!fits(goal)||Math.abs(goal-h.spot.x)<gap){dir=-dir;goal=other.x+dir*TAG_SPACING;}
-      if(fits(goal)&&Math.abs(goal-h.spot.x)>=gap){settle(out,goal,dir);continue;}
-      // No room side by side (a narrow yard): stagger the two rows instead, inside the ground band.
-      const H=this.game.H,top=Math.min(H*.54,H-88),bottom=Math.max(top+20,H-72);
-      let vy=out.y>=other.y?1:-1;
-      if(other.y+vy*32>bottom||other.y+vy*32<top)vy=-vy;
-      const gy=Math.max(top,Math.min(bottom,other.y+vy*32));
-      out.y+=(gy-out.y)*Math.min(1,dt*6);
-      if(Math.sign(out.vy||0)===-vy)out.vy=0;
-      if(Math.sign(out.walkVY||0)===-vy)out.walkVY=0;
+    // One slot per cat: rows top to bottom (34px apart, in the ground band), and inside a row the cat
+    // nearest the bush takes the nearest column. Ordering by row first keeps every cat's slot stable
+    // from frame to frame, so the layout settles instead of fighting itself.
+    for(const dir of [-1,1]){
+      const list=sides[dir],xs=cols[dir];if(!list.length||!xs.length)continue;
+      list.sort((p,q)=>p.y-q.y);
+      const rows=Math.ceil(list.length/xs.length);
+      const rowBase=Math.max(top,Math.min(list[0].y,bottom-34*(rows-1)));
+      for(let r=0;r<rows;r++){
+        const row=list.slice(r*xs.length,(r+1)*xs.length).sort((p,q)=>Math.abs(p.x-h.spot.x)-Math.abs(q.x-h.spot.x));
+        row.forEach((e,c)=>{
+          e.x+=(xs[c]-e.x)*Math.min(1,dt*6);e.x=Math.max(lo,Math.min(hi,e.x));
+          if(Math.sign(e.vx||0)===-dir)e.vx=0;
+          if(Math.sign(e.walkVX||0)===-dir)e.walkVX=0;
+          if(rows>1){
+            const gy=rowBase+34*r;
+            e.y+=(gy-e.y)*Math.min(1,dt*6);e.vy=0;e.walkVY=0;
+          }
+        });
+      }
     }
   }
   update(dt) {
