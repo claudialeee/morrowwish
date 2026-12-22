@@ -456,3 +456,13 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 .nz-clock{display:inline-grid;grid-template-columns:auto auto auto;column-gap:4px;align-items:center}
 .nz-clock .nz-clock-g{grid-row:1/3}.nz-clock .nz-clock-t{grid-column:2;grid-row:1}.nz-clock .nz-dusk{grid-column:2;grid-row:2;margin:0;font-size:10.5px;line-height:1.1}.nz-clock .nz-ff{grid-column:3;grid-row:1/3}
 .nz-dusk:empty{display:none}
+
+/* tt-7b: the hold's own fill bar on the held button with the gold window (>= 10 px); wait looks different from savour */
+.nz-pick{position:relative}
+.nz-pbar{position:absolute;left:6px;right:6px;bottom:3px;height:10px;border-radius:5px;background:rgba(0,0,0,.18);overflow:hidden;pointer-events:none}
+.nz-pbar[hidden]{display:none}
+.nz-pbar .f{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.75)}
+.nz-pbar .w{position:absolute;top:0;bottom:0;background:#f2c14e;box-shadow:0 0 0 1px #b8860b inset;opacity:.95}
+.nz-pbar .w[hidden]{display:none}
+.nz-pick.held{padding-bottom:16px}
+.nz-act[data-mode="wait"]{background:#5f6f86;border-color:#4d5b70}
