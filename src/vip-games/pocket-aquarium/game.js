@@ -635,7 +635,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   for(const k of fs.map((_,k)=>k).sort((a,b)=>(roles?pri[roles[a].kind]:1)-(roles?pri[roles[b].kind]:1))){const f=fs[k],ro=roles&&roles[k];
    const role=ro?tr(l.growRole[ro.kind],{t:l.growTags[ro.target]}):'',s0=f.stage||0,nm=tr(l.growTagFmt,{s:'',n:f.growth||0,m:GROW_AT[ro&&ro.target>0?ro.target:Math.min(3,s0+1)]}).trim();
    // r4 #3: short tags on the fish that matter (order, ★, ♥, ready); a spare has none unless it is rare
-   const full=!ro?tagText(f):ro.kind==='need'?nm+role+gWhoTag(run,f)+(f.sulk>0&&run.mode==='grow'?' · '+tr(l.gSulkLeft,{n:Math.ceil(f.sulk)}):''):ro.kind==='bonus'?l.gBonusTag+' '+nm:ro.kind==='promise'?'♥ '+nm:s0>=3&&ro.kind!=='ready'?l.growTags[3]:'';
+   const full=!ro?tagText(f):ro.kind==='need'?nm+role+gWhoTag(run,f)+(f.sulk>0&&run.ext.growDays?.sulkN>0?' · '+tr(l.gSulkLeft,{n:Math.ceil(f.sulk)}):''):ro.kind==='bonus'?l.gBonusTag+' '+nm:ro.kind==='promise'?'♥ '+nm:s0>=3&&ro.kind!=='ready'?l.growTags[3]:'';
    const short=full;
    lastTags[k]=full;let done=false;
    for(const t of [full,short]){if(!t)continue;const hw=c.measureText(t).width/2+4,cx=cap(f.x,hw,W-hw),side=f.size*.9+hw;
@@ -1119,8 +1119,8 @@ hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.cfg.tut&&!r.ended&&r.ext.grow
  const idle=r.index<=1?r.t-(r.ext.lastIn??0)>G_IDLE_S:r.ext.lastIn==null;/* from Day 3 the clock starts at the first tap */if(idle!==!!e.idle){e.idle=idle;hud();}if(!idle)return;
  if(isFinite(r.time))r.time=Math.min(r.cfg.time,r.time+dt);
  for(const f of r.fish)if(f.hunger>=0)f.hunger=Math.min(f.hunger,f.sp.peck+f.sp.starve*r.patience*.5);});
-hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!e.idle||state!=='playing'||(r.ext.lastIn==null&&e.twistUntil>r.t))return;const c=$('coach'),m=gOrderState(r).filled?tr(L().gShowHowNo,{v:gVisitor(r.cfg)[0]}):L().gIdle;if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');});
-hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!(e.sulkN>0)||state!=='playing'||(e.twistUntil>r.t&&e.twistMsg===L().gSulkWater))return;const c=$('coach'),m=tr(L().gSulkWait,{n:e.sulkN});if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');});
+hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!e.idle||state!=='playing'||(r.ext.lastIn==null&&(e.twistUntil>r.t||r.t<=G_IDLE_S)))return;const c=$('coach'),m=gOrderState(r).filled?tr(L().gShowHowNo,{v:gVisitor(r.cfg)[0]}):L().gIdle;if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');});
+hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!(e.sulkN>0)||state!=='playing'||e.twistUntil>r.t||e.swapOffer||r.stock<=0)return;const c=$('coach'),m=tr(L().gSulkWait,{n:e.sulkN});if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');});
 // each bubble points at its own fish: a "▼" in the fish's food colour under the bubble (a text glyph, like the keyboard "+")
 hook('draw',c=>{const r=run;if(!r||r.mode!=='grow'||state!=='playing')return;c.save();c.font='900 13px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='top';c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#073b45';
  for(const f of r.fish){if(f.wait>0)continue;const y=f.y-f.size-4;c.fillStyle=palette[f.type];c.strokeText('▼',f.x,y);c.fillText('▼',f.x,y);}c.restore();});
