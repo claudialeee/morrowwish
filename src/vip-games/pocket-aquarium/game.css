@@ -18,6 +18,7 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
 .goal-fill{height:100%;width:0;background:linear-gradient(90deg,#eeb46d,#f8d88f);transition:width .2s}
 .water-fill{height:100%;width:100%;background:linear-gradient(90deg,#4ca99f,#9ad5b6);transition:width .2s}
 .water-fill.warning{background:linear-gradient(90deg,#eaba6d,#e27c6a)}
+.water-fill.murky{background:linear-gradient(90deg,#e27c6a,#c94f3f);animation:aqMurky 1s ease-in-out infinite}@keyframes aqMurky{50%{opacity:.5}}@media (prefers-reduced-motion:reduce){.water-fill.murky{animation:none}}
 .hearts{color:#db8466}
 .iconbtn{border:1px solid var(--line);background:#fff;border-radius:12px;min-width:44px;min-height:44px;display:grid;place-items:center;padding:0 8px;font-weight:900;color:#3c6a62}
 .tank{position:relative;border-radius:19px;overflow:hidden;background:#146f73;touch-action:none;user-select:none;-webkit-user-select:none;height:clamp(260px,calc(100dvh - 290px),560px);box-shadow:inset 0 0 0 2px #a5d4c366}
@@ -187,3 +188,9 @@ body.grow-ui.pre-play .food{opacity:.4;pointer-events:none}
 html body #mw-game-settings button[class]{width:auto!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0 8px!important}
 /* a two-item order on a narrow phone names both items on two short lines */
 #goalTxt.two{white-space:normal!important;font-size:11px;line-height:1.15}
+
+/* aquarium-7: Pause keeps the tank in view (director 15:11Z #6); a missed tap ripples (#5) */
+.overlay:has(.pause-card){background:linear-gradient(150deg,#0e384366,#195f5f55);backdrop-filter:none;align-items:flex-end}
+.aq-ripple{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:3px solid #ffffffcc;border-radius:50%;pointer-events:none;animation:aqRipple .6s ease-out forwards;z-index:3}
+@keyframes aqRipple{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){.aq-ripple{animation:none;opacity:.7}}

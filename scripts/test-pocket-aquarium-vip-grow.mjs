@@ -427,7 +427,7 @@ try{
    const st=()=>page.evaluate(()=>({step:window.__PA_DEBUG__.peek()?.ext?.tut?.step,state:window.__PA_DEBUG__.state(),coach:document.getElementById("coach").textContent,time:window.__PA_DEBUG__.peek()?.time,
      live:[...document.querySelectorAll(".food")].filter(b=>!b.disabled).map(b=>b.dataset.food),hi:[...document.querySelectorAll(".tut-hi")].map(b=>b.id||b.dataset.food),show:!document.getElementById("showBtn").hidden}));
    const s1=await st();
-   check("grow days: guided Day 1 opens within 5 s on step 1 (tap the orange bubble), at most 8 words, the food tray inactive",s1.step===1&&Date.now()-T0<5000&&/Tap the orange bubble/.test(s1.coach)&&s1.coach.split(/\s+/).length<=8&&s1.live.length===0&&!s1.show,JSON.stringify(s1));
+   check("grow days: guided Day 1 opens within 5 s on step 1 (tap the orange bubble), at most 8 words, the food tray inactive",s1.step===1&&Date.now()-T0<5000&&/food picks itself/.test(s1.coach)&&s1.coach.split(/\s+/).length<=8&&s1.live.length===0&&!s1.show,JSON.stringify(s1));
    await page.waitForTimeout(4000);const idle=await st();
    check("grow days: guided Day 1 cannot be lost: idle 4 s, the clock stays at 70 and the day goes on",idle.state==="playing"&&idle.step===1&&Math.round(idle.time)===70,JSON.stringify(idle));
    const tapBubble=async i=>{await page.waitForFunction(i=>window.__PA_DEBUG__.peek().fish[i].hunger>=0,i);const f=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish[i];
@@ -564,7 +564,32 @@ try{
    const need=await page.evaluate(()=>window.__PA_FEAT__.growDays.roles().map((x,i)=>x.kind==='need'?[i,x.target]:null).filter(Boolean));
    for(const [i,t] of need)await GD(page,"setStage",i,t);await page.waitForTimeout(300);const fl1=await page.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.filledLeft);
    await GD(page,"setStage",need[0][0],0);await page.waitForTimeout(300);const fl2=await page.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.filledLeft);
-   check("grow days: an order that fills and then unfills drops its fill time (no early +shells wake, no fill-time credit)",fl1>=0&&fl2===-1&&!errors.length,JSON.stringify({need,fl1,fl2,errors}));});
+   check("grow days: an order that fills and then unfills drops its fill time (no early +shells wake, no fill-time credit)",fl1>=0&&fl2===-1&&!errors.length,JSON.stringify({need,fl1,fl2,errors}));;
+   // scorer F 2fe5d0df / director 15:1xZ: below 70% the meter turns red and pulses, with a loud line
+   const {ctx:c2,page:q}=await newPage({save:GS([3,3])});keep(c2);await q.click("#overlay .gday[data-i='1']");await q.waitForTimeout(300);
+   await GD(q,"setRun",{water:60});await q.waitForTimeout(200);
+   const wl=await q.evaluate(()=>({cls:document.getElementById("waterFill").className,c:document.getElementById("coach").textContent,pops:[...document.querySelectorAll("#tank .pop")].map(e=>e.textContent).join("|")}));
+   check("grow days: below 70% the water meter turns red and pulses, and a loud line says Water is clouding",/murky/.test(wl.cls)&&/Water is clouding/.test(wl.c+wl.pops),JSON.stringify(wl));
+   // a pre-sulk countdown on the fish before its first sulk
+   await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();for(let i=0;i<p.fish.length;i++)g.full(i);g.hungry(0);});
+   let pre="",sk=0;for(let k=0;k<40&&!pre;k++){await q.waitForTimeout(400);const t=await q.evaluate(()=>({tg:window.__PA_FEAT__.growCore.state().tags.join(" | "),s:window.__PA_DEBUG__.peek().sulks}));if(/sulks in \d+s/.test(t.tg)){pre=t.tg;sk=t.s;}}
+   check("grow days: a hungry order fish shows sulks in Ns on its tag before it sulks",!!pre&&sk===0,JSON.stringify({pre,sk}));
+   // the closest-to-Adult hint only when the order fish differ
+   const {ctx:c3,page:q3}=await newPage({save:GS([3,3])});keep(c3);await q3.click("#overlay .gday[data-i='1']");await q3.waitForTimeout(11500);
+   const hc=await q3.evaluate(()=>({c:document.getElementById("coach").textContent,g:window.__PA_DEBUG__.peek().fish.map(f=>f.growth)}));
+   check("grow days: Feed the fish closest to Adult first is not shown while the order fish are level",!(/closest to Adult/.test(hc.c)&&new Set(hc.g.slice(0,2)).size===1),JSON.stringify(hc));;
+   // director 15:11Z #5 a missed tap ripples, #6 Pause keeps the tank in view, #3 the card's water line names hunger time
+   const {ctx:c4,page:q4}=await newPage({save:GS([3,3]),query:"&pa_freetap=1"});keep(c4);await q4.click("#overlay .gday[data-i='1']");await q4.waitForTimeout(400);
+   const b4=await q4.locator("#sea").boundingBox(),fz=(await q4.evaluate(()=>window.__PA_DEBUG__.peek())).fish;let mx=20,my=b4.height-40;
+   for(const [x,y] of [[20,b4.height-40],[b4.width-20,b4.height-40],[b4.width/2,b4.height-30]])if(fz.every(f=>Math.hypot(f.x-x,f.y-y)>f.size+70)){mx=x;my=y;break;}
+   await q4.mouse.click(b4.x+mx,b4.y+my);await q4.waitForTimeout(80);const rip=await q4.locator("#tank .aq-ripple").count();
+   check("grow days: a tap that no fish can take shows a ripple where it landed",rip>=1,String(rip));
+   await q4.click("#pause");await q4.waitForTimeout(300);const pz=await q4.evaluate(()=>({t:document.getElementById("overlay").textContent,a:getComputedStyle(document.getElementById("overlay")).alignItems}));
+   check("grow days: Pause says the fish and the clock wait, and the card sits low so the tank stays in view",/the fish and the clock wait/.test(pz.t)&&/end/.test(pz.a),JSON.stringify(pz));
+   await q4.click("#overlay button.primary, #overlay button").catch(()=>{});await q4.waitForTimeout(300);
+   for(let k=0;k<60&&!(await q4.locator("#showBtn").isVisible());k++){await q4.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex((x,j)=>x.kind==='need'&&p.fish[j].sulk<=0);if(i>=0){g.hungry(i);g.feedFish(i);}});await q4.waitForTimeout(300);}
+   await GD(q4,"setRun",{water:40});await q4.waitForTimeout(100);await q4.click("#showBtn");await q4.waitForTimeout(1500);const why=await q4.locator("#overlay .g-why").textContent().catch(()=>"");
+   check("grow days: the card's water line names the hunger time and its points",/hungry fish waited \d+ s · −\d+%/.test(why),why);});
   await sec("daily tide",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3])});keep(ctx);page.setDefaultTimeout(4000);
    const m0=await page.locator("#overlay .g-daily").textContent().catch(()=>"");
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await fillDay1(page);await GD(page,"setRun",{water:95,sulks:0});await page.waitForTimeout(200);await ringBell(page);
