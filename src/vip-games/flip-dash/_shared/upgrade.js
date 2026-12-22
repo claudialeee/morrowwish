@@ -461,7 +461,7 @@ let crashShow=0,crashY=0;
 // preR: the rescue worked out at the hit (rewind uses it); hitCost: the hit takes 2 stars (1: the game's flip, 2: a pass-through) when the rewound run will
 // pass through or the game's flip comes in the rewind's own step (no time to tap first), so the cap 3 -> 1 is said at
 // the hit (director 21:01Z line 2: 「撞了：-2★」). A later game flip is warned with its cost when the run rewinds.
-let preR=null,hitCost=0;
+let preR=null,hitCost=0,fkP=0;
 // The rewind after a crash's 0.5 s freeze: back to the rescue snapshot (see rescue), with the rescue flip queued.
 function rewind(){const D=S,r=preR||rescue(D);preR=null;crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;if(D.af)S.af=1;if(W.lv.rule&&!W.lv.daily){S.pen=(D.pen||0)+1.5;S.t=r.s.t+S.pen-(r.s.pen||0);}untap(PX+S.dist);  // fd-8: a crash costs 1.5 s, the replayed stretch counts again
 autoK=r.k;win=null;fork=null;teachWait=false;rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
@@ -565,7 +565,7 @@ function say(en,cn,life,then){toast={en,cn,life:life||1.4,then:then||null};}
 // at or after x are no longer touched (the run went back before them, R20-5).
 // R22: no queue. The lost check runs every tick and says its line in the first tick with no cue up (fk/tw/wn/NOW,
 // the cost notices, an earlier lost line: lq) and no crash on screen, so a line is never stale or dropped.
-const cueUp=()=>!!(toast&&toast.life>1e-6&&(toast.fk||toast.tw||toast.wn||toast.lq||toast===nowT));
+const cueUp=()=>!!(toast&&toast.life>1e-6&&(toast.fk||toast.tw||toast.wn||toast.lq||toast.gd||toast===nowT));
 const timeGone=()=>S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9;
 function goldGone(){const RXh=PX+S.dist;let left=0;for(let i=0;i<W.stars.length;i++)if(!S.sg[i]&&W.stars[i].x>RXh-STAR_R)left++;return S.got<W.lv.rule.gold&&S.got+left<W.lv.rule.gold;}
 function untap(x){let j=0;for(const b of W.boosts){if(!b.rail)continue;if(forkTap[j]>x)forkTap[j]=0;j++;}}
@@ -681,10 +681,10 @@ tick(dt){
  // on it clears; at 12 steps it came at the last safe step, and a tap a step late crashed. A flip counts as safe for
  // 24 steps (0.4 s), so two walls close together (the L01 run-out) get a prompt each.
  if(guided){
-  if(guideOn){if(pending>0){guideOn=false;toast=null;}}
+  if(guideOn){if(pending>0){guideOn=false;if(toast&&toast.gd)toast=null;}}
   else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,30)&&flipSafe(S,W,24)){
    const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;
-   say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);}
+   say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);toast.gd=1;}
   // Slow to 20% only in the last 12 steps (as before): a prompt alone never changes the pace of a player who taps in time.
   if(guideOn&&doomed(S,W,12))dt*=.2;
   // Director 19:01Z item 1 (A3): the teaching try runs at 30% from the first tap until one in-window tap succeeds.
@@ -693,8 +693,10 @@ tick(dt){
  if(S&&!ended&&!crash&&Array.isArray(W.lv.teach)&&!W.lv.daily){const RXf=PX+S.dist;
   // Director 18:35Z: a fork prompts on each try until one tap in it (either side); passed untapped it is marked
   // (key+"m0", "m1"), and the 3rd untapped try ends it, so the zero-tap star-1 path is not nagged forever.
-  if(fork&&(pending>0||RXf>fork.x+fork.w)){const k=W.lv.id+fork.x;let n=0;while(forkDone.has(k+"m"+n))n++;forkDone.add(pending>0||n>=2?k:k+"m"+n);fork=null;if(toast&&toast.fk)toast=null;}
-  if(!fork)for(const q of W.lv.teach)if(!forkDone.has(W.lv.id+q.x)&&RXf>=q.x-num(q.lead,300)&&RXf<=q.x+q.w){fork=q;say(q.en,q.cn,30);if(toast)toast.fk=1;break;}
+  if(fork&&(pending>0||RXf>fork.x+fork.w)){const k=W.lv.id+fork.x;let n=0;while(forkDone.has(k+"m"+n))n++;forkDone.add(pending>0||n>=2?k:k+"m"+n);fork=null;fkP=0;if(toast&&toast.fk)toast=null;}
+  if(!fork)for(const q of W.lv.teach)if(!forkDone.has(W.lv.id+q.x)&&RXf>=q.x-num(q.lead,300)&&RXf<=q.x+q.w){fork=q;fkP=1;break;}
+  // R23-1: a cost notice (1.8 s) is read for at least 0.8 s before the fork prompt takes the row.
+  if(fork&&fkP&&!(toast&&toast.wn&&toast.life>1)){say(fork.en,fork.cn,30);toast.fk=1;fkP=0;}
   if(fork)dt*=.3;}
  acc+=dt;
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
@@ -738,15 +740,15 @@ tick(dt){
   // The job's path starts from where the runner was; it is shown only while its first tap is still ahead.
   if(arcJob){const r=arcRun(arcJob,2);if(r!==null)arcJob=null;if(r&&r.x1>RXn+10){arcD=r.d;arcEnd=r.end;arcX1=r.x1;arcT=r.t;}}}
  // The replay point: the last snapshot 0.5 s or more before the first tap, but past any earlier teaching fork's zone.
- // H1 (playbook C6): the gold or time star announces itself the moment it can no longer be earned this run.
- if(S&&!ended&&!crash&&W.lv.rule&&!W.lv.daily&&!S.af){
-  if(!lostG&&!cueUp()&&goldGone()){lostG=true;say("GOLD STAR LOST · NOT ENOUGH GOLD LEFT","金星那颗星没了 · 前面的金星不够了",2.2);toast.lq=1;}
-  if(!lostT&&!cueUp()&&timeGone()){lostT=true;say("TIME STAR LOST · TOO FAR BEHIND","用时那颗星没了 · 追不上了",2.2);toast.lq=1;}}
  if(teachRep!==null&&S&&!ended&&!crash){let ya=0,r=null;if(Array.isArray(W.lv.teach))for(const q of W.lv.teach)if(q.x+q.w<teachRep.x)ya=Math.max(ya,q.x+q.w+20);
   for(const q of snaps)if(q.t<=teachRep.t-.5&&PX+q.dist>=ya)r=q;
   if(r){const af=S.af,pen=S.pen||0;S=clone(r);if(af)S.af=1;S.t+=pen-(r.pen||0);S.pen=pen;untap(PX+S.dist);if(W.lv.rule&&!W.lv.daily){if(!goldGone())lostG=false;if(!timeGone())lostT=false;}  // R20-1: the cap and the penalties stay
    while(snaps.length&&snaps[snaps.length-1].t>r.t+1e-9)snaps.pop();rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;arcSeen=-1;fork=null;
    say("AGAIN · TAP, THEN TAP AGAIN AT NOW","再来一次 · 点一下，等「就是现在」再点",30);toast.tw=1;teachWait=true;}teachRep=null;}
+ // H1 (playbook C6): the gold or time star announces itself the moment it can no longer be earned this run.
+ if(S&&!ended&&!crash&&W.lv.rule&&!W.lv.daily&&!S.af){
+  if(!lostG&&!cueUp()&&goldGone()){lostG=true;say("GOLD STAR LOST · NOT ENOUGH GOLD LEFT","金星那颗星没了 · 前面的金星不够了",2.2);toast.lq=1;}
+  if(!lostT&&!cueUp()&&timeGone()){lostT=true;say("TIME STAR LOST · TOO FAR BEHIND","用时那颗星没了 · 追不上了",2.2);toast.lq=1;}}
  if(toast){toast.life-=dt;while(toast&&toast.life<=1e-6)toast=toast.then||null;}
  status();
 },
