@@ -170,7 +170,21 @@ if(trackOn){mapBox=document.createElement("div");mapBox.className="pp-track-maps
 if(hasTrack){modeBox=document.createElement("div");modeBtn=document.createElement("button");modeBtn.type="button";modeBtn.className="lab-secondary pp-track-mode";modeBtn.id="pp-track-mode";
  modeBox.append(modeBtn);goBtn.after(modeBox);modeBtn.onclick=()=>TRACK.setClassic(trackOn);}
 // The ? card explains the mode being played.
-if(trackOn)document.getElementById("help").onclick=()=>{const was=running;showInfo();overDesc.textContent=TRACK.ready(language()).desc;if(was){mapBox.hidden=true;modeBox.hidden=true;}};
+// The "?" card during a day: a visible close button (tap), Esc and a tap outside the card all resume the same day,
+// exactly as RESUME does (running back on, nothing reset). Without it the card could only be left by restarting.
+let helpX=null;
+function closeHelp(e){if(!helpX)return;if(e){e.preventDefault();e.stopPropagation();}helpX.remove();helpX=null;document.removeEventListener("keydown",helpKey,true);over.removeEventListener("pointerdown",helpOut,true);running=true;over.hidden=true;}
+function helpKey(e){if(e.key==="Escape")closeHelp(e);}
+function helpOut(e){if(overPanel&&!overPanel.contains(e.target))closeHelp(e);}
+if(trackOn)document.getElementById("help").onclick=()=>{const was=running;showInfo();overDesc.textContent=TRACK.ready(language()).desc;if(was){mapBox.hidden=true;modeBox.hidden=true;
+ if(!helpX&&overPanel){const zh=language()==="zh",NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg"),p=document.createElementNS(NS,"path");
+  helpX=document.createElement("button");helpX.type="button";helpX.id="pp-help-close";helpX.setAttribute("aria-label",zh?"关闭，继续这一天":"Close and resume the day");
+  helpX.style.cssText="position:absolute;top:8px;right:8px;width:48px;height:48px;min-width:48px;padding:0;border-radius:14px;border:2px solid currentColor;background:#fff8ef;color:#3c2f52;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:5";
+  svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("width","24");svg.setAttribute("height","24");svg.setAttribute("aria-hidden","true");
+  p.setAttribute("d","M6 6l12 12M18 6L6 18");p.setAttribute("stroke","currentColor");p.setAttribute("stroke-width","3");p.setAttribute("stroke-linecap","round");svg.append(p);helpX.append(svg);
+  if(getComputedStyle(overPanel).position==="static")overPanel.style.position="relative";
+  helpX.onclick=closeHelp;overPanel.append(helpX);document.addEventListener("keydown",helpKey,true);over.addEventListener("pointerdown",helpOut,true);
+  const go=goBtn.onclick;goBtn.onclick=e=>{if(helpX){helpX.remove();helpX=null;document.removeEventListener("keydown",helpKey,true);over.removeEventListener("pointerdown",helpOut,true);}go&&go(e);};}}};
 // The page header and footer describe the classic desk; in switch-track mode they describe the belt. Repainted on every
 // language change, during a day too, so the zh page never keeps an English subtitle (and the en page no Chinese one).
 function paintTrackChrome(){if(!trackOn)return;const zhL=language()==="zh";
