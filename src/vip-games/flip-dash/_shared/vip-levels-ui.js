@@ -355,7 +355,7 @@ function render(){
   setText(u.playBtn,L("▶ PLAY LEVEL "+(i+1),"▶ 开始第 "+(i+1)+" 关"));u.playBtn.disabled=F.running();}
  paintReplay();paintCheckpoint();paintBar();paintLeftovers();
 }
-// Boss checkpoint (L05/L10/L15): after a death past the boss's halfway gate, FROM CHECKPOINT stands beside the result
+// Boss checkpoint (L05/L10/L15): after a death past the boss's halfway gate, FROM CHECKPOINT stands before the result
 // card's RETRY and restarts the level from the engine's stored checkpoint (window.__flipDashLevels.resumeCheckpoint());
 // RETRY still plays the whole level. A checkpoint run never earns the time star.
 function fromCheckpoint(){const e=window.__flipDashLevels;
@@ -363,9 +363,11 @@ function fromCheckpoint(){const e=window.__flipDashLevels;
  window.start&&window.start();}
 function paintCheckpoint(){const u=UI;if(!u)return;
  if(!u.cpBtn){const r=document.getElementById("lab-again");if(!r||!r.parentNode)return;
-  u.cpBtn=btn("lab-secondary");u.cpBtn.id="fd-checkpoint";u.cpBtn.onclick=fromCheckpoint;r.after(u.cpBtn);}
+  u.cpBtn=btn("lab-secondary");u.cpBtn.id="fd-checkpoint";u.cpBtn.onclick=fromCheckpoint;u.cpBtn.hidden=true;r.before(u.cpBtn);}
  const e=window.__flipDashLevels,has=isObj(e)&&typeof e.hasCheckpoint==="function"&&!!e.hasCheckpoint();
- u.cpBtn.hidden=!(shownView()==="levels"&&!replayView&&!!last&&!last.cleared&&last.canResume&&has);
+ // It comes first and takes the focus when it appears, so Enter / Space resumes from the checkpoint.
+ const was=u.cpBtn.hidden;u.cpBtn.hidden=!(shownView()==="levels"&&!replayView&&!!last&&!last.cleared&&last.canResume&&has);
+ if(was&&!u.cpBtn.hidden&&u.cpBtn.focus)u.cpBtn.focus({preventScroll:true});
  setText(u.cpBtn,L("↻ FROM CHECKPOINT","↻ 从检查点继续"));}
 
 // The bar above the board: in LEVELS one line replaces its other children (hidden, not removed); CLASSIC gets them back.

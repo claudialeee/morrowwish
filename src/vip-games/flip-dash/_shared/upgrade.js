@@ -424,6 +424,9 @@ const starsOf=(S,W)=>S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,!
 // cpSave: the boss checkpoint of the level last played ({idx, S: a clone of the state just after the halfway gate});
 // resumeNext: the next init() of that level starts from it.
 let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[],cpSave=null,resumeNext=false,closeAt=-9;
+// Assist: fails counts deaths before halfway in a row on one level (id); from the 2nd, the next try starts with a
+// shield (the no-shield star is given up) and pulsing beams stay dark 15% longer. A clear resets it.
+let fails={id:"",n:0};
 // Best-run ghost of a level: the step numbers of the taps of its fastest clear, kept in FDVIP.profile().levels.ghost
 // ({L01:{k:[steps],t:time}}, at most GHOST_TAPS taps). A run replays them through its own copy of the pure sim, one
 // step() per run step (GH), and shows it with the public ghost.js look. No saved clear yet: no ghost.
@@ -489,9 +492,10 @@ function end(){if(ended)return;ended=true;const tShow=+tText(S.t),stars=starsOf(
  // A daily (x1.1 speed) or checkpoint run never sets the ghost. A clear faster than the saved ghost (at least one step, its time being kept to 0.1 ms) or the first clear becomes
  // the level's ghost.
  let ghostNew=false;
- if(S.cleared&&!S.cp&&!W.lv.daily&&W.lv.id&&taps.length<=GHOST_TAPS&&(!gBest||S.t<gBest.t-.005)){const g=ghostStore(true);
+ if(S.cleared&&!S.cp&&!S.assist&&!W.lv.daily&&W.lv.id&&taps.length<=GHOST_TAPS&&(!gBest||S.t<gBest.t-.005)){const g=ghostStore(true);
   if(g){g[W.lv.id]={k:taps.slice(),t:Math.round(S.t*10000)/10000};ghostNew=true;hub()?.save?.();}}
  const ghostBest=ghostNew?tShow:gBest?+tText(gBest.t):null;
+ if(S.cleared)fails={id:"",n:0};else if(!S.cp&&pct<50)fails=fails.id===W.lv.id?{id:fails.id,n:fails.n+1}:{id:W.lv.id,n:1};
  emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,time:tShow,stars,ghostNew,ghostBest,
    checkpoint:!!S.cp,canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
  if(S.cleared){combo=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
@@ -525,6 +529,8 @@ return{init(l){
  // that run's first step (a level shown behind a card is not a run), so the card's button still works meanwhile.
  if(resumeNext&&cpSave&&cpSave.idx===idx){S=clone(cpSave.S);S.cp=1;say("CHECKPOINT","检查点");}
  // No ghost on a checkpoint run (it would start out of step).
+ else if(fails.id===all[idx].id&&fails.n>=2){for(const b of W.lasers)if(b.off>0&&b.on>0)b.off*=1.15;S.shield=1;S.shieldTouched=true;S.assist=1;
+  say("ASSIST · SHIELD ON · SLOWER BEAMS","辅助 · 自带护盾 · 光束变慢",2.2);}
  else{gBest=ghostFor();GH=gBest?fresh(W):null;
   if(gBest)say("RACE YOUR BEST GHOST · "+tText(gBest.t)+"s","挑战最佳纪录残影 · "+tText(gBest.t)+" 秒");}
  resumeNext=false;
