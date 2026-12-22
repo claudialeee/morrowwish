@@ -222,3 +222,10 @@ html body #mw-game-settings button[class]{width:auto!important;min-width:44px!im
 .g-bought{margin:2px 0 0;width:100%;text-align:center;font-weight:900;color:#a8f0c0}
 .g-trade{font-weight:900;color:#ffd86b;margin:4px 0}
 .g-day-budget{font-weight:900;color:#ffd86b}
+/* 8b (E f38b1837 #3): the food keys mean nothing in Grow & Show (the food picks itself) */
+body.grow-ui .food .shortcut{display:none}
+/* 8b (E f38b1837 #4): at short heights a board day drops its kicker and title so both cards sit above the pinned Play, and
+   the Show button stays on screen */
+@media (max-height:640px){.overlay .card.g-map.board>.kicker,.overlay .card.g-map.board>h2{display:none}.overlay .card.g-map.board .g-card{min-height:56px;padding:5px 10px}
+ .overlay .card.g-map.board .g-board{gap:4px;margin:4px 0}.overlay .card.g-map.board .g-board-title,.overlay .card.g-map.board .g-board-food{line-height:1.2}
+ .show-btn:not([hidden]){position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:30;box-shadow:0 4px 14px #073b4566}}
