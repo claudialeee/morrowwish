@@ -469,7 +469,7 @@ export function press(s,rail,now){
  hitFoe(s,dmg,ev);
  return ev;
 }
-export function resultOf(s){return{win:!!s.win,mercy:s.mercy|0,...(s.twist?{twist:s.twist}:{}),...(s.edges?.length?{edges:s.edges.map(e=>e.id)}:{}),bells:bellsFor(s.stats,!!s.win,s.goal),rawBells:bellsFor(s.stats,!!s.win),stats:{...s.stats},chordAt:[...(s.chordAt||[])],elapsed:Math.max(0,((s.lastT||0)-(s.startT||0))/1000)};}
+export function resultOf(s){return{win:!!s.win,mercy:s.mercy|0,...(s.twist?{twist:s.twist}:{}),...(s.edges?.length?{edges:s.edges.map(e=>e.id)}:{}),bells:s.safe&&s.win?3:bellsFor(s.stats,!!s.win,s.goal),rawBells:s.safe&&s.win?3:bellsFor(s.stats,!!s.win),stats:{...s.stats},chordAt:[...(s.chordAt||[])],elapsed:Math.max(0,((s.lastT||0)-(s.startT||0))/1000)};}
 
 // ---------------------------------------------------------------- view (browser only below)
 const zh=()=>globalThis.window?.MorrowwishI18n?.get?.()==="zh";
@@ -500,7 +500,7 @@ const T={
  coachMiss:["不急，等圈合上","No rush. Wait for the ring"],
  coachChord:["一句全对＝和弦","Whole phrase right = chord"],
  demo:["示范","Demo"],demoLine:["示范：先听它怎么出招，再看铃怎么答——这句不用敲","Demo: hear its trick, then watch the bell answer. No need to ring this one"],demoWatch:["看铃怎么答……","Watch the answer…"],
- win:["胜利","Victory"],lose:["再来一次","Try again"],cont:["继续","Continue"],leave:["先撤退，回地图","Retreat to the map"],retry:["再试","Retry"],gentle:["再试时铃声会放轻：失误伤害 {a} → {b}","Next try is gentler: a miss hurts {a} → {b}"],paused:["暂停中","Paused"],memories:["回忆 {n}/{t}","Memories {n}/{t}"],nextMemory:["下一段：","Next: "],
+ win:["胜利","Victory"],lose:["再来一次","Try again"],cont:["继续","Continue"],leave:["先撤退，回地图","Retreat to the map"],retry:["再试","Retry"],gentle:["再试时铃声会放轻：失误伤害 {a} → {b}","Next try is gentler: a miss hurts {a} → {b}"],paused:["暂停中","Paused"],memories:["回忆 {n}/{t}","Memories {n}/{t}"],whyHp:["你的猫要剩一半以上的血，才得 ●●●","Keep your cat above half HP for ●●●"],why:["铃跟上了 {r}%：七成得 ●●，九成得 ●●●","You kept up with {r}% of the bells: 70% gives ●●, 90% gives ●●●"],nextMemory:["下一段：","Next: "],
  stats:["完美 {p} · 不错 {g} · 失误 {m} · 和弦 {c}","Perfect {p} · Good {g} · Miss {m} · Chords {c}"],
  bells:["铃","bells"],
  tones:TONE_NAMES
@@ -575,11 +575,13 @@ export function startDuel(opts={}){
  const dots=el("div","sbd-dots");
  const cue=el("div","sbd-cue");cue.setAttribute("aria-live","polite");
  const railsBox=el("div","sbd-rails");
+ const bellName=i=>(zh()?"第 "+(i+1)+" 个铃":"Bell "+(i+1))+(touch?"":" ("+RAILS[i].key+")"); // accessible name: never the note name
+ if(art.bell)root.classList.add("bells");
  const rails=RAILS.map((r,i)=>{
   const d=el("div","sbd-rail");d.dataset.rail=String(i);
-  const word=el("div","sbd-word");const tag=el("div","sbd-tag");const name=el("div","sbd-note",touch&&art.bell?"":r.name);
-  if(touch&&art.bell){name.classList.add("icon");name.appendChild(artImg(art.bell,"sbd-bell-icon"));} // phones: a coloured bell, not G4
-  const pad=el("button","sbd-pad");pad.type="button";pad.tabIndex=-1;pad.textContent=touch?tr(T.tap):r.key;pad.setAttribute("aria-label",(touch?"":r.key+" ")+r.name);
+  const word=el("div","sbd-word");const tag=el("div","sbd-tag");const name=el("div","sbd-note",art.bell?"":r.name);
+  if(art.bell){name.classList.add("icon");name.appendChild(artImg(art.bell,"sbd-bell-icon"));} // a round coloured bell, never G4 (jxianhua: the flat panels looked cheap)
+  const pad=el("button","sbd-pad");pad.type="button";pad.tabIndex=-1;pad.textContent=touch?tr(T.tap):r.key;pad.setAttribute("aria-label",bellName(i));
   d.append(word,tag,name,pad);railsBox.appendChild(d);
   d.addEventListener("pointerdown",e=>{e.preventDefault();input(i,e.timeStamp);});
   return{d,word,tag,pad};
@@ -597,7 +599,7 @@ export function startDuel(opts={}){
  const lit=flash("lit",280),pulse=flash("cue",300),hit=flash("hit",200),dotOn=flash("now",240),shade=flash("shadow",320),dim=flash("reflect",320);
  function hintLine(texts){line.textContent=texts.join(" · ");line.classList.add("hint");}
  // Rootsleep: rails sit at positions (Q/W/E/R stay put on the positions); a rail element moves to its new position.
- function paintLayout(layout){const L=Array.isArray(layout)?layout:[0,1,2,3];L.forEach((rail,pos)=>{const r=rails[rail];if(!r)return;r.d.style.order=String(pos);r.pad.textContent=touch?tr(T.tap):RAILS[pos].key;r.pad.setAttribute("aria-label",(touch?"":RAILS[pos].key+" ")+RAILS[rail].name);});}
+ function paintLayout(layout){const L=Array.isArray(layout)?layout:[0,1,2,3];L.forEach((rail,pos)=>{const r=rails[rail];if(!r)return;r.d.style.order=String(pos);r.pad.textContent=touch?tr(T.tap):RAILS[pos].key;r.pad.setAttribute("aria-label",bellName(rail));});}
  function word(rail,text,kind){const w=rails[rail]?.word;if(!w)return;w.textContent=text;w.className="sbd-word show "+kind;later(()=>{if(w.textContent===text)w.className="sbd-word";},650);}
  function showBanner(text,kind){banner.textContent=text;banner.className="sbd-banner show "+(kind||"");later(()=>{banner.className="sbd-banner";},900);}
  function setStatus(t,kind){status.textContent=t;status.className="sbd-status "+(kind||"");}
@@ -629,7 +631,7 @@ export function startDuel(opts={}){
   if(x.kind==="fake"){d.classList.add("fake");d.textContent=tr(T.fake);}
   else if(x.kind==="crack"){d.classList.add("crack");d.textContent=tr(T.crack);}
   else if(x.gap||x.shadow){d.classList.add(x.gap?"gap":"shadow");d.textContent=tr(T.gapDot);}
-  else if(touch&&art.bell){d.textContent="";d.dataset.rail=String(x.rail);d.classList.add("col");} // phones: the dot takes its bell's colour
+  else if(art.bell){d.textContent="";d.dataset.rail=String(x.rail);d.classList.add("col");} // phones: the dot takes its bell's colour
   else d.textContent=s.twist==="swap"||touch?RAILS[x.rail].name:RAILS[x.rail].key; // Rootsleep: the note's name, since rails move
   if(x.speed)d.classList.add("speed");
  }
@@ -773,6 +775,8 @@ export function startDuel(opts={}){
   const st=el("div","sbd-end-stats",tr(T.stats,{p:s.stats.perfect,g:s.stats.good,m:s.stats.miss,c:s.stats.chords}));
   const row=el("div","sbd-end-row");
   const goalNote=res.win&&res.rawBells===3&&res.bells<3?el("div","sbd-end-goal",tr(GOAL_TEXT.missed)):null;
+  // Playbook B4: every lost bell names its reason (stranger: 「1 of 3」 with no reason was the closest moment to quitting).
+  const why=res.win&&res.rawBells<3&&!goalNote?el("div","sbd-end-why",hitRate(s.stats)>=.9?tr(T.whyHp):tr(T.why,{r:Math.round(hitRate(s.stats)*100)})):null;
   const a=missDamage(tier,mercy),b2=missDamage(tier,mercy+1),gentle=!res.win&&b2<a?el("div","sbd-end-gentle",tr(T.gentle,{a,b:b2})):null;
   if(!res.win){const rb=el("button","sbd-btn sbd-retry",tr(T.retry));rb.type="button";rb.addEventListener("click",retry);row.appendChild(rb);}
   // opts.skip: the opening offers it on every loss; story duels pass skipAfter 2, so it shows from the 2nd loss in a row
@@ -787,7 +791,7 @@ export function startDuel(opts={}){
   const strip=ch&&ch.total>0?(()=>{const w=el("div","sbd-chapter");w.append(el("div","sbd-chapter-head",tr(T.memories,{n:Math.min(ch.found,ch.total),t:ch.total})));
    const r=el("div","sbd-chapter-row");for(let k=0;k<ch.total;k++){const c=el("span","sbd-chapter-slot"+(k<ch.found?" found":k===ch.found?" next":""));if(art.bell&&k<=ch.found)c.appendChild(artImg(art.bell,"sbd-chapter-img"));else if(k>ch.found)c.textContent="";r.appendChild(c);}
    w.appendChild(r);if(Array.isArray(ch.next))w.appendChild(el("div","sbd-chapter-next",tr(T.nextMemory)+tr(ch.next)));return w;})():null;
-  endCard.append(h,st,...(goalNote?[goalNote]:[]),...(gentle?[gentle]:[]),...(strip?[strip]:[]),row);endCard.classList.add("show");root.classList.add("ended");
+  endCard.append(h,st,...(goalNote?[goalNote]:[]),...(why?[why]:[]),...(gentle?[gentle]:[]),...(strip?[strip]:[]),row);endCard.classList.add("show");root.classList.add("ended");
   setStatus("", "");
   (res.win?cb:row.firstChild).focus?.({preventScroll:true});
  }
