@@ -95,7 +95,7 @@ check('a close call in rooms 1-2 takes star 3 at once, says so, and the run goes
  g.test.step(2);g.test.input.release();assert.equal(s.done,false,'not caught');assert.equal(s.star3Lost,true,'star 3 is gone');
  s.time=g.test.cfg.time-0.05;g.test.step(1);assert.equal(s.done,false,'the clock running out ends nothing in room 1');
  assert.ok(/Seen moving: star 3 lost/.test(g.coach()),'the lost star stays on screen: '+JSON.stringify(g.coach()));
- const g2=boot({seed:{act:{tut:1}}});g2.tap(1.5,4.5);g2.test.step(.5);assert.ok(/Stop at ! = ★★★/.test(g2.coach()),'before any close call the star rule shows: '+JSON.stringify(g2.coach()));
+ const g2=boot({seed:{act:{tut:1}}});g2.tap(1.5,4.5);g2.test.step(.5);assert.ok(/Watched\? Keep still = ★★★/.test(g2.coach()),'before any close call the star rule shows: '+JSON.stringify(g2.coach()));
 });
 
 check('room 3 is the first room that can be lost',()=>{
@@ -185,7 +185,7 @@ check('F6: the result time is the real time played, tutorial included',()=>{
  s.got=s.fish.length;s.score=5000;for(const f of s.fish)f.taken=true;s.cat.x=s.door.x+.5;s.cat.y=s.door.y+.5;s.susp=0;for(let i=0;i<120&&!s.done;i++)g.test.step(1/60);
  assert.equal(s.result?.kind,'escape');assert.ok(s.result.recap.t>=played,'recap time '+s.result.recap.t+' ≥ played '+played);
 });
-check('F7: in rooms 1-2 being seen moving costs star 3 at once (the star line says Stop at !), with the pop',()=>{
+check('F7: in rooms 1-2 being seen moving costs star 3 at once (the star line says keep still while watched), with the pop',()=>{
  for(const st of [0,1]){const g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(st);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.1);g.test.cfg.windup=0;
   const o=s.owner;o.x=s.cat.x+2;o.y=s.cat.y;o.mode='dwell';o.t=1e9;o.base=o.ang=Math.PI;o.path=[];g.test.input.drag(s.cat.x,s.cat.y+3);g.test.step(.3);
   assert.ok(s.sightings>=1,'stage '+st+': seen');assert.equal(s.star3Lost,true,'stage '+st+': star 3 lost');assert.ok(s.pops.some(p=>p.text===g.test.strings.en.star3Lost),'the pop')}
@@ -230,6 +230,27 @@ check('rooms 1-2: a frozen cat re-sighted again and again keeps star 3 (no peak 
  assert.equal(s.star3Why,'susp');g.test.step(6.5);assert.match(g.coach(),/Too suspicious: star 3 lost/,'the coach row names suspicion, as the pop did');
  for(const f of s.fish)f.taken=true;s.got=s.fish.length;s.score=99999;s.susp=0;s.cat.x=s.door.x+.5;s.cat.y=s.door.y+.5;for(let i=0;i<120&&!s.done;i++)g.test.step(1/60);
  assert.equal(s.result.stars,2);assert.match(g.el('resultHint').textContent,/suspicion filled up/);
+});
+
+// Supervisor round 2 (7ddd9a25f): play the star line exactly as written. The bot taps fish, vases and the flap; when the
+// tell starts it freezes at a random point inside it (0-0.5 s), and while it is watched it keeps still. It must keep star 3.
+check('rooms 1-2: a bot that obeys the star line ("Watched? Keep still") keeps star 3 in every run, en tag says Stop! when it moves watched',()=>{
+ let runs=0,lost=[],tells=0,escapes=0;for(const st of [0,1])for(let seed=1;seed<=12;seed++){const r=rng(seed*31+st),g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(st);const s=g.s();
+  let mode='go',wait=0,t=0;const pick=()=>{const opts=[...s.fish.filter(f=>!f.taken).map(f=>[f.x,f.y]),...s.items.filter(i=>i.state==='shelf').map(i=>[i.x,i.y])];if(s.got>=g.test.cfg.need&&!g.test.shortBy())opts.push([s.door.x+.5,s.door.y+.5]);return opts[Math.floor(r()*opts.length)]};
+  for(let f=0;f<60*90&&!s.done;f++){const watched=s.seen||s.pending!==null;
+   if(watched&&mode!=='hold'){g.test.input.freeze();g.test.input.release();mode='hold'}
+   if(mode==='hold'){if(!watched&&s.eye<=0)mode='go';else if(g.test.walk())g.test.input.freeze()}
+   else if(mode==='tell'){if((wait-=1/60)<=0){g.test.input.freeze();g.test.input.release();mode='hold'}}
+   else if(s.eye>0){mode='tell';wait=r()*.5;tells++}
+   else if(!g.test.walk()&&(t-=1/60)<=0){const p=pick();if(p){g.test.input.tap(p[0],p[1]);t=.4}}
+   g.test.step(1/60)}
+  runs++;if(s.result?.kind==='escape')escapes++;if(s.star3Lost)lost.push(st+':'+seed+':'+s.star3Why)}
+ assert.deepEqual(lost,[],'runs that lost star 3 while obeying the line ('+lost.length+'/'+runs+')');assert.ok(tells>=24,'the bot met the tell often: '+tells);assert.ok(escapes>=12,'and escaped: '+escapes+'/'+runs);
+ const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.2);s.seen=true;assert.equal(g.test.catTag(),'letGo','moving while watched: the tag says Stop!');
+});
+check('scorer F point 5: each fish taken pops its new count where it was taken',()=>{
+ for(const lang of ['en','zh']){const g=boot({lang,seed:{act:{tut:1}}}),s=g.s();const f=s.fish[1];g.test.input.tap(f.x,f.y);for(let i=0;i<300&&!f.taken;i++)g.test.step(1/60);
+  assert.ok(f.taken,'the fish was taken');assert.ok(s.pops.some(p=>p.text===(lang==='en'?'Fish 1/3':'鱼 1/3')),lang+': count pop '+JSON.stringify(s.pops.map(p=>p.text)))}
 });
 
 const bad=results.filter(r=>r[0]!=='ok');
