@@ -1267,6 +1267,7 @@ h('h2',{},l.gTitle),fresh||bd?null:h('p',{class:'g-lead'},l.gLead),
   fresh?null:h('p',{class:'small'},tr(l.gStarsTotal,{n:total})+' · '+tr(l.gAlbumCount,{n:g.album.length})+' · '+tr(l.shellsHave,{n:save.shells})),
   h('div',{class:'modes'},h('button',{class:'ghost',type:'button',id:'growAlbumBtn',on:()=>show(growAlbumScreen)},l.gAlbumBtn),
    h('button',{class:'ghost',type:'button',id:'classicBtn',on:()=>show(menuScreen)},l.gClassic))));
+ hud();// the HUD shows the next day, not the run just ended
 }};
 // ======== a8 core loop: food is the one decision, spent by hand (director 16:53Z) ========
 // Line 1: the food is a scoop count the hand spends: each feed tap (and each coax) takes 1 🥄, with a −1 by the count, and the
