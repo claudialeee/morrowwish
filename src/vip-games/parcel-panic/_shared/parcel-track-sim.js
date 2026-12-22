@@ -76,9 +76,10 @@ TRACK.createSim=({map,seed})=>{
  const clear=e=>!s.parcels.some(q=>onEdge(q,e)&&q.d<GAP);
  const enter=(p,a,b)=>{const e=b!=null&&g.edge(a,b);if(!e||!clear(e))return false;p.from=a;p.to=b;p.d=0;p.len=e.len;p.waiting=false;return true;};
  const remove=p=>{const i=s.parcels.indexOf(p);if(i>=0)s.parcels.splice(i,1);};
+ // Two stars: no more than map.allow2 returns (2 on days 1-4, 1 on days 5-6, 0 on days 7-8 and the daily route).
  // Three stars: a clean day (no returns, no late express) that also reaches the score target, so it takes calling parcels early.
  // An endless shift always ends at the returns limit; its stars come from the parcels delivered (map.starAt).
- const stars=()=>s.phase!=="done"?0:map.endless?(map.starAt||[]).filter(v=>s.delivered>=v).length:s.returns===0&&s.expressLate===0&&s.score>=(map.target||0)?3:s.returns<=1?2:1;
+ const stars=()=>s.phase!=="done"?0:map.endless?(map.starAt||[]).filter(v=>s.delivered>=v).length:s.returns===0&&s.expressLate===0&&s.score>=(map.target||0)?3:s.returns<=(map.allow2!=null?map.allow2:1)?2:1;
  const result=()=>({mapId:map.id,done:s.phase==="done",stars:stars(),delivered:s.delivered,total:n,returns:s.returns,
   expressOk:s.expressOk,expressLate:s.expressLate,score:s.score,seconds:s.t,rushes:s.rushes,early:s.early,target:map.target||0,endless:!!map.endless});
  // A parcel at the end of its edge: true when it left that edge (entered the next one, parked, or reached a truck).

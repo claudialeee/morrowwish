@@ -42,7 +42,7 @@ TRACK.MAPS=[
   parcels:{count:26,gap:2.6,colours:[0,1,2],express:0.1,mystery:0.35,expressTime:14},spawns:["A"]},
 
  {id:"m5",target:1380,name:{en:"The Loop",zh:"环形线"},
-  tip:{en:"The loop takes a box back up past SCAN. From today a switch locks 1.5 s after each flip.",zh:"环线把包裹经扫描点送回上游。从今天起，道岔拨动后会锁住 1.5 秒。"},
+  tip:{en:"The loop takes a box back up past SCAN. From today a switch locks 1.5 s after each flip, and two stars allow only 1 return.",zh:"环线把包裹经扫描点送回上游。从今天起，道岔拨动后会锁住 1.5 秒；两星最多退货 1 件。"},
   lock:1.5,grid:[7,12],speed:1.0,
   nodes:{A:{x:3,y:0,type:"spawn"},M:{x:3,y:2,gap:2},S1:{x:3,y:4,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:4},
    S2:{x:3,y:7,type:"switch",out:["T1","S3"],start:0},S3:{x:5,y:7,type:"switch",out:["T2","U1"],start:0},
@@ -66,7 +66,7 @@ TRACK.MAPS=[
   parcels:{count:28,gap:2.5,colours:[0,1,2],express:0.2,mystery:0.04,expressTime:15},spawns:["A"]},
 
  {id:"m7",target:1250,name:{en:"Two Chutes",zh:"双入口"},
-  tip:{en:"Two chutes feed one belt. Watch both before you flip.",zh:"两个入口汇入同一条传送带，两边都看好再拨。"},
+  tip:{en:"Two chutes feed one belt. Watch both before you flip. From today any return costs the second star.",zh:"两个入口汇入同一条传送带，两边都看好再拨。从今天起，有一件退货就拿不到第二颗星。"},
   lock:1.5,grid:[7,12],speed:1.25,
   nodes:{A:{x:1,y:0,type:"spawn"},B:{x:5,y:0,type:"spawn"},
    S1:{x:1,y:3,type:"switch",out:["N1","J"],start:0},S2:{x:5,y:3,type:"switch",out:["J","N2"],start:1},J:{x:3,y:3},
@@ -92,11 +92,14 @@ TRACK.MAPS=[
   parcels:{count:26,gap:2.85,colours:[0,1,2],express:0.15,mystery:0.1,expressTime:19},spawns:["A","B"]}
 ];
 // The daily route: one of days 3-8 picked by the date seed, with six more parcels, a tighter gap and more express parcels.
-// The gap is 0.7 x the base day's, so the daily route is harder than day 8 for most players (not for a very quick one).
+// The gap is 0.65 x the base day's and the second star allows no returns, so the daily route is harder than day 8 for every player.
 // The same seed always gives the same route (a shared ?seed= link plays the same daily route).
 // Each day's target (the third star) is set from what early callers score on a clean day (tgt.mjs): a good caller
 // (call while fewer than 6-8 boxes ride the belt) reaches it on most seeds of days 1-3, about 40% on days 4-5, and
 // rarely on days 6-8; a player who never calls early never does. Calling more than that costs clean days. Perfect no-call days: m1 350, m2 900, m3 920, m4 900, m5 870, m6/m7 1050, m8 930.
+// The second star forgives early and gets strict late: days 1-4 allow 2 returns, days 5-6 one, days 7-8 none. So a player
+// who never calls early still meets a rising bar (the third star is the callers' bar).
+TRACK.MAPS.forEach((m,i)=>{m.allow2=i<4?2:i<6?1:0;});
 // Score of a perfect day without calling any parcel early (the sim's scoring: 10 + 2 x streak up to 10 per parcel, 30 per
 // express, 20 per full truck; the colour bag is split evenly).
 TRACK.perfectScore=m=>{const P=m.parcels,n=P.count,cols=P.colours||[0,1,2];let sc=0;for(let i=1;i<=n;i++)sc+=10+2*Math.min(i,10);
@@ -106,12 +109,12 @@ TRACK.perfectScore=m=>{const P=m.parcels,n=P.count,cols=P.colours||[0,1,2];let s
 TRACK.dailyMap=seed=>{const str=String(seed||"");let h=2166136261;for(const ch of str)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
  const base=TRACK.MAPS[2+h%6],P=base.parcels,count=P.count+6;
  const m={...base,id:"daily-"+str,daily:true,base:base.id,baseName:base.name,name:{en:"Daily Route · "+base.name.en,zh:"每日线路 · "+base.name.zh},
-  parcels:{...P,count,gap:+(P.gap*0.7).toFixed(2),express:Math.max(P.express||0,0.12)}};
+  parcels:{...P,count,gap:+(P.gap*0.65).toFixed(2),express:Math.max(P.express||0,0.12)},allow2:0};
  // The target is the base day's margin over a perfect no-call day, halved: the tighter gap leaves less time to save.
  m.target=Math.ceil((TRACK.perfectScore(m)+0.5*Math.max(0,(P.target||base.target||0)-TRACK.perfectScore(base)))/10)*10;return m;};
 // Overtime: an endless shift on day 8's yard, open once day 8 has a star. The gap closes from 3.2 s to 1.6 s over the first
 // 40 parcels and to 0.5 s by parcel 120, and the belt runs 0.2% faster per parcel dropped; express and mystery parcels as
-// on day 8. Five returns end the shift (no player outlasts the ramp); stars at 30, 60 and 90 parcels delivered.
+// on day 8. Five returns end the shift (no player outlasts the ramp); stars at 30, 60 and 100 parcels delivered.
 TRACK.overtimeMap=()=>{const base=TRACK.MAPS[7],P=base.parcels;
  return {...base,id:"overtime",endless:true,target:0,starAt:[30,60,100],base:base.id,baseName:base.name,
   name:{en:"Overtime · "+base.name.en,zh:"加班 · "+base.name.zh},

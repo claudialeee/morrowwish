@@ -75,10 +75,8 @@ TRACK.setClassic=on=>{
 const T={
  en:{day:n=>"DAY "+n,stars:n=>n+"/3 STARS",locked:"LOCKED",start:n=>"START DAY "+n,startDaily:"START THE DAILY ROUTE",daily:"DAILY ROUTE",dailyDone:"DAILY ROUTE COMPLETE",classic:"Classic mode",track:"Switch-track mode",
   next:"NEXT DAY →",all:"ALL DAYS",kicker:"HOW TO PLAY",
-  desc:kb=>"Parcels ride the belt to the trucks. Tap a switch to flip it: the next parcel to reach it goes the other way, and so does every parcel behind it."+(kb?" Keys 1–9 flip the switches; Space releases the siding.":"")+
-   " Send each parcel to the truck of its colour. Full trucks drive off for a few seconds (+20); from day 2 you can tap a truck to send it off sooner for +4 a box instead. Five returns end the day."+
-   " Tap a chute"+(kb?" (or press Enter)":"")+" to drop the next parcel early: the time saved scores points. Three stars: no returns and the day's target reached."+
-   " The belt speeds up with your streak and after each early call; each day ends on a rush, and from day 5 a switch locks for 1.5 s after a flip.",
+  // The "?" rules, three short lines. Trucks you can tap (day 2), locks (day 5) and the rush are taught by each day's tip.
+  desc:kb=>"Tap a switch: the next box goes the other way. Send each box to the truck of its colour. Tap a chute to drop boxes early for points. 3 stars: no returns and the target."+(kb?" Keys: 1–9 switches, Space siding, Enter early.":""),
   intro:"Tap a switch to send each box to the truck of its colour. Tap ? for all the rules.",
   prevBest:(n,y)=>(y?" · yesterday ":" · last ")+n,
   done:n=>"DAY "+n+" COMPLETE",over:"RETURNS PILE FULL",
@@ -87,13 +85,10 @@ const T={
   target:(a,b)=>"score "+a+" · target "+b,met:(a,b)=>"TARGET BEATEN "+a+"/"+b,newBest:n=>"new best "+n,bestScore:n=>"best score "+n,
   listBest:(a,b)=>a?"best "+a+" / "+b:"target "+b,overtime:"OVERTIME",startOT:"START OVERTIME",otDone:"OVERTIME OVER",
   otDelivered:n=>n+" delivered",otNext:(n,k)=>n+" more for star "+k,otList:a=>a?"best "+a:"stars at 30 · 60 · 100",otMeta:"STARS AT 30 · 60 · 100 PARCELS",
-  otUnlocked:"OVERTIME UNLOCKED: AN ENDLESS SHIFT",need:n=>"3rd star: a day with no returns and "+n+" more points",needClean:"3rd star: the same score with no returns",short:n=>"no returns! "+n+" more points for the 3rd star: tap a chute to drop parcels early",goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
+  otUnlocked:"OVERTIME UNLOCKED: AN ENDLESS SHIFT",need:n=>"3rd star: a day with no returns and "+n+" more points",needClean:"3rd star: the same score with no returns",need2:n=>n?"2nd star: at most "+n+(n===1?" return":" returns")+" on this day":"2nd star: no returns on this day",short:n=>"no returns! "+n+" more points for the 3rd star: tap a chute to drop parcels early",goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
  zh:{day:n=>"第 "+n+" 天",stars:n=>n+"/3 星",locked:"未解锁",start:n=>"开始第 "+n+" 天",startDaily:"开始每日线路",daily:"每日线路",dailyDone:"每日线路完成",classic:"经典模式",track:"道岔模式",
   next:"下一天 →",all:"全部关卡",kicker:"玩法说明",
-  desc:kb=>"包裹顺着传送带开往货车。点道岔切换方向：下一件到达的包裹会走另一边，后面的包裹也一样。"+(kb?"按数字键 1–9 切换道岔，空格键放行暂存线。":"")+
-   "把每件包裹送进同色的货车。装满的货车会开走几秒（加 20 分）；从第 2 天起，也可以点货车提前发车，改为每件加 4 分。退货满五件就收工。"+
-   "点入口"+(kb?"（或按回车）":"")+"可以提前放下一件包裹，省下的时间会加分。三星：零退货，并达到当天的目标分。"+
-   "连击越高、提前放得越多，传送带越快；每天最后一段会加速，从第 5 天起，道岔拨动后会锁住 1.5 秒。",
+  desc:kb=>"点道岔改方向，把包裹送进同色货车。点入口提前放包裹能加分。三星：零退货并达到目标分。"+(kb?"键盘：1–9 道岔，空格放行，回车提前放。":""),
   intro:"点道岔，把每个包裹送进同色的货车。点 ？ 看完整玩法。",
   prevBest:(n,y)=>(y?" · 昨天 ":" · 上次 ")+n,
   done:n=>"第 "+n+" 天完成",over:"退货堆满了",
@@ -102,7 +97,7 @@ const T={
   target:(a,b)=>"得分 "+a+" · 目标 "+b,met:(a,b)=>"达成目标 "+a+"/"+b,newBest:n=>"新纪录 "+n,bestScore:n=>"最高分 "+n,
   listBest:(a,b)=>a?"最高 "+a+" / "+b:"目标 "+b,overtime:"加班",startOT:"开始加班",otDone:"加班结束",
   otDelivered:n=>"送达 "+n+" 件",otNext:(n,k)=>"再送 "+n+" 件拿第 "+k+" 颗星",otList:a=>a?"最高 "+a:"送达 30 · 60 · 100 件得星",otMeta:"送达 30 · 60 · 100 件各得一星",
-  otUnlocked:"已解锁加班：没有尽头的班次",need:n=>"第三颗星：零退货，并再多得 "+n+" 分",needClean:"第三颗星：同样的分数，零退货",short:n=>"零退货！再得 "+n+" 分拿第三颗星：点入口提前放包裹",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
+  otUnlocked:"已解锁加班：没有尽头的班次",need:n=>"第三颗星：零退货，并再多得 "+n+" 分",needClean:"第三颗星：同样的分数，零退货",need2:n=>n?"第二颗星：这一天最多退货 "+n+" 件":"第二颗星：这一天不能有退货",short:n=>"零退货！再得 "+n+" 分拿第三颗星：点入口提前放包裹",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
 };
 const L=lang=>T[zh(lang)?"zh":"en"];
 const starGlyphs=n=>"★".repeat(clampStars(n))+"☆".repeat(3-clampStars(n));
@@ -175,7 +170,9 @@ TRACK.resultText=lang=>{
   // A clean day under the target: say what the third star still needs.
   if(stars<3&&!(r.returns>0)&&!(r.expressLate>0)&&sc<m.target)parts.push(t.short(m.target-sc));
   // A day with returns (or a late express): say what the third star needs too.
-  else if(stars<3)parts.push(sc<m.target?t.need(m.target-sc):t.needClean);}
+  else if(stars<3)parts.push(sc<m.target?t.need(m.target-sc):t.needClean);
+  // One star after too many returns for this day's second star (it allows 2 on days 1-4, 1 on days 5-6, then none).
+  if(stars===1&&m.allow2!=null&&(r.returns||0)>m.allow2)parts.push(t.need2(m.allow2));}
  // Overtime: the best score to beat, and how far the next star was.
  if(ot){const sc=Math.floor(+r.score||0),nx=(m.starAt||[]).find(v=>v>(r.delivered||0));
   if(last&&last.newBest)parts.push(t.newBest(sc));else if(last&&last.bestScore>sc)parts.push(t.bestScore(last.bestScore));
