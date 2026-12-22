@@ -9,20 +9,20 @@ const LC=await import(pathToFileURL(path.join(root,'js/rpg/loop-core.mjs')).href
 const BS_SRC=(await import('node:fs')).readFileSync(path.join(root,'js/resonance/bell-score.mjs'),'utf8');
 const ECHO_COST=+BS_SRC.match(/ECHO_COST=(\d+)/)[1],TALENT=+BS_SRC.match(/EXTRA_COSTS=\[(\d+)/)[1];
 // Live calibration (see DECISIONS.md "choice bot"): durations, energy rate, chip damage, lunge cadence, other region-1 Chimes.
-export const CAL=Object.freeze({
+export const CAL=Object.freeze({...{
  f1Chimes:2,            // guardian bells paid by fight 1 (live: "+2 铃音" on the map after the win)
- otherChimes:[0,2],     // other region-1 Chimes before the shop (puzzle bells; live range)
- t2:[16,30],t3:[22,40], // wild fight durations, s
- rate:[1.3,2.3],        // Ultimate energy per second from hits and skills (live: N=2 at the wild-2 pick)
+ otherChimes:[0,1],     // other region-1 Chimes before the shop (live b1 p390 zh: 8 = 2 + 2 + 4, so 0)
+ t2:[9,16],t3:[14,26],  // wild fight durations, s (live b1: wild 2 about 11 s, wild 3 pack about 20 s)
+ rate:[3.5,6],          // Ultimate energy per second from hits and skills (live b1: N=2 at the wild-2 pick after ~11 s; wild 3 ended full)
  lungeFirst:4.2,lungePeriod:7.4,
  dodgeOk:.6,            // sloppy input: 60-230 ms late, 30% wrong, 15% skipped
- chip2:[.0,.10],        // wild 2 HP lost to plain hits over the fight
- chip3:[.008,.016],     // wild 3 HP lost per second to plain hits (x1.8 damage)
+ chip2:[0,.06],         // wild 2 HP lost to plain hits over the fight (live: lowest 98-100%)
+ chip3:[.006,.012],     // wild 3 HP lost per second to plain hits (live x1.0: 10% in ~20 s; x1.8 here)
  lunge2:.26,lunge3:LC.W3.lunge,
  ultCut:6,              // an Ultimate in wild 3 shortens it by about 6 s
  lvlXp:.55,             // chance an Ultimate finish (XP x1.5) lifts the hero one level before wild 3
  lvlGuard:.85,          // a level up cuts wild 3 chip damage to 85%
-});
+},...JSON.parse(process.env.CB_CAL||"{}")});/* CB_CAL overrides are for tuning sweeps only */
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const U=(r,[a,b])=>a+(b-a)*r();
 function fight(r,{T,lunge,dodge,chip,perSec}){const k=T>CAL.lungeFirst?1+Math.floor((T-CAL.lungeFirst)/CAL.lungePeriod):0;let ok=0,hit=0;for(let i=0;i<k;i++){if(dodge&&r()<CAL.dodgeOk)ok++;else hit++;}
