@@ -1,7 +1,7 @@
 
 "use strict";
 (()=>{
-const params=new URLSearchParams(location.search),id=GAME,dt=new Date().toISOString().slice(0,10),seed=(params.get("seed")||dt).slice(0,32),beat=Math.max(0,parseInt(params.get("beat")||0)||0),names={"flip-dash":"Flip Dash","parcel-panic":"Parcel Panic","tiny-town":"No More Mondays: Tiny Town","pocket-aquarium":"Pocket Aquarium"},ids=Object.keys(names),next=ids[(ids.indexOf(id)+1)%ids.length],dailyKey="lab-daily-"+id+"-"+seed,reduce=matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+const params=new URLSearchParams(location.search),id=GAME,dt=new Date().toISOString().slice(0,10),seed=(params.get("seed")||dt).slice(0,32),beat=Math.max(0,parseInt(params.get("beat")||0)||0),names={"flip-dash":"Flip Dash","parcel-panic":"Parcel Panic","tiny-town":"Gone to the Sea","pocket-aquarium":"Pocket Aquarium"},ids=Object.keys(names),next=ids[(ids.indexOf(id)+1)%ids.length],dailyKey="lab-daily-"+id+"-"+seed,reduce=matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 let paintResult=null,attempts=0,runAt=0,combo=0,particles=[],flash=0,shake=0,muted=localStorage.getItem("lab-muted")==="1",audio=null,first=localStorage.getItem("lab-first-"+id);
 function seeded(s){let n=2166136261;for(const ch of s)n=Math.imul(n^ch.charCodeAt(0),16777619);return()=>{n+=0x6d2b79f5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 function event(name,fields={}){if(window.MWGamePix)return;window.arcadeMetric?.(name,fields);try{window.va?.("event",{name:"lab_"+name,game:id,...fields});}catch{}}
@@ -27,7 +27,7 @@ function shareOptions(){return{title:names[id],score:Math.floor(score),url:getLi
 shareTop.onclick=()=>window.MorrowwishSocialShare?.open(shareOptions());
 function refreshShare(){if(window.MWGamePix)return;window.MorrowwishSocialShare?.render(extras.querySelector("#lab-share"),shareOptions());}
 window.addEventListener("morrowwish-language-change",()=>{if(!extras.hidden){refreshShare();paintResult?.();}});
-if(!window.MWGamePix&&self===top){extras.querySelector("#lab-next").innerHTML='<a href="/vip/content/'+next+'/" class="lab-next"></a>';const nextLink=extras.querySelector(".lab-next"),zhNames={"parcel-panic":"包裹分拣","tiny-town":"自由小镇","pocket-aquarium":"口袋水族箱","flip-dash":"翻转冲刺"};
+if(!window.MWGamePix&&self===top){extras.querySelector("#lab-next").innerHTML='<a href="/vip/content/'+next+'/" class="lab-next"></a>';const nextLink=extras.querySelector(".lab-next"),zhNames={"parcel-panic":"包裹分拣","tiny-town":"辞职去海边","pocket-aquarium":"口袋水族箱","flip-dash":"翻转冲刺"};
  const paintNext=()=>{nextLink.textContent=language()==="zh"?"下一款："+(zhNames[next]||names[next])+" →":"TRY NEXT: "+names[next].toUpperCase()+" →";};paintNext();window.addEventListener("morrowwish-language-change",paintNext);nextLink.onclick=()=>event("next_game_click");}
 const prevAdd=window.add;window.add=function(n){prevAdd(n);document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),Math.floor(score));};window.track=function(name,props){previousTrack(name,props);if(name==="restart")event("restart_button");};
 // A short window (a 1000x700 tab or a portal iframe) can leave the board's lower part below the fold: a run scrolls the frame into view.

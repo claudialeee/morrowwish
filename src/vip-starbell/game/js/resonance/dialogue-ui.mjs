@@ -1,4 +1,4 @@
-import {mountSkyLookout} from "./sky-lookout.mjs?v=vip-story-24";
+import {mountSkyLookout} from "./sky-lookout.mjs?v=vip-story-28";
 // Host-mounted dialogue controller; no save store and no fallback artwork.
 // The host must resolve approved art, own scene transitions, and call render after gameplay.
 export const hasDialogueChoice=v=>!!(v.current&&!v.choice&&v.current.choices.length&&(v.current.choiceTiming==="beforeAction"||v.cursor===(v.current.choiceAt??v.current.lines.length)));
