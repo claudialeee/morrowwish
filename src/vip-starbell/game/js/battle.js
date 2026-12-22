@@ -260,6 +260,8 @@ class CaptureBattle {
     // actually performs the action, so they LEARN by doing. While coaching the
     // early steps, enemies hold fire so a beginner isn't overwhelmed. ---
     this.coach = this.initCoach();
+    // VIP: the whole first guided battle cannot be lost (HP floor stays after the tour's last step).
+    this._firstSafe = !!this.coach;
   }
 
   // Seeded RNG for the deterministic world-model verifier (sim/tests only). After this,
@@ -2708,7 +2710,7 @@ class CaptureBattle {
       if (!info) continue;
       if (info.dps) {
         const d = f.maxhp * info.dps * dt;
-        f.hp = Math.max(0, f.hp - d);
+        f.hp = Math.max((this.coach || this._firstSafe) ? 1 : 0, f.hp - d);
         if (Math.random() < dt * 3) this.vfx.text(f.x + (Math.random() * 16 - 8), f.y - 18, '-' + Math.max(1, Math.round(f.maxhp * info.dps)), info.color, 10);
         if (f.hp <= 0 && f.alive) this.onFaint(f);
       }
@@ -6465,10 +6467,11 @@ class CaptureBattle {
     // First-fight coach: a beginner can take hits to learn, but never dies during
     // the tutorial — damage is gentled and HP floored so the first fight is safe.
     if (this.coach) dmg *= 0.35;
+    else if (this._firstSafe) dmg *= 0.6;
     // Barrier (shieldT) reduction now lives in resolveHit, which every enemy hit
     // routes through. hurtMe lands the (already shield-adjusted) damage.
     dmg *= this.passiveFactor(f,'incoming');
-    f.hp = Math.max(this.coach ? 1 : 0, f.hp - dmg);
+    f.hp = Math.max((this.coach || this._firstSafe) ? 1 : 0, f.hp - dmg);
     if(dmg>0&&this.t-(this._lastHurtSfx??-5)>.24){
       window.MorrowwishAudio?.effect?.('combat_hurt');
       this._lastHurtSfx=this.t;
