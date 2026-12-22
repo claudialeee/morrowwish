@@ -508,7 +508,10 @@ class Game {
       return;
     }
     if(duoPreviewReady){
-      hint.classList.remove('is-tour');
+      // This card is a tour card every time it shows. Removing is-tour on each refresh and re-adding it only on a
+      // rebuild left the card at pointer-events:none, so 「去草丛」 taps fell through to the canvas (scorer A at b239f6ae
+      // en 025-026; go-bush probe red in zh and en).
+      hint.classList.add('is-tour');
       // Phones have no F key: touch players get tap wording only.
       const label=this.isTouch
         ?(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Tap Duo attack when the battle begins.'

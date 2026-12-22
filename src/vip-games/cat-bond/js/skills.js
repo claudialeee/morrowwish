@@ -1485,7 +1485,8 @@
     if(selected)cat.awakenedSkill=selected.id;
     if(!cat.skillEdited&&(previous[2]===prevDefault[2]||previous[2]==null)){
       cat.loadout=previous;
-      if(selected)cat.loadout[2]=selected.id;
+      // Remember what it replaced, so the result card can say so (scorer A at b239f6ae zh #045: a slot changed unexplained).
+      if(selected){cat.awakenReplaced=previous[2]&&previous[2]!==selected.id?previous[2]:null;cat.loadout[2]=selected.id;}
       cat.autoSkillLoadout=cat.loadout.slice();
     }
     return selected;

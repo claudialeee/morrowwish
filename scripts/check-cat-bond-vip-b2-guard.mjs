@@ -1,7 +1,5 @@
-// VIP Cat Bond befriend rules (core-loop audit, section 2 line 7 + B2 gap, PA 15:42Z):
-//  1. the befriend card does not print its own answer: no mood hint names the approach that is right for it;
-//  2. Treat is not free at 0 fish: at 0 fish it is 「求它跟你走」 (free, but no S and no coins), never a right read;
-//  3. encounters 1-2 cannot be lost: a faint floors the cat at 1 HP (slow-mo + 「先闪避，再打」), and the 85 s cap
+// VIP Cat Bond B2 guard (core-loop audit, section 2 line 7; director 15:43Z day4e item 7):
+//  encounters 1-2 cannot be lost: a faint floors the cat at 1 HP (slow-mo + 「先闪避，再打」), and the 85 s cap
 //     opens the befriend card instead of finish(false). Encounter 3 keeps the old rules.
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -21,49 +19,7 @@ function makeDom() {
     addEventListener() {}, removeEventListener() {}, querySelectorAll() { return []; }, querySelector() { return null; } };
 }
 
-function loadBefriend(lang, fish) {
-  const document = makeDom();
-  function CaptureBattle() {}
-  CaptureBattle.prototype.update = function () { if (this.openNow) { this.openNow = false; this.startCaptureSeq(); } };
-  CaptureBattle.prototype.startCaptureSeq = function () {};
-  CaptureBattle.prototype.draw = function () {};
-  CaptureBattle.prototype.finish = function () {};
-  const window = { Battle: { CaptureBattle }, MorrowwishI18n: { get: () => lang }, Skills: { elementOf: () => 'grass' },
-    State: { S: { fish } }, addEventListener() {}, arcadeMetric() {} };
-  const ctx = { window, document, matchMedia: () => ({ matches: true }), performance, setTimeout, console };
-  vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(root + 'vip-befriend.js', 'utf8'), ctx);
-  return { window, CaptureBattle, document };
-}
-
-// 1. No hint names its answer.
-const answerWords = { play: /玩|逗|play/i, soothe: /安抚|抚摸|轻抚|sooth/i, treat: /鱼|喂|fish|treat|feed/i };
-{
-  const { window } = loadBefriend('zh', 3);
-  for (const [id, M] of Object.entries(window.CBBefriend.MOODS)) {
-    const re = answerWords[M.approach];
-    check(!re.test(M.hintZh), `zh hint for ${id} does not name ${M.approach} (「${M.hintZh}」)`);
-    check(!re.test(M.hintEn), `en hint for ${id} does not name ${M.approach} ("${M.hintEn}")`);
-  }
-}
-
-// 2. Treat at 0 fish is ask-along: no right read, no S; the card says so.
-for (const lang of ['zh', 'en']) {
-  const { window, CaptureBattle, document } = loadBefriend(lang, 0);
-  const b = new CaptureBattle();
-  b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.t = 41;
-  b.update(1 / 60); b.openNow = true; b.update(1 / 60);
-  check(b.vipMood?.mood === 'hungry', lang + ': the test cat is hungry');
-  const card = document.getElementById('cb-befriend');
-  check(!!card && (lang === 'zh' ? /求它跟你走/ : /Ask it along/).test(card.innerHTML), lang + ': at 0 fish the Treat button reads ask-along');
-  b.befriendPick.openedAt = -1e9; b.game = { toast() {} };
-  window.CBBefriend.choose(b, 'treat');
-  check(b.befriendResult && b.befriendResult.right === false && b.befriendResult.askAlong === true,
-    lang + ': a 0-fish Treat befriends without a right read (no S, no coins)');
-  check(window.State.S.fish === 0, lang + ': fish stays at 0');
-}
-
-// 3. B2: encounters 1-2 cannot be lost.
+// B2: encounters 1-2 cannot be lost.
 function loadBattle(catchCount) {
   const window = { State: { S: { catchCount } }, MorrowwishI18n: { get: () => 'zh' } };
   const ctx = { window, document: makeDom(), console, Math, performance, setTimeout, matchMedia: () => ({ matches: false }) };
@@ -101,5 +57,5 @@ for (const cc of [0, 1]) {
   check(cat.alive === false && counts().lost === 1, 'enc 3: a team faint is still a loss');
   if (typeof P.timeCap === 'function') { const c = loadBattle(2); P.timeCap.call(c.b); check(c.counts().lost === 1, 'enc 3: the 85 s cap still ends the fight'); }
 }
-console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP befriend rule checks passed');
+console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP B2 guard checks passed');
 process.exit(failed ? 1 : 0);

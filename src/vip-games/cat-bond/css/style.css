@@ -5176,3 +5176,4 @@ h2 .cb-ico-named{width:1.1em;height:1.1em}
 
 /* day4d: the duo-off note keeps clear of the 战斗方式 box above it (day4c-zh-R2-duo-off). */
 #panel #prep-duo-note{margin:12px 0 6px}
+#panel .card.prep-first .prep-mode-line{display:none}

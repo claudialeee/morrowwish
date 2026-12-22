@@ -2796,14 +2796,19 @@ const UI = {
     wildSp.encounterRegion=region;
     const preview=(cats)=>window.Battle?.CaptureBattle?.previewWildLevel?.(wildSp,region,cats)||1;
     const encounterLvl=preview(selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean));
+    // Portrait, name and description like the bush card (scorer A at b239f6ae zh 042: "no cat portrait, just an empty
+    // panel"). Existing thumbnail art only.
     this.panel(`<span class="card-close">×</span>
-      <h2>${label}</h2>
+      <div class="sighting-badge rarity-${wildSp.rarity}">${label}</div>
+      <h2>${en?'Wild ':'发现野生 '}<span class="rarity-${wildSp.rarity}">${GameData.speciesName(wildSp)}</span></h2>
+      ${wildSp.desc?'<p class="sub">'+wildSp.desc+'</p>':''}
+      <canvas id="bp-wild" width="160" height="120" style="display:block;width:128px;height:96px;margin:2px auto;background:rgba(255,255,255,0.04);border-radius:12px"></canvas>
       <p class="sub" style="font-weight:750;color:#765e85">
         ${en?'Wild cat':'野生猫咪'} · <span id="bp-level">Lv.${encounterLvl}</span> ·
         <span class="rarity-${wildSp.rarity}">${wildSp.rarity} · ${en?({N:'Common',R:'Rare',SR:'Epic',SSR:'Legendary'}[wildSp.rarity]):GameData.RARITY[wildSp.rarity].name}</span>
       </p>
       <div id="bp-matchup">${this.matchupWarning(selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),wildSp,en)}</div>
-      <p class="sub">${en?'Pick a control mode, then start.':'选好战斗方式就能开战。'}</p>
+      <p class="sub prep-mode-line">${en?'Pick a control mode, then start.':'选好战斗方式就能开战。'}</p>
       ${squadMarkup}
       <div class="prebattle-quick-select"${State.S.cats.length<2?' hidden':''}><button id="bp-best-team" type="button" class="btn ghost">${en?'⚡ Auto-pick strongest':'⚡ 一键最强上阵'}</button></div>
       ${this.battlePrepSkillCard(selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),en)}
@@ -2842,6 +2847,7 @@ const UI = {
       <div class="btn-row prebattle-actions"><button class="btn gold" id="bp-go">${en?'Start battle':'开始战斗'}</button>
       <button class="btn ghost" id="bp-cancel">${en?'Not now':'暂不出战'}</button></div>`);
     this.setupPrebattleDialog();
+    CatArt.renderCatThumb(document.getElementById('bp-wild'), wildSp);
     this.addPrepMore('bp-go',en);
     this._bpDuoOn=this.duoStarters(selected);
     const refreshPreview=()=>{{const on=this.duoStarters(selected);this.noteDuoSwap('bp-go',this._bpDuoOn,on,en);if(on!==null&&!this._bpDuoOn)this._bpDuoOn=on;}const cats=selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean);const lv=document.getElementById('bp-level');if(lv)lv.textContent='Lv.'+preview(cats);const matchup=document.getElementById('bp-matchup');if(matchup){matchup.innerHTML=this.matchupWarning(cats,wildSp,en);const promote=matchup.querySelector('[data-promote-counter]');if(promote)promote.onclick=()=>{
@@ -3326,7 +3332,9 @@ const UI = {
           ?(this.phoneControls()
             ?(english?'Elemental ultimate unlocked — tap Ultimate when the meter is full!':'元素必杀已解锁！能量满后点必杀技释放。')
             :(english?'Elemental ultimate unlocked — use R when the meter is full!':'元素必杀已解锁！能量满后按 R 释放。'))
-          :(this.phoneControls()
+          :(()=>{const old=skillUnlock.cat?.awakenReplaced&&window.Skills?.skillById?.(skillUnlock.cat.awakenReplaced)?.name;
+            return old?(english?'It takes the place of "'+old+'". Swap back any time in skill loadout.':'它换下了「'+old+'」，在同一个按键上；可在技能搭配里换回。'):'';})()
+          ||(this.phoneControls()
             ?(english?'A new skill is ready. Open skill loadout to customize.':'新技能已可使用；可打开技能搭配自由调整。')
             :(english?'A new E skill is ready. Open skill loadout to customize.':'新技能已可在 E 位使用；可打开技能搭配自由调整。')))
         +'</small></div>':''}

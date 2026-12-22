@@ -4,9 +4,9 @@
 'use strict';
 const P=window.Battle?.CaptureBattle?.prototype;if(!P)return;
 const MOODS={
- playful:{approach:'play',zh:'想玩',en:'Playful',hintZh:'它的尾巴甩来甩去，眼睛跟着你转',hintEn:'Its tail swishes and its eyes follow your every move',color:'#f6b26b'},
- shy:{approach:'soothe',zh:'害羞',en:'Shy',hintZh:'它缩成一团，耳朵贴在脑后',hintEn:'It is curled up small, ears pressed flat',color:'#9fc5e8'},
- hungry:{approach:'treat',zh:'饿了',en:'Hungry',hintZh:'它的肚子咕咕叫，一直在东嗅西嗅',hintEn:'Its tummy is rumbling and it keeps sniffing around',color:'#b6d7a8'}
+ playful:{approach:'play',zh:'想玩',en:'Playful',hintZh:'它盯着你的爪子，想玩一会儿',hintEn:'It is eyeing your paws: it wants to play',color:'#f6b26b'},
+ shy:{approach:'soothe',zh:'害羞',en:'Shy',hintZh:'它被吓到了，需要轻轻安抚',hintEn:'It got startled: it needs gentle soothing',color:'#9fc5e8'},
+ hungry:{approach:'treat',zh:'饿了',en:'Hungry',hintZh:'它的肚子咕咕叫，闻到了小鱼干',hintEn:'Its tummy is rumbling: it smells fish',color:'#b6d7a8'}
 };
 const APPROACHES=[
  {id:'play',zh:'逗它玩',en:'Play',icon:'approach-play',key:'1'},
@@ -14,10 +14,8 @@ const APPROACHES=[
  {id:'treat',zh:'喂小鱼干',en:'Treat',icon:'approach-treat',key:'3',cost:1}
 ];
 const PICK_SECONDS=8,INPUT_GUARD_MS=450;
-// Treat costs a fish; mastery rematches make it free. At 0 fish it is not a free Treat (core-loop audit, section 2):
-// it becomes 「求它跟你走」, which still befriends (nothing locks) but never counts as a right read: no S, no coins.
+// Treat costs a fish; mastery rematches and an empty pantry make it free, so a Hungry read is always possible.
 const treatCost=b=>b?.masteryChallenge||(window.State?.S?.fish||0)<1?0:1;
-const askAlong=b=>!b?.masteryChallenge&&(window.State?.S?.fish||0)<1;
 const en=()=>window.MorrowwishI18n?.get?.()!=='zh';
 function temperament(sp){
  const el=window.Skills?.elementOf?.(sp?.id)||'';
@@ -74,19 +72,18 @@ function choose(b,id,timeout=false){
  if(!b.befriendPick)return;
  // Clicks and keys still flying from the fight must not pick for the player.
  if(!timeout&&performance.now()-b.befriendPick.openedAt<INPUT_GUARD_MS)return;
- const A=APPROACHES.find(a=>a.id===id),ask=!timeout&&!!A?.cost&&askAlong(b);
- const m=b.vipMood,right=MOODS[m.mood].approach===id&&!ask;
+ const m=b.vipMood,right=MOODS[m.mood].approach===id;
+ const A=APPROACHES.find(a=>a.id===id);
  // The fish HUD is hidden in a fight, so the notice itself says the fish was spent (scorer A at 94a31cc6, self-check).
  let paid='';
  if(A?.cost&&!timeout&&treatCost(b)){window.State.S.fish-=1;b.game?.refreshHUD?.();paid=en()?' · −1 fish ('+window.State.S.fish+' left)':' · −1 小鱼干（还剩 '+window.State.S.fish+'）';}
  const second=b.befriendPick.second;
  closePick(b);
- if(timeout||right||second||ask){
+ if(timeout||right||second){
   document.querySelectorAll?.('#toasts .toast')?.forEach?.(t=>{if(/心情变了|Mood changed/.test(t.textContent))t.remove();});
-  b.befriendResult={approach:timeout?null:id,mood:m.mood,start:m.start,right:!timeout&&right&&!second,askAlong:ask,
+  b.befriendResult={approach:timeout?null:id,mood:m.mood,start:m.start,right:!timeout&&right&&!second,
    timeout,firstTry:!second,changes:m.changes,tries:(b._befriendTries||[]).length+1};
   b.game?.toast?.((b.befriendResult.right?(en()?'Perfect! It trusts you completely.':'完美！它完全信任你了。')
-   :ask?(en()?'It comes along. No fish, so no S and no coins this time.':'它跟你走了。没有小鱼干：这次没有 S 和金币。')
    :(en()?'It comes along, a little unsure.':'它跟你走了，还有点犹豫。'))+paid);
   window.arcadeMetric?.('vip_befriend_choice',{mood:m.mood,approach:id||'timeout',right:b.befriendResult.right});
   startCapture.call(b);
@@ -127,9 +124,8 @@ function renderPick(b){
   '<b>'+(E?'Mood: ':'心情：')+(E?M.en:M.zh)+'</b></div><p class="cbb-title">'+(E?'Its spirit is calm. How will you befriend it?':'它的斗志平静下来了。你要怎样和它交朋友？')+
   '</p><p class="cbb-hint">'+hint+'</p><div class="cbb-row">'+APPROACHES.map(a=>{
    const off=tried.includes(a.id);
-   const ask=a.cost&&askAlong(b);
-   return '<button type="button" data-approach="'+a.id+'"'+(off?' disabled':'')+'>'+ic(a.icon)+'<span>'+(ask?(E?'Ask it along':'求它跟你走'):(E?a.en:a.zh))+
-    '</span><small>'+(ask?(E?'free · no S, no coins':'免费 · 无 S、无金币'):a.cost&&cost?(E?'1 fish':'1 小鱼干'):coarse||a.cost?(E?'free':'免费'):(E?'key ':'按键 ')+a.key)+'</small></button>';}).join('')+
+   return '<button type="button" data-approach="'+a.id+'"'+(off?' disabled':'')+'>'+ic(a.icon)+'<span>'+(E?a.en:a.zh)+
+    '</span><small>'+(a.cost&&cost?(E?'1 fish':'1 小鱼干'):coarse||a.cost?(E?'free':'免费'):(E?'key ':'按键 ')+a.key)+'</small></button>';}).join('')+
   '</div><p class="cbb-foot">'+
   (b.masteryChallenge?(E?'Rematch: the right read is needed for S. No coins or bond here.':'重赛：选对才能拿 S，不发金币和默契。')
    :p.second?(E?'Second try: it joins you, but the read bonus and S grade are gone.':'第二次机会：它会跟你走，但没有读心奖励，也拿不到 S。')

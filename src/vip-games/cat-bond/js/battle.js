@@ -355,8 +355,10 @@ class CaptureBattle {
         done: b => b._coachDodged },
       // The verb here is attack, so Attack pulses like the stick and Dodge did (director, day4 addendum).
       { key: 'finish', hl: 'mv-basic',
-        zh: '🎉 就是这样！继续攻击，打空野猫的斗志就能收服它。',
-        en: '🎉 That\'s it! Keep attacking: empty its spirit to tame it.',
+        // Names the hold area (scorer A at b239f6ae zh #010: "had to guess that holding the empty right side was the
+        // continuous attack"). 毛球出击 is the same basic attack, one tap at a time.
+        zh: touch ? '🎉 就是这样！按住右边空白处 = 一直普通攻击（和点「毛球出击」一样）。打空斗志就能收服它。' : '🎉 就是这样！按住鼠标 = 一直普通攻击（和「毛球出击」一样）。打空斗志就能收服它。',
+        en: touch ? '🎉 That\'s it! Hold the empty right side = keep attacking (same as tapping "Fluff Attack"). Empty its spirit to tame it.' : '🎉 That\'s it! Hold the mouse = keep attacking (same as "Fluff Attack"). Empty its spirit to tame it.',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ] };
     // Each step: {key, zh, en, done(battle)} — advances when done() is true.
@@ -4689,8 +4691,15 @@ class CaptureBattle {
     const bubble=e.x>(this.W||0)*.75?-1:1;
     return [Math.max(44,Math.min((this.W||9999)-44,e.x-bubble*78)),Math.max(y,e.y-46)];
   }
+  // Outgoing hit text never sits on your own cats (scorer A at b239f6ae zh #011-#012: "It wasn't clear who was dealing
+  // damage"): it lifts above the cat it would cover.
+  clearOfTeam(x,y){
+    for(const t of this.team||[])if(t.alive&&Math.abs(x-t.x)<44&&y>t.y-78&&y<t.y+12)y=t.y-84;
+    return [x,y];
+  }
   floater(x,y,text,color,size,prio){
     [x,y]=this.clearOfEnemyCard(x,y);
+    if(!prio)[x,y]=this.clearOfTeam(x,y);
     x=Math.max(40,Math.min((this.W||390)-40,x));   // never cut at the screen edge (scorer A at b814fdd2 en #040)
     // Cap on-screen numerals. When full, drop the oldest NON-priority entry first so
     // important numbers (damage taken on YOUR cats — incl. allies) are never shifted
@@ -6218,7 +6227,8 @@ class CaptureBattle {
     const effLabel = window.Skills?.effectivenessLabel?.(elem);
     if (effLabel && this.t-(e._effLabelAt||-99) > 1) {
       e._effLabelAt = this.t;if(elem<=.5)this._weakAt=this.t;
-      this.vfx.text(Math.max(52,Math.min((this.W||390)-52,e.x)), Math.max(this.topMargin||0,e.y - 64), effLabel, elem >= 1.5 ? '#ff9f6b' : '#9aa8ba', 14);
+      const [lx,ly]=this.clearOfTeam(Math.max(52,Math.min((this.W||390)-52,e.x)), Math.max(this.topMargin||0,e.y - 64));
+      this.vfx.text(lx, ly, effLabel, elem >= 1.5 ? '#ff9f6b' : '#9aa8ba', 14);
     }
     // Owner 2026-11-26 '完全删' + supervisor punch list #4 cleanup: basic-tag tension
     // branch fully removed (was ×1+0.10/tag cap +0.30, OR ×0.7 unmarked). Debug stash
@@ -7711,11 +7721,14 @@ class CaptureBattle {
     // a wild cat winds up, or just before a close swipe.
     {const me=this.me?.();
       for(const e of this.enemies||[]){if(!e.alive||e.frozen)continue;
-        const warn=e.telegraph>0||(me&&e.swipeCd!=null&&e.swipeCd>0&&e.swipeCd<.5&&Math.hypot(e.x-me.x,e.y-me.y)<170&&!this.coachHoldsEnemies?.());
-        if(!warn)continue;const p=.55+.45*Math.abs(Math.sin(this.t*16));
+        // The 「！」 the tutorial names, with the ring, held at least 0.6 s (scorer A at b239f6ae zh 025: ring only).
+        const warn=e.telegraph>0||(me&&e.swipeCd!=null&&e.swipeCd>0&&e.swipeCd<.7&&Math.hypot(e.x-me.x,e.y-me.y)<170&&!this.coachHoldsEnemies?.());
+        if(warn)e._warnUntil=Math.max(e._warnUntil||0,this.t+.6);
+        if(!(warn||this.t<(e._warnUntil||0)))continue;const p=.55+.45*Math.abs(Math.sin(this.t*16));
         ctx.save();ctx.globalAlpha=.85*p;ctx.strokeStyle='#ff4d6d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y-14,40+6*p,0,Math.PI*2);ctx.stroke();
-        ctx.globalAlpha=1;ctx.font='bold 26px system-ui, sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#fff';
-        ctx.strokeText('！',e.x+34,e.y-50);ctx.fillStyle='#ff3b5c';ctx.fillText('！',e.x+34,e.y-50);ctx.restore();}}
+        ctx.globalAlpha=1;ctx.font='900 34px system-ui, sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#fff';
+        const ey=Math.max(this.topMargin||0,e.y-104);
+        ctx.strokeText('！',e.x,ey);ctx.fillStyle='#ff3b5c';ctx.fillText('！',e.x,ey);ctx.restore();}}
     if(this._enemyTagQueue?.length){
       const mine=(this.team||[]).filter(t=>t.alive);
       // Never under the party cards or the Duo panel (scorer A/C at 4c118f80, en #36/#37/#44): the card is pushed
