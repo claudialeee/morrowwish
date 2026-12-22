@@ -1216,7 +1216,7 @@
     drawRegionHUD(ctx);
     // The open map has a goal (director day5b item 3; zh 056: 「no goal and no wild cat on screen… tapped around at
     // random」): the nearest wild cat's spot rings, an arrow points to it from the edge when it is off screen, and
-    // the hint says 「去发光的草丛」 until the first encounter of the visit.
+    // the hint says 「去发光的圈」 (spawns are drawn as cats, not bushes) for 25 s or until the first encounter.
     const goal=w.t<25&&!w._goalMet?mapGoalTarget():null;
     if(goal){const v=regionViewport(),sx=(goal.x-w.cam.x)*v.scale,sy=(goal.y-w.cam.y)*v.scale,p=.5+.5*Math.sin(w.t*5);
       const m=30,inside=sx>m&&sx<W-m&&sy>110&&sy<H-110,cx=Math.max(m,Math.min(W-m,sx)),cy=Math.max(110,Math.min(H-110,sy));
@@ -1230,7 +1230,7 @@
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       // A phone is a phone before its first touch too (stranger at 449c9f1f saw 「鼠标拖拽」 on a phone).
       const touch=game.isTouch||!!window.matchMedia?.('(pointer:coarse)')?.matches;
-      const hint=goal?(en?'🌿 Go to the glowing bush: a wild cat is there':'🌿 去发光的草丛：那里有野猫')
+      const hint=goal?(en?'🐾 Go to the glowing ring: a wild cat is there':'🐾 去发光的圈：那里有野猫')
         :touch?(en?'Tap to walk · Drag to pan':'轻点草坪行走 · 手指拖动平移地图')
         :(en?'Click to walk · Mouse drag to pan':'点击草坪行走 · 鼠标拖拽查看周围');
       ctx.font='700 12px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';

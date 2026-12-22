@@ -1830,11 +1830,12 @@ class Game {
     // Rule H2 (playbook rev 4): the warning comes true when the player does the warned thing, so it says whether THIS
     // Ultimate fills the last 🙈 (then no S) or only one more.
     if(manual&&b.canUltimate?.()){const m=b.vipMood;
-      if(b.masteryChallenge||!m||m.pinned)return zh?'💥 必杀已就绪：点「必杀技」':'💥 Ultimate ready: tap Ultimate';
+      if(!m||m.pinned)return zh?'💥 必杀已就绪：点「必杀技」':'💥 Ultimate ready: tap Ultimate';
       if(m.mood==='shy')return zh?'💥 必杀已就绪：它已经害羞了，再用也不会更糟':'💥 Ultimate ready: it is already Shy, another one changes nothing';
       const left=m.nerve-(m.shyPips||0);
-      return left<=1?(zh?'💥 必杀已就绪：快，但会吓到它 · 拿不到 S':'💥 Ultimate ready: fast, but scares it · no S')
-        :(zh?'💥 必杀已就绪：快，但会吓它一下（🙈 '+((m.shyPips||0)+1)+'/'+m.nerve+'，满了就拿不到 S）':'💥 Ultimate ready: fast, but it flinches (🙈 '+((m.shyPips||0)+1)+'/'+m.nerve+'; full = no S)');}
+      // Only a FINISHING Ultimate fills a pip (rev 148 item 5), so the line says "收尾".
+      return left<=1?(zh?'💥 必杀已就绪：用它收尾很快，但会吓到它 · 拿不到 S':'💥 Ultimate ready: a fast finish, but it scares it · no S')
+        :(zh?'💥 必杀已就绪：用它收尾会吓它一下（🙈 '+((m.shyPips||0)+1)+'/'+m.nerve+'，满了就拿不到 S）':'💥 Ultimate ready: finishing with it makes it flinch (🙈 '+((m.shyPips||0)+1)+'/'+m.nerve+'; full = no S)');}
     // Out of range (scorer A at 94a31cc6: held attack did nothing for 15 s and nothing said so): when no hit has
     // landed for 3.5 s and the nearest wild cat is far, the goal is to walk closer.
     const hpNow=(b.enemies||[]).reduce((a,e)=>a+(e.alive?Math.max(0,e.hp):0),0);

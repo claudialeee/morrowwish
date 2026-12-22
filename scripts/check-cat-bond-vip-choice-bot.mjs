@@ -16,6 +16,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const root = process.env.CB_JS_ROOT || 'src/vip-games/cat-bond/js/';
+// Director rev 144: the stake-card share needs ≥ 100 stake cards, with its SE; 160 seeds × 5 runs per policy per cell.
+const SEEDS = +(process.env.CB_BOT_SEEDS || 160);
 let failed = 0;
 const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) failed++; };
 
@@ -104,24 +106,27 @@ function run(policy, seed, scale) {
     let dodged = false, dodgeFrac = r();
     // A dodge on purpose means waiting for a lunge and timing it: +4 s, lands half the time.
     if (steer) { T += 4; dodged = r() < 0.5; dodgeFrac = 0.6; } else dodged = r() < 0.4;
-    const ultTimes = [...Array(ults)].map((_, k) => T * (k + 1) / (ults + 0.2));
+    // day5c (director rev 148 item 5): only the FINISHING Ultimate fills a 🙈. The fight's earlier Ultimates land
+    // mid-fight (no pip); its last one, if any, is the finisher at the end.
+    const ultTimes = [...Array(Math.max(0, ults - 1))].map((_, k) => T * (k + 1) / (ults + 0.2));
     fights++; let usedUlt = false;
     const dodgeAt = dodged ? T * dodgeFrac : -1;
     let hp = 100; const rate = Math.max(1, 100 - 36 * ults) / T;
     for (let t = 0.5; t <= T; t += 0.5) {
       b.t = t; hp -= rate * 0.5;
-      // An Ultimate finish: the only thing that fills a 🙈 pip (director 18:28Z); it also takes 36% spirit.
-      if (ultTimes.some(u => u > t - 0.5 && u <= t)) {
-        // Director rev 121: every policy that wants S (mixed, always-read, hoard-and-train) skips the Ultimate that
-        // would fill the last 🙈, at +3 s; always-ult-then-soothe never skips.
-        const m = b.vipMood, lastPip = m && m.mood !== 'shy' && (m.shyPips || 0) + 1 >= m.nerve;
-        if (lastPip && WANTS_S.has(policy)) { T += 3; skippedUlts++; }
-        else { b.ultimate(); hp -= 36; usedUlt = true; }
-      }
+      // A mid-fight Ultimate takes 36% spirit and fills no pip.
+      if (ultTimes.some(u => u > t - 0.5 && u <= t)) { b.ultimate(); hp -= 36; }
       if (dodgeAt > t - 0.5 && dodgeAt <= t) b.perfectDodges = (b.perfectDodges || 0) + 1;
       b.enemies[0].hp = Math.max(1, hp); b.update(0.5);
     }
-    if (usedUlt) ultFinish++;   // the fight's last Ultimate lands in its final ~17%: an Ultimate finish
+    // The finisher. Director rev 121: every policy that wants S (mixed, always-read, hoard-and-train) skips the
+    // finishing Ultimate that would fill the last 🙈, at +3 s; always-ult-then-soothe never skips.
+    if (ults > 0) {
+      const m = b.vipMood, lastPip = m && m.mood !== 'shy' && (m.shyPips || 0) + 1 >= m.nerve;
+      if (lastPip && WANTS_S.has(policy)) { T += 3; skippedUlts++; }
+      else { b.ultimate(); usedUlt = true; }
+    }
+    if (usedUlt) ultFinish++;
     const mood = b.vipMood.mood; moods.add(mood);
     b.startCaptureSeq(); b.befriendPick.openedAt = -1e9;
     const right = B.MOODS[mood].approach, misread = dodged && mood === 'playful' ? r() < 0.05 : (clear ? r() < 0.05 : r() < 0.63);
@@ -178,7 +183,7 @@ function evaluate(scale, label) {
   console.log('--- fight times ×' + scale + ' (' + label + ')');
   const agg = {};
   for (const p of POLICIES) {
-    const rs = []; for (let seed = 1; seed <= 20; seed++) for (let k = 0; k < 5; k++) rs.push(run(p, seed * 100 + k, scale));
+    const rs = []; for (let seed = 1; seed <= SEEDS; seed++) for (let k = 0; k < 5; k++) rs.push(run(p, seed * 100 + k, scale));
     const avg = f => rs.reduce((a, x) => a + f(x), 0) / rs.length;
     const mean = avg(x => x.score), se = Math.sqrt(rs.reduce((a, x) => a + (x.score - mean) ** 2, 0) / (rs.length - 1) / rs.length);
     agg[p] = { score: mean, se, usedSure: rs.filter(x => x.picks.sure > 0).length / rs.length, s: avg(x => x.sCount), lv: avg(x => x.teamLevel), min: avg(x => x.minutes), run: avg(x => x.runaways), rs,
@@ -198,7 +203,8 @@ function evaluate(scale, label) {
   check(pk.read / tot >= 0.15, `${label}: (c) mixed picks free read ≥ 15% (${(100 * pk.read / tot).toFixed(1)}%)`);
   check(pk.train / tot >= 0.15, `${label}: (c) mixed picks 培养 ≥ 15% (${(100 * pk.train / tot).toFixed(1)}%)`);
   // Director rev 122/123: the share is measured on stake cards (enc 3+ second cards, not Hungry; ≥ 20%); the share of all picks keeps a 5% floor.
-  check(pk.stake > 0 && pk.stakeSure / pk.stake >= 0.20, `${label}: (c) on stake cards mixed picks the sure Treat ≥ 20% (${pk.stakeSure}/${pk.stake} = ${(100 * pk.stakeSure / Math.max(1, pk.stake)).toFixed(1)}%)`);
+  const ps = pk.stakeSure / Math.max(1, pk.stake), pse = Math.sqrt(ps * (1 - ps) / Math.max(1, pk.stake));
+  check(pk.stake >= 100 && ps - 2 * pse >= 0.20, `${label}: (c) on ≥ 100 stake cards mixed picks the sure Treat, 2-SE lower bound ≥ 20% (${pk.stakeSure}/${pk.stake} = ${(100 * ps).toFixed(1)}% ± ${(100 * pse).toFixed(1)} SE, lower ${(100 * (ps - 2 * pse)).toFixed(1)}%)`);
   check(pk.sure / tot >= 0.05, `${label}: (c) sure Treat ≥ 5% of all mixed picks (${(100 * pk.sure / tot).toFixed(1)}%)`);
   if (scale === 1) check(agg['always-ult-then-soothe'].score <= mixed * 0.9, `${label}: (a) always-ult-then-soothe ≥ 10% below mixed (${agg['always-ult-then-soothe'].score.toFixed(2)} vs ${mixed.toFixed(2)}, ${(100 * (agg['always-ult-then-soothe'].score / mixed - 1)).toFixed(1)}%)`);
   const uf = agg.mixed.rs.reduce((a, x) => a + x.ultFinish, 0) / agg.mixed.rs.length;

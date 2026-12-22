@@ -34,6 +34,7 @@ function load(lang, { fish = 5, catchCount = 3, element = 'grass' } = {}) {
   CaptureBattle.prototype.startCaptureSeq = function () {};
   CaptureBattle.prototype.draw = function () {};
   CaptureBattle.prototype.ultimate = function () { return true; };
+  CaptureBattle.prototype.dodge = function () { const f = this.me?.(); if (!f || f.dodgeCd > 0) return false; f.dodgeCd = 1.2; return true; };
   CaptureBattle.prototype.finish = function () {};
   function Game() {}
   Game.prototype.gradeBattle = function (b) { return { grade: b.testGrade || 'S', bonusCoins: { S: 42, A: 24, B: 14, C: 8 }[b.testGrade || 'S'], bonusFish: { S: 2, A: 1, B: 0, C: 0 }[b.testGrade || 'S'] }; };
@@ -168,10 +169,13 @@ for (const lang of ['zh', 'en']) {
     const b = new env.CaptureBattle(); b.wild = { id }; b.enemies = [{ alive: true, hp: 100, maxhp: 100 }]; b.game = { toast() {} };
     b.t = 1; b.update(1 / 60);
     check(b.vipMood.mood === 'playful', 'nerve-2 fire cat starts Playful');
-    b.ultimate(); b.enemies[0].hp = 60; b.t = 1.5; b.update(1 / 60);
-    check(b.vipMood.mood === 'playful' && b.vipMood.shyPips === 1, 'one Ultimate on a nerve-2 cat: still Playful, 1 pip (' + b.vipMood.mood + ', ' + b.vipMood.shyPips + ')');
-    b.t = 4; b.update(1 / 60); b.ultimate(); b.enemies[0].hp = 20; b.t = 4.5; b.update(1 / 60);
-    check(b.vipMood.mood === 'shy', 'the second Ultimate turns it Shy (' + b.vipMood.mood + ')');
+    // day5c (director rev 148, item 5): only a FINISHING Ultimate fills a pip.
+    b.ultimate(); b.enemies[0].hp = 60; b.t = 1.5; b.update(1 / 60); b.t = 3; b.update(1 / 60);
+    check(b.vipMood.mood === 'playful' && (b.vipMood.shyPips || 0) === 0, 'a mid-fight Ultimate on a nerve-2 cat: still Playful, 0 pips (' + b.vipMood.mood + ', ' + b.vipMood.shyPips + ')');
+    b.t = 4; b.ultimate(); b.enemies[0].hp = 0; b.startCaptureSeq();
+    check(b.vipMood.mood === 'playful' && b.vipMood.shyPips === 1, 'a finishing Ultimate: 1 pip, still Playful (' + b.vipMood.mood + ', ' + b.vipMood.shyPips + ')');
+    b.vipMood.shyPips = 1; const b2 = b; b2.befriendPick = null; b2.befriendResult = null; b2.t = 8; b2.ultimate(); b2.startCaptureSeq();
+    check(b2.vipMood.mood === 'shy', 'the second finishing Ultimate turns it Shy (' + b2.vipMood.mood + ')');
   }
   // Director 18:28Z: only an Ultimate finish fills a pip. A Duo finish or a heavy combo leaves the pips unchanged.
   for (const lang of ['zh', 'en']) {
@@ -185,8 +189,11 @@ for (const lang of ['zh', 'en']) {
     check((c.vipMood.shyPips || 0) === 0, lang + ': a heavy combo (−60% spirit, combo 12) leaves the pips unchanged (' + (c.vipMood.shyPips || 0) + ')');
     const u = mk(); u.ultimate(); u.ultCinematic = { t: 1 }; u.t = 1.2; u.update(1 / 60);
     check((u.vipMood.shyPips || 0) === 0, lang + ': no pip during the Ultimate cut-in');
-    u.ultCinematic = null; u.enemies[0].hp = 70; u.t = 1.6; u.update(1 / 60);
-    check(u.vipMood.shyPips === 1 && /必杀吓到它了（1\/3）|flinched at the Ultimate \(1\/3\)/.test(u.game.toasts.join('|')), lang + ': an Ultimate finish adds 1 pip and says so (' + u.vipMood.shyPips + ')');
+    u.ultCinematic = null; u.enemies[0].hp = 70; u.t = 1.6; u.update(1 / 60); u.t = 3; u.update(1 / 60);
+    check((u.vipMood.shyPips || 0) === 0, lang + ': day5c: a mid-fight Ultimate (spirit 70% after) leaves the pips unchanged (' + (u.vipMood.shyPips || 0) + ')');
+    const u2 = mk(); u2.ultimate(); u2.ultCinematic = { t: 1 }; u2.t = 1.2; u2.update(1 / 60); u2.ultCinematic = null; u2.t = 1.5; u2.update(1 / 60);
+    u2.enemies[0].hp = 0; u2.t = 1.9; u2.startCaptureSeq();
+    check(u2.vipMood.shyPips === 1 && /必杀吓到它了（1\/3）|flinched at the Ultimate \(1\/3\)/.test(u2.game.toasts.join('|')), lang + ': an Ultimate whose hit empties the spirit just after the cut-in adds 1 pip and says so (' + u2.vipMood.shyPips + ')');
     const f = mk(); f.ultimate(); f.enemies[0].hp = 0; f.startCaptureSeq();
     check(f.vipMood.shyPips === 1, lang + ': an Ultimate that empties the spirit counts before the card opens (' + f.vipMood.shyPips + ')');
   }
@@ -258,7 +265,7 @@ for (const lang of ['zh', 'en']) {
 {
   const g = fs.readFileSync(root + 'game.js', 'utf8'), u = fs.readFileSync(root + 'ui.js', 'utf8'), v = fs.readFileSync(root + 'vip-befriend.js', 'utf8');
   const rec = u.slice(u.indexOf('openBattleRecoveryResult(recovery,battle){'), u.indexOf('openBattleRecoveryResult(recovery,battle){') + 1400);
-  check(/if\(battle\?\.vipRunaway\)\{[\s\S]*?它躲回草丛了[\s\S]*?还是它[\s\S]*?return;/.test(rec) && /It hid in the grass[\s\S]*?it will be there/.test(rec), 'the runaway result card says it hid and comes back (zh/en)');
+  check(/if\(battle\?\.vipRunaway\)\{[\s\S]*?它躲回草丛了[\s\S]*?同一品种之后还会出现[\s\S]*?return;/.test(rec) && /It hid in the grass[\s\S]*?The same breed shows up again later/.test(rec) && !/同一片草丛|same bush/.test(rec), 'the runaway result card says it hid and the same breed comes back, not "the same bush" (H2: the nearest free bush is used) (zh/en)');
   check(!/它躲回草丛了/.test(v), 'the runaway toast is said once (game.js), not again in vip-befriend.js');
   check(/if\(!b\.vipRunaway\)this\._lastBattleLost = true/.test(g), 'a runaway is not a combat loss: the next fight is not a retry');
   check(/mode==='none'\?\(E\?'Miss again and it runs · no fish: read its mood':'再错一次它就跑了 · 小鱼干不够：读准心情'\)/.test(v), 'the stake card at 0 fish says read its mood, not 🐠1');
@@ -309,8 +316,8 @@ for (const lang of ['zh', 'en']) {
 }
 {
   const v = fs.readFileSync(root + 'vip-befriend.js', 'utf8'), g = fs.readFileSync(root + 'game.js', 'utf8');
-  check(/小鱼干：免费读对 \+2 · 喂鱼 −1/.test(v) && /Fish: free read right \+2 · Treat −1/.test(v) && /cbFishTipSeen/.test(v), 'the fish chip names the trade the first time it shows (true for a Hungry Treat too: H2)');
-  check(/left<=1\?\(zh\?'💥 必杀已就绪：快，但会吓到它 · 拿不到 S'/.test(g) && /Ultimate ready: fast, but scares it · no S/.test(g), 'the Ultimate-ready line says the cost before it is used');
+  check(/小鱼干：读准心情能多拿 · 喂鱼会花掉（价格看按钮）/.test(v) && /Fish: a sharp read earns some · a Treat spends it \(price on the button\)/.test(v) && /cbFishTipSeen/.test(v) && !/免费读对 \+2/.test(v), 'the fish chip names the trade the first time it shows, with no number a scared, second-try or free Treat would break (H2)');
+  check(/left<=1\?\(zh\?'💥 必杀已就绪：用它收尾很快，但会吓到它 · 拿不到 S'/.test(g) && /Ultimate ready: a fast finish, but it scares it · no S/.test(g), 'the Ultimate-ready line says the cost (of a finishing Ultimate) before it is used');
   check(/会吓它一下（🙈 '\+\(\(m\.shyPips\|\|0\)\+1\)\+'\/'\+m\.nerve/.test(g) && /it is already Shy, another one changes nothing/.test(g), 'H2: the Ultimate-ready line says "no S" only when this Ultimate fills the last 🙈');
 }
 // day5b items 2-4 (scorer A at b081f432: en #026-#029, zh 060, zh 056, en #045).
@@ -318,7 +325,7 @@ for (const lang of ['zh', 'en']) {
   const g = fs.readFileSync(root + 'game.js', 'utf8'), u = fs.readFileSync(root + 'ui.js', 'utf8'), wm = fs.readFileSync(root + 'worldmap.js', 'utf8');
   check(/return this\.counterLine\(b,zh\)\|\|/.test(g) && /换它的 '\+el\+'系 来打/.test(g) && /这队没有克制/.test(g) && /to switch to its '\+el\+' moves/.test(g), 'item 2: 效果一般 names the counter cat and element, or says none (zh/en)');
   check(/队伍暂无克制：\$\{needStr\}克制 \$\{elName\[wildEl\]\}系，你还没有 \$\{needStr\}的猫/.test(u) && /none of your cats is \$\{needStr\}/.test(u), 'item 2: 队伍暂无克制 names the counter type and that no cat has it');
-  check(/mapGoalTarget\(\)/.test(wm) && /去发光的草丛：那里有野猫/.test(wm) && /Go to the glowing bush/.test(wm) && /world\._goalMet=true/.test(wm), 'item 3: the map rings the nearest wild cat and says 去发光的草丛 until the first encounter');
+  check(/mapGoalTarget\(\)/.test(wm) && /去发光的圈：那里有野猫/.test(wm) && /Go to the glowing ring/.test(wm) && !/发光的草丛：/.test(wm) && /world\._goalMet=true/.test(wm), 'item 3: the map rings the nearest wild cat and the hint names the ring it draws (H2: spawns are cats, not bushes), for 25 s or until the first encounter');
   check(/b\.t-this\._goalHp\.t>1\.5\)return/.test(g) && /b\.t-this\._meFar\.since>1\.5;/.test(g), 'item 4: the out-of-range lines fire after 1.5 s');
 }
 // day5b items 5-7 (scorer A at b081f432: zh 018/035, en 034/036/039, en 021, zh 024, zh 032).
@@ -369,6 +376,74 @@ for (const lang of ['zh', 'en']) {
   check(/kinds=\['pet','battle','duo','train','map'\]/.test(g), 'guide step 4/5 is 培养 (kind train)');
   check(/🐠3 → 升 1 级 · 下一场更快/.test(g) && /🐠3 → \+1 level · next fight faster/.test(g), 'guide 培养 card text in zh and en');
   check(/空闲的猫可以去工坊/.test(g + fs.readFileSync(root + 'ui.js', 'utf8')), 'workshop idle-cat line exists');
+}
+
+// ---- day5c (director rev 148; supervisor FAIL on e089343a8): rule H2 behavior probes, red first on e089343a8 ----
+for (const lang of ['zh', 'en']) {
+  const zh = lang === 'zh';
+  // 1. Hungry first card: the foot says the right read costs 🐠1 (not 「不花鱼 · +2」).
+  {
+    const env = load(lang, { catchCount: 3, fish: 5 }); const b = openCard(env, { mood: 'hungry' });
+    const html = cardHtml(env), foot = (html.match(/cbb-foot">([\s\S]*?)<br>/) || ['', ''])[1];
+    check((zh ? /饿了：喂 🐠1 才算读对（拿到 S 会补回 1 条）/ : /Hungry: the right read is a 🐠1 Treat \(an S gives that fish back\)/).test(foot) && !/不花鱼|no fish spent/.test(foot),
+      lang + ': day5c 1: the Hungry first card foot says the right read costs 🐠1 (' + foot.slice(0, 60) + ')');
+    const fish0 = env.window.State.S.fish; env.window.CBBefriend.choose(b, 'treat');
+    const pl = openCard(load(lang, { catchCount: 3, fish: 5 }), { mood: 'playful' });
+    check(!!pl, lang + ': harness ok');
+  }
+  // 3. Mastery rematch: an Ultimate-scared cat says so on the card, and the foot names the lost S.
+  {
+    const env = load(lang, { catchCount: 3 }); const b = new env.CaptureBattle();
+    b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.t = 1; b.masteryChallenge = true;
+    b.game = { toasts: [], toast(m) { this.toasts.push(String(m)); }, refreshHUD() {} }; b.update(1 / 60);
+    b.vipMood.mood = 'playful'; b.vipMood.nerve = 1; b.vipMood.shyPips = 0; b.ultimate(); b.enemies[0].hp = 0; b.startCaptureSeq();
+    const html = cardHtml(env);
+    check(b.vipMood.mood === 'shy' && (zh ? /被必杀吓到了 · 安抚能收服，但拿不到 S/ : /Scared by your Ultimate · Soothe befriends it, but no S/).test(html),
+      lang + ': day5c 3: a mastery rematch card says the Ultimate scared it and the S is gone (' + b.vipMood.mood + ')');
+  }
+  // 4. Ult-Shy is sticky: a close dodge or an 8-hit combo after it does not set Playful, so 「拿不到 S」 comes true.
+  {
+    const env = load(lang, { catchCount: 3 }); const b = new env.CaptureBattle();
+    b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 100, maxhp: 100 }]; b.t = 1; b.game = { toasts: [], toast(m) { this.toasts.push(String(m)); } }; b.update(1 / 60);
+    b.vipMood.mood = 'playful'; b.vipMood.nerve = 1; b.ultimate(); b.enemies[0].hp = 0; b.startCaptureSeq();
+    const wasShy = b.vipMood.mood === 'shy' && b.vipMood.ultShy;
+    // the wrong first read lets the fight go on
+    env.window.CBBefriend.choose(b, 'play'); b.befriendPick = null; b.befriendResult = null; b.enemies[0].hp = 50; b.done = false;
+    b.perfectDodges = (b.perfectDodges || 0) + 1; b.t = 3; b.update(1 / 60); b.combo = 9; b.t = 3.5; b.update(1 / 60);
+    check(wasShy && b.vipMood.mood === 'shy' && b.vipMood.ultShy, lang + ': day5c 4: Ult-Shy stays Shy after a close dodge and an 8-hit combo (' + b.vipMood.mood + ')');
+  }
+  // 6. The 「！」 contact swipe: dodging it at the last moment counts as a close dodge (it never spawns a projectile).
+  {
+    const env = load(lang, { catchCount: 3 }); const b = new env.CaptureBattle();
+    const me = { x: 200, y: 300, r: 20, dodgeCd: 0, alive: true };
+    b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 100, maxhp: 100, x: 240, y: 300, r: 20, swipeCd: 0.3 }]; b.t = 1; b.me = () => me; b.team = [me];
+    b.game = { toasts: [], toast(m) { this.toasts.push(String(m)); } }; b.update(1 / 60); b.vipMood.mood = 'hungry';
+    b.dodge(); b.t = 1.2; b.update(1 / 60);
+    check(b.vipMood.mood === 'playful' && (zh ? /险险躲开了 → 心情变了：想玩/ : /Close dodge → Mood changed: Playful/).test(b.game.toasts.join('|')),
+      lang + ': day5c 6: dodging the 「！」 swipe at the last moment makes it Playful and says why (' + b.vipMood.mood + ')');
+    const far = new env.CaptureBattle(); const me2 = { x: 200, y: 300, r: 20, dodgeCd: 0, alive: true };
+    far.wild = { id: 'x' }; far.enemies = [{ alive: true, hp: 100, maxhp: 100, x: 420, y: 300, r: 20, swipeCd: 0.3 }]; far.t = 1; far.me = () => me2; far.team = [me2];
+    far.game = { toast() {} }; far.update(1 / 60); far.vipMood.mood = 'hungry'; far.dodge(); far.t = 1.2; far.update(1 / 60);
+    check(far.vipMood.mood === 'hungry', lang + ': day5c 6: a dodge with no swipe close by does not change the mood');
+  }
+}
+// 2. The idle failsafe never casts the Ultimate (nothing automatic fills 🙈). Run battle.js's own tickUltReminder.
+{
+  const src = fs.readFileSync(root + 'battle.js', 'utf8');
+  const i = src.indexOf('tickUltReminder(dt){'); let j = src.indexOf('{', i), depth = 0, k = j;
+  for (; k < src.length; k++) { if (src[k] === '{') depth++; else if (src[k] === '}' && --depth === 0) break; }
+  const body = src.slice(j + 1, k);
+  const fn = new Function('dt', 'window', body);
+  let casts = 0; const toasts = [];
+  const self = { autoMode: false, ultCinematic: null, ult: 100, _ultReadyBanner: 0, game: { toast: m => toasts.push(m) }, ultimate() { casts++; return true; } };
+  for (let t = 0; t < 30; t += 0.1) fn.call(self, 0.1, { MorrowwishAudio: null, MorrowwishI18n: { get: () => 'zh' } });
+  check(casts === 0, 'day5c 2: 30 s idle with the Ultimate ready never casts it (' + casts + ' casts, toasts ' + toasts.join('|') + ')');
+}
+// 3. The rematch prompt names its cost before the tap (H3), and the Ult-ready line in a rematch states it too.
+{
+  const ui = fs.readFileSync(root + 'ui.js', 'utf8'), gm = fs.readFileSync(root + 'game.js', 'utf8');
+  check(/重赛的代价：用必杀收尾会吓到它，🙈 满了就拿不到 S/.test(ui) && /Rematch cost: finishing with the Ultimate scares it; when 🙈 is full, no S/.test(ui), 'day5c 3: the rematch prompt names the Ultimate cost (zh+en)');
+  check(!/if\(b\.masteryChallenge\|\|!m\|\|m\.pinned\)return zh\?'💥 必杀已就绪：点「必杀技」'/.test(gm), 'day5c 3: the Ult-ready line in a rematch states the cost (not the plain line)');
 }
 console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP fish-loop checks passed');
 process.exit(failed ? 1 : 0);

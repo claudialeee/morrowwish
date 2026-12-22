@@ -4592,11 +4592,12 @@ class CaptureBattle {
       this._ultReadyBanner=1.2; this._ultRemindT=0;
       window.MorrowwishAudio?.effect?.('ready');
     }
-    if(this._ultReadyT>=9 && !this._ultAutoFired){          // failsafe auto-cast so the payoff is never missed
+    // No auto-cast (director rev 148 item 2, rule H2): the Ultimate scares the wild cat, so it is always the player's
+    // tap. The re-armed banner above keeps naming it; nothing automatic fills 🙈.
+    if(this._ultReadyT>=9 && !this._ultAutoFired){
       this._ultAutoFired=true;
       const en=window.MorrowwishI18n?.get?.()!=='zh';
-      this.game.toast(en?'Auto-unleashing your ultimate!':'自动释放必杀技！');
-      this.ultimate();
+      this.game.toast(en?'Ultimate ready: tap it when you want (it never fires by itself)':'必杀已就绪：想用时点它（不会自动放）');
     }
   }
 

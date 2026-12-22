@@ -88,11 +88,14 @@ P.update=function(dt){
  m.flash=Math.max(0,m.flash-dt);
  const {hp,max}=totals(this);
  m.history.push([this.t,hp]);while(m.history.length&&this.t-m.history[0][0]>2)m.history.shift();
- // One 🙈 per Ultimate finish, and nothing else (director 18:28Z: a Duo or a heavy combo filling it made the pip
- // unpredictable; the trade to read is "the Ultimate is fast but frightens the cat"). Counted when its cut-in ends.
- if(this._vipUltPending&&!this.ultCinematic)ultPip(this);
- if((this.perfectDodges||0)>m.dodges){m.dodges=this.perfectDodges;setMood(this,'playful','dodge');}
- if((this.combo||0)>=8&&!m.combo8){m.combo8=true;setMood(this,'playful','combo');}
+ // One 🙈 per FINISHING Ultimate, and nothing else (director 18:28Z option (a), rev 148 item 5: a Duo, a heavy combo or
+ // a mid-fight Ultimate leaves it). The pip counts when the card opens (startCaptureSeq); an Ultimate whose cut-in
+ // ended more than 1 s before without emptying the spirit did not finish the fight.
+ if(this._vipUltPending&&!this.ultCinematic){if(this._vipUltEndAt==null)this._vipUltEndAt=this.t;
+  else if(this.t-this._vipUltEndAt>1){this._vipUltPending=false;this._vipUltEndAt=null;}}
+ // Ult-Shy is sticky for the encounter (rev 148 item 4), so 「拿不到 S」 comes true: a dodge or a combo does not undo it.
+ if((this.perfectDodges||0)>m.dodges){m.dodges=this.perfectDodges;if(!m.ultShy)setMood(this,'playful','dodge');}
+ if((this.combo||0)>=8&&!m.combo8){m.combo8=true;if(!m.ultShy)setMood(this,'playful','combo');}
  if((this.combo||0)<8)m.combo8=false;
  // No time rule (director, day5: Hungry at 30 s made most late cats Hungry, and at 0 fish a Hungry cat pays nothing,
  // a poverty trap the choice bot found). Hungry is each breed's own starting mood; the fight steers to Playful / Shy.
@@ -100,9 +103,19 @@ P.update=function(dt){
 };
 const ultimate=P.ultimate;
 P.ultimate=function(...a){const r=ultimate?ultimate.apply(this,a):false;
- if(r!==false&&this.vipMood&&!this.vipMood.pinned&&!this.done)this._vipUltPending=true;return r;};
+ if(r!==false&&this.vipMood&&!this.vipMood.pinned&&!this.done){this._vipUltPending=true;this._vipUltEndAt=null;}return r;};
+// The 「！」 contact swipe never spawns a projectile, so battle.js's perfect dodge (a wild shot within 40 px) misses it.
+// Dodging a swipe that is about to land counts as the close dodge the steer line names (director rev 148 item 6).
+const dodge=P.dodge;
+P.dodge=function(f,...a){const me=this.me?.(),who=f||me,before=this.perfectDodges||0;
+ const threat=who&&who===me&&(this.enemies||[]).some(e=>e.alive&&!e.frozen&&e.swipeCd!=null&&e.swipeCd<.45&&
+  Math.hypot(e.x-who.x,e.y-who.y)<(e.r||20)+(who.r||20)+8+40);
+ const r=dodge?dodge.call(this,f,...a):false;
+ const m=this.vipMood;
+ if(r!==false&&threat&&(this.perfectDodges||0)===before&&m&&!m.pinned&&!m.ultShy&&!this.befriendPick)setMood(this,'playful','dodge');
+ return r;};
 function ultPip(b){
- b._vipUltPending=false;const m=b.vipMood;if(!m||m.pinned||m.mood==='shy')return;
+ b._vipUltPending=false;b._vipUltEndAt=null;const m=b.vipMood;if(!m||m.pinned||m.mood==='shy')return;
  m.shyPips=Math.min(m.nerve,(m.shyPips||0)+1);m.pipFlash=1;
  if(m.shyPips>=m.nerve)setMood(b,'shy','ult');
  else b.game?.toast?.(en()?'🙈 It flinched at the Ultimate ('+m.shyPips+'/'+m.nerve+'): fill every 🙈 and it turns Shy':'🙈 必杀吓到它了（'+m.shyPips+'/'+m.nerve+'）：🙈 填满就会害羞');
@@ -200,7 +213,7 @@ const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries
  const lessonLine={hungry:['它饿了：喂小鱼干',"It's hungry: give a fish"],playful:['它想玩：逗它玩','It wants to play: Play'],
   shy:['它害羞：安抚它','It is shy: Soothe it']}[m.mood];
  const stake=p.second&&stakes(b);
- const scaredNow=!b.masteryChallenge&&m.mood==='shy'&&!!m.ultShy&&!stake;
+ const scaredNow=m.mood==='shy'&&!!m.ultShy&&!stake;
  const justChanged=!b.masteryChallenge&&!p.second&&!lesson&&mode==='sure'&&m.changes>0&&b.t-(m.changedAt||0)<8;
  const hint=lesson?(E?lessonLine[1]:lessonLine[0])
   :stake?(E?M.hintEn:M.hintZh)
@@ -227,14 +240,17 @@ const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries
  box.innerHTML='<div class="cbb-card"><div class="cbb-mood" style="--mood:'+M.color+'">'+ic('mood-'+m.mood)+
   '<b>'+(E?'Mood: ':'心情：')+(E?M.en:M.zh)+'</b></div><p class="cbb-title">'+(E?'Its spirit is calm. How will you befriend it?':'它的斗志平静下来了。你要怎样和它交朋友？')+
   '</p><p class="cbb-hint'+(lesson?' cbb-lesson':'')+'">'+hint+'</p>'+coach+'<div class="cbb-row">'+APPROACHES.map(a=>{
-   const off=(tried.includes(a.id)&&a.id!==M.approach)||(a.cost&&mode==='none'),cls=lit?(a.id===lit?'is-lit':'is-dim'):(a.cost&&(stake||justChanged)&&mode!=='none'?'is-pulse':'');
+   const off=(tried.includes(a.id)&&a.id!==M.approach)||(a.cost&&mode==='none'),cls=lit?(a.id===lit?'is-lit':'is-dim'):(a.cost&&(stake||(justChanged&&!scaredNow))&&mode!=='none'?'is-pulse':'');
    return '<button type="button" data-approach="'+a.id+'"'+(cls?' class="'+cls+'"':'')+(off?' disabled':'')+'>'+ic(a.icon)+'<span>'+label(a)+
     '</span><small class="cbb-price">'+chip(a)+'</small></button>';}).join('')+
   '</div><p class="cbb-foot">'+
-  (b.masteryChallenge?(E?'Rematch: the right read is needed for S. No coins or bond here.':'重赛：选对才能拿 S，不发金币和默契。')
+  (b.masteryChallenge?(scaredNow?(E?'Rematch: your Ultimate scared it, so no S this time. No coins or bond here.':'重赛：必杀吓到它了，这次拿不到 S。不发金币和默契。')
+    :(E?'Rematch: the right read is needed for S. No coins or bond here.':'重赛：选对才能拿 S，不发金币和默契。'))
    :stake?(E?'Last try: the right read or 🐠1 befriends it, no S. A miss sends it back to the grass; it returns next visit.':'最后一次：读对或花 🐠1 都能交上朋友（没有 S）。再错它会躲回草丛，下次还会出现。')
    :p.second?(E?'Second try: it joins you, but the read bonus and S grade are gone.':'第二次机会：它会跟你走，但没有读心奖励，也拿不到 S。')
    :scaredNow?(E?'Read right: no fish spent. It is scared, so no read fish and no S this time.':'读对了，不花鱼。它被吓到了，这次没有读心小鱼干，也拿不到 S。')
+   // Rule H2 (rev 148 item 1): on a Hungry card the right read IS the 🐠1 Treat, so the free-read foot would lie.
+   :m.mood==='hungry'?(E?'Hungry: the right read is a 🐠1 Treat (an S gives that fish back). +15 bond, +12 coins.':'饿了：喂 🐠1 才算读对（拿到 S 会补回 1 条）。默契 +15、金币 +12。')
    :(E?'Read right: no fish spent. +15 bond, +12 coins, +2 fish, and S is possible.':'读对了，不花鱼：默契 +15、金币 +12、小鱼干 +2，还可以拿 S。'))+
   // Nothing picks for the player (stranger at 449c9f1f), and the card says so (director, day4 addendum).
   '<br><span class="cbb-untimed">'+(E?'No time limit: take your time.':'不限时，慢慢选。')+'</span></p></div>';
@@ -265,21 +281,25 @@ function fishChip(b){
  if(S&&!S.cbFishTipSeen&&!b.masteryChallenge){S.cbFishTipSeen=true;window.State.save?.();
   const tip=document.createElement('span');tip.className='bf-tip';
   // Rule H2: true for every pick (a Hungry cat's Treat is a right read but costs 🐠1 and pays no +2).
-  tip.textContent=en()?'Fish: free read right +2 · Treat −1':'小鱼干：免费读对 +2 · 喂鱼 −1';chip.appendChild(tip);
+  // Rule H2: no exact number here (a scared or second-try read pays 0; early Treats are free); the price is on each button.
+  tip.textContent=en()?'Fish: a sharp read earns some · a Treat spends it (price on the button)':'小鱼干：读准心情能多拿 · 喂鱼会花掉（价格看按钮）';chip.appendChild(tip);
   setTimeout(()=>tip.remove(),6000);}
  const n=fishNow()+(b.befriendResult&&!b.masteryChallenge?b.befriendResult.readFish||0:0),E=en();
  if(chip.dataset.n!==String(n)||chip.dataset.lang!==String(E)){chip.dataset.n=String(n);chip.dataset.lang=String(E);
   chip.querySelector('.bf-n').textContent=String(n);chip.setAttribute('aria-label',(E?'Fish: ':'小鱼干：')+n);}
  let steer=document.getElementById('battle-steer');
- const want=catches()>=3&&!b.masteryChallenge&&!b.done;
- if(want&&(!steer||steer.dataset.lang!==String(E))){
-  steer?.remove();steer=document.createElement('div');steer.id='battle-steer';steer.dataset.lang=String(E);
+ const want=catches()>=3&&!b.masteryChallenge&&!b.done,stuck=!!b.vipMood?.ultShy,key=String(E)+(stuck?'s':'');
+ if(want&&(!steer||steer.dataset.lang!==key)){
+  steer?.remove();steer=document.createElement('div');steer.id='battle-steer';steer.dataset.lang=key;
   const ic=n=>window.CBIcons?.html?.(n,'')||'';
   // The 🙈 is the shy mood icon, the same one the pips use (an emoji font may lack 🙈).
   const shy='<span class="bs-shy">'+ic('mood-shy')+'</span>';
   steer.innerHTML='<span class="bs-full">'+(E?'Close dodge → Playful · Ult finish +1 '+shy+' · full = Shy':'险险躲开 → 想玩 · 必杀收尾 +1 '+shy+' · 满了就害羞')+'</span>'+
    '<span class="bs-icons" aria-hidden="true">💨→'+ic('mood-playful')+' · ✦+1'+shy+' 满→'+ic('mood-shy')+'</span>';
   steer.setAttribute('aria-label',E?'Dodge a hit at the last moment to make it Playful; each Ultimate finish fills one 🙈 slot, and when they are full it turns Shy':'在攻击打到前险险躲开，它会想玩；每次必杀收尾填一格 🙈，填满就害羞');
+  // Ult-Shy is sticky for the encounter (rev 148 item 4): say so instead of the dodge steer.
+  if(stuck){steer.innerHTML='<span class="bs-full">'+(E?'Scared by your Ultimate: it stays Shy this fight · Soothe befriends it, no S':'被必杀吓到了：这场它会一直害羞 · 安抚能收服，拿不到 S')+'</span>';
+   steer.setAttribute('aria-label',E?'Your Ultimate scared it: it stays Shy for this fight; Soothe still befriends it, but there is no S':'被必杀吓到了：这场它会一直害羞；安抚还能收服，但拿不到 S');}
   bar.appendChild(steer);
  }
  if(steer)steer.hidden=!want;

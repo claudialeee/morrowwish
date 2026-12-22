@@ -2801,7 +2801,7 @@ const UI = {
     // Portrait, name and description like the bush card (scorer A at b239f6ae zh 042: "no cat portrait, just an empty
     // panel"). Existing thumbnail art only.
     this.panel(`<span class="card-close">×</span>
-      <div class="sighting-badge rarity-${wildSp.rarity}">${label}</div>
+      <div class="sighting-badge rarity-${wildSp.rarity}">${label}</div>${opts.mastery?`<p class="tiny center cb-rematch-cost">${en?'Rematch cost: finishing with the Ultimate scares it; when 🙈 is full, no S':'重赛的代价：用必杀收尾会吓到它，🙈 满了就拿不到 S'}</p>`:''}
       <h2>${en?'Wild ':'发现野生 '}<span class="rarity-${wildSp.rarity}">${GameData.speciesName(wildSp)}</span></h2>
       ${wildSp.desc?'<p class="sub">'+wildSp.desc+'</p>':''}
       <canvas id="bp-wild" width="160" height="120" style="display:block;width:128px;height:96px;margin:2px auto;background:rgba(255,255,255,0.04);border-radius:12px"></canvas>
@@ -3226,8 +3226,8 @@ const UI = {
     // Day5 P1 runaway: a second misread, not a lost fight. Say what happened and that it comes back; no combat tips.
     if(battle?.vipRunaway){
       this.panel('<span class="card-close">×</span><h2 class="center">'+(en?'🌿 It hid in the grass':'🌿 它躲回草丛了')+'</h2>'+
-        '<p class="sub center">'+(en?'Two wrong reads in a row, so it ran off. Come back to the same bush: it will be there, same cat, and you can read its mood again (or spend 🐠1 for a sure Treat).'
-          :'连着读错两次心情，它就跑了。回到同一片草丛，还是它，可以再读一次心情（或花 🐠1 一定成功）。')+'</p>'+
+        '<p class="sub center">'+(en?'Two wrong reads in a row, so it ran off into the grass. The same breed shows up again later, and you can read its mood again (or spend 🐠1 for a sure Treat).'
+          :'连着读错两次心情，它就跑开了。同一品种之后还会出现，可以再读一次心情（或花 🐠1 一定成功）。')+'</p>'+
         '<div class="btn-row" style="justify-content:center"><button type="button" class="btn gold" id="battle-recovery-ok">'+
         (en?(exploring?'Continue exploring':'Back to yard'):(exploring?'继续探索':'回庭院'))+'</button></div>');
       document.getElementById('battle-recovery-ok').onclick=()=>this.closeAll();
