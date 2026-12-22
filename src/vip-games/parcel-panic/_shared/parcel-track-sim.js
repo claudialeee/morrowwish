@@ -122,6 +122,9 @@ TRACK.createSim=({map,seed})=>{
    const d0=p.d;p.d=Math.max(p.d,Math.min(p.d+step,cap));
    if(p.d>=p.len-EPS){p.d=p.len;if(arrive(p))continue;}
    p.waiting=p.d-d0<step*0.5;}
+  // A day never stalls on the siding: once every box has dropped and none is moving, a held box leaves by itself.
+  if(s.spawned>=n&&s.parcels.length&&s.parcels.every(p=>p.from===p.to))for(const id in s.sidings){const sd=s.sidings[id];if(!sd.held.length)continue;
+   const p=s.parcels.find(q=>q.id===sd.held[0]);if(p&&enter(p,id,N[id].out)){sd.held.shift();emit({type:"release",p,id,auto:true});}}
   if(s.returns>=s.maxReturns){s.phase=map.endless?"done":"over";emit({type:s.phase,result:result()});}
   else if(s.spawned>=n&&!s.parcels.length){s.phase="done";emit({type:"done",result:result()});}}
  const sim={state:s,

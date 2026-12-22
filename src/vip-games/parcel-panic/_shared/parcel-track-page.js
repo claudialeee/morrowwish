@@ -87,7 +87,7 @@ const T={
   target:(a,b)=>"score "+a+" · target "+b,met:(a,b)=>"TARGET BEATEN "+a+"/"+b,newBest:n=>"new best "+n,bestScore:n=>"best score "+n,
   listBest:(a,b)=>a?"best "+a+" / "+b:"target "+b,overtime:"OVERTIME",startOT:"START OVERTIME",otDone:"OVERTIME OVER",
   otDelivered:n=>n+" delivered",otNext:(n,k)=>n+" more for star "+k,otList:a=>a?"best "+a:"stars at 30 · 60 · 90",otMeta:"STARS AT 30 · 60 · 90 PARCELS",
-  otUnlocked:"OVERTIME UNLOCKED: AN ENDLESS SHIFT",short:n=>"no returns! "+n+" more points for the 3rd star: tap a chute to drop parcels early",goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
+  otUnlocked:"OVERTIME UNLOCKED: AN ENDLESS SHIFT",need:n=>"3rd star: a day with no returns and "+n+" more points",needClean:"3rd star: the same score with no returns",short:n=>"no returns! "+n+" more points for the 3rd star: tap a chute to drop parcels early",goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
  zh:{day:n=>"第 "+n+" 天",stars:n=>n+"/3 星",locked:"未解锁",start:n=>"开始第 "+n+" 天",startDaily:"开始每日线路",daily:"每日线路",dailyDone:"每日线路完成",classic:"经典模式",track:"道岔模式",
   next:"下一天 →",all:"全部关卡",kicker:"玩法说明",
   desc:kb=>"包裹顺着传送带开往货车。点道岔切换方向：下一件到达的包裹会走另一边，后面的包裹也一样。"+(kb?"按数字键 1–9 切换道岔，空格键放行暂存线。":"")+
@@ -102,7 +102,7 @@ const T={
   target:(a,b)=>"得分 "+a+" · 目标 "+b,met:(a,b)=>"达成目标 "+a+"/"+b,newBest:n=>"新纪录 "+n,bestScore:n=>"最高分 "+n,
   listBest:(a,b)=>a?"最高 "+a+" / "+b:"目标 "+b,overtime:"加班",startOT:"开始加班",otDone:"加班结束",
   otDelivered:n=>"送达 "+n+" 件",otNext:(n,k)=>"再送 "+n+" 件拿第 "+k+" 颗星",otList:a=>a?"最高 "+a:"送达 30 · 60 · 90 件得星",otMeta:"送达 30 · 60 · 90 件各得一星",
-  otUnlocked:"已解锁加班：没有尽头的班次",short:n=>"零退货！再得 "+n+" 分拿第三颗星：点入口提前放包裹",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
+  otUnlocked:"已解锁加班：没有尽头的班次",need:n=>"第三颗星：零退货，并再多得 "+n+" 分",needClean:"第三颗星：同样的分数，零退货",short:n=>"零退货！再得 "+n+" 分拿第三颗星：点入口提前放包裹",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
 };
 const L=lang=>T[zh(lang)?"zh":"en"];
 const starGlyphs=n=>"★".repeat(clampStars(n))+"☆".repeat(3-clampStars(n));
@@ -173,7 +173,9 @@ TRACK.resultText=lang=>{
  if(r.done&&m&&m.target){const sc=Math.floor(+r.score||0);
   if(last&&last.newBest)parts.push(t.newBest(sc));else if(last&&last.bestScore>sc)parts.push(t.bestScore(last.bestScore));
   // A clean day under the target: say what the third star still needs.
-  if(stars<3&&!(r.returns>0)&&!(r.expressLate>0)&&sc<m.target)parts.push(t.short(m.target-sc));}
+  if(stars<3&&!(r.returns>0)&&!(r.expressLate>0)&&sc<m.target)parts.push(t.short(m.target-sc));
+  // A day with returns (or a late express): say what the third star needs too.
+  else if(stars<3)parts.push(sc<m.target?t.need(m.target-sc):t.needClean);}
  // Overtime: the best score to beat, and how far the next star was.
  if(ot){const sc=Math.floor(+r.score||0),nx=(m.starAt||[]).find(v=>v>(r.delivered||0));
   if(last&&last.newBest)parts.push(t.newBest(sc));else if(last&&last.bestScore>sc)parts.push(t.bestScore(last.bestScore));

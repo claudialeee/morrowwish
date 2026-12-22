@@ -181,8 +181,7 @@ function createMode(api){
    // A parcel on the switch: a plate in the switch's own panel colour keeps the arrow readable on top of it.
    const on=s.parcels.some(p=>{if(held.has(p.id))return false;const q=sim.pos(p);return q&&Math.abs(q.x-n.x)<.6&&Math.abs(q.y-n.y)<.6;});
    if(on)box(x-cell*.3,y-cell*.3,cell*.6,cell*.6,g.pl.panel,10);
-   // With the switch tiles the paddle shows the way; the text arrow is drawn only over a parcel crossing it (or for "up").
-   if(!on&&ART&&ART.ok()&&arrowOf(o.x-n.x,o.y-n.y)!=="↑")return;
+   // The big arrow is drawn on every switch, over the tile too, so the way reads at a glance.
    txt(x,y+1,arrowOf(o.x-n.x,o.y-n.y),Math.round(cell*.66),g.pl.text);});
  }
  // Truck width: up to 1.7 cells, narrower when another truck sits close by or the canvas edge is near.
@@ -299,7 +298,7 @@ function createMode(api){
    case"spawn":api.event("parcel_spawned",{kind:TK(p.kind),color:p.colour});break;
    case"flip":{sfx(e.just?"perfect":"tick");api.vibrate?.(8);
     if(e.just){flash[e.id]=.25;const [x,y]=at(g,e.id);pop(t().just,x,y-g.cell*.8,COL[1]);}break;}
-   case"locked":{const [x,y]=at(g,e.id);if(!pops.some(q=>q.lock===e.id&&q.life>.6)){pop(t().locked((e.left||0).toFixed(1)),x,y-g.cell*.8,g.pl.sub);pops[pops.length-1].lock=e.id;}break;}
+   case"locked":{const [x,y]=at(g,e.id);if(!pops.some(q=>q.lock===e.id&&q.life>.6)){sfx("drop");pop(t().locked((e.left||0).toFixed(1)),x,y-g.cell*.8,g.pl.sub);pops[pops.length-1].lock=e.id;}break;}
    case"peak":{const a=g.area;pop(t().peak(e.left|0),a.x+a.w/2,a.y+a.h*.18,COL[1],Math.round(g.pl.pop*1.3));sfx("shift");api.vibrate?.(20);break;}
    case"deliver":{const [x,y]=at(g,e.truck),st=e.streak|0,gain=10+2*Math.min(st,10)+(e.express?30:0);
     pop((e.express?t().express+" ":"")+"+"+gain,x,y-g.cell*.75,COL[p.colour]||COL[0],g.pl.pop+Math.min(st,12));
