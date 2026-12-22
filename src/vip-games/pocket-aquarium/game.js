@@ -678,7 +678,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   feedFish:i=>{const f=run?.fish[i];if(!f||state!=='playing')return false;feed(f,{x:f.x,y:f.y,type:f.type});return true;},
   trade:()=>tradeToggle(),
   state:()=>{const g=G();return {armed:!!g&&g.armed,trades:g?g.trades:0,traded:g?g.traded:0,left:g?tradesLeft(g):0,overfed:g?g.overfed:0,
-   streak:run?run.streak:0,combo:run?run.combo:0,sludge:run?run.sludge.length:0,tags:[...lastTags],placed:lastPlaced.map(q=>({...q})),pops:lastPops.map(q=>({...q})),bubbles:lastBub.map(q=>({...q}))};}}});
+   streak:run?run.streak:0,combo:run?run.combo:0,sludge:run?run.sludge.length:0,tags:[...lastTags],placed:lastPlaced.map(q=>({...q})),pops:lastPops.map(q=>({...q})),bubbles:lastBub.map(q=>({...q})),teach:typeof lastTeach==='undefined'?null:lastTeach};}}});
 }
 // ======== end grow: core ========
 // ======== grow: days (visitors, orders, stars, map, album, unlocks) ========
@@ -1410,7 +1410,7 @@ hook('hud',r=>{const ch=r&&!r.ended&&(state==='playing'||state==='paused')?gChip
  e.lastStock=r.stock;
  if(e.coaxArm&&r.t-e.coaxArm.t<=G_COAX_ARM&&state==='playing'&&!e.swapOffer){const c=$('coach'),m=tr(l.gCoaxHow,{n:Math.max(1,gBubN(r,e.coaxArm.f)),m:gSpare(r)});if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');}
  // 19:02Z change 2: the first coax is taught as a verb: the fish rings, the day pauses until a tap, and the line stays until the first coax or a waited bubble is fed
- else if(e.coachTeach&&!e.coaxTaught&&state==='playing'&&!e.swapOffer){const f=r.fish[e.coachTeach.k],c=$('coach');if(f){const T=e.coachTeach,m=T.go?tr(l.gCoaxTeach,{n:gBubN(r,f)||T.n,m:gSpare(r)}):l.gPaused+tr(l.gCoaxTeachP,{n:T.n,m:gSpare(r)});if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');}}});
+ else if(e.coachTeach&&!e.coaxTaught&&state==='playing'&&!e.swapOffer){const f=r.fish[e.coachTeach.k],c=$('coach');if(f){const T=e.coachTeach,m=T.go?tr(l.gCoaxTeach,{n:gBubN(r,f)||T.n,m:gSpare(r)}):tr(l.gPausedHead,{m:gSpare(r)});/* 22:05Z rule (i): the two choices sit on their controls */if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');}}});
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.cfg.tut&&!r.ended&&r.ext.growDays;if(!e||e.shown||r.index!==G_COAX_FROM||e.coaxTaught)return;const roles=growRoles(r);
  if(!e.coachTeach){if(r.ext.lastIn==null||r.fish.some((f,k)=>roles[k].kind==='need'&&f.hunger>=0&&f.sulk<=0)||gSpare(r)<2)return;
   const k=r.fish.findIndex((f,k)=>roles[k].kind==='need'&&f.sulk<=0&&gBubN(r,f)>=2);if(k<0)return;const tf=r.fish[k];e.coachTeach={k,at:r.t,tap:r.ext.lastIn,ring:0,n:gBubN(r,tf),c:tf.content,br:tf._br};hud();}
@@ -1420,8 +1420,15 @@ hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.cfg.tut&&!r.ended&&r.ext.grow
   f.content=T.c;f._pc=T.c;f._br=T.br;/* E c257dc35 rule H: the paused fish's timer is held exactly, so after the pause it bubbles at the n shown */
   if(r.t>=T.ring){T.ring=r.t+.7;gRipple(f.x,f.y);}}});
 // E c257dc35: while the teach is paused, a tap on the water just goes on (no pellet, no scoop): the fish then bubbles in the n shown
-Object.assign(T.en,{gCoaxTeachP:'This fish bubbles {n} s after you go on: tap the water to wait (free), or tap it twice for 1 scoop, bubble now · {m} spare'});
-Object.assign(T.zh,{gCoaxTeachP:'继续后这条鱼 {n} 秒冒泡：点水面就继续等（不花鱼食），或点它两下多花 1 勺马上冒泡 · 余 {m} 勺'});
+Object.assign(T.en,{gPausedHead:'Paused · {m} spare',gTeachWater:'Tap water: wait {n} s, no food',gTeachFish:'Tap twice: 1 scoop, bubble now'});
+Object.assign(T.zh,{gPausedHead:'已暂停 · 余 {m} 勺',gTeachWater:'点水面：等 {n} 秒，不花鱼食',gTeachFish:'点两下：多花 1 勺，马上冒泡'});
+hook('draw',c=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coachTeach;if(!T||T.go||e.coaxTaught||state!=='playing')return;const f=r.fish[T.k];if(!f)return;const l=L();
+ c.save();c.font='900 14px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#073b45';
+ const put=(t,x,y,col)=>{const hw=c.measureText(t).width/2+6;x=cap(x,hw,W-hw);c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y);return {x,y,hw};};
+ const ft=put(l.gTeachFish,f.x,cap(f.y-f.size-34,top()+14,H-30),'#ffd86b');
+ const wy=f.y>H*.55?cap(top()+60,14,H-30):H-70;put(tr(l.gTeachWater,{n:T.n}),W/2,Math.abs(wy-ft.y)<30?wy+40:wy,'#cfe3ff');
+ lastTeach={fish:l.gTeachFish,water:tr(l.gTeachWater,{n:T.n})};c.restore();});
+let lastTeach=null;
 hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coachTeach;if(!T||T.go||e.coaxTaught)return;
  if(r.fish.some(f=>f.sulk<=0&&Math.min(Math.hypot(x-f.x,y-f.y)-f.size,gBubD(f,x,y))<31))return;T.go=true;hud();return false;});
 // the first tap on a fish with no bubble: its countdown (and, from Day 3, the coax offer); a second tap on it coaxes
