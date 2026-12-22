@@ -41,6 +41,16 @@
     root.style.setProperty('--mw-cb-left',Math.round(view?.offsetLeft||0)+'px');
     root.style.setProperty('--mw-cb-top',Math.round(view?.offsetTop||0)+'px');
   }
+  // VIP copy only: not every system has a font with the fullscreen glyph, and without one the button is an empty box
+  // (Q2 fix 3, seen at 390 en). Check once at boot, as Parcel Panic does (51f6eba0): draw the glyph next to a code point no
+  // font has; if it draws nothing or the same thing, that state shows a short word instead. Where it renders it stays.
+  const glyphShows=ch=>{try{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d',{willReadFrequently:true});
+    if(!x)return true;x.font='800 24px system-ui,"Noto Sans Symbols 2","Noto Sans Symbols","Segoe UI Symbol","Apple Symbols",sans-serif';x.textBaseline='middle';
+    const sig=t=>{x.clearRect(0,0,32,32);x.fillText(t,2,16);const d=x.getImageData(0,0,32,32).data;let ink=0,h=0;
+      for(let i=3;i<d.length;i+=4){if(d[i])ink++;h=(h*31+d[i])>>>0;}return ink+':'+h+':'+x.measureText(t).width.toFixed(2);};
+    const g=sig(ch);return !g.startsWith('0:')&&g!==sig('\uFFFF');}catch(_){return true;}};
+  let glyphs=null;
+  const glyphOk=on=>{glyphs=glyphs||{open:glyphShows('⛶'),close:glyphShows('↙')};root.dataset.mwFsGlyph=(glyphs.open?'':'no-open ')+(glyphs.close?'':'no-close');return on?glyphs.close:glyphs.open;};
   function update(){
     if(route==='cat-bond')syncCatBondViewport();
     const on=active();
@@ -49,7 +59,9 @@
     if(button){
       const chinese=zh();
       const label=on?(chinese?'退出全屏':'Exit fullscreen'):(chinese?'游戏全屏':'Game fullscreen');
-      button.textContent=on?'↙':'⛶';
+      const shows=glyphOk(on);
+      button.textContent=shows?(on?'↙':'⛶'):(on?(chinese?'退出':'Exit'):(chinese?'全屏':'Full'));
+      if(shows)button.removeAttribute('data-short');else button.dataset.short='1';
       button.setAttribute('aria-label',label);
       button.setAttribute('aria-pressed',String(on));
       button.title=label;
