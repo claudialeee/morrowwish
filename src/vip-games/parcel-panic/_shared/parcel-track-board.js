@@ -161,9 +161,13 @@ function createMode(api){
    const cool=!!sim.callValue&&sim.callValue()<=0;c.save();if(cool)c.globalAlpha=.45;box(bx,y-bh/2,bw,bh,g.pl.panel,12,COL[1]);c.restore();
    // Cooldown ring timer (director 16:55Z fix 3) at the button's far end: the ring fills back as the call reopens.
    if(rw){const left=sim.callIn(),gap=sim.callGap||1,rx=right?bx+bw-rw/2-2:bx+rw/2+2,rr=rw*.3,fr=left>0?1-Math.min(1,left/gap):1;
-    c.save();c.lineWidth=Math.max(3,rr*.32);c.strokeStyle=g.pl.sub;c.globalAlpha=.5;c.beginPath();c.arc(rx,y,rr,0,Math.PI*2);c.stroke();
-    c.globalAlpha=1;c.strokeStyle=COL[1];c.beginPath();c.arc(rx,y,rr,-Math.PI/2,-Math.PI/2+Math.PI*2*fr);c.stroke();c.restore();
-    callRing[id]={x:rx,y,r:rr,fill:fr};}
+    // parcel-7c (C 795161c0 #066): in the cooldown the ring is dimmed and fills in grey; only an open call is a solid
+    // gold ring with a gold centre, so a filling ring never reads as ready.
+    const ready=!cool;c.save();c.lineWidth=Math.max(3,rr*.32);
+    if(ready){c.strokeStyle=COL[1];c.fillStyle=COL[1];c.beginPath();c.arc(rx,y,rr,0,Math.PI*2);c.stroke();c.beginPath();c.arc(rx,y,rr*.45,0,Math.PI*2);c.fill();}
+    else{c.globalAlpha=.25;c.strokeStyle=g.pl.sub;c.beginPath();c.arc(rx,y,rr,0,Math.PI*2);c.stroke();
+     c.globalAlpha=.6;c.beginPath();c.arc(rx,y,rr,-Math.PI/2,-Math.PI/2+Math.PI*2*fr);c.stroke();}
+    c.restore();callRing[id]={x:rx,y,r:rr,fill:fr,ready,colour:ready?COL[1]:g.pl.sub,alpha:ready?1:.6};}
    callBtns[id]={x:bx,y:y-bh/2,w:bw,h:bh};if(id===spIds[0])callBtn=callBtns[id];
    if(right)fit(x+pad,y,pick,size,cool?g.pl.sub:g.pl.text,Math.max(30,roomR),"left");else fit(x-pad,y,pick,size,cool?g.pl.sub:g.pl.text,Math.max(30,roomL),"right");
    if(sel()<=2&&!map.daily&&!(s.rushes|0)&&sim.callValue){const v=sim.callValue();if(v>0){const ps=Math.max(g.P?18:14,size-4),pv=t().callPrev(v);const py=y+bh/2+ps*.75;if(right)fit(x+pad,py,pv,ps,COL[1],Math.max(30,roomR),"left");else fit(x-pad,py,pv,ps,COL[1],Math.max(30,roomL),"right");}}chuteLabel[id]=right?[x+pad,y-size*.7,x+pad+lw,y+size*.7]:[x-pad-lw,y-size*.7,x-pad,y+size*.7];}
@@ -376,7 +380,7 @@ function createMode(api){
  const reach=(id,col)=>{if(id==null||col==null)return false;const v=node(id);if(!v)return false;if(v.type==="truck")return v.colour===col;
   if(PMAP!==map){PMAP=map;PATHS=TRACK.paths?TRACK.paths(map):null;}return !!(PATHS&&PATHS[id]&&PATHS[id][col]);};
  const nearestIn=id=>{let b=null;for(const q of sim.state.parcels)if(q.to===id&&q.from!==q.to&&(!b||q.len-q.d<b.len-b.d))b=q;return b;};
- const onTile=id=>sim.state.parcels.some(q=>q.from===id&&q.from!==q.to&&q.d<0.8);
+ const onTile=id=>sim.lockedBy?!!sim.lockedBy(id):sim.state.parcels.some(q=>q.from===id&&q.from!==q.to&&q.d<0.8);
  const sideOf=(sw,to)=>{const a=node(sw),b=node(to);return t().side[arrowOf(b.x-a.x,b.y-a.y)]||"";};
  function guideCheck(){
   const s=sim.state,d=sel();
@@ -392,7 +396,7 @@ function createMode(api){
     if((gDone.flip2|0)>=2&&!isNew(p.to))continue;
     // The belt keeps running under this coach, so it comes about 2 s before the box reaches its switch, only for the
     // nearest box riding in, and never while another box is on the tile.
-    if(p.len-p.d>2.4||p.len-p.d<0.5||nearestIn(p.to)!==p||onTile(p.to)||(p.kind==="mystery"&&!p.revealed))continue;
+    if(p.len-p.d>2.4||p.len-p.d<Math.max(.5,(sim.enterAt||0)+.1)||nearestIn(p.to)!==p||onTile(p.to)||(p.kind==="mystery"&&!p.revealed))continue;
     const cur=route(p.to),alt=node(p.to).out[1-(s.switches[p.to]|0)];
     if(reach(cur,p.colour)){if(!gDone["ok:"+p.to]){gDone["ok:"+p.to]=1;say(t().gRight,COL[1],2);}continue;}
     if(reach(alt,p.colour)){
@@ -447,7 +451,7 @@ function createMode(api){
  // Director 16:55Z fix 1: the lock line sits beside its switch, on a side free of belts and boxes, and only while that
  // switch is locked (its box is still through it). No free side: it falls back to the hint lane under the board.
  function drawLockTag(g){lockRect=null;lockMiss=null;if(!lockTag)return;const s=sim.state,id=lockTag.id;
-  if(lockTag.life<=0||!s.parcels.some(q=>q.from===id&&q.from!==q.to&&q.d<.8)){lockTag=null;return;}
+  if(lockTag.life<=0||!(sim.lockedBy?sim.lockedBy(id):s.parcels.some(q=>q.from===id&&q.from!==q.to&&q.d<.8))){lockTag=null;return;}
   const size=Math.max(g.pl.pop-4,Math.ceil(13/(g.scale||1))),A=g.area||{x:0,y:0,w:g.w,h:g.h},[sx,sy]=at(g,id),d=.62*g.cell,bw=.56*g.cell,hc=.62*g.cell,m=bw/2+4;
   const obs=edges.map(e=>seg(g,e)).map(q=>[Math.min(q.x1,q.x2)-bw/2,Math.min(q.y1,q.y2)-bw/2,Math.max(q.x1,q.x2)+bw/2,Math.max(q.y1,q.y2)+bw/2]);
   for(const p of s.parcels){const q=sim.pos(p);if(!q)continue;const [x,y]=g.toPx(q.x,q.y);obs.push([x-hc/2,y-hc/2,x+hc/2,y+hc/2]);}

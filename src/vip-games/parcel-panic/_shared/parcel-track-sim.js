@@ -7,6 +7,9 @@ const FAST=1.7,GAP=0.9,SUB=1/60,EPS=1e-9,RUSH_GAP=1.0,RUSH_PTS=10,FULL_PTS=20,SH
 // each early call (calls stack). A calm map (day 1) keeps its speed. A flip lands "just in time" when a parcel is under
 // JUST s from the switch.
 const STREAK_UP=0.02,STREAK_CAP=12,SURGE=0.1,SURGE_T=6,JUST=0.3;
+// parcel-7c (C 795161c0 en #028): a box whose front touches a switch tile (ENTER cells, centre to centre) is committed to
+// the way the switch had then; a tap after that sets the next box.
+const ENTER=0.8;
 function rngOf(str){let h=1779033703^str.length;
  for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}
  h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);let a=(h^h>>>16)>>>0;
@@ -114,7 +117,7 @@ TRACK.createSim=({map,seed})=>{
   // Anti-stall: a parcel kept circling a loop is lost on its fourth pass of the same switch (counts as a return).
   if(v.type==="switch"){p.visits=p.visits||{};if((p.visits[id]=(p.visits[id]||0)+1)>3){const lost=s.streak;remove(p);s.returns++;s.wrong++;s.streak=0;
    emit({type:"wrong",p,truck:id,lost:true,streakLost:lost});return true;}}
-  const nx=nextOf(g,id,s.switches),ok=enter(p,id,nx);
+  const nx=v.type==="switch"&&p.way!=null?v.out[p.way]:nextOf(g,id,s.switches),ok=enter(p,id,nx);if(ok)delete p.way;
   if(ok&&v.type==="switch"&&!p.doomed&&!canReach[p.to].has(p.colour)){const forgivable=forgives(p);
    if(!forgivable){const lost=s.streak;p.doomed=true;if(p.kind==="express"){p.kind="normal";p.deadline=null;}s.returns++;s.wrong++;s.streak=0;emit({type:"wrong",p,truck:null,early:true,streakLost:lost});}}
   return ok;}
@@ -168,12 +171,16 @@ TRACK.createSim=({map,seed})=>{
    if(map.lock&&s.locks[id]>s.t){emit({type:"locked",id,left:s.locks[id]-s.t});return false;}
    // The visible lock (director 15:58Z item 3): a box on the switch tile (just through it) is past steering; the flip
    // sets the way for the next box and says so on that tile. A box still before the switch is steered, so it is not named.
-   const on=s.parcels.find(q=>q.from!==q.to&&q.from===id&&q.d<0.8);if(on)emit({type:"lockedBox",id,pid:on.id});
+   // A box entering the tile (its front on it) is committed too, to the way the switch has now.
+   for(const q of s.parcels)if(q.to===id&&q.from!==q.to&&q.way==null&&q.len-q.d<ENTER)q.way=s.switches[id];
+   const on=sim.lockedBy(id);if(on)emit({type:"lockedBox",id,pid:on.id});
    s.switches[id]^=1;if(map.lock)s.locks[id]=s.t+map.lock;
-   // Just in time: the nearest parcel riding into this switch is under JUST s away.
-   let just=false;for(const p of s.parcels)if(p.to===id&&p.from!==p.to){const e=g.edge(p.from,p.to),v=map.speed*s.speedMul*(e&&e.fast?FAST:1);
-    if(v>0&&(p.len-p.d)/v<JUST)just=true;}
+   // Just in time: a box not yet committed reaches the tile within JUST s, and the flip now sends it toward its own colour.
+   let just=false;const to=N[id].out[s.switches[id]];for(const p of s.parcels)if(p.to===id&&p.from!==p.to&&p.way==null){const e=g.edge(p.from,p.to),v=map.speed*s.speedMul*(e&&e.fast?FAST:1);
+    if(v>0&&(p.len-p.d-ENTER)/v<JUST&&canReach[to]&&canReach[to].has(p.colour))just=true;}
    if(just)s.justs++;emit({type:"flip",id,state:s.switches[id],just});return true;},
+  // The box a tap on this switch can no longer steer: one entering the tile (committed) or one just through it.
+  lockedBy:id=>s.parcels.find(q=>q.from!==q.to&&((q.to===id&&q.way!=null)||(q.from===id&&q.d<0.8)))||null,enterAt:ENTER,
   closed:id=>!s.opened&&!!map.closed&&map.closed.nodes.includes(id),
   locked:id=>map.lock&&s.locks[id]>s.t?s.locks[id]-s.t:0,
   // Call the next parcel now instead of waiting for its slot (at most one per RUSH_GAP s). The time saved scores
