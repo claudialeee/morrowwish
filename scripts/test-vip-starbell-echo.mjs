@@ -370,14 +370,14 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.equal(C.grantMemory('first-bell'),true);assert.equal(C.grantMemory('first-bell'),false,'the gift is given once');
   assert.equal(B.buyEcho('tide-promise',S3),true);assert.equal(S3.vipChimes.bal,bal-3);assert.equal(B.buyEcho('tide-promise',S3),false,'an echo is bought once');
   assert.equal(B.buyEcho('two-cans',S3),false,'#5 waits for M-03');
-  S3.vipChimes.bal=20;assert.equal(B.extraCost(S3),4);assert.equal(B.buyExtra(S3),true);assert.equal(B.extraCost(S3),7);assert.equal(B.buyExtra(S3),true);
-  assert.equal(B.extraCost(S3),null);assert.equal(B.buyExtra(S3),false,'at most two extra points');assert.equal(S3.vipChimes.bal,9);
+  S3.vipChimes.bal=30;assert.equal(B.extraCost(S3),10);assert.equal(B.buyExtra(S3),true);assert.equal(B.extraCost(S3),14);assert.equal(B.buyExtra(S3),true);
+  assert.equal(B.extraCost(S3),null);assert.equal(B.buyExtra(S3),false,'at most two extra points');assert.equal(S3.vipChimes.bal,6);
   assert.equal(T.points(S3),3,'level 3 plus two extras, one picked');
   S3.vipChimes.extra=9;C.chimeState(S3);assert.equal(S3.vipChimes.extra,2,'extras are capped at two');
   const save=globalThis.State.save;globalThis.State.save=()=>({ok:false});
   assert.equal(B.buyEcho('root-nap',S3),false,'a failed save rolls the purchase back');
   S3.vipChimes.credited={};const total=S3.vipChimes.total;assert.equal(C.bonusChimes('again',2),0,'a failed save rolls a bonus back');
-  globalThis.State.save=save;assert.equal(S3.vipChimes.bal,9);assert.equal(S3.vipChimes.total,total);assert.ok(!S3.vipChimes.memories.includes('root-nap')&&!('bonus:again' in S3.vipChimes.credited));
+  globalThis.State.save=save;assert.equal(S3.vipChimes.bal,6);assert.equal(S3.vipChimes.total,total);assert.ok(!S3.vipChimes.memories.includes('root-nap')&&!('bonus:again' in S3.vipChimes.credited));
   // Before M-03 nothing names either cat or ties them to the player.
   const NAMES=/暮铃|Luna|小曦|Sunny|守铃者|Bellkeeper|小铃|little bell/i;
   for(const v of B.VIGNETTES){
