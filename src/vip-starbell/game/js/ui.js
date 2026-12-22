@@ -49,6 +49,7 @@ const UI = {
     document.getElementById('btn-auto').addEventListener('click', () => {
       if (!this.game.battle) return;
       const on = this.game.battle.toggleAuto();
+      if(on===null){const en=window.MorrowwishI18n?.get?.()!=='zh';this.game.battle.hint=en?'Finish this guided fight first; Auto unlocks after it':'先打完这场引导战，之后就能用自动战斗';return;} // VIP: refused during the first-battle tour
       if(this.game.isTouch&&!on)this.game.touchAutoFire=true;
       this.game.syncBattleModeUI();
       window.arcadeMetric?.('bond_auto_mode',{enabled:on});

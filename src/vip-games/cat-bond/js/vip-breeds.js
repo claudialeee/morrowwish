@@ -112,12 +112,21 @@ function charm(c,x,y,type,col,s=1){
  if(type!=='snow'){c.fillStyle=hi;c.beginPath();c.arc(-1,-.6,.8,0,TAU);c.fill();}
  c.restore();}
 
+// Recolour only the collar: the red open mouth, the warm cheek stripe and thigh shading of the
+// orange kitten pass the same colour test, so keep the connected patches that start at the neck
+// or at the charm (the bell splits the orange kitten's bandana into two pieces).
 function recolorAccessory(c,src,base,col){
  const C=hex(col),img=c.getImageData(0,0,110,130),d=img.data,o=src.getContext('2d').getImageData(0,0,110,130).data;
- for(let y=60;y<100;y++)for(let x=36;x<100;x++){const i=(y*110+x)*4;if(o[i+3]<40)continue;
+ const [nx,ny]=A[base].neck,[bx,by]=A[base].charm,hit=new Uint8Array(110*130),take=new Uint8Array(110*130),queue=[];
+ for(let y=Math.max(60,ny-8);y<100;y++)for(let x=36;x<100;x++){const i=(y*110+x)*4;if(o[i+3]<40)continue;
   const r=o[i],g=o[i+1],b=o[i+2];
-  const hit=base===0?(r>140&&r>g*1.55&&r>b*1.45):base===1?(b>105&&b>r*1.22&&b>g*1.04):false;
-  if(!hit)continue;const lum=(r*.3+g*.59+b*.11)/150;
+  if(base===0?(r>140&&r>g*1.55&&r>b*1.45):base===1?(b>105&&b>r*1.22&&b>g*1.04):false)hit[y*110+x]=1;}
+ for(const [sx,sy,r] of [[nx,ny,6],[bx,by,9]])for(let y=sy-r;y<=sy+r;y++)for(let x=sx-r;x<=sx+r;x++){
+  if(x<0||x>=110||y<0||y>=130)continue;const k=y*110+x;if(hit[k]&&!take[k]){take[k]=1;queue.push(k);}}
+ while(queue.length){const k=queue.pop(),x=k%110,y=(k-x)/110;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy,q=Y*110+X;
+   if(X<0||X>=110||Y<0||Y>=130||!hit[q]||take[q])continue;take[q]=1;queue.push(q);}}
+ for(let k=0;k<take.length;k++){if(!take[k])continue;const i=k*4,lum=(o[i]*.3+o[i+1]*.59+o[i+2]*.11)/150;
   for(let ch=0;ch<3;ch++)d[i+ch]=Math.max(0,Math.min(255,C[ch]*Math.min(1.35,Math.max(.45,lum))));}
  c.putImageData(img,0,0);}
 function recolorEyes(c,eyes,col){if(!eyes.length)return;const C=hex(col),img=c.getImageData(0,0,110,130),d=img.data;

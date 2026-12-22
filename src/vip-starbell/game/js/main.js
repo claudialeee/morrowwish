@@ -183,6 +183,12 @@ window.addEventListener('DOMContentLoaded', () => {
     const next=document.querySelector('#intro-continue strong');
     if(start)start.textContent=en?'New Adventure':'开始新的冒险';
     if(next)next.textContent=en?'Continue Story':'继续故事';
+    // A brand-new player has nothing to continue: the title shows one primary action (GAME-CRAFT F1).
+    try{const cont=document.getElementById('intro-continue');if(cont)cont.hidden=!(State.listSaveSlots?.()||[]).some(s=>s.readable);}catch{}
+    // Playbook E3: a returning player sees the daily reason on the title (the Book's 签到 Daily check-in). A new player does not (text budget A2).
+    try{const has=(State.listSaveSlots?.()||[]).some(s=>s.readable),acts=document.querySelector('.cb-intro-actions');let d=document.getElementById('intro-daily');
+     const intro=document.getElementById('intro');if(intro&&!d){d=document.createElement('p');d.id='intro-daily';d.style.cssText='position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;margin:0;max-width:92%;box-sizing:border-box;padding:6px 12px;border-radius:999px;background:#fff8e9e6;font-size:14px;line-height:1.35;color:#5b4a2e;text-align:center';intro.append(d);} // pinned at the bottom: it never pushes the title up (stranger r19: clipped)
+     if(d){const en=window.MorrowwishI18n?.get?.()!=='zh';d.textContent=en?'Daily check-in: day 7 of a streak brings bonus fish':'每日签到：连签第 7 天有额外小鱼';d.hidden=!has;}}catch{}
     const tagline=document.querySelector('.cb-intro-tagline');
     if(tagline)tagline.textContent=en?'Follow the echoes of the Starbell and uncover lost memories.':'循着星铃的回响，寻找遗失的记忆。';
     const kicker=document.querySelector('.cb-save-picker-kicker');
@@ -192,7 +198,12 @@ window.addEventListener('DOMContentLoaded', () => {
   renderIntroLocale();
   window.addEventListener('morrowwish-language-change',renderIntroLocale);
   if(window.__STARBELL_DEVELOPER__){const open=()=>{if(window.StarbellDeveloper&&window.CatBondResonance&&window.CatBondCanonicalWorld){beginGame(State.listSaveSlots().some(s=>s.id==='slot1'&&s.readable)?'continue':'new','slot1');}else setTimeout(open,50);};setTimeout(open,50);}
-  document.getElementById('intro-start')?.addEventListener('click',()=>{window.arcadeMetric?.('rpg_title_new');openSlots('new');});
+  // First play (GAME-CRAFT F2): with no save at all, one tap goes straight into play in slot 1; the slot picker
+  // only appears once there is a save to keep or overwrite.
+  document.getElementById('intro-start')?.addEventListener('click',()=>{window.arcadeMetric?.('rpg_title_new');
+    const slots=State.listSaveSlots?.()||[],empty=slots.find(s=>!s.exists&&!s.corrupt);
+    if(slots.length&&empty&&slots.every(s=>!s.exists&&!s.corrupt)){slotMode='new';beginGame('new',empty.id);return;}
+    openSlots('new');});
   document.getElementById('intro-continue')?.addEventListener('click',()=>{window.arcadeMetric?.('rpg_title_continue');openSlots('continue');});
   document.getElementById('intro-slot-close')?.addEventListener('click',closeSlots);
   window.addEventListener('keydown',event=>{

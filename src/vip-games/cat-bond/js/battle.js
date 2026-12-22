@@ -245,7 +245,12 @@ class CaptureBattle {
     this.captureReady = false;
 
     // --- control mode: 'manual' | 'auto' (commander). Toggle in-battle. ---
-    this.autoMode = !!(window.State?.S?.battlePrefs?.autoBattle);
+    // A fresh profile's first battle is always Manual so the button and skill guide runs there;
+    // Auto unlocks once that battle ends (battlePrefs.firstBattleDone). Returning players keep their mode.
+    const firstPrefs=window.State?.S?.battlePrefs||{};
+    this.firstBattleManual=!firstPrefs.firstBattleDone&&(window.State?.S?.catchCount||0)===0;
+    this.autoMode = !this.firstBattleManual&&!!firstPrefs.autoBattle;
+    if(this.firstBattleManual)this.autoUsed=false;
     this.commandTarget = null;    // commander focus-fire locked enemy {id}
 
     // --- shared ---
@@ -941,6 +946,11 @@ class CaptureBattle {
   }
 
   toggleAuto() {
+    if(this.firstBattleManual&&!this.autoMode){
+      const en=window.MorrowwishI18n?.get?.()!=='zh';
+      this.game.toast(en?'🤖 Auto unlocks after your first battle':'🤖 首场战斗后解锁自动战斗');
+      return false;
+    }
     this.autoMode = !this.autoMode;
     if(this.autoMode)this.autoUsed=true;
     // Store the choice once. Every future encounter defaults to the player's

@@ -7,14 +7,18 @@ const KEY='morrowwish.language';
 const $=s=>document.querySelector(s);
 const lang=()=>window.MorrowwishI18n?.get?.()||(document.documentElement.lang.toLowerCase().startsWith('zh')?'zh':'en');
 const zh=()=>lang()==='zh';
-// The aquarium's game.js provides window.MorrowwishI18n itself.
-const ensureLanguage=()=>{};
+const ensureLanguage=()=>{
+ if(window.MorrowwishI18n||route==='elsewhere')return;
+ if(!document.querySelector('script[src^="/pocket-aquarium/_shared/lang.js"]')){
+  const script=document.createElement('script');script.src='/pocket-aquarium/_shared/lang.js';document.head.appendChild(script);
+ }
+};
 const CSS=`
 #mw-game-settings{position:relative!important;inset:auto!important;transform:none!important;z-index:2147483000!important;display:inline-flex!important;align-items:center!important;gap:3px!important;padding:1px!important;margin:0 0 0 auto!important;flex:0 0 auto!important;width:auto!important;height:auto!important;background:transparent!important;border:0!important;box-shadow:none!important;pointer-events:auto!important}
-#mw-game-settings button{position:relative!important;inset:auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-width:44px!important;height:44px!important;min-height:44px!important;margin:0!important;padding:0 8px!important;border:1px solid #e3d5df!important;border-radius:9px!important;background:#fffaf7!important;color:#624765!important;box-shadow:0 1px 4px #40304019!important;font:800 12px/1 system-ui,sans-serif!important;opacity:1!important;cursor:pointer!important;touch-action:manipulation!important}
+#mw-game-settings button{position:relative!important;inset:auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:32px!important;min-width:32px!important;height:34px!important;min-height:34px!important;margin:0!important;padding:0!important;border:1px solid #e3d5df!important;border-radius:9px!important;background:#fffaf7!important;color:#624765!important;box-shadow:0 1px 4px #40304019!important;font:800 12px/1 system-ui,sans-serif!important;opacity:1!important;cursor:pointer!important;touch-action:manipulation!important}
 #mw-game-settings button[aria-pressed="true"]{background:#f2e1f2!important;border-color:#c4a4c7!important}
 #mw-game-settings button:focus-visible{outline:3px solid #aa80c4!important}
-#mw-game-settings .mw-settings-language{font-size:11px!important}
+#mw-game-settings .mw-settings-language{width:39px!important;min-width:39px!important;font-size:11px!important}
 #mw-game-settings .mw-settings-music{font-size:20px!important}
 #mw-game-settings .mw-settings-sfx{font-size:15px!important}
 #mw-language,#mw-audio-dock,.mw-language-float{display:none!important}
@@ -34,9 +38,12 @@ html[data-mw-settings-game="tiny-town"] .header{flex-direction:column!important;
 html[data-mw-settings-game="tiny-town"] .top-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;flex-wrap:nowrap!important;gap:4px!important;width:100%!important}
 html[data-mw-settings-game="tiny-town"] .top-actions .button{padding:6px!important;font-size:11px!important;min-height:32px!important}
 html[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle{font-size:0!important;min-width:32px!important;width:32px!important;min-height:32px!important;padding:0!important}
+html[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle::after{content:'';display:inline-block;font:800 19px/1 system-ui;width:1em;height:1em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle[aria-pressed=true]::after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'/%3E%3C/svg%3E")}
 html[data-mw-settings-game="elsewhere"] .top .brand-divider{display:none!important}
 html[data-mw-settings-game="elsewhere"] .top .brand-area{gap:5px!important}
 html[data-mw-settings-game="elsewhere"] .top .home-link{font-size:0!important;min-width:24px!important}
+html[data-mw-settings-game="elsewhere"] .top .home-link::before{content:'←';font:800 18px/1 system-ui}
 html[data-mw-settings-game="elsewhere"] .top .brand{font-size:20px!important}
 
 }
@@ -51,8 +58,8 @@ html[data-mw-settings-game="elsewhere"] .top .brand{font-size:20px!important}
 html.mw-fs-active #mw-game-settings,html.mw-mini-fullscreen-on #mw-game-settings{display:inline-flex!important;pointer-events:auto!important}
 @media(max-width:700px){
 #mw-game-settings{gap:2px!important;padding:0!important}
-#mw-game-settings button{border-radius:8px!important}
-#mw-game-settings .mw-settings-language{font-size:10px!important}
+#mw-game-settings button{width:28px!important;min-width:28px!important;height:32px!important;min-height:32px!important;border-radius:8px!important}
+#mw-game-settings .mw-settings-language{width:36px!important;min-width:36px!important;font-size:10px!important}
 html[data-mw-settings-game="cat-bond"] #hud{top:0!important;flex-wrap:nowrap!important;gap:3px!important;padding:5px!important}
 html[data-mw-settings-game="cat-bond"] #hud .hud-pill{padding:5px!important;font-size:11px!important;gap:2px!important}
 html[data-mw-settings-game="cat-bond"] #hud .hud-pill .ico{font-size:12px!important}
@@ -64,8 +71,12 @@ html[data-mw-settings-game="pawsibly-innocent"] .in-game-controls .hud-icon,html
 .mw-mini-arcade-frame .mw-mini-frame-hud .score-chip{min-width:43px!important;padding:3px 4px!important;font-size:13px!important}
 .mw-mini-arcade-frame .mw-mini-frame-hud .icon-btn{min-width:29px!important;width:29px!important;min-height:32px!important;height:32px!important;padding:0!important}
 .mw-mini-arcade-frame .mw-mini-fullscreen-button{font-size:0!important;min-width:44px!important;width:44px!important;min-height:44px!important;height:44px!important;padding:0!important}
+.mw-mini-arcade-frame .mw-mini-fullscreen-button::after{content:'';display:inline-block;font:800 20px/1 system-ui;width:1em;height:1em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E") center/contain no-repeat}
+.mw-mini-arcade-frame .mw-mini-fullscreen-button[aria-pressed="true"]::after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'/%3E%3C/svg%3E")}
 .mw-mini-aquarium-frame .mw-mini-aqua-top{flex-wrap:nowrap!important;gap:3px!important}
 .mw-mini-aquarium-frame .mw-mini-aqua-top .mw-mini-fullscreen-button{font-size:0!important;min-width:44px!important;width:44px!important;min-height:44px!important;height:44px!important;padding:0!important}
+.mw-mini-aquarium-frame .mw-mini-aqua-top .mw-mini-fullscreen-button::after{content:'';display:inline-block;font:800 19px/1 system-ui;width:1em;height:1em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E") center/contain no-repeat}
+.mw-mini-aquarium-frame .mw-mini-aqua-top .mw-mini-fullscreen-button[aria-pressed="true"]::after{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'/%3E%3C/svg%3E")}
 }
 
 #mw-game-settings .mw-settings-share{font-size:21px!important;font-weight:800!important}
@@ -76,7 +87,8 @@ html[data-mw-settings-game="pawsibly-innocent"] .in-game-controls .hud-icon,html
 .mw-share-fallback button{min-height:38px;border-radius:9px;border:1px solid #bca6be;background:#f4e8ee;color:#503c61}
 #cb-header-actions #mw-game-settings{margin:0!important;gap:3px!important}
 @media(max-width:420px){
- #mw-game-settings button{padding:0 6px!important}
+ #mw-game-settings button{width:28px!important;min-width:28px!important;height:30px!important;min-height:30px!important}
+ #mw-game-settings .mw-settings-language{width:33px!important;min-width:33px!important}
  #stageControls #mw-game-settings{margin-left:1px!important}
  html[data-mw-settings-game="pawsibly-innocent"] .in-game-controls{gap:2px!important}
  html[data-mw-settings-game="pawsibly-innocent"] #stageControls #menuButton{min-width:30px!important;width:30px!important;padding:0!important}
@@ -88,7 +100,7 @@ let fallbackMusic=null,fallbackEnabled=false,fallbackFxEnabled=true,fallbackFxCt
 try{fallbackFxEnabled=localStorage.getItem('morrowwish-universal-fx')!=='0';fallbackEnabled=localStorage.getItem('morrowwish-universal-music')==='1'}catch(_){}
 function recordedFallback(){
  if(!fallbackMusic){
-  fallbackMusic=new Audio('/pocket-aquarium/music/connecting-rainbows.mp3');
+  fallbackMusic=new Audio('/pocket-aquarium/_shared/audio/cat-happy-clappy.ogg');
   fallbackMusic.loop=true;fallbackMusic.preload='auto';fallbackMusic.volume=.12;
  }
  return fallbackMusic;
@@ -186,8 +198,7 @@ function openShare(){
   'tiny-town':['自由小镇','Tiny Town'],
   'elsewhere':['平行人生','Elsewhere'],
   'flip-dash':['反转冲刺','Flip Dash'],
-  'parcel-panic':['包裹分拣','Parcel Panic'],
-  'pocket-aquarium':['口袋水族馆','Pocket Aquarium']
+  'parcel-panic':['包裹分拣','Parcel Panic']
  };
  const title=niceNames[route]?.[chinese?0:1]||document.title.split(/[|—]/)[0].trim();
  // Never share a transient fullscreen/query-state URL, only the game link.

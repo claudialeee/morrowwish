@@ -371,7 +371,7 @@ main{max-width:1170px;margin:auto;padding:0 24px}
 
 /* The story surface can fill the viewport on the first-party site. Keep
    overflow reachable, and keep the portal's own fullscreen control exclusive. */
-.elsewhere-fullscreen-toggle{display:inline-flex;align-items:center;justify-content:center;flex:0 0 42px;width:42px;height:42px;border:1px solid #e3d5df;border-radius:9px;background:#fffaf7;color:#624765;font:700 22px/1 system-ui;cursor:pointer;touch-action:manipulation}
+.elsewhere-fullscreen-toggle{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;border:1px solid #e3d5df;border-radius:9px;background:#fffaf7;color:#624765;font:700 22px/1 system-ui;cursor:pointer;touch-action:manipulation}
 .elsewhere-fullscreen-toggle[aria-pressed="true"]{background:#624765;color:white}
 html.mw-fs-active,html.mw-fs-active body{overflow:hidden!important;overscroll-behavior:none}
 main.mw-immersive-target:fullscreen,main.mw-immersive-target.mw-immersive-fallback{box-sizing:border-box;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0 12px 16px!important;overflow-y:auto!important;overflow-x:hidden!important;background:#f8f4ef;overscroll-behavior:contain}

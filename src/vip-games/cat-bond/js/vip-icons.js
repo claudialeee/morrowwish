@@ -29,6 +29,8 @@ const SKIP=new Set(['SCRIPT','STYLE','TEXTAREA','INPUT','OPTION','SELECT','TITLE
 function skip(node){
  for(let el=node.parentNode;el&&el.nodeType===1;el=el.parentNode){
   if(SKIP.has(el.nodeName)||el.classList?.contains('cb-ico')||el.classList?.contains('cb-ico-run')||el.isContentEditable)return true;
+  // The title page's four gameplay lines keep the free edition's own emoji, exactly as public/cat-bond shows them.
+  if(el.classList?.contains('intro-features'))return true;
  }
  return false;
 }
