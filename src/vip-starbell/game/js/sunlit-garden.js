@@ -178,23 +178,23 @@
     if(phase==='chart'||phase==='bell')add('回到花园探索','Return to garden exploration',()=>{});
     if(phase==='depart')add('下一场景 · 风铃镇','Next scene · Windchime Town',travel);
     // Preserve the existing optional encounter, but never advertise departure as the current quest.
-    if(phase==='meet')add('跳过此次相遇','Skip this encounter',travel,false);
+    if(phase==='meet')add('跳过对话，直接去风铃镇','Skip the talk, go to Windchime Town',travel,false);
     guide.append(toggle);if(phase==='meet'){const skip=row.lastElementChild;if(skip)guide.append(skip);}
     const help=document.createElement('details');help.className='sg-optional-guide';
     const summary=document.createElement('summary');summary.textContent=en?'New player guide · Explore, recruit & train':'新手指南 · 探索、收集与养成';
     help.append(summary);
     const entries=[
-      ['自由探索','Explore','点击花园或各地区的道路移动；点击蝴蝶、鱼饼、宝藏、猫咪等标记互动。','Tap paths to walk; tap butterflies, fish cakes, caches and cats to interact.'],
-      ['野猫挑战与收集','Wild cats & collecting','右上角菜单 → 花园活动 → 寻找野猫；在后续地区点击地图上的野猫，或菜单 → 任务与探索 → 探索与支线列表。战胜野猫可邀请它加入。','Top-right Menu → Garden activities → Find wild cats. In later regions, tap wild cats on the map or use Menu → Quests and exploration → Exploration & side quest list. Win to recruit them.','wild'],
-      ['养成与技能','Training & skills','右上角菜单 → 星月之书 → 猫咪，选择伙伴查看养成及技能；在花园活动中也可喂食、逗猫。','Menu → Resonance Book → Cats: choose a companion for training and skills. Garden activities also offers feeding and play.','cats'],
-      ['编队与合击','Party & duo moves','星月之书 → 队伍／双猫羁绊；调整出战伙伴和双猫组合。','Resonance Book → Party / Duo Bonds: select fighters and duo partners.','party'],
-      ['图鉴、道具和家园','Catdex, items & home','星月之书 → 图鉴／背包／工坊；菜单 → 花园活动 → 家园布置。','Resonance Book → Catdex / Inventory / Workshop; Menu → Garden activities → Garden design.','dex'],
-      ['铃谱','Bell Score','星月之书 → 铃谱：用铃音换旧日回声和铃纹点，也能在这里重排铃纹。','Resonance Book → Bell Score: spend chimes on Echoes of Before and extra talent points, or reset your talents.','bellscore']
+      ['自由探索','Explore','点道路走动，点发光的东西互动。','Tap paths to walk. Tap glowing things.'],
+      ['野猫挑战与收集','Wild cats & collecting','打赢野猫，就能邀请它加入。','Beat a wild cat to invite it along.','wild'],
+      ['养成与技能','Training & skills','选一位伙伴，培养它的技能。','Pick a companion and train its skills.','cats'],
+      ['编队与合击','Party & duo moves','选出战伙伴和双猫组合。','Pick your fighters and duo pairs.','party'],
+      ['图鉴、道具和家园','Catdex, items & home','看图鉴、背包和工坊。','See the Catdex, bag and workshop.','dex'],
+      ['铃谱','Bell Score','用铃音换回声和铃纹点。','Spend chimes on echoes and talents.','bellscore']
     ];
     const search=document.createElement('button');search.type='button';search.dataset.gardenWildGuide='true';search.textContent=en?'Find a wild cat now':'现在寻找野猫';search.onclick=()=>{if(active&&state()===visitedState&&game.scene==='yard'&&!game.worldDialogueOpen?.()){const yard=game.yard;if(!yard?.bushes?.length)return;if(!yard.hide)yard.startHideAndSeek();const spot=yard.hide?.spot;if(spot&&ringGardenCompass(spot.x,spot.y,{zh:'星铃指向一丛灌木。走过去，点灌木找出野猫。',en:'The Starbell points to a bush. Walk over and tap it to find the wild cat.'}))help.open=false;}};
     for(const [zh,enTitle,zhCopy,enCopy,tab] of entries){const section=document.createElement('section'),title=document.createElement('strong'),copy=document.createElement('p');title.textContent=en?enTitle:zh;copy.textContent=en?enCopy:zhCopy;section.append(title,copy);if(tab==='wild'){section.append(search);}else if(tab){const button=document.createElement('button');button.type='button';button.dataset.guideBook=tab;button.textContent=en?'Open '+enTitle:'打开'+zh;button.onclick=()=>{if(active&&state()===visitedState&&window.ResonanceBook?.open?.(tab))help.open=false;};section.append(button);}help.append(section);}
-    const foot=document.createElement('p');foot.textContent=en?'All optional. The next main quest is always shown at the top left. Later regions have more wild cats, treasures and discoveries.':'以上均为可选玩法。左上角一直显示主线下一步，后续地区还有更多野猫、宝藏与探索内容。';
-    help.append(foot);guide.append(help);
+    const foot=document.createElement('p');foot.textContent=en?'All optional. Your next main step is always at the top left.':'都是可选玩法。主线下一步一直在左上角。';
+    summary.after(foot);guide.append(help);
   }
   function approachHomeNpc(id){
     if(!active||game?.scene!=='yard'||game.worldDialogueOpen?.()||document.querySelector('.sg-discovery-choice'))return false;

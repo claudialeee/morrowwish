@@ -14,7 +14,7 @@ const root=path.resolve(process.argv[2]||"cloudflare-pages/public"),port=Number(
 const worker=(await import(pathToFileURL(path.join(root,"_worker.js")).href)).default;
 const include=JSON.parse(fs.readFileSync(path.join(root,"_routes.json"),"utf8")).include;
 const invokesWorker=raw=>include.some(r=>r.endsWith("*")?raw.startsWith(r.slice(0,-1)):raw===r);
-const types={".html":"text/html; charset=utf-8",".js":"application/javascript",".css":"text/css",".json":"application/json",".webmanifest":"application/manifest+json",".svg":"image/svg+xml",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".avif":"image/avif",".gif":"image/gif",".ogg":"audio/ogg",".mp3":"audio/mpeg",".woff2":"font/woff2",".txt":"text/plain; charset=utf-8",".xml":"application/xml",".md":"text/markdown"};
+const types={".html":"text/html; charset=utf-8",".js":"application/javascript",".mjs":"text/javascript; charset=utf-8",".css":"text/css",".json":"application/json",".webmanifest":"application/manifest+json",".svg":"image/svg+xml",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".avif":"image/avif",".gif":"image/gif",".ogg":"audio/ogg",".mp3":"audio/mpeg",".woff2":"font/woff2",".txt":"text/plain; charset=utf-8",".xml":"application/xml",".md":"text/markdown"};
 const file=p=>{const f=path.join(root,p);return f.startsWith(root)&&fs.existsSync(f)&&fs.statSync(f).isFile()?f:null;};
 // Model of the Pages static handler: decodes, folds slashes, canonicalises .html and index.html, 404.html on a miss.
 function staticAsset(request){
