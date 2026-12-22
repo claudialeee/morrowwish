@@ -492,12 +492,12 @@ let arcT=null;
 // win: the mid-air second tap window after the player's own first tap in L01, {a,b} world x of its first and last
 // working tap (tapWin). The NOW cue shows from that first tap until b; the first time (until one success or two misses)
 // the world runs at 30% meanwhile.
-let ownN=0,ownX=-1,nowN=0,nowX=-1,l2=null,l2st=[],win=null,teachN=0,teachOK=false,nowT=null,fork=null;const forkDone=new Set();  // fork: the teaching fork now on (lv.teach)  // l2: where the TAP AGAIN label was last drawn [x,y,half width]; l2st: open stars on screen then  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
-const tapWin=S0=>{const base=clone(S0);for(let i=0;i<120;i++)step(base,W,STEP,false,null);let a=-1,b=-1;
+let ownN=0,ownX=-1,nowN=0,nowX=-1,l2=null,l2st=[],win=null,teachN=0,teachOK=false,nowT=null,nowOn=false,fork=null;const forkDone=new Set();  // fork: the teaching fork now on (lv.teach)  // l2: where the TAP AGAIN label was last drawn [x,y,half width]; l2st: open stars on screen then  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
+const tapWin=S0=>{const base=clone(S0);for(let i=0;i<120;i++)step(base,W,STEP,false,null);let a=-1,b=-1,ya=0;
  for(let k=1;k<90;k++){const T=clone(S0);let dead=false;for(let i=0;i<k;i++){step(T,W,STEP,false,null);if(T.dead){dead=true;break;}}if(dead)break;
-  const x=PX+T.dist;step(T,W,STEP,true,null);for(let i=k;i<120;i++)step(T,W,STEP,false,null);
-  const gain=!T.dead&&T.sg.some((v,j)=>v&&!base.sg[j]);if(gain){if(a<0)a=x;b=x;}else if(a>=0)break;}
- return a<0?null:{a,b};};
+  const x=PX+T.dist,y0=T.y;step(T,W,STEP,true,null);for(let i=k;i<120;i++)step(T,W,STEP,false,null);
+  const gain=!T.dead&&T.sg.some((v,j)=>v&&!base.sg[j]);if(gain){if(a<0){a=x;ya=y0;}b=x;}else if(a>=0)break;}
+ return a<0?null:{a,b,ya};};
 const arcStart=(S0,tx)=>{const want=[];for(let i=0;i<W.stars.length;i++){const o=W.stars[i];if(o.x>=tx&&o.x<=tx+400&&!S0.sg[i])want.push(i);}
  return want.length?{A:clone(S0),pre:[],k1:0,want,end:W.stars[want[want.length-1]].x+60,x0:PX+S0.dist}:null;};
 // The second tap must come mid-air (the runner off both walls), so the hint teaches the double tap, not a wall ride.
@@ -600,7 +600,7 @@ window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get lastStars(){re
    if(k==="plats"){v.w=o.w;v.y=platY(o,S.t);}else if(k==="lasers"){Object.assign(v,{w:o.w,y0:o.y0,y1:o.y1},laserPhase(o,S.t));}
    else if(k==="boosts")v.w=o.w;else if(k==="stars")v.got=!!S.sg[i];else if(k==="shields")v.got=!!S.hg[i];else if(k==="texts")v.text=L(o.en,o.cn);view.push(v);}
   return{index:idx,id:W.lv.id,t:S.t,x:RX,y:S.y,vy:S.vy,dir:S.dir,dead:!!S.dead,cause:S.dead,cleared:S.cleared,stars:{got:S.got,total:W.stars.length},
-   shieldTouched:S.shieldTouched,shield:S.shield,invuln:S.invuln,ghost:GH&&!GH.cleared&&!GH.dead?{x:PX+GH.dist,y:GH.y}:null,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1),boost:S.boostT,again:nowN,win:win?[Math.round(win.a),Math.round(win.b)]:null,slow:!!(win&&teachN<2&&!teachOK),l2,l2st,plan:arcT&&arcT[1]?[Math.round(arcT[0][0]),Math.round(arcT[1][0])]:null,
+   shieldTouched:S.shieldTouched,shield:S.shield,invuln:S.invuln,ghost:GH&&!GH.cleared&&!GH.dead?{x:PX+GH.dist,y:GH.y}:null,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1),boost:S.boostT,again:nowN,nowOn,win:win?[Math.round(win.a),Math.round(win.b)]:null,slow:!!(win&&teachN<2&&!teachOK),l2,l2st,plan:arcT&&arcT[1]?[Math.round(arcT[0][0]),Math.round(arcT[1][0])]:null,
    ground:S.g,flips:S.flips,length:W.length,timeLimit:W.limit,fromCheckpoint:!!S.cp,clearance:S.clr<FAR?S.clr:null,objectsView:view};},
  skins:FDGRAVITY_SKINS,levels,demo:DEMO,
  // Boss checkpoint: hasCheckpoint() says whether the level last played holds one; resumeCheckpoint() makes the next
@@ -661,7 +661,7 @@ tick(dt){
    say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);}
   // Slow to 20% only in the last 12 steps (as before): a prompt alone never changes the pace of a player who taps in time.
   if(guideOn&&doomed(S,W,12))dt*=.2;
-  if(win&&teachN<2&&!teachOK)dt*=.3;}
+  if(win&&win.inW&&teachN<2&&!teachOK)dt*=.3;}
  // fd-8 teaching forks: slow to 30% with the prompt from 300 px before the fork until the player taps or it passes.
  if(S&&!ended&&!crash&&Array.isArray(W.lv.teach)&&!W.lv.daily){const RXf=PX+S.dist;
   if(fork&&(pending>0||RXf>fork.x+fork.w)){forkDone.add(W.lv.id+fork.x);fork=null;if(toast&&toast.fk)toast=null;}
@@ -675,7 +675,7 @@ tick(dt){
   if(f){if(pending>0)pending--;taps.push(steps);if(arcD&&PX+S.dist<arcX1-40||arcJob){arcD=null;arcT=null;arcJob=null;arcSeen=-1;}}ev.length=0;
   // L01 mid-air tap: an own tap inside the window is a success; outside it a miss. An own first tap at the path's first
   // tap point opens a new window.
-  const hadWin=!!win;if(o1&&win){if(PX+S.dist>=win.a-1&&PX+S.dist<=win.b+1)teachOK=true;else teachN++;win=null;if(toast===nowT)toast=null;}
+  const hadWin=!!win;if(o1&&win){if(PX+S.dist>=win.a-1&&PX+S.dist<=win.b+1)teachOK=true;else teachN++;win=null;if(toast===nowT)toast=null;nowOn=false;}
   step(S,W,STEP,f,ev);
   if(o1&&!win&&!hadWin&&Array.isArray(W.lv.guide)&&arcT&&arcT[1]&&PX+S.dist>=arcX1-40&&PX+S.dist<arcT[1][0])win=tapWin(S);
   // The ghost takes the same step, tapping where its saved run tapped.
@@ -693,7 +693,11 @@ tick(dt){
  // Path hint: plan one when the runner comes near an arc line; drop it once the runner is past its stars.
  if(S&&!ended&&!crash){const RXn=PX+S.dist;if(arcD&&RXn>arcEnd){arcD=null;arcT=null;}
   // The NOW toast is re-shown if another toast ended it; only the NOW toast itself is cleared at the window end.
-  if(win){if(RXn>win.b+1){if(!teachOK)teachN++;win=null;if(toast===nowT)toast=null;}else if(!win.on||!toast){if(!win.on)nowN++;win.on=1;say("NOW · TAP AGAIN!","就是现在 · 再点！",30);nowT=toast;}}
+  // Director 17:12Z: GET READY from the first tap, NOW only inside the window [a, b], gone once the ball is past.
+  if(win){if(RXn>win.b+1){if(!teachOK)teachN++;win=null;if(toast===nowT)toast=null;nowOn=false;}
+   else{const inW=RXn>=win.a-1;if(inW!==win.inW||!toast){if(inW&&!win.inW)nowN++;win.inW=inW;
+    if(inW)say("NOW · TAP AGAIN!","就是现在 · 再点！",30);else say("GET READY","准备",30);nowT=toast;}nowOn=!!win.inW&&toast===nowT;}}
+  else nowOn=false;
   if(guided&&!arcD&&!arcJob)for(const o of W.texts)if(o.arc&&o.x>arcSeen&&RXn>=o.x-420&&RXn<o.x){arcSeen=o.x;arcJob=arcStart(S,o.x);break;}
   // Two first-tap times a frame (4 steps): at 30 fps the runner takes 2 steps a frame, so the search stays ahead of it.
   // The job's path starts from where the runner was; it is shown only while its first tap is still ahead.
@@ -741,6 +745,8 @@ draw(){
    const [bx,by]=at(x,ry);if(P?by>130&&by<NEAR:ahead(bx,lab,16))labels.push([bx,by,lab,16]);}}
  // Path hint (see arcStart): the public rail dash, drawn twice over so it reads on the board, along the planned path.
  // The path's two tap points, labelled like any lane label (cleared before the runner reaches them).
+ // The teaching try: a dot where the ball will be when the window opens (the mid-column point to tap at).
+ if(win&&teachN<2&&!teachOK){const [gx,gy]=at(win.a,win.ya);txt(gx,gy,"(·)",24,"#e0faff");}
  if(arcD&&arcT)for(let k=0;k<2;k++){const q=arcT[k];if(!q)continue;const lab=k?L("TAP AGAIN","到中间再点"):L("TAP","点一下"),[bx,by]=at(q[0],q[1]);
   const hl=k===1&&Array.isArray(W.lv.guide);  // L01: the second tap is the highlighted target (pink, larger)
   const hw=textW(lab,hl?24:16)/2;let hx=P?Math.min(Math.max(bx,121+hw),431-hw):bx;  // upright: keep the label off the cyan rails

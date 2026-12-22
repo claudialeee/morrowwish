@@ -361,12 +361,12 @@ function resultRows(){
  // fd-8 levels: one checklist row, each goal with its number, then one line that says how to earn a missing star.
  const lvF=levels()[r.index]||{};
  if(!lvF.daily&&lvF.rule&&r.cleared){const G=lvF.rule.gold,T=+lvF.timeLimit,tm=+r.time,ok=x=>x?" ✓":" ✗";
-  out.push(L("CLEAR","过关")+ok(r.got[0])+" · "+L("GOLD "+r.starsGot+"/"+G,"金星 "+r.starsGot+"/"+G)+ok(r.got[1])+" · "+
+  H(L("CLEAR","过关")+ok(r.got[0])+" · "+L("GOLD "+r.starsGot+"/"+G,"金星 "+r.starsGot+"/"+G)+ok(r.got[1])+" · "+
    L("TIME "+runSecs(tm)+"/"+secs(T)+"s","用时 "+runSecs(tm)+"/"+secs(T)+" 秒")+ok(r.got[2]));
-  if(r.helped)H(L("The game flipped for you: star 1 only. Tap yourself for stars 2 and 3.","这次是游戏帮你翻转的：只得 1 颗星。自己点，才能拿第 2、3 颗星。"));
-  else if(!r.got[1]&&!r.got[2])H(L((G-r.starsGot)+" gold short and "+runSecs(tm-T)+"s slow: pick a side at each fork","还差 "+(G-r.starsGot)+" 颗金星、慢 "+runSecs(tm-T)+" 秒：每个岔口选一边"));
-  else if(!r.got[1])H(L((G-r.starsGot)+" gold short: take the +1 GOLD side","还差 "+(G-r.starsGot)+" 颗金星：走「+1 金星」那边"));
-  else if(!r.got[2]){const n2=Math.max(1,Math.ceil((tm-T)/1.2-1e-9));H(L(runSecs(tm-T)+"s short: take "+n2+" more boost","差 "+runSecs(tm-T)+" 秒：再走 "+n2+" 次加速道"));}
+  if(r.helped)out.push(L("The game flipped for you: star 1 only. Tap yourself for stars 2 and 3.","这次是游戏帮你翻转的：只得 1 颗星。自己点，才能拿第 2、3 颗星。"));
+  else if(!r.got[1]&&!r.got[2])out.push(L((G-r.starsGot)+" gold short and "+runSecs(tm-T)+"s slow: pick a side at each fork","还差 "+(G-r.starsGot)+" 颗金星、慢 "+runSecs(tm-T)+" 秒：每个岔口选一边"));
+  else if(!r.got[1])out.push(L((G-r.starsGot)+" gold short: take the +1 GOLD side","还差 "+(G-r.starsGot)+" 颗金星：走「+1 金星」那边"));
+  else if(!r.got[2]){const n2=Math.max(1,Math.ceil((tm-T)/1.2-1e-9));out.push(L(runSecs(tm-T)+"s short: take "+n2+" more boost","差 "+runSecs(tm-T)+" 秒：再走 "+n2+" 次加速道"));}
   return lead(out,hint);}
  const lvR=levels()[r.index]||{},gdR=!lvR.daily&&(Array.isArray(lvR.guide)||lvR.safe===true),easy=lvR.easy===true&&!gdR,
   cnt=" ("+r.starsGot+"/"+r.starsTotal+L(" ★ PICKED UP"," 颗 ★ 已拾取")+")";
@@ -443,7 +443,8 @@ function render(){
  u.sw.wrap.hidden=fresh;if(fresh)u.dl.w.hidden=true;
  if(ok){paintGrid(u.grid);rows(u.stInfo,startRows());}
  rows(u.skHead,skins().length?[L("RUNNER COLOURS","跑者配色")]:[]);paintSkins(u.sk);
- const rr=resultRows(),cut=Math.min(2,rr.length);rows(u.rsRows,rr.slice(0,cut));rows(u.rsMore,u.more?rr.slice(cut):[]);
+ // fd-8 levels: the title, the goal checklist and its fix line all on the card face (director 17:12Z item 2).
+ const lvC=last&&!last.daily&&(levels()[last.index]||{}).rule,rr=resultRows(),cut=Math.min(lvC?3:2,rr.length);rows(u.rsRows,rr.slice(0,cut));rows(u.rsMore,u.more?rr.slice(cut):[]);
  setText(u.moreBtn,u.more?L("LESS ▴","收起 ▴"):L("MORE ▾","更多 ▾"));u.moreBtn.setAttribute("aria-expanded",u.more?"true":"false");
  u.moreBtn.hidden=rr.length<=cut&&!u.more;
  u.shareBtn.hidden=!(shownView()==="levels"&&last&&resultShown()&&last.beatBest===true);setText(u.shareBtn,L("SHARE ↗","分享 ↗"));
