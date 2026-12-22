@@ -124,7 +124,7 @@ export function showWinCard(doc,card,onDone){
   if(g.gains?.length)(zh()?box:more).append(el(doc,"div","rc-small rc-gains",g.gains.map(tr).join(" · ")));/* starbell-7b (director fix 7): the en card is shorter; stat gains fold into Details */
   const bar=el(doc,"div","rc-bar"),fill=el(doc,"div","rc-fill");bar.append(fill);box.append(bar);
   if(card.did)box.append(el(doc,"div","rc-line",tr(card.did)));if(card.lunge)box.append(el(doc,"div","rc-line rc-lunge",tr(card.lunge)));/* review r7 #2: what you just did stays on the face */
-  if(card.waiting)more.append(el(doc,"div","rc-small",tr(WAITING)));/* starbell-7 #7: the waiting point folds under Details (shorter card) */
+  if(card.waiting)(zh()?box:more).append(el(doc,"div","rc-small",tr(WAITING)));/* review 7b r3 #1: zh keeps the earned point on the face (director 09:42Z); only en folds it *//* starbell-7 #7: the waiting point folds under Details (shorter card) */
   more.append(el(doc,"div","rc-small",tr(["下一个铃纹：升到 Lv."+(g.level+1)+"，还差 "+g.left+" 经验","Next Bell Talent: reach Lv."+(g.level+1)+", "+g.left+" XP to go"])));
   if(card.unlock)more.append(el(doc,"div","rc-small rc-unlock",tr(["下一个解锁：","Next unlock: "])+tr(card.unlock)));
   requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width=Math.round(100*g.xp/Math.max(1,g.next))+"%";}));}

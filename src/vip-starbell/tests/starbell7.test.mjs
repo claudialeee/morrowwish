@@ -23,7 +23,7 @@ check('B1 and crit 2 #6: before the first win the garden shows no skip chip, no 
  assert.match(sg,/if\(phase==='meet'&&window\.State\?\.S\?\.vipRpg\?\.firstWin\)\{const skip=row\.lastElementChild/);
  assert.match(sg,/if\(window\.State\?\.S\?\.vipRpg\?\.firstWin\)guide\.append\(help\)/);
  assert.match(ge,/\|\|!window\.State\?\.S\?\.vipRpg\?\.firstWin;/);});
-check('item 6: a cooling skill\'s name sits above its cooldown badge',()=>{assert.match(css,/:is\(#mv-basic,#mv-q,#mv-e\)\.cooling \.mv-name\{transform:translateY\(-9px\)!important/);});
+check('item 6: a cooling skill\'s name is not covered by its cooldown badge (badge on the top-right corner since starbell-7b; no name shift)',()=>{assert.match(css,/\.move \.cd\{top:-7px!important;bottom:auto!important;left:auto!important;right:-5px!important/);assert.doesNotMatch(css,/\.cooling \.mv-name\{transform:translateY\(-9px\)/);});
 const bt=src('js/battle.js'),gm=src('js/game.js'),wr=src('js/resonance/world-runtime.mjs');
 check('director fix 2: one beat after the first win, with no chapter-1 recap card (Skye\'s echo rides a toast)',()=>{
  assert.doesNotMatch(wc,/showChapterCard\(doc,1,/);assert.match(wc,/if\(fresh\("harbor:H-05"\)&&!rpg\(S\)\.ch1\)\{rpg\(S\)\.ch1=1;save\(\);const pk=rpg\(S\)\.skye,echo=CHAPTER\.echo\[pk\];/);});
