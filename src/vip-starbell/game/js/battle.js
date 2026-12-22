@@ -152,6 +152,7 @@ class CaptureBattle {
     // --- player runtime state: spread the team on the LEFT, INSIDE the playable band
     // [topMargin, H-bottomMargin] so cats are never hidden under the bottom control
     // cluster on tall phones ---
+    if (typeof document !== 'undefined') document.getElementById('battle-ui')?.removeAttribute('data-sb-guided');
     this.team.forEach((f,i)=>{const top=this.topMargin,bot=this.H-this.bottomMargin;
       if(this.isPortraitArena()){f.x=this.W*(this.team.length===1?.5:.32+(i%2)*.36);f.y=top+(bot-top)*(.76+Math.floor(i/2)*.12);}
       else{f.x=this.W*(.18+(i%2)*.1);f.y=top+(bot-top)*(0.45+i*0.12);}
@@ -338,6 +339,8 @@ class CaptureBattle {
     const en = window.MorrowwishI18n?.get?.() !== 'zh';
     this.hint = en ? step.en : step.zh;
     this._coachHighlight = step.hl;
+    // Scorer B 10:46Z: the guided first fight shows the controls one at a time (stick, then attack, skill, dodge).
+    if (this._guidedGuardian) { const ui = document.getElementById('battle-ui'); if (ui && ui.dataset.sbGuided !== step.key) ui.dataset.sbGuided = step.key; }
     // VIP director F3: at the dodge step the guardian winds up a charge at the player, slowed, and waits for a dodge.
     if (this._guidedGuardian && step.key === 'move' && this.game.mouse?.down) this._walkTo = { x: Math.max(BATTLE_MARGIN.side, Math.min(this.W - BATTLE_MARGIN.side, this.game.mouse.x)), y: Math.max(this.topMargin, Math.min(this.H - this.bottomMargin, this.game.mouse.y)) };
     if (this._guidedGuardian && step.key === 'dodge') {
@@ -357,7 +360,7 @@ class CaptureBattle {
       if(step.key==='skill')this._coachDodged=false;
       c.i++;
       if(c.i>=c.steps.length){
-        this._coachHighlight=null;this.coach=null;
+        this._coachHighlight=null;this.coach=null;document.getElementById('battle-ui')?.removeAttribute('data-sb-guided');
         if(window.State&&State.S){
           State.S.tutorialDone=true;
           State.S.battlePrefs={...(State.S.battlePrefs||{}),manualTutorialSeen:true,tutorialSeen:true};
@@ -1795,6 +1798,12 @@ class CaptureBattle {
   // Ally AI: a non-active team cat fights on its own — flanks near the player,
   // dodges incoming fire, and focus-fires the commander's target when one is set.
   updateAllyAI(dt, f) {
+    // Scorer B 10:46Z: while the guided first fight is still practising (move/attack/skill), the partner walks beside
+    // the player instead of fighting the guardian somewhere else on the screen.
+    if (this._guidedGuardian && this.coach && this.coach.i < 3) { const me = this.me(); if (me && me !== f) {
+      const tx = me.x + (f.x < me.x ? -52 : 52), ty = me.y + 12, dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
+      if (d > 10) { const v = Math.min(d, f.speed * this.moveMul(f) * dt); f.x += dx / d * v; f.y += dy / d * v; f.moving = true; f.face = dx < 0 ? -1 : 1; } else { f.moving = false; f.face = me.face; }
+      f.x = clamp(f.x, BATTLE_MARGIN.side, this.W - BATTLE_MARGIN.side); f.y = clamp(f.y, this.topMargin, this.H - this.bottomMargin); return; } }
     let tgt = this.commandedTarget(f.x, f.y);
     // SOFT focus-fire role exception: an assassin may peel off the shared focus to a reachable
     // low-HP pick-off (manual commandTarget still overrides — skip the exception then).
@@ -6847,6 +6856,7 @@ class CaptureBattle {
     } catch (_) {}
   }
   finish(win) {
+    if (typeof document !== "undefined") document.getElementById("battle-ui")?.removeAttribute("data-sb-guided");
     this.done = true; this.result = win ? 'win' : 'flee'; this.shakeT = 0.5;
     // A loss is a true DEFEAT (counts toward the mercy band) only on a team wipe or
     // the time-cap stalemate. If a cat is still standing and the clock didn't run out,

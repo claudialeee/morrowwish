@@ -61,7 +61,7 @@ function install(win){
   return r;};
  const fin=BP.finish;
  BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);const s=S();
-  if(first&&s&&this._vipWild&&isWild(this)){if(w){const R=rpg(s);R.wild=Math.min(2,(R.wild|0)+1);if(this._vipSlot2)R.slot2=1;save();}else if(this._vipWild===3&&this.result!=="flee"&&!this.fled)lossPending={at:win.performance.now()};}
+  if(first&&s&&this._vipWild&&isWild(this)){if(w){const R=rpg(s);R.wild=Math.min(2,(R.wild|0)+1);if(this._vipSlot2)R.slot2=1;save();}else if(this._vipWild===3&&!this._voluntaryFlee)lossPending={at:win.performance.now()};}
   return r;};
  // The game's own loss panel gets what to try, what is kept, and a one-tap gentler retry of the same wild cat.
  let lossPending=null;const panel=doc.getElementById("panel");
