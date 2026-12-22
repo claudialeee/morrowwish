@@ -171,7 +171,7 @@ TRACK.resultText=lang=>{
   if(stars===3)parts.push(t.perfect);else if(stars===2)parts.push((r.expressLate>0&&!(r.wrong>0))?t.need3late:t.need3);
   if(stars===1&&m.allow2!=null&&(r.returns||0)>m.allow2)parts.push(t.need2(m.allow2));
   parts.push(sc>=m.target?t.medal:t.medalNeed(m.target-sc));
-  const nm=maps()[i+1];if(!m.daily&&nm)parts.push(t.preview(i+2,mapName(nm,lang)));}
+  const nm=maps()[i+1];if(!m.daily&&nm)parts.push(t.preview(i+2,mapName(nm,lang))+(nm.teach?(zh(lang)?" · 新内容：":" · New: ")+nm.teach[zh(lang)?"zh":"en"]:""));}
  // A failed day (day 3 on): how close it came, and one tip of at most 12 words.
  if(!r.done&&!ot){parts.length=0;parts.push(t.failHow(r.delivered||0,r.total||0,r.returns||0,5),(r.expressLate||0)*2>(r.returns||0)?t.tipLate:t.tipWrong);}
  // Overtime: the best score to beat, and how far the next star was.

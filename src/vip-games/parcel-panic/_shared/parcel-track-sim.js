@@ -51,6 +51,8 @@ TRACK.createSim=({map,seed})=>{
  if(P.squeeze&&cols.length===2&&n%2===0){const X=cols[Math.floor(rng()*2)],Y=X===cols[0]?cols[1]:cols[0],
    tv=Object.values(N).find(v=>v.type==="truck"&&v.colour===X),cap=tv?tv.cap:3,half=n/2;
   if(half>cap){const head=shuffle([...Array(half-cap-1).fill(X),...Array(half).fill(Y)],rng);bag.splice(0,n,...head,...Array(cap+1).fill(X));}}
+ // P.intro: the day's first boxes use only the first two colours, so a new truck colour arrives after the new switch.
+ if(P.intro&&cols.length>2){const two=bag.filter(c=>c!==cols[2]),head=two.splice(0,P.intro),tail=shuffle([...two,...bag.filter(c=>c===cols[2])],rng);bag.splice(0,n,...head,...tail);}
  const slots=shuffle(Array.from({length:Math.max(0,n-2)},(_,i)=>i+2),rng);let k=0;
  for(let i=Math.round(n*(P.express||0));i>0&&k<slots.length;i--)kinds[slots[k++]]="express";
  for(let i=Math.round(n*(P.mystery||0));i>0&&k<slots.length;i--)kinds[slots[k++]]="mystery";

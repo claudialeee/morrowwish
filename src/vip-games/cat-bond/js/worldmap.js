@@ -1210,7 +1210,9 @@
     if(w.t<12){
       ctx.save();
       const en=window.MorrowwishI18n?.get?.()!=='zh';
-      const hint=game.isTouch?(en?'Tap to walk · Drag to pan':'轻点草坪行走 · 手指拖动平移地图')
+      // A phone is a phone before its first touch too (stranger at 449c9f1f saw 「鼠标拖拽」 on a phone).
+      const touch=game.isTouch||!!window.matchMedia?.('(pointer:coarse)')?.matches;
+      const hint=touch?(en?'Tap to walk · Drag to pan':'轻点草坪行走 · 手指拖动平移地图')
         :(en?'Click to walk · Mouse drag to pan':'点击草坪行走 · 鼠标拖拽查看周围');
       ctx.font='700 12px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
       const hw=Math.min(W-16,ctx.measureText(hint).width+24),hx=W/2,hy=Math.max(95,H-74);
@@ -1278,7 +1280,8 @@
       ctx.textAlign='center';ctx.fillStyle='rgba(27,16,38,0.6)';
       roundRect(ctx,W/2-170,game.H-46,340,32,10);ctx.fill();
       ctx.fillStyle='rgba(255,255,255,0.85)';ctx.font='13px system-ui,sans-serif';ctx.textBaseline='middle';
-      ctx.fillText(window.MorrowwishI18n?.get?.()==='zh'?'点击行走 · 按住鼠标拖拽视角 · WASD也可移动':'Click to walk · Drag to look around · WASD also moves',W/2,game.H-30,324);
+      {const zh=window.MorrowwishI18n?.get?.()==='zh',touch=game.isTouch||!!window.matchMedia?.('(pointer:coarse)')?.matches;
+      ctx.fillText(touch?(zh?'轻点草坪行走 · 手指拖动平移地图':'Tap to walk · Drag to pan'):zh?'点击行走 · 按住鼠标拖拽视角 · WASD也可移动':'Click to walk · Drag to look around · WASD also moves',W/2,game.H-30,324);}
     }
     // Keep the legacy canvas control only as a standalone fallback.
     if (!globalThis.document?.getElementById('cb-yard-return')) {
