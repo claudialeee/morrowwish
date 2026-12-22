@@ -8,7 +8,7 @@
 // No art: text, borders and layout only.
 
 export const CLASSIC_KEY="sb-vip-classic";
-export const ENGINE_URL="./ring-back.mjs?v=vip-duel-19";
+export const ENGINE_URL="./ring-back.mjs?v=vip-duel-20";
 // The opening hook (appeal §1): an unnamed bell, a voice that asks to be answered, and one note too many at the end.
 export const OPENING_FOE=Object.freeze({name:["某处的铃声","A bell somewhere"]});
 export const OPENING_SKIP=Object.freeze(["跳过，直接看故事","Skip to the story"]);
@@ -26,11 +26,9 @@ export const OPENING_REPLY=Object.freeze(["……你听见了！别停，跟着�
 // Before the first beat (jxianhua's phone playtest): who you are and what to do, then how this minigame is played,
 // with its controls shown. The opening is also the easy duel (wider timing, slower beat) and coaches each action once.
 export const OPENING_HOWTO=Object.freeze({
- who:Object.freeze(["你是一只戴着星铃的猫。远处有个声音在找你——用铃声回应它。","You are a cat with a star bell. A voice far off is looking for you. Answer it with your bell."]),
- steps:Object.freeze([
-  Object.freeze(["先听：铃会一个个亮起来、响起来。","Listen: the bells light up and ring, one by one."]),
-  Object.freeze(["轮到你时，哪个铃闪就点哪个。","On your turn, tap each bell when it flashes."]),
-  Object.freeze(["不用抢，跟着节拍慢慢点。电脑上也可以按 Q\u00a0W\u00a0E\u00a0R 键。","No rush, just tap along with the beat. On a computer, Q\u00a0W\u00a0E\u00a0R work too."])]),
+ who:Object.freeze(["你是戴星铃的猫，远处有个声音在找你。","You're a cat with a star bell. Someone far off is calling."]),
+ do:Object.freeze(["先听铃声，再点刚才亮的铃。","Listen, then tap the bells that lit up."]),
+ keys:Object.freeze(["电脑可按 Q\u00a0W\u00a0E\u00a0R","Keys: Q\u00a0W\u00a0E\u00a0R"]),
  start:Object.freeze(["好，我来试试","OK, let me try"])});
 export const OPENING_CODA=Object.freeze(["……叮。你没敲的一声，在远处回了你。","…Ding. A note you didn't ring answers from somewhere."]);
 

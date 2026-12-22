@@ -192,7 +192,12 @@ window.addEventListener('DOMContentLoaded', () => {
   renderIntroLocale();
   window.addEventListener('morrowwish-language-change',renderIntroLocale);
   if(window.__STARBELL_DEVELOPER__){const open=()=>{if(window.StarbellDeveloper&&window.CatBondResonance&&window.CatBondCanonicalWorld){beginGame(State.listSaveSlots().some(s=>s.id==='slot1'&&s.readable)?'continue':'new','slot1');}else setTimeout(open,50);};setTimeout(open,50);}
-  document.getElementById('intro-start')?.addEventListener('click',()=>{window.arcadeMetric?.('rpg_title_new');openSlots('new');});
+  // First play (GAME-CRAFT F2): with no save at all, one tap goes straight into play in slot 1; the slot picker
+  // only appears once there is a save to keep or overwrite.
+  document.getElementById('intro-start')?.addEventListener('click',()=>{window.arcadeMetric?.('rpg_title_new');
+    const slots=State.listSaveSlots?.()||[],empty=slots.find(s=>!s.exists&&!s.corrupt);
+    if(slots.length&&empty&&slots.every(s=>!s.exists&&!s.corrupt)){slotMode='new';beginGame('new',empty.id);return;}
+    openSlots('new');});
   document.getElementById('intro-continue')?.addEventListener('click',()=>{window.arcadeMetric?.('rpg_title_continue');openSlots('continue');});
   document.getElementById('intro-slot-close')?.addEventListener('click',closeSlots);
   window.addEventListener('keydown',event=>{

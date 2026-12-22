@@ -14,9 +14,11 @@ await check('firstFight: true on a new save and after the opening only; false on
  D.recordDuel(S,{kind:"opening",key:"opening",region:"opening",tier:0},true,1);assert.equal(D.firstFight(S),true);
  D.recordDuel(S,{kind:"story",key:"harbor-1",region:"harbor",tier:1},true,2);assert.equal(D.firstFight(S),false);
 });
-await check('Opening how-to: who you are in one line, three short steps, a start label; zh and en each.',()=>{
- const h=D.OPENING_HOWTO,pairs=[h.who,...h.steps,h.start];assert.equal(h.steps.length,3);
- for(const p of pairs){assert.equal(p.length,2);assert.match(p[0],/[\u4e00-\u9fff]/);assert.doesNotMatch(p[1],/[\u4e00-\u9fff]/);assert.ok(p[0].length<=40,p[0]);}
+await check('Opening how-to: who you are and what to do in two short lines (GAME-CRAFT F4: <=40 zh chars, <=25 en words with the key line); zh and en.',()=>{
+ const h=D.OPENING_HOWTO,pairs=[h.who,h.do,h.keys,h.start];
+ for(const p of pairs){assert.equal(p.length,2);assert.match(p[0],/[\u4e00-\u9fff]/);assert.doesNotMatch(p[1],/[\u4e00-\u9fff]/);}
+ const zh=[h.who,h.do,h.keys].map(p=>p[0].replace(/\s/g,'')).join('');assert.ok(zh.length<=40,zh.length);
+ const en=[h.who,h.do,h.keys].map(p=>p[1]).join(' ').split(/\s+/).filter(Boolean).length;assert.ok(en<=25,en);
 });
 await check('Classic switch: ?classic=1 turns it on and remembers it, ?classic=0 turns it off, default is duel mode.',()=>{
  const s=store();
@@ -347,7 +349,7 @@ await check('B-01 "This time, I choose": B-03 keeps chords +20% and Luna joins o
 });
 await check('Wiring: index.html loads the module after the game scripts; no static engine import; no drawn art.',()=>{
  const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');
- const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-19'),j=html.indexOf('js/resonance/integration-entry.mjs');
+ const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-20'),j=html.indexOf('js/resonance/integration-entry.mjs');
  assert.ok(i>0&&j>0&&i>j,'module tag after integration-entry');
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/duel/duel-integration.mjs',import.meta.url)),'utf8');
  assert.doesNotMatch(src,/^import\s/m,'the engine is never statically imported');

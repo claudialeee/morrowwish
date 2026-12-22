@@ -14,6 +14,18 @@ check('easy (the opening): a wider timing window and a slower beat; off by defau
  assert.ok(Math.abs(R.beatMs(easy,0)/R.beatMs(plain,0)-R.EASY.beat)<1e-9);
  assert.ok(R.EASY.window>1&&R.EASY.beat>1);
 });
+// The opening (easy) as a first-timer plays it: hit rate acc, each tap up to jit ms off the beat.
+const playEasy=(acc,seed,jit,mercy=0)=>{const s=R.createDuel({tier:0,seed,now:0,easy:true,mercy}),rng=R.makeRng(seed*13+3),done=new Set(),rails=new Map();let t=0;
+ while(!s.over&&t<400000){t+=8;R.tick(s,t);const p=s.phrase;if(!p)continue;if(!rails.has(p.index))rails.set(p.index,{max:Math.max(...p.notes.map(x=>x.rail)),cleared:!!s.cleared});if(p.called<p.n)continue;
+  for(let i=0;i<p.n;i++){const k=p.index+':'+i,at=R.beatTime(p,i)+(rng()*2-1)*jit;if(done.has(k)||t<at)continue;done.add(k);if(p.notes[i].kind==='note'&&rng()<acc)R.press(s,p.notes[i].rail,t);}}
+ return {win:s.win,rails:[...rails.values()]};};
+check('easy opening (GAME-CRAFT D1/D3): 2 bells until a phrase is cleared; a 70% first-timer with 180 ms slop wins on try 1 or 2.',()=>{
+ const idle=playEasy(0,4,0);assert.equal(idle.win,false);assert.ok(idle.rails.every(r=>r.max<=1),'idle: never cleared, so 2 bells throughout');
+ let widened=0;for(let k=1;k<=12;k++){const r=playEasy(1,k,0);assert.equal(r.win,true);assert.ok(r.rails.filter(x=>!x.cleared).every(x=>x.max<=1));if(r.rails.some(x=>x.cleared&&x.max>=2))widened++;}
+ assert.ok(widened>=1,'after a cleared phrase the next ones use all four bells');
+ let ok=0;for(let k=1;k<=12;k++)if(playEasy(.7,k,180).win||playEasy(.7,k+100,180,1).win)ok++;
+ assert.ok(ok>=11,'first-timer wins on try 1-2 in '+ok+'/12');
+});
 check('API surface matches the integration contract.',()=>{
  for(const k of['startDuel','isDuelOpen','generatePhrase','judge','bellsFor'])assert.equal(typeof R[k],'function',k);
  assert.equal(R.isDuelOpen(),false);

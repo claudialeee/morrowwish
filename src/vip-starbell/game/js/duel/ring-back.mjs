@@ -142,6 +142,8 @@ export function applyRule(notes,rule,index,rng=Math.random){
 // from the phrase that can end the fight: Luna joins for the closing phrase). Missing or unknown edges change nothing.
 export const NO_EDGE=Object.freeze({window:1,pace:1,forgive:0,showKeys:0,duet:0,duetEnd:0,chordMul:1,catHp:0,chordHeal:0,crackShield:0});
 // duetEnd: the most one phrase deals played clean (every real note Perfect, then the chord with the edges' chordMul).
+// About how many phrases (this one included) a clean answer needs to win: the lines-left hint.
+export const phrasesLeft=(s,notes)=>Math.max(1,Math.ceil(s.foeHp/Math.max(1,phraseMax(s,notes))));
 export const phraseMax=(s,notes)=>notes.filter(x=>x.kind==="note").length*DMG.perfect+Math.round(DMG.chord*(s.edge?.chordMul||1));
 export const LUNA_JOINS=Object.freeze(["这一仗，我们两个一起扛","This fight, we carry together"]);
 const clampN=(v,lo,hi,d)=>{const n=Number(v);return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):d;};
@@ -274,7 +276,7 @@ export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneC
  const foeMax=Number(foeHp)>0?Number(foeHp):FOE_HP[tier];
  const cap=toneCap==null||!Number.isFinite(Number(toneCap))?3:Math.max(0,Math.min(TONE_IDS.length,Number(toneCap)|0));
  const s={tier,rule:rl,mercy:Math.max(0,mercy|0),loadout:new Set([...new Set((loadout||[]).filter(t=>TONE_IDS.includes(t)))].slice(0,cap)),once:!!once,spent:new Set(),rng:makeRng(seed),
-  twist:twistId(twist),light:!!light&&!!twistId(twist),demo:!!demo&&!!twistId(twist)&&!light&&tier>=1,goal:goal&&Number(goal.need)>0?{need:Number(goal.need)|0,have:Number(goal.have)|0}:null,easy:!!easy,prevNotes:null,layout:[0,1,2,3],streak:0,lanternBreak:-1,
+  twist:twistId(twist),light:!!light&&!!twistId(twist),demo:!!demo&&!!twistId(twist)&&!light&&tier>=1,goal:goal&&Number(goal.need)>0?{need:Number(goal.need)|0,have:Number(goal.have)|0}:null,easy:!!easy,cleared:false,prevNotes:null,layout:[0,1,2,3],streak:0,lanternBreak:-1,
   edges:edgeL,edge,forgiveLeft:edge.forgive,shieldLeft:edge.crackShield,marked:false,
   foeMax,foeHp:foeMax,catMax,catHp:catMax,index:-1,phrase:null,nextT0:now+lead,
   speedNext:false,rootNext:false,chords:0,over:false,win:null,startT:now,lastT:now,chordAt:[],
@@ -304,7 +306,8 @@ export const duetCount=(n,duet)=>duet>0?Math.min(duet|0,Math.max(1,Math.floor(n/
 function newPhrase(s,t0){
  const index=s.index+1,tw=s.tier>=1&&(!s.light||index%2===1)?s.twist:null; // light: every other phrase
  const demo=s.demo&&index===0,ti=demo?1:index; // the demo plays the rule as it will be from phrase 2
- const raw=generatePhrase(s.tier,s.rng,index),shaped=tw?applyTwist(raw,tw,ti,s.rng,{prev:demo?raw.map(x=>({...x})):s.prevNotes}):raw;
+ const two=s.tier===0&&(index===0||s.easy&&!s.cleared); // easy: 2 bells until a phrase is cleared (GAME-CRAFT D3)
+ const raw=generatePhrase(s.tier,s.rng,two?0:index),shaped=tw?applyTwist(raw,tw,ti,s.rng,{prev:demo?raw.map(x=>({...x})):s.prevNotes}):raw;
  const notes=applyRule(shaped,s.rule,index,s.rng),beat=beatMs(s,index)*(demo?DEMO_SLOW:1),n=notes.length;
  // (before prevNotes, mirror reflect and Luna's beats are read from the phrase) A bell goal must be reachable: until the fight has offered one echo, a real phrase without a fake gets one.
  if(!demo&&s.goal&&!s.goalChance&&s.tier>=1&&index>=1&&!notes.some(x=>x.kind==="fake")){const at=realAt(notes).filter(i=>!notes[i].gap&&!notes[i].shadow&&!notes[i].speed);if(at.length&&notes.filter(x=>x.kind==="note").length>=3){const i=at[Math.floor(s.rng()*at.length)];notes[i]={rail:notes[i].rail,kind:"fake"};}}
@@ -325,7 +328,7 @@ function newPhrase(s,t0){
  const respT0=t0+(n+1)*beat;                       // n call beats, one count-in beat, then the response
  s.phrase={index,notes,n,beat,drift,t0,respT0,endT:respT0+n*(beat+drift),called:0,countIn:false,ticked:0,reverse,swap,reflect,luna,echo,echoTicked:false,demo,
   results:new Array(n).fill(null),forgiven:false,clean:true};
- return {type:"phrase",index,notes,...(demo?{demo:true}:{}),...(reverse?{reverse:true}:{}),...(drift?{drift:Math.sign(drift)}:{}),...(echo?{echo:true}:{}),...(luna.length?{luna:[...luna]}:{}),...(joins&&luna.length?{lunaJoins:true}:{})};
+ return {type:"phrase",index,notes,...(two?{two:true}:{}),...(demo?{demo:true}:{}),...(reverse?{reverse:true}:{}),...(drift?{drift:Math.sign(drift)}:{}),...(echo?{echo:true}:{}),...(luna.length?{luna:[...luna]}:{}),...(joins&&luna.length?{lunaJoins:true}:{})};
 }
 // Response beat i (a Crosswind phrase drifts each beat by p.drift ms). beatTime(p,n) is the echo-note slot.
 export const beatTime=(p,i)=>p.respT0+i*(p.beat+(p.drift||0));
@@ -390,6 +393,7 @@ function endPhrase(s,ev){
   if(root){s.rootNext=true;fire(s,ev,"root",DMG.rootHeal);if(!s.over)s.foeHp=Math.min(s.foeMax,s.foeHp+DMG.rootHeal);}
  }else s.streak=0;
  if(p.notes.some(x=>x.speed))s.speedNext=true;
+ if(chord)s.cleared=true;
  ev.push({type:"phraseEnd",chord,index:p.index});
  s.nextT0=p.endT+p.beat;s.phrase=null;
 }
@@ -458,7 +462,7 @@ const zh=()=>globalThis.window?.MorrowwishI18n?.get?.()==="zh";
 const T={
  line:["听它唱，然后按节拍敲回去","Listen, then ring it back on the beat"],
  listen:["听……","Listen…"],turn:["到你了！","Your turn!"],ready:["准备……","Get ready…"],
- cat:["你的猫","Your cat"],phrase:["第 {n} 句","Phrase {n}"],
+ cat:["你的猫","Your cat"],left:["还剩约 {k} 句","about {k} to go"],tap:["点","Tap"],phrase:["第 {n} 句","Phrase {n}"],
  perfect:["完美","Perfect"],good:["不错","Good"],miss:["失误","Miss"],forgiven:["风音护住","Gale forgives"],spared:["护住了","Spared"],shielded:["挡下了","Blocked"],
  chord:["和弦！","Chord!"],fake:["假","Fake"],crack:["裂","Cracked"],speed:["加速","Faster"],
  fakeHit:["假音！它回血了","Fake! It healed"],crackHit:["裂音！好疼","Cracked! Ouch"],skipped:["躲开","Dodged"],
@@ -493,7 +497,7 @@ export function isSetupOpen(){return!!current?.handle?.setupOpen;}
 
 async function loadAudio(){
  if(audio)return audio;
- try{audio=await import("../resonance/echo-audio.mjs?v=vip-story-19");}catch{audio={chime(){},chord(){},unlockEcho(){}};}
+ try{audio=await import("../resonance/echo-audio.mjs?v=vip-story-20");}catch{audio={chime(){},chord(){},unlockEcho(){}};}
  return audio;
 }
 function ring(rail,{fake=false,cracked=false,volume=.8}={}){
@@ -505,7 +509,7 @@ function injectCss(){
  if(cssDone||typeof document==="undefined")return;cssDone=true;
  if(document.querySelector("link[data-sb-duel-css]"))return;
  const l=document.createElement("link");l.rel="stylesheet";l.dataset.sbDuelCss="1";
- l.href=new URL("../../css/ring-back.css?v=vip-duel-19",import.meta.url).href;document.head.appendChild(l);
+ l.href=new URL("../../css/ring-back.css?v=vip-duel-20",import.meta.url).href;document.head.appendChild(l);
 }
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 
@@ -521,6 +525,7 @@ export function startDuel(opts={}){
  const twist=twistId(opts.twist),light=!!opts.light&&!!twist,twistT=twistText(twist,light);
  const planTier=Math.max(tier,Math.min(3,Number(opts.planTier)|0)); // a rising guardian: the card plans for its last verse
  const edges=edgeList(opts.edges);let edgeCard=false; // edgeCard: the setup card already showed the ally edges
+ const touch=!!globalThis.matchMedia?.("(pointer: coarse)")?.matches; // a touch screen: pads say Tap, dots name the note (GAME-CRAFT F5/F6)
  const timers=new Set();const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);fn();},ms);timers.add(t);};
 
  // ---- DOM
@@ -550,7 +555,7 @@ export function startDuel(opts={}){
  const rails=RAILS.map((r,i)=>{
   const d=el("div","sbd-rail");d.dataset.rail=String(i);
   const word=el("div","sbd-word");const tag=el("div","sbd-tag");const name=el("div","sbd-note",r.name);
-  const pad=el("button","sbd-pad");pad.type="button";pad.tabIndex=-1;pad.textContent=r.key;pad.setAttribute("aria-label",r.key+" "+r.name);
+  const pad=el("button","sbd-pad");pad.type="button";pad.tabIndex=-1;pad.textContent=touch?tr(T.tap):r.key;pad.setAttribute("aria-label",(touch?"":r.key+" ")+r.name);
   d.append(word,tag,name,pad);railsBox.appendChild(d);
   d.addEventListener("pointerdown",e=>{e.preventDefault();input(i,e.timeStamp);});
   return{d,word,tag,pad};
@@ -568,7 +573,7 @@ export function startDuel(opts={}){
  const lit=flash("lit",280),pulse=flash("cue",300),hit=flash("hit",200),dotOn=flash("now",240),shade=flash("shadow",320),dim=flash("reflect",320);
  function hintLine(texts){line.textContent=texts.join(" · ");line.classList.add("hint");}
  // Rootsleep: rails sit at positions (Q/W/E/R stay put on the positions); a rail element moves to its new position.
- function paintLayout(layout){const L=Array.isArray(layout)?layout:[0,1,2,3];L.forEach((rail,pos)=>{const r=rails[rail];if(!r)return;r.d.style.order=String(pos);r.pad.textContent=RAILS[pos].key;r.pad.setAttribute("aria-label",RAILS[pos].key+" "+RAILS[rail].name);});}
+ function paintLayout(layout){const L=Array.isArray(layout)?layout:[0,1,2,3];L.forEach((rail,pos)=>{const r=rails[rail];if(!r)return;r.d.style.order=String(pos);r.pad.textContent=touch?tr(T.tap):RAILS[pos].key;r.pad.setAttribute("aria-label",(touch?"":RAILS[pos].key+" ")+RAILS[rail].name);});}
  function word(rail,text,kind){const w=rails[rail]?.word;if(!w)return;w.textContent=text;w.className="sbd-word show "+kind;later(()=>{if(w.textContent===text)w.className="sbd-word";},650);}
  function showBanner(text,kind){banner.textContent=text;banner.className="sbd-banner show "+(kind||"");later(()=>{banner.className="sbd-banner";},900);}
  function setStatus(t,kind){status.textContent=t;status.className="sbd-status "+(kind||"");}
@@ -600,7 +605,7 @@ export function startDuel(opts={}){
   if(x.kind==="fake"){d.classList.add("fake");d.textContent=tr(T.fake);}
   else if(x.kind==="crack"){d.classList.add("crack");d.textContent=tr(T.crack);}
   else if(x.gap||x.shadow){d.classList.add(x.gap?"gap":"shadow");d.textContent=tr(T.gapDot);}
-  else d.textContent=s.twist==="swap"?RAILS[x.rail].name:RAILS[x.rail].key; // Rootsleep: the note's name, since rails move
+  else d.textContent=s.twist==="swap"||touch?RAILS[x.rail].name:RAILS[x.rail].key; // Rootsleep: the note's name, since rails move
   if(x.speed)d.classList.add("speed");
  }
  function dotsForResponse(){
@@ -613,8 +618,8 @@ export function startDuel(opts={}){
   for(const e of evs){
    switch(e.type){
     case"phrase":{
-     counter.textContent=e.demo?tr(T.demo):tr(T.phrase,{n:e.index+1-(s.demo?1:0)});buildDots(e.notes);root.classList.toggle("demo",!!e.demo);
-     root.classList.toggle("two",tier===0&&e.index===0);
+     counter.textContent=e.demo?tr(T.demo):tr(T.phrase,{n:e.index+1-(s.demo?1:0)})+" · "+tr(T.left,{k:phrasesLeft(s,e.notes)});buildDots(e.notes);root.classList.toggle("demo",!!e.demo);
+     root.classList.toggle("two",!!e.two);
      setStatus(tr(T.listen),"listen");
      const hints=[];
      for(const k of["fake","crack"])if(e.notes.some(x=>x.kind===k)&&!seenTricks.has(k)){seenTricks.add(k);hints.push(tr(k==="fake"?T.hintFake:T.hintCrack));}
@@ -819,8 +824,8 @@ export function startDuel(opts={}){
   const box=el("div","sbd-setup-box");
   const who=el("div","sbd-howto-who",tr(howto.who));
   const keys=el("div","sbd-howto-keys");keys.setAttribute("aria-hidden","true");
-  RAILS.forEach((r,i)=>{const k=el("div","sbd-howto-key");k.dataset.rail=String(i);k.append(el("span","sbd-howto-note",r.name),el("span","sbd-howto-pad",r.key));keys.appendChild(k);});
-  const steps=el("ol","sbd-howto-steps");(howto.steps||[]).forEach(x=>steps.appendChild(el("li","",tr(x))));
+  RAILS.forEach((r,i)=>{const k=el("div","sbd-howto-key");k.dataset.rail=String(i);k.append(el("span","sbd-howto-note",r.name),el("span","sbd-howto-pad",touch?tr(T.tap):r.key));keys.appendChild(k);});
+  const steps=el("div","sbd-howto-steps",tr(howto.do||[]));if(!touch&&Array.isArray(howto.keys))steps.appendChild(el("div","sbd-howto-keyline",tr(howto.keys)));
   const start=el("button","sbd-btn sbd-start",tr(howto.start||SETUP_TEXT.start));start.type="button";start.addEventListener("click",startFromSetup);
   box.append(who,keys,steps,start);card.appendChild(box);root.appendChild(card);start.focus?.({preventScroll:true});
  }
