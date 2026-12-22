@@ -107,11 +107,11 @@ s=tour([1, 1, 'dock',2,3,'leave','office',1,3,'leave', 1, 'c5','c7','c8']);
 if(s.exposed||s.ending!=='saved')fail('weak clues must not expose Crane');
 if(!said(/I'm terrified/)||!said(/And what did you do/)||!said(/aren't my satellite/))fail('each weak clue needs its own rebuttal');
 // The key latches the override: at 21:00 in the Dome you face the crack, and Crane needs a third point.
-s=tour([2, 0, 'dock',0,1,2,'office',1,2,3, 0, 0, 'c2','c3','timeout']);
+s=tour([2, 0, 'dock',0,1,2,'office',1,2,3,'leave', 0, 0, 'c2','c3','timeout']);
 if(!s.f.override||!s.f.released||s.ending!=='saved')fail('override + release with two clues should be saved: '+s.ending);
 if(!said(/Your own manager watched you do it/)||said(/Everyone saw/))fail('only the people at 17:00 saw the key');
 if(!said(/My lawyers will call that a safety incident/)||!said(/near miss/))fail('released crack must be claimed by Crane and argued as a near miss');
-s=tour([2, 0, 'dock',0,1,2,'office',0,1,2, 0, 0, 'c2','c3','c6']);
+s=tour([2, 0, 'dock',0,1,2,'office',0,1,2,'leave', 0, 0, 'c2','c3','c6']);
 if(s.ending!=='quiet')fail('three strong clues should expose Crane after the override: '+s.ending);
 // Evacuating is the safe call: a near miss, never the same family as letting the glass break.
 s=tour([2, 0, 'dock',0,1,'leave','screen',1,'leave', 0, 1, 'c2','c4']);
@@ -163,12 +163,34 @@ if(!LIFE.truth.some(([,c])=>c==='c9'))fail('the truth page must explain the 16:5
  const d1=core.choicesOf().find(x=>x.c.ev==='gamble');core.pick(d1.i);core.next();
  const d2=core.choicesOf().find(x=>x.c.ev==='s1');if(!d2)fail('the tablet must be playable in round 2');core.pick(d2.i);
  if(!core.s.f.called)fail('the tablet must call the satellite bluff');}
+// Second night: whatever you show first, Crane's round-2 bluff answers it, and the tablet or the small print can still call it.
+const night2=script=>{seen=[];const st=core.use('moon',{v:1,found:['saved'],secret:false,runs:1,run:null},{track(){}});
+ for(const step of script){const sc=core.scene();checkLines(core.s);
+  if(sc.kind==='jump'){core.s.jumped?core.next():core.jump();continue}
+  if(typeof step==='string'&&step.startsWith('@')){core.visit(step.slice(1));continue}
+  if(step==='>'){core.next();continue}
+  if(step==='look0'||step==='look1'){core.look(+step.slice(4));continue}
+  const w=typeof step==='string'?core.choicesOf().find(x=>x.c.ev===step):core.choicesOf().find(x=>x.i===step);if(!w)fail('night2 pick missing '+step+' at '+core.s.at);core.pick(w.i)}
+ for(let k=0;k<60&&core.scene().kind!=='end';k++){checkLines(core.s);const sc=core.scene();if(sc.choices&&!core.s.res){core.pick(sc.timeout??-1,true);continue}core.next()}
+ checkLines(core.s);return core.s};
+let n2=night2(['jump','>','>',1,'>',1,'>','@suite9','look0','>','@screen','look1','>','>','>',2,'>','>','s1','>','c4']);
+if(!n2.f.called||!said(/waiting on confirmation/)||said(/I knew nothing/))fail('after the tablet, Crane must bluff about confirmation and the small print must call it');
+n2=night2(['jump','>','>',1,'>',1,'>','@suite9','look0','>','@screen','look1','>','>','>',2,'>','>','c4','>','s1']);
+if(!n2.f.called||!said(/sloppy, not criminal/)||!said(/That's hiding it/))fail('after the small print, the tablet must call the sloppy bluff');
+// Free looks cost no time, so the hub clock never runs backwards.
+core.use('moon');core.jump();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();core.visit('office');
+for(const i of [0,1,2,3])core.look(i);const leaveAt=LIFE.scenes.office.time(core.s);core.next();
+if(leaveAt>LIFE.scenes.plan.time(core.s))fail('hub clock ran backwards: left at '+leaveAt+', hub shows '+LIFE.scenes.plan.time(core.s));
+// A second stop at the office finds the drawer Crane left ajar: a free look.
+core.visit('dock');core.next();core.use('moon');core.jump();core.next();core.next();core.pick(0);core.next();core.pick(1);core.next();core.visit('dock');core.next();core.visit('office');
+if(!LIFE.scenes.office.spots[0].free(core.s))fail('the drawer Crane left ajar must be a free look');
+if(!/clueIf/.test(eng)||!LIFE.clueIf?.s1)fail('clues that only exist on a second night must not count on a first');
 // End-screen tease, the Moon card, browser language, phone targets and sounds.
 if(!LIFE.tease||!LIFE.tease(ctx.ELSEWHERE_LIVES.moon&&core.use('moon')))fail('a first run must end with a tease');
 if(!LIFE.card?.tease||!LIFE.card?.tag)fail('the Moon card must sell the new story');
 if(!/cardOrder\(\)\.map/.test(dreams)||!/navigator\.languages/.test(dreams))fail('lives list must lead with the played stories and follow the browser language');
 const css=fs.readFileSync(dir+'dreams.css','utf8'),audio=fs.readFileSync(dir+'dream-audio.js','utf8');
-if(!/#mw-game-settings button\{width:44px!important;min-width:44px!important;height:44px!important/.test(css)||!/\.music-credit a\{[^}]*min-height:44px/.test(css))fail('phone controls must be 44 px');
+if(!/#mw-game-settings button\{width:44px!important;min-width:44px!important;height:44px!important/.test(css)||!/\.music-credit a\{[^}]*padding:15px 0/.test(css))fail('phone controls must be 44 px');
 if(!/kind==="tick"/.test(audio)||!/fx\("tick"\)/.test(eng)||!/function next\(\)\{\n const sc=scene\(\);fx\("tap"\)/.test(eng))fail('timers tick in the last seconds and Continue taps');
 if(!/lf-strip/.test(eng))fail('small phones keep a strip of the scene above timed choices');
 if(!JSON.stringify(LIFE.scenes.hale.lines).includes('anonymous critic'))fail('the critic must be set up before Mrs. Bell reveals it');
