@@ -44,8 +44,12 @@ export const SKYE=Object.freeze({
  after:{draw:["栖蓝：……好吧。就画一遍。","Skye: …Fine. Just once."],go:["栖蓝：……你真信我？那……我试试。你别笑。","Skye: …You really trust me? Then… I'll try. Don't laugh."]}});
 const hero=S=>S?.cats?.find(c=>c?.protagonist)||null;
 const xpNext=l=>globalThis.State?.xpToNext?.(l)||(20+l*l*8);
-export function growthOf(S,before){const h=hero(S);if(!h)return null;const level=h.level|0||1,xp=h.xp|0,next=xpNext(level);
- return {level,xp,next,left:Math.max(0,next-xp),up:!!before&&level>(before.level|0),from:before?.level|0||level};}
+// starbell-5: progression you can feel. A level-up names what grew (stats, and max HP from VIT x8 as battle.js counts it).
+const STAT=[["pow",["力量","Power"]],["agi",["敏捷","Agility"]],["vit",["体力","Vitality"]]];
+export function gainsOf(before,after){if(!before||!after)return [];const out=[];for(const [k,n] of STAT){const d=(after[k]|0)-(before[k]|0);if(d>0)out.push([n[0]+" +"+d,n[1]+" +"+d]);}
+ const hp=((after.vit|0)-(before.vit|0))*8;if(hp>0)out.push(["生命 +"+hp,"HP +"+hp]);return out;}
+export function growthOf(S,before){const h=hero(S);if(!h)return null;const level=h.level|0||1,xp=h.xp|0,next=xpNext(level),up=!!before&&level>(before.level|0);
+ return {level,xp,next,left:Math.max(0,next-xp),up,from:before?.level|0||level,gains:up?gainsOf(before?.stats,h.stats):[]};}
 const isGuardian=b=>!!(b?.libraryEncounter||b?.forgeState||b?.storyBoss||b?.regionalCombat);
 const regionOf=b=>String(b?.libraryEncounter?.region||b?.regionalCombat?.region||b?._analyticsRegion||"");
 // What the card shows for one won fight (pure; tested).
@@ -110,6 +114,7 @@ export function showWinCard(doc,card,onDone){
  if(card.growth){const g=card.growth;
   if(!card.result)box.append(el(doc,"h2",null,tr(["这一战的成长","What this fight gave you"])));
   box.append(el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));
+  if(g.gains?.length)box.append(el(doc,"div","rc-small rc-gains",g.gains.map(tr).join(" · ")));
   const bar=el(doc,"div","rc-bar"),fill=el(doc,"div","rc-fill");bar.append(fill);box.append(bar);
   if(card.did)box.append(el(doc,"div","rc-line",tr(card.did)));
   if(card.waiting)box.append(el(doc,"div","rc-small",tr(WAITING)));
@@ -161,7 +166,7 @@ function install(win){
  const rpg=S=>{if(!S.vipRpg||typeof S.vipRpg!=="object")S.vipRpg={v:1};return S.vipRpg;};
  // The level before the fight's XP lands (rewards are paid after finish).
  const start=win.Game?.prototype?.startBattle;
- if(start&&!win.Game.prototype.__rpgStart){win.Game.prototype.__rpgStart=true;win.Game.prototype.startBattle=function(...a){const h=hero(win.State?.S);this.__rpgBefore=h?{level:h.level|0,xp:h.xp|0}:null;pending=null;return start.apply(this,a);};}
+ if(start&&!win.Game.prototype.__rpgStart){win.Game.prototype.__rpgStart=true;win.Game.prototype.startBattle=function(...a){const h=hero(win.State?.S);this.__rpgBefore=h?{level:h.level|0,xp:h.xp|0,stats:h.stats?{...h.stats}:null}:null;pending=null;return start.apply(this,a);};}
  const fin=BP.finish;
  BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);
   if(w&&first&&!this.guardianTrial&&!this.libraryEncounter?.trial){pending={b:this,before:win.__game?.__rpgBefore||null,at:win.performance.now(),saw:false};}return r;};
