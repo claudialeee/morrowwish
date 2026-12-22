@@ -5118,3 +5118,5 @@ h2 .cb-ico-named{width:1.1em;height:1.1em}
 @media(max-width:360px) and (pointer:coarse) and (orientation:portrait){
  #stage #battle-ui .move-bar .move .mv-name{font-size:8.6px!important;letter-spacing:-.02em}
 }
+/* An open panel dims what is behind it, so map nodes and hub buttons never read through the card (stranger at 449c9f1f). */
+#panel.panel.open{background:rgba(38,30,46,.46)}

@@ -523,6 +523,7 @@
     '看徽章': 'View medals',
     '点击庭院里的猫咪，提高好感并领取奖励！': 'Tap cats in the yard to boost affection and collect rewards!',
     '轻点草坪行走 · 手指拖动平移地图': 'Tap grass to walk · Drag to pan',
+    '轻点草坪行走，拖动查看四周。走近野猫和宝藏就会互动。': 'Tap the grass to walk, drag to look around. Walk up to cats and treasure.',
     '点击草坪行走 · 鼠标拖拽查看周围': 'Click grass to move · Drag to look around',
     '点击行走 · 按住鼠标拖拽视角 · WASD也可移动': 'Click to walk · Drag to look around · WASD also moves',
     '双猫搭档默契达到20，才能发现这段回忆': 'Reach duo bond 20 to unlock this memory',

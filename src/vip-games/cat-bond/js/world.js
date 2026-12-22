@@ -1367,7 +1367,8 @@ class YardScene {
     if (this.floatTexts) { for (const f of this.floatTexts) { f.t += dt; f.y -= 34 * dt; } this.floatTexts = this.floatTexts.filter(f => f.t < 1.1); }
     // 金运喵 golden-cat: rare roaming rush event (variable schedule, ~every 4-7 min)
     this._goldCd = (this._goldCd == null) ? 60 + Math.random() * 120 : this._goldCd - dt;
-    if (!this.golden && this._goldCd <= 0 && this.entities.length) {
+    // Never during the first goal (befriend the first wild cat): it competed with the tutorial (stranger at 449c9f1f).
+    if (!this.golden && this._goldCd <= 0 && this.entities.length && (window.State?.S?.catchCount || 0) > 0) {
       this._goldCd = 240 + Math.random() * 180;
       const { W, H } = this.game;
       this.golden = { x: -40, y: H * 0.45 + Math.random() * (H * 0.3), t: 0, life: 40, dir: 1, vx: 40 };
