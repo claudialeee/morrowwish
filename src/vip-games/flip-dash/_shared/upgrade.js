@@ -460,9 +460,10 @@ let crash=null,crashes=[],wallXs=[],lastStars=0;
 let crashShow=0,crashY=0;
 // The rewind after a crash's 0.5 s freeze: back to the rescue snapshot (see rescue), with the rescue flip queued.
 function rewind(){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;if(D.af)S.af=1;if(W.lv.rule&&!W.lv.daily)S.t=r.s.t+1.5;  // fd-8: a crash costs 1.5 s, the replayed stretch counts again
-autoK=r.k;win=null;rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
- if(r.k<0||crashN>=3){S.af=1;S.invuln=Math.max(S.invuln,D.t-S.t+.6);}
- while(snaps.length&&snaps[snaps.length-1].t>S.t+1e-9)snaps.pop();
+autoK=r.k;win=null;fork=null;rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
+ // The invulnerability and the snapshot pruning use the rescue snapshot's own time (r.s.t), not the shifted S.t (R19-2/3).
+ if(r.k<0||crashN>=3){S.af=1;S.invuln=Math.max(S.invuln,D.t-r.s.t+.6);}
+ while(snaps.length&&snaps[snaps.length-1].t>r.s.t+1e-9)snaps.pop();
  guideOn=false;helpUntil=S.t+3;say("REWOUND · TAP TO FLIP","倒回来了 · 点击翻转",1.6);}
 const doomed=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,false,null);if(T.dead)return true;if(T.cleared)return false;}return false;};
 const flipSafe=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,i===0,null);if(T.dead)return false;if(T.cleared)return true;}return true;};
@@ -619,7 +620,7 @@ return{init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
- W=prep(all[idx]);S=fresh(W);forkTap=[];acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
+ W=prep(all[idx]);S=fresh(W);forkTap=[];nowOn=false;fork=null;acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
@@ -664,16 +665,17 @@ tick(dt){
   // Slow to 20% only in the last 12 steps (as before): a prompt alone never changes the pace of a player who taps in time.
   if(guideOn&&doomed(S,W,12))dt*=.2;
   if(win&&win.inW&&teachN<2&&!teachOK)dt*=.3;}
- // fd-8 teaching forks: slow to 30% with the prompt from 300 px before the fork until the player taps or it passes.
+ // fd-8 teaching forks: slow to 30% with the prompt from lead px (default 300) before the fork until the player taps or it passes.
  if(S&&!ended&&!crash&&Array.isArray(W.lv.teach)&&!W.lv.daily){const RXf=PX+S.dist;
-  if(fork&&(pending>0||RXf>fork.x+fork.w)){forkDone.add(W.lv.id+fork.x);fork=null;if(toast&&toast.fk)toast=null;}
-  if(!fork)for(const q of W.lv.teach)if(!forkDone.has(W.lv.id+q.x)&&RXf>=q.x-300&&RXf<=q.x+q.w){fork=q;say(q.en,q.cn,30);if(toast)toast.fk=1;break;}
+  // A tapped fork is done; one passed untapped is marked (key+"m") and prompts once more on a later try (R19-5).
+  if(fork&&(pending>0||RXf>fork.x+fork.w)){const k=W.lv.id+fork.x;forkDone.add(pending>0||forkDone.has(k+"m")?k:k+"m");fork=null;if(toast&&toast.fk)toast=null;}
+  if(!fork)for(const q of W.lv.teach)if(!forkDone.has(W.lv.id+q.x)&&RXf>=q.x-num(q.lead,300)&&RXf<=q.x+q.w){fork=q;say(q.en,q.cn,30);if(toast)toast.fk=1;break;}
   if(fork)dt*=.3;}
  acc+=dt;
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
  while(acc>=STEP-1e-9&&!ended){acc-=STEP;let f=pending>0;const o1=f;if(f){ownN++;ownX=PX+S.dist;}
   // fd-8: which teaching forks this run tapped in (from 300 px before to the end); the card names a fork passed untapped.
-  if(o1&&Array.isArray(W.lv.teach))for(let j=0;j<W.lv.teach.length;j++){const q=W.lv.teach[j];if(ownX>=q.x-300&&ownX<=q.x+q.w)forkTap[j]=1;}
+  if(o1&&Array.isArray(W.lv.teach))for(let j=0;j<W.lv.teach.length;j++){const q=W.lv.teach[j];if(ownX>=q.x-num(q.lead,300)&&ownX<=q.x+q.w)forkTap[j]=1;}
   // After a rewind: the rescue flip, k steps on, unless the player taps first.
   if(autoK>=0){if(f)autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;S.af=1;say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}else autoK--;}
   if(f){if(pending>0)pending--;taps.push(steps);if(arcD&&PX+S.dist<arcX1-40||arcJob){arcD=null;arcT=null;arcJob=null;arcSeen=-1;}}ev.length=0;
@@ -796,7 +798,7 @@ draw(){
  // A guided crash, held 0.5 s (see tick): the flash beside the runner where it hit, sideways 90 px off the rail it hit,
  // upright 70 px below the runner row (the block it hit is above it), so it never covers the runner or the block.
  // It stays 1 s into the rewound run, at the same place on screen (the crash height, beside the runner row).
- if(crashShow>0){const lab=W.lv.rule&&!W.lv.daily?L("CRASH · REWIND · -1.5s","撞到了！倒带 · -1.5 秒"):L("CRASH · REWIND","撞到了！倒带"),[cx,cy]=at(PX+S.dist,crashY<268?crashY+90:crashY-90);
+ if(crashShow>0){const lab=W.lv.rule&&!W.lv.daily?L("CRASH · REWIND · +1.5s","撞到了！倒带 · +1.5 秒"):L("CRASH · REWIND","撞到了！倒带"),[cx,cy]=at(PX+S.dist,crashY<268?crashY+90:crashY-90);
   if(P)txt(270,Math.min(BOT-20,cy+70),lab,24,"#ffb6c8");else txt(Math.max(130,Math.min(830,cx)),cy,lab,24,"#ffb6c8");}
  // The best-run ghost, just before the runner, with the public ghost.js look (body, eye, label) at its own track
  // place: shown while it is on the board (upright inside the lane frames) and still racing. Its label sits in the

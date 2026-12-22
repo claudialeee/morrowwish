@@ -5,9 +5,9 @@
 // Laser cycle: off s of warning then on s of firing, offset by phase s (off 0 = always on). Boss n = lasers after it.
 window.FD_LEVELS=[
  {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:26.9,length:9000,boss:false,easy:true,rule:{gold:4},
-  // fd-8 teaching forks (upgrade.js): from x-300 to x+w the world runs at 30% with the prompt until the player taps
-  // (once per page visit each).
-  teach:[{x:2930,w:360,en:"TAP · +1 GOLD",cn:"点一下 · +1 金星"},{x:5345,w:360,en:"TAP · BOOST",cn:"点一下 · 加速"}],
+  // fd-8 teaching forks (upgrade.js): from x-lead (default 300) to x+w the world runs at 30% with the prompt until the
+  // player taps; a fork passed untapped prompts once more on a later try. F2 starts after the 5235 wall (R19-1).
+  teach:[{x:2930,w:360,lead:270,en:"TAP · +1 GOLD",cn:"点一下 · +1 金星"},{x:5400,w:180,lead:120,en:"TAP · BOOST",cn:"点一下 · 加速"}],
   // Guided (upgrade.js): the prompts shown, in order, when the world slows before a crash; a hit rewinds instead.
   guide:[{en:"TAP TO FLIP",cn:"点一下 · 翻转"},{en:"TAP · DODGE THE WALL",cn:"点一下 · 躲开墙"}],
   // Coach lines (stranger runs 4189729f): each names a thing on screen and sits about 130 px before it, so line and
