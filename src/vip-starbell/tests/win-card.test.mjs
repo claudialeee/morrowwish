@@ -75,4 +75,8 @@ check('Addendum A change 1: the card names what the first-fight lunge answer ear
  assert.deepEqual(W.planCard(S,{_vipLunge:'dodge'},{level:2,xp:0}).lunge,[...W.LUNGE_DODGE]);assert.deepEqual(W.planCard(S,{_vipLunge:'hit',_vipLungeLoss:33,_vipLungePct:24},{level:2,xp:0}).lunge,W.LUNGE_HIT(33,24));assert.match(W.LUNGE_HIT(33,24)[0],/−33 血（−24%）/);assert.equal(W.planCard(S,{},{level:2,xp:0}).lunge,null);
  const rc=fs.readFileSync(fileURLToPath(new URL('../game/js/resonance/regional-combat.mjs',import.meta.url)),'utf8');assert.match(rc,/b\._vipLunge=hit\?"hit":"dodge";/);assert.match(rc,/if\(!hit\)\{b\.gainUlt\?\.\(100\)/);assert.match(rc,/b\._vipLungeLoss=Math\.max\(0,Math\.round\(hp0-me\.hp\)\)/);
 });
+check('stall fix: a ground tap or arrow key that replaces a quest walk also re-enables the quest bar',()=>{
+ const wr=fs.readFileSync(fileURLToPath(new URL('../game/js/resonance/world-runtime.mjs',import.meta.url)),'utf8');
+ assert.ok(!wr.includes('pending=null;beginWalk();'));assert.equal((wr.match(/dropPending\(\);beginWalk\(\);/g)||[]).length,3);assert.match(wr,/function dropPending\(\)\{pending=null;[^}]*delete b\.dataset\.walking;b\.disabled=false;/);
+});
 console.log(`VIP Starbell win card: ${n} checks passed (growth, memory, forced talent pick, cliffhanger, goal; chapter card).`);
