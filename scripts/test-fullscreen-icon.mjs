@@ -1,34 +1,36 @@
 // Red-first probe: the fullscreen enter/exit icons must not depend on a font glyph.
-// U+26F6 (and the U+2199 exit arrow) is missing from many phone/desktop fonts and drew an empty box.
-// Every fullscreen-button site must draw an SVG (inline <svg> or a CSS mask with an SVG data URI).
+// U+26F6 (enter), U+2922 (enter, Flip Dash VIP) and U+2199 (exit) are missing from many
+// phone and desktop fonts and drew an empty circle or slot. Every fullscreen-button site must
+// draw an SVG: an inline <svg> (JS sites) or a CSS mask with an SVG data URI (pseudo-elements).
 import fs from 'node:fs';
-import assert from 'node:assert/strict';
-const GLYPH=/[\u26F6\u2199\u2922]/;
-const sites={
- 'public/game-fullscreen.js':['js'],
- 'public/mini-frame-fullscreen.js':['js'],
- 'public/elsewhere/fullscreen.js':['js'],
- 'public/game-settings.js':['css',3],
- 'public/pawsibly-innocent/single-screen.css':['css',1],
-};
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const GLYPH=/[\u26F6\u2922\u2199]/;
+const ENTER='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',EXIT='M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5';
+const V='src/vip-games/',SB='src/vip-starbell/game/_shared/';
+const js=['public/game-fullscreen.js','public/mini-frame-fullscreen.js','public/elsewhere/fullscreen.js',
+ V+'cat-bond/_shared/game-fullscreen.js',V+'tiny-town/_shared/game-fullscreen.js',
+ V+'pocket-aquarium/_shared/mini-frame-fullscreen.js',V+'flip-dash/_shared/mini-frame-fullscreen.js',
+ V+'elsewhere/fullscreen.js',SB+'game-fullscreen.js'];
+const css=['public/game-settings.js','public/pawsibly-innocent/single-screen.css',
+ V+'cat-bond/_shared/game-settings.js',V+'tiny-town/_shared/game-settings.js',V+'pocket-aquarium/_shared/game-settings.js',
+ V+'flip-dash/_shared/game-settings.js',SB+'game-settings.js',SB+'mini-frame-fullscreen.css'];
 const fails=[];
-for(const [file,[kind,n]] of Object.entries(sites)){
- const text=fs.readFileSync(file,'utf8');
- const lines=text.split('\n').filter(l=>/fullscreen/i.test(l)&&GLYPH.test(l));
- for(const l of lines)fails.push(file+': font glyph still drawn: '+l.trim().slice(0,120));
- if(kind==='js'){
-  if(!/<svg[^>]*viewBox="0 0 24 24"/.test(text))fails.push(file+': no inline SVG icon');
-  if(!/aria-label/.test(text)||!/\.title=/.test(text))fails.push(file+': accessible label/title missing');
+const code=l=>!/^\s*(\/\/|\/\*|\*)/.test(l);
+for(const f of [...js,...css]){
+ const text=fs.readFileSync(path.join(ROOT,f),'utf8');
+ // Any glyph on a code line of a fullscreen module, or on a fullscreen CSS rule, is the defect.
+ text.split('\n').forEach((l,i)=>{if(code(l)&&GLYPH.test(l)&&(js.includes(f)||/fullscreen/.test(l)))fails.push(`${f}:${i+1}: font glyph icon: ${l.trim().slice(0,110)}`)});
+ if(js.includes(f)){
+  if(!/<svg[^>]*viewBox="0 0 24 24"/.test(text)||!text.includes(ENTER)||!text.includes(EXIT))fails.push(f+': no inline SVG enter+exit icon');
+  if(!/aria-label/.test(text)||!/\.title=/.test(text))fails.push(f+': accessible label/title missing');
  }else{
-  const masks=text.split('\n').filter(l=>/fullscreen-(toggle|button)[^{]*::(before|after)\{[^}]*mask:url\("data:image\/svg\+xml/.test(l));
-  if(masks.length<n)fails.push(file+': expected '+n+' SVG-mask fullscreen icons, found '+masks.length);
+  const pseudo=text.split('\n').filter(l=>/fullscreen-(toggle|button)[^{]*::(before|after)\{/.test(l));
+  for(const l of pseudo)if(/content:'[^']/.test(l))fails.push(f+': pseudo-element draws text: '+l.trim().slice(0,110));
+  if(!pseudo.some(l=>l.includes('mask:url("data:image/svg+xml')&&l.includes(ENTER)))fails.push(f+': no SVG-mask enter icon');
+  if(!pseudo.some(l=>l.includes('mask-image:url("data:image/svg+xml')&&l.includes(EXIT)))fails.push(f+': no SVG-mask exit icon');
  }
 }
-// The JS icons must render: build each SVG string the module defines and check it parses as SVG markup.
-for(const file of ['public/game-fullscreen.js','public/mini-frame-fullscreen.js','public/elsewhere/fullscreen.js']){
- const text=fs.readFileSync(file,'utf8');
- for(const d of ['M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5','M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'])
-  if(!text.includes(d))fails.push(file+': missing icon path '+d);
-}
-if(fails.length){console.error('FAIL test-fullscreen-icon\n'+fails.join('\n'));process.exit(1);}
-console.log('PASS test-fullscreen-icon: all fullscreen buttons draw SVG icons, no font glyphs');
+if(fails.length){console.error('FAIL test-fullscreen-icon ('+fails.length+')\n'+fails.join('\n'));process.exit(1);}
+console.log('PASS test-fullscreen-icon: '+(js.length+css.length)+' fullscreen icon sites draw SVG, no font glyphs');
