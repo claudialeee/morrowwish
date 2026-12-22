@@ -161,6 +161,39 @@ check('moving while seen in the freeze step leaves no trace: suspicion, peak and
  assert.equal(g.test.tutorial().step,'fish','the step ends');assert.equal(s.peak,0,'peak reset');assert.equal(s.strikes,0);assert.equal(s.star3Lost,false);
 });
 
+// Scorer F early stranger (ebb2030b8, zh): one test per stuck point.
+check('F1: the freeze prompt names both the cat and the Freeze button, the two things that glow',()=>{
+ for(const lang of ['en','zh']){const g=boot({lang}),p=g.test.strings[lang].tut_freeze;assert.ok(lang==='en'?/cat/.test(p)&&/Freeze/.test(p)&&words(p)<=8:/小猫/.test(p)&&/定住/.test(p)&&han(p)<=12,lang+': '+p)}
+});
+check('F2: the guarded fish is explained on first approach, before any failed grab; a tap on it while locked says why at once',()=>{
+ for(const lang of ['en','zh']){const g=boot({lang,seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);const gd=s.guard;assert.ok(gd,'room 1 has a guarded fish');
+  s.cat.x=gd.x-3;s.cat.y=gd.y;g.test.step(1/60);assert.equal(s.note?.k,'guardSee',lang+': the note shows on approach');assert.match(g.coach(),lang==='en'?/Watched fish ×6/:/有人看着的鱼 ×6/);
+  assert.ok(g.test.strings[lang].guardSee.includes('👁'),'it carries the eye mark the board shows')}
+ const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);assert.equal(s.note?.k,'guardLocked','a tap on the locked fish explains it before the cat gets there');
+});
+check('F3: the first tutorial walk crosses at least 3 tiles, so the trip reads as a walk, not a nudge',()=>{
+ const g=boot(),s=g.s(),t=g.test.tutorial();assert.ok(Math.hypot(t.target.x+.5-s.cat.x,t.target.y+.5-s.cat.y)>=3,'target '+JSON.stringify(t.target));
+ g.tap(t.target.x+.5,t.target.y+.5);assert.ok(g.test.walk().path.length>=3,'the path shows the whole way');
+});
+check('F4: a new tap during a walk leaves a fading crossed ring on the cancelled spot; a repeat tap on the same spot keeps the trip',()=>{
+ const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(1.5,5.5);g.test.step(.3);const w0=g.test.walk();g.tap(1.5,5.5);assert.deepEqual(g.test.walk().path,w0.path,'same spot: same trip');
+ assert.equal(g.test.input.state().was,null);g.tap(4.5,2.5);const was=g.test.input.state().was;assert.ok(was&&Math.floor(was.x)===1&&Math.floor(was.y)===5,'the old spot is marked cancelled');
+ g.test.step(1);assert.equal(g.test.input.state().was,null,'and fades within a second');
+});
+check('F6: the result time is the real time played, tutorial included',()=>{
+ const g=boot(),s=g.s();playTutorial(g);const played=s.played;assert.ok(played>5,'tutorial took '+played);assert.ok(s.time<1,'the room clock was frozen');
+ s.got=s.fish.length;s.score=5000;for(const f of s.fish)f.taken=true;s.cat.x=s.door.x+.5;s.cat.y=s.door.y+.5;s.susp=0;for(let i=0;i<120&&!s.done;i++)g.test.step(1/60);
+ assert.equal(s.result?.kind,'escape');assert.ok(s.result.recap.t>=played,'recap time '+s.result.recap.t+' ≥ played '+played);
+});
+check('F7: in rooms 1-2 being seen moving costs star 3 at once (Unseen = ★★★), with the pop',()=>{
+ for(const st of [0,1]){const g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(st);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.1);g.test.cfg.windup=0;
+  const o=s.owner;o.x=s.cat.x+2;o.y=s.cat.y;o.mode='dwell';o.t=1e9;o.base=o.ang=Math.PI;o.path=[];g.test.input.drag(s.cat.x,s.cat.y+3);g.test.step(.3);
+  assert.ok(s.sightings>=1,'stage '+st+': seen');assert.equal(s.star3Lost,true,'stage '+st+': star 3 lost');assert.ok(s.pops.some(p=>p.text===g.test.strings.en.star3Lost),'the pop')}
+});
+check('F8: a hint stays on screen 6 s',()=>{
+ const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);g.test.step(5.5);assert.match(g.coach(),/Guarded/);
+});
+
 const bad=results.filter(r=>r[0]!=='ok');
 for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
 if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tutorial checks failed`);process.exit(1)}

@@ -305,7 +305,7 @@ check('the goal is on screen in the opening, with the controls (first room) or t
  const h=bootStage(2),c2=h.nodes.get('coach'),k=new Set();c2.classList={toggle:(c,on)=>{if(on)k.add(c);else k.delete(c)},add(){},remove(){},contains:c=>k.has(c)};
  h.test.step(.1);assert.equal(c2.textContent,'The owner is napping. A crash, or brushing past, wakes them.\nFish 0/6 · points 0/2000 · then the cat flap','one twist line, then the goal line');assert.equal(k.has('off'),false);
  start(h);h.test.step(.1);assert.equal(c2.textContent,'New: sitting next to something you just broke looks twice as guilty.\nFish 0/6 · points 0/2000 · then the cat flap','the room\'s new rule comes at the first move, over the goal line');
- h.test.step(4.5);assert.equal(c2.textContent,'Fish 0/6 · points 0/2000 · then the cat flap','then the goal line alone');
+ h.test.step(6.5);assert.equal(c2.textContent,'Fish 0/6 · points 0/2000 · then the cat flap','then the goal line alone');
  const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/^Day 2 · Arms full: the basket blocks half their view\n/);
 });
 
@@ -387,7 +387,7 @@ check('the timer matters: out of time is a loss (no stars, no Next) whatever the
 check('a full sweep (every fish and every item) adds 10 points per second left before the x1.5; a partial run gets none',()=>{
  const run=sweep=>{const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=3000;for(const f of s.fish)f.taken=true;if(s.guard)(s.guard.taken=true);s.got=s.fish.length;
   s.items.forEach((it,i)=>{if(sweep||i)it.state='broken'});s.time=30.4;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);return s.result};
- const a=run(true),b=run(false);assert.equal(a.kind,'escape');const left=Math.floor(90-a.recap.t);assert.ok(left>=58&&left<=59);
+ const a=run(true),b=run(false);assert.equal(a.kind,'escape');const left=a.bonus/10;assert.ok(left>=58&&left<=59,'seconds left: '+left);assert.ok(a.recap.t<5,'the recap shows the real time played, not the room clock: '+a.recap.t);
  assert.equal(a.bonus,10*left);assert.equal(a.score,Math.round((3000+10*left)*1.5));assert.equal(b.bonus,0);assert.equal(b.score,4500);
  assert.equal(a.stars,3,'a fast full sweep is 3 stars');assert.equal(b.stars,2);
 });
