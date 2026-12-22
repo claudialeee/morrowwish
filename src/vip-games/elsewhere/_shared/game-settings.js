@@ -42,8 +42,8 @@ html[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle::afte
 html[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle[aria-pressed=true]::after{content:'↙'}
 html[data-mw-settings-game="elsewhere"] .top .brand-divider{display:none!important}
 html[data-mw-settings-game="elsewhere"] .top .brand-area{gap:5px!important}
-html[data-mw-settings-game="elsewhere"] .top .home-link{font-size:0!important;min-width:24px!important}
-html[data-mw-settings-game="elsewhere"] .top .home-link::before{content:'←';font:800 18px/1 system-ui}
+html[data-mw-settings-game="elsewhere"] .top .home-link{min-width:24px!important}
+html[data-mw-settings-game="elsewhere"] .top .home-link .home-link-text{display:none}
 html[data-mw-settings-game="elsewhere"] .top .brand{font-size:20px!important}
 
 }

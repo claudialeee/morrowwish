@@ -177,6 +177,8 @@ let wired=false;
 function open(id,el,o={}){
  life=LIVES()[id];if(!life)return false;root=el;opts=o;clock=null;saveData=load(id);
  s=saveData.run&&life.scenes[saveData.run.at]?saveData.run:null;view="title";
+ // A night not yet begun opens straight on its first scene, one tap from the lobby; a saved night still offers resume or restart.
+ if(!s){s=fresh();view="play";enter(s.at)}
  if(!wired){wired=true;document.addEventListener("click",onClick)}
  render();return true}
 function close(){clearTimeout(timer);stopTicks();watch?.disconnect();clock=null;root=null}

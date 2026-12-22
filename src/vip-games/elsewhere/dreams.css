@@ -444,3 +444,10 @@ body.is-life .footer{display:none}
 @media (max-width:360px){
  .brand-divider,.brand,html[data-mw-settings-game="elsewhere"] body .top a.brand{display:none}
 }
+
+/* GAME-CRAFT V5: no text is smaller than 12 px, on phones or desktop (labels that were 9-11 px). */
+@media all{
+ .top-right span,.kicker,.place,.scene-kicker,.intro small,.card-foot,.album-card span,.art-label span,.choices-label,.choice-num,.impact>span,.footprints span,.footer,.home-link,.life-card .place,.life-card .tease,.game-top,.dream-sound-button,.twist-curtain small,.game-place,.music-credit,.case-resources>span,.case-objective,.case-objective b,.case-previous,.case-gain,.case-secret-found,.case-report .case-grade,.case-key-actions>span,.case-gallery-note,.scene-body .case-previous,.case-goal,.case-demand,.case-previous b,.case-previous span,.case-previous em,.case-topline .scene-kicker,.story-link,.ending-route-label,.life-causal-bridge,.choice-impact,.trail-heading,.trail-step,.trail-step b,.album-card p,.album-slot span,.album-slot small,.album-world-cards>.atlas-note,.impact p.echo-line b,.ending-variant b,.variant-chips,.album-sketches strong{font-size:12px}
+ .life-card .place,.card-foot{letter-spacing:0}
+ html[data-mw-settings-game="elsewhere"] #mw-game-settings .mw-settings-language{font-size:12px!important}
+}
