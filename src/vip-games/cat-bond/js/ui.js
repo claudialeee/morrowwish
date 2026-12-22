@@ -3033,8 +3033,8 @@ const UI = {
     // the fight-mode picker wait for later fights; the first fight's own guide teaches the buttons.
     if(firstCapture)document.querySelector('#panel .card')?.classList.add('prep-first');
     // Encounter 2 is one primary too (scorer A at 94a31cc6: rewards, team, auto-pick, button help and Auto/Manual at once):
-    // the rest waits behind 「更多选项」.
-    else if((State.S.catchCount||0)<=1){
+    // the rest waits behind 「更多选项」. Encounter 3 (the rare cat) gets the same shape (director RETURN on 4c118f80, en 042).
+    else if((State.S.catchCount||0)<=2){
       const card=document.querySelector('#panel .card'),row=document.getElementById('cp-go')?.parentElement;
       if(card&&row){card.classList.add('prep-first');
         const more=document.createElement('button');more.type='button';more.className='btn ghost prep-more';

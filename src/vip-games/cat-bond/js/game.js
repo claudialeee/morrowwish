@@ -504,7 +504,7 @@ class Game {
       hint.classList.remove('is-tour');
       // Phones have no F key: touch players get tap wording only.
       const label=this.isTouch
-        ?(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Tap Duo when the battle begins.'
+        ?(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Tap Duo attack when the battle begins.'
           :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后点双猫合击！')
         :(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Press F or tap Duo when the battle begins.'
           :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后按 F 或点双猫合击！');
@@ -514,8 +514,8 @@ class Game {
         hint.classList.add('is-tour');
         hint.innerHTML='<div class="cb-guide-head"><span class="cb-guide-progress">'+(english?'NEXT':'下一步')+'</span></div>'+
           '<strong class="cb-guide-title">💞 '+(english?'Your duo is ready':'双猫搭档就绪')+'</strong>'+
-          '<p class="cb-guide-message">'+(this.isTouch?(english?'Tap the glowing bush: both cats fight, then tap Duo.':'点发光的草丛，两只猫一起出战，开战后点「双猫合击」。')
-            :(english?'Click the glowing bush: both cats fight. Press F or click Duo.':'点发光的草丛，两只猫一起出战，开战后按 F 或点「双猫合击」。'))+'</p>'+
+          '<p class="cb-guide-message">'+(this.isTouch?(english?'Tap the glowing bush: both cats fight, then tap Duo attack.':'点发光的草丛，两只猫一起出战，开战后点「双猫合击」。')
+            :(english?'Click the glowing bush: both cats fight. Press F or click Duo attack.':'点发光的草丛，两只猫一起出战，开战后按 F 或点「双猫合击」。'))+'</p>'+
           '<button type="button" class="cb-guide-action">'+(english?'Go to the bush':'去草丛')+' <span aria-hidden="true">›</span></button>';
         hint.dataset.guideKey=key;
         hint.querySelector('.cb-guide-action').onclick=()=>{const h=this.yard?.hide;if(h&&!h.found)this.yardTap(h.spot.x,h.spot.y);};
@@ -1422,7 +1422,7 @@ class Game {
       if(!flow.auto){
         const title=document.getElementById('battle-help-title');
         if(title)title.textContent=en?'Ready to fight?':'准备开战';
-        const phone=en?'Drag on the left to move. Hold the right side to attack. Tap skills and Dodge. Tap Duo when ready.'
+        const phone=en?'Drag on the left to move. Hold the right side to attack. Tap skills and Dodge. Tap Duo attack when ready.'
           :'左侧滑动移动，右侧长按攻击。点击技能与闪避，合击亮起即可释放。';
         const desktop=en?'WASD to move, mouse / J to attack, Q / E for skills, Space to dodge, R for Ultimate, F for Duo.'
           :'WASD 移动，鼠标或 J 攻击，Q / E 技能，空格闪避，R 必杀，F 合击。';
@@ -1675,10 +1675,11 @@ class Game {
           // After a cast the charge can refill before the 17 s cooldown ends; a greyed "100%" read as a dead button
           // (scorer A at 72dbbc75: en #45 "stayed at 100%"), so a cooling duo says so.
           duoLabel.textContent=absent?(zh?State.catName(absent)+' 已离场':State.catName(absent)+' off field'):b.duoCd>0
-            ?'💞 '+(zh?'双猫合击 · 冷却 '+Math.ceil(b.duoCd)+'秒':'Duo · cooldown '+Math.ceil(b.duoCd)+'s'):b.duoReady()
+            ?'💞 '+(zh?'双猫合击 · 冷却 '+Math.ceil(b.duoCd)+'秒':'Duo attack · cooldown '+Math.ceil(b.duoCd)+'s'):b.duoReady()
             // Short and matching the hint "Tap Duo" (stranger at cf7fcaeb5: the long move name was cut to "Blossomfire…").
-            ?'💞 '+(zh?'双猫合击！':'Duo ready!')
-            :'💞 '+(zh?'双猫合击 · ':'Duo Ultimate · ')+Math.floor(b.duoCharge)+'%';
+            // The coach line names this label (director RETURN on 4c118f80: en "no button is labelled 'Duo'").
+            ?'💞 '+(zh?'双猫合击！':'Duo attack!')
+            :'💞 '+(zh?'双猫合击 · ':'Duo attack · ')+Math.floor(b.duoCharge)+'%';
           duoButton.setAttribute('aria-label',absent?(zh?State.catName(absent)+' 已退场，双猫合击暂不可用':State.catName(absent)+' is off field; duo unavailable'):
             zh?'双猫合击 · '+b.duo.name+'，当前充能'+Math.floor(b.duoCharge)+'%，快捷键 F'
               :'Duo ultimate · '+b.duo.name+', '+Math.floor(b.duoCharge)+'% charged, shortcut F');
@@ -1707,8 +1708,8 @@ class Game {
       if(step||showcase||goal){
         const chinese=window.MorrowwishI18n?.get?.()==='zh';
         const message=goal?goal:showcase
-          ?(chinese?(b.autoMode?'💞 合击已就绪！小猫即将释放，也可点击合击。':this.isTouch?'💞 合击已就绪！点右侧「双猫合击」。':'💞 合击已就绪！按 F 或点击合击。')
-            :(b.autoMode?'💞 Duo ready! Your cats will cast, or tap Duo.':this.isTouch?'💞 Duo ready! Tap Duo on the right.':'💞 Duo ready! Press F or click Duo.'))
+          ?(chinese?(b.autoMode?'💞 合击已就绪！小猫即将释放，也可点击合击。':this.isTouch?'💞 合击已就绪！点右侧「双猫合击！」。':'💞 合击已就绪！按 F 或点击合击。')
+            :(b.autoMode?'💞 Duo ready! Your cats will cast, or tap 「Duo attack!」.':this.isTouch?'💞 Duo ready! Tap 「Duo attack!」 on the right.':'💞 Duo ready! Press F or click 「Duo attack!」.'))
           :(chinese?'操作练习 ':'Practice ')+(coach.i+1)+'/'+coach.steps.length+' · '+(chinese?step.zh:step.en);
         if(coachCard.textContent!==message)coachCard.textContent=message;
         // Above the joystick, never on it: the first fight's practice line asks the player to drag it (day 2).
@@ -2113,6 +2114,12 @@ class Game {
     if(!wrap||this.scene==='battle'||!wrap.firstElementChild)return;
     const base=wrap.offsetParent?.getBoundingClientRect?.();if(!base)return;
     const panel=document.getElementById('panel'),tab=document.getElementById('tabbar');
+    const resultCard=panel?.classList.contains('open')&&panel.querySelector('.capture-result-actions')?panel.querySelector('.card'):null;
+    if(resultCard){
+      // Above the result card, never over its buttons (director RETURN on 4c118f80: zh 044 / en #39).
+      const c=resultCard.getBoundingClientRect(),h=wrap.offsetHeight||36;
+      wrap.style.top=Math.round(Math.max(60,c.top-h-6)-base.top)+'px';return;
+    }
     if(panel?.classList.contains('open')&&panel.dataset.mandatory!=='true'&&tab?.offsetParent){
       // Just above the tab bar, never on it (scorer A at 94a31cc6: the bond-quest toast covered the bottom tabs).
       const t=tab.getBoundingClientRect(),h=wrap.offsetHeight||36;
