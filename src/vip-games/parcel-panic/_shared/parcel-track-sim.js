@@ -2,7 +2,7 @@
    Rules: TRACK-SPEC.md "Sim API". All randomness comes from a seeded rng of (seed + map id), and the whole run's parcels
    are drawn up front, so the same seed gives the same parcels whatever the player does. */
 (()=>{const TRACK=window.MWParcelTrack=window.MWParcelTrack||{};
-const FAST=1.7,GAP=0.9,SUB=1/60,EPS=1e-9,RUSH_GAP=1.0,RUSH_PTS=10,FULL_PTS=20,SHIP_PTS=FULL_PTS/2,IDLE=0.8;
+const FAST=1.7,GAP=0.9,SUB=1/60,EPS=1e-9,RUSH_GAP=1.0,RUSH_PTS=10,FULL_PTS=20,SHIP_PTS=FULL_PTS/2,IDLE=0.8,FF=1.6;
 // Belt speed within a day: +2% per parcel of streak (up to +24%, back to normal on a return), and +10% for 6 s after
 // each early call (calls stack). A calm map (day 1) keeps its speed. A flip lands "just in time" when a parcel is under
 // JUST s from the switch.
@@ -52,7 +52,9 @@ TRACK.createSim=({map,seed})=>{
    tv=Object.values(N).find(v=>v.type==="truck"&&v.colour===X),cap=tv?tv.cap:3,half=n/2;
   if(half>cap){const head=shuffle([...Array(half-cap-1).fill(X),...Array(half).fill(Y)],rng);bag.splice(0,n,...head,...Array(cap+1).fill(X));}}
  // P.intro: the day's first boxes use only the first two colours, so a new truck colour arrives after the new switch.
- if(P.intro&&cols.length>2){const two=bag.filter(c=>c!==cols[2]),head=two.splice(0,P.intro),tail=shuffle([...two,...bag.filter(c=>c===cols[2])],rng);bag.splice(0,n,...head,...tail);}
+ if(P.intro&&cols.length>2){const two=bag.filter(c=>c!==cols[2]),head=two.splice(0,P.intro),tail=shuffle([...two,...bag.filter(c=>c===cols[2])],rng);
+  // The first box after the intro is the new colour, so the bay that opens then is used at once (map.closed).
+  if(map.closed){const k=tail.indexOf(cols[2]);if(k>0)tail.unshift(tail.splice(k,1)[0]);}bag.splice(0,n,...head,...tail);}
  const slots=shuffle(Array.from({length:Math.max(0,n-2)},(_,i)=>i+2),rng);let k=0;
  for(let i=Math.round(n*(P.express||0));i>0&&k<slots.length;i--)kinds[slots[k++]]="express";
  for(let i=Math.round(n*(P.mystery||0));i>0&&k<slots.length;i--)kinds[slots[k++]]="mystery";
@@ -62,8 +64,8 @@ TRACK.createSim=({map,seed})=>{
  // A day ends on a peak: the last quarter of its parcels drop 1.3x as often (P.peak=0 turns it off).
  const peakAt=map.endless||P.peak===0?n:n-Math.ceil(n/4),PEAK=P.peak||1.3;
  const plan=bag.map((colour,i)=>({colour,kind:kinds[i],spawn:spawns[Math.floor(rng()*spawns.length)],gap:gapOf(i)*(0.85+0.3*rng())/(i>=peakAt?PEAK:1)}));
- const s={t:0,phase:"play",parcels:[],switches:{},trucks:{},sidings:{},returns:0,maxReturns:5,delivered:0,spawned:0,total:n,
-  score:0,streak:0,ships:0,expressOk:0,expressLate:0,wrong:0,rushes:0,early:0,earlyPts:0,surges:[],locks:{},speedMul:1,peak:false,peakAt,justs:0};
+ const s={t:0,phase:"play",parcels:[],switches:{},trucks:{},sidings:{},returns:0,maxReturns:map.maxReturns||5,delivered:0,spawned:0,total:n,
+  score:0,streak:0,ships:0,expressOk:0,expressLate:0,wrong:0,rushes:0,early:0,earlyPts:0,surges:[],locks:{},speedMul:1,ff:1,opened:!map.closed,peak:false,peakAt,justs:0};
  for(const id in N){const v=N[id];
   if(v.type==="switch")s.switches[id]=v.start||0;
   if(v.type==="truck")s.trucks[id]={colour:v.colour,load:0,cap:v.cap,away:0};
@@ -92,7 +94,7 @@ TRACK.createSim=({map,seed})=>{
   if(v.type==="truck"){const tr=s.trucks[id];if(tr.away>0)return false;remove(p);
    if(p.colour!==tr.colour){const lost=s.streak;s.wrong++;s.streak=0;
     // Day 1 (map.forgive): a box at the wrong truck rides round once more from the chute and is not a return; a second miss counts.
-    if(map.forgive&&!p.again){plan.push({colour:p.colour,kind:"normal",spawn:spawns[0],gap:1.5,again:true});n++; // the same box again, so s.total (the day's box count) stays
+    if((map.forgive||(map.forgiveTillLesson&&!s.lessonDone&&s.t<40))&&!p.again){plan.push({colour:p.colour,kind:"normal",spawn:spawns[0],gap:1.5,again:true});n++; // the same box again, so s.total (the day's box count) stays
      emit({type:"wrong",p,truck:id,streakLost:lost,forgiven:true});return true;}
     s.returns++;emit({type:"wrong",p,truck:id,streakLost:lost});return true;}
    const ex=p.kind==="express";s.delivered++;s.streak++;s.score+=10+2*Math.min(s.streak,10)+(ex?30:0);if(ex)s.expressOk++;
@@ -116,6 +118,8 @@ TRACK.createSim=({map,seed})=>{
   // An empty belt does not wait: with nothing riding, the next box drops within IDLE s.
   if(s.spawned<n&&nextAt-s.t>IDLE&&!s.parcels.some(p=>p.from!==p.to))nextAt=s.t+IDLE;
   if(s.spawned<n&&s.t>=nextAt){const q=plan[s.spawned],e=g.outs[q.spawn][0];
+   // map.closed {at,nodes}: those switches and trucks stay shut until box number at+1 drops; then the bay opens.
+   if(!s.opened&&s.spawned>=map.closed.at){s.opened=true;emit({type:"open",nodes:map.closed.nodes.slice()});}
    if(clear(e)){const p={id:++uid,colour:q.colour,kind:q.kind,called:!!q.called,revealed:q.kind!=="mystery",from:q.spawn,to:e.to,d:0,len:e.len,
      again:!!q.again,waiting:false,deadline:q.kind==="express"?s.t+P.expressTime:null,born:s.t};
     s.parcels.push(p);if(s.spawned===peakAt&&!s.peak){s.peak=true;emit({type:"peak",left:n-peakAt});}s.spawned++;lastSpawn=s.t;const nx=plan[s.spawned];nextAt=s.t+q.gap+(nx?Math.max(0,lead[q.spawn]-lead[nx.spawn]):0);emit({type:"spawn",p});}}
@@ -125,8 +129,11 @@ TRACK.createSim=({map,seed})=>{
   // Overtime also speeds the belt by P.speedUp per parcel dropped (map.endless only).
   s.speedMul=map.calm?1:(1+STREAK_UP*Math.min(s.streak,STREAK_CAP))*(1+SURGE*s.surges.length)*(1+(P.speedUp||0)*s.spawned);
   const mv=s.parcels.filter(p=>p.from!==p.to).sort((a,b)=>(a.len-a.d)-(b.len-b.d)||a.id-b.id);
+  // Fast-forward (plan (a), "slow and mostly waiting"): when every riding box is on its last belt into a truck, nothing
+  // is left to decide, so the belt runs FF x. It is not part of speedMul, so the HUD's belt speed-up is unchanged.
+  s.ff=mv.length>0&&mv.every(p=>N[p.to].type==="truck")?FF:1;
   // A merge node may ask for more room than GAP (node.gap, in cells): parcels leave it at least that far apart.
-  for(const p of mv){const e=g.edge(p.from,p.to),step=map.speed*s.speedMul*(e.fast?FAST:1)*h,rp=p.len-p.d,ng=N[p.to].gap||GAP;let cap=p.len;
+  for(const p of mv){const e=g.edge(p.from,p.to),step=map.speed*s.speedMul*s.ff*(e.fast?FAST:1)*h,rp=p.len-p.d,ng=N[p.to].gap||GAP;let cap=p.len;
    for(const q of s.parcels){if(q===p||q.from===q.to)continue;
     if(q.from===p.from&&q.to===p.to){if(q.d>p.d||(q.d===p.d&&q.id<p.id))cap=Math.min(cap,q.d-GAP);}
     else if(q.to===p.to){const rq=q.len-q.d;if(rq<rp||(rq===rp&&q.id<p.id))cap=Math.min(cap,p.len-ng+rq);}
@@ -145,12 +152,14 @@ TRACK.createSim=({map,seed})=>{
    for(let i=0;i<k&&s.phase==="play";i++)substep(h);},
   // A map with lock (s) holds a switch that long after each flip; a tap in that time is refused (event "locked").
   flip(id){if(!(id in s.switches))return false;
+   if(sim.closed(id)){emit({type:"closed",id});return false;}
    if(map.lock&&s.locks[id]>s.t){emit({type:"locked",id,left:s.locks[id]-s.t});return false;}
    s.switches[id]^=1;if(map.lock)s.locks[id]=s.t+map.lock;
    // Just in time: the nearest parcel riding into this switch is under JUST s away.
    let just=false;for(const p of s.parcels)if(p.to===id&&p.from!==p.to){const e=g.edge(p.from,p.to),v=map.speed*s.speedMul*(e&&e.fast?FAST:1);
     if(v>0&&(p.len-p.d)/v<JUST)just=true;}
    if(just)s.justs++;emit({type:"flip",id,state:s.switches[id],just});return true;},
+  closed:id=>!s.opened&&!!map.closed&&map.closed.nodes.includes(id),
   locked:id=>map.lock&&s.locks[id]>s.t?s.locks[id]-s.t:0,
   // Call the next parcel now instead of waiting for its slot (at most one per RUSH_GAP s). The time saved scores
   // RUSH_PTS a second; the cost: more parcels on the belt at once, and the belt runs SURGE faster for SURGE_T s.

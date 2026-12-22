@@ -19,3 +19,13 @@ body[data-game="parcel-panic"] .mw-ach-teaser,body[data-game="parcel-panic"] .br
 body[data-game="parcel-panic"] .game-foot *{font-size:14px!important}
 body[data-game="parcel-panic"] .mw-mini-frame-hud .score-chip,body[data-game="parcel-panic"] .mw-mini-frame-hud .score-chip *{font-size:14px!important}
 body[data-game="parcel-panic"] .mw-mini-frame-hud #help,body[data-game="parcel-panic"] .mw-mini-frame-hud #restart{font-size:18px!important}
+/* parcel-4: the result card says passed or failed first, one fact per line, and folds the share buttons (85dc56f6 fixes 1, 8). */
+body[data-game="parcel-panic"] #overlay-desc{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+body[data-game="parcel-panic"] .pp-next-yard figcaption{word-break:keep-all;overflow-wrap:anywhere}
+body[data-game="parcel-panic"] .overlay-panel[data-pp-outcome="passed"] #overlay-kicker,body[data-game="parcel-panic"] .overlay-panel[data-pp-outcome="failed"] #overlay-kicker{font-size:16px!important}
+body[data-game="parcel-panic"] .overlay-panel[data-pp-outcome="passed"] #overlay-kicker{color:#2f8a57}
+body[data-game="parcel-panic"] .overlay-panel[data-pp-outcome="failed"] #overlay-kicker{color:#c0395a}
+body[data-game="parcel-panic"] .overlay-panel .mw-social-share:not(.pp-share-open) .mw-social-grid{display:none}
+body[data-game="parcel-panic"] .overlay-panel .mw-social-heading{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid currentColor;border-radius:12px;padding:0 14px;margin:14px auto 8px;width:max-content;max-width:100%}
+body[data-game="parcel-panic"] .overlay-panel .mw-social-heading::after{content:" ▾";margin-left:6px}
+body[data-game="parcel-panic"] .overlay-panel .mw-social-share.pp-share-open .mw-social-heading::after{content:" ▴"}

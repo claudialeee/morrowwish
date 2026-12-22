@@ -64,12 +64,15 @@ function enter(){
 window.start=function(){if(window.__MWMiniActive)event("run_abandoned",{reason:"restart"});previousStart();enter();};goBtn.onclick=start;
 function best(){const old=+(localStorage.getItem(dailyKey)||0),curr=Math.floor(score);if(curr>old)localStorage.setItem(dailyKey,String(curr));document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),old,curr);if(curr>old)event("daily_best",{score:curr});}
 let lastSeconds=0;
+document.addEventListener("click",e=>{const h=e.target.closest?.(".overlay-panel .mw-social-heading");if(h&&h.parentElement)h.parentElement.classList.toggle("pp-share-open");});
 function paintResult(){
  const zh=language()==="zh",r=trackOn?TRACK.resultText(zh?"zh":"en"):window.MWParcelHub?.resultText?.(zh?"zh":"en");paintTrackButtons();
  extras.querySelector("#lab-meta").textContent=zh
   ?lastSeconds+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):trackOn?TRACK.metaText("zh"):"今日班表")
   :lastSeconds+"s  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):trackOn?TRACK.metaText("en"):"TODAY'S ROSTER");
  if(r){document.getElementById("overlay-kicker").textContent=r.kicker;overTitle.textContent=r.title;overDesc.textContent=r.desc;}
+ // Passed or failed colours the kicker (85dc56f6 stranger fix 1); the share buttons fold under their heading (fix 8).
+ overPanel.dataset.ppOutcome=r&&r.outcome||"";
  // The next yard, drawn small under the card text, its new piece pulsing (the reason to play the next day).
  document.getElementById("pp-next-yard")?.remove();const ny=trackOn&&TRACK.nextYard?.();
  if(ny&&TRACK.drawYard){const fig=document.createElement("figure"),cv2=document.createElement("canvas"),cap=document.createElement("figcaption");fig.id="pp-next-yard";fig.className="pp-next-yard";
@@ -206,7 +209,7 @@ function showTrackReady(){
  running=false;window.__MWMiniActive=false;over.hidden=false;overPanel.classList.remove("lab-completed");
  document.getElementById("overlay-kicker").textContent=r.kicker;
  overTitle.textContent=lang==="zh"?zhNames[id]:names[id];
- overDesc.textContent=r.short||r.desc;document.getElementById("pp-next-yard")?.remove();
+ overDesc.textContent=r.short||r.desc;document.getElementById("pp-next-yard")?.remove();overPanel.dataset.ppOutcome="";
  TRACK.renderMapList(mapBox,lang,i=>{TRACK.selected=i;window.start();});mapBox.hidden=false;
  goBtn.textContent=r.start;goBtn.style.display="";goBtn.onclick=()=>window.start();
  modeBtn.textContent=r.classic;modeBox.hidden=false;

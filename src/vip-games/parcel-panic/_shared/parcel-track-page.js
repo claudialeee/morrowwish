@@ -76,10 +76,10 @@ const T={
  en:{day:n=>"DAY "+n,stars:n=>n+"/3 STARS",locked:"LOCKED",start:n=>"START DAY "+n,startDaily:"START THE DAILY ROUTE",daily:"DAILY ROUTE",dailyDone:"DAILY ROUTE COMPLETE",classic:"Classic mode",track:"Switch-track mode",
   next:"NEXT DAY →",all:"ALL DAYS",kicker:"HOW TO PLAY",
   // The "?" rules, three short lines. Trucks you can tap (day 2), locks (day 5) and the rush are taught by each day's tip.
-  desc:kb=>"Tap a switch: the next box goes the other way. Send each box to the truck of its colour. Tap a chute to drop boxes early for points. 3 stars: no returns and the target."+(kb?" Keys: 1–9 switches, Space siding, Enter early.":""),
+  desc:kb=>"Tap a switch to turn it: it stays until you tap it again. Send each box to the truck of its colour. Tap a chute to drop boxes early for points. 3 stars: no returns and the target."+(kb?" Keys: 1–9 switches, Space siding, Enter early.":""),
   intro:"Send each box to the truck of its colour.",
   prevBest:(n,y)=>(y?" · yesterday ":" · last ")+n,
-  done:n=>"DAY "+n+" COMPLETE",over:"RETURNS PILE FULL",
+  done:n=>"DAY "+n+" COMPLETE",over:"RETURNS PILE FULL",passed:n=>"DAY "+n+" · PASSED",failed:n=>"DAY "+n+" · FAILED",whyDone:n=>"All "+n+" boxes are out and landed: the day is done.",whyOver:m=>"The returns pile is full ("+m+" of "+m+"): the day ends here.",
   delivered:(a,b)=>a+"/"+b+" delivered",returns:n=>n===1?"1 return":n+" returns",express:(a,b)=>"express on time "+a+"/"+b,
   unlocked:n=>"NEXT: DAY "+n+" UNLOCKED",best:n=>"best "+n+"/3",
   target:(a,b)=>"score "+a+" · target "+b,met:(a,b)=>"TARGET BEATEN "+a+"/"+b,newBest:n=>"new best "+n,bestScore:n=>"best score "+n,
@@ -88,10 +88,10 @@ const T={
   otUnlocked:"OVERTIME UNLOCKED: AN ENDLESS SHIFT",need:n=>"3rd star: a day with no returns and "+n+" more points",needClean:"3rd star: the same score with no returns",need2:n=>n?"2nd star: at most "+n+(n===1?" return":" returns")+" on this day":"2nd star: no returns on this day",need3:"3rd star: a day with no wrong truck",need3late:"3rd star: every express on time",perfect:"PERFECT DAY!",medal:"RUSH MEDAL!",medalNeed:n=>"Rush medal: "+n+(n===1?" more point":" more points")+" · tap NEXT NOW earlier",failHow:(a,b,r,m)=>a+" of "+b+" delivered · "+r+" returns of "+m,tipWrong:"Look at the next box, then flip before it arrives.",tipLate:"Send express boxes first: their timer cannot wait.",preview:(n,name)=>"Next: Day "+n+" · "+name,short:n=>"no returns! "+n+" more points for the 3rd star: tap a chute to drop parcels early",goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
  zh:{day:n=>"第 "+n+" 天",stars:n=>n+"/3 星",locked:"未解锁",start:n=>"开始第 "+n+" 天",startDaily:"开始每日线路",daily:"每日线路",dailyDone:"每日线路完成",classic:"经典模式",track:"道岔模式",
   next:"下一天 →",all:"全部关卡",kicker:"玩法说明",
-  desc:kb=>"点道岔改方向，把包裹送进同色货车。点入口提前放包裹能加分。三星：零退货并达到目标分。"+(kb?"键盘：1–9 道岔，空格放行，回车提前放。":""),
+  desc:kb=>"点道岔改方向，它会一直停在那边。把包裹送进同色货车。点入口提前放包裹能加分。三星：零退货并达到目标分。"+(kb?"键盘：1–9 道岔，空格放行，回车提前放。":""),
   intro:"把每个包裹送进同色的货车。",
   prevBest:(n,y)=>(y?" · 昨天 ":" · 上次 ")+n,
-  done:n=>"第 "+n+" 天完成",over:"退货堆满了",
+  done:n=>"第 "+n+" 天完成",over:"退货堆满了",passed:n=>"第 "+n+" 天 · 通过",failed:n=>"第 "+n+" 天 · 未通过",whyDone:n=>"全部 "+n+" 件已放出并到站：今天结束。",whyOver:m=>"退货堆满了（"+m+"/"+m+" 件）：今天到此结束。",
   delivered:(a,b)=>"送达 "+a+"/"+b+" 件",returns:n=>"退货 "+n+" 件",express:(a,b)=>"加急准时 "+a+"/"+b,
   unlocked:n=>"已解锁第 "+n+" 天",best:n=>"最佳 "+n+"/3",
   target:(a,b)=>"得分 "+a+" · 目标 "+b,met:(a,b)=>"达成目标 "+a+"/"+b,newBest:n=>"新纪录 "+n,bestScore:n=>"最高分 "+n,
@@ -158,7 +158,7 @@ TRACK.metaText=lang=>{const r=window.mwTrackResult,m=r&&mapById(r.mapId),z=zh(la
  if(!m||!m.target)return z?"道岔调度":"SWITCH YARD";const sc=Math.floor(+r.score||0);
  return r.done&&sc>=m.target?(z?"达成目标 "+m.target+" 分":"TARGET "+m.target+" BEATEN"):(z?"奖章目标 "+m.target+" 分":"MEDAL TARGET "+m.target);};
 // ---- The next yard, drawn small on the result card (GAMEPLAY-PLAN f) ----
-// Placeholder art: belts, switches, trucks and the new piece as plain shapes in the board palette (PROMPTS.md, slot P9).
+// Placeholder art: belts, switches, trucks and the new piece as plain shapes in the board palette (src/vip-games/parcel-panic/PROMPTS.md, slot P9).
 // The new piece (map.teach.kind) pulses; with reduced motion it is a still ring.
 TRACK.nextYard=()=>{const r=window.mwTrackResult,m=r&&mapById(r.mapId),i=maps().indexOf(m),nm=maps()[i+1];
  return r&&r.done&&m&&!m.daily&&!m.endless&&nm&&nm.teach&&store.unlocked(i+1)?nm:null;};
@@ -191,9 +191,10 @@ TRACK.resultText=lang=>{
   if(stars===3)parts.push(t.perfect);else if(stars===2)parts.push((r.expressLate>0&&!(r.wrong>0))?t.need3late:t.need3);
   if(stars===1&&m.allow2!=null&&(r.returns||0)>m.allow2)parts.push(t.need2(m.allow2));
   parts.push(sc>=m.target?t.medal:t.medalNeed(m.target-sc));
-  const nm=maps()[i+1];if(!m.daily&&nm)parts.push(t.preview(i+2,mapName(nm,lang)));} // its new piece is the picture under the card text (TRACK.nextYard)
+  const nm=maps()[i+1];if(!m.daily&&nm&&!(TRACK.nextYard&&TRACK.nextYard()))parts.push(t.preview(i+2,mapName(nm,lang)));} // its new piece is the picture under the card text (TRACK.nextYard)
  // A failed day (day 3 on): how close it came, and one tip of at most 12 words.
- if(!r.done&&!ot){parts.length=0;parts.push(t.failHow(r.delivered||0,r.total||0,r.returns||0,5),(r.expressLate||0)*2>(r.returns||0)?t.tipLate:t.tipWrong);}
+ const cap=(m&&m.maxReturns)||5;
+ if(!r.done&&!ot){parts.length=0;parts.push(t.failHow(r.delivered||0,r.total||0,r.returns||0,cap),(r.expressLate||0)*2>(r.returns||0)?t.tipLate:t.tipWrong);}
  // Overtime: the best score to beat, and how far the next star was.
  if(ot){const sc=Math.floor(+r.score||0),nx=(m.starAt||[]).find(v=>v>(r.delivered||0));
   if(last&&last.newBest)parts.push(t.newBest(sc));else if(last&&last.bestScore>sc)parts.push(t.bestScore(last.bestScore));
@@ -201,6 +202,9 @@ TRACK.resultText=lang=>{
  if(last&&last.otUnlocked)parts.push(t.otUnlocked);
  // A newly opened day is named by the preview line above; only say it here when there was no preview.
  if(last&&last.newlyUnlocked&&!(r.done&&m&&m.target&&!m.daily&&maps()[i+1]))parts.push(t.unlocked(i+2));
+ // The day's outcome and why it ended come first; the delivered/returns facts share one line, then one line per fact.
+ if(!ot&&!(m&&m.daily)){const why=r.done?t.whyDone(r.total||0):t.whyOver(cap),facts=r.done?parts.splice(0,ex?3:2).join(" · "):parts.shift();
+  return {kicker:r.done?t.passed(i+1):t.failed(i+1),title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:[why,facts,...parts].join("\n"),outcome:r.done?"passed":"failed"};}
  return {kicker:ot?t.otDone:r.done?(m&&m.daily?t.dailyDone:t.done(i+1)):t.over,title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:parts.join(" · ")};
 };
 })();
