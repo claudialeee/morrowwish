@@ -1343,6 +1343,8 @@
     regionById: regionById,
     REGIONS: REGIONS,
     get currentRegion() { return cur; },
+    // read-only: where the map goal ring is drawn this frame (day5b item 3 probe), or null
+    get goal() { return world&&world._goalAt&&world.t<25&&!world._goalMet ? {...world._goalAt} : null; },
     get mode() { return mode; },
     // read-only view of the current region's roaming spawns (species id + encounter level + any
     // counter-seed mark) — for the counter-floor regression test + telemetry. Never mutate via this.
