@@ -316,7 +316,7 @@ var LongWayStoryApi = (function () {
         '“第 {d} 天傍晚我女儿坐火车来，刚下班，”老谭说，“我想让她听听安静。”'),
       need: L('He would like three places: {items}. Sit a while at each and tell him what you heard.', '他想要三个地方：{items}。每处坐一会儿，回来告诉他听到了什么。'),
       dueOpen: L('Tam\u2019s daughter comes tonight. He is still hoping to show her {left}.', '老谭的女儿今晚就到。他还想带她去{left}。'),
-      dueDone: L('Tam\u2019s daughter comes tonight. He has swept the bench at the pier twice already.', '老谭的女儿今晚就到。栈桥边的长椅他已经擦了两遍。'),
+      dueDone: L('Tam\u2019s daughter comes tonight. He has already walked out to {last} twice, to check it is still quiet.', '老谭的女儿今晚就到。他已经去{last}看了两趟，确认那儿还是那么安静。'),
       waiting: L('Tam has written your three quiet places on a card and propped it by his kettle.', '老谭把你找到的三个安静地方写在卡片上，立在了水壶旁边。'),
       done: L('Tam has his three quiet places: {items}. He wrote them on his hand so he would not forget.', '老谭的三个安静地方齐了：{items}。他写在手心上，怕忘了。'),
       held: L('Tam took his daughter to {last} at sundown. Her phone stayed in her bag the whole time.',
@@ -460,21 +460,31 @@ var LongWayStoryApi = (function () {
       t: { en: (NUM.en[v.t] || String(v.t)).toLowerCase(), zh: NUM.zh[v.t] || String(v.t) }, left: left, when: when });
   }
   // Morning quest lines for the day about to start.
+  // Was the want told before this morning? stroll.js endDay marks P.quests[id].told on every day of the want's window
+  // (the morning ask, or the first evening's ask for a day-1 want, is on that day's card). Older saves have no mark:
+  // a want that starts after day 1 was always asked on its first morning; a finished want had its "done" evening.
+  function questTold(def, st, d) {
+    return !!st.told || st.state === 'done' || (def.from > 0 && d > def.from);
+  }
   function questMorning(P) {
     var d = nn(P.dayIndex), Q = (P.quests && typeof P.quests === 'object') ? P.quests : {}, out = [];
     questDefs().forEach(function (def) {
       var st = Q[def.id] || {}, state = st.state || 'open', T = QTEXT[def.id];
       if (state === 'open' && d > def.due) state = 'missed'; // unresolved past its day reads as missed
+      // never echo a want whose ask the player did not see: the ask comes once instead (below), and after its day, nothing
+      if (!questTold(def, st, d)) return;
       if (d === def.due + 1 && state === 'done') out.push(T.doneEcho);
       else if (d === def.due + 1 && state === 'missed') out.push(T.missedEcho);
       else if (d === def.due && d > def.from && state === 'open') out.push(fill(T.dueOpen, { left: questVals(def, st.got).left }));
-      else if (d === def.due && d > def.from && state === 'done') out.push(T.dueDone);
+      else if (d === def.due && d > def.from && state === 'done') out.push(fill(T.dueDone, { last: questVals(def, st.got).last }));
       else if (d > def.from && d < def.due && state === 'done') out.push(T.waiting);
     });
     questDefs().forEach(function (def) {
       var st = Q[def.id] || {}, state = st.state || 'open';
+      if (state !== 'open' || d < def.from || d > def.due) return;
       // a want that starts on day 1 is asked that evening instead (questEvening), so the first morning card stays short
-      if (d === def.from && state === 'open' && !(def.from === 0 && QTEXT[def.id].needEve)) out = out.concat(questAsk(def));
+      if (d === def.from) { if (!(def.from === 0 && QTEXT[def.id].needEve)) out = out.concat(questAsk(def)); }
+      else if (!questTold(def, st, d)) out = out.concat(questAsk(def)); // its ask was never shown: tell it now, once
     });
     return out;
   }

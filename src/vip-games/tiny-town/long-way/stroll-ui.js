@@ -119,7 +119,7 @@ const T={
   keys:{en:'←↑↓→ / WASD walk · hold Space to sit and gaze · Enter ends the day',zh:'←↑↓→ / WASD 走路 · 按住空格坐下看看 · 回车结束今天'},
   // cue line
   cueYesterday:{en:'Yesterday’s cue',zh:'昨天的线索'},
-  tGearTomorrow:{en:'{i} Tomorrow: {g}',zh:'{i} 明天就有：{g}'},tQuestStep:{en:'One more place: {n}/{m}',zh:'又找到一处：{n}/{m}'},tQuestDone:{en:'★ All three places for {p}! +{b}',zh:'★ {p}要的三处都齐了！+{b}'},
+  tGearTomorrow:{en:'{i} Tomorrow: {g}',zh:'{i} 明天就有：{g}'},tQuestStep:{en:'One more {u}: {n}/{m}',zh:'又找到一{u}：{n}/{m}'},tQuestDone:{en:'★ All three {u} for {p}! +{b}',zh:'★ {p}要的三{u}都齐了！+{b}'},
   tNudge:{en:'Something is calling: take the arrow {a}, or tap the mark on the map.',zh:'有什么在叫你：往 {a} 走走，或者点一下地图上的记号。'},tNudgeQuiet:{en:'Nothing calls just now. Hold Sit and gaze and let the time drift.',zh:'这会儿没什么动静。按住“坐下看看”，让时间慢慢流过去。'},
   jStory:{en:'story {n}/{m}',zh:'故事 {n}/{m}'},
   newWay:{en:'new way',zh:'新的小路'},
@@ -188,6 +188,9 @@ const MOM={};MOMENTS.forEach(m=>{if(m&&m.id)MOM[m.id]=m});
 const GEAR=arr(W.gear),PEOPLE=arr(W.people);
 const gearById=id=>GEAR.find(g=>g.id===id)||null;
 const personById=id=>PEOPLE.find(p=>p.id===id)||null;
+// quest pieces: Ada's and Iris's are things (lavender, cream, colours), only Tam's are places
+const QUNIT={tam_quiet:{one:{en:'place',zh:'处'},many:{en:'places',zh:'处'}}},QUNIT0={one:{en:'thing',zh:'样'},many:{en:'things',zh:'样'}};
+const qUnit=(id,many)=>tr((QUNIT[id]||QUNIT0)[many?'many':'one']);
 const SHORT={baker:{en:'Ada',zh:'阿朵'},postman:{en:'Mr. Lu',zh:'老陆'},fisherman:{en:'Old Tam',zh:'老谭'},painter:{en:'Iris',zh:'艾芮'},ferry:{en:'Bo',zh:'阿波'},keeper:{en:'Grandma Hale',zh:'海奶奶'}};
 const placeById=id=>map.places&&map.places[id]||null;
 // An invitation names a time of day, never a clock window (no timetables).
@@ -734,11 +737,13 @@ function noteGaze(){}
 /* ---------- game loop ---------- */
 // Appeal (feel): the way home is a small race. An hour before sunset you hear how far home is; while the lanterns
 // are lit and you are out, the clock turns warm and a soft lantern tick quickens as they burn down.
-let lastTick=0,newWays=[],newWaysUntil=0,lastInput=0,nudges=0;
+let lastTick=0,newWays=[],newWaysUntil=0,lastInput=0;
+// the per-day nudge count lives in P (P.nudge={day,n}) so a reload mid-day cannot reset the cap
+const nudges=()=>P&&isObj(P.nudge)&&P.nudge.day===P.dayIndex&&Number.isFinite(P.nudge.n)?P.nudge.n:0;
 // appeal (feel): a player who just watches gets a gentle word after a while (twice a day at most), never a scolding
 ['keydown','pointerdown','touchstart'].forEach(k=>document.addEventListener(k,()=>{lastInput=performance.now()},{passive:true,capture:true}));
 function idleNudge(now){if(!lastInput)lastInput=now;const v=vw();if(v.moving||(v.savour&&v.savour.id)||v.gazing||S.ended){lastInput=Math.max(lastInput,now-6000);return}
-  if(nudges>=2||now-lastInput<(nudges?30000:12000))return;nudges++;lastInput=now;const c=topCue();
+  const nn=nudges();if(nn>=2||now-lastInput<(nn?30000:12000))return;if(P){P.nudge={day:P.dayIndex,n:nn+1};persist()}lastInput=now;const c=topCue();
   toast(c?fmt('tNudge',{a:(ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist}))}):t('tNudgeQuiet'),'hint');try{G.MorrowwishAudio&&G.MorrowwishAudio.note&&G.MorrowwishAudio.note(659.25)}catch(_){}}
 function duskBeat(now){const v=vw(),ss=(S.ctx||{}).sunset||1170,out=ss+(ST.LANTERN_MIN||90),pos=v.pos,away=!isHome();
   // warn by distance only: as soon as the walk home (plus DUSK_MARGIN) would use up the time before the lanterns go out
@@ -797,8 +802,8 @@ function onEvent(e){
       const ts=arr(e.tiles).filter(p=>p&&isFinite(p.x)&&isFinite(p.y));if(ts.length){newWays=ts.map(p=>({x:p.x,y:p.y}));newWaysUntil=performance.now()+9000;tone([523.25,659.25,783.99,1046.5],110,true)}
       renderTiles();renderCues();break}
     // appeal (story): a quest piece and a finished quest say so at once
-    case 'questStep':{if(!liveQuest(vw())){tone([659.25,783.99],140,true);break}const ql=storyCall('questLine',(vw().raw||{}).quest);toast('✓ '+(ql?tr(ql):fmt('tQuestStep',{n:e.got&&e.got.length||e.got||0,m:e.need&&e.need.length||e.need||3})),'grant');tone([659.25,783.99],140,true);break}
-    case 'quest':if(e.state==='done'){toast(fmt('tQuestDone',{p:SHORT[e.person]?tr(SHORT[e.person]):'',b:e.bonus||0}),'catch');tone([523.25,659.25,783.99,1046.5,1318.5],120,true);sfx('success')}break;
+    case 'questStep':{if(!liveQuest(vw())){tone([659.25,783.99],140,true);break}const ql=storyCall('questLine',(vw().raw||{}).quest);toast('✓ '+(ql?tr(ql):fmt('tQuestStep',{u:qUnit(e.id),n:e.got&&e.got.length||e.got||0,m:e.need&&e.need.length||e.need||3})),'grant');tone([659.25,783.99],140,true);break}
+    case 'quest':if(e.state==='done'){toast(fmt('tQuestDone',{u:qUnit(e.id,1),p:SHORT[e.person]?tr(SHORT[e.person]):'',b:e.bonus||0}),'catch');tone([523.25,659.25,783.99,1046.5,1318.5],120,true);sfx('success')}break;
     case 'meet':toast(fmt('tMeet',{p:personName(e.person)})+(e.text?' · '+tr(e.text):''),'meet');break;
     case 'favour':grantToast({favour:e.favour});break;
     case 'invite':if(e.invite&&!S.inviteSeen){S.inviteSeen=true;openModal({type:'invite',first:true})}break;
@@ -826,7 +831,7 @@ function finishDay(){
   store.remove(SKEY);S=null;store.write(PKEY,P);store.write(UKEY,U);
   clearToasts();modal={type:'evening'};sfx(sum&&sum.lanternHome?'success':'pop');render();
 }
-function nextDay(){nudges=0;lastInput=0;
+function nextDay(){lastInput=0;
   try{S=ST.newDay(P)}catch(e){toast(t('loadError'),'warn');return}
   modal=null;eve=null;U.eve=null;view='game';persist();render();
 }

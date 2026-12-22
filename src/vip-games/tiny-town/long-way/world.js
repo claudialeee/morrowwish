@@ -111,7 +111,7 @@ var LongWayWorldApi = (function () {
                   zh: '“这幅里画了你。看，那儿，一个绕远路的小人。”' },
           grant: { unlockMoment: 'iris_portrait' } }
       ] },
-    { id: 'ferry', icon: '⛴️', name: { en: 'Bo at the ferry', zh: '摆渡人阿波' },
+    { id: 'ferry', icon: '⛴️', name: { en: 'Bo the boatman', zh: '船夫阿波' },
       text: { en: 'Pulls the river ferry across on a rope, singing the same three songs. Free for anyone with a story.',
               zh: '拉着绳子把渡船拉过河，翻来覆去唱三首歌。讲个故事就能免费坐。' },
       schedule: [

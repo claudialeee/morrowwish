@@ -337,7 +337,7 @@ var LongWayStrollApi = (function () {
       events: [],
       /* extra fields */
       wake: wake, tempGear: temp, favoursToday: kinds, firsts: [], senses: {}, lost: {}, met: [], shown: {},
-      inviteGot: 0, inviteGrants: [], started: false, sunsetFired: false, outFired: false, endReason: null,
+      inviteGot: 0, inviteStayed: null, inviteGrants: [], started: false, sunsetFired: false, outFired: false, endReason: null,
       blockedKey: null, summary: null
     };
     S.invite = pickInvite(P, ctx, zonesToday(S, P));
@@ -510,6 +510,7 @@ var LongWayStrollApi = (function () {
       name: clone(m.name), icon: m.icon, text: clone(m.text) });
     if (m.grants) applyGrant(S, P, m.grants, out, [], m.id);
     questTick(S, P, m, out);
+    if (S.inviteStayed === m.id) inviteFinish(S, P, out); // the resident waited for this moment: the meeting lands now
     syncZones(P);
   }
   function scheduleHere(p, S, placeId) {
@@ -544,6 +545,12 @@ var LongWayStrollApi = (function () {
   function inviteTick(S, P, dm, out) {
     var iv = S.invite;
     if (!iv || S.inviteDone) return;
+    // the stay was already made while a savour ran: it counts once the savour is over (caught, or lost by walking off)
+    // (the savour it waited for: a new savour that starts right after does not hold it again)
+    if (S.inviteStayed) {
+      if (!S.savour || S.savour.id !== S.inviteStayed || S.t >= iv.to) inviteFinish(S, P, out);
+      return;
+    }
     if (S.pos.x !== iv.x || S.pos.y !== iv.y || S.step) { S.inviteGot = 0; return; }
     if (S.t < iv.from || S.t - dm > iv.to) return;
     var a = Math.max(S.t - dm, iv.from), b = Math.min(S.t, iv.to);
@@ -551,8 +558,14 @@ var LongWayStrollApi = (function () {
     if (S.inviteGot + 1e-9 < INVITE_STAY) return;
     // Appeal (hook): while you are savouring a moment at the meeting place, the resident waits for it to finish,
     // so what they give you (Ada's hidden way on day 1) lands the instant the moment is yours, not halfway through.
-    if (S.savour && S.t < iv.to) return;
-    S.inviteDone = true;
+    // The wait never loses the meeting: the stay is kept (inviteStayed) and finishes when the savour ends or the day does.
+    if (S.savour && S.t < iv.to) { S.inviteStayed = S.savour.id; return; }
+    inviteFinish(S, P, out);
+  }
+  function inviteFinish(S, P, out) {
+    var iv = S.invite;
+    if (!iv || S.inviteDone) return;
+    S.inviteDone = true; S.inviteStayed = null;
     var list = [], rw = iv.reward, rec = P.people[iv.person], met = rec && rec.met ? rec.met.length : 0;
     var p = personDef(iv.person), st = p && p.steps && p.steps[met];
     var isStep = st && st.grant && JSON.stringify(st.grant) === JSON.stringify(rw);
@@ -627,6 +640,7 @@ var LongWayStrollApi = (function () {
     if (S.path && S.path.length) S.path.shift();
     S.blockedKey = null;
     if (S.savour) { emit(S, out, { kind: 'savourLost', id: S.savour.id }); S.lost[S.savour.id] = true; S.savour = null; }
+    if (S.inviteStayed) inviteFinish(S, P, out); // the resident waited out the savour; walking off does not undo the meeting
     S.inviteGot = 0;
     S.gazing = false;
     S.step = { x: tgt.x, y: tgt.y, cost: cost };
@@ -825,13 +839,19 @@ var LongWayStrollApi = (function () {
     norm(P);
     var out = [];
     if (!S.ended) finish(S, isHome(S) ? 'home' : 'late', out);
+    if (S.inviteStayed) inviteFinish(S, P, out); // the day ended while a savour held a finished stay: it still counts
     var tomorrow = Object.keys(S.seen).filter(function (id) { return S.seen[id] && !has(S.caught, id); })
       .sort(function (a, b) { return (S.seen[a] - S.seen[b]) || (a < b ? -1 : a > b ? 1 : 0); }).slice(0, TOMORROW_MAX).sort();
     var senses = {};
     S.caught.forEach(function (id) { var m = momc().byId[id]; if (m) senses[m.sense] = (senses[m.sense] || 0) + 1; });
     var home = isHome(S), postcard = null, bestBefore = P.best || 0;
     var q = questFor(S.dayIndex);
-    if (q) { var qr = questRec(P, q); if (qr.state === 'open' && S.dayIndex >= q.due) { qr.state = 'missed'; S.questMissed = q.id; } }
+    if (q) {
+      var qr = questRec(P, q);
+      // today's card told the want (its morning ask, or the first evening's ask): later mornings may echo it (story.js questTold)
+      qr.told = true;
+      if (qr.state === 'open' && S.dayIndex >= q.due) { qr.state = 'missed'; S.questMissed = q.id; }
+    }
     if (S.caught.length >= DAY_POSTCARD_MIN && S.lanternHome) {
       postcard = { id: 'day' + S.dayIndex, day: S.dayIndex, kind: 'lantern', moments: S.caught.slice(), weather: S.ctx.weather, points: S.points };
       P.postcards.push(postcard);
