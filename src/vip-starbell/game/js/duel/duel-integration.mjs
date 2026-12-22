@@ -455,7 +455,7 @@ html.sb-duel-live #battle-ui .battle-tools,html.sb-duel-live #btn-auto,html.sb-d
 #sb-duel-opening-line .sb-duel-opening-voice{font-size:.7em;color:#cdbb96;margin-bottom:6px}
 #sb-duel-opening-line{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:70;box-sizing:border-box;width:min(92%,440px);padding:18px 16px;border:1px solid #cdbb96;border-radius:16px;background:#2c2635;color:#f6ecd8;text-align:center;font-size:clamp(18px,3.4vmin,26px);line-height:1.4}
 `;
-function mountToggle(doc,classic,win){
+function mountToggle(doc,classic,win,showDuel=true){
  const host=doc.querySelector("#intro .cb-title-content")||doc.getElementById("intro");if(!host||doc.getElementById("sb-duel-classic-toggle"))return;
  const btn=doc.createElement("button");btn.type="button";btn.id="sb-duel-classic-toggle";
  const paint=()=>{btn.textContent=classic?tr(["回响对决版","Ring Back version"]):tr(["经典版","Classic version"]);/* one language per screen (GAME-CRAFT V9) */btn.setAttribute("aria-label",classic?tr(["切换到回响对决版","Switch to the Ring Back version"]):tr(["切换到经典版","Switch to the classic version"]));};
@@ -464,7 +464,7 @@ function mountToggle(doc,classic,win){
  const lang=doc.createElement("button");lang.type="button";lang.id="sb-title-lang";
  const paintLang=()=>{const zhNow=win.MorrowwishI18n?.get?.()==="zh";lang.textContent=zhNow?"English":"中文";lang.lang=zhNow?"en":"zh";lang.setAttribute("aria-label",zhNow?"Switch to English · 切换到英文":"切换到中文 · Switch to Chinese");lang.hidden=!win.MorrowwishI18n?.set;};
  lang.onclick=()=>{const i18n=win.MorrowwishI18n;if(!i18n?.set)return;i18n.set(i18n.get?.()==="zh"?"en":"zh");};
- const wrap=doc.createElement("div");wrap.id="sb-title-pills";wrap.append(btn,lang);
+ const wrap=doc.createElement("div");wrap.id="sb-title-pills";if(showDuel)wrap.append(btn,lang);else wrap.append(lang); // main path: the language pill only, no duel switch
  paint();paintLang();win.addEventListener("morrowwish-language-change",()=>setTimeout(()=>{paint();paintLang();},0));
  // lang.js loads deferred: label the button once it is there.
  if(!win.MorrowwishI18n)win.addEventListener?.("DOMContentLoaded",()=>setTimeout(paintLang,0),{once:true});
@@ -484,7 +484,7 @@ function install(win){
  // later optional 铃谱 challenge), and the title no longer offers a "Ring Back version" switch.
  const classic=!ringBackOptIn(win.location.search)||readClassic(win.location.search,storage);
  const style=doc.createElement("style");style.id="sb-duel-integration-css";style.textContent=CSS;
- if(classic){style.textContent=CSS.split("\n").filter(l=>l.includes("#sb-duel-classic-toggle")||l.includes("#sb-title-")).join("\n");doc.head.append(style);return;}
+ if(classic){const pills=()=>mountToggle(doc,true,win,false);if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",pills,{once:true});else pills();style.textContent=CSS.split("\n").filter(l=>l.includes("#sb-duel-classic-toggle")||l.includes("#sb-title-")).join("\n");doc.head.append(style);return;}
  doc.documentElement.classList.add("sb-duel");doc.head.append(style);
  const startToggle=()=>mountToggle(doc,false,win); // opt-in only: the way back to the main game
  if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",startToggle,{once:true});else startToggle();

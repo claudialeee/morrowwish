@@ -33,6 +33,11 @@ await check('Classic switch: ?classic=1 turns it on and remembers it, ?classic=0
  assert.equal(D.readClassic('',null),false);
  assert.equal(D.toggleHref('https://x.test/vip/starbell/?classic=1&lang=zh',false),'https://x.test/vip/starbell/?classic=0&lang=zh');
  assert.equal(D.toggleHref('https://x.test/vip/starbell/',true),'https://x.test/vip/starbell/?classic=1');
+ // RPG core (jxianhua 23:45 PST): the duel is off the main path; it runs only on ?ringback=1.
+ assert.equal(D.ringBackOptIn(''),false);assert.equal(D.ringBackOptIn('?lang=zh'),false);assert.equal(D.ringBackOptIn('?classic=0'),false);assert.equal(D.ringBackOptIn('?ringback=1'),true);assert.equal(D.ringBackOptIn('?ringback=0'),false);
+ const src=fs.readFileSync(fileURLToPath(new URL('../game/js/duel/duel-integration.mjs',import.meta.url)),'utf8');
+ assert.match(src,/const classic=!ringBackOptIn\(win\.location\.search\)\|\|/,'default is the action battle');
+ assert.match(src,/mountToggle\(doc,true,win,false\)/,'main path mounts the language pill without the duel switch');
 });
 await check('Tiers: opening 0; a region rises 1, 2, 3 one step per won duel, never skipping; only trials start at 3.',()=>{
  assert.equal(D.duelTier('opening'),0);assert.equal(D.duelTier('wild',0),1);assert.equal(D.duelTier('wild',1),2);
