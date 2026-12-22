@@ -91,7 +91,7 @@ TRACK.MAPS=[
    ["S3","L"],["L","T0"],["S3","T1"],["R","SC"],["SC","S4"],["S4","T2"],["S4","U"],["U","U2",{fast:true}]],
   parcels:{count:26,gap:2.85,colours:[0,1,2],express:0.15,mystery:0.1,expressTime:19},spawns:["A","B"]}
 ];
-// The daily route: one of days 3-8 picked by the date seed, with six more parcels, a tighter gap and more express parcels.
+// The daily route: one of days 3-8 picked by the date seed, with eight more parcels, a tighter gap and more express parcels.
 // The gap is 0.65 x the base day's and the second star allows no returns, so the daily route is harder than day 8 for every player.
 // The same seed always gives the same route (a shared ?seed= link plays the same daily route).
 // Each day's target (the third star) is set from what early callers score on a clean day (tgt.mjs): a good caller
@@ -107,11 +107,11 @@ TRACK.perfectScore=m=>{const P=m.parcels,n=P.count,cols=P.colours||[0,1,2];let s
  for(const v of Object.values(m.nodes))if(v.type==="truck"){const k=cols.indexOf(v.colour);if(k<0)continue;const got=Math.floor(n/cols.length)+(k<n%cols.length?1:0);sc+=20*Math.floor(got/v.cap);}
  return sc;};
 TRACK.dailyMap=seed=>{const str=String(seed||"");let h=2166136261;for(const ch of str)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
- const base=TRACK.MAPS[2+h%6],P=base.parcels,count=P.count+6;
+ const base=TRACK.MAPS[2+h%6],P=base.parcels,count=P.count+8;
  const m={...base,id:"daily-"+str,daily:true,base:base.id,baseName:base.name,name:{en:"Daily Route · "+base.name.en,zh:"每日线路 · "+base.name.zh},
   parcels:{...P,count,gap:+(P.gap*0.65).toFixed(2),express:Math.max(P.express||0,0.12)},allow2:0};
- // The target is the base day's margin over a perfect no-call day, halved: the tighter gap leaves less time to save.
- m.target=Math.ceil((TRACK.perfectScore(m)+0.5*Math.max(0,(P.target||base.target||0)-TRACK.perfectScore(base)))/10)*10;return m;};
+ // The target is 0.35 of the base day's margin over a perfect no-call day: the tighter gap leaves less time to save.
+ m.target=Math.ceil((TRACK.perfectScore(m)+0.35*Math.max(0,(P.target||base.target||0)-TRACK.perfectScore(base)))/10)*10;return m;};
 // Overtime: an endless shift on day 8's yard, open once day 8 has a star. The gap closes from 3.2 s to 1.6 s over the first
 // 40 parcels and to 0.5 s by parcel 120, and the belt runs 0.2% faster per parcel dropped; express and mystery parcels as
 // on day 8. Five returns end the shift (no player outlasts the ramp); stars at 30, 60 and 100 parcels delivered.
