@@ -351,7 +351,8 @@ function laserPhase(l,t){if(!(l.off>0)||!(l.on>0))return{fire:true,left:0,lit:FA
 // A beam that can hurt: firing for at least GRACE s.
 const hot=(l,t)=>{const p=laserPhase(l,t);return p.fire&&p.lit>=GRACE-1e-9;};
 function rectGap(cx,cy,x0,y0,x1,y1){const dx=Math.max(x0-cx,0,cx-x1),dy=Math.max(y0-cy,0,cy-y1);return Math.hypot(dx,dy);}
-function hurt(S,cause,ev){if(S.invuln>0)return;if(S.shield){S.shield=0;S.invuln=INVULN;if(ev)ev.push("saved");return;}S.dead=cause;if(ev)ev.push("die");}
+// The shield takes one hit per charge (a pickup gives 1; the assist starts with 2).
+function hurt(S,cause,ev){if(S.invuln>0)return;if(S.shield){S.shield--;S.invuln=INVULN;if(ev)ev.push("saved");return;}S.dead=cause;if(ev)ev.push("die");}
 // The zone of a (sorted by x, widest maxW) that holds world x v, or null.
 function zoneAt(a,maxW,v){for(let i=lower(a,v-maxW);i<a.length;i++){const z=a[i];if(z.x>v)break;if(v<=z.x+z.w)return z;}return null;}
 // Gravity flip: the same physics for a tap and an auto flip.
@@ -393,7 +394,7 @@ function step(S,W,dt,flip,ev){
  for(let i=lower(W.stars,RX-STAR_R);i<W.stars.length;i++){const s=W.stars[i];if(s.x>RX+STAR_R)break;
   if(!S.sg[i]&&Math.hypot(RX-s.x,y-s.y)<STAR_R){S.sg[i]=1;S.got++;if(ev)ev.push("star");}}
  for(let i=lower(W.shields,RX-SHIELD_R);i<W.shields.length;i++){const s=W.shields[i];if(s.x>RX+SHIELD_R)break;
-  if(!S.hg[i]&&Math.hypot(RX-s.x,y-s.y)<SHIELD_R){S.hg[i]=1;S.shieldTouched=true;S.shield=1;if(ev)ev.push("shield");}}
+  if(!S.hg[i]&&Math.hypot(RX-s.x,y-s.y)<SHIELD_R){S.hg[i]=1;S.shieldTouched=true;S.shield=Math.max(S.shield,1);if(ev)ev.push("shield");}}
  for(let i=lower(W.blocks,RX-BLOCK_W-HIT);i<W.blocks.length;i++){const b=W.blocks[i];if(b.x-BLOCK_W-HIT>RX)break;
   if(rectGap(RX,y,b.x-BLOCK_W,b.y-BLOCK_H,b.x+BLOCK_W,b.y+BLOCK_H)<HIT){hurt(S,"block",ev);if(S.dead)return;}}
  for(let i=lower(W.lasers,RX-LHIT-W.maxW.lasers);i<W.lasers.length;i++){const l=W.lasers[i];if(l.x-LHIT>RX)break;
@@ -425,7 +426,7 @@ const starsOf=(S,W)=>S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,!
 // resumeNext: the next init() of that level starts from it.
 let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[],cpSave=null,resumeNext=false,closeAt=-9;
 // Assist: fails counts deaths in a row on one level (id; daily and checkpoint runs do not count); from the 2nd, the
-// next try starts with a shield (the no-shield star is given up) and pulsing beams, if the level has any, stay dark
+// next try starts with a 2-hit shield (the no-shield star is given up) and pulsing beams, if the level has any, stay dark
 // 15% longer. A clear resets it; a daily run never gets it.
 let fails={id:"",n:0};
 // Best-run ghost of a level: the step numbers of the taps of its fastest clear, kept in FDVIP.profile().levels.ghost
@@ -514,6 +515,8 @@ window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get state(){if(!S)
  skins:FDGRAVITY_SKINS,levels,demo:DEMO,
  // Boss checkpoint: hasCheckpoint() says whether the level last played holds one; resumeCheckpoint() makes the next
  // start of that level (window.start(), the result card's FROM CHECKPOINT) begin from it. Both false without one.
+ // Tests: resetAssist() clears the death count, so a scripted search of many tries plays unassisted.
+ resetAssist(){fails={id:"",n:0};},
  hasCheckpoint:()=>!!cpSave&&cpSave.idx===lastIdx,resumeCheckpoint(){if(running||!cpSave||cpSave.idx!==lastIdx)return false;resumeNext=true;return true;},
  // The pure simulation, for the solver and tests (scripts/check-flip-dash-levels.mjs).
  sim:{prep,fresh,clone,step,starsOf,laserPhase,platY,STEP,PX,PXP,FLOOR,CEIL,R,GRAV,VMAX,FLIPK,HIT,LHIT,STAR_R,SHIELD_R,BOOST_T,BLOCK_W,BLOCK_H,PH,CLOSE}};
@@ -531,8 +534,8 @@ return{init(l){
  if(resumeNext&&cpSave&&cpSave.idx===idx){S=clone(cpSave.S);S.cp=1;say("CHECKPOINT","检查点");}
  // No ghost on a checkpoint run (it would start out of step).
  else if(!all[idx].daily&&fails.id===all[idx].id&&fails.n>=2){let slow=0;for(const b of W.lasers)if(b.off>0&&b.on>0){b.off*=1.15;slow=1;}
-  S.shield=1;S.shieldTouched=true;S.assist=1;
-  if(slow)say("ASSIST · SHIELD ON · SLOWER BEAMS","辅助 · 自带护盾 · 光束变慢",2.2);else say("ASSIST · SHIELD ON","辅助 · 自带护盾",2.2);}
+  S.shield=2;S.shieldTouched=true;S.assist=1;
+  if(slow)say("ASSIST · 2-HIT SHIELD · SLOWER BEAMS","辅助 · 双层护盾 · 光束变慢",2.2);else say("ASSIST · 2-HIT SHIELD","辅助 · 双层护盾",2.2);}
  else{gBest=ghostFor();GH=gBest?fresh(W):null;
   if(gBest)say("RACE YOUR BEST GHOST · "+tText(gBest.t)+"s","挑战最佳纪录残影 · "+tText(gBest.t)+" 秒");}
  resumeNext=false;

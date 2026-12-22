@@ -57,7 +57,7 @@ export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart
  locks beats every zoneAt turn RX0 k0 k1
  rail
  fails assist slow
- fork railBoost rb`;
+ fork railBoost rb resetAssist`;
 
 // Reviewed text styles (size + colour): the #304 / Dash styles already in the classic VIP, plus the teaching line
 // "20#e0faff" (GRAVITY-SPEC.md). A new style fails and is printed for review.
@@ -167,7 +167,8 @@ export function runLevelsPass(d){
  // Level l is started the way the page starts it: FDVIP.levelStart() = l-1, then init(1) (init(l>1) is NEXT LEVEL).
  function initL(g,l){cur.level=l-1;g.game.init(1);const want=levels[l-1]&&levels[l-1].id,got=S(g).id;
   if(want&&got!==want)fail('levels pass started level '+l+' but the engine reports '+JSON.stringify(got)+' (want '+want+')');}
- function play(g,l,flips,onTick){g.ctx.running=true;g.reseed();g.fx.length=0;initL(g,l);let fi=0;const n=maxTicks(l);
+ // Each scripted try starts unassisted (resetAssist): the search's many deaths are not a player's deaths in a row.
+ function play(g,l,flips,onTick){g.ctx.running=true;g.reseed();g.fx.length=0;g.win.__flipDashLevels?.resetAssist?.();initL(g,l);let fi=0;const n=maxTicks(l);
   for(let i=0;i<n;i++){while(fi<flips.length&&flips[fi]===i){g.game.down();fi++;}g.game.tick(DT);if(onTick)onTick(i);
    const s=S(g),fin=g.fx.find(e=>e[0]==='finish');if(s.cleared||fin&&fin[1]===true)return {end:'cleared',tick:i};if(s.dead||fin)return {end:'dead',tick:i};}
   return {end:'timeout',tick:n};}

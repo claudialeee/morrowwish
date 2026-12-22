@@ -182,7 +182,13 @@ F.on("level-end",d=>{
   nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,canResume:!cleared&&!!d.canResume,fork:d.fork===true,railBoost:d.railBoost===true,
   ghostNew:cleared&&d.ghostNew===true,ghostBest:Number.isFinite(d.ghostBest)?d.ghostBest:null};
  replayView="";render();
+ // The result card opens at its top (heading, FROM CHECKPOINT, RETRY in view): the overlay and its panel are put back
+ // to the top while the card fills in, and FROM CHECKPOINT takes the focus without scrolling.
+ for(const ms of [0,60,250])setTimeout(cardTop,ms);
 });
+function cardTop(){const o=document.getElementById("overlay");if(!o||o.hidden)return;o.scrollTop=0;
+ const p=o.querySelector(".overlay-panel");if(p)p.scrollTop=0;
+ const u=UI;if(u&&u.cpBtn&&!u.cpBtn.hidden&&u.cpBtn.focus)u.cpBtn.focus({preventScroll:true});}
 
 function endDaily(d,i,id){
  const list=levels(),cleared=!!d.cleared,st=Array.isArray(d.stars)?d.stars:[],dd=prog().daily,t=today();let first=false;
@@ -192,6 +198,7 @@ function endDaily(d,i,id){
   time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),
   shieldTouched:!!d.shieldTouched,newBest:false,totalBefore:total(),total:total(),nextOpened:false,hasNext:i+1<list.length,newSkins:[]};
  replayView="";render();
+ for(const ms of [0,60,250])setTimeout(cardTop,ms);
 }
 
 // DOM: built once, then only texts and states change (focus stays put).
@@ -374,9 +381,8 @@ function paintCheckpoint(){const u=UI;if(!u)return;
  if(!u.cpBtn){const r=document.getElementById("lab-again");if(!r||!r.parentNode)return;
   u.cpBtn=btn("lab-secondary");u.cpBtn.id="fd-checkpoint";u.cpBtn.onclick=fromCheckpoint;u.cpBtn.hidden=true;r.before(u.cpBtn);}
  const e=window.__flipDashLevels,has=isObj(e)&&typeof e.hasCheckpoint==="function"&&!!e.hasCheckpoint();
- // It comes first and takes the focus when it appears, so Enter / Space resumes from the checkpoint.
- const was=u.cpBtn.hidden;u.cpBtn.hidden=!(shownView()==="levels"&&!replayView&&!!last&&!last.cleared&&last.canResume&&has);
- if(was&&!u.cpBtn.hidden&&u.cpBtn.focus)u.cpBtn.focus({preventScroll:true});
+ // It comes first; cardTop() gives it the focus once the card is shown, so Enter / Space resumes from the checkpoint.
+ u.cpBtn.hidden=!(shownView()==="levels"&&!replayView&&!!last&&!last.cleared&&last.canResume&&has);
  setText(u.cpBtn,L("↻ FROM CHECKPOINT","↻ 从检查点继续"));}
 
 // The bar above the board: in LEVELS one line replaces its other children (hidden, not removed); CLASSIC gets them back.
