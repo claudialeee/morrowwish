@@ -1157,7 +1157,8 @@ class Game {
     this.syncBattleControlHelp();
     // The first-ever encounter begins paused with a short guided tour.
     // No damage, movement, or timer runs until the player starts or skips.
-    if(!this.battle.autoMode&&this.battle.coach)this.showFirstManualTutorial();
+    // VIP stranger run 09:12Z: the guided guardian teaches on the live fight (coach, one verb per step), not with pages.
+    if(!this.battle.autoMode&&this.battle.coach&&!this.battle._guidedGuardian)this.showFirstManualTutorial();
     else if(this.battle.autoMode&&!State.S.battlePrefs?.tutorialSeen){
       this.battleTutorial={step:0,auto:true};
       this.setBattleHelpVisible(true);

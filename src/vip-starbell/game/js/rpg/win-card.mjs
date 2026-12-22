@@ -5,7 +5,7 @@
 //  4. the cliffhanger / next question and a 30-60 s goal, with one Continue.
 // After Windchime's last scene (harbor:H-05) a chapter card shows the twist, Skye joining and the six-bell strip.
 // Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
-import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-27";
+import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-28";
 
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
 const tr=p=>zh()?p[0]:p[1];
@@ -51,7 +51,9 @@ export function planCard(S,b,before){
  const r=S?.vipRpg||{},guard=isGuardian(b),first=!r.firstWin&&guard&&(before?.level|0||1)<=1,region=regionOf(b); // supervisor 09:10Z: the first-win memory belongs to the first guardian, not a wild cat
  const key=first?"first":guard?"guardian":null;
  return {growth:growthOf(S,before),memory:key?[...MEMORY[key]]:null,cliff:key?[...CLIFF[key]]:null,
-  talent:points(S)>0?offers(S).slice(0,2).map(t=>t.id):[],goal:[...(first&&region==="harbor"?GOAL.harbor:GOAL.any)],first};}
+  talent:points(S)>0?offers(S).slice(0,2).map(t=>t.id):[],goal:[...(first&&region==="harbor"?GOAL.harbor:GOAL.any)],first,did:first?[...DID]:null};}
+// VIP stranger run 09:12Z ("我打了啥？"): the first win says what the player just did.
+export const DID=Object.freeze(["你刚才：走位、出爪、放技能、闪避——赶走了铃舌兽！","You just moved, clawed, used a skill and dodged, and drove off the Belltongue Beast!"]);
 
 const CSS=`#sb-rpg-card{position:absolute;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;background:rgba(28,22,40,.62);padding:12px;box-sizing:border-box}
 #sb-rpg-card .rc-box{width:min(94vw,420px);max-height:92%;overflow:auto;box-sizing:border-box;padding:16px;border-radius:16px;background:#fff8ea;border:2px solid #cdbb96;color:#3d3326;display:flex;flex-direction:column;gap:10px;text-align:center}
@@ -89,6 +91,7 @@ export function showWinCard(doc,card,onDone){
   box.append(el(doc,"h2",null,tr(["这一战的成长","What this fight gave you"])),
    el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));
   const bar=el(doc,"div","rc-bar"),fill=el(doc,"div","rc-fill");bar.append(fill);box.append(bar);
+  if(card.did)box.append(el(doc,"div","rc-line",tr(card.did)));
   box.append(el(doc,"div","rc-line",tr(["下一个铃纹：升到 Lv."+(g.level+1)+"，还差 "+g.left+" 经验","Next Bell Talent: reach Lv."+(g.level+1)+", "+g.left+" XP to go"])));
   requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width=Math.round(100*g.xp/Math.max(1,g.next))+"%";}));});
  if(card.memory)steps.push(()=>{box.append(el(doc,"div","rc-who",tr(["回忆","A memory"])),el(doc,"div","rc-line",tr(card.memory)));});

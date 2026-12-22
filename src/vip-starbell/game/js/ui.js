@@ -2772,7 +2772,8 @@ const UI = {
   trimFirstPrep(en){
     if(State.S?.battlePrefs?.manualTutorialSeen)return;const card=document.querySelector('#panel .card');if(!card)return;card.classList.add('cb-first-prep');
     for(const el of card.querySelectorAll('.capture-mode-picker,#battle-difficulty-details,.prebattle-quick-select,#bp-duo-hint,#battle-team-details,#battle-prep-skills,#bp-matchup,.prebattle-squad'))el.hidden=true;
-    for(const p of card.querySelectorAll('p.sub'))if(p.textContent.trim()===(en?'Pick a control mode, then start.':'选好战斗方式就能开战。'))p.hidden=true;
+    // VIP stranger run 09:12Z: at most 2 lines: the title and the clue's first sentence.
+    for(const p of card.querySelectorAll('p.sub')){if(p.dataset.guardianClue==='true'){const t=p.textContent.trim(),m=t.match(/^.*?[。.!！](\s|$)/);p.textContent=(m?m[0]:t).trim();}else p.hidden=true;}
   },
   // VIP guardian prep: clue, Starbell record and mode choice first; team and skills fold into "More".
   condenseGuardianPrep(opts,en){
