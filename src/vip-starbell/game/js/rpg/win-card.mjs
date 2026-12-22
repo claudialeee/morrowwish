@@ -38,7 +38,7 @@ export const SKYE=Object.freeze({
  who:["栖蓝","Skye"],
  hurt:["（爪子擦破了，地图也被风吹进了水里）我不去了——每次带路都绕圈，大家都笑我。","(Her paw is scraped and her map blew into the water.) I'm not coming. I always lead us in circles, and everyone laughs."],
  ask:["你要怎么做？","What do you do?"],
- picks:[{id:"draw",label:["陪栖蓝把地图重画一遍","Redraw the map with Skye"]},{id:"go",label:["先去铃房，回来再找她","Go on to the bell house; come back for her"]}],
+ picks:[{id:"draw",label:["陪栖蓝把地图重画一遍","Redraw the map with Skye"]},{id:"go",label:["先去看阿婆，回来再找她","Check on Gran first; come back for her"]}],
  after:{draw:["栖蓝：……好吧。就画一遍。","Skye: …Fine. Just once."],go:["栖蓝：……嗯。你们先走吧。","Skye: …Okay. You go ahead."]}});
 const hero=S=>S?.cats?.find(c=>c?.protagonist)||null;
 const xpNext=l=>globalThis.State?.xpToNext?.(l)||(20+l*l*8);
