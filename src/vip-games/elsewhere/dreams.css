@@ -27,7 +27,7 @@ main{max-width:1170px;margin:auto;padding:0 24px}
 .intro-actions{display:flex;align-items:center;gap:24px;margin:26px 0 19px;flex-wrap:wrap}
 .big-btn{background:#203e4e;color:#fff;padding:14px 22px;border:none;border-radius:14px;font-weight:750;box-shadow:0 7px 16px rgba(31,59,79,.17);transition:transform .18s,background .18s}
 .big-btn:hover{background:#365c6e;transform:translateY(-2px)}
-.soft-link{color:#586e7f;font-size:14px;font-weight:750;text-decoration:none}
+.soft-link{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:#586e7f;font-size:14px;font-weight:750;text-decoration:none}
 .intro small{font-size:11px;letter-spacing:.09em;color:#8a91a2}
 .life-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:19px;padding:12px 0 28px}
 .life-card{text-align:left;padding:0 0 15px;border:1px solid #e7e2df;border-radius:20px;overflow:hidden;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;box-shadow:0 5px 19px rgba(59,58,68,.05);transition:transform .18s,box-shadow .2s}
@@ -406,6 +406,10 @@ html.mw-fs-active .scene-body{justify-content:flex-start}
 .impact p.echo-line b{display:block;font-weight:700;margin-bottom:2px;font-size:10px;letter-spacing:.12em;color:#8a6a86}
 .echo-ahead{margin:-4px 0 10px;font-size:12px;color:#8a6a86}
 .music-credit .music-credit-title{display:block;font-weight:700;letter-spacing:.08em}
+/* The music credits live in the home screen's folded "Music credits" panel; the footer copy stays out of sight, and the footer leaves the screen while a life is being played. */
+.footer .music-credit{display:none}
+.vip-credits summary{line-height:44px}
+body.is-life .footer{display:none}
 .music-credit .music-track{display:block;line-height:1.6}
 .vip-credits{margin:18px 0 4px;font-size:12px;color:#7a6a7c}
 .vip-credits summary{cursor:pointer;font-weight:700}
@@ -428,4 +432,23 @@ html.mw-fs-active .scene-body{justify-content:flex-start}
 .sketch-card b{display:block;font-size:12px;letter-spacing:.08em;color:#7a6a5a;margin-bottom:6px;overflow-wrap:anywhere}
 .sketch-card p{margin:0;font-size:14px;line-height:1.65;font-style:italic}
 .sketch-caption{display:block;font-size:12px;line-height:1.5;color:#6b5a4c;font-style:italic;margin:2px 0 4px}
-.life-frame{display:block;font-size:12.5px;letter-spacing:.04em;color:#8a5a7e;margin-bottom:6px}
+.life-frame{display:block;font-size:12.5px;letter-spacing:.04em;color:#8a5a7e;margin-bottom:6px}/* Phones: every top-bar control and footer link is a full 44 px touch target. */
+@media (max-width:430px){
+ html[data-mw-settings-game="elsewhere"] body #mw-game-settings button{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important}
+ html[data-mw-settings-game="elsewhere"] body .top a.home-link{display:inline-flex!important;align-items:center;justify-content:center;min-width:44px!important;min-height:44px!important}
+ .music-credit .music-track,.vip-credits .music-track{line-height:44px}
+ .vip-credits a{display:inline-block;min-height:44px}
+ .music-credit a{display:inline-block;min-height:44px}
+ html[data-mw-settings-game="elsewhere"] body .top a.brand{display:inline-flex;align-items:center;min-height:44px}
+}
+@media (max-width:360px){
+ .brand-divider,.brand,html[data-mw-settings-game="elsewhere"] body .top a.brand{display:none}
+}
+
+/* GAME-CRAFT V5 and the gameplay plan: no text is smaller than 14 px, on phones or desktop (labels that were 9-13 px). */
+@media all{
+ .home-link,.top-right span,.language-option,.kicker,.place,.scene-kicker,.intro small,.life-card .tease,.card-foot,.album-head>span,.album-card span,.album-card strong,.game-top,.art-label span,.found-clue,.choices-label,.choice-num,.impact>span,.ending-art>span,.footprints span,.outline-btn,.footer,#toast,.big-btn,.soft-link,.life-card .place,.dream-sound-button,.story-echo,.twist-curtain small,.story-line,.game-place,.choice strong,.music-credit,.case-resources>span,.case-resources b,.case-objective,.case-objective b,.case-previous,.case-gain,.case-secret-found,.case-report .case-grade,.case-verdict,.case-summary>strong,.case-key-actions>span,.case-key-actions p,.case-gallery-note,.scene-body .story-line,.scene-body .case-previous,.scene-body>.story-line,.case-goal,.case-demand,.scene .choice:has(.case-demand) strong,.case-previous b,.case-previous span,.case-previous em,.case-topline .scene-kicker,.story-link,.album-world summary,.album-world summary b,.ending-route-label,.life-causal-bridge,.life-choice-made,.life-ending-moments>strong,.life-ending-moments p,.life-specific-question,.choice-impact,.trail-heading,.trail-step,.trail-step b,.ending-momentum,.vip-rule,.album-card p,.album-slot span,.album-slot small,.album-cards>p.atlas-untouched,.atlas-progress strong,.atlas-progress span,.atlas-progress p,.album-world-cards>.atlas-note,.impact p.echo-line b,.echo-ahead,.vip-credits,.turn-ahead,.ending-variant b,.variant-chips,.album-slot .sketch-title,.album-sketches,.album-sketches strong,.sketch-card b,.sketch-caption,.life-frame{font-size:14px}
+ .life-card .place,.card-foot{letter-spacing:0}
+ html[data-mw-settings-game="elsewhere"] #mw-game-settings .mw-settings-language{font-size:14px!important}
+}
+button.soft-link{background:none;border:0;font-family:inherit;cursor:pointer}

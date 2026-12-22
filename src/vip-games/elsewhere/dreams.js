@@ -21,11 +21,14 @@ const NEW_TITLES={
  swiss:{name:L("雪山列车：离谱奢华的一夜","The Wild Luxury Alpine Express"),tag:L("荒诞 · 奇遇","SPECTACLE · ADVENTURE")}
 };
 for(const meta of META)Object.assign(meta,NEW_TITLES[meta.id]||{});
+// Lives rebuilt as played stories lead the list and sell their own story on the card.
+const lifeCard=id=>window.ELSEWHERE_LIVES?.[id]?.card||null;
+const cardOrder=()=>META.filter(m=>lifeCard(m.id)).concat(META.filter(m=>!lifeCard(m.id)));
 for(const meta of META)if(!CASES[meta.id])throw Error("Missing Elsewhere casefile: "+meta.id);
 const Q={
  hero:L("换一段人生，亲手改写结局。","A new life. A story only you can change."),
  intro:L("先过上梦寐以求的生活，再揭开一个不得不面对的秘密。你做的决定会留下真实后果。","Wake up in a life you once dreamed of. Uncover its secret—and live with the consequences."),
- random:L("随机开启一段人生","Surprise me"),explore:L("选择人生","Choose your life"),
+ random:L("随机开启一段人生","Surprise me"),checkin:L("入住月球酒店","Check in to the Moon"),explore:L("选择人生","Choose your life"),
  tiny:L("六段冒险 · 每局五幕 · 结局由你争取","6 ADVENTURES · 5 MOMENTS EACH · EARN YOUR ENDING"),
  gallery:L("结局收藏","Endings discovered"),saved:L("已解锁","discovered"),none:L("你的第一段故事，还没有开始。","Your first case is waiting."),
  home:L("其他人生","All lives"),choice:L("你准备怎么做？","WHAT WILL YOU DO?"),
@@ -48,8 +51,8 @@ const Q={
  collected:L("收藏了一张结局明信片","ENDING POSTCARD UNLOCKED"),partialDesc:L("这段人生仍有美好瞬间，但你的收获分得太散。试试让同一种收获攒到 3 点，看看结局如何改变。","Your journey had its bright moments, but your strengths were spread thin. Build one of them to 3 to change your ending."),costBecause:L("如果更多选择汇向同一项收获，这一生就能走到它的结局。","If more of your choices gathered the same strength, this life could reach its ending."),notCollected:L("再多一点线索，你就能彻底逆转","Find more evidence to earn a decisive ending"),goal:L("整段人生攒得最多的那一项至少 3 点，才能彻底获胜","Your top strength across the whole life needs at least 3 to succeed decisively")
 };
 Object.assign(Q,{
- hero:L("醒来，活一种舍不得结束的人生。","Wake up to a life too good to end."),
- intro:L("在巴黎邂逅新恋情，醒来就住进海边豪宅，或一夜成为巨星。选一种人生，立刻去活。","Find love in Paris, wake up in a seaside villa, or become a superstar overnight. Choose a life. Live it now."),
+ hero:L("换一种人生，也换一个秘密。","A new life. A new secret."),
+ intro:L("今晚你接手月球上的酒店，有人想把它骗走。也可以去巴黎、海边、舞台，活一种全新的人生。你的选择，会改写结局。","Tonight you inherit a hotel on the Moon, and someone means to take it from you. Or try Paris, the seaside, the stage. Your choices change how it ends."),
  tiny:L("八种人生 · 点选就能开始","8 DREAM LIVES · CHOOSE ONE TO BEGIN"),
  choice:L("接下来，你想怎么活？","WHAT HAPPENS NEXT?"),
  stake:L("这一生的心愿","THE LIFE YOU WANT"),
@@ -69,7 +72,7 @@ Object.assign(Q,{
  perfect:L("传奇人生","A Legendary Life"),
  recap:L("你亲手创造的瞬间","MOMENTS YOU CREATED"),
  replay:L("换条路再活一次","Live it differently"),
- galleryNote:L("每段人生有 10 种结局，改变开局路线，才会遇到真正不同的故事。","Each life has 10 endings. Different openings lead to genuinely different stories."),
+ galleryNote:L("每段人生都有好几种结局。换一条路走，故事真的会不一样。","Every life has several endings. Take a different path and the story really changes."),
  collected:L("你解锁了这一生的结局","ENDING UNLOCKED"),
  notCollected:L("这张明信片还差一点","This postcard is almost yours"),
  none:L("你的第一张明信片，还在等你。","Your first postcard is waiting."),
@@ -81,6 +84,7 @@ const V={
  kicker:L("平行人生 · 典藏版","ELSEWHERE · COLLECTOR'S EDITION"),
  atlas:L("人生图鉴","Life Atlas"),
  untouched:L("还没收下明信片：","No postcards yet: "),
+ earlier:L("以前在这里收下的明信片","Postcards from earlier visits"),
  locked:L("开局「%o」· 让%r比另外两项都多","Opening “%o” · end with more %r than either other strength"),
  thisLife:L("这一生的明信片","THIS LIFE'S POSTCARDS"),
  isNew:L("新收下一张！","New postcard!"),
@@ -116,7 +120,9 @@ const creditsHtml=()=>MUSIC.map(t=>'<span class="music-track">'+fill(T(V.creditL
 const fill=(s,map)=>String(s).replace(/%(\w)/g,(m,k)=>k in map?map[k]:m);
 const TEASE={tokyo:{2:L("灯光还亮着，可后台有人正在改写你的今晚……","The lights are still on, but someone backstage is rewriting your night..."),4:L("倒计时开始了，可这场演出的剧本还不在你手里……","The countdown has started, but the script for this show still isn't yours...")}};
 let lang=(()=>{const q=new URLSearchParams(location.search).get("lang");if(q==="zh"||q==="en"){try{localStorage.setItem("morrowwish.language",q)}catch{}return q}
-try{const x=localStorage.getItem("morrowwish.language");if(x==="zh"||x==="en")return x}catch{}return "zh"})();
+try{const x=localStorage.getItem("morrowwish.language");if(x==="zh"||x==="en")return x}catch{}
+// No saved choice: follow the browser, so an English-speaking stranger does not land in Chinese.
+const nav=String(navigator.languages?.[0]||navigator.language||"zh").toLowerCase();return nav.startsWith("en")?"en":"zh"})();
 const T=v=>Array.isArray(v)?v[lang==="zh"?0:1]:v;
 const esc=s=>String(s??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
 const Qe=k=>esc(T(Q[k])), $=s=>document.querySelector(s);
@@ -296,9 +302,20 @@ function renderHome(){
  parkSettings();
  $("#home").hidden=false;$("#game").hidden=true;$("#ending").hidden=true;
  $("#game").replaceChildren();$("#ending").replaceChildren();
- const unlocked=META.reduce((n,m)=>n+found(m.id).length,0);
- const untouched=META.filter(m=>!found(m.id).length).map(m=>esc(T(m.name)));
+ window.ElsewhereLife?.close();document.body.classList.remove("is-life");const lifeEl=$("#life");if(lifeEl){lifeEl.hidden=true;lifeEl.replaceChildren()}
+ // Lives rebuilt as played stories keep their endings in their own save; the atlas counts both kinds.
+ const lifeAlbum=id=>window.ElsewhereLife?.has(id)?window.ElsewhereLife.album(id,lang):null;
+ // Postcards collected before a world became a played story stay in the atlas and in the count.
+ const foundCount=id=>lifeAlbum(id)?lifeAlbum(id).found+found(id).length:found(id).length,slots=id=>lifeAlbum(id)?lifeAlbum(id).total+found(id).length:10;
+ const unlocked=META.reduce((n,m)=>n+foundCount(m.id),0),atlasTotal=META.reduce((n,m)=>n+slots(m.id),0);
+ const untouched=META.filter(m=>!foundCount(m.id)).map(m=>esc(T(m.name)));
  const galleryHtml=META.map(m=>{
+  const life=lifeAlbum(m.id);
+  if(life){const old=found(m.id).filter(n=>endingAt(m.id,n));if(!life.found&&!old.length)return "";
+   return '<details class="album-world"><summary><span>'+esc(T(m.name))+'</span><b>'+foundCount(m.id)+' / '+slots(m.id)+'</b></summary><div class="album-world-cards">'+life.items.map(x=>x.got?
+   '<div class="album-card"><span>'+esc(T(m.place))+(x.secret?' · ✦':'')+'</span><strong>'+esc(x.t)+'</strong>'+(x.stars?'<p>'+"★".repeat(x.stars)+'</p>':'')+'</div>':
+   '<div class="album-slot is-locked"><span>'+esc(T(m.place))+(x.secret?' · ✦':'')+'</span><small>'+esc(x.hint)+'</small></div>').join("")+
+   (old.length?'<p class="atlas-note">'+esc(T(V.earlier))+'</p>'+old.map(n=>'<div class="album-card"><span>'+esc(T(m.place))+' · '+(n===9?Qe("perfect"):('#'+String(n+1)))+'</span><strong>'+esc(T(endingAt(m.id,n)[0]))+'</strong><p>'+esc(T(endingAt(m.id,n)[1]))+'</p></div>').join(""):'')+'</div></details>'}
   const nums=found(m.id);
   if(!nums.length)return "";
   return '<details class="album-world"><summary><span>'+esc(T(m.name))+'</span><b>'+nums.length+' / 10 · '+esc(T(V.variants))+' '+variantsFound(m.id).length+' / 30'+sketchCount(m.id)+'</b></summary><div class="album-world-cards">'+(nums.includes(9)&&nums.length<10?'<p class="atlas-note">'+esc(T(Q.atlasStar))+'</p>':'')+Array.from({length:10},(_,n)=>{
@@ -308,9 +325,9 @@ function renderHome(){
   }).join("")+'</div></details>';
  }).join("")+(unlocked&&untouched.length?'<p class="atlas-untouched">'+esc(T(V.untouched))+untouched.join(lang==="zh"?"、":", ")+'</p>':"");
  // Sketches from worlds with no postcard yet (worlds with postcards show theirs in the slots above).
- const sketchOnly=META.filter(m=>!found(m.id).length).flatMap(m=>sketchesFound(m.id).filter(n=>endingAt(m.id,n)).map(n=>'<p>'+esc(T(m.place))+' · '+esc(T(endingAt(m.id,n)[0]))+'<em class="sketch-caption">'+sketchText(m.id,n)+'</em><small>'+slotHint(m.id,n,false)+'</small></p>')).join("");
+ const sketchOnly=META.filter(m=>!foundCount(m.id)).flatMap(m=>sketchesFound(m.id).filter(n=>endingAt(m.id,n)).map(n=>'<p>'+esc(T(m.place))+' · '+esc(T(endingAt(m.id,n)[0]))+'<em class="sketch-caption">'+sketchText(m.id,n)+'</em><small>'+slotHint(m.id,n,false)+'</small></p>')).join("");
  const sketchHtml=sketchOnly?'<div class="album-sketches"><strong>'+esc(T(V.sketches))+'</strong>'+sketchOnly+'</div>':'';
- $("#home").innerHTML='<div class="intro"><span class="kicker">'+esc(T(V.kicker))+'</span><h1>'+Qe("hero")+'</h1><p>'+Qe("intro")+'</p><div class="intro-actions"><button class="big-btn" data-random>'+Qe("random")+' ↗</button><a class="soft-link" href="#lives">'+Qe("explore")+' ↓</a></div><small>'+Qe("tiny")+'</small><div class="home-audio">'+(window.DreamAudio?.controls()||"")+'</div></div><div class="life-grid" id="lives">'+META.map(m=>'<button type="button" class="life-card" data-world="'+m.id+'" style="--accent:'+m.color+'"><div class="card-image">'+art(m.id)+'</div><span class="place">'+esc(T(m.place))+'</span><strong>'+esc(T(m.name))+'</strong><span class="tease">'+esc(T(story(m.id).mystery))+'</span><span class="card-foot">'+esc(T(m.tag))+' <b>↗</b></span></button>').join("")+'</div><section class="album"><div class="album-head"><h2>'+esc(T(V.atlas))+'</h2><span>'+unlocked+' / 80 '+Qe("saved")+'</span></div><div class="album-cards">'+(unlocked?galleryHtml:'<p>'+Qe("none")+'</p>')+sketchHtml+'</div><p class="case-gallery-note">'+Qe("galleryNote")+'</p></section><details class="vip-credits"><summary>'+esc(T(V.credits))+'</summary><p>'+creditsHtml()+'</p></details>';
+ $("#home").innerHTML='<div class="intro"><span class="kicker">'+esc(T(V.kicker))+'</span><h1>'+Qe("hero")+'</h1><p>'+Qe("intro")+'</p><div class="intro-actions">'+(window.ElsewhereLife?.has("moon")?'<button class="big-btn" data-world="moon">'+Qe("checkin")+'</button><button type="button" class="soft-link" data-random>'+Qe("random")+' ↗</button>':'<button class="big-btn" data-random>'+Qe("random")+' ↗</button>')+'<a class="soft-link" href="#lives">'+Qe("explore")+' ↓</a></div><small>'+Qe("tiny")+'</small><div class="home-audio">'+(window.DreamAudio?.controls()||"")+'</div></div><div class="life-grid" id="lives">'+cardOrder().map(m=>'<button type="button" class="life-card" data-world="'+m.id+'" style="--accent:'+m.color+'"><div class="card-image">'+art(m.id)+'</div><span class="place">'+esc(T(m.place))+'</span><strong>'+esc(T(m.name))+'</strong><span class="tease">'+esc(T(lifeCard(m.id)?.tease||story(m.id).mystery))+'</span><span class="card-foot">'+esc(T(lifeCard(m.id)?.tag||m.tag))+' <b>↗</b></span></button>').join("")+'</div><section class="album"><div class="album-head"><h2>'+esc(T(V.atlas))+'</h2><span>'+unlocked+' / '+atlasTotal+' '+Qe("saved")+'</span></div><div class="album-cards">'+(unlocked?galleryHtml:'<p>'+Qe("none")+'</p>')+sketchHtml+'</div><p class="case-gallery-note">'+Qe("galleryNote")+'</p></section><details class="vip-credits"><summary>'+esc(T(V.credits))+'</summary><p>'+creditsHtml()+'</p></details>';
  document.title=lang==="zh"?"平行人生 — Morrow Wish":"Elsewhere — Morrow Wish";window.DreamAudio?.sync();if(window.MWGamePix)closeToTop();
 }
 function openWorld(id,retry=false,push=true){
@@ -323,6 +340,9 @@ function openWorld(id,retry=false,push=true){
  track("world_open",{world:id,resume:false});
  $("#home").hidden=true;$("#game").hidden=false;$("#ending").hidden=true;
  if(push)history.pushState({world:id},"","/elsewhere/?world="+encodeURIComponent(id)+(window.MWGamePix?"&platform=gamepix&delivery=hosted&lang="+lang:(lang==="zh"?"&lang=zh":"")));
+ // Lives rebuilt as played stories (the Moon first) run in their own section; the dream-life flow stays for the rest.
+ const lifeEl=$("#life");
+ if(lifeEl&&window.ElsewhereLife?.has(id)){state.life=true;$("#game").hidden=true;lifeEl.hidden=false;document.body.classList.add("is-life");window.ElsewhereLife.open(id,lifeEl,{lang:()=>lang,track,art});closeToTop();document.title=T(meta(id).name)+" — Elsewhere";return}
  renderStage();closeToTop();document.title=T(meta(id).name)+" — Elsewhere";
 }
 function randomWorld(){
@@ -359,6 +379,7 @@ function choiceTrail(){
  if(!state.history.length)return "";
  return '<div class="choice-trail" aria-label="'+(lang==="zh"?"你走过的路":"The path you chose")+'"><span class="trail-heading">'+(lang==="zh"?"你的故事":"YOUR STORY")+'</span>'+state.history.map((h,n)=>'<span class="trail-step"><b>'+(n+1)+'</b>'+esc(T(h.title))+'</span>').join("")+'</div>';
 }
+window.ElsewhereArt=art;
 function renderStage(){
  if(!state)return;
  const m=meta(state.id),s=node(),i=state.stage,dream=isDream(),isTwist=[2,4].includes(i),sealed=isTwist&&!state.revealed[i]&&state.selected===null;
@@ -496,7 +517,7 @@ function setLanguage(l){
  $(".top-right span").textContent=l==="zh"?"MORROW WISH · 平行人生":"A MORROW WISH ADVENTURE";
  $(".footer-title").textContent=l==="zh"?"平行人生 · MORROW WISH":"ELSEWHERE · MORROW WISH";
  const credit=$(".music-credit");if(credit)credit.innerHTML='<span class="music-credit-title">'+esc(T(V.credits))+'</span>'+creditsHtml();
- if(!state)renderHome();else if($("#ending").hidden)renderStage();else finish();
+ if(!state)renderHome();else if(state.life)window.ElsewhereLife?.render();else if($("#ending").hidden)renderStage();else finish();
  window.DreamAudio?.sync();
 }
 document.addEventListener("click",e=>{
