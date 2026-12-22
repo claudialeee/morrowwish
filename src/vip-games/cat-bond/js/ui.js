@@ -401,7 +401,7 @@ const UI = {
     const element=window.Skills?.elementOf?.(cat.species)||'light';
     const elements={
       fire:['🔥',en?'Fire':'火'],water:['💧',en?'Water':'水'],
-      grass:['🌿',en?'Nature':'草'],elec:['⚡',en?'Lightning':'雷'],
+      grass:['🌿',en?'Nature':'草'],elec:['⚡',en?'Lightning':'电'],
       dark:['🌙',en?'Shadow':'暗'],light:['✨',en?'Light':'光']
     };
     const bond=window.Skills?.bondBonuses?.(
@@ -2724,7 +2724,8 @@ const UI = {
   matchupWarning(selectedCats, wildSp, en){
     const S=window.Skills; if(!S||!S.effectiveness||!S.elementOf) return '';
     const wildEl=S.elementOf(wildSp.id);
-    const elName={fire:en?'Fire':'火',water:en?'Water':'水',grass:en?'Grass':'草',elec:en?'Elec':'电',dark:en?'Dark':'暗',light:en?'Light':'光'};
+    // Same element names as the cat cards (stranger at fe2be84e: the hint said 电系 while the card said 雷).
+    const elName={fire:en?'Fire':'火',water:en?'Water':'水',grass:en?'Nature':'草',elec:en?'Lightning':'电',dark:en?'Shadow':'暗',light:en?'Light':'光'};
     const icon=el=>this.game.elemIcon?this.game.elemIcon(el):'';
     // does a given cat counter / get countered by the wild? effectiveness() returns ~1.5 (advantage)
     // or ~2 (hard counter) for super-effective and ~0.5 for resisted, so threshold on >1 / <1, not ==2.
@@ -2831,11 +2832,17 @@ const UI = {
       const uid=promote.dataset.promoteCounter;const before=selected.slice();const i=selected.indexOf(uid);
       if(i>=0)selected.splice(i,1);else if(selected.length>=5)selected.pop();
       selected.splice(Math.min(1,selected.length),0,uid);
+      // No browser confirm (stranger at fe2be84e: the dialog was dismissed and the tap seemed to do nothing).
+      // The swap always happens and a line says what changed, including a duo it splits.
       const pair=window.CatRelations?.chosen?.()||[];
-      if(pair.length===2&&pair.every(c=>before.slice(0,2).includes(c.uid))&&!pair.every(c=>selected.slice(0,2).includes(c.uid))){
-        if(!window.confirm(en?'This will change your duo starters and may disable their combo. Continue?':'将更换双猫首发，可能使当前合击不可用。继续吗？')){selected.splice(0,selected.length,...before);return;}
-      }
+      const split=pair.length===2&&pair.every(c=>before.slice(0,2).includes(c.uid))&&!pair.every(c=>selected.slice(0,2).includes(c.uid));
       this.bindSquadPicker(selected,refreshPreview);
+      const cat=State.S.cats.find(c=>c.uid===uid),name=cat?State.catName(cat):'';
+      const note=document.createElement('p');note.className='sub matchup-read mu-good';note.setAttribute('role','status');
+      note.textContent=(en?'✓ '+name+' is now starter '+(selected.indexOf(uid)+1)+'.':'✓ 已把'+name+'调为首发 '+(selected.indexOf(uid)+1)+'。')+
+        (split?(en?' Duo needs '+pair.map(c=>State.catName(c)).join(' and ')+' both starting, so it is off this fight.'
+          :' 双猫合击要'+pair.map(c=>State.catName(c)).join('和')+'一起首发，这场先用不了。'):'');
+      document.getElementById('bp-matchup')?.appendChild(note);
     };}};
     this.bindSquadPicker(selected,refreshPreview);
     this.refreshBattlePrepSkills(selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),en);

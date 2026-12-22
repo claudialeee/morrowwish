@@ -368,8 +368,10 @@ class Game {
     const S=State.S;
     if(!S||(S.catchCount||0)<1)return null;
     if(!S.firstAdventureTour&&(S.catchCount||0)<=2){
+      // A fight after the first capture already counts as the guide's fight step.
+      const seen=[...((S.petCount||0)>0?['pet']:[]),...((S.catchCount||0)>=2?['battle']:[])];
       S.firstAdventureTour={
-        step:(S.petCount||0)>0?1:0,done:false,skipped:false
+        step:seen.includes('pet')?(seen.includes('battle')?2:1):0,seen,done:false,skipped:false
       };
       State.save();
     }
@@ -380,13 +382,22 @@ class Game {
     const tour=this.firstAdventureTour();
     if(!tour||tour.done||tour.skipped)return false;
     const kinds=['pet','battle','duo','workshop','map'];
-    const step=Math.max(0,Math.min(5,Number(tour.step)||0));
-    if(kinds[step]!==kind)return false;
-    tour.step=step+1;
+    // The guide follows the player (stranger at fe2be84e: it asked for a fight they had already
+    // had twice). Anything done out of order is remembered, and done steps are skipped.
+    const seen=Array.isArray(tour.seen)?tour.seen:(tour.seen=[]);
+    if(kinds.includes(kind)&&!seen.includes(kind))seen.push(kind);
+    let step=Math.max(0,Math.min(5,Number(tour.step)||0));
+    const current=kinds[step]===kind;
+    let moved=false;
+    while(step<kinds.length&&seen.includes(kinds[step])){
+      metric('bond_first_tour_step',{step:kinds[step],number:step+1});
+      step++;moved=true;
+    }
+    if(!moved){State.save();return false;}
+    tour.step=step;
     State.save();
-    metric('bond_first_tour_step',{step:kind,number:step+1});
     this.refreshFirstQuest();
-    return true;
+    return current;
   }
 
   finishFirstAdventureTour(skipped=false){
@@ -1282,7 +1293,8 @@ class Game {
     const helpBtn=document.getElementById('battle-help-toggle');
     if(helpBtn){
       // Narrow phones keep only the "?" so the Manual/Auto toggle beside it has room; aria-label carries the meaning.
-      const narrow=window.innerWidth<=360;
+      // Phones up to 480 px too (stranger at fe2be84e: en "Contro" was cut off by the Auto toggle at 390 px).
+      const narrow=window.innerWidth<=480;
       const label=narrow?'?':(english?'? Controls':'? 操作');
       if(helpBtn.textContent!==label)helpBtn.textContent=label;
       helpBtn.classList.toggle('cb-help-compact',narrow);

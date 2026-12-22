@@ -119,7 +119,14 @@ function renderPick(b){
    :p.second?(E?'Second try: it joins you, but the read bonus and S grade are gone.':'第二次机会：它会跟你走，但没有读心奖励，也拿不到 S。')
    :(E?'Right choice: +15 bond, +12 coins and an S grade is possible.':'选对了：默契 +15、金币 +12，并且可以拿到 S 评价。'))+'</p></div>';
  (document.getElementById('stage')||document.body).appendChild(box);
- box.querySelectorAll('[data-approach]').forEach(btn=>btn.addEventListener('click',ev=>{ev.stopPropagation();choose(b,btn.dataset.approach);}));
+ // One tap always counts (stranger at fe2be84e: Soothe needed two taps because a tap inside the input
+ // guard was dropped). A click needs a fresh press on the button itself, so a fight hold released over the
+ // box never lands here; a real tap that comes early is kept and applied when the guard ends.
+ box.querySelectorAll('[data-approach]').forEach(btn=>btn.addEventListener('click',ev=>{ev.stopPropagation();
+  const pick=b.befriendPick;if(!pick||pick.queued)return;
+  const wait=INPUT_GUARD_MS-(performance.now()-pick.openedAt);
+  if(wait>0){pick.queued=true;btn.classList.add('is-chosen');setTimeout(()=>{if(b.befriendPick===pick)choose(b,btn.dataset.approach);},wait+10);return;}
+  choose(b,btn.dataset.approach);}));
  b._befriendKeys=ev=>{const a=APPROACHES.find(x=>x.key===ev.key);if(!a||!b.befriendPick)return;
   const btn=box.querySelector('[data-approach="'+a.id+'"]');if(btn&&!btn.disabled){ev.preventDefault();ev.stopPropagation();choose(b,a.id);}};
  document.addEventListener('keydown',b._befriendKeys,true);
