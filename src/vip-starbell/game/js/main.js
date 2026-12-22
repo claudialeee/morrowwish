@@ -183,6 +183,8 @@ window.addEventListener('DOMContentLoaded', () => {
     const next=document.querySelector('#intro-continue strong');
     if(start)start.textContent=en?'New Adventure':'开始新的冒险';
     if(next)next.textContent=en?'Continue Story':'继续故事';
+    // A brand-new player has nothing to continue: the title shows one primary action (GAME-CRAFT F1).
+    try{const cont=document.getElementById('intro-continue');if(cont)cont.hidden=!(State.listSaveSlots?.()||[]).some(s=>s.readable);}catch{}
     const tagline=document.querySelector('.cb-intro-tagline');
     if(tagline)tagline.textContent=en?'Follow the echoes of the Starbell and uncover lost memories.':'循着星铃的回响，寻找遗失的记忆。';
     const kicker=document.querySelector('.cb-save-picker-kicker');

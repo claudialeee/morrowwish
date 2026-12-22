@@ -143,7 +143,7 @@ export function applyRule(notes,rule,index,rng=Math.random){
 export const NO_EDGE=Object.freeze({window:1,pace:1,forgive:0,showKeys:0,duet:0,duetEnd:0,chordMul:1,catHp:0,chordHeal:0,crackShield:0});
 // duetEnd: the most one phrase deals played clean (every real note Perfect, then the chord with the edges' chordMul).
 // About how many phrases (this one included) a clean answer needs to win: the lines-left hint.
-export const phrasesLeft=(s,notes)=>Math.max(1,Math.ceil(s.foeHp/Math.max(1,phraseMax(s,notes))));
+export const phrasesLeft=(s,notes)=>{const real=Math.max(1,notes.filter(x=>x.kind==="note").length),win=Math.ceil(s.foeHp/Math.max(1,phraseMax(s,notes))),lose=Math.ceil(s.catHp/Math.max(1,real*missDamage(s.tier,s.mercy)));return Math.max(1,Math.min(win,lose));};
 export const phraseMax=(s,notes)=>notes.filter(x=>x.kind==="note").length*DMG.perfect+Math.round(DMG.chord*(s.edge?.chordMul||1));
 export const LUNA_JOINS=Object.freeze(["这一仗，我们两个一起扛","This fight, we carry together"]);
 const clampN=(v,lo,hi,d)=>{const n=Number(v);return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):d;};
@@ -463,7 +463,7 @@ const zh=()=>globalThis.window?.MorrowwishI18n?.get?.()==="zh";
 const T={
  line:["听它唱，然后按节拍敲回去","Listen, then ring it back on the beat"],
  listen:["听……","Listen…"],turn:["到你了！","Your turn!"],ready:["准备……","Get ready…"],
- cat:["你的猫","Your cat"],left:["还剩约 {k} 句","about {k} to go"],tap:["点","Tap"],phrase:["第 {n} 句","Phrase {n}"],
+ cat:["你的猫","Your cat"],next:["下一句……","Next…"],coachWide:["铃变多了：现在四个铃都会亮","More bells now: all four can light up"],left:["还剩约 {k} 句","about {k} to go"],tap:["点","Tap"],phrase:["第 {n} 句","Phrase {n}"],
  perfect:["完美","Perfect"],good:["不错","Good"],miss:["失误","Miss"],forgiven:["风音护住","Gale forgives"],spared:["护住了","Spared"],shielded:["挡下了","Blocked"],
  chord:["和弦！","Chord!"],fake:["假","Fake"],crack:["裂","Cracked"],speed:["加速","Faster"],
  fakeHit:["假音！它回血了","Fake! It healed"],crackHit:["裂音！好疼","Cracked! Ouch"],skipped:["躲开","Dodged"],
@@ -498,7 +498,7 @@ export function isSetupOpen(){return!!current?.handle?.setupOpen;}
 
 async function loadAudio(){
  if(audio)return audio;
- try{audio=await import("../resonance/echo-audio.mjs?v=vip-story-20");}catch{audio={chime(){},chord(){},unlockEcho(){}};}
+ try{audio=await import("../resonance/echo-audio.mjs?v=vip-story-21");}catch{audio={chime(){},chord(){},unlockEcho(){}};}
  return audio;
 }
 function ring(rail,{fake=false,cracked=false,volume=.8}={}){
@@ -510,7 +510,7 @@ function injectCss(){
  if(cssDone||typeof document==="undefined")return;cssDone=true;
  if(document.querySelector("link[data-sb-duel-css]"))return;
  const l=document.createElement("link");l.rel="stylesheet";l.dataset.sbDuelCss="1";
- l.href=new URL("../../css/ring-back.css?v=vip-duel-21",import.meta.url).href;document.head.appendChild(l);
+ l.href=new URL("../../css/ring-back.css?v=vip-duel-22",import.meta.url).href;document.head.appendChild(l);
 }
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 
@@ -526,7 +526,7 @@ export function startDuel(opts={}){
  const twist=twistId(opts.twist),light=!!opts.light&&!!twist,twistT=twistText(twist,light);
  const planTier=Math.max(tier,Math.min(3,Number(opts.planTier)|0)); // a rising guardian: the card plans for its last verse
  const edges=edgeList(opts.edges);let edgeCard=false; // edgeCard: the setup card already showed the ally edges
- const touch=!!globalThis.matchMedia?.("(pointer: coarse)")?.matches; // a touch screen: pads say Tap, dots name the note (GAME-CRAFT F5/F6)
+ const touch=!!(globalThis.matchMedia?.("(pointer: coarse)")?.matches||globalThis.matchMedia?.("(hover: none)")?.matches||(globalThis.navigator?.maxTouchPoints|0)>0||((globalThis.innerWidth|0)>0&&(globalThis.innerWidth|0)<=600)); // a touch screen: pads say Tap, dots name the note (GAME-CRAFT F5/F6)
  const timers=new Set();const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);fn();},ms);timers.add(t);};
 
  // ---- DOM
@@ -666,7 +666,7 @@ export function startDuel(opts={}){
     case"crackHit":if(e.shielded){word(e.rail,tr(T.shielded),"skip");dotResult(e.i,false);break;}word(e.rail,tr(T.crackHit),"miss");dotResult(e.i,false);hit(catBar);break;
     case"fakeSkip":case"crackSkip":word(e.rail,tr(T.skipped),"skip");dotResult(e.i,true);break;
     case"chord":showBanner(tr(e.echo?T.echoChord:T.chord)+" +"+e.dmg,"chord");audio?.chord?.();hit(foeBar);break;
-    case"phraseEnd":if(!s.over)setStatus(tr(T.listen),"listen");break;
+    case"phraseEnd":if(!s.over)setStatus(tr(T.next),"");break;
     case"end":
      // The opening's coda (opts.coda): after the last phrase one more, unasked note answers yours. Text and sound only.
      if(e.win&&Array.isArray(opts.coda)){later(()=>{ring(3,{volume:.55});setStatus("","");line.textContent=tr(opts.coda);line.classList.add("hint","coda");},700);later(()=>showEnd(),2600);}
@@ -681,6 +681,8 @@ export function startDuel(opts={}){
  let coached=new Set();
  function coach(evs){
   for(const e of evs){
+   if(e.type==="phrase"&&!e.two&&root.dataset.wasTwo==="1"&&!coached.has("Wide")){coached.add("Wide");delete root.dataset.wasTwo;line.textContent=tr(T.coachWide);line.classList.add("hint","coach");continue;}
+   if(e.type==="phrase"&&e.two)root.dataset.wasTwo="1";
    const k=e.type==="phrase"?"Listen":e.type==="countin"?"Turn":e.type==="chord"?"Chord":e.type==="judge"?(e.result==="miss"?"Miss":e.result==="forgiven"?"":"Hit"):"";
    // a trick's own one-line hint (said the moment it first appears) keeps the line; the coach line waits for a plain phrase
    if(!k||coached.has(k)||s?.over||line.classList.contains("hint")&&!line.classList.contains("coach"))continue;coached.add(k);line.textContent=tr(T["coach"+k]);line.classList.add("hint","coach");
@@ -753,7 +755,7 @@ export function startDuel(opts={}){
   const say=(twistT||edges.length||tricks.length)&&!edgeCard&&!opts.coach?[...(twistT?[tr(twistT.text)]:[]),...tricks,...(opts.goalCard?[tr(GOAL_TEXT.card)]:[]),...edgeLines(edges,zh())].join(" · "):"";
   s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,twist,light,demo:!!opts.demo&&!demoDone,goal:opts.goal||null,easy:!!opts.easy,...(say||coachGoal?{lead:3600}:{})});
   demoDone=true; // a Retry goes straight to the fight
-  seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two","reverse");
+  seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two","reverse");if(opts.easy&&tier===0)root.classList.add("two");
   dots.replaceChildren();counter.textContent="";cue.textContent="";cue.className="sbd-cue";setStatus(tr(T.ready),"");line.textContent=say||(coachGoal?tr(GOAL_TEXT.soon):tr(T.line));line.classList.toggle("hint",!!say);line.classList.toggle("coach",coachGoal&&!say);
   if(say||coachGoal)edgeCard=true; // once per duel: a retry starts on the usual line
   renderChips();bars();paintLayout(s.layout);
@@ -826,7 +828,8 @@ export function startDuel(opts={}){
   const box=el("div","sbd-setup-box");
   const who=el("div","sbd-howto-who",tr(howto.who));
   const keys=el("div","sbd-howto-keys");keys.setAttribute("aria-hidden","true");
-  RAILS.forEach((r,i)=>{const k=el("div","sbd-howto-key");k.dataset.rail=String(i);k.append(el("span","sbd-howto-note",r.name),el("span","sbd-howto-pad",touch?tr(T.tap):r.key));keys.appendChild(k);});
+  const first=opts.easy&&tier===0?2:4;keys.dataset.n=String(first);
+  RAILS.slice(0,first).forEach((r,i)=>{const k=el("div","sbd-howto-key");k.dataset.rail=String(i);k.append(el("span","sbd-howto-note",r.name),el("span","sbd-howto-pad",touch?tr(T.tap):r.key));keys.appendChild(k);});
   const steps=el("div","sbd-howto-steps",tr(howto.do||[]));if(!touch&&Array.isArray(howto.keys))steps.appendChild(el("div","sbd-howto-keyline",tr(howto.keys)));
   const start=el("button","sbd-btn sbd-start",tr(howto.start||SETUP_TEXT.start));start.type="button";start.addEventListener("click",startFromSetup);
   const auto=Math.max(0,Number(howto.auto)|0);if(auto){start.classList.add("sbd-auto");start.style.setProperty("--auto",auto+"ms");later(()=>{if(setupOpen&&card?.classList.contains("sbd-howto"))startFromSetup();},auto);}

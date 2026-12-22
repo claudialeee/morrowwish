@@ -8,7 +8,7 @@
 // No art: text, borders and layout only.
 
 export const CLASSIC_KEY="sb-vip-classic";
-export const ENGINE_URL="./ring-back.mjs?v=vip-duel-21";
+export const ENGINE_URL="./ring-back.mjs?v=vip-duel-22";
 // The opening hook (appeal §1): an unnamed bell, a voice that asks to be answered, and one note too many at the end.
 export const OPENING_FOE=Object.freeze({name:["某处的铃声","A bell somewhere"]});
 export const OPENING_SKIP=Object.freeze(["跳过，直接看故事","Skip to the story"]);
@@ -427,7 +427,7 @@ html.sb-duel-live #battle-ui .battle-tools,html.sb-duel-live #btn-auto,html.sb-d
 function mountToggle(doc,classic,win){
  const host=doc.querySelector("#intro .cb-title-content")||doc.getElementById("intro");if(!host||doc.getElementById("sb-duel-classic-toggle"))return;
  const btn=doc.createElement("button");btn.type="button";btn.id="sb-duel-classic-toggle";
- const paint=()=>{btn.textContent=classic?tr(["回响对决版 Ring Back","Ring Back · 回响对决版"]):tr(["经典版 Classic","Classic · 经典版"]);btn.setAttribute("aria-label",classic?tr(["切换到回响对决版","Switch to the Ring Back version"]):tr(["切换到经典版","Switch to the classic version"]));};
+ const paint=()=>{btn.textContent=classic?tr(["回响对决版","Ring Back version"]):tr(["经典版","Classic version"]);/* one language per screen (GAME-CRAFT V9) */btn.setAttribute("aria-label",classic?tr(["切换到回响对决版","Switch to the Ring Back version"]):tr(["切换到经典版","Switch to the classic version"]));};
  btn.onclick=()=>{try{classic?win.localStorage.removeItem(CLASSIC_KEY):win.localStorage.setItem(CLASSIC_KEY,"1");}catch{}win.location.href=toggleHref(win.location.href,!classic);};
  // The game's own language switch (Menu > Settings > Language) one tap from the title; it never follows the browser locale.
  const lang=doc.createElement("button");lang.type="button";lang.id="sb-title-lang";

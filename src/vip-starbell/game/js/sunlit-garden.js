@@ -178,7 +178,7 @@
     if(phase==='chart'||phase==='bell')add('回到花园探索','Return to garden exploration',()=>{});
     if(phase==='depart')add('下一场景 · 风铃镇','Next scene · Windchime Town',travel);
     // Preserve the existing optional encounter, but never advertise departure as the current quest.
-    if(phase==='meet')add('跳过，直接去风铃镇','Skip, go to Windchime Town',travel,false);
+    if(phase==='meet')add('跳过对话，直接去风铃镇','Skip the talk, go to Windchime Town',travel,false);
     guide.append(toggle);if(phase==='meet'){const skip=row.lastElementChild;if(skip)guide.append(skip);}
     const help=document.createElement('details');help.className='sg-optional-guide';
     const summary=document.createElement('summary');summary.textContent=en?'New player guide · Explore, recruit & train':'新手指南 · 探索、收集与养成';
@@ -194,7 +194,7 @@
     const search=document.createElement('button');search.type='button';search.dataset.gardenWildGuide='true';search.textContent=en?'Find a wild cat now':'现在寻找野猫';search.onclick=()=>{if(active&&state()===visitedState&&game.scene==='yard'&&!game.worldDialogueOpen?.()){const yard=game.yard;if(!yard?.bushes?.length)return;if(!yard.hide)yard.startHideAndSeek();const spot=yard.hide?.spot;if(spot&&ringGardenCompass(spot.x,spot.y,{zh:'星铃指向一丛灌木。走过去，点灌木找出野猫。',en:'The Starbell points to a bush. Walk over and tap it to find the wild cat.'}))help.open=false;}};
     for(const [zh,enTitle,zhCopy,enCopy,tab] of entries){const section=document.createElement('section'),title=document.createElement('strong'),copy=document.createElement('p');title.textContent=en?enTitle:zh;copy.textContent=en?enCopy:zhCopy;section.append(title,copy);if(tab==='wild'){section.append(search);}else if(tab){const button=document.createElement('button');button.type='button';button.dataset.guideBook=tab;button.textContent=en?'Open '+enTitle:'打开'+zh;button.onclick=()=>{if(active&&state()===visitedState&&window.ResonanceBook?.open?.(tab))help.open=false;};section.append(button);}help.append(section);}
     const foot=document.createElement('p');foot.textContent=en?'All optional. Your next main step is always at the top left.':'都是可选玩法。主线下一步一直在左上角。';
-    help.append(foot);guide.append(help);
+    summary.after(foot);guide.append(help);
   }
   function approachHomeNpc(id){
     if(!active||game?.scene!=='yard'||game.worldDialogueOpen?.()||document.querySelector('.sg-discovery-choice'))return false;
