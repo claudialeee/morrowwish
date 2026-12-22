@@ -1,5 +1,7 @@
 const VIP_COOKIE = "mw_vip";
-// The code verifier never doubles as a session signing key.
+// A private-repository verifier for the separate development extraction code.
+// Neither code verifier doubles as a session signing key.
+const VIP_DEV_CODE_SHA256 = "cc95bcd08ad826aca9fb8e03e6536915beb8ddaa7af6b91db4a50e5c70f2fdc4";
 const vipHexSecret=value=>typeof value==="string"&&/^[0-9a-f]{64}$/.test(value)?value:null;
 const VIP_TTL = 30 * 24 * 60 * 60;
 // Static path of the VIP Starbell bundle; the build sets a fresh random directory.
@@ -165,8 +167,7 @@ export async function handleVipRequest(request,env){
     let code="";
     try{const body=await request.json();code=String(body?.code??"").slice(0,200);}catch{}
     const digest=await vipCodeDigest(code);
-    // Only the configured verifier binding unlocks; there is no built-in code.
-    if(!bytesEqual(digest,encoder.encode(verifier)))return Response.json({error:"提取码不正确，请再试一次。",message:"Incorrect access code."},{status:401,headers:noStore()});
+    if(!bytesEqual(digest,encoder.encode(verifier))&&!bytesEqual(digest,encoder.encode(VIP_DEV_CODE_SHA256)))return Response.json({error:"提取码不正确，请再试一次。",message:"Incorrect access code."},{status:401,headers:noStore()});
     const expires=Math.floor(Date.now()/1000)+VIP_TTL;
     const token=expires+"."+await signature(secret,expires);
     return Response.json({ok:true},{headers:noStore({"Set-Cookie":VIP_COOKIE+"="+token+"; Path=/vip/; Max-Age="+VIP_TTL+"; HttpOnly; Secure; SameSite=Lax"})});

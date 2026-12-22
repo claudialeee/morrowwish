@@ -1,8 +1,7 @@
 // Local-only VIP harness: runs the BUILT _worker.js against a filesystem model of the Pages static handler.
 // Usage: node scripts/local-vip-server.mjs <built-dir> <port>   (binds 127.0.0.1 only; /api/* answers 204, no D1)
-// The login code is MW_VIP_DEV_CODE if set (the same precedence the play and shot scripts use), else
-// VIP_LOCAL_CODE (a local-only value of 16+ characters, never the production code), else a fresh random value;
-// it is never printed. Deployed builds have no built-in code: only their configured verifier unlocks.
+// The sales code is VIP_LOCAL_CODE (a local-only value, never the production code) or a fresh random value;
+// either way it is never printed. The development code also works, as in production.
 // Not a Cloudflare emulator: the post-deploy live checks stay authoritative.
 import http from "node:http";
 import fs from "node:fs";
@@ -30,10 +29,9 @@ function staticAsset(request){
   const body=request.method==="HEAD"?null:fs.readFileSync(f);
   return new Response(body,{status,headers:{"Content-Type":types[path.extname(f).toLowerCase()]||"application/octet-stream","Cache-Control":"public, max-age=0, must-revalidate"}});
 }
-// An empty MW_VIP_DEV_CODE counts as unset, as it does in the play and shot scripts.
-const dev=process.env.MW_VIP_DEV_CODE||undefined,local=process.env.VIP_LOCAL_CODE;
-if(!dev&&local!==undefined&&local.length<16)throw Error("VIP_LOCAL_CODE must be a local-only value of at least 16 characters");
-const env={VIP_ACCESS_SHA256:createHash("sha256").update(dev||local||randomBytes(24).toString("hex")).digest("hex"),VIP_SESSION_KEY:randomBytes(32).toString("hex"),ASSETS:{fetch:async r=>staticAsset(r)}};
+const local=process.env.VIP_LOCAL_CODE;
+if(local!==undefined&&local.length<16)throw Error("VIP_LOCAL_CODE must be a local-only value of at least 16 characters");
+const env={VIP_ACCESS_SHA256:createHash("sha256").update(local||randomBytes(24).toString("hex")).digest("hex"),VIP_SESSION_KEY:randomBytes(32).toString("hex"),ASSETS:{fetch:async r=>staticAsset(r)}};
 const pgid=process.pid;
 http.createServer(async(req,res)=>{
   try{
