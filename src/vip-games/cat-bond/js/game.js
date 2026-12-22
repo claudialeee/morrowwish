@@ -1655,6 +1655,10 @@ class Game {
             :(b.autoMode?'💞 Duo ready! Your cats will cast, or tap Duo.':this.isTouch?'💞 Duo ready! Tap Duo on the right.':'💞 Duo ready! Press F or click Duo.'))
           :(chinese?'操作练习 ':'Practice ')+(coach.i+1)+'/'+coach.steps.length+' · '+(chinese?step.zh:step.en);
         if(coachCard.textContent!==message)coachCard.textContent=message;
+        // Above the joystick, never on it: the first fight's practice line asks the player to drag it (day 2).
+        const stick=document.getElementById('battle-touch-joystick'),sr=stick&&stick.offsetParent?stick.getBoundingClientRect():null,
+          host=coachCard.offsetParent?.getBoundingClientRect?.();
+        coachCard.style.bottom=sr&&host&&sr.height?Math.round(host.bottom-sr.top+8)+'px':'';
       }
     }
     // team slots: hp + active highlight
