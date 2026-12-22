@@ -678,9 +678,11 @@ try{
     const re=lg==="en"?/picked 13 scoops · food 11 · 2 short · the pink order may not fill · −25 shells · and ★ Order/:/已选 13 勺 · 今天 11 · 差 2 · 粉鱼单可能做不完 · 少 25 贝壳 · 还丢 ★订单/;
     check(`a8: Day 4 ${w}x${hh} ${lg}: the dearest pair's bet line names the short card and its cost (and ★ Order), the stake is on the board, and Play and the bet line above it are in view before and after the picks with no scroll`,re.test(b)&&sh.join()==="1"&&stake===1&&r0.st===0&&inView(r0)&&inView(r)&&bv,JSON.stringify({b,sh,stake,r0,r,bv}));
     if(w===390&&lg==="en"){await q.click("#overlay .g-card[data-card='0']");await q.click("#overlay .g-card[data-card='2']");const b2=await q.textContent("#overlay .g-board-bet");
-     check("8b: picking the cheaper pair (10 of 11) names the 1-scoop margin and what running out costs",/Take it: only 1 scoop to spare \(run out and ★ Clean clear is lost\)/.test(b2),b2);
+     check("a8: picking the cheaper pair (B+C, 7 of 11) turns the bet line to spare food",/picked 7 scoops · food 11 · 4 spare/.test(b2),b2);
+     await q.click("#overlay .g-card[data-card='1']");await q.click("#overlay .g-card[data-card='0']");const b3=await q.textContent("#overlay .g-board-bet");// A+C: 10 of 11
+     check("8b: the tight pair (A+C, 10 of 11) names the 1-scoop margin and what running out costs",/Take it: only 1 scoop to spare \(run out and ★ Clean clear is lost\)/.test(b3),b3);
      // lines 1-2: the scoop count, the chips, the −1, and 'which first?' exactly when the bites left exceed the scoops
-     await q.click("#overlay .g-card[data-card='2']");await q.click("#overlay .g-card[data-card='0']");// picks 1 then 0 -> pink + green
+     await q.click("#overlay .g-card[data-card='2']");await q.click("#overlay .g-card[data-card='1']");// picks 0 and 1 -> green + pink
      await q.click("#growStart");await q.waitForFunction(()=>window.__PA_FEAT__.growLoop.state().oneOrder,null,{timeout:3000}).catch(()=>{});const s0=await L8(q),t0=await q.textContent("#stock");
      check("a8: the HUD shows the scoop count and one chip per order card",s0&&/^Food 11 scoops · green order 0\/8 · pink order 0\/5 · 2 scoops short/.test(t0)&&s0.chips.length===2,JSON.stringify({t0,s0}));
      check("a8: with the dearest pair, 'Food covers one order: which first?' fires at once (needs 13 > 11 scoops)",s0&&s0.oneOrder&&s0.oneOrderAt!=null&&s0.oneOrderNeed===13&&s0.oneOrderStock===11,JSON.stringify(s0));
@@ -727,7 +729,7 @@ try{
     await q.evaluate(()=>{const o=document.getElementById("overlay");o.scrollTop=Math.min(o.scrollHeight,200);});const y0=await q.evaluate(()=>document.getElementById("overlay").scrollTop);
     await q.evaluate(()=>document.getElementById("gHelp-scoop").click());await q.waitForTimeout(150);
     const t=await q.evaluate(()=>({b:document.getElementById("gHelp-scoop").textContent,l:document.querySelector("#overlay .g-bought")?.textContent||"",y:document.getElementById("overlay").scrollTop}));
-    check("a8: a helper pick says '✓ bought', the shells it comes to (200 → 160), and the panel keeps its place",/^✓ bought/.test(t.b)&&/Bought ✓ Scoop: \+2 food · shells 200 → 160|Bought ✓ Scoop · shells 200 → 160/.test(t.l)&&Math.abs(t.y-y0)<=1&&!errors.length,JSON.stringify({t,y0}));}});
+    check("a8: a helper pick says '✓ bought', the shells it comes to (200 → 160), and the panel keeps its place",/^✓ bought/.test(t.b)&&/Bought ✓ Scoop: \+2 scoops · shells 200 → 160|Bought ✓ Scoop · shells 200 → 160/.test(t.l)&&Math.abs(t.y-y0)<=1&&!errors.length,JSON.stringify({t,y0}));}});
   await sec("daily tide",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3])});keep(ctx);page.setDefaultTimeout(4000);
    const m0=await page.locator("#overlay .g-daily").textContent().catch(()=>"");
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await fillDay1(page);await GD(page,"setRun",{water:95,sulks:0});await page.waitForTimeout(200);await ringBell(page);
