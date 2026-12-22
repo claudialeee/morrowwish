@@ -45,7 +45,7 @@ function install(win){
  // While it is open, damage over time cannot finish the foe: only the player's own choice does.
  BP.finishPickFloor=function(e,isDot){
   if(this._vipWild!==2||!e?.maxhp||this.liveEnemies().length!==1)return 0;
-  if(!this._fp)return e.hp>e.maxhp*PICK.at?e.maxhp*PICK.hold:0;
+  /* review r1 #2: a second hit in the same frame (or a foe already under 10%) is held too, so the pick always opens */if(!this._fp)return Math.min(Math.max(0,e.hp),e.maxhp*PICK.hold);
   return this._fp.open&&isDot?1:0;};
  const ultBtn=()=>doc.getElementById("ult-btn");
  const priceTag=b=>{const btn=ultBtn();if(!btn)return;let t=btn.querySelector(".sb-fp-price");if(!t){t=doc.createElement("span");t.className="sb-fp-price";btn.append(t);}t.textContent=tr(narrow()?TXT.ultShort:TXT.ult);btn.classList.add("sb-fp-pulse");};

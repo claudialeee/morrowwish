@@ -191,7 +191,7 @@ export function install(win){
   if(w&&first&&!this.guardianTrial&&!this.libraryEncounter?.trial){pending={b:this,before:win.__game?.__rpgBefore||null,at:win.performance.now(),saw:false};}return r;};
  // Review r2 B1: only a win whose own result panel opened within 4 s gets a card, and never over a live fight.
  const show=()=>{win.__sbRpgCardPending=false;const S=win.State?.S,g=win.__game;if(!pending||!S)return;if(panel?.classList.contains("open")){pending.saw=true;return;}/* a follow-up panel: wait for it to close (review r5 #8: the observer fires again on close) */const {b,before}=pending;
-  /* director 19:30Z fix 1: the card is never dropped while the old fight is still on screen; it waits for the map and shows in the same task, before a frame of the map */if(g?.scene==="battle"&&g.battle===b&&(pending.tries=(pending.tries|0)+1)<80){win.__sbRpgCardPending=true;win.setTimeout(show,50);return;}
+  /* director 19:30Z fix 1: the card is never dropped while the old fight is still on screen; it waits for the map and shows in the same task, before a frame of the map */if(g?.scene==="battle"&&g.battle===b){/* review r1 #7: no cap; startBattle clears pending, so this ends with the fight */win.__sbRpgCardPending=true;win.setTimeout(show,50);return;}
   const pending0=pending;pending=null;
   if(g?.scene==="battle"||(g?.battle&&g.battle!==b&&!g.battle.done))return;
   const card=planCard(S,b,before);if(pending0?.result)card.result=pending0.result;
@@ -207,8 +207,8 @@ export function install(win){
  // Director RETURN 10:28Z: a guardian win folds its result into the card (no separate result panel).
  // starbell-6: Skye's choice is the main step after H-04, so the quest bar names it and its tap (re)opens it (stranger 17686126 #1).
  const skyePending=()=>{const S=win.State?.S;return !!S&&rpg(S).skye==="asked"&&!(S.resonance?.completed||[]).includes("harbor:H-05");};
- /* director 19:30Z fix 2: one story card at a time; Skye's choice waits until the talk on screen is closed (F 2508df3a zh-s027) */const talkOpen=()=>!!doc.querySelector(".res-dialogue[aria-modal=true],.cb-story-overlay.is-visible,.res-chapter-cinematic,.resonance-cinematic-host:not([hidden]),#panel.open")||!!win.__game?.worldDialogueOpen?.();
- const askSkye=(tries=0)=>{if(!skyePending()||doc.getElementById("sb-rpg-card"))return false;if(talkOpen()){if((tries|0)<240)win.setTimeout(()=>askSkye((tries|0)+1),500);return false;}const owner=win.State.S;showSkyeCard(doc,id=>{if(win.State.S!==owner)return;const R=rpg(owner);R.skye=id;save();win.dispatchEvent(new win.CustomEvent("starbell-rpg-changed"));});return true;};
+ /* director 19:30Z fix 2: one story card at a time; Skye's choice waits until the talk on screen is closed (F 2508df3a zh-s027) */const talkOpen=()=>!!doc.querySelector(".res-dialogue[aria-modal=true],.cb-story-overlay.is-visible,.res-chapter-cinematic,.resonance-cinematic-host:not([hidden]),#panel.open")||!!win.__game?.worldDialogueOpen?.()||win.__game?.scene==="battle"||!!win.__game?.battle;/* review r1 #3: never over a fight */let skyeTimer=0;
+ const askSkye=(tries=0)=>{if(!skyePending()||doc.getElementById("sb-rpg-card"))return false;if(talkOpen()){win.clearTimeout?.(skyeTimer);if((tries|0)<240)skyeTimer=win.setTimeout(()=>askSkye((tries|0)+1),500);return false;}const owner=win.State.S;showSkyeCard(doc,id=>{if(win.State.S!==owner)return;const R=rpg(owner);R.skye=id;save();win.dispatchEvent(new win.CustomEvent("starbell-rpg-changed"));});return true;};
  win.StarbellWinCard={fold(result){if(!pending)return false;pending.result=result;win.__sbRpgCardPending=true;show();return true;},skyePending,askSkye};
  // starbell-5: a wild win's capture panel folds into the same one screen (who joined, the collection, a new skill or duo),
  // then closes itself the way its own "Back" button does; the saved lineup stays as it was.
