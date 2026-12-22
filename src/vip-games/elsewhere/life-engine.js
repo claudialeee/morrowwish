@@ -8,7 +8,7 @@ const UI={
  start:["醒来","Wake up"],resume:["继续","Continue"],restart:["从头再来","Start over"],next:["继续 →","Continue →"],
  notes:["线索","Clues"],showClue:["出示哪条线索？","Which clue do you show?"],newest:["最新线索","Newest clue"],lookBack:["刚才的话","Earlier lines"],coachClue:["线索都收在这里","Your clues live here"],you:["你","You"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（免费，不占次数）","(free: does not use a look)"],clock:["还剩 %n 秒","%n s left"],wait:["限时 %n 秒 · 读完后开始","Timed: %n s · starts after reading"],
  leave:["离开","Leave"],onemore:["还来得及再去一个地方：","Time for one more place:"],back:["回去 →","Go back →"],go:["去","Go to"],onward:["继续 →","Onward →"],
- hurry:["快选！","Quick!"],silent:["你一时说不出话。","You can't find the words."],timeup:["时间到，你没来得及选。","Time's up: you didn't choose."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
+ hurry:["快选！","Quick!"],again1:["再点一次选它","Tap again to choose it"],silent:["你一时说不出话。","You can't find the words."],timeup:["时间到，你没来得及选。","Time's up: you didn't choose."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
  missed:["这次你没去：%p。","This time you never went to: %p."],clues:["这次找到的线索 %f / %t","Clues found this time: %f / %t"],
  locked:["未解锁","Locked"],postcard:["第二天的明信片","Next-morning postcard"],skip:["跳过开场（这段你看过了）","Skip the opening (you've seen it)"],truth:["那一夜真正发生了什么","What really happened that night"],missedClue:["（这条线索你没找到）","(a clue you missed)"],home:["← 人生列表","← All lives"]};
@@ -229,7 +229,7 @@ function render(){
  newEls=kids.slice(same?Math.min(painted.n,kids.length):0);painted={key:pkey,n:kids.length};
  newEls.forEach(el=>el.classList.add("is-pre"));if(newEls.length)requestAnimationFrame(()=>requestAnimationFrame(()=>newEls.forEach(el=>el.classList.remove("is-pre"))));
  const settled=Date.now()+(newEls.length?FADE+80:0);fadeEnd=newEls.length?Date.now()+FADE:0;
- // Freshly drawn choices hold a tap for their first 150 ms and then commit it (never drop it), so no tap is lost.
+ // Freshly drawn choices do not take a tap in their first 150 ms (see hold() below); any later tap commits.
  const ck=view==="play"&&root.querySelector(".lf-actions .lf-choice")?(s.at+"|"+(s.beat||0)+"|"+(s.picks?.length||0)+"|"+(s.looked?.length||0)):"";
  if(ck&&ck!==choiceKey)choiceGuard=Date.now()+150;choiceKey=ck;
  const sc=view==="play"&&scene();
@@ -314,8 +314,10 @@ function settle(){
  if(Math.abs(d)>2)window.scrollTo({top:window.scrollY+d,behavior:"instant"});
  // A ringed (hinted) option is never left below the fold.
  const rg=root.querySelector(".is-ring");if(rg){const r=rg.getBoundingClientRect(),limit=vh-(pinned?bar.offsetHeight:0)-8;if(r.bottom>limit)window.scrollTo({top:window.scrollY+r.bottom-limit,behavior:"instant"})}}
-let held=0;
-const hold=e=>{const w=choiceGuard-Date.now();if(w<=0)return false;clearTimeout(held);held=setTimeout(()=>onClick(e),w+5);return true};
+// A tap in the first 150 ms after new choices are drawn was meant for the screen before (often a double tap on Continue):
+// it never picks, but the touched card pulses and says "tap again to choose it", so the tap is not lost silently.
+const hold=e=>{if(Date.now()>=choiceGuard)return false;const b=e.target.closest?.("[data-lf]");
+ if(b){b.dataset.again=U("again1");b.classList.add("is-again","is-pulse");setTimeout(()=>b.classList.remove("is-pulse"),160)}return true};
 function onClick(e){
  let b=e.target.closest?.("[data-lf]");
  // A tap on the story text continues, the same as the Continue button in the bar below it.

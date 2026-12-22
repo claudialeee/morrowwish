@@ -116,3 +116,6 @@
 /* Effect chips stack, one per line, so a popped chip never covers the next (elsewhere-7b). */
 .lf-line.is-fx{display:table;max-width:calc(100% - 24px)}
 .lf-art.is-gold::after{background:#c9973b}
+/* elsewhere-7c: a too-early tap on a new choice pulses the card and asks for a second tap. */
+.lf-choice.is-again{border-color:var(--rose);transition:transform .15s ease-out}.lf-choice.is-again.is-pulse{transform:scale(1.03)}
+.lf-choice.is-again::after{content:attr(data-again);display:block;margin-top:4px;color:var(--rose);font-size:14px;font-weight:700}
