@@ -218,7 +218,7 @@ html body #mw-game-settings button[class]{width:auto!important;min-width:44px!im
 .g-card.short{border-color:#ff9f8a;border-style:dashed}
 .g-board.grey{border:2px dashed #ffffff55;border-radius:14px;padding:6px 8px}
 .g-board.grey .g-card{opacity:.45;pointer-events:none;border-style:dashed}
-.overlay .card.g-map>.actions.g-start{position:sticky;bottom:-12px;z-index:2;margin:6px -12px -12px;padding:8px 12px 12px;background:linear-gradient(#123f4800,#123f48f2 10px)}
+.overlay .card.g-map>.actions.g-start{position:sticky;bottom:-12px;z-index:2;margin:6px -12px -12px;padding:8px 12px 12px;background:#123f48;box-shadow:0 -8px 10px -4px #123f48;pointer-events:none}.overlay .card.g-map>.actions.g-start>*{pointer-events:auto}.overlay .card.g-map>.actions.g-start>.g-board-bet{pointer-events:none}
 .g-bought{margin:2px 0 0;width:100%;text-align:center;font-weight:900;color:#a8f0c0}
 .g-trade{font-weight:900;color:#ffd86b;margin:4px 0}
 .g-day-budget{font-weight:900;color:#ffd86b}

@@ -1055,9 +1055,9 @@ hook('hud',r=>{
  const pre=document.body.classList.contains('grow-ui')&&!(r&&r.mode==='grow'&&(state==='playing'||state==='paused'));
  if(document.body.classList.contains('pre-play')!==pre){document.body.classList.toggle('pre-play',pre);document.querySelectorAll('.food').forEach(b=>{b.disabled=pre;});}
  if(pre&&$('coach').textContent)$('coach').textContent='';
- const grow=!!r&&r.mode==='grow'&&!!r.ext.growDays,gt=$('goalTxt');gt.classList.toggle('g-order',grow);if(!grow){showBtn.hidden=true;
+ const grow=!!r&&r.mode==='grow'&&!!r.ext.growDays&&!(r.ended&&screen===growMapScreen),gt=$('goalTxt');/* a8 touch play: the map after a day showed the ended run */gt.classList.toggle('g-order',grow);if(!grow){showBtn.hidden=true;
   // On the Grow & Show map (no run): the HUD shows the next day's order and length, not the classic goal and tray.
-  if(!r&&document.body.classList.contains('grow-ui')){const l=L(),g=growData(),cfg=growDay(gNextDay(g));$('goalLbl').textContent=tr(l.gOrderOf,{v:gVisitor(cfg)[0]});gt.textContent=gOrderText(cfg);
+  if((!r||r.ended)&&document.body.classList.contains('grow-ui')){const l=L(),g=growData(),cfg=growDay(gNextDay(g));$('goalLbl').textContent=tr(l.gOrderOf,{v:gVisitor(cfg)[0]});gt.textContent=gOrderText(cfg);
    gt.classList.add('g-order');$('goalFill').style.width='0%';$('time').textContent=String(cfg.time);$('stock').textContent='';}
   return;}
  const l=L(),e=r.ext.growDays,s=gOrderState(r),o=r.cfg.order;
@@ -1239,21 +1239,25 @@ const growMapScreen={grow:true,render(){
  const l=L(),g=growData(),n=gNextDay(g),cfg=growDay(n),v=gVisitor(cfg),total=g.days.reduce((a,b)=>a+b,0);
  // F4: a first-timer sees one short line (who wants what) and Start; the rules are taught in play
  const fresh=!(DEBUG&&q.get('pa_fresh')==='0')&&!total&&!g.album.length&&!g.tried;// pa_fresh=0: tests that need the full map
- const firstLock=g.days.findIndex((_,i)=>!!gLock(i,g));
+ const firstLock=g.days.findIndex((_,i)=>!!gLock(i,g)),bd=!fresh&&!!G_BOARD[n];
+ const daily=(()=>{const dl=fresh?null:gDaily(g);return dl?h('p',{class:'small g-daily'},dl.done?l.gDailyDone:tr(l.gDaily,{d:dl.day+1,n:G_DAILY_SHELLS})):null;})();
  overlay.replaceChildren(h('div',{class:'card g-map'},
   h('div',{class:'kicker'},fresh?l.title:l.gKicker),// F1: a first-timer's card names the game (phones hide the header title)
-h('h2',{},l.gTitle),fresh?null:h('p',{class:'g-lead'},l.gLead),
-  h('p',{class:'small g-next'+(fresh?' g-first':'')},(fresh?'':tr(l.gNext,{d:n+1,p:l.places[cfg.place]})+' · ')+tr(l.gWants,{v:v[0]+(lang==='en'?', '+v[1]+',':'（'+v[1]+'）'),o:gOrderText(cfg)})),
-  fresh?null:h('p',{class:'small g-story'},l.gStory[n]),
+h('h2',{},l.gTitle),fresh||bd?null:h('p',{class:'g-lead'},l.gLead),
+  // a8 touch play: on a board day the cards come right after the day line (the cards are the order), so they and Play fit
+  // the panel at 390 and no card sits under the pinned Play bar; the lead, story and daily tide follow Play
+  h('p',{class:'small g-next'+(fresh?' g-first':'')},bd?tr(l.gNext,{d:n+1,p:l.places[cfg.place]})+' · '+v[0]:(fresh?'':tr(l.gNext,{d:n+1,p:l.places[cfg.place]})+' · ')+tr(l.gWants,{v:v[0]+(lang==='en'?', '+v[1]+',':'（'+v[1]+'）'),o:gOrderText(cfg)})),
+  fresh||bd?null:h('p',{class:'small g-story'},l.gStory[n]),
   cfg.twist?h('p',{class:'small g-twist'},gTwistText(cfg)):null,
-  (()=>{const dl=fresh?null:gDaily(g);return dl?h('p',{class:'small g-daily'},dl.done?l.gDailyDone:tr(l.gDaily,{d:dl.day+1,n:G_DAILY_SHELLS})):null;})(),
+  bd?null:daily,
   fresh?null:gBoardUi(n),
   // a8 fix 6: a day with no board says its food against the order's bites before Play (from Day 3, where coax spends it)
   (()=>{if(fresh||G_BOARD[n]||n<G_COAX_FROM||!Number.isFinite(cfg.food)||!cfg.order?.fish?.length)return null;const f=gLineNeed(cfg.order,cfg.fish).reduce((a,b)=>a+b,0);
    return h('p',{class:'small g-day-budget'},tr(l.gDayBudget,{d:cfg.food,f,n:Math.max(0,cfg.food-f)}));})(),
   gHelpUi(n),
   // E fix 2: Play is pinned to the bottom of the panel (sticky), so it is in view at 390 and 320 with no scroll
-  (()=>{const bd=G_BOARD[n],ready=!bd||(gBoardPick[n]||[]).length===bd.take;return h('div',{class:'actions g-start'},fresh?null:gBetUi(n),h('button',{class:'play',id:'growStart',type:'button',disabled:ready?null:'',on:()=>{if(ready)startGrow(n);}},ready?tr(l.gPlay,{d:n+1}):tr(l.gBoardStart,{k:bd.take})));})(),
+  (()=>{const bo=G_BOARD[n],ready=!bo||(gBoardPick[n]||[]).length===bo.take;return h('div',{class:'actions g-start'},fresh?null:gBetUi(n),h('button',{class:'play',id:'growStart',type:'button',disabled:ready?null:'',on:()=>{if(ready)startGrow(n);}},ready?tr(l.gPlay,{d:n+1}):tr(l.gBoardStart,{k:bo.take})));})(),
+  bd?h('p',{class:'g-lead'},l.gLead):null,bd?h('p',{class:'small g-story'},l.gStory[n]):null,bd?daily:null,
   fresh?null:h('div',{class:'map'},...[0,1,2,3].map(p=>{const gate=G_GATE[p],short=g.album.length<gate;return h('div',{class:'place'},h('h3',{},l.places[p]),
    ...[0,1,2].map(j=>{const i=p*3+j,why=gLock(i,g);return h('button',{class:'day gday'+(i===n?' next':''),type:'button','data-i':i,disabled:!!why,title:why||null,
     'aria-label':tr(l.day,{d:i+1})+' · '+g.days[i]+'/3'+(g.best[i]>=0?' · '+tr(l.gBest,{n:g.best[i]}):'')+(why?' · '+why:''),on:()=>{if(!gLock(i))startGrow(i);}},h('span',{},tr(l.day,{d:i+1})),h('span',{class:'ds'},why?l.gLocked:g.days[i]+'/3'));}),
@@ -1299,7 +1303,7 @@ hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.cfg.tut&&!r.ended&&r.ext.grow
  if(on&&!e.oneOrderTold&&!(e.twistUntil>r.t&&e.twistMsg!==L().gOneOrder)){e.oneOrderTold=true;e.twistMsg=L().gOneOrder;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);sfx('aq_warn');}});
 hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow')return;e.coaxN=0;e.coaxSaved=0;e.coaxArm=null;e.coaxChances=0;e.lastStock=null;
  if(r.index===G_COAX_FROM&&!r.cfg.tut&&r.noRefill&&!e.twistMsg){e.twistMsg=L().gCoaxRule;e.twistUntil=6;}});
-hook('hud',r=>{const ch=gChips(r),st=$('stock'),l=L();if(!ch){st.classList.remove('g-scoops','one-order');st.style.removeProperty('--scoop');return;}const e=r.ext.growDays;
+hook('hud',r=>{const ch=r&&!r.ended&&(state==='playing'||state==='paused')?gChips(r):null,st=$('stock'),l=L();if(!ch){if(st.classList.contains('g-scoops'))st.textContent='';st.classList.remove('g-scoops','one-order');st.style.removeProperty('--scoop');return;}const e=r.ext.growDays;
  const open=ch.filter(c=>c.left>0),need=open.reduce((a,c)=>a+c.left,0),short=need-r.stock;
  const t=tr(l.gScoop,{n:Math.max(0,r.stock)})+' · '+ch.map(c=>c.left<=0?tr(l.gChipDone,{c:c.name}):tr(l.gChipOf,{c:c.name,d:c.tot-c.left,t:c.tot})).join(' · ')+(short>0?' · '+tr(l.gChipShort,{n:short}):'');
  if(st.textContent!==t)st.textContent=t;st.classList.add('g-scoops');st.classList.toggle('one-order',!!e.oneOrder);st.style.setProperty('--scoop',Math.round(cap(r.stock/Math.max(1,r.stockMax),0,1)*100)+'%');
