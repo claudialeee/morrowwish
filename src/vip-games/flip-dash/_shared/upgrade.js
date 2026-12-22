@@ -429,6 +429,9 @@ let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[],
 // next try starts with a 2-hit shield (3-hit from the 3rd death; the no-shield star is given up), pulsing beams stay dark 15% longer and
 // always-on beams are 40% shorter. A clear resets it; a daily run never gets it.
 let fails={id:"",n:0};
+// midCp: from the 3rd death in a row on a non-boss level, the run stores a checkpoint at half the level (FROM
+// CHECKPOINT, as on a boss level; a checkpoint run never earns the time star).
+let midCp=false;
 // Best-run ghost of a level: the step numbers of the taps of its fastest clear, kept in FDVIP.profile().levels.ghost
 // ({L01:{k:[steps],t:time}}, at most GHOST_TAPS taps). A run replays them through its own copy of the pure sim, one
 // step() per run step (GH), and shows it with the public ghost.js look. No saved clear yet: no ghost.
@@ -529,13 +532,15 @@ return{init(l){
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
  W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
+ midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
  // that run's first step (a level shown behind a card is not a run), so the card's button still works meanwhile.
  if(resumeNext&&cpSave&&cpSave.idx===idx){S=clone(cpSave.S);S.cp=1;say("CHECKPOINT","检查点");}
  // No ghost on a checkpoint run (it would start out of step).
  else if(!all[idx].daily&&fails.id===all[idx].id&&fails.n>=2){let slow=0;for(const b of W.lasers)if(b.off>0&&b.on>0){b.off*=1.15;slow=1;}
   // Always-on beams (rail gates) are 40% shorter, kept centred, so a late or early flip has more room.
-  else{const w=Math.min(b.w,Math.max(20,b.w*.6));b.x+=(b.w-w)/2;b.w=w;}
+  // and thinner toward their rail (84-110 / 426-452, still hitting a rail rider), so the gap between them is wider.
+  else{const w=Math.min(b.w,Math.max(20,b.w*.6));b.x+=(b.w-w)/2;b.w=w;if(b.y0<=90)b.y1=Math.min(b.y1,b.y0+26);else if(b.y1>=446)b.y0=Math.max(b.y0,b.y1-26);}
   W.lasers.sort(byX);W.maxW.lasers=W.lasers.reduce((m,o)=>Math.max(m,o.w),0);
   S.shield=Math.min(3,fails.n);S.shieldTouched=true;S.assist=1;
   if(slow)say("ASSIST · "+S.shield+"-HIT SHIELD · SHORTER, SLOWER BEAMS","辅助 · "+S.shield+" 层护盾 · 光束变短变慢",2.2);else say("ASSIST · "+S.shield+"-HIT SHIELD · SHORTER BEAMS","辅助 · "+S.shield+" 层护盾 · 光束变短",2.2);}
@@ -550,7 +555,9 @@ tick(dt){
  while(acc>=STEP-1e-9&&!ended){acc-=STEP;const f=pending>0;if(f){pending--;taps.push(steps);}ev.length=0;step(S,W,STEP,f,ev);
   // The ghost takes the same step, tapping where its saved run tapped.
   if(GH){const g=gi<gBest.k.length&&gBest.k[gi]===steps;if(g)gi++;step(GH,W,STEP,g,null);}
-  steps++;effects(ev);if(S.dead||S.cleared)end();}
+  steps++;effects(ev);
+  if(midCp&&!S.cp&&!S.dead&&!S.cleared&&!(cpSave&&cpSave.idx===idx)&&S.dist>=W.length*.5){cpSave={idx,S:clone(S)};say("CHECKPOINT","检查点",1.1);}
+  if(S.dead||S.cleared)end();}
  // A notice that ends hands over to the one it cut into; one with no time left is skipped, never drawn at alpha 0.
  if(toast){toast.life-=dt;while(toast&&toast.life<=1e-6)toast=toast.then||null;}
  status();

@@ -346,7 +346,7 @@ function resultRows(){
  if(r.cleared&&r.hasNext)out.push(L("NEXT LEVEL: tap NEXT LEVEL to play level "+(n+1)+" · "+nameOf(r.index+1),"下一关：点「下一关」进入第 "+(n+1)+" 关 · "+nameOf(r.index+1)));
  else if(r.cleared)out.push(L("ALL LEVELS CLEARED! RETRY, or open the level map to chase stars.","全部关卡已通过！再玩一次，或打开关卡地图收集星星。"));
  else out.push(L("RETRY: tap RETRY to play level "+n+" again","再试一次：点「再玩一次」重玩第 "+n+" 关"));
- if(!r.cleared&&r.canResume)out.push(L("FROM CHECKPOINT: resume at the boss's halfway gate (no time star)","从检查点继续：从首领的半程关口接着跑（不计时间星）"));
+ if(!r.cleared&&r.canResume)out.push(L("FROM CHECKPOINT: resume at the halfway checkpoint (no time star)","从检查点继续：从半程检查点接着跑（不计时间星）"));
  if(r.cleared&&countOf(r.after)<3)out.push(L("Missing a star? Replay this level any time from the level map.","还差星星？随时可在关卡地图重玩本关。"));
  return out;
 }
@@ -371,7 +371,8 @@ function render(){
   setText(u.playBtn,L("▶ PLAY LEVEL "+(i+1),"▶ 开始第 "+(i+1)+" 关"));u.playBtn.disabled=F.running();}
  paintReplay();paintCheckpoint();paintBar();paintLeftovers();
 }
-// Boss checkpoint (L05/L10/L15): after a death past the boss's halfway gate, FROM CHECKPOINT stands before the result
+// Checkpoint (boss levels at the boss's halfway gate; other levels at half the level from the 3rd death in a row):
+// after a death past it, FROM CHECKPOINT stands before the result
 // card's RETRY and restarts the level from the engine's stored checkpoint (window.__flipDashLevels.resumeCheckpoint());
 // RETRY still plays the whole level. A checkpoint run never earns the time star.
 function fromCheckpoint(){const e=window.__flipDashLevels;
@@ -383,6 +384,9 @@ function paintCheckpoint(){const u=UI;if(!u)return;
  const e=window.__flipDashLevels,has=isObj(e)&&typeof e.hasCheckpoint==="function"&&!!e.hasCheckpoint();
  // It comes first; cardTop() gives it the focus once the card is shown, so Enter / Space resumes from the checkpoint.
  u.cpBtn.hidden=!(shownView()==="levels"&&!replayView&&!!last&&!last.cleared&&last.canResume&&has);
+ // Shown, it is the main action: it takes the primary style and RETRY the secondary one; hidden, RETRY is primary again.
+ const r=document.getElementById("lab-again");u.cpBtn.className=u.cpBtn.hidden?"lab-secondary":"lab-primary";
+ if(r)r.className=u.cpBtn.hidden?"lab-primary":"lab-secondary";
  setText(u.cpBtn,L("↻ FROM CHECKPOINT","↻ 从检查点继续"));}
 
 // The bar above the board: in LEVELS one line replaces its other children (hidden, not removed); CLASSIC gets them back.
