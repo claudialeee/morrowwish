@@ -63,10 +63,12 @@ function enter(){
  (shortTouch||shortPortrait?document.getElementById("game"):document.querySelector(".mw-mini-arcade-frame,.game-frame"))?.scrollIntoView({block:shortTouch&&!shortPortrait?"center":"start",behavior:reduce?"auto":"smooth"});attempts++;window.__MWMiniActive=true;runAt=performance.now();particles=[];flash=0;shake=0;combo=0;extras.hidden=true;goBtn.style.display="";if(mapBox)mapBox.hidden=true;if(modeBox)modeBox.hidden=true;localStorage.setItem("lab-seen-"+id,"1");event("run_start",{attempt:attempts});}
 window.start=function(){if(window.__MWMiniActive)event("run_abandoned",{reason:"restart"});previousStart();enter();};goBtn.onclick=start;
 function best(){const old=+(localStorage.getItem(dailyKey)||0),curr=Math.floor(score);if(curr>old)localStorage.setItem(dailyKey,String(curr));document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),old,curr);if(curr>old)event("daily_best",{score:curr});}
-let lastSeconds=0;
+let lastRunSeconds=0;
 document.addEventListener("click",e=>{const h=e.target.closest?.(".overlay-panel .mw-social-heading");if(h&&h.parentElement)h.parentElement.classList.toggle("pp-share-open");});
 function paintResult(){
  const zh=language()==="zh",r=trackOn?TRACK.resultText(zh?"zh":"en"):window.MWParcelHub?.resultText?.(zh?"zh":"en");paintTrackButtons();
+ // Switch-track: the card shows the day clock the HUD showed (coach pauses excluded), not the wall time (e15c1dcc minor).
+ const tr=trackOn&&window.mwTrackResult,lastSeconds=tr&&Number.isFinite(+tr.seconds)?Math.floor(+tr.seconds):lastRunSeconds;
  extras.querySelector("#lab-meta").textContent=zh
   ?lastSeconds+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):trackOn?TRACK.metaText("zh"):"今日班表")
   :lastSeconds+"s  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):trackOn?TRACK.metaText("en"):"TODAY'S ROSTER");
@@ -79,7 +81,7 @@ function paintResult(){
   cv2.setAttribute("role","img");const nz=zh?"zh":"en";cap.textContent=(zh?"下一天的新内容：":"New next: ")+ny.teach[nz];cv2.setAttribute("aria-label",cap.textContent);
   fig.append(cv2,cap);overDesc.after(fig);try{TRACK.drawYard(cv2,ny,nz);}catch(e){fig.remove();}}
 }
-window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";lastSeconds=seconds;lastWin=w;overAt=performance.now();
+window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";lastRunSeconds=seconds;lastWin=w;overAt=performance.now();
  // A tap meant for a dock as the run ends must not land on a result-card button: see the click guard below (no
  // pointer-events switch or timer, so a click made once the card is up always reaches its button).
  const ov=document.getElementById("overlay");ov.style.pointerEvents="";paintResult();paintGoal();

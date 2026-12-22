@@ -180,7 +180,7 @@ TRACK.createSim=({map,seed})=>{
    emit({type:"rush",early,points:pts});return pts;},
   // Ship a truck now (a tap, from day 2): it drives off with what it has and pays SHIP_PTS (half a full truck's bonus) instead of the full
   // truck's FULL_PTS, so it is back sooner for the next run of its colour. Full trucks still leave by themselves.
-  ship(id){const tr=s.trucks[id];if(!tr||map.calm||s.phase!=="play"||tr.away>0||!tr.load)return false;
+  ship(id){const tr=s.trucks[id];if(!tr||map.calm||map.noShip||s.phase!=="play"||tr.away>0||!tr.load)return false;
    const b=SHIP_PTS;tr.load=0;tr.away=N[id].away;s.score+=b;s.ships=(s.ships||0)+1;emit({type:"truckOut",id,bonus:b,shipped:true});return true;},
   release(id){const sd=s.sidings[id];if(!sd||!sd.held.length||s.phase!=="play")return false;
    const p=s.parcels.find(q=>q.id===sd.held[0]);if(!p||!enter(p,id,N[id].out))return false;
