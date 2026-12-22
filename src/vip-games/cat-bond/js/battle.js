@@ -4661,7 +4661,7 @@ class CaptureBattle {
     const e=(this.enemies||[]).find(o=>o&&o.alive&&Math.abs(o.x-x)<60&&y>o.y-108&&y<o.y-20);
     if(!e)return [x,y];
     const bubble=e.x>(this.W||0)*.75?-1:1;
-    return [Math.max(22,Math.min((this.W||9999)-22,e.x-bubble*78)),Math.max(y,e.y-46)];
+    return [Math.max(44,Math.min((this.W||9999)-44,e.x-bubble*78)),Math.max(y,e.y-46)];
   }
   floater(x,y,text,color,size,prio){
     [x,y]=this.clearOfEnemyCard(x,y);
