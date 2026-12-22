@@ -311,6 +311,14 @@ for (const lang of ['zh', 'en']) {
   check(/小鱼干：读对 \+2 · 买保险 −1/.test(v) && /Fish: read right \+2 · sure pick −1/.test(v) && /cbFishTipSeen/.test(v), 'the fish chip names the trade the first time it shows');
   check(/必杀已就绪：快，但会吓到它 · 拿不到 S/.test(g) && /Ultimate ready: fast, but scares it · no S/.test(g), 'the Ultimate-ready line says the cost before it is used');
 }
+// day5b items 2-4 (scorer A at b081f432: en #026-#029, zh 060, zh 056, en #045).
+{
+  const g = fs.readFileSync(root + 'game.js', 'utf8'), u = fs.readFileSync(root + 'ui.js', 'utf8'), wm = fs.readFileSync(root + 'worldmap.js', 'utf8');
+  check(/return this\.counterLine\(b,zh\)\|\|/.test(g) && /换它的 '\+el\+'系 来打/.test(g) && /这队没有克制/.test(g) && /to switch to its '\+el\+' moves/.test(g), 'item 2: 效果一般 names the counter cat and element, or says none (zh/en)');
+  check(/队伍暂无克制：\$\{needStr\}克制 \$\{elName\[wildEl\]\}系，你还没有 \$\{needStr\}的猫/.test(u) && /none of your cats is \$\{needStr\}/.test(u), 'item 2: 队伍暂无克制 names the counter type and that no cat has it');
+  check(/mapGoalTarget\(\)/.test(wm) && /去发光的草丛：那里有野猫/.test(wm) && /Go to the glowing bush/.test(wm) && /world\._goalMet=true/.test(wm), 'item 3: the map rings the nearest wild cat and says 去发光的草丛 until the first encounter');
+  check(/b\.t-this\._goalHp\.t>1\.5\)return/.test(g) && /b\.t-this\._meFar\.since>1\.5;/.test(g), 'item 4: the out-of-range lines fire after 1.5 s');
+}
 // 7. No hint names its answer.
 {
   const answerWords = { play: /玩|逗|play/i, soothe: /安抚|抚摸|轻抚|sooth/i, treat: /鱼|喂|fish|treat|feed/i };
