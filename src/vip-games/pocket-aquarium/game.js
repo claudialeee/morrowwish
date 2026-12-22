@@ -1273,7 +1273,7 @@ const G_COAX_FROM=2,G_COAX_ARM=2.5;
 Object.assign(T.en,{gScoop:'Food {n} 🥄',gChipCard:'{c} order',gChipMix:'mixed order',gChipOrder:'order',gChipDone:'{c} ✓',gChipOf:'{c} {d}/{t}',gChipShort:'{n} 🥄 short',
  gOneOrder:'Food covers one order: which first?',gBubIn:'Bubble in {n} s',gCoaxHow:'Tap it again to coax: +1 🥄, bubble now',gCoaxed:'Coaxed! −1 🥄',gCoaxRule:'New today: a fish with no bubble? Tap it twice to coax it (+1 🥄)',
  gDayBudget:'Food today {d} 🥄 · the order needs {f} 🥄 · {n} spare for coaxing or spares',
- gTradeBoard:'You took {a}{b}: {res}',gTradeSkip:' over {c}',gTradePaid:'+{s} shells',gTradeMissed:'{c} not filled, −{s} shells',gTradeCoax:'Coaxed {n}×: {t} s sooner · {n} 🥄 spent',gTradeWait:'You waited for every bubble: {n} 🥄 saved'});
+ gTradeBoard:'You took the {a}{b}: {res}',gTradeSkip:' over the {c}',gTradePaid:'+{s} shells',gTradeMissed:'the {c} not filled, −{s} shells',gTradeCoax:'Coaxed {n}×: {t} s sooner · {n} 🥄 spent',gTradeWait:'You waited for every bubble: {n} 🥄 saved'});
 Object.assign(T.zh,{gScoop:'鱼食 {n} 🥄',gChipCard:'{c}单',gChipMix:'混合单',gChipOrder:'订单',gChipDone:'{c} ✓',gChipOf:'{c} {d}/{t}',gChipShort:'差 {n} 🥄',
  gOneOrder:'鱼食只够一单了：先喂哪单？',gBubIn:'{n} 秒后冒泡',gCoaxHow:'再点它一下：催它冒泡 · 多花 1 🥄 · 马上冒泡',gCoaxed:'催好了！−1 🥄',gCoaxRule:'今天新玩法：鱼没冒泡？点它两下就能催它（多花 1 🥄）',
  gDayBudget:'今天鱼食 {d} 🥄 · 订单要 {f} 🥄 · 余 {n} 可以催鱼或喂备用鱼',
@@ -1286,7 +1286,7 @@ const gLineNeed=(o,fish)=>{const need=o.fish.map(()=>0),used=new Set();
   need[i]+=Math.max(0,line.n-pool.length)*GROW_AT[line.stage];}
  return need;};
 const gChips=r=>{if(!r||r.mode!=='grow'||!r.ext.growDays||!r.cfg.order?.fish?.length)return null;const e=r.ext.growDays,o=r.cfg.order,need=gLineNeed(o,r.fish),l=L();
- const cards=r.cfg.board?r.cfg.board.map(c=>({...c,to:c.to})):[{from:0,to:o.fish.length,whole:true}];if(r.cfg.board&&o.fish.length>cards[cards.length-1].to)cards.push({from:cards[cards.length-1].to,to:o.fish.length,whole:true});
+ const cards=r.cfg.board?r.cfg.board.map(c=>({...c})).sort((a,b)=>a.k-b.k):[{from:0,to:o.fish.length,whole:true}];{const mx=Math.max(...cards.map(c=>c.to));if(r.cfg.board&&o.fish.length>mx)cards.push({from:mx,to:o.fish.length,whole:true});}
  e.chipTot=e.chipTot||[];
  return cards.map((c,j)=>{const lines=o.fish.slice(c.from,c.to),left=need.slice(c.from,c.to).reduce((a,b)=>a+b,0);e.chipTot[j]=Math.max(e.chipTot[j]||0,left);
   const t=new Set(lines.map(x=>x.type)),name=c.whole?l.gChipOrder:t.size===1?tr(l.gChipCard,{c:l.gNoun[lines[0].type]}):l.gChipMix;
