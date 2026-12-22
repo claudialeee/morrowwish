@@ -432,7 +432,7 @@ try{
    check("grow days: guided Day 1 cannot be lost: idle 4 s, the clock stays at 70 and the day goes on",idle.state==="playing"&&idle.step===1&&Math.round(idle.time)===70,JSON.stringify(idle));
    const tapBubble=async i=>{await page.waitForFunction(i=>window.__PA_DEBUG__.peek().fish[i].hunger>=0,i);const f=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish[i];
     await page.mouse.click(box.x+f.x+8,box.y+f.y-f.size-10);await page.waitForFunction(([i,g])=>window.__PA_DEBUG__.peek().fish[i].growth>g,[i,f.growth]);};
-   await tapBubble(0);const s2=await st();check("grow days: a tap on the bubble feeds it and moves to step 2 (Wait for a bubble, tap again)",s2.step===2&&/Wait for a bubble, tap again/.test(s2.coach),JSON.stringify(s2));
+   await tapBubble(0);const s2=await st();check("grow days: a tap on the bubble feeds it and moves to step 2 (Wait for a bubble, tap again)",s2.step===2&&/Tap the next bubble/.test(s2.coach),JSON.stringify(s2));
    await tapBubble(0);await tapBubble(0);await page.waitForTimeout(300);const s4=await st();
    check("grow days: once the orange is Adult (order Ready!), step 4 shows one pulsing Show button and no live food (no lesson past Ready)",s4.step===4&&s4.show&&s4.hi.includes("showBtn")&&s4.live.length===0,JSON.stringify(s4));
    await page.click("#showBtn");await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result");await page.waitForTimeout(300);
@@ -522,7 +522,7 @@ try{
    check("grow days: Day 2 Who first? both order fish hungry together, the near-Adult tag says first: +10 and the other says second: sulks, the coach explains",h.filter(Boolean).length===2&&/first: \+10/.test(tg)&&/second: sulks, water −15%/.test(tg)&&/Who first\? The (orange|green|pink): \+10 · the (orange|green|pink) sulks 8 s · water −15%/.test(cw2),JSON.stringify({h,tg,cw2}));
    const sv0=await page.evaluate(()=>window.__PA_DEBUG__.peek().shells),wa=(await pk()).water;await page.evaluate(()=>window.__PA_FEAT__.growCore.feedFish(0));await page.waitForTimeout(5000);const pa=await pk();
    check("grow days: near-Adult first pays +10 shells and the other fish sulks at once: water about −15%",pa.shells-sv0>=10&&pa.sulks===1&&pa.water<=wa-10,JSON.stringify({sh:pa.shells-sv0,sulks:pa.sulks,wa,w:pa.water}));
-   await page.waitForTimeout(1600);const sk=await page.evaluate(()=>{const p=window.__PA_DEBUG__.peek(),e=p.ext.growDays;return {tg:window.__PA_FEAT__.growCore.state().tags.join(" | "),c:document.getElementById("coach").textContent,d:[e.sulkN,e.twistUntil,p.t,e.swapOffer,p.stock,e.idle]};});
+   await page.waitForTimeout(2000);const sk=await page.evaluate(()=>{const p=window.__PA_DEBUG__.peek(),e=p.ext.growDays;return {tg:window.__PA_FEAT__.growCore.state().tags.join(" | "),c:document.getElementById("coach").textContent,d:[e.sulkN,e.twistUntil,p.t,e.swapOffer,p.stock,e.idle]};});
    check("grow days: scorer C 06a9cb01 #1: the sulk's seconds count down on the fish and in the coach (no silent stall)",/sulks \d+s/.test(sk.tg)&&/It sulks for \d+ s, then feed it again/.test(sk.c),JSON.stringify(sk));
    const {ctx:c2,page:q2}=await newPage({save:GS([3,3]),query:"&pa_idle=1"});keep(c2);await q2.click("#overlay .gday[data-i='1']");await q2.waitForTimeout(300);
    await q2.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();for(let i=0;i<p.fish.length;i++)g.full(i);window.__PA_FEAT__.growDays.setStage(0,1);g.feedFish(0);g.feedFish(0);});

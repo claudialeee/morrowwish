@@ -724,7 +724,7 @@ const gCardText=c=>ord(...c.lines).map(o=>gLineText(o)).join(' + ');
 const gBoardUi=(n,grey)=>{const b=G_BOARD[n];if(!b)return null;const l=L(),pick=gBoardPick[n]||[],picked=k=>pick.includes(k);
  const dayFood=k=>b.budget?gBoardFood(b,[]):b.cards[k].food;
  return h('div',{class:'g-board'+(grey?' grey':'')},h('p',{class:'small g-board-title'},grey?l.gBoardTomorrow:tr(l.gBoardTitle,{k:b.take,n:b.cards.length})),
-  ...b.cards.map((c,k)=>h('button',{class:'g-card'+(picked(k)?' on':''),type:'button','aria-pressed':picked(k)?'true':'false',disabled:grey?'':null,'data-card':String(k),
+  ...b.cards.map((c,k)=>h(grey?'div':'button',{class:'g-card'+(picked(k)?' on':''),type:grey?null:'button','aria-pressed':grey?null:picked(k)?'true':'false','data-card':String(k),
    on:grey?null:()=>{const cur=(gBoardPick[n]||[]).slice(),j=cur.indexOf(k);if(j>=0)cur.splice(j,1);else{if(cur.length>=b.take)cur.shift();cur.push(k);}gBoardPick[n]=cur;screen.render();}},
    h('span',{class:'g-card-need'},gCardText(c)),h('span',{class:'g-card-meta'},tr(l.gBoardFood,{f:c.food,d:dayFood(k)})+' · '+tr(l.gBoardSecs,{t:c.secs})),
    h('span',{class:'g-card-prize'},tr(l.gBoardPrize,{s:c.reward})+(c.rare?' · '+l.gBoardRare:'')))));};
@@ -1012,7 +1012,7 @@ const gHungerPts=r=>Math.round(Math.min(r.ext.growDays?.hungerCloud||0,100-gWate
 gLevel=r=>{const ro=growRoles(r),g=r.fish.filter((f,k)=>ro[k].kind==='need').map(f=>f.growth|0);return g.length>1&&g.every(x=>x===g[0]);};
 // below 70%: the meter turns red and pulses (CSS .murky) and one loud line, once per day
 Object.assign(T.en,{gMurky:'Water is clouding! Feed the hungry fish first',gPreSulk:'sulks in {n}s'});Object.assign(T.zh,{gMurky:'水变浑了！先喂饿着的鱼',gPreSulk:'再等 {n} 秒会闹'});
-hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.ext.growDays;if(!e||e.shown||r.cfg.tut||e.murkTold||gWaterNow(r)>=70)return;e.murkTold=true;e.twistMsg=L().gMurky;e.twistUntil=r.t+4;r.intro=Math.max(r.intro||0,4);addPop(W/2,top()+24,L().gMurky,true,true);sfx('aq_warn');hud();});
+hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.ext.growDays;if(!e||e.shown||r.cfg.tut||e.murkTold||gWaterNow(r)>=70||e.twistUntil>r.t||e.sulkN>0)return;e.murkTold=true;e.twistMsg=L().gMurky;e.twistUntil=r.t+4;r.intro=Math.max(r.intro||0,4);addPop(W/2,top()+24,L().gMurky,true,true);sfx('aq_warn');hud();});
 // before a sulk bites: once its bubble has waited about 3 s, an order fish counts down to the sulk on its tag
 const gPreSulkN=(r,f)=>{if(!r||r.mode!=='grow'||r.cfg.tut||f.sulk>0||f.hunger<0)return 0;const left=f.sp.peck+f.sp.starve*r.patience-f.hunger;return left>0&&f.hunger>=3?Math.ceil(left):0;};// once a bubble has waited about 3 s
 Object.assign(T.en,{gSulkWater:'A sulk clouds the water: under 70% costs the 2nd star',gSulkLeft:'sulks {n}s',gSulkWait:'It sulks for {n} s, then feed it again'});Object.assign(T.zh,{gSulkWater:'闹脾气会弄浑水：低于 70% 就少 1 颗星',gSulkLeft:'闹 {n} 秒',gSulkWait:'它在闹脾气：{n} 秒后再喂它'});
