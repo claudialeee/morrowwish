@@ -698,7 +698,10 @@ draw(){
  for(const b of W.boosts){if(!on(b.x,b.w))continue;
   for(let k=0;k<6;k++)for(let x=b.x;x<b.x+b.w-20;x+=45){if(P){const [X1,Y]=at(x,97),[X2]=at(x,450);if(Y-40>=TOP&&Y<=BOT){if(b.rail!=="f")line(X1,Y,X1,Y-40,"#85e9ff35",4);if(b.rail!=="c")line(X2,Y,X2,Y-40,"#85e9ff35",4);}}
    else{const s=sxOf(x);if(b.rail!=="f")line(s,97,s+40,97,"#85e9ff35",4);if(b.rail!=="c")line(s,450,s+40,450,"#85e9ff35",4);}}
-  const [bx,by]=at(b.x+b.w/2,P?268:112),lab=L("BOOST","加速");if(P?by>130&&by<NEAR:ahead(bx,lab,16))labels.push([bx,by,lab,16]);}
+  // The BOOST label sits on the boosted rail itself, every 120 px along the stretch (it was one label mid-lane, and a
+  // stranger could not tell which rail it meant).
+  const lab=L("BOOST","加速");for(let x=b.x+40;x<b.x+b.w-20;x+=120)for(const ry of b.rail==="f"?[430]:b.rail==="c"?[118]:[118,430]){
+   const [bx,by]=at(x,ry);if(P?by>130&&by<NEAR:ahead(bx,lab,16))labels.push([bx,by,lab,16]);}}
  // Path hint (see arcStart): the public rail dash, drawn twice over so it reads on the board, along the planned path.
  if(arcD)for(const q of arcD){const x=q[0];if(x<RX+30||!on(x,40))continue;
   for(let k=0;k<2;k++){if(P){const [X,Y]=at(x,q[1]);if(Y-40>=TOP&&Y<=BOT)line(X,Y,X,Y-40,"#85e9ff35",4);}else{const sx=sxOf(x);line(sx,q[1],sx+40,q[1],"#85e9ff35",4);}}}

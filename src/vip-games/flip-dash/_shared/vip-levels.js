@@ -32,8 +32,7 @@ window.FD_LEVELS=[
   {t:"star",x:8100,y:262},
   {t:"star",x:8160,y:268},
   // The run-out: two walls 300 px apart at the level's own speed (1 s; it was 0.43 s at boost speed, and a first-timer
-  // lost the no-crash star there), each labelled where it stands with its half of the coach line (no numbers: the card
-  // counts blocks, review R13-H).
+  // lost the no-crash star there). Each wall has its own label, TAP then TAP AGAIN, as the coach line says (review R13-H).
   {t:"text",x:8810,y:250,en:"TWO WALLS: TAP, THEN TAP AGAIN",cn:"两面墙：点一下，再点一下"},
   {t:"wall",x:8640,from:"floor",n:1},
   {t:"text",x:8640,y:320,en:"TAP",cn:"点一下",mark:true},
