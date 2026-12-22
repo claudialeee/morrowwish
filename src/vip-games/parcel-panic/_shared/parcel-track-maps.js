@@ -50,7 +50,7 @@ TRACK.MAPS=[
    T0:truck(1,11,0,4,5),T1:truck(3,11,1,4,5),T2:truck(5,11,2,4,5)},
   edges:[["A","M"],["M","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","S3"],["S3","T2"],
    ["S3","U1"],["U1","SC"],["SC","U2"],["U2","M"]],
-  parcels:{count:26,gap:3.6,colours:[0,1,2],express:0.08,mystery:0.3,expressTime:16},spawns:["A"]},
+  parcels:{count:26,gap:3.9,colours:[0,1,2],express:0.08,mystery:0.3,expressTime:16},spawns:["A"]},
 
  {id:"m6",target:1330,name:{en:"Express Lane",zh:"快速通道"},
   tip:{en:"Send express boxes down ». Boxes take turns at the join.",zh:"加急包裹在倒计时，走 » 快速带。两条带汇合处，包裹轮流通过。"},
@@ -75,7 +75,7 @@ TRACK.MAPS=[
    T0:truck(1,11,0,4,5),T1:truck(3,11,1,4,5),T2:truck(5,11,2,4,5)},
   edges:[["A","S1"],["S1","N1"],["N1","T0"],["S1","J"],["B","S2"],["S2","J"],["S2","N2"],["J","S3"],
    ["S3","N2"],["N2","T2"],["S3","S4"],["S4","N1"],["S4","T1"]],
-  parcels:{count:30,gap:2.25,colours:[0,1,2],express:0.12,mystery:0,expressTime:15},spawns:["A","B"]},
+  parcels:{count:30,gap:2.32,colours:[0,1,2],express:0.12,mystery:0,expressTime:15},spawns:["A","B"]},
 
  {id:"m8",target:1180,name:{en:"Rush Hour",zh:"高峰时段"},
   tip:{en:"Everything at once. Plan two boxes ahead.",zh:"所有机关一起上。提前想好后面两个包裹。"},
@@ -89,7 +89,7 @@ TRACK.MAPS=[
   edges:[["A","M"],["B","N"],["N","M",{fast:true}],["U2","N",{fast:true}],["M","S1"],
    ["S1","H"],["H","Q"],["Q","S2"],["S1","S2"],["S2","S3"],["S2","R",{fast:true}],
    ["S3","L"],["L","T0"],["S3","T1"],["R","SC"],["SC","S4"],["S4","T2"],["S4","U"],["U","U2",{fast:true}]],
-  parcels:{count:26,gap:3.0,colours:[0,1,2],express:0.15,mystery:0.1,expressTime:19},spawns:["A","B"]}
+  parcels:{count:26,gap:2.85,colours:[0,1,2],express:0.15,mystery:0.1,expressTime:19},spawns:["A","B"]}
 ];
 // The daily route: one of days 3-8 picked by the date seed, with six more parcels, a tighter gap and more express parcels.
 // The gap is 0.7 x the base day's, so the daily route is harder than day 8 for most players (not for a very quick one).
