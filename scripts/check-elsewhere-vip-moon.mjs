@@ -120,7 +120,7 @@ if(!s.f.below||!said(/Nobody sees Earth tonight/)||!said(/no view/))fail('going 
 s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 0, 'timeout', 'c4','c6']);
 if(!s.f.dark||!said(/never said a word|you said nothing/))fail('freezing in the dark Dome needs its own review line: '+s.ending);
 s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 0, 'key', 1, 'c4','c6','c2']);
-if(!s.f.override||!s.f.late||!said(/Nothing covers the glass now/)||!said(/two minutes of Earth/)||!said(/He did, and you took it/)||said(/for an hour/)||LIFE.scenes.crack.time(s)!=='21:02')fail('turning the key at 21:00 must lead to the crack, route-true: '+s.ending);
+if(!s.f.override||!s.f.late||!said(/Nothing covers the glass now/)||!said(/two minutes of Earth/)||!said(/He talked you into using it/)||said(/for an hour/)||LIFE.scenes.crack.time(s)!=='21:02')fail('turning the key at 21:00 must lead to the crack, route-true: '+s.ending);
 // Nits: the visor is named only once found; the satellite is a satellite; zh visor is a mask.
 {const src=fs.readFileSync(dir+'life-moon.js','utf8');
  if(/telescope off|关掉望远镜/.test(src)||/头盔/.test(src))fail('satellite wording and 防尘面罩 in both languages');}
@@ -140,6 +140,13 @@ if(!s.f.shaky||LIFE.scenes.duel2.timer(s)!==7)fail('a silent round 1 must also s
 {const st={f:{dark:true},secret:true,used:[],clues:[]};const r=JSON.stringify(LIFE.scenes.bell.choices[0].res(st));if(/Well done, kid/.test(r)||!/left the guests to Teddy/.test(r))fail('Bell must not praise an owner who froze in the dark')}
 if(!/\.lf-strip\.is-dark::after\{[^}]*background:#05070f;opacity:\.8\}/.test(fs.readFileSync(dir+'life-engine.css','utf8')))fail('the dark strip needs a dark layer, not a faded strip');
 if(!/@media \(max-width:360px\)\{\n \.brand-divider,\.brand,html\[data-mw-settings-game="elsewhere"\] body \.top a\.brand\{display:none\}/.test(fs.readFileSync(dir+'dreams.css','utf8')))fail('at 360 px and below the brand must stay hidden under the 44 px settings buttons');
+// The rest of Margot's tape is found mid-game in her office and changes 20:15 and 21:00.
+s=tour([2, 1, 'office',4,0,'leave', 'screen',1,'leave', 'tape', 'c6','c4']);
+if(!s.clues.includes('m1')||!said(/Any damage, I'll pay for it myself/)||!said(/a man like that wants the shutters open/)||s.f.venue!=='ball')fail('the tape must pay off at 20:15 (Crane\'s offer, a way below despite his promise): '+s.f.venue);
+{const ev=LIFE.scenes.gala.choices.find(x=>/play the guests Margot's tape/.test(x.t[1]));if(!ev||ev.if({f:{lobby:true},clues:[]})||!ev.if({f:{lobby:true},clues:['m1']}))fail('the tape choice needs the lobby promise and the tape')}
+if(!JSON.stringify(LIFE.scenes.hold.lines({f:{},clues:['m1']})).includes('And the rest of the tape'))fail('the tape answers Crane at 21:00');
+{const r=JSON.stringify(LIFE.scenes.bell.choices[0].res({f:{},clues:['m1'],secret:true}));if(/The rest of it was/.test(r)||!/heard the whole tape/.test(r))fail('Bell must not re-quote a tape you heard')}
+{const src=fs.readFileSync(dir+'life-moon.js','utf8');if(/left you two things|留了两样东西|笑得很好看|guessed Crane's play/.test(src)||!/she knew Crane's habits/.test(src)||!/笑得特别客气/.test(src)||!/three things/.test(src))fail('3 a.m. timeline and wording nits');}
 // Round 3 escalates: shorter clock, threat, and a way to back down.
 if(LIFE.scenes.duel3.timer>=LIFE.scenes.duel1.timer)fail('round 3 must be faster than round 1');
 s=tour([1, 1, 'dock',3,'leave', 'screen',3,'leave', 2, 0, 'timeout','timeout','drop']);
@@ -249,8 +256,8 @@ core.use('moon');core.skip();if(core.s.at!=='wake')fail('the first night cannot 
 // Story pull: Margot's unfinished message at 16:44 sets a question that 17:00, Bell and every ending answer.
 if(!JSON.stringify(LIFE.scenes.hale.lines).includes("don't let him—"))fail('Margot\'s recording must break off at 16:44');
 if(!JSON.stringify(LIFE.scenes.dome.lines({f:{}})).includes("Margot's voice cuts out"))fail('17:00 must call back the broken sentence');
-for(const st of [{f:{override:true},runs:0,clues:[]},{f:{},runs:0,clues:[]}])if(!JSON.stringify(LIFE.epilogue(st,'saved')).includes("don't let him put the key in your hand"))fail('every ending must answer Margot\'s sentence');
-s=tour([1, 0, 'dock',0,1,'leave','screen',1,2,'leave', 1, 'c2','c4', 0]);if(!said(/He did, and you took it/))fail('the key route must own the answer');
+for(const st of [{f:{override:true},runs:0,clues:[]},{f:{},runs:0,clues:[]}]){const e=JSON.stringify(LIFE.epilogue(st,'saved'));if(!e.includes("What Margot feared was the golden key")||e.includes("put the key in your hand"))fail('every ending answers Margot\'s sentence in its own words, not Bell\'s')}
+s=tour([1, 0, 'dock',0,1,'leave','screen',1,2,'leave', 1, 'c2','c4', 0]);if(!said(/He talked you into using it/))fail('the key route must own the answer');
 // Round-1 rebuttals fit their clue; the tablet gets none of the dust line.
 s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 0, 'c2','c4']);if(said(/Prove I knew/)||said(/proves there was dust/))fail('no round-1 comeback after Suite 9 (only after dust-type clues)');
 if(/\b(c2|c3|c6|s1):\{r1:/.test(fs.readFileSync(dir+'life-moon.js','utf8')))fail('round-1 comeback must not follow Suite 9, the visor, the rider or the tablet');
