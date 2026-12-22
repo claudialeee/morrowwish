@@ -32,7 +32,9 @@ window.FD_LEVELS=[
   {t:"star",x:8100,y:262},
   {t:"star",x:8160,y:268},
   {t:"boost",x:8320,w:200},
-  {t:"wall",x:8700,from:"floor",n:1}
+  {t:"wall",x:8700,from:"floor",n:1},
+  // The run-out at boost speed: two walls 260 px apart (about 0.43 s), so the no-crash star is really at stake.
+  {t:"wall",x:8960,from:"ceil",n:1}
  ]},
  {id:"L02",name:{en:"Pinch Point",cn:"夹缝"},speed:310,timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
   {t:"text",x:1273,y:250,en:"PINK BLOCK: FLIP TO THE OPEN SIDE",cn:"粉色方块：翻到空着的一边"},

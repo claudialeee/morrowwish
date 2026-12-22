@@ -373,7 +373,7 @@ function resultRows(){
  // Boss arc: each boss's defeat line; level 1's clear teases the first boss.
  const dl=Object(lv.defeat)===lv.defeat?lv.defeat:null;
  if(r.cleared&&dl)H(L(dl.en,dl.cn));
- if(r.cleared&&r.index===0)H(L("LEVEL 5 · THE WARDEN, A LASER BOSS, IS WAITING","第 5 关 · 激光首领守门者在等你"));
+ if(r.cleared&&r.index===0)H(L("LEVEL 5: A LASER BOSS AWAITS","第 5 关 · 激光首领守门者在等你"));
  if(!r.cleared)out.push(L("Stars count only when you reach the finish.","到达终点才会计星。"));
  out.push(L("THIS TRY ","本次 ")+starText(r.got)+" · "+L("BEST ","最佳 ")+starText(r.after)+(r.newBest?" · "+L("NEW BEST!","新纪录！"):""));
  // The level's best-run ghost (the engine saves the fastest clear and replays it on the next try).
