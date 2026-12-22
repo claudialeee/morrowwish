@@ -164,6 +164,9 @@ function paintReplay(){const r=document.getElementById("lab-again");if(!r)return
 F.on("level-end",d=>{
  if(!isObj(d))return;
  if(UI)UI.more=false;
+ // A clear card holds its buttons for 0.5 s, so a Space press still held from the run cannot skip it.
+ if(d.cleared===true){const hold=[document.getElementById("lab-again"),document.getElementById("fd-checkpoint")];for(const b of hold)if(b)b.disabled=true;
+  setTimeout(()=>{for(const b of hold)if(b)b.disabled=false;},500);}
  const list=levels();let i=-1;
  if(typeof d.id==="string")for(let k=0;k<list.length;k++)if(list[k]&&list[k].id===d.id){i=k;break;}
  if(i<0&&Number.isInteger(d.index)&&d.index>=0&&d.index<list.length)i=d.index;
@@ -180,7 +183,7 @@ F.on("level-end",d=>{
  last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
   starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,
   newBest:countOf(after)>countOf(before)||(after[3]&&!before[3]),totalBefore,total:total(),
-  nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,canResume:!cleared&&!!d.canResume,fork:d.fork===true,railBoost:d.railBoost===true,
+  nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,assisted:d.assist===true,canResume:!cleared&&!!d.canResume,fork:d.fork===true,railBoost:d.railBoost===true,
   ghostNew:cleared&&d.ghostNew===true,ghostBest:Number.isFinite(d.ghostBest)?d.ghostBest:null};
  replayView="";render();
  // The result card opens at its top (heading, FROM CHECKPOINT, RETRY in view): the overlay and its panel are put back
@@ -327,7 +330,11 @@ function resultRows(){
  out.push((r.got[0]?"★ ":"☆ ")+g[0]+" ("+r.starsGot+"/"+r.starsTotal+")");
  out.push((r.got[1]?"★ ":"☆ ")+g[1]+(r.shieldTouched?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
  out.push((r.got[2]?"★ ":"☆ ")+g[2]+(isFinite(r.time)&&r.cleared?" ("+runSecs(r.time)+L(" S)"," 秒)"):""));
- if(r.fromCp)out.push(L("Checkpoint run: time star lost","从检查点继续：时间星不计"));
+ // Stars the help cost, said on the card (first, as its one hint): the assist shield counts as a shield touch,
+ // and a checkpoint run never earns the time star.
+ const why=[];if(r.cleared&&r.assisted)why.push(L("ASSIST SHIELD USED: NO SHIELD STAR","用了辅助护盾：不计护盾星"));
+ if(r.fromCp)why.push(L("CHECKPOINT RUN: NO TIME STAR","从检查点继续：不计时间星"));
+ if(why.length)H(why.join(" · "));
  // A clear that missed the time star by under 3 s: say by how much (rounded up to 0.1 s, at least 0.1) and how to gain it.
  const lim=+(levels()[r.index]||{}).timeLimit;
  if(r.cleared&&!r.fromCp&&!r.got[2]&&isFinite(r.time)&&lim>0&&r.time>lim){const off=Math.max(1,Math.ceil((r.time-lim)*10-1e-6))/10;
@@ -368,7 +375,8 @@ function render(){
   :F.running()?[L("THE VIEW IS LOCKED DURING A RUN","比赛中不能切换玩法")]:[]);
  u.goRow.hidden=shownView()!=="levels";
  if(ok){const i=pick();setText(u.goBtn,L("▶ PLAY LEVEL "+(i+1),"▶ 开始第 "+(i+1)+" 关"));}u.goBtn.disabled=F.running();
- rows(u.stHead,[L("LEVELS · ★ ","关卡 · ★ ")+total()+"/"+maxStars(),L("TAP TO FLIP GRAVITY · TAP AGAIN IN THE AIR TO TURN BACK","点击翻转重力 · 空中再点一次可折返")]);
+ // The how-to line is the card's own text above (F4): the map head is the star total only.
+ rows(u.stHead,[L("LEVELS · ★ ","关卡 · ★ ")+total()+"/"+maxStars()]);
  paintDaily(u.dl);paintDaily(u.dlR);
  if(ok){paintGrid(u.grid);rows(u.stInfo,startRows());}
  rows(u.skHead,skins().length?[L("RUNNER COLOURS","跑者配色")]:[]);paintSkins(u.sk);

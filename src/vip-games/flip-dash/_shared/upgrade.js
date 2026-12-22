@@ -505,7 +505,7 @@ function end(){if(ended)return;ended=true;const tShow=+tText(S.t),stars=starsOf(
  const ghostBest=ghostNew?tShow:gBest?+tText(gBest.t):null;
  if(!S.cp&&!W.lv.daily){if(S.cleared)fails={id:"",n:0};else fails=fails.id===W.lv.id?{id:fails.id,n:fails.n+1}:{id:W.lv.id,n:1};}
  emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,time:tShow,stars,ghostNew,ghostBest,
-   railBoost:!!S.rb,fork:W.boosts.some(b=>b.rail),checkpoint:!!S.cp,canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
+   railBoost:!!S.rb,fork:W.boosts.some(b=>b.rail),checkpoint:!!S.cp,assist:!!S.assist,canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
  if(S.cleared){combo=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
   finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars),"第 "+(idx+1)+" 关通过 · "+stars3(stars)),next);}
  else finish(false,S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"),false);}
@@ -865,7 +865,7 @@ if(id==="flip-dash"){const modes={classic:mode,levels:G["flip-dash-levels"]()},c
   if(name==="levels"){window.mwFlipRun=null;mode.init(1);}else window.mwFlipRun=classicRun;
   document.body.dataset.instructions=name==="levels"?FD_HOW_LEVELS:howClassic;
   // A switch always lands on the new mode's start card: the old mode's result card (and its footer) never carries over.
-  if(!running&&name!==was){extras.hidden=true;const st=document.getElementById("status");if(st)st.textContent=language()==="zh"?"就绪":"Ready";showReadyScreen();}else if(!running&&extras.hidden)showReadyScreen();
+  if(!running&&name!==was){extras.hidden=true;for(const q of document.querySelectorAll(".mw-quick-feedback"))q.hidden=true;const st=document.getElementById("status");if(st)st.textContent=language()==="zh"?"就绪":"Ready";showReadyScreen();}else if(!running&&extras.hidden)showReadyScreen();
   return name;};
  window.__fdModeName=()=>modeName;
  // The best-run ghost is a classic run: it neither shows nor records on a level run.

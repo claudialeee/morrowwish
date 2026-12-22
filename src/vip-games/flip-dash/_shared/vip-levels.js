@@ -23,8 +23,8 @@ window.FD_LEVELS=[
   {t:"wall",x:7185,from:"ceil",n:1},
   {t:"star",x:8040,y:268},
   {t:"star",x:8100,y:262},
-  {t:"block",x:8100,y:86},
-  {t:"block",x:8100,y:450},
+  
+  
   {t:"star",x:8160,y:268},
   {t:"wall",x:8700,from:"floor",n:1}
  ]},
