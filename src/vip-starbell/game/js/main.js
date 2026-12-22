@@ -185,6 +185,10 @@ window.addEventListener('DOMContentLoaded', () => {
     if(next)next.textContent=en?'Continue Story':'继续故事';
     // A brand-new player has nothing to continue: the title shows one primary action (GAME-CRAFT F1).
     try{const cont=document.getElementById('intro-continue');if(cont)cont.hidden=!(State.listSaveSlots?.()||[]).some(s=>s.readable);}catch{}
+    // Playbook E3: a returning player sees the daily reason on the title (the Book's 签到 Daily check-in). A new player does not (text budget A2).
+    try{const has=(State.listSaveSlots?.()||[]).some(s=>s.readable),acts=document.querySelector('.cb-intro-actions');let d=document.getElementById('intro-daily');
+     if(acts&&!d){d=document.createElement('p');d.id='intro-daily';d.style.cssText='margin:8px 0 0;font-size:14px;line-height:1.35;color:#5b4a2e;text-align:center';acts.after(d);}
+     if(d){const en=window.MorrowwishI18n?.get?.()!=='zh';d.textContent=en?'Daily check-in: day 7 of a streak brings bonus fish':'每日签到：连签第 7 天有额外小鱼';d.hidden=!has;}}catch{}
     const tagline=document.querySelector('.cb-intro-tagline');
     if(tagline)tagline.textContent=en?'Follow the echoes of the Starbell and uncover lost memories.':'循着星铃的回响，寻找遗失的记忆。';
     const kicker=document.querySelector('.cb-save-picker-kicker');
