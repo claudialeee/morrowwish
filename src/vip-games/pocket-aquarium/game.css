@@ -267,3 +267,9 @@ body.grow-ui:not(.tut-food) .foods.tray{visibility:hidden}
 .g-star3-hud{display:block;font-size:11px;line-height:1.2;font-weight:800;color:#ffe08a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-star3-hud.lost{color:#ffb3a0}
 .g-star3,.g-tomorrow{font-weight:700}
+/* aquarium-8d: at 320x568 the third Day 4 card clears the pinned bar after the picks (cards 38 px, tighter gaps); the J2 line stays one small line */
+@media (max-height:600px){.overlay .card.g-map.board .g-board{gap:3px;margin:2px 0}
+ .overlay .card.g-map.board .g-card{min-height:36px;padding:2px 8px}
+ .overlay .card.g-map.board .g-card .g-card-need,.overlay .card.g-map.board .g-card .g-card-meta{font-size:12px;line-height:1.1}
+ .overlay .card.g-map.board .g-board-food{margin:0 0 2px;font-size:12px}}
+@media (max-height:640px){.overlay .card.g-map .g-star3{margin:2px 0;font-size:12px;line-height:1.2}}

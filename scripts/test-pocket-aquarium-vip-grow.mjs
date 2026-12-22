@@ -698,7 +698,7 @@ try{
      await q.waitForTimeout(8000);const tag1=await q.evaluate(i=>window.__PA_FEAT__.growCore.state().tags[i],k);
      check("a8c stray H3: after the first 8 s its tag stays short ('no order')",tag1==="no order",tag1);}
    }finally{await c.close().catch(()=>{});}}});
-  if(process.env.A8D==="1")await sec("a8d J",async keep=>{
+  await sec("a8d J",async keep=>{
    // rule J (director 22:03Z, addendum aquarium-8d approved 22:09Z)
    const feedTo=async(q,i,stage)=>{for(let k=0;k<12;k++){const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if((p.fish[i].stage|0)>=stage)break;await q.evaluate(i=>{const g=window.__PA_FEAT__.growCore;g.hungry(i);g.feedFish(i);},i);await q.waitForTimeout(150);}};
    // J2 + J3 on a Day 1 replay: the line before the day and on the HUD; the flip at the first waste; the second order by 60 s
@@ -717,7 +717,7 @@ try{
     check("a8d J3 (lesson): no second order while the lesson's steps run; once the orange is grown 'One more order: 1 adult green' opens (by 60 s) and Show waits for it",t1===false&&p.ext.growDays.j3===true&&p.ext.growDays.j3At<=60&&co==="One more order: 1 adult green"&&!showV,JSON.stringify({t1,j3:p.ext.growDays.j3,at:p.ext.growDays.j3At,co,showV}));
     await feedTo(q,1,2);await q.waitForTimeout(1200);const sv=await q.locator("#showBtn").isVisible();if(sv)await q.click("#showBtn");await q.waitForTimeout(1800);const tm=await q.textContent("#overlay .g-tomorrow").catch(()=>"");
     check("a8d J4: the first result card says what tomorrow adds ('Tomorrow: pick 1 of 2 orders, with a clock'; Day 2's cards have full-pay clocks)",sv&&tm==="Tomorrow: pick 1 of 2 orders, with a clock"&&!errors.length,JSON.stringify({sv,tm,errors}));}finally{await c.close().catch(()=>{});}}});
-  if(process.env.A8D==="1")await sec("a8d refs",async keep=>{const A6=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+  await sec("a8d refs",async keep=>{const A6=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
    // director 22:31Z (REFERENCES 8): a Grow miss rests about 1 s on the sand; kept fish swim in the next day's tank with 'Your tank: n fish'
    {const {ctx:c,page:q,errors}=await newPage({save:GS([3])});try{q.setDefaultTimeout(4000);await q.click("#overlay .g-card[data-card='0']");await q.click("#growStart");await q.waitForTimeout(300);
     await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();p.fish.forEach((f,j)=>g.full(j));});const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+20,box.y+90);
@@ -726,6 +726,24 @@ try{
    {const {ctx:c,page:q,errors}=await newPage({save:GS([3,3,3,3,3,3],A6,{home:["0-2","2-3"]})});try{q.setDefaultTimeout(4000);await q.click("#growStart");await q.waitForTimeout(300);
     const h0=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.homeFish?.length||0),pops=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.home);await q.waitForTimeout(9500);const h1=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.homeFish?.length||0);
     check("a8d refs: the 2 kept fish swim in the next day's tank at its start (then leave), with 'Your tank: 2 fish'",h0===2&&pops===2&&h1===0&&!errors.length,JSON.stringify({h0,pops,h1,errors}));}finally{await c.close().catch(()=>{});}}});
+  await sec("a8d failsafe",async keep=>{const A4=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+   // PA 22:44Z: every rule J hold or gate lifts itself (director 22:43Z: the Day 3 pause after 12 s for free; the lesson's second order after 25 s)
+   const popsDom=q=>q.$$eval("#tank .pop",els=>els.map(e=>e.textContent));
+   {const {ctx:c,page:q,errors}=await newPage({save:GS([3,3],A4)});try{q.setDefaultTimeout(4000);await q.click("#overlay .gday[data-i='2']");await q.waitForTimeout(400);
+    const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+5,box.y+5);await q.waitForTimeout(1200);
+    await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles();p.fish.forEach((f,i)=>{if(ro[i].kind==='need'){g.hungry(i);g.feedFish(i);}});});
+    await q.waitForTimeout(700);const c1=await q.textContent("#coach"),s0=await q.evaluate(()=>window.__PA_DEBUG__.peek().stock);let pops=[],go=false;
+    for(let j=0;j<50&&!go;j++){await q.waitForTimeout(300);pops=pops.concat(await popsDom(q));go=await q.evaluate(()=>!!window.__PA_DEBUG__.peek().ext.growDays.coachTeach?.go);}
+    await q.waitForTimeout(600);pops=pops.concat(await popsDom(q));const s1=await q.evaluate(()=>window.__PA_DEBUG__.peek().stock);
+    check("a8d failsafe: with no tap, Day 3's taught pause lifts itself after 12 s, says 'Waiting on (no food spent)' and spends no scoop",/^Paused/.test(c1)&&go&&s1===s0&&pops.includes("Waiting on (no food spent)")&&!errors.length,JSON.stringify({c1,go,s0,s1,pops:[...new Set(pops)],errors}));}finally{await c.close().catch(()=>{});}}
+   {const {ctx:c,page:q,errors}=await newPage({});try{q.setDefaultTimeout(4000);await q.click("#growStart");await q.waitForTimeout(300);
+    for(let k=0;k<12;k++){const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if((p.fish[0].stage|0)>=2)break;await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore;g.hungry(0);g.feedFish(0);});await q.waitForTimeout(150);}
+    await q.waitForTimeout(500);const j3=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.j3||false);let pops=[],sv=false;
+    for(let j=0;j<100&&!sv;j++){await q.waitForTimeout(300);pops=pops.concat(await popsDom(q));sv=await q.locator("#showBtn").isVisible();}
+    const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());
+    check("a8d failsafe: in the lesson an unfilled second order leaves after 25 s ('That order left') and Show comes back, so Day 1 cannot lock",j3===true&&p.ext.growDays.j3Dropped===true&&pops.includes("That order left")&&sv&&!errors.length,JSON.stringify({j3,drop:p.ext.growDays.j3Dropped,sv,pops:[...new Set(pops)],errors}));
+    if(sv)await q.click("#showBtn");await q.waitForTimeout(1800);const st=await q.evaluate(()=>window.__PA_DEBUG__.peek().state||"");const res=await q.locator("#overlay .g-tomorrow").count();
+    check("a8d failsafe: that Day 1 still ends in a clear (the result card shows)",res===1,JSON.stringify({st,res}));}finally{await c.close().catch(()=>{});}}});
   await sec("a8c c1",async keep=>{
    // director 21:49Z (c1): on every Grow day a pellet no tap snapped to sinks straight down; no fish turns toward it; the miss says
    // its scoop and water cost at once. Classic is untouched (its suite).
@@ -734,7 +752,7 @@ try{
     const pr=await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex(x=>x.kind==='need');
      p.fish.forEach((f,j)=>{if(j!==i)g.full(j);});g.hungry(i);const W=p.W,x=W/2-100,y=330;g.moveTo(i,W/2,y+40);/* an idle fish drifts right, away from the column */p.fish.forEach((f,j)=>{if(j!==i)g.moveTo(j,W/2,560);});const q2=window.__PA_DEBUG__.peek();return {i,x,y,fx:q2.fish[i].x,s0:q2.stock,g0:q2.fish[i].growth|0,W};});
     const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+pr.x,box.y+pr.y);let pops=[],moved=0;
-    for(let n=0;n<30;n++){await q.waitForTimeout(100);const st=await q.evaluate(()=>window.__PA_FEAT__.growCore.state());pops=pops.concat((st.pops||[]).map(x=>x.t));const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());moved=Math.max(moved,Math.abs(p.fish[pr.i].x-pr.fx));if(!p.pellets.length&&n>3)break;}
+    for(let n=0;n<30;n++){await q.waitForTimeout(100);const st=await q.evaluate(()=>window.__PA_FEAT__.growCore.state());pops=pops.concat((st.pops||[]).map(x=>x.t),await q.$$eval("#tank .pop",els=>els.map(e=>e.textContent)));/* the miss pop is a tank-wide pop */const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());moved=Math.max(moved,Math.abs(p.fish[pr.i].x-pr.fx));if(!p.pellets.length&&n>3)break;}
     const p1=await q.evaluate(()=>window.__PA_DEBUG__.peek()),cost=lang==="en"?"Missed: no fish caught it · −1 scoop · water −7%":"没喂到：没有鱼接住 · −1 勺 · 水 −7%";
     check(`a8c c1 (${lang}): a tap far from every fish sinks straight; the hungry fish does not swim to it; '${cost}' shows at once`,p1.stock===pr.s0-1&&(p1.fish[pr.i].growth|0)===pr.g0&&pops.includes(cost)&&!errors.length,JSON.stringify({pr,s1:p1.stock,g1:p1.fish[pr.i].growth,moved:Math.round(moved),pops:[...new Set(pops)],errors}));
    }finally{await c.close().catch(()=>{});}}});

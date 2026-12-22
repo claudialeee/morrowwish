@@ -1171,6 +1171,7 @@ function gWhy(r,{c1,c2,c3,bell,e}){const l=L(),fb=e.fedBy||{need:0,ready:0,spare
  if(r.cfg.bonus&&!e.bonusOkNow)return tr(l.gWhyBonus[r.cfg.bonus],{k:r.sulks,t:Math.max(0,Math.floor(e.filledLeft)),w:gWaterNow(r)});
  return '';}
 growEnd=(r,reason)=>{
+ if(r.index===0&&gJ3Drop)gJ3Drop(r,false);
  const g=growData();g.tried=true;const s=gOrderState(r),e=r.ext.growDays||{filledLeft:-1},bell=reason==='time';
  const c1=bell&&s.filled,c2=c1&&gWaterNow(r)>=70;
  const bonusOk={nosulk:r.sulks===0,spare:e.filledLeft>=G_SPARE&&r.sulks<=1,water90:gWaterNow(r)>=90,rare:r.fish.some(f=>f.stage>=3),grow:r.fish.some(f=>f.bonusTo&&(f.stage|0)>=f.bonusTo)}[r.cfg.bonus];
@@ -1205,6 +1206,7 @@ hook('update',(dt,r)=>{const t=r.mode==='grow'&&r.cfg.tut&&r.ext.tut;if(!t||r.en
  if(t.step<=2&&(o.growth|0)>t.g0&&t.step===1){t.step=2;hud();}
  if(t.step<=2&&o.stage>=2){if(!r.ext.growDays?.j3&&gJ3Open)gJ3Open(r);t.step=r.ext.growDays?.j3?5:4;t.wait=r.t+.8;hud();}/* rule J3 (director 22:09Z): the second order waits until the lesson's taught steps are done */
  if(t.step===5&&g.stage>=2){t.step=4;t.wait=r.t+.8;hud();}
+ if(t.step===5&&r.t-(r.ext.growDays?.j3At??r.t)>G_J3_LIFT&&gJ3Drop&&gJ3Drop(r,true)){t.step=4;t.wait=r.t+.8;hud();}
  if(t.step===3&&(g.growth|0)>t.gg){t.step=4;hud();}
  const target=t.step<=2?o:t.step===3||t.step===5?g:null;
  for(const f of r.fish){f.sulk=0;if(f!==target){f.hunger=-1;f.content=Math.max(f.content,5);continue;}
@@ -1418,7 +1420,7 @@ hook('hud',r=>{const ch=r&&!r.ended&&(state==='playing'||state==='paused')?gChip
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.cfg.tut&&!r.ended&&r.ext.growDays;if(!e||e.shown||r.index!==G_COAX_FROM||e.coaxTaught)return;const roles=growRoles(r);
  if(!e.coachTeach){if(r.ext.lastIn==null||r.fish.some((f,k)=>roles[k].kind==='need'&&f.hunger>=0&&f.sulk<=0)||gSpare(r)<2)return;
   const k=r.fish.findIndex((f,k)=>roles[k].kind==='need'&&f.sulk<=0&&gBubN(r,f)>=2);if(k<0)return;const tf=r.fish[k];e.coachTeach={k,at:r.t,tap:r.ext.lastIn,ring:0,n:gBubN(r,tf),c:tf.content,br:tf._br};hud();}
- const T=e.coachTeach,f=r.fish[T.k];if(!f)return;if(!T.go&&r.ext.lastIn!==T.tap)T.go=true;
+ const T=e.coachTeach,f=r.fish[T.k];if(!f)return;if(!T.go&&r.ext.lastIn!==T.tap)T.go=true;if(!T.go&&r.t-T.at>G_HOLD_MAX){T.go=true;addPop(W/2,top()-30,L().gAutoWait,false,true);hud();}/* PA 22:44Z: every hold has a failsafe: the pause lifts itself after 12 s */
  if(e.coaxN>0||(T.go&&roles[T.k]&&f.hunger>=0)){e.coaxTaught=true;hud();return;}
  if(!T.go){if(isFinite(r.time))r.time=Math.min(r.cfg.time,r.time+dt);for(const x of r.fish){if(x.hunger<0&&x.sulk<=0)x.content+=dt;else if(x.hunger>=0)x.hunger=Math.max(0,x.hunger-dt);}
   f.content=T.c;f._pc=T.c;f._br=T.br;/* E c257dc35 rule H: the paused fish's timer is held exactly, so after the pause it bubbles at the n shown */
@@ -1439,10 +1441,15 @@ hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coac
 // overfeed), said before the day and on the HUD, and flipped at the first waste. J3: on Day 1 a second order opens by 60 s (the
 // lesson: once its taught steps are done; a replay: at 20 s of play, or at once when the first is filled). J4: the first result
 // card says what tomorrow adds (Day 2 has a clock: its cards' full-pay timers).
-const G_J3_AT=20,G_J3_FOOD=3,gWaste=r=>(r.wasted|0)+(r.ext.grow?.overfed|0);
+const G_J3_AT=20,G_J3_FOOD=3,G_J3_LIFT=25,G_HOLD_MAX=12,gWaste=r=>(r.wasted|0)+(r.ext.grow?.overfed|0);
 Object.assign(T.en,{gStar3W:'waste no scoop',gStar3Rule:'★3: waste no scoop',gStar3Lost:'★3 gone: {n} scoop wasted',gMoreOrder:'One more order: 1 adult green',gTomorrow:'Tomorrow: pick 1 of 2 orders, with a clock'});
+Object.assign(T.en,{gJ3Later:'That order left',gAutoWait:'Waiting on (no food spent)'});Object.assign(T.zh,{gJ3Later:'这单走了',gAutoWait:'自动继续等（不花鱼食）'});
+// failsafes (PA 22:44Z): the second order never holds Day 1: in the lesson it is withdrawn 25 s after it opens if still open; at the
+// bell (or Show) an unfilled second order is withdrawn before the stars, so Day 1 stays unlosable (J1)
+const gJ3Drop=(r,pop)=>{const e=r.ext.growDays;if(!e||!e.j3Line)return false;const i=r.cfg.order.fish.indexOf(e.j3Line);if(i<0)return false;
+ const s=gOrderState(r);if((s.got?.[i]|0)>=e.j3Line.n)return false;r.cfg.order.fish.splice(i,1);r.cfg.goal-=e.j3Line.n;e.j3Line=null;e.j3Dropped=true;if(pop)addPop(W/2,top()-30,L().gJ3Later,false,true);hud();return true;};
 Object.assign(T.zh,{gStar3W:'一勺都不浪费',gStar3Rule:'★3：一勺都不浪费',gStar3Lost:'★3 没了：浪费了 {n} 勺',gMoreOrder:'又来一单：1 条成年绿鱼',gTomorrow:'明天：两张单子选一张，还有时钟'});
-gJ3Open=r=>{const e=r.ext.growDays;if(!e||e.j3)return;const line={n:1,type:1,stage:2};r.cfg.order.fish.push(line);r.cfg.goal+=1;r.stock+=G_J3_FOOD;r.stockMax+=G_J3_FOOD;e.filledLeft=-1;
+gJ3Open=r=>{const e=r.ext.growDays;if(!e||e.j3)return;const line={n:1,type:1,stage:2};r.cfg.order.fish.push(line);e.j3Line=line;r.cfg.goal+=1;r.stock+=G_J3_FOOD;r.stockMax+=G_J3_FOOD;e.filledLeft=-1;
  e.j3=true;e.j3At=r.t;const l=L();if(!r.cfg.tut){e.twistMsg=l.gMoreOrder;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);}addPop(W/2,top()-30,l.gMoreOrder,false,true);sfx('aq_join');hud();};
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.ended&&r.ext.growDays;if(!e)return;
  if(r.index===0&&!r.cfg.tut&&!e.j3&&!e.shown&&r.cfg.order?.fish?.length&&(r.t>=G_J3_AT||e.filledLeft>=0))gJ3Open(r);
