@@ -66,6 +66,7 @@ const CSS=`#sb-rpg-card{position:absolute;inset:0;z-index:400;display:flex;align
 #sb-rpg-card .rc-line{font-size:15px;line-height:1.45}
 #sb-rpg-card .rc-who{font-size:13px;color:#8a6d45;font-weight:700}
 #sb-rpg-card .rc-small{font-size:13px;color:#6b5a43}
+#sb-rpg-card .rc-goal{font-size:15px;font-weight:700;color:#3d5a3a;background:#eef4e6;border-radius:10px;padding:8px}
 #sb-rpg-card .rc-picks{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #sb-rpg-card .rc-pick{flex:1 1 150px;min-height:88px;padding:10px;border-radius:12px;border:2px solid #cdbb96;background:#fffdf6;font:inherit;color:inherit;text-align:left;cursor:pointer}
 #sb-rpg-card .rc-pick[aria-pressed="true"]{border-color:#536b4d;background:#eef4e6}
@@ -87,31 +88,34 @@ function shell(doc,onClose){
  const box=el(doc,"div","rc-box");root.append(box);(doc.getElementById("stage")||doc.body).append(root);
  return {root,box,close(){root.remove();onClose?.();}};
 }
-// Steps run in order; each step owns the one primary button.
+// Director RETURN 10:28Z: one screen after a won fight: result + growth + memory + (pick) + cliffhanger/goal, one Continue.
+export const ECHO_EXPLAIN=["回响：守卫铃响两声时，等第二声响起再按星铃回应它。","Echo: when the guardian's bell rings twice, answer the second chime with the Starbell."];
 export function showWinCard(doc,card,onDone){
- const {box,close}=shell(doc,onDone);const steps=[];
- if(card.growth)steps.push(()=>{const g=card.growth;
-  box.append(el(doc,"h2",null,tr(["这一战的成长","What this fight gave you"])),
-   el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));
+ const {box,close}=shell(doc,onDone);
+ const go=el(doc,"button","rc-go",tr(["继续","Continue"]));go.type="button";let pickTalent=null;
+ if(card.result){box.append(el(doc,"h2",null,card.result.title));if(card.result.reward)box.append(el(doc,"div","rc-small",card.result.reward));}
+ if(card.growth){const g=card.growth;
+  if(!card.result)box.append(el(doc,"h2",null,tr(["这一战的成长","What this fight gave you"])));
+  box.append(el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));
   const bar=el(doc,"div","rc-bar"),fill=el(doc,"div","rc-fill");bar.append(fill);box.append(bar);
   if(card.did)box.append(el(doc,"div","rc-line",tr(card.did)));
   if(card.waiting)box.append(el(doc,"div","rc-small",tr(WAITING)));
-  box.append(el(doc,"div","rc-line",tr(["下一个铃纹：升到 Lv."+(g.level+1)+"，还差 "+g.left+" 经验","Next Bell Talent: reach Lv."+(g.level+1)+", "+g.left+" XP to go"])));
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width=Math.round(100*g.xp/Math.max(1,g.next))+"%";}));});
- if(card.memory)steps.push(()=>{box.append(el(doc,"div","rc-who",tr(["回忆","A memory"])),el(doc,"div","rc-line",tr(card.memory)));});
- if(card.talent.length)steps.push(()=>{const T=Object.fromEntries(PATHS.flatMap(p=>p.talents.map(t=>[t.id,{...t,path:p}])));
-  box.append(el(doc,"h2",null,tr(["暮铃给小铃调音：选一个铃纹","Luna tunes your bell: pick a Bell Talent"])));
+  box.append(el(doc,"div","rc-small",tr(["下一个铃纹：升到 Lv."+(g.level+1)+"，还差 "+g.left+" 经验","Next Bell Talent: reach Lv."+(g.level+1)+", "+g.left+" XP to go"])));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width=Math.round(100*g.xp/Math.max(1,g.next))+"%";}));}
+ if(card.memory)box.append(el(doc,"div","rc-who",tr(["回忆","A memory"])),el(doc,"div","rc-line",tr(card.memory)));
+ if(card.talent.length){const T=Object.fromEntries(PATHS.flatMap(p=>p.talents.map(t=>[t.id,{...t,path:p}])));
+  box.append(el(doc,"div","rc-who",tr(["暮铃给小铃调音：选一个铃纹","Luna tunes your bell: pick a Bell Talent"])),el(doc,"div","rc-small",tr(ECHO_EXPLAIN)));
   const row=el(doc,"div","rc-picks");let chosen=null;
   for(const id of card.talent){const t=T[id];if(!t)continue;const b=el(doc,"button","rc-pick");b.type="button";b.setAttribute("aria-pressed","false");
    b.append(el(doc,"b",null,tr(t.name)+" · "+tr(t.path.name)),el(doc,"span","rc-small",tr(t.text)));
    b.onclick=()=>{chosen=id;for(const x of row.children)x.setAttribute("aria-pressed",String(x===b));go.disabled=false;go.focus();};row.append(b);}
-  box.append(row);go.disabled=true;go.dataset.talent="1";go.pickTalent=()=>chosen&&pick(chosen);});
- steps.push(()=>{if(card.cliff)box.append(el(doc,"div","rc-line",tr(card.cliff)));// Blind run 08:4xZ: the goal names the live main-quest step when the map shows one, so card and quest pill agree.
-  const live=(doc.querySelector(".rw-next")?.textContent||"").trim();box.append(el(doc,"div","rc-small",live?live+tr(["（约 1 分钟）"," (about 1 min)"]):tr(card.goal)));});
- const go=el(doc,"button","rc-go");go.type="button";
- let i=0;const run=()=>{box.replaceChildren();go.disabled=false;delete go.dataset.talent;go.pickTalent=null;steps[i]();go.textContent=i===steps.length-1?tr(["继续","Continue"]):tr(["下一步","Next"]);box.append(go);go.focus({preventScroll:true});};
- go.onclick=()=>{if(go.disabled)return;if(go.pickTalent)go.pickTalent();i++;if(i>=steps.length){close();return;}run();};
- run();return {close};
+  box.append(row);go.disabled=true;go.dataset.talent="1";pickTalent=()=>chosen&&pick(chosen);}
+ if(card.cliff)box.append(el(doc,"div","rc-line",tr(card.cliff)));
+ // The goal names the live main-quest step when the map shows one, so card and quest pill agree.
+ const live=(doc.querySelector(".rw-next")?.textContent||"").replace(/^主线下一步：|^Main quest next: /,"").trim();
+ box.append(el(doc,"div","rc-goal",tr(["下一步：","Next: "])+(live||tr(card.goal).replace(/^下一步：|^Next: /,""))));
+ go.onclick=()=>{if(go.disabled)return;pickTalent?.();close();};
+ box.append(go);go.focus({preventScroll:true});return {close};
 }
 // One choice, one primary button: the button stays disabled until a pick (no default pick).
 export function showSkyeCard(doc,onPick){
@@ -143,10 +147,12 @@ function install(win){
  BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);
   if(w&&first&&!this.guardianTrial&&!this.libraryEncounter?.trial){pending={b:this,before:win.__game?.__rpgBefore||null,at:win.performance.now(),saw:false};}return r;};
  // Review r2 B1: only a win whose own result panel opened within 4 s gets a card, and never over a live fight.
- const show=()=>{win.__sbRpgCardPending=false;const S=win.State?.S,g=win.__game;if(!pending||!S)return;if(panel?.classList.contains("open"))return;/* a follow-up panel: wait for it to close */const {b,before}=pending;pending=null;
+ const show=()=>{win.__sbRpgCardPending=false;const S=win.State?.S,g=win.__game;if(!pending||!S)return;if(panel?.classList.contains("open"))return;/* a follow-up panel: wait for it to close */const {b,before}=pending;const pending0=pending;pending=null;
   if(g?.scene==="battle"||(g?.battle&&g.battle!==b&&!g.battle.done))return;
-  const card=planCard(S,b,before);if(card.first||(hero(S)?.level|0)>1){rpg(S).firstWin=1;save();}
+  const card=planCard(S,b,before);if(pending0?.result)card.result=pending0.result;if(card.first||(hero(S)?.level|0)>1){rpg(S).firstWin=1;save();}
   if(card.first){try{const t=win.StarbellBellTalents?.state?.(S),lv=hero(S)?.level|0;if(t&&lv>(t.seen|0))t.seen=lv;}catch{}} /* the old picker also waits for the next level */showWinCard(doc,card);};
+ // Director RETURN 10:28Z: a guardian win folds its result into the card (no separate result panel).
+ win.StarbellWinCard={fold(result){if(!pending)return false;pending.result=result;win.__sbRpgCardPending=true;win.setTimeout(show,250);return true;}};
  // The game's own win panel comes first; the card follows the moment it closes.
  if(panel)new win.MutationObserver(()=>{if(!pending)return;const open=panel.classList.contains("open");
   if(open&&!pending.saw){if(win.performance.now()-pending.at<4000)pending.saw=true;else pending=null;return;}

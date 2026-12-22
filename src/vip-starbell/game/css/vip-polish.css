@@ -88,3 +88,6 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 /* The coach card is the one prompt while it is up; the floating hint would repeat it over the boss. */
 #stage #battle-ui.on:has(#battle-coach-card:not([hidden])) .battle-hint{display:none!important}
 #stage #battle-ui #battle-hint[hidden]{display:none!important} /* guided first fight: the coach card is the only prompt, even when the help overlay hides it */
+/* Director RETURN 10:28Z (f): garden labels read whole at phone width, not only the quest one. */
+@media (max-width:480px){#stage .sg-discovery .sg-discovery-label{white-space:normal!important;max-width:128px!important;overflow:visible!important;text-overflow:clip!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3}}
+#battle-touch-joystick.coach-pulse{animation:coachPulse .9s ease-in-out infinite;box-shadow:0 0 0 3px #ffd36b,0 0 18px 4px rgba(255,200,90,.75);border-radius:50%} /* director (h): the stick pulses on the move step */

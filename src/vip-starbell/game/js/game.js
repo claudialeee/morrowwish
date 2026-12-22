@@ -1674,7 +1674,7 @@ class Game {
     // First-fight coach: pulse the control the tutorial is currently teaching.
     const hl = b.coach ? b._coachHighlight : null;
     if (this._coachHlPrev !== hl) {
-      for (const id of ['mv-basic','mv-q','mv-e','mv-dodge','ult-btn']) {
+      for (const id of ['mv-basic','mv-q','mv-e','mv-dodge','ult-btn','battle-touch-joystick']) {
         const el = document.getElementById(id); if (el) el.classList.toggle('coach-pulse', id === hl);
       }
       this._coachHlPrev = hl;

@@ -310,7 +310,7 @@ class CaptureBattle {
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
-    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[0]={...selected[0],zh:touch?'👋 欢迎！拖动左下摇杆，让猫咪走两步':'👋 欢迎！按 WASD／方向键，或点一下地面走过去',en:touch?'👋 Welcome! Drag the stick at bottom left to walk':'👋 Welcome! WASD, arrow keys, or click the ground to walk'};selected[1]={...selected[1],zh:'朝守卫攻击一次',en:'Land an attack on the guardian',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:touch?'🌀 它要冲过来了！点「闪避」躲开':'🌀 它要冲过来了！按空格「闪避」躲开',en:touch?'🌀 It is charging! Tap "Dodge"':'🌀 It is charging! Press Space to "Dodge"'};return {steps:selected,i:0,_finishStamped:false,short:true};}
+    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[0]={...selected[0],hl:touch?'battle-touch-joystick':null,zh:touch?'👋 欢迎！拖动左下摇杆，让猫咪走两步':'👋 欢迎！按 WASD／方向键，或点一下地面走过去',en:touch?'👋 Welcome! Drag the stick at bottom left to walk':'👋 Welcome! WASD, arrow keys, or click the ground to walk'};selected[1]={...selected[1],zh:'朝守卫攻击一次',en:'Land an attack on the guardian',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:touch?'🌀 它要冲过来了！点「闪避」躲开':'🌀 它要冲过来了！按空格「闪避」躲开',en:touch?'🌀 It is charging! Tap "Dodge"':'🌀 It is charging! Press Space to "Dodge"'};return {steps:selected,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
   }
 
@@ -346,7 +346,7 @@ class CaptureBattle {
         this.slowmo = Math.max(this.slowmo || 0, .2); g.pose = 'windup';
         c._warnT = (c._warnT || 0) - dt;
         if (c._warnT <= 0) { c._warnT = .45; this.vfx.ring(me.x, me.y, { r0: 64, vr: -70, life: .45, color: '#ff5a5a', width: 4 }); this.vfx.slash?.(me.x, me.y, Math.atan2(me.y - g.y, me.x - g.x), '#ff5a5a', 70, .35); }
-        if (!c._warned) { c._warned = true; this.vfx.text(g.x, g.y - 64, en ? '⚠ Charge incoming!' : '⚠ 它要冲过来了！', '#ff8a8a', 20); }
+        if (!c._warned) { c._warned = true; this.vfx.text(me.x, me.y - 72, en ? '⚠ Charge incoming!' : '⚠ 它要冲过来了！', '#ff8a8a', 20); /* above the player, clear of the top HUD at 390 */ }
         if (this._coachDodged && !c._chargeLanded) { c._chargeLanded = true; const ox = g.x, oy = g.y; g.x += (me.x - g.x) * .6; g.y += (me.y - g.y) * .6; this.vfx.slash?.(g.x, g.y, Math.atan2(g.y - oy, g.x - ox), '#ff6b8a', 80, .6); this.vfx.text(me.x, me.y - 50, en ? 'Dodged!' : '躲开了！', '#bff3c8', 22); }
       }
     }

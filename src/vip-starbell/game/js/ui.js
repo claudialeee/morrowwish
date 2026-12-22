@@ -2795,7 +2795,7 @@ const UI = {
   },
   battlePrepSkillCard(team,en){
     return '<details id="battle-prep-skills" class="prebattle-skills">'+
-      '<summary><span>ⓘ '+(this.game?.keyless?(en?'Battle buttons':'战斗按钮说明'):(en?'Battle buttons · Basic / Q / E / R / Dodge':'战斗按钮说明 · 普攻 / Q / E / R / 闪避'))+'</span>'+
+      '<summary><span><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" style="vertical-align:-3px;margin-right:4px"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="9" y="8.6" width="2" height="6" rx="1" fill="currentColor"/><circle cx="10" cy="5.8" r="1.2" fill="currentColor"/></svg>'+(this.game?.keyless?(en?'Battle buttons':'战斗按钮说明'):(en?'Battle buttons · Basic / Q / E / R / Dodge':'战斗按钮说明 · 普攻 / Q / E / R / 闪避'))+'</span>'+
       '<small>'+(en?'Expand':'展开')+'</small></summary>'+
       '<div id="battle-prep-skills-body" class="prebattle-skills-body">'+
       this.battlePrepSkillMarkup(team,en)+'</div></details>';
