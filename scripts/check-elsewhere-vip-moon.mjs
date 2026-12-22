@@ -199,7 +199,7 @@ if(said(/lift on their own ten minutes/)||!said(/shutters stay shut/)||!said(/sh
 s=tour([1, 0, 'dock',0,1,'leave','screen',1,2,'leave', 1, 'c2','c4']);
 if(said(/shutters have lifted by themselves/))fail('with the key held, the shutters never closed, so they cannot lift');
 // Brushing Crane off: he sells the Dome to every guest, so the plain ballroom is off the table.
-core.use('moon');core.jump();core.next();core.next();core.pick(2);core.next();core.pick(1);core.next();core.visit('dock');core.next();core.visit('screen');core.next();core.next();core.next();
+core.use('moon');core.jump();core.next();core.next();core.next();core.pick(2);core.next();core.pick(1);core.next();core.visit('dock');core.next();core.visit('screen');core.next();core.next();core.next();
 if(core.s.at!=='gala'||core.choicesOf().some(x=>x.i===1))fail('after brushing Crane off, the guests must refuse a plain ballroom');
 // Accusing Ella hides the stream until you apologise; the epilogue then says what you actually did.
 s=tour([1, 2, 'dock',0,1,'leave','screen',1,'leave', 3, 2, 'c2','c4']);
@@ -214,7 +214,7 @@ s=tour([1, 1, 'dock',0,1,'leave','screen',1,2,'leave', 2, 'c2','c4', 0]);
 if(!s.secret||!said(/Well done, kid/))fail('Mrs. Bell should praise an owner who trusted the windows');
 if(JSON.stringify(LIFE).includes('I know what you did'))fail('the dead accusation must be gone');
 // The search hub is a race: the clock moves with every look, and the second place starts later.
-core.use('moon');core.jump();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();
+core.use('moon');core.jump();core.next();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();
 if(core.scene().kind!=='hub'||LIFE.scenes.plan.spots(core.s).includes('suite9'))fail('Suite 9 must stay closed on a first night');
 core.visit('dock');const t0=LIFE.scenes.dock.time(core.s);core.look(0);const t1=LIFE.scenes.dock.time(core.s);
 if(t0!=='17:20'||t1!=='17:40')fail('each look must cost twenty minutes: '+t0+' '+t1);
@@ -224,7 +224,7 @@ s=tour([1, 1, 'office',3,'leave','dock',2,'leave', 2, 'c9','c7','timeout']);
 if(s.exposed||!said(/Your astronomer/)||!said(/I was checking the hull sensors/))fail('the shutter log must be a red herring Ella can explain');
 if(!LIFE.truth.some(([,c])=>c==='c9'))fail('the truth page must explain the 16:58 login');
 // Suite 9 opens from the second night, and Crane's own tablet calls the satellite bluff.
-{const st=core.use('moon',{v:1,found:['saved'],secret:false,runs:1,run:null},{track(){}});core.jump();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();
+{const st=core.use('moon',{v:1,found:['saved'],secret:false,runs:1,run:null},{track(){}});core.jump();core.next();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();
  if(!LIFE.scenes.plan.spots(core.s).includes('suite9'))fail('Suite 9 must open on a second night');
  core.visit('suite9');core.look(0);core.next();core.visit('screen');core.look(1);core.next();core.next();core.next();
  if(core.s.at!=='gala')fail('expected the gala, at '+core.s.at);core.pick(2);core.next();core.next();core.pick(0);core.next();
@@ -246,11 +246,11 @@ if(!n2.f.called||!said(/waiting on confirmation/)||said(/I knew nothing/))fail('
 n2=night2(['jump','>','>',1,'>',1,'>','@suite9','look0','>','@screen','look1','>','>','>',2,'>','>',0,'>','c4','>','s1']);
 if(!n2.f.called||!said(/sloppy, not criminal/)||!said(/That's hiding it/))fail('after the small print, the tablet must call the sloppy bluff');
 // Free looks cost no time, so the hub clock never runs backwards.
-core.use('moon');core.jump();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();core.visit('office');
+core.use('moon');core.jump();core.next();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();core.visit('office');
 for(const i of [0,1,2,3])core.look(i);const leaveAt=LIFE.scenes.office.time(core.s);core.next();
 if(leaveAt>LIFE.scenes.plan.time(core.s))fail('hub clock ran backwards: left at '+leaveAt+', hub shows '+LIFE.scenes.plan.time(core.s));
 // A second stop at the office finds the drawer Crane left ajar: a free look.
-core.visit('dock');core.next();core.use('moon');core.jump();core.next();core.next();core.pick(0);core.next();core.pick(1);core.next();core.visit('dock');core.next();core.visit('office');
+core.visit('dock');core.next();core.use('moon');core.jump();core.next();core.next();core.next();core.pick(0);core.next();core.pick(1);core.next();core.visit('dock');core.next();core.visit('office');
 if(!LIFE.scenes.office.spots[0].free(core.s))fail('the drawer Crane left ajar must be a free look');
 if(!/clueIf/.test(eng)||!LIFE.clueIf?.s1)fail('clues that only exist on a second night must not count on a first');
 // 21:00 in the ballroom is a decision: calm the room, or follow Crane and let it panic (no five stars then).
@@ -273,7 +273,7 @@ core.use('moon',{v:1,found:['five'],secret:true,runs:1,run:null},{track(){}});co
 if(core.s.at!=='crane'||!core.s.clues.includes('c1'))fail('a second night can skip to 16:50 and keeps Margot\'s note');
 core.use('moon');core.skip();if(core.s.at!=='wake')fail('the first night cannot skip the opening');
 // Story pull: Margot's unfinished message at 16:44 sets a question that 17:00, Bell and every ending answer.
-if(!JSON.stringify(LIFE.scenes.hale.lines).includes("don't let him—"))fail('Margot\'s recording must break off at 16:44');
+if(!JSON.stringify(LIFE.scenes.tape.jumpedLines).includes("don't let him—"))fail('Margot\'s recording must break off at 16:46, after a tap');
 if(!JSON.stringify(LIFE.scenes.dome.lines({f:{}})).includes("Margot's voice cuts out"))fail('17:00 must call back the broken sentence');
 for(const st of [{f:{override:true},runs:0,clues:[]},{f:{},runs:0,clues:[]}]){const e=JSON.stringify(LIFE.epilogue(st,'saved'));if(!e.includes("What Margot feared was the golden key")||e.includes("put the key in your hand"))fail('every ending answers Margot\'s sentence in its own words, not Bell\'s')}
 s=tour([1, 0, 'dock',0,1,'leave','screen',1,2,'leave', 1, 'c2','c4', 0]);if(!said(/He talked you into using it/))fail('the key route must own the answer');
@@ -301,7 +301,7 @@ if(LIFE.scenes.flicker.place!=='blackout'||LIFE.art.blackout!=='moon-ballroom'||
 if(/too good to end|seaside villa/.test(dreams)||!/A new life\. A new secret\./.test(dreams))fail('lives-list headline must pitch the mystery');
 if(!/kind==="tick"/.test(audio)||!/fx\("tick"\)/.test(eng)||!/function next\(\)\{\n const sc=scene\(\);fx\("tap"\)/.test(eng))fail('timers tick in the last seconds and Continue taps');
 if(!/lf-strip/.test(eng))fail('small phones keep a strip of the scene above timed choices');
-if(!JSON.stringify(LIFE.scenes.hale.lines).includes('anonymous critic'))fail('the critic must be set up before Mrs. Bell reveals it');
+if(!JSON.stringify(LIFE.scenes.tape.jumpedLines).includes('anonymous critic'))fail('the critic must be set up before Mrs. Bell reveals it');
 // The free Moon endings live on as postcards: every one of the nine free titles that is used must be a real free title.
 {const free=fs.readFileSync('public/elsewhere/route-endings.js','utf8');const used=new Set();
  for(const st of [{f:{venue:'ball'}},{f:{venue:'dome'}},{f:{venue:'dome',released:true}},{f:{hurt:true}},{f:{}},{f:{watched:true}}])for(const id of ['five','quiet','saved','reopen','mine']){const pc=LIFE.postcard(st,id);if(pc.t[1]!=='The Windows Knew First'&&!free.includes(pc.t[1]))fail('postcard title not from the free Moon endings: '+pc.t[1]);used.add(pc.t[1])}
@@ -310,13 +310,13 @@ if(!JSON.stringify(LIFE.scenes.hale.lines).includes('anonymous critic'))fail('th
 for(const [w,want] of [[false,/cracked/],[true,/shattered/]]){const st={f:{incident:true,watched:w}},txt=JSON.stringify([LIFE.postcard(st,'reopen'),LIFE.epilogue?LIFE.epilogue(st,'reopen'):[]]);
  if(!want.test(txt)||(!w&&/shatter|碎/.test(txt)))fail('reopen text must match '+(w?'watching':'evacuating')+': '+txt.slice(0,200))}
 // Charm makes the passenger list call back Crane's own words.
-core.use('moon');core.jump();core.next();core.next();core.pick(0);core.next();core.pick(1);core.next();core.visit('dock');core.look(0);
+core.use('moon');core.jump();core.next();core.next();core.next();core.pick(0);core.next();core.pick(1);core.next();core.visit('dock');core.look(0);
 if(!JSON.stringify(core.s.out_0).includes("seen enough of Earth"))fail('charm callback missing on the passenger list');
 // The drawer is free if you asked about Clause 7.
-core.use('moon');core.jump();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();core.visit('office');core.look(0);
+core.use('moon');core.jump();core.next();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();core.visit('office');core.look(0);
 if(core.lookLeft()!==3)fail('asking about Clause 7 should make the drawer a free look');
 // Setups come before payoffs: every strong clue is findable before the 22:00 confrontation, and Margot's note is in scene 2.
-const order=['wake','hale','crane','dome','plan','dock','screen','office','suite9','shuttle','gala','nine','hold','flicker','crack','duel1'];
+const order=['wake','hale','tape','crane','dome','plan','dock','screen','office','suite9','shuttle','gala','nine','hold','flicker','crack','duel1'];
 for(const c of ['c2','c3','c4','c6'])if(!['dock','screen','office'].some(p=>LIFE.scenes[p].spots.some(x=>x.clue===c)))fail('strong clue not findable before the reveal: '+c);
 if(LIFE.scenes.hale.clue!=='c1')fail('Margot\'s note must be given in the second scene');
 for(const id of ids)if(!order.includes(id)&&!['duel2','duel3','caught','walks','bell','end'].includes(id))fail('unexpected scene '+id);

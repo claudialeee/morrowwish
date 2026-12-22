@@ -28,7 +28,7 @@ for(const meta of META)if(!CASES[meta.id])throw Error("Missing Elsewhere casefil
 const Q={
  hero:L("换一段人生，亲手改写结局。","A new life. A story only you can change."),
  intro:L("先过上梦寐以求的生活，再揭开一个不得不面对的秘密。你做的决定会留下真实后果。","Wake up in a life you once dreamed of. Uncover its secret—and live with the consequences."),
- random:L("随机开启一段人生","Surprise me"),checkin:L("入住月球酒店","Check in to the Moon"),explore:L("选择人生","Choose your life"),
+ random:L("随机开启一段人生","Surprise me"),menu:L("菜单","Menu"),ruleToast:L("得分最高的一项决定结局","Top stat = ending"),checkin:L("入住月球酒店","Check in to the Moon"),explore:L("选择人生","Choose your life"),
  tiny:L("六段冒险 · 每局五幕 · 结局由你争取","6 ADVENTURES · 5 MOMENTS EACH · EARN YOUR ENDING"),
  gallery:L("结局收藏","Endings discovered"),saved:L("已解锁","discovered"),none:L("你的第一段故事，还没有开始。","Your first case is waiting."),
  home:L("其他人生","All lives"),choice:L("你准备怎么做？","WHAT WILL YOU DO?"),
@@ -291,18 +291,31 @@ function art(id){
 function parkSettings(){
  const dock=document.getElementById("mw-game-settings"),header=$(".top-right");
  if(dock&&header&&dock.parentElement!==header)header.appendChild(dock);
+ placeMenu();
 }
 function placeStorySettings(section){
  const dock=document.getElementById("mw-game-settings"),host=$(section+" .game-tools");
  if(dock&&host&&dock.parentElement!==host)host.appendChild(dock);
+ placeMenu();
 }
+// During play the toolbar (language, music, sound, share, fullscreen) folds into one 44 px menu button beside it.
+let menuBtn=null;
+function placeMenu(){
+ const dock=document.getElementById("mw-game-settings");if(!dock)return;
+ if(!menuBtn){menuBtn=document.createElement("button");menuBtn.type="button";menuBtn.className="play-menu";menuBtn.setAttribute("aria-expanded","false");
+  menuBtn.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>';
+  menuBtn.addEventListener("click",()=>{const open=!document.body.classList.contains("menu-open");document.body.classList.toggle("menu-open",open);menuBtn.setAttribute("aria-expanded",String(open))})}
+ menuBtn.setAttribute("aria-label",T(V.menu));
+ if(menuBtn.nextElementSibling!==dock)dock.before(menuBtn);
+}
+function setPlaying(on){document.body.classList.toggle("is-playing",on);document.body.classList.remove("menu-open");menuBtn?.setAttribute("aria-expanded","false");placeMenu()}
 function renderHome(){
  state=null;window.DreamAudio?.setWorld("home");
  history.replaceState({}, "", "/elsewhere/"+(window.MWGamePix?"?platform=gamepix&delivery=hosted&lang="+lang:(lang==="zh"?"?lang=zh":"")));
  parkSettings();
  $("#home").hidden=false;$("#game").hidden=true;$("#ending").hidden=true;
  $("#game").replaceChildren();$("#ending").replaceChildren();
- window.ElsewhereLife?.close();document.body.classList.remove("is-life");const lifeEl=$("#life");if(lifeEl){lifeEl.hidden=true;lifeEl.replaceChildren()}
+ window.ElsewhereLife?.close();document.body.classList.remove("is-life");setPlaying(false);const lifeEl=$("#life");if(lifeEl){lifeEl.hidden=true;lifeEl.replaceChildren()}
  // Lives rebuilt as played stories keep their endings in their own save; the atlas counts both kinds.
  const lifeAlbum=id=>window.ElsewhereLife?.has(id)?window.ElsewhereLife.album(id,lang):null;
  // Postcards collected before a world became a played story stay in the atlas and in the count.
@@ -338,7 +351,7 @@ function openWorld(id,retry=false,push=true){
  window.DreamAudio?.setWorld(id);
  if(retry)track("life_restarted",{world:id});
  track("world_open",{world:id,resume:false});
- $("#home").hidden=true;$("#game").hidden=false;$("#ending").hidden=true;
+ $("#home").hidden=true;$("#game").hidden=false;$("#ending").hidden=true;setPlaying(true);
  if(push)history.pushState({world:id},"","/elsewhere/?world="+encodeURIComponent(id)+(window.MWGamePix?"&platform=gamepix&delivery=hosted&lang="+lang:(lang==="zh"?"&lang=zh":"")));
  // Lives rebuilt as played stories (the Moon first) run in their own section; the dream-life flow stays for the rest.
  const lifeEl=$("#life");
@@ -408,7 +421,7 @@ function renderStage(){
  const chapterLabels=[0,1,2,3,4].map(n=>'<span class="'+(n<i?"is-done":n===i?"is-current":"")+'"></span>').join("");
  parkSettings();
  $("#ending").replaceChildren();
- $("#game").innerHTML='<div class="game-top"><button class="ghost-btn" type="button" data-home>← '+Qe("home")+'</button><span class="game-place">'+esc(T(m.place))+'</span><div class="game-tools"><span class="count">'+(i+1)+' / 5</span>'+controls+'</div></div><div class="scene '+(isTwist?'surprise-stage':'')+(sealed?' scene-sealed':'')+'" style="--world-accent:'+m.color+'"><div class="scene-picture" data-phase="'+i+'">'+art(m.id)+(isTwist?particles():"")+secretButton+artTop+cover+'</div><div class="scene-body"><div class="progress-track"><span style="width:'+((i+1)*20)+'%"></span></div><div class="moment-pips" aria-hidden="true">'+chapterLabels+'</div>'+choiceTrail()+'<div class="case-topline"><span class="scene-kicker">'+(i+1)+' / 05 · '+esc(T(window.ELSEWHERE_VIBES?.[state.id]?.genre||m.tag))+'</span>'+counters()+'</div><p class="case-objective"><b>'+Qe("stake")+'</b> '+esc(T(story(state.id).objective))+'</p>'+(i===0?'<p class="vip-rule">'+fill(T(state.id==="amalfi"?V.ruleAmalfi:V.rule),{a:resName("proof"),b:resName("allies"),c:resName("leverage")})+' '+legendText(state.id)+' '+esc(T(V.variantRule))+'</p>':'')+'<h2>'+esc(T(sealed?Q.twist:s.title))+'</h2>'+storyBridge+'<p class="story-line">'+esc(T(sealed?(TEASE[state.id]?.[i]||Q.sealed):chapterBody))+'</p>'+clue+(i===4&&!dream&&!sealed&&state.selected===null?'<p class="case-goal">'+Qe("goal")+'</p>':"")+actions+'</div></div>';
+ $("#game").innerHTML='<div class="game-top"><button class="ghost-btn" type="button" data-home>← '+Qe("home")+'</button><span class="game-place">'+esc(T(m.place))+'</span><div class="game-tools"><span class="count">'+(i+1)+' / 5</span>'+controls+'</div></div><div class="scene '+(isTwist?'surprise-stage':'')+(sealed?' scene-sealed':'')+'" style="--world-accent:'+m.color+'"><div class="scene-picture" data-phase="'+i+'">'+art(m.id)+(isTwist?particles():"")+secretButton+artTop+cover+'</div><div class="scene-body"><div class="progress-track"><span style="width:'+((i+1)*20)+'%"></span></div><div class="moment-pips" aria-hidden="true">'+chapterLabels+'</div>'+choiceTrail()+'<div class="case-topline"><span class="scene-kicker">'+(i+1)+' / 05 · '+esc(T(window.ELSEWHERE_VIBES?.[state.id]?.genre||m.tag))+'</span>'+counters()+'</div><p class="case-objective"><b>'+Qe("stake")+'</b> '+esc(T(story(state.id).objective))+'</p>'+(i===4?'<p class="vip-rule">'+fill(T(state.id==="amalfi"?V.ruleAmalfi:V.rule),{a:resName("proof"),b:resName("allies"),c:resName("leverage")})+' '+legendText(state.id)+' '+esc(T(V.variantRule))+'</p>':'')+'<h2>'+esc(T(sealed?Q.twist:s.title))+'</h2>'+storyBridge+'<p class="story-line">'+esc(T(sealed?(TEASE[state.id]?.[i]||Q.sealed):chapterBody))+'</p>'+clue+(i===4&&!dream&&!sealed&&state.selected===null?'<p class="case-goal">'+Qe("goal")+'</p>':"")+actions+'</div></div>';
  placeStorySettings("#game");
  // Repeating the same lifelong mission on all five scenes made even
  // lighthearted routes read like a checklist. Show it only at the opening.
@@ -425,11 +438,15 @@ function revealTwist(){
  window.DreamAudio?.fx("twist");
  window.setTimeout(()=>el?.classList.remove("twist-burst"),1450);
 }
+// One short toast at a time (the rules are taught by the first choice, not written before it).
+let toastTimer=0;
+function toast(text){let t=$(".vip-toast");if(!t){t=document.createElement("div");t.className="vip-toast";t.setAttribute("role","status");document.body.appendChild(t)}
+ t.textContent=text;t.classList.add("is-on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("is-on"),2600)}
 function makeChoice(n){
  if(!state||state.selected!==null||(!state.revealed[state.stage]&&[2,4].includes(state.stage))||!Number.isInteger(n)||n<0||n>=3)return;
  const act=node().choices[n];
  if(!act)return;
- if(state.stage===0)state.route=n;
+ if(state.stage===0){state.route=n;toast(T(V.ruleToast))}
  state.selected=n;
  state.scores[act.gain]++;
  state.history.push({stage:state.stage,index:n,title:act.title,result:act.result,gain:act.gain});

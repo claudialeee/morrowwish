@@ -162,7 +162,7 @@ const SCENES={
    [N,L("窗外一阵细细的沙沙声，像撒了把沙。然后停了。","Outside, a fine pattering, like sand on glass. Then it stops.")],
    ["crane",L("看吧。你的天文学家讨厌游客，大家都知道。","There it is. Your astronomer hates tourists. Everyone knows.")],
    ["crane",L("用金钥匙，把它们打开。","Use the golden key. Open them.")],
-   [N,L("「不管他说什么，别让他——」","“Whatever he says, don't let him—”")]]),
+   [N,L("「不管他说什么，别让他——」玛戈的声音又断了。","“Whatever he says, don't let him—” Margot's voice cuts out again.")]]),
   choices:[
    {t:L("用金钥匙打开百叶窗","Open the shutters with the golden key"),do:s=>{s.f.override=true},
     res:[[N,L("百叶窗滑开，地球又回来了。克兰鼓掌。","The shutters slide open and Earth is back. Crane applauds.")],
