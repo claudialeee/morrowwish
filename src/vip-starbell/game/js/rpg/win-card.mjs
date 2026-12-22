@@ -1,0 +1,125 @@
+// VIP Starbell RPG pull (RPG-CORE rev 3): after every won fight, a short card in order, one primary button per step:
+//  1. growth animates on its own (XP bar, level, "Next Bell Talent: N XP to go");
+//  2. a memory line (guardian wins and the first win);
+//  3. a forced pick of 1 of 2 铃纹 Bell Talents when a talent point is waiting;
+//  4. the cliffhanger / next question and a 30-60 s goal, with one Continue.
+// After Windchime's last scene (harbor:H-05) a chapter card shows the twist, Skye joining and the six-bell strip.
+// Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
+import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-24";
+
+const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
+const tr=p=>zh()?p[0]:p[1];
+const BELL=new URL("../../assets/npc/props/bell-sunlit.webp",import.meta.url).href;
+
+// Lines (DESIGN.md §2.2: 一人一半，走散了也找得到 is the Bellkeeper's own promise; the player does not know it yet).
+export const MEMORY=Object.freeze({
+ first:["铃舌兽散开的一瞬，你听见一句很远的话：“一人一半，走散了也找得到。”","As the beast scattered, a voice from far away: “One half each. Then we can always find each other.”"],
+ guardian:["雾散开时，又有一小段回忆回到了铃里。","As the mist cleared, a little more memory came back into the bell."]});
+export const CLIFF=Object.freeze({
+ first:["是谁跟你说过这句话？……暮铃按了两下铃坠，什么都没说。","Who said that to you? …Luna taps her pendant twice and says nothing."],
+ guardian:["小铃又在颤了。下一座古铃，在等你回答。","The little bell trembles again. The next ancient bell is waiting for your answer."]});
+export const GOAL=Object.freeze({
+ harbor:["下一步：回去看看阿婆，她还在找回家的路（约 1 分钟）","Next: check on Gran, she's still looking for home (about 1 min)"],
+ any:["下一步：跟着主线提示走（约 1 分钟）","Next: follow the main quest marker (about 1 min)"]});
+export const CHAPTER=Object.freeze({
+ title:["风铃镇 · 第一座古铃醒了","Windchime · the first ancient bell wakes"],
+ twist:[["檐灯","Alder"],["这铃舌……是星铃碎掉的那一半。能带着它走出来的，只有守铃者。","This tongue… it's the broken half of the Star Bell. Only a Bellkeeper could walk out carrying it."]],
+ ding:["叮——门外也响了一声。","Ding. Something outside rang too."],
+ skye:[["栖蓝","Skye"],["暮铃姐姐，你的铃坠刚才也响了？……我也去！路我来画。","Luna, did your pendant just ring too? …I'm coming! I'll draw the way."]],
+ luna:[["暮铃","Luna"],["……风吹的吧。","…Probably the wind."]],
+ question:["下一座古铃在眠根林。暮铃的铃坠，为什么会回答你的铃？","The next bell is in Rootsleep. Why does Luna's pendant answer your bell?"],
+ lands:[["风铃镇","Windchime"],["眠根林","Rootsleep"],["千灯城","Lantern City"],["月镜书库","Moonmirror"],["云脊群岛","Skyspine"],["星坠原","Starfall"]]});
+
+const hero=S=>S?.cats?.find(c=>c?.protagonist)||null;
+const xpNext=l=>globalThis.State?.xpToNext?.(l)||(20+l*l*8);
+export function growthOf(S,before){const h=hero(S);if(!h)return null;const level=h.level|0||1,xp=h.xp|0,next=xpNext(level);
+ return {level,xp,next,left:Math.max(0,next-xp),up:!!before&&level>(before.level|0),from:before?.level|0||level};}
+const isGuardian=b=>!!(b?.libraryEncounter||b?.forgeState||b?.storyBoss||b?.regionalCombat);
+const regionOf=b=>String(b?.libraryEncounter?.region||b?.regionalCombat?.region||b?._analyticsRegion||"");
+// What the card shows for one won fight (pure; tested).
+export function planCard(S,b,before){
+ const r=S?.vipRpg||{},first=!r.firstWin,guard=isGuardian(b),region=regionOf(b);
+ const key=first?"first":guard?"guardian":null;
+ return {growth:growthOf(S,before),memory:key?[...MEMORY[key]]:null,cliff:key?[...CLIFF[key]]:null,
+  talent:points(S)>0?offers(S).slice(0,2).map(t=>t.id):[],goal:[...(first&&region==="harbor"?GOAL.harbor:GOAL.any)],first};}
+
+const CSS=`#sb-rpg-card{position:absolute;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;background:rgba(28,22,40,.62);padding:12px;box-sizing:border-box}
+#sb-rpg-card .rc-box{width:min(94vw,420px);max-height:92%;overflow:auto;box-sizing:border-box;padding:16px;border-radius:16px;background:#fff8ea;border:2px solid #cdbb96;color:#3d3326;display:flex;flex-direction:column;gap:10px;text-align:center}
+#sb-rpg-card h2{margin:0;font-size:19px}
+#sb-rpg-card .rc-bar{height:12px;border-radius:6px;background:#e7dcc4;overflow:hidden}
+#sb-rpg-card .rc-fill{height:100%;width:0;background:#e0a94a;transition:width 1.1s ease-out}
+#sb-rpg-card .rc-line{font-size:15px;line-height:1.45}
+#sb-rpg-card .rc-who{font-size:13px;color:#8a6d45;font-weight:700}
+#sb-rpg-card .rc-small{font-size:13px;color:#6b5a43}
+#sb-rpg-card .rc-picks{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#sb-rpg-card .rc-pick{flex:1 1 150px;min-height:88px;padding:10px;border-radius:12px;border:2px solid #cdbb96;background:#fffdf6;font:inherit;color:inherit;text-align:left;cursor:pointer}
+#sb-rpg-card .rc-pick[aria-pressed="true"]{border-color:#536b4d;background:#eef4e6}
+#sb-rpg-card .rc-pick b{display:block;font-size:15px;margin-bottom:4px}
+#sb-rpg-card .rc-go{min-height:48px;min-width:160px;align-self:center;padding:8px 18px;border-radius:12px;border:0;background:#536b4d;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+#sb-rpg-card .rc-go:disabled{opacity:.45;cursor:default}
+#sb-rpg-card .rc-lands{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+#sb-rpg-card .rc-land{display:flex;flex-direction:column;align-items:center;width:52px;font-size:11px}
+#sb-rpg-card .rc-land img{width:34px;height:36px;object-fit:contain}
+#sb-rpg-card .rc-land.next img{opacity:.35}
+#sb-rpg-card .rc-land.dim img{opacity:.12}
+@media (prefers-reduced-motion:reduce){#sb-rpg-card .rc-fill{transition:none}}`;
+
+const el=(doc,tag,cls,text)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+function shell(doc,onClose){
+ if(!doc.getElementById("sb-rpg-card-css")){const s=doc.createElement("style");s.id="sb-rpg-card-css";s.textContent=CSS;doc.head.append(s);}
+ doc.getElementById("sb-rpg-card")?.remove();
+ const root=el(doc,"section");root.id="sb-rpg-card";root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");
+ const box=el(doc,"div","rc-box");root.append(box);(doc.getElementById("stage")||doc.body).append(root);
+ return {root,box,close(){root.remove();onClose?.();}};
+}
+// Steps run in order; each step owns the one primary button.
+export function showWinCard(doc,card,onDone){
+ const {box,close}=shell(doc,onDone);const steps=[];
+ if(card.growth)steps.push(()=>{const g=card.growth;
+  box.append(el(doc,"h2",null,tr(["胜利","Victory"])),
+   el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));
+  const bar=el(doc,"div","rc-bar"),fill=el(doc,"div","rc-fill");bar.append(fill);box.append(bar);
+  box.append(el(doc,"div","rc-line",tr(["下一个铃纹：升到 Lv."+(g.level+1)+"，还差 "+g.left+" 经验","Next Bell Talent: reach Lv."+(g.level+1)+", "+g.left+" XP to go"])));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width=Math.round(100*g.xp/Math.max(1,g.next))+"%";}));});
+ if(card.memory)steps.push(()=>{box.append(el(doc,"div","rc-who",tr(["回忆","A memory"])),el(doc,"div","rc-line",tr(card.memory)));});
+ if(card.talent.length)steps.push(()=>{const T=Object.fromEntries(PATHS.flatMap(p=>p.talents.map(t=>[t.id,{...t,path:p}])));
+  box.append(el(doc,"h2",null,tr(["暮铃给小铃调音：选一个铃纹","Luna tunes your bell: pick a Bell Talent"])));
+  const row=el(doc,"div","rc-picks");let chosen=null;
+  for(const id of card.talent){const t=T[id];if(!t)continue;const b=el(doc,"button","rc-pick");b.type="button";b.setAttribute("aria-pressed","false");
+   b.append(el(doc,"b",null,tr(t.name)+" · "+tr(t.path.name)),el(doc,"span","rc-small",tr(t.text)));
+   b.onclick=()=>{chosen=id;for(const x of row.children)x.setAttribute("aria-pressed",String(x===b));go.disabled=false;go.focus();};row.append(b);}
+  box.append(row);go.disabled=true;go.dataset.talent="1";go.pickTalent=()=>chosen&&pick(chosen);});
+ steps.push(()=>{if(card.cliff)box.append(el(doc,"div","rc-line",tr(card.cliff)));box.append(el(doc,"div","rc-small",tr(card.goal)));});
+ const go=el(doc,"button","rc-go");go.type="button";
+ let i=0;const run=()=>{box.replaceChildren();go.disabled=false;delete go.dataset.talent;go.pickTalent=null;steps[i]();go.textContent=i===steps.length-1?tr(["继续","Continue"]):tr(["下一步","Next"]);box.append(go);go.focus({preventScroll:true});};
+ go.onclick=()=>{if(go.disabled)return;if(go.pickTalent)go.pickTalent();i++;if(i>=steps.length){close();return;}run();};
+ run();return {close};
+}
+export function showChapterCard(doc,lit=1,onDone){
+ const {box,close}=shell(doc,onDone);const C=CHAPTER;
+ box.append(el(doc,"h2",null,tr(C.title)),el(doc,"div","rc-who",tr(C.twist[0])),el(doc,"div","rc-line",tr(C.twist[1])),el(doc,"div","rc-small",tr(C.ding)),
+  el(doc,"div","rc-who",tr(C.skye[0])),el(doc,"div","rc-line",tr(C.skye[1])),el(doc,"div","rc-who",tr(C.luna[0])),el(doc,"div","rc-line",tr(C.luna[1])));
+ const lands=el(doc,"div","rc-lands");C.lands.forEach((n,k)=>{const d=el(doc,"div","rc-land"+(k<lit?"":k===lit?" next":" dim"));const img=doc.createElement("img");img.src=BELL;img.alt="";d.append(img,el(doc,"span",null,k<=lit?tr(n):"？"));lands.append(d);});
+ box.append(lands,el(doc,"div","rc-line",tr(C.question)));
+ const go=el(doc,"button","rc-go",tr(["继续","Continue"]));go.type="button";go.onclick=close;box.append(go);go.focus({preventScroll:true});return {close};
+}
+
+function install(win){
+ const doc=win.document,BP=win.Battle?.CaptureBattle?.prototype;if(!BP||BP.__rpgCard)return;BP.__rpgCard=true;
+ let pending=null;const save=()=>{try{win.State?.save?.();}catch{}};
+ const rpg=S=>{if(!S.vipRpg||typeof S.vipRpg!=="object")S.vipRpg={v:1};return S.vipRpg;};
+ // The level before the fight's XP lands (rewards are paid after finish).
+ const start=win.Game?.prototype?.startBattle;
+ if(start&&!win.Game.prototype.__rpgStart){win.Game.prototype.__rpgStart=true;win.Game.prototype.startBattle=function(...a){const h=hero(win.State?.S);this.__rpgBefore=h?{level:h.level|0,xp:h.xp|0}:null;return start.apply(this,a);};}
+ const fin=BP.finish;
+ BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);
+  if(w&&first&&!this.guardianTrial&&!this.libraryEncounter?.trial){pending={b:this,before:win.__game?.__rpgBefore||null};}return r;};
+ const show=()=>{const S=win.State?.S;if(!pending||!S)return;const {b,before}=pending;pending=null;
+  const card=planCard(S,b,before);rpg(S).firstWin=1;save();showWinCard(doc,card);};
+ // The game's own win panel comes first; the card follows the moment it closes.
+ const panel=doc.getElementById("panel");
+ if(panel)new win.MutationObserver(()=>{if(pending&&pending.b.done&&!panel.classList.contains("open"))win.setTimeout(show,250);}).observe(panel,{attributes:true,attributeFilter:["class"]});
+ win.addEventListener("cat-bond-resonance-changed",()=>{const S=win.State?.S;if(!S)return;const done=S.resonance?.completed||[];
+  if(done.includes("harbor:H-05")&&!rpg(S).ch1){rpg(S).ch1=1;save();win.setTimeout(()=>showChapterCard(doc,1),600);}});
+}
+if(typeof window!=="undefined"&&window.document&&!/[?&]ringback=1\b/.test(window.location.search))install(window);
