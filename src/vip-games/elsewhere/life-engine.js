@@ -6,7 +6,7 @@ const LIVES=()=>window.ELSEWHERE_LIVES||{};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const UI={
  start:["醒来","Wake up"],resume:["继续","Continue"],restart:["从头再来","Start over"],next:["继续 →","Continue →"],
- notes:["线索","Clues"],coachClue:["线索都收在这里","Your clues live here"],you:["你","You"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（不占次数）","(free)"],clock:["计时开始！","The clock is running!"],wait:["看到选项时才开始计时","The clock starts when you reach the choices"],
+ notes:["线索","Clues"],useIt:["点这里用上它","Tap to use it"],lookBack:["刚才的话","Earlier lines"],coachClue:["线索都收在这里","Your clues live here"],you:["你","You"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（免费，不占次数）","(free: does not use a look)"],clock:["计时开始！","The clock is running!"],wait:["看到选项时才开始计时","The clock starts when you reach the choices"],
  leave:["离开","Leave"],back:["回去 →","Go back →"],go:["去","Go to"],onward:["继续 →","Onward →"],
  hurry:["快选！","Quick!"],silent:["你一时说不出话。","You can't find the words."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
@@ -46,7 +46,7 @@ const choicesOf=sc=>(val(sc.choices,s)||[]).map((c,i)=>({c,i})).filter(x=>!x.c.i
 function pick(i,timedOut){
  const sc=scene();if(s.res)return;const list=val(sc.choices,s)||[];let out=[];
  if(i<0||!list[i]){out=val(sc.res_timeout,s)||[[null,UI.silent]];s.picks.push(0)}
- else{const c=list[i];if(c.if&&!c.if(s))return;c.do?.(s);out=[["pick",val(c.t,s)],...(val(c.res,s)||[])];addClue(c.clue,out);s.picks.push(i+1);s.go=c.go||null;if(timedOut&&sc.froze)out=[...sc.froze,...out]}
+ else{const c=list[i];if(c.if&&!c.if(s))return;c.do?.(s);out=[...(c.use?[]:[["pick",val(c.t,s)]]),...(val(c.res,s)||[])];addClue(c.clue,out);s.picks.push(i+1);s.go=c.go||null;if(timedOut&&sc.froze)out=[...sc.froze,...out]}
  s.res=out;track("choice_made",{world:life.id,chapter:s.act,choice:s.picks[s.picks.length-1],routeVector:s.picks.join("-")});fx("select");persist();
 }
 function look(i){
@@ -71,21 +71,40 @@ const tapped=()=>s.at===life.start?s.jumped:!!s.f["tap_"+s.at];
 const beatsOn=sc=>sc.beats!==false&&sc.kind!=="end",beatOn=()=>beatsOn(scene());
 const CAP_ZH=24,CAP_EN=14;
 function splitLine(l){
- if(!l||l[0]==="clue")return [l];const t=T(l[1]);if(typeof t!=="string")return [l];
- const zh=/[\u4e00-\u9fff]/.test(t),size=x=>zh?x.replace(/\s/g,"").length:x.split(/\s+/).filter(Boolean).length,cap=zh?CAP_ZH:CAP_EN;
- if(size(t)<=cap)return [l];
+ if(!l||l[0]==="clue")return [l];const t0=T(l[1]);if(typeof t0!=="string")return [l];
+ const zh=/[\u4e00-\u9fff]/.test(t0),size=x=>zh?x.replace(/\s/g,"").length:x.split(/\s+/).filter(Boolean).length,cap=zh?CAP_ZH:CAP_EN;
+ // Titles and a.m./p.m. are not sentence ends.
+ const t=zh?t0:t0.replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,"$1\u2024").replace(/\b([ap])\.m\./g,"$1\u2024m\u2024");
  const cut=(x,re)=>x.match(re)||[x];
- // Sentences first, then commas, then dashes; a piece still over the cap is cut evenly.
- const levels=zh?[/[^。！？]+[。！？」”]*|[^。！？]+$/g,/[^，；：、]+[，；：、」”]*|[^，；：、]+$/g,/[^—·]+[—·]*|[^—·]+$/g]:[/[^.!?]+[.!?…”"]*\s*|[^.!?]+$/g,/[^,;:]+[,;:]?\s*/g,/[^—]+—?\s*/g];
- let pieces=[t];for(const re of levels)pieces=pieces.flatMap(p=>size(p)<=cap?[p]:cut(p,re));
- pieces=pieces.flatMap(p=>{if(size(p)<=cap)return [p];const n=Math.ceil(size(p)/cap);
-  if(!zh){const w=p.trim().split(/\s+/),k=Math.ceil(w.length/n),o=[];for(let i=0;i<w.length;i+=k)o.push(w.slice(i,i+k).join(" ")+" ");return o}
-  const c=[...p],k=Math.ceil(c.length/n),o=[];for(let i=0;i<c.length;i+=k)o.push(c.slice(i,i+k).join(""));return o});
- const out=[];let cur="";for(const p of pieces){if(cur&&size(cur+p)>cap){out.push(cur);cur=""}cur+=p}if(cur)out.push(cur);
- return out.map(x=>[l[0],x.trim()]).filter(x=>x[1])}
-function beatsOf(all){const out=[];let cur=null;
- for(const l of all){if(l===null)continue;if(l[0]==="clue"&&cur){cur.push(l);continue}
-  for(const piece of splitLine(l)){cur=[piece];out.push(cur)}}
+ // One sentence per tap (packed into capped lines). Only a sentence over the cap breaks, at commas, then dashes, then evenly; its pieces pack back up to the cap.
+ const sentences=cut(t,zh?/[^。！？]+[。！？」”…]*|[^。！？]+$/g:/[^.!?]+[.!?…”"]*\s*|[^.!?]+$/g);
+ const levels=zh?[/[^，；：、]+[，；：、」”]*|[^，；：、]+$/g,/[^—·]+[—·]*|[^—·]+$/g]:[/[^,;:]+[,;:]?\s*/g,/[^—]+—?\s*/g];
+ if(size(t)<=cap)return [[l[0],l[1]]];
+ // Taps show groups of lines now, so whole sentences pack back into lines up to the cap.
+ const out=[];let line="";const put=x=>{if(line&&size(line+x)>cap){out.push(line);line=""}line+=x};
+ for(const sen of sentences){if(!sen.trim())continue;if(size(sen)<=cap){put(sen);continue}if(line){out.push(line);line=""}
+  let pieces=[sen];for(const re of levels)pieces=pieces.flatMap(p=>size(p)<=cap?[p]:cut(p,re));
+  pieces=pieces.flatMap(p=>{if(size(p)<=cap)return [p];const n=Math.ceil(size(p)/cap);
+   if(!zh){const w=p.trim().split(/\s+/),k=Math.ceil(w.length/n),o=[];for(let i=0;i<w.length;i+=k)o.push(w.slice(i,i+k).join(" ")+" ");return o}
+   const c=[...p],k=Math.ceil(c.length/n),o=[];for(let i=0;i<c.length;i+=k)o.push(c.slice(i,i+k).join(""));return o});
+  let cur="";for(const p of pieces){if(cur&&size(cur+p)>cap){out.push(cur);cur=""}cur+=p}if(cur)out.push(cur)}
+ if(line)out.push(line);
+ return out.map(x=>[l[0],x.replace(/\u2024/g,".").trim()]).filter(x=>x[1])}
+// Groups: one tap shows up to 3 capped lines (at most 60 zh characters / 35 en words in all). A group never crosses an
+// action (null), and a clue or a name card ends its group. A choice's own lines start a new group.
+const GROUP_N=3,GROUP_ZH=60,GROUP_EN=35;
+function cardLines(all){const marks=new Map(),cards=life.cards||{};
+ for(const k of Object.keys(cards)){if(cards[k].at!==s.at)continue;const nm=T(life.people[k]||k);
+  const l=all.find(l=>l&&l[0]!=="clue"&&(l[0]===k||(T(l[1])||"").includes(nm)));if(l&&!marks.has(l))marks.set(l,k)}
+ return marks}
+function beatsOf(all){const out=[],marks=cardLines(all);let cur=null,n=0,size=0,open=false,seg=0;
+ for(const l of all){if(l===null){open=false;seg=out.length;continue}
+  // A clue joins the first screen of the action that found it (it ends that screen), so a look never feels wasted.
+  if(l[0]==="clue"){const g=out[seg];if(seg>0&&g&&seg<out.length-1){g.push(l)}else if(cur)cur.push(l);else{cur=[l];out.push(cur)}open=false;continue}
+  const pieces=splitLine(l);pieces.forEach((piece,i)=>{const t=T(piece[1])||"",zh=/[\u4e00-\u9fff]/.test(t),sz=zh?t.replace(/\s/g,"").length:t.split(/\s+/).filter(Boolean).length;
+   if(!open||n>=GROUP_N||size+sz>(zh?GROUP_ZH:GROUP_EN)){cur=[];out.push(cur);n=0;size=0;open=true}
+   cur.push(piece);n++;size+=sz;
+   if(i===pieces.length-1&&marks.has(l)){piece.card=marks.get(l);open=false}})}
  return out.length?out:[[[null,""]]]}
 function allLines(sc){let a=(val(sc.lines,s)||[]).concat(s.entryClues||[]);
  // null marks where an action's lines begin, so they never share a screen with the lines before them.
@@ -97,17 +116,27 @@ let ring="";
 
 // ---------- view ----------
 function lineHtml([who,text]){
+ if(who==="fx")return '<p class="lf-line is-fx">'+esc(T(text))+'</p>';
  if(who==="pick")return '<p class="lf-line is-pick"><b>'+esc(U("you"))+'</b>'+esc(T(text))+'</p>';
  if(who==="clue"){const c=life.clues[text];return '<p class="lf-line is-clue"><b>'+esc(U("clue"))+'</b> '+esc(T(c.t))+'</p>'}
  const face=who&&life.portraits?.[who];
- if(face)return '<p class="lf-line has-face"><img class="lf-face" src="/elsewhere/life/'+face+'.svg" alt="" width="44" height="44"><span><b>'+esc(T(life.people[who]||who))+'</b>'+esc(T(text))+'</span></p>';
- return '<p class="lf-line'+(who?"":" is-narr")+'">'+(who?'<b>'+esc(T(life.people[who]||who))+'</b>':'')+esc(T(text))+'</p>'}
+ if(face)return '<p class="lf-line has-face"><img class="lf-face" src="/elsewhere/life/'+face+'.svg" alt="" width="44" height="44"><span><b>'+esc(T(life.people[who]||who))+'</b>'+nb(esc(T(text)))+'</span></p>';
+ return '<p class="lf-line'+(who?"":" is-narr")+'">'+(who?'<b>'+esc(T(life.people[who]||who))+'</b>':'')+nb(esc(T(text)))+'</p>'}
+const nb=h=>h.replace(/(\S{1,3}——)$/,'<span class="lf-nb">$1</span>');
 const darkCls=place=>life.dark?.includes(place)?" is-dark":"";
 function artHtml(place,you){const f=life.art?.[place];return f?'<div class="lf-art'+darkCls(place)+'" aria-hidden="true"><img src="/elsewhere/life/'+f+'.svg" alt="" width="900" height="540">'+(you?'<span class="lf-you"></span>':'')+'</div>':""}
-let hideClues=0,closeNotes=false,beatPending=false;
+let hideClues=0,closeNotes=false,beatPending=false,beatText="",beatCoach=false,beatHold=false;
+// Every line shown this run, for the notes' "Earlier lines", and the names the player has already met.
+const runLog=new WeakMap(),logOf=()=>{let l=runLog.get(s);if(!l)runLog.set(s,l={seen:new Set(),lines:[],met:new Set()});return l};
+// The empty lower half holds the clues found so far, each with its one-line description.
+function shelfHtml(sc){if(!beatsOn(sc))return "";const ids=s.clues.slice(0,Math.max(0,s.clues.length-hideClues)).filter(c=>life.clues[c]);
+ const usable=new Map((view==="play"&&!s.res&&!beatPending&&!val(sc.timer,s)?choicesOf(sc):[]).filter(x=>x.c.use).map(x=>[x.c.use,x.i]));
+ return ids.length?'<div class="lf-shelf"><p>'+esc(U("notes"))+'</p><ul>'+ids.map(id=>{const c=life.clues[id],inner='<b>'+esc(T(c.t))+'</b> '+esc(T(c.d));
+  return usable.has(id)?'<li><button type="button" class="lf-use" data-lf="pick" data-v="'+usable.get(id)+'">'+inner+' <em>'+esc(U("useIt"))+'</em></button></li>':'<li>'+inner+'</li>'}).join("")+'</ul></div>':""}
 function notesHtml(){
- const list=s.clues.slice(0,Math.max(0,s.clues.length-hideClues)).map(c=>life.clues[c]).filter(Boolean);
- return '<details class="lf-notes"><summary>'+esc(U("notes"))+' <b>'+list.length+'</b></summary>'+(list.length?'<ul>'+list.map(c=>'<li><b>'+esc(T(c.t))+'</b> '+esc(T(c.d))+'</li>').join("")+'</ul>':'<p>'+esc(U("none"))+'</p>')+'</details>'}
+ const list=s.clues.slice(0,Math.max(0,s.clues.length-hideClues)).map(c=>life.clues[c]).filter(Boolean),past=logOf().lines.slice(-30);
+ const back=past.length?'<p class="lf-meta">'+esc(U("lookBack"))+'</p><ol class="lf-log">'+past.map(([w,t])=>'<li>'+(w?'<b>'+esc(w)+'</b> ':'')+esc(t)+'</li>').join("")+'</ol>':"";
+ return '<details class="lf-notes"><summary>'+esc(U("notes"))+' <b>'+list.length+'</b></summary>'+(list.length?'<ul>'+list.map(c=>'<li><b>'+esc(T(c.t))+'</b> '+esc(T(c.d))+'</li>').join("")+'</ul>':'<p>'+esc(U("none"))+'</p>')+back+'</details>'}
 function top(sc){return '<div class="lf-top"><button type="button" class="lf-home" data-home>'+esc(U("home"))+'</button><span class="lf-clock">'+esc(val(sc.time,s)||"")+'</span></div>'}
 function sceneHtml(){
  const sc=scene(),place=val(sc.place,s);
@@ -131,16 +160,24 @@ function sceneHtml(){
  }
  ring="";hideClues=0;beatPending=false;let coach="";
  if(beatsOn(sc)){const all=beatsOf(allLines(sc)),b=Math.min(s.beat||0,all.length-1),group=all[b]||[[null,""]],cur=group[group.length-1];
-  body=group.map(lineHtml).join("");hideClues=all.slice(b+1).flat().filter(l=>l[0]==="clue").length;
+  body=group.map(l=>lineHtml(l)+(l.card&&life.cards[l.card]?'<p class="lf-card"><b>'+esc(T(life.people[l.card]||l.card))+'</b>'+esc(T(life.cards[l.card].d))+'</p>':"")).join("");hideClues=all.slice(b+1).flat().filter(l=>l[0]==="clue").length;
   const first=!s.runs,done=sc.kind==="jump"?tapped():sc.kind==="search"?s.looked.length>0:!!s.res;
-  if(b<all.length-1){act=btn("beat",U("next"),"big-btn");beatPending=true}
+  if(b<all.length-1){act=btn("beat",U("next"),"big-btn");beatPending=true;beatText=group.map(l=>l[0]==="clue"?"":T(l[1])||"").join(" ")}
+  // Log the line once; a line waits for a tap (no auto-advance) when it opens the scene, carries a clue or a choice,
+  // or brings in a name the player has not met yet this run.
+  const lg=logOf(),names=Object.values(life.people||{}).map(n=>T(n)).filter(Boolean);let newName=false;
+  for(const [who,text] of group){if(who==="clue")continue;const t=T(text)||"",nm=who==="pick"?U("you"):who?T(life.people[who]||who):"";
+   for(const n of names.filter(n=>t.includes(n)||n===nm))if(!lg.met.has(n)){newName=true;lg.met.add(n)}
+   const k=s.at+"|"+(s.picks?.length||0)+"|"+(s.looked?.length||0)+"|"+b+"|"+t;if(!lg.seen.has(k)){lg.seen.add(k);lg.lines.push([nm,t])}}
+  beatHold=b===0||newName||group.some(l=>l[0]==="clue"||l[0]==="pick");
   if(first&&cur[0]==="clue"&&s.clues.length===1){coach=U("coachClue");ring=".lf-notes summary"}
   else if(b<all.length-1){if(first&&b===0&&sc.coachBeat){coach=T(sc.coachBeat);ring='[data-lf="beat"]'}}
   else if(first&&!done&&sc.coach){coach=T(val(sc.coach,s));ring=sc.ring||".lf-actions"}}
+ beatCoach=!!coach;
  const solo=!/lf-choice/.test(act);
- return '<div class="lf'+(beatsOn(sc)?' is-beats':'')+(val(sc.timer,s)&&sc.choices&&!s.res?' is-timed':'')+'">'+top(sc)+artHtml(place,sc.kind==="jump")+'<div class="lf-body" aria-live="polite">'+body+'</div>'+
+ return '<div class="lf'+(beatsOn(sc)?' is-beats':'')+(solo?'':' has-choices')+(val(sc.timer,s)&&sc.choices&&!s.res?' is-timed':'')+'">'+top(sc)+artHtml(place,sc.kind==="jump")+'<div class="lf-body" aria-live="polite">'+body+'</div>'+
   (coach?'<p class="lf-coach" aria-live="polite">'+esc(coach)+'</p>':'')+
-  (solo?'<div class="lf-bar">'+notesHtml()+'<div class="lf-actions">'+act+'</div></div>':'<div class="lf-actions">'+act+'</div>'+notesHtml())+'</div>'}
+  (solo?'<div class="lf-bar">'+notesHtml()+'<div class="lf-actions">'+act+'</div></div>':'<div class="lf-actions">'+act+'</div>'+notesHtml())+shelfHtml(sc)+'</div>'}
 const btn=(k,label,cls,v="")=>'<button type="button" class="'+cls+'" data-lf="'+k+'" data-v="'+esc(v)+'">'+esc(label)+'</button>';
 function endHtml(){
  const e=life.endings.find(x=>x.id===s.ending),total=life.endings.length;
@@ -162,7 +199,7 @@ function titleHtml(){
  return '<div class="lf lf-title">'+top({time:""})+'<div class="lf-art is-title" aria-hidden="true">'+(opts.art?.(life.id)||"")+'</div><div class="lf-body"><span class="kicker">'+esc(T(life.kicker))+'</span><h1>'+esc(T(life.title))+'</h1>'+
   (saveData.found.length?'<p class="lf-meta">'+esc(U("found",{f:saveData.found.length,t:life.endings.length}))+'</p>':'')+'</div><div class="lf-actions">'+
   (run?btn("resume",U("resume"),"big-btn")+btn("start",U("restart"),"lf-quiet"):btn("start",U("start"),"big-btn"))+'</div></div>'}
-let view="title",painted={key:"",n:0},newEls=[];
+let view="title",painted={key:"",n:0},newEls=[],fadeEnd=0,choiceGuard=0,choiceKey="";
 const FADE=300;
 function render(){
  if(!root||!life)return;clearTimeout(timer);stopTicks();watch?.disconnect();
@@ -175,7 +212,10 @@ function render(){
  if(ring&&view==="play")root.querySelector(ring)?.classList.add("is-ring");
  newEls=kids.slice(same?Math.min(painted.n,kids.length):0);painted={key:pkey,n:kids.length};
  newEls.forEach(el=>el.classList.add("is-pre"));if(newEls.length)requestAnimationFrame(()=>requestAnimationFrame(()=>newEls.forEach(el=>el.classList.remove("is-pre"))));
- const settled=Date.now()+(newEls.length?FADE+80:0);
+ const settled=Date.now()+(newEls.length?FADE+80:0);fadeEnd=newEls.length?Date.now()+FADE:0;
+ // Freshly shown choices ignore taps for 0.5 s after their fade, so a rhythmic Continue tap never picks one by accident.
+ const ck=view==="play"&&root.querySelector(".lf-actions .lf-choice")?(s.at+"|"+(s.beat||0)+"|"+(s.picks?.length||0)+"|"+(s.looked?.length||0)):"";
+ if(ck&&ck!==choiceKey)choiceGuard=Date.now()+FADE+500;choiceKey=ck;
  const sc=view==="play"&&scene();
  if(sc&&val(sc.timer,s)&&sc.choices&&!s.res&&!beatPending){const secs=val(sc.timer,s);
   // The clock starts only once the last choice is fully on screen, so small phones get the same time to decide as desktops.
@@ -192,6 +232,19 @@ function render(){
   const last=[...root.querySelectorAll('[data-lf="pick"]')].pop();
   if(clock&&clock.at===at)go();else if(last&&window.IntersectionObserver){watch?.disconnect();watch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){watch.disconnect();go()}},{threshold:1});watch.observe(last)}else go();
  }
+ // The next line follows on its own after a reading pause (a tap skips ahead), so the player taps to choose, not to page.
+ // It waits while a first-night prompt is up, the notes are open or the page is hidden; see beatHold for lines that never auto-advance.
+ // Off by default: a life turns it on with autoAdvance:true. Every line then waits for a tap.
+ if(sc&&life.autoAdvance===true&&beatPending&&!beatCoach&&!beatHold&&!opts.manual){const at=s.at,b=s.beat||0,zh=/[一-鿿]/.test(beatText),
+   wait=1000+(zh?140*beatText.replace(/\s/g,"").length:300*beatText.split(/\s+/).filter(Boolean).length);
+  const step=()=>{if(!s||!root||view!=="play"||s.at!==at||(s.beat||0)!==b)return;
+   if(document.hidden||root.querySelector(".lf-notes:not(.lf-truth)[open]")){timer=setTimeout(step,800);return}
+   s.beat=b+1;persist();render()};
+  timer=setTimeout(step,wait+FADE)}
+ const art=root.querySelector(".lf-art"),bodyT=root.querySelector(".lf-body")?.textContent||"";
+ if(art&&view==="play"&&newEls.length&&/哐|CLANG/.test(bodyT)){art.classList.add("is-flash");fx("tap");
+  [["-7px",0],["7px",70],["-5px",140],["4px",210],["",280]].forEach(([x,t])=>setTimeout(()=>{art.style.transform=x?"translateX("+x+")":""},t));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>art.classList.remove("is-flash")))}
  if(sc&&sc.kind==="jump"&&tapped()){const y=root.querySelector(".lf-you");if(y){y.classList.add("is-up");setTimeout(()=>y.classList.remove("is-up"),900)}}
 }
 // After a tap, bring the new lines and the choices on screen, with the choices at the bottom of the screen
@@ -200,16 +253,22 @@ function settle(){
  const lf=root?.querySelector(".lf"),acts=root?.querySelector(".lf-actions");if(!lf||!acts||!window.scrollTo)return;
  const vh=window.innerHeight||0;
  const body=root.querySelector(".lf-body"),whole=newEls.length&&newEls[0]===body?.firstElementChild;
- const lfTop=lf.getBoundingClientRect().top,top=(whole?lf:newEls[0]||acts).getBoundingClientRect().top,bottom=acts.getBoundingClientRect().bottom;
+ const bar=root.querySelector(".lf-bar"),pinned=bar&&getComputedStyle(bar).position==="fixed";
+ // A bar pinned to the screen bottom is always in view: aim the story text just above it instead.
+ const lfTop=lf.getBoundingClientRect().top,top=(whole?lf:newEls[0]||(pinned?body:acts)).getBoundingClientRect().top,bottom=pinned?body.getBoundingClientRect().bottom+bar.offsetHeight:acts.getBoundingClientRect().bottom;
  // Aim for the choices at the bottom of the screen: scroll down no further than the first new line, and up no further than the scene's top.
  // A sticky site header (during play) covers the top of the screen: aim below it.
  const hd=document.querySelector(".top"),hb=hd&&getComputedStyle(hd).position==="sticky"?Math.max(0,hd.getBoundingClientRect().bottom):0;
  let d=0;if(top<hb)d=top-hb-8;else{d=bottom-(vh-12);d=d>0?Math.min(d,top-hb-8):Math.max(d,Math.min(0,lfTop-hb))}
  // Instant (overriding the page's smooth scrolling), so a quick second tap never races a scroll still in flight.
- if(Math.abs(d)>2)window.scrollTo({top:window.scrollY+d,behavior:"instant"})}
+ if(Math.abs(d)>2)window.scrollTo({top:window.scrollY+d,behavior:"instant"});
+ // A ringed (hinted) option is never left below the fold.
+ const rg=root.querySelector(".is-ring");if(rg){const r=rg.getBoundingClientRect(),limit=vh-(pinned?bar.offsetHeight:0)-8;if(r.bottom>limit)window.scrollTo({top:window.scrollY+r.bottom-limit,behavior:"instant"})}}
 function onClick(e){
  const b=e.target.closest?.("[data-lf]");if(!b||!root?.contains(b))return;
  const k=b.dataset.lf,v=b.dataset.v;
+ // A tap while new lines are still fading in only finishes the fade.
+ if(view==="play"&&Date.now()<fadeEnd&&newEls.some(el=>el.isConnected)){fadeEnd=0;newEls.forEach(el=>{el.style.transition="none";el.classList.remove("is-pre");void el.offsetWidth;el.style.transition=""});return}
  if(k==="start"){s=fresh();saveData.run=null;view="play";enter(s.at);render();settle();return}
  if(k==="resume"){s=saveData.run;view="play";render();return}
  if(k==="skip"){skip();render();settle();return}
@@ -219,9 +278,9 @@ function onClick(e){
  // In a tutorial scene, the first line an action adds is the next one on screen.
  const sc0=scene(),n0=beatsOn(sc0)?beatsOf(allLines(sc0)).length:0,queue=()=>{if(beatsOn(sc0)&&scene()===sc0)s.beat=Math.min(n0,beatsOf(allLines(sc0)).length-1)};closeNotes=true;
  if(k==="jump"){jump();queue();render();settle();return}
- if(k==="pick"){pick(+v);queue();render();settle();return}
- if(k==="look"){look(+v);queue();render();settle();return}
- if(k==="visit"){visit(v);render();settle();return}
+ if(k==="pick"){if(Date.now()<choiceGuard)return;pick(+v);queue();render();settle();return}
+ if(k==="look"){if(Date.now()<choiceGuard)return;look(+v);queue();render();settle();return}
+ if(k==="visit"){if(Date.now()<choiceGuard)return;visit(v);render();settle();return}
  if(k==="next"){next();render();settle();return}
 }
 let wired=false;

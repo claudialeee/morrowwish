@@ -15,7 +15,10 @@ const ctx=new Proxy({}, {get(o,k){if(k in o)return o[k];return (...a)=>{calls++;
 const cases=w.CatBondVFXAtlas.getCases();
 check(new Set(cases.map(x=>x.group+':'+x.id)).size===cases.length,"atlas has no duplicate entries");
 for(const item of cases)for(let phase=0;phase<2;phase++)for(const t of [.05,.2,.32,.55,.8]){w.CatBondVFXAtlas.render(ctx,item,phase,t);frames++;if(depth!==0)throw Error("unbalanced canvas stack "+item.id)}
-check(cases.length===157&&frames===1570,"157 cases / 1570 isolated rendering samples");
+// Pinned on purpose: a new or dropped atlas case must be a conscious bump here.
+// 157 -> 159 net since 9095e7518: it added four Lv8 role skills (161), and bulwarkStance and warriorsRoar were later removed,
+// leaving phaseBlink and triageWave. The atlas derives its skill cases from non-legacy Skills.SKILLS.
+check(cases.length===159&&frames===1590,"159 cases / 1590 isolated rendering samples (got "+cases.length+" / "+frames+")");
 const fx=new w.VFX();fx.impactType(100,100,'heavy',{skill:S.skillById('fireballMeow')});
 check(fx.fx[0].skillId==='fireballMeow','contact carries actual skill identity');
 fx.draw(ctx,'contact');check(depth===0,'authored hit balances canvas stack');
