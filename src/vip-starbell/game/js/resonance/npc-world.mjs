@@ -54,7 +54,7 @@ function openingEncounter(api){
 function replayLateTalk(){
  const S=window.State.S,R=S?.vipRpg,stage=document.getElementById("stage");if(!R?.firstWin||!Array.isArray(R.lateTalk)||!R.lateTalk.length||R.lateTalkDone||!stage||document.getElementById("cb-late-talk"))return false;
  /* review s9 r1 #5: never over a pending win card, the Book, a chapter cinematic, another story overlay, or outside the Windchime map */
- if(window.__sbRpgCardPending||window.ResonanceBook?.isOpen?.()||window.__game?.scene!=="map"||window.__game?.battle||S?.resonanceExploration?.location!=="harbor"||document.querySelector("#panel.open,#sb-rpg-card,.res-chapter-cinematic,.resonance-cinematic-host:not([hidden]),.cb-story-overlay.is-visible,.res-dialogue[aria-modal=true]"))return false;
+ if(window.__sbRpgCardPending||window.ResonanceBook?.isOpen?.()||window.__game?.scene!=="map"||window.__game?.battle||S?.resonanceExploration?.location!=="harbor"||document.querySelector("#panel.open,#sb-rpg-card,.res-chapter-cinematic,.resonance-cinematic-host:not([hidden]),.cb-story-overlay.is-visible,.res-dialogue[aria-modal=true],.vip-talents"))return false;
  const lines=["harbor:H-01","harbor:H-03"].filter(id=>R.lateTalk.includes(id)).flatMap(id=>campaign.scenes.find(x=>x.id===id)?.lines||[]).filter(l=>l?.text);if(!lines.length){R.lateTalkDone=true;return false;}
  R.lateTalkDone=true;try{window.State.save?.();}catch{}
  const root=document.createElement("div");root.id="cb-late-talk";root.className="cb-story-overlay is-visible res-host res-home-conversation";

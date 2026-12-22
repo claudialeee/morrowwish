@@ -1966,7 +1966,7 @@ class CaptureBattle {
     } else { f.moving = false; }
     // Dashing without a held direction travels along the dodge's chosen flee heading
     // (_dashAim), NOT the aim reticle — so a standing dodge never lurches into the enemy.
-    if (f.dashT > 0 && !mx && !my) { const a = f._dashAim != null ? f._dashAim : this.aim; f.x += Math.cos(a) * f.speed * 3 * dt; f.y += Math.sin(a) * f.speed * 3 * dt; }
+    if (f.dashT > 0 && !mx && !my && !f._dashIn) { const a = f._dashAim != null ? f._dashAim : this.aim; f.x += Math.cos(a) * f.speed * 3 * dt; f.y += Math.sin(a) * f.speed * 3 * dt; }
     f.x = clamp(f.x, BATTLE_MARGIN.side, this.W - BATTLE_MARGIN.side);
     f.y = clamp(f.y, this.topMargin, this.H - this.bottomMargin);
 
@@ -2024,8 +2024,18 @@ class CaptureBattle {
     return true;
   }
 
+  guidedFloor(e){
+    if(!this._guidedGuardian||!e?.maxhp)return 0;
+    return this.coach?e.maxhp*.15*(this.coach.steps.length-this.coach.i):(this._firstSafe&&!this._postLungeDone)?e.maxhp*.12:0;
+  }
+  atGuidedFloor(){const e=this.liveEnemies?.()[0];const fl=this.guidedFloor(e);return fl>0&&e.hp<=fl+e.maxhp*.05;}
+  floorCue(f){
+    const now=performance.now()/1000;if(now-(this._floorCueAt||-9)<1.5)return;this._floorCueAt=now;this._floorCues=(this._floorCues||0)+1;
+    const en=window.MorrowwishI18n?.get?.()!=='zh',t=this.coach?(en?'Do the lesson first':'先完成这一课'):(en?'Wait for its glow, then dodge':'等它发光，再闪避');
+    this.vfx?.text?.(f.x,f.y-58,t,'#fff1b8',18);
+  }
   dashIn(f){
-    const e=this.nearestEnemy?.(f.x,f.y);if(!e?.alive||f.dashT>0||f.pounce||f._castRoot>0||f._beamRoot>0)return false;
+    const e=this.nearestEnemy?.(f.x,f.y);if(!e?.alive||f.dashT>0||f.pounce||f._castRoot>0||f._beamRoot>0||f.rootT>0)return false;
     const reach=this.basicAttackRange(f,e),d=Math.hypot(e.x-f.x,e.y-f.y),go=d-reach+10;if(go<=0)return false;
     f._dashAim=Math.atan2(e.y-f.y,e.x-f.x);f._dashReach=go;f._dashTravel=0;f.dashT=.45;f.pounce=true;f._pounceSkill=null;f._pounceDmg=0;f._dashIn=true;
     return true;
@@ -2038,7 +2048,11 @@ class CaptureBattle {
     // Outside fight 1 the cue still shows and the basic still fires.
     // starbell-9 lane (18:30Z): a refused tap stalled lesson 2 ("hit it once") for a player who stays far, so in fight 1 an explicit
     // far tap dashes the cat in to claw range (a short glide, no contact hit) and the claw lands on a following tap; auto-fire stays quiet.
-    if (f === this.me() && this.rangeCue(f, !!auto) && this._guidedGuardian) { if (!auto) this.dashIn(f); return; }
+    // review s9 r2 #1: fight 1 only (_firstSafe); other guardian fights keep the old basic. r2 #7: no dash-in on the walk lesson.
+    if (f === this.me() && this._guidedGuardian && this._firstSafe && this.rangeCue(f, !!auto)) { if (!auto && this.coach?.steps[this.coach.i]?.key !== 'move') this.dashIn(f); return; }
+    // starbell-9 lane (18:43Z, review r1 #7): in fight 1 a claw on a boss held at its lesson floor would do 0%, so it is refused and the
+    // lesson is named instead (director 18:03Z line 1: no basic hit below 5%, ever).
+    if (f === this.me() && this._guidedGuardian && this._firstSafe && this.atGuidedFloor()) { if (!auto) this.floorCue(f); return; }
     if (this._debug) this._dbgFiringCat = f;   // debug-log: who is actually firing this basic
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me() && this._obs) this._obs.fires++;    // aggression signal
@@ -3670,6 +3684,7 @@ class CaptureBattle {
     if (!f?.alive||f.dodgeCd > 0||f._castRoot>0||f._beamRoot>0) return false;
     if(f===this.me())window.MorrowwishAudio?.effect?.('combat_dodge');
     if (f === this.me()) this._coachDodged = true;         // coach: step 4
+    if (f._dashIn) { f.pounce = false; f._dashIn = false; f._dashReach = null; f._dashTravel = 0; }   // review s9 r2 #6: a dodge during a dash-in is a full dodge
     // A real escape tool now: a LONG i-frame dash that travels AWAY from danger,
     // plus a short bullet-time on every use so it actually buys breathing room.
     f.dodgeCd = 1.2; f.dashT = 0.32; f.inv = 0.5;
