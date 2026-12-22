@@ -37,7 +37,7 @@ const BELT="#342945",BELT_EDGE="#9a7895",STRIPE="#ffffff14",STRIPE_HOT="#ffffff3
 const font=s=>"800 "+s+"px system-ui,Segoe UI,sans-serif";
 const arrowOf=(dx,dy)=>Math.abs(dx)>=Math.abs(dy)?(dx>0?"→":"←"):(dy>0?"↓":"↑");
 function createMode(api){
- let lastRun="",sameOrder=false,sim=null,map=null,edges=[],swIds=[],sdIds=[],spIds=[],trIds=[],pops=[],flash={},tapFx=null,chuteLabel={},needNow=null,holdT=0,starWas=3,starFx=0,lastScore=0,infoT=0,hudAt=null,guide=null,gDone={},riskArm=0,ended=false,truckOuts=0,holds=0,mysteryOk=0,maxStreak=0;
+ let lastRun="",sameOrder=false,guideOff=0,sim=null,map=null,edges=[],swIds=[],sdIds=[],spIds=[],trIds=[],pops=[],flash={},tapFx=null,chuteLabel={},needNow=null,holdT=0,starWas=3,starFx=0,lastScore=0,infoT=0,hudAt=null,guide=null,gDone={},riskArm=0,ended=false,truckOuts=0,holds=0,mysteryOk=0,maxStreak=0;
  const zh=()=>window.MorrowwishI18n?.get?.()==="zh"||String(document.documentElement.lang||"").startsWith("zh");
  const t=()=>zh()?T.zh:T.en;
  const L=o=>o==null?"":typeof o==="string"?o:zh()?o.zh:o.en;
@@ -290,6 +290,11 @@ function createMode(api){
  function goalBar(g,x,y,w){const s=sim.state;if(!map.target||map.endless)return;
   const T0=map.target,sc=Math.max(0,Math.floor(s.score||0)),ep=Math.min(s.earlyPts|0,sc),px=v=>Math.min(1,v/T0)*w,a=px(sc-ep),b=px(sc);
   box(x,y,w,10,"#ffffff30",5);if(a>=10)box(x,y,a,10,g.pl.sub,5);if(b-a>=4)box(x+a,y,b-a,10,COL[1],Math.min(5,(b-a)/2));}
+ // Phone: the next three boxes, numbered in the order they come out (e15c1dcc fix 2; the order repeats on every try of
+ // the day). Drawn again over a coach frame so the frame never hides a chip.
+ function nextRow(g){if(!g.P||map.endless)return;const up=sim.upcoming?sim.upcoming(3):[];if(!up.length)return;
+  txt(40,182,t().nextBox,20,g.pl.sub,"left");c.font=font(20);const x0=40+c.measureText(t().nextBox).width+22;
+  up.forEach((q,k)=>{const x=x0+k*40;box(x-15,167,30,30,COL[q.colour]||g.pl.sub,7,"#ffffffb0");txt(x,182,q.kind==="mystery"?"?":String(k+1),16,INK);});}
  function hud(g){
   const s=sim.state,pl=g.pl,head=dayLabel()+" · "+L(map.baseName||map.name)+" · "+count(s);
   // The belt's speed-up (streak, early calls, overtime) shows once it is noticeable.
@@ -305,7 +310,7 @@ function createMode(api){
    box(30,16,480,96,pl.head,15,pl.headEdge);fit(270,38,l1,20,pl.text,456);fit(270,66,l2,20,pl.text,456);fit(270,94,l3,20,starFx>0||(s.returns|0)>=(s.maxReturns||5)-1&&!map.noFail?BAD:pl.sub,456);goalBar(g,30,116,480);
    const gl=goalText();if(gl){c.font=font(20);const gw=c.measureText(gl).width+28;box(270-gw/2,128,gw,30,INK,10,COL[1]);fit(270,143,gl,20,COL[1],500);}
    // The next three boxes, numbered in the order they come out (e15c1dcc fix 2; the order repeats on every try of the day).
-   const up=sim.upcoming?sim.upcoming(3):[];if(up.length&&!map.endless){txt(40,182,t().nextBox,20,pl.sub,"left");c.font=font(20);const x0=40+c.measureText(t().nextBox).width+22;up.forEach((q,k)=>{const x=x0+k*40;box(x-15,167,30,30,COL[q.colour]||pl.sub,7,"#ffffffb0");txt(x,182,q.kind==="mystery"?"?":String(k+1),16,INK);});}
+   nextRow(g);
    const ln=pops.find(q=>q.lane);if(ln)fit2(270,930,ln.text,22,ln.col,500);else fit2(270,930,status(g),20,pl.sub,500);return;}
   // Side columns, public parcel boxes and text only. Left: the next parcels to enter, then returns, streak, express and score.
   // Right: the day header, the truck list, the sidings and the current hint.
@@ -355,7 +360,7 @@ function createMode(api){
   const s=sim.state,d=sel();
   // The truck coach never holds the belt; it leaves after 6 s, or once a box of its colour is on its way, and is not shown again.
   if(guide&&guide.kind==="truck"){const tr=s.trucks[guide.id];if(s.t-(guide.at||0)>6||!tr||tr.away>0||s.parcels.some(p=>p.from!==p.to&&p.colour===tr.colour)){gDone.ship=1;guide=null;}}
-  if(guide||s.phase!=="play"||map.daily||map.endless)return;
+  if(guide||s.phase!=="play"||map.daily||map.endless||s.t<guideOff)return;
   if(d===0&&(gDone.flip|0)<2){for(const p of s.parcels){if(p.from===p.to||node(p.to).type!=="switch")continue;
     if(p.len-p.d<=1.05&&endColour(route(p.to))!==p.colour&&endColour(node(p.to).out[1-(s.switches[p.to]|0)])===p.colour){
      guide={kind:"switch",id:p.to,text:gDone.flip?t().gFlip2:t().gFlip,key:"flip"};return;}}}
@@ -366,7 +371,9 @@ function createMode(api){
     if(p.len-p.d<=1.05&&endColour(route(p.to))!==p.colour&&endColour(node(p.to).out[1-(s.switches[p.to]|0)])===p.colour){
      guide={kind:"switch",id:p.to,text:gDone.flip2||isNew(p.to)?t().gNewSw:t().gFlipD2,key:"flip2",sw:p.to};return;}}}
   // A player who already sorts on their own (three boxes in) still gets the call guide.
-  if(d===0&&((gDone.flip|0)>=2||s.delivered>=3)&&!gDone.call&&s.t>=10&&(s.spawned|0)<(s.total|0)-3&&s.parcels.filter(q=>q.from!==q.to).length<=2){
+  if(d===0&&((gDone.flip|0)>=2||s.delivered>=3)&&!gDone.call&&s.t>=10&&(s.spawned|0)<(s.total|0)-3&&s.parcels.filter(q=>q.from!==q.to).length<=2
+   // The coach holds the belt, so raise it only while a call would be taken (sp11 Day 1 hang at 8d168a6f8).
+   &&(!sim.callValue||sim.callValue()>0)){
    guide={kind:"chute",id:spIds[0],text:t().gCall,key:"call"};return;}
   if(d===1&&!gDone.ship&&s.opened!==false&&(s.spawned|0)>=12&&((gDone.flip2|0)>=2||s.delivered>=8)&&!s.parcels.some(p=>p.from!==p.to&&node(p.to)?.type==="switch"&&p.len-p.d<2.2)){const held=heldSet(),nx2=sim.upcoming?sim.upcoming(2):[];for(const id of trIds){const tr=s.trucks[id];if(tr&&!(tr.away>0)&&tr.load>=1&&!s.parcels.some(p=>!held.has(p.id)&&p.colour===tr.colour)&&!nx2.some(q=>q.colour===tr.colour)){guide={kind:"truck",id,text:t().gShip(node(id).away|0),key:"ship",at:s.t};return;}}}
   // Day 3: the first box whose truck is away, near a switch with a siding, is parked under a guide (85dc56f6 fix 7).
@@ -400,12 +407,15 @@ function createMode(api){
   const top=b+h+12+bh<g.h-50?b+h+12:b-12-bh;
   box(cx-tw/2,top,tw,bh,INK,12,COL[1]);lines.forEach((l,k)=>txt(cx,top+size*.22+lh*(k+.5),l,size,COL[1]));
  }
+ // A coach that holds the belt never waits on an action the sim refused (8d168a6f8 Day 1 hang): it steps aside and
+ // no coach comes back until the belt has run 1 s.
+ function unhold(key){if(guide&&guide.key===key){guide=null;guideOff=sim.state.t+1;}}
  function guideDone(key){if(guide&&guide.key===key){gDone[key]=(gDone[key]|0)+1;guide=null;}}
  function draw(){
   if(!sim)return;
   const g=G();
   bg();
-  findNeed();drawBelts(g);drawScans(g);drawChutes(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawArrows(g);drawClosed(g,0);drawParcels(g);drawTruckLabels(g);drawClosed(g,1);drawScanLabels(g);drawTap();hud(g);drawHint(g);drawGuide(g);
+  findNeed();drawBelts(g);drawScans(g);drawChutes(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawArrows(g);drawClosed(g,0);drawParcels(g);drawTruckLabels(g);drawClosed(g,1);drawScanLabels(g);drawTap();hud(g);drawHint(g);drawGuide(g);if(guide)nextRow(g);
   for(const q of pops){if(q.lane)continue;const size=q.size||g.pl.pop;c.font=font(size);const hw=c.measureText(q.text).width/2+8,x=Math.max(hw,Math.min(g.w-hw,q.x));
    txt(x,q.y-(1-q.life)*27,q.text,size,q.col);}
  }
@@ -473,12 +483,13 @@ function createMode(api){
  }
  const playing=()=>sim&&sim.state.phase==="play";
  function release(id){const g=G(),[x,y]=at(g,id),sd=sim.state.sidings[id];
-  if(!sim.release(id))pop((sd?.held||[]).length?t().blocked:t().empty,x,y-sidingBox(g)[1]/2-22,BAD);}
+  if(!sim.release(id)){pop((sd?.held||[]).length?t().blocked:t().empty,x,y-sidingBox(g)[1]/2-22,BAD);unhold("release");}}
  // The first call of a day that would send a box whose truck is away asks first: tap again within 2.5 s to send it.
  function callNext(){if(!sim.rush)return;const s=sim.state,nx=sim.upcoming?sim.upcoming(1)[0]:null;
   const tr=nx&&nx.colour!=null?Object.values(s.trucks).find(x=>x.colour===nx.colour):null;
   if(tr&&tr.away>0&&!gDone.risk&&!guide){if(riskArm>s.t){gDone.risk=1;sim.rush();return;}riskArm=s.t+2.5;say(t().gRisk,COL[1],2.2);sfx("hold");return;}
-  sim.rush();}
+  // A refused call never leaves the belt held under the NEXT NOW coach.
+  if(!sim.rush())unhold("call");}
  return{
   init(){
    const MS=TRACK.MAPS||[];
@@ -489,7 +500,7 @@ function createMode(api){
    edges=sim.edges();
    const ids=Object.keys(map.nodes),ty=k=>ids.filter(id=>map.nodes[id].type===k);
    swIds=ty("switch");sdIds=ty("siding");trIds=ty("truck");spIds=(map.spawns&&map.spawns.length?map.spawns:ty("spawn")).slice();
-   pops=[];lastScore=0;infoT=0;hudAt=null;guide=null;tapFx=null;needNow=null;holdT=0;starWas=3;starFx=0;gDone={};riskArm=0;ended=false;truckOuts=0;holds=0;mysteryOk=0;maxStreak=0;
+   pops=[];lastScore=0;infoT=0;hudAt=null;guide=null;guideOff=0;tapFx=null;needNow=null;holdT=0;starWas=3;starFx=0;gDone={};riskArm=0;ended=false;truckOuts=0;holds=0;mysteryOk=0;maxStreak=0;
    if(sim.on)sim.on(onEvent);
    window.mwMiniDelivered=0;
    window.mwMiniStats={delivered:0,streak:0,maxStreak:0,misses:0,clean5:0,clean10:0,express:0,gifts:0,shifts:0,perfects:0,trucks:0,holds:0,mystery:0,wild:0,shiftReached:dayNo(),dayDone:0,stars:0,overtime:0,early:0};
