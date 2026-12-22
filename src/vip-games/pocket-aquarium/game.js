@@ -44,7 +44,7 @@ const foodImg=FOOD_ART.map(src=>{if(!src)return null;const i=new Image();i.src=s
 function endingPicture(kind){return ENDING_ART[kind]?h('div',{class:'fish-icon','aria-hidden':'true'},h('img',{class:'end-art',src:ENDING_ART[kind],alt:'',width:192,height:108})):null;}
 // Colour-blind cue: the food's own key number (as on its food button) is written beside each hunger bubble.
 // Labels of fish that swim over each other never stack: the same number is written once, a different one moves a line up (down near the top of the tank).
-function drawKeys(){if(document.body.classList.contains('grow-ui'))return;/* E f38b1837 #3: no key numbers in Grow & Show */ctx.save();ctx.font='900 16px ui-rounded,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+function drawKeys(){if(typeof document!=='undefined'&&document.body.classList.contains('grow-ui'))return;/* E f38b1837 #3: no key numbers in Grow & Show */ctx.save();ctx.font='900 16px ui-rounded,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
  const placed=[];
  for(const f of fish){if(f.wait>0)continue;const side=f.x>W-52?-1:1,x=f.x+side*28,key=f.type;let by=f.y-f.size-18,same=false;const step=by>80?-20:20;
   for(let n=0;n<4;n++){const hit=placed.find(p=>Math.abs(p.x-x)<18&&Math.abs(p.y-by)<18);if(!hit)break;if(hit.key===key){same=true;break;}by+=step;}
