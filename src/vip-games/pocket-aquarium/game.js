@@ -1476,7 +1476,7 @@ growHome=()=>{if(gBootClassic){gBootClassic=false;return menuScreen;}return grow
 hook('menu',()=>h('div',{class:'modes g-back'},h('button',{class:'ghost',type:'button',id:'growBtn',on:()=>show(growMapScreen)},L().gGrowBtn)));
 if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{growDays:{
  setStage:(i,s)=>{const f=run&&run.fish[i];if(!f)return false;s=cap(s|0,0,3);f.stage=s;f.growth=GROW_AT[s];f.size=GROW_SIZE[s];hud();return true;},
- setShells:n=>{save.shells=Math.max(0,n|0);persist();if(screen===growResultScreen)show(growResultScreen);return save.shells;},
+ setShells:n=>{if(!/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return null;/* test-only (director 21:39Z): inert off a local test server, on top of the pa_debug gate */save.shells=Math.max(0,n|0);persist();if(screen===growResultScreen)show(growResultScreen);return save.shells;},
  setRun:o=>{if(!run)return false;for(const k of ['water','sulks','hearts','time','stock'])if(typeof o[k]==='number')run[k]=o[k];if(o.bell)run.time=Math.min(run.time,.001);hud();return true;},
  bell:()=>{if(run&&!run.ended)run.time=Math.min(run.time,.001);},
  sulkNow:i=>{const f=run&&run.fish[i];if(!f)return false;f.hunger=999;f.sulk=0;f.sleepy=false;return true;},
