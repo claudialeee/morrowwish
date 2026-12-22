@@ -1061,7 +1061,8 @@ function pickRelease(h){if(!S)return;S.holdOpen=false;const sv=S.savour;if(!sv||
   const f=Math.min(1,(+sv.got||0)/(+sv.need||1)),arc=sv.kind!=='snap',pk=peakOf(sv);
   // a release while 「松手！」 is on the button scores best, whatever frame the ring has reached since (honest cue)
   const grade=arc?(arcShown||performance.now()-arcAt<200||(f>=pk.p0&&f<=pk.p1)?'best':f>pk.p1?'late':'early'):(f>=1-1e-6?'late':'early');arcShown=false;arcAt=0;
-  let r=null;try{r=ST.commit(S,P,grade)}catch(_){r=null}peakTeach=false;peakFreezeUntil=0;
+  // a press shorter than a tap never commits, whatever the ring reached (a snap fills in about half a second)
+  let r=null;if(h&&performance.now()-(+h.at||0)<PICK_TAP_MS){S.savour=null;r={cancel:true}}else{try{r=ST.commit(S,P,grade)}catch(_){r=null}}peakTeach=false;peakFreezeUntil=0;
   // a tap is never dead: the button it was on says to hold it (and nothing was spent)
   if(!r||r.cancel){tapFlash={i:h.pick,txt:t(sv.kind==='snap'?'tapHoldSnap':'tapHold')+' · '+t('relCancel'),until:performance.now()+1400};box_k();renderCues();updateHUD();return}
   if(!U.hints.pickTaught){U.hints.pickTaught=1}if(grade==='best'&&!U.hints.peakTaught)U.hints.peakTaught=1;
@@ -1078,14 +1079,14 @@ function walkTag(v,c){if(!(v.raw&&v.raw.choice)||!c)return '';if(v.raw.walkWaits
 function choiceOn(){try{return !!(S&&P&&(vw().raw||{}).choice)}catch(_){return false}}
 function phoneGoLabel(v){const pl=map&&map.places&&map.places.pier;if(!(v.raw&&v.raw.choice)||!pl)return t('actGoPhone');const c={x:pl.x,y:pl.y},f=chainFate(v,c);return t('actGoPhone')+walkTag(v,c)+(f==='late'?t('goLate'):'')}
 function goLabel(v,a){if(!(v.raw&&v.raw.choice))return fmt('actGo',{p:a.p});const free=!!v.raw.walkWaits,wm=free?0:walkMin(v,a);if(!free&&wm==null)return fmt('actGo',{p:a.p});
-  const f=chainFate(v,a.c),x=f==='same'?t('goBrk'):f==='late'?t('goLate'):f==='keep'?fmt('goKeep',{n:Math.min(99,(+v.combo||0)+1)}):'';
+  const f=chainFate(v,a.c||{x:a.x,y:a.y}),x=f==='same'?t('goBrk'):f==='late'?t('goLate'):f==='keep'?fmt('goKeep',{n:Math.min(99,(+v.combo||0)+1)}):'';
   return (free?fmt('goFree',{p:a.p}):fmt('goWalk',{p:a.p,n:wm}))+x}
 function pickLabel(c){const ch={up:fmt('pcUp',{n:c.combo}),reset:t('pcReset'),start:t('pcStart'),keep:t('pcKeep'),none:t('pcNone')}[c.chain]||'';
   const nm=c.person?(tr((personById(c.person)||{}).name)||'').split(/,| the | at |，/)[0]:'';
   const a=c.k==='slow'?fmt('pkSlow',{m:c.min,p:c.pts}):c.k==='snap'?fmt('pkSnap',{m:c.min,p:c.pts}):fmt('pkShare',{m:c.min,p:c.pts,n:nm});
   return a+' · '+ch+(c.k!=='snap'?' · '+t('pcArc'):'')}
 // the hold's fill bar on the button itself, with the gold window drawn on it (director 17:43Z: 10 px or more)
-let arcShown=false,arcAt=0,tapFlash=null;
+let arcShown=false,arcAt=0,tapFlash=null;const PICK_TAP_MS=250;
 function box_k(){document.querySelectorAll('.nz-pick').forEach(b=>{b._k=''})}
 function pbar(b,f,pk){let e=b.querySelector('.nz-pbar');if(f==null){if(e)e.hidden=true;return}if(!e){e=document.createElement('span');e.className='nz-pbar';e.innerHTML='<i class="w"></i><i class="f"></i>';b.appendChild(e)}e.hidden=false;
   e.querySelector('.f').style.width=(Math.min(1,f)*100).toFixed(1)+'%';const w=e.querySelector('.w');if(pk){w.hidden=false;w.style.left=(pk.p0*100).toFixed(1)+'%';w.style.width=((pk.p1-pk.p0)*100).toFixed(1)+'%'}else w.hidden=true}
