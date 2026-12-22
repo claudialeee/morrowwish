@@ -208,7 +208,8 @@ function render(){
  }
  // The next line follows on its own after a reading pause (a tap skips ahead), so the player taps to choose, not to page.
  // It waits while a first-night prompt is up, the notes are open or the page is hidden; see beatHold for lines that never auto-advance.
- if(sc&&beatPending&&!beatCoach&&!beatHold&&!opts.manual){const at=s.at,b=s.beat||0,zh=/[一-鿿]/.test(beatText),
+ // Off by default: a life turns it on with autoAdvance:true. Every line then waits for a tap.
+ if(sc&&life.autoAdvance===true&&beatPending&&!beatCoach&&!beatHold&&!opts.manual){const at=s.at,b=s.beat||0,zh=/[一-鿿]/.test(beatText),
    wait=1000+(zh?140*beatText.replace(/\s/g,"").length:300*beatText.split(/\s+/).filter(Boolean).length);
   const step=()=>{if(!s||!root||view!=="play"||s.at!==at||(s.beat||0)!==b)return;
    if(document.hidden||root.querySelector(".lf-notes:not(.lf-truth)[open]")){timer=setTimeout(step,800);return}
