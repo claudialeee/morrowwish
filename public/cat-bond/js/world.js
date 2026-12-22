@@ -151,7 +151,10 @@ class CatEntity {
   }
   draw(ctx) {
     const sp = GameData.speciesById(this.cat.species);
-    const depth = 0.8 + (this.y / this.H) * 0.5;
+    // One draw size for every resident: a y-based depth scale made a kitten near the
+    // horizon up to 17% smaller than one at the front, so the same cats looked randomly
+    // big or small. 1.16 is the old scale at the middle of the walkable lawn.
+    const depth = 1.16;
     if (this.pettedGlow > 0) {
       ctx.save();
       ctx.globalAlpha = Math.min(0.5, this.pettedGlow);
@@ -186,7 +189,7 @@ class CatEntity {
     // Growth only adds 6% (adult) or 10% (awakened) to the kitten footprint.
     this._renderedYardVisualScale=this._renderedYardScale*(growthForm?.scale||1);
     CatArt.drawCat(ctx, this.x+dx, this.y-bob, {
-      species: sp, scale: this._renderedYardScale, face: this.face, t: this.t,
+      species: sp, scale: this._renderedYardScale, face: this.face, t: this.t, evenSize: true,
       motion: playful?.98:this.motion,
       stride: playful?this.stride+this.t*4:this.stride,
       pose: atPlay?(use?use.pose:(sleepy?'sleep':'play')):this.pose,
@@ -198,7 +201,8 @@ class CatEntity {
     ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    roundTag(ctx, this.x, this.y - 44 * this._renderedYardVisualScale, `${State.catName(this.cat)} Lv.${this.cat.level}`);
+    // Even-size kittens all reach -44; lift the tag clear of every ear tip.
+    roundTag(ctx, this.x, this.y - 51 * this._renderedYardVisualScale, `${State.catName(this.cat)} Lv.${this.cat.level}`);
     ctx.restore();
     // No detached emoji bubbles above moving kittens.
     // Mood is conveyed through ears, eyes, posture and tail, all attached to the cat.
