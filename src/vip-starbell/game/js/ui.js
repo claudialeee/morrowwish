@@ -2779,6 +2779,9 @@ const UI = {
     for(const el of card.querySelectorAll('.capture-mode-picker,#battle-difficulty-details,.prebattle-quick-select,#bp-duo-hint,#battle-team-details,#battle-prep-skills,#bp-matchup,.prebattle-squad,#bp-cancel'))el.hidden=true; // director 09:38Z: the × still closes it
     // VIP stranger run 09:12Z: at most 2 lines: the title and the clue's first sentence.
     for(const p of card.querySelectorAll('p.sub')){if(p.dataset.guardianClue==='true'){const t=p.textContent.trim(),m=t.match(/^.*?[。.!！](\s|$)/);p.textContent=(m?m[0]:t).trim();}else p.hidden=true;}
+
+    // first-play audit 19:34Z item 4: one line bridges cozy exploring and the real-time fight
+    if(!card.querySelector('.sb-fight-bridge')){const b=document.createElement('p');b.className='sub sb-fight-bridge';b.textContent=en?'This is a real-time fight: drag on the left to move, tap the buttons on the right to act.':'这是实时战斗：左边拖动走位，右边点按钮出招。';const h=card.querySelector('h2');h?h.after(b):card.prepend(b);}
   },
   // VIP guardian prep: clue, Starbell record and mode choice first; team and skills fold into "More".
   condenseGuardianPrep(opts,en){

@@ -39,7 +39,7 @@ const nextLoop=S=>{const R=S?.vipRpg;if(!R?.firstWin)return 0;const n=R.wild|0;r
 function install(win){
  const BP=win.Battle?.CaptureBattle?.prototype,doc=win.document;if(!BP||BP.__sbLoopCore)return;BP.__sbLoopCore=true;
  const S=()=>win.State?.S,save=()=>{try{win.State?.save?.();}catch{}};const chimes=()=>win.StarbellVipChimes;
- const narrow=()=>(win.innerWidth||390)<=340;
+ const narrow=()=>(win.innerWidth||390)<=430;/* first-play audit 19:34Z item 2: the long price was cut off in the Ultimate button at 390 too; phones get the short forms */
  // --- finish pick (wild fight 2) ---
  // Before the pick opens, a hit cannot take the lone foe from above 12% straight to 0, so the pick always shows.
  // While it is open, damage over time cannot finish the foe: only the player's own choice does.

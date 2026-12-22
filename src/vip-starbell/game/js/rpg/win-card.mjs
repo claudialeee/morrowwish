@@ -160,10 +160,10 @@ export function showSkyeCard(doc,onPick){
  box.append(el(doc,"div","rc-who",tr(SKYE.who)),el(doc,"div","rc-small rc-intro",tr(SKYE.intro)),el(doc,"div","rc-line",tr(SKYE.hurt)),el(doc,"div","rc-small",tr(SKYE.ask)));
  const row=el(doc,"div","rc-picks"),go=el(doc,"button","rc-go",tr(["就这样","That's it"]));go.type="button";go.disabled=true;
  for(const p of SKYE.picks){const b=el(doc,"button","rc-pick");b.type="button";b.setAttribute("aria-pressed","false");b.append(el(doc,"b",null,tr(p.label)));
-  b.onclick=()=>{chosen=p.id;for(const x of row.children)x.setAttribute("aria-pressed",String(x===b));go.disabled=false;go.focus();};row.append(b);}
+  /* director 19:30Z fix 3: one tap on a pick is the answer (the path from the win to wild fight 2 loses a tap) */b.onclick=()=>{chosen=p.id;for(const x of row.children)x.setAttribute("aria-pressed",String(x===b));go.disabled=false;go.onclick();};row.append(b);}
  /* starbell-7 (scorer B 08423fd4 crit 2 #1): one popup fewer after the first win. Skye's reply rides a toast and the card closes on the pick. */
  go.onclick=()=>{if(!chosen)return;onPick?.(chosen);close();globalThis.window?.__game?.toast?.({zh:SKYE.after[chosen][0],en:SKYE.after[chosen][1]});/* called as a method: toast() reads this.scene */};
- box.append(row,go);row.firstChild?.focus({preventScroll:true});return {close};
+ go.hidden=true;box.append(row,go);row.firstChild?.focus({preventScroll:true});return {close};
 }
 export function showChapterCard(doc,lit=1,onDone,pick=null){
  const {box,close}=shell(doc,onDone);const C=CHAPTER;
