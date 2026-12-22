@@ -1,7 +1,7 @@
 // VIP 铃谱 Bell Score: spend 铃音 on Echoes of Before vignettes and extra bell-talent points.
-import {chimeState} from "./vip-chimes.mjs?v=vip-story-40";
-import {slotImage} from "./vip-art-slots.mjs?v=vip-story-40";
-import {renderTrials} from "./guardian-trials.mjs?v=vip-story-40";
+import {chimeState} from "./vip-chimes.mjs?v=vip-story-41";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-story-41";
+import {renderTrials} from "./guardian-trials.mjs?v=vip-story-41";
 const done=(S,id)=>(S?.resonance?.completed||[]).includes(id);
 // Names, the Bellkeeper role and anything tying the two cats to the player appear only after library:M-03.
 export const revealed=S=>done(S,"library:M-03");

@@ -5,8 +5,8 @@
 //  4. the cliffhanger / next question and a 30-60 s goal, with one Continue.
 // After Windchime's last scene (harbor:H-05) a chapter card shows the twist, Skye joining and the six-bell strip.
 // Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
-import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-40";
-import {GRAN,SLOT2} from "./wild-loop.mjs?v=vip-rpg-12";
+import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-41";
+import {GRAN,SLOT2} from "./wild-loop.mjs?v=vip-rpg-13";
 
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
 const tr=p=>zh()?p[0]:p[1];
@@ -31,6 +31,7 @@ export const CHAPTER=Object.freeze({
  // The region-1 choice echoes in Skye's chapter line (one line per pick). She joins in H-05's own dialogue, not here.
  echo:{draw:["你陪我画的那一遍，我记住了：左转三次，看见风铃就到。","The time you drew it with me, I remembered: three lefts, then the chimes."],
   go:["你信我，我就一步都没绕——下回也一样！","You trusted me, and I didn't take one wrong turn. Next time too!"]},
+ joined:["栖蓝加入了队伍！战斗里点她的头像，就能换她上场。","Skye joined your team! In a fight, tap her portrait to switch her in."],
  question:["下一座古铃在眠根林。暮铃的铃坠，为什么会回答你的铃？","The next bell is in Rootsleep. Why does Luna's pendant answer your bell?"],
  lands:[["风铃镇","Windchime"],["眠根林","Rootsleep"],["千灯城","Lantern City"],["月镜书库","Moonmirror"],["云脊群岛","Skyspine"],["星坠原","Starfall"]]});
 
@@ -54,6 +55,17 @@ export function planCard(S,b,before){
  return {growth:growthOf(S,before),memory:key?[...MEMORY[key]]:null,cliff:key?[...CLIFF[key]]:null,
   talent:points(S)>0&&!first?offers(S).slice(0,2).map(t=>t.id):[], // director 09:38Z: the first win (before 回响 is taught) has no talent pick; the point waits
 goal:[...(first&&region==="harbor"?GOAL.harbor:GOAL.any)],first,did:first?[...DID]:null,waiting:first&&points(S)>0};}
+// starbell-5: every win names the next thing to unlock and how far away it is (RPG-CORE "Next unlock: X, N to go").
+export function nextUnlock(S){
+ const R=S?.vipRpg||{},done=S?.resonance?.completed||[],cats=S?.cats||[];
+ if(R.firstWin&&!R.slot2&&(R.wild|0)<2)return ["第二个技能槽：在风铃镇再赢 1 场野猫战","Second skill slot: win 1 more wild-cat fight in Windchime"];
+ if(!cats.some(c=>c?.storyActor==="qilan")&&!done.includes("harbor:H-05"))return ["新伙伴栖蓝：把风铃镇的主线走完，她就加入队伍","New companion Skye: finish Windchime's main quest and she joins your team"];
+ const best=Number(S?.vipGuardianBells?.bellhouse)|0;
+ if(done.includes("harbor:H-05")&&best<3)return ["铃房重战：修好风铃镇古铃后，去铃房再战铃舌兽，争取 ●●●（现在 "+best+"/3）","Bell-house rematch: once Windchime's bell is fixed, fight Belltongue again for ●●● (now "+best+"/3)"];
+ return null;}
+// What the title says on a return visit (one line): the newest cliffhanger or goal from the last win card.
+export const RECAP_KEY="sb-vip-recap";
+export function recapLine(raw,isZh){try{const r=JSON.parse(raw||"null");if(!Array.isArray(r)||r.length!==2)return "";return (isZh?"上次：":"Last time: ")+(isZh?r[0]:r[1]);}catch{return "";}}
 // Director 09:42Z: the guided first win still shows the talent point it earned, waiting for 回响.
 export const WAITING=Object.freeze(["铃纹点数 +1 · 下一场胜利时可选","Bell Talent point +1 · choose it after your next win"]);
 // VIP stranger run 09:12Z ("我打了啥？"): the first win says what the player just did.
@@ -94,7 +106,7 @@ export const ECHO_EXPLAIN=["回响：守卫铃响两声时，等第二声响起�
 export function showWinCard(doc,card,onDone){
  const {box,close}=shell(doc,onDone);
  const go=el(doc,"button","rc-go",tr(["继续","Continue"]));go.type="button";let pickTalent=null;
- if(card.result){box.append(el(doc,"h2",null,card.result.title));if(card.result.reward)box.append(el(doc,"div","rc-small",card.result.reward));}
+ if(card.result){box.append(el(doc,"h2",null,card.result.title));if(card.result.reward)box.append(el(doc,"div","rc-small",card.result.reward));for(const line of card.result.lines||[])if(line)box.append(el(doc,"div","rc-small",line));if(card.result.node)box.append(card.result.node);}
  if(card.growth){const g=card.growth;
   if(!card.result)box.append(el(doc,"h2",null,tr(["这一战的成长","What this fight gave you"])));
   box.append(el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));
@@ -102,6 +114,7 @@ export function showWinCard(doc,card,onDone){
   if(card.did)box.append(el(doc,"div","rc-line",tr(card.did)));
   if(card.waiting)box.append(el(doc,"div","rc-small",tr(WAITING)));
   box.append(el(doc,"div","rc-small",tr(["下一个铃纹：升到 Lv."+(g.level+1)+"，还差 "+g.left+" 经验","Next Bell Talent: reach Lv."+(g.level+1)+", "+g.left+" XP to go"])));
+  if(card.unlock)box.append(el(doc,"div","rc-small rc-unlock",tr(["下一个解锁：","Next unlock: "])+tr(card.unlock)));
   requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width=Math.round(100*g.xp/Math.max(1,g.next))+"%";}));}
  if(card.memory)box.append(el(doc,"div","rc-who",tr(["回忆","A memory"])),el(doc,"div","rc-line",tr(card.memory)));
  if(card.talent.length){const T=Object.fromEntries(PATHS.flatMap(p=>p.talents.map(t=>[t.id,{...t,path:p}])));
@@ -131,13 +144,18 @@ export function showSkyeCard(doc,onPick){
 export function showChapterCard(doc,lit=1,onDone,pick=null){
  const {box,close}=shell(doc,onDone);const C=CHAPTER;
  box.append(el(doc,"h2",null,tr(C.title)),el(doc,"div","rc-who",tr(C.twist[0])),el(doc,"div","rc-line",tr(C.twist[1])),el(doc,"div","rc-small",tr(C.ding)),
-  el(doc,"div","rc-who",tr(C.skye[0])),el(doc,"div","rc-line",tr(C.skye[1])+(C.echo[pick]?" "+tr(C.echo[pick]):"")),el(doc,"div","rc-who",tr(C.luna[0])),el(doc,"div","rc-line",tr(C.luna[1])));
+  el(doc,"div","rc-who",tr(C.skye[0])),el(doc,"div","rc-line",tr(C.skye[1])+(C.echo[pick]?" "+tr(C.echo[pick]):"")),el(doc,"div","rc-who",tr(C.luna[0])),el(doc,"div","rc-line",tr(C.luna[1])),el(doc,"div","rc-goal",tr(C.joined)));
  const lands=el(doc,"div","rc-lands");C.lands.forEach((n,k)=>{const d=el(doc,"div","rc-land"+(k<lit?"":k===lit?" next":" dim"));const img=doc.createElement("img");img.src=BELL;img.alt="";d.append(img,el(doc,"span",null,k<=lit?tr(n):"？"));lands.append(d);});
  box.append(lands,el(doc,"div","rc-line",tr(C.question)));
  const go=el(doc,"button","rc-go",tr(["继续","Continue"]));go.type="button";go.onclick=close;box.append(go);go.focus({preventScroll:true});return {close};
 }
 
+function titleRecap(win){const doc=win.document;const put=()=>{const cont=doc.getElementById("intro-continue"),acts=cont?.parentElement;if(!cont||!acts)return;
+  let p=doc.getElementById("intro-recap");if(!p){p=el(doc,"p",null);p.id="intro-recap";p.style.cssText="margin:6px auto 0;max-width:min(92vw,360px);font-size:13px;line-height:1.4;color:#5b4a35;background:rgba(255,248,234,.86);border-radius:10px;padding:6px 10px;text-align:center";acts.after(p);}
+  let raw=null;try{raw=win.localStorage?.getItem(RECAP_KEY);}catch{}const line=recapLine(raw,zh());p.textContent=line;p.hidden=!line||cont.hidden;};
+ put();win.addEventListener("morrowwish-language-change",()=>win.setTimeout(put,0));win.setTimeout(put,400);}
 function install(win){
+ titleRecap(win);
  const doc=win.document,BP=win.Battle?.CaptureBattle?.prototype;if(!BP||BP.__rpgCard)return;BP.__rpgCard=true;
  let pending=null;const panel=doc.getElementById("panel");const save=()=>{try{win.State?.save?.();}catch{}};
  const rpg=S=>{if(!S.vipRpg||typeof S.vipRpg!=="object")S.vipRpg={v:1};return S.vipRpg;};
@@ -148,23 +166,31 @@ function install(win){
  BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);
   if(w&&first&&!this.guardianTrial&&!this.libraryEncounter?.trial){pending={b:this,before:win.__game?.__rpgBefore||null,at:win.performance.now(),saw:false};}return r;};
  // Review r2 B1: only a win whose own result panel opened within 4 s gets a card, and never over a live fight.
- const show=()=>{win.__sbRpgCardPending=false;const S=win.State?.S,g=win.__game;if(!pending||!S)return;if(panel?.classList.contains("open"))return;/* a follow-up panel: wait for it to close */const {b,before}=pending;const pending0=pending;pending=null;
+ const show=()=>{win.__sbRpgCardPending=false;const S=win.State?.S,g=win.__game;if(!pending||!S)return;if(panel?.classList.contains("open")){pending.saw=true;return;}/* a follow-up panel: wait for it to close (review r5 #8: the observer fires again on close) */const {b,before}=pending;const pending0=pending;pending=null;
   if(g?.scene==="battle"||(g?.battle&&g.battle!==b&&!g.battle.done))return;
   const card=planCard(S,b,before);if(pending0?.result)card.result=pending0.result;
   // starbell-4: Gran's request (with its contradiction) follows the guided win; wild fights 2-3 report its progress.
   if(card.first&&regionOf(b)==="harbor")card.cliff=[...GRAN.cliff];/* one next target: the goal stays the main quest */
-  if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2)card.did=SLOT2.did(b._vipSlot2);card.goalFixed=n>=2?[...GRAN.done]:GRAN.goal(n);}if(card.first||(hero(S)?.level|0)>1){rpg(S).firstWin=1;save();}
+  if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2)card.did=SLOT2.did(b._vipSlot2);card.goalFixed=n>=2?[...GRAN.done]:GRAN.goal(n);}if(card.first){rpg(S).firstWin=1;save();}else if(!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* review r5 #12: a veteran save skips Gran's starter fights */
+  card.unlock=nextUnlock(S);
+  try{const rc=card.cliff||card.goalFixed||card.goal;if(rc)win.localStorage?.setItem(RECAP_KEY,JSON.stringify([rc[0],rc[1]]));}catch{}
   if(card.first){try{const t=win.StarbellBellTalents?.state?.(S),lv=hero(S)?.level|0;if(t&&lv>(t.seen|0))t.seen=lv;}catch{}} /* the old picker also waits for the next level */showWinCard(doc,card);};
  // Director RETURN 10:28Z: a guardian win folds its result into the card (no separate result panel).
  win.StarbellWinCard={fold(result){if(!pending)return false;pending.result=result;win.__sbRpgCardPending=true;win.setTimeout(show,250);return true;}};
+ // starbell-5: a wild win's capture panel folds into the same one screen (who joined, the collection, a new skill or duo),
+ // then closes itself the way its own "Back" button does; the saved lineup stays as it was.
+ const foldCapture=()=>{const card=panel?.querySelector(".cat-capture-card"),ok=panel?.querySelector("#cr-ok");if(!card||!ok||!pending||isGuardian(pending.b))return;
+  const txt=q=>(card.querySelector(q)?.textContent||"").replace(/\s+/g," ").trim();
+  const lines=[txt("p.center"),txt(".sub.center"),txt(".reunion-reward"),txt(".skill-reveal-card"),txt(".duo-unlock"),txt(".golden-paw-unlock strong")].filter(Boolean);
+  pending.result={title:txt("h2"),reward:"",lines};win.__sbRpgCardPending=true;win.setTimeout(()=>{if(panel.classList.contains("open")&&panel.contains(ok))ok.click();},0);};
  // The game's own win panel comes first; the card follows the moment it closes.
  if(panel)new win.MutationObserver(()=>{if(!pending)return;const open=panel.classList.contains("open");
-  if(open&&!pending.saw){if(win.performance.now()-pending.at<4000)pending.saw=true;else pending=null;return;}
+  if(open&&!pending.saw){if(win.performance.now()-pending.at<4000){pending.saw=true;foldCapture();}else pending=null;return;}
   if(!open&&pending.saw&&pending.b.done){win.__sbRpgCardPending=true;win.setTimeout(show,250);}}).observe(panel,{attributes:true,attributeFilter:["class"]});
  // Review r2 B3: a scene card shows only when that scene was just completed in play, never at boot, slot load or on an old save.
  const last=new WeakMap();
  win.addEventListener("cat-bond-resonance-changed",()=>{const S=win.State?.S;if(!S)return;const done=S.resonance?.completed||[],prev=last.get(S);last.set(S,new Set(done));
-  if(!prev){if(done.length&&!rpg(S).firstWin&&(hero(S)?.level|0)>1){rpg(S).firstWin=1;save();}return;}
+  if(!prev){if(done.length&&!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}return;}
   const fresh=id=>done.includes(id)&&!prev.has(id);
   if(fresh("harbor:H-04")&&!done.includes("harbor:H-05")&&!rpg(S).skye){rpg(S).skye="asked";save();win.setTimeout(()=>showSkyeCard(doc,id=>{const R=rpg(win.State.S);R.skye=id;save();}),600);return;}
   if(fresh("harbor:H-05")&&!rpg(S).ch1){rpg(S).ch1=1;save();const pk=rpg(S).skye;win.setTimeout(()=>showChapterCard(doc,1,null,pk==="draw"||pk==="go"?pk:null),600);}});

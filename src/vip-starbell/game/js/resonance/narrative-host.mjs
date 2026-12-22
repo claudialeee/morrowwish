@@ -1,11 +1,11 @@
-import "./adventure-play.mjs?v=vip-story-40";
+import "./adventure-play.mjs?v=vip-story-41";
 import {companionTalents} from "./companion-talents.mjs";
-import {campaign} from "./campaign.mjs?v=vip-story-40";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-40";
-import {slotImage} from "./vip-art-slots.mjs?v=vip-story-40";
-import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=vip-story-40";
+import {campaign} from "./campaign.mjs?v=vip-story-41";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-41";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-story-41";
+import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=vip-story-41";
 import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
-import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=vip-story-40";
+import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=vip-story-41";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const portraitRoot=new URL("../../assets/npc/",import.meta.url);
 function portrait(id,scene,cursor){
@@ -43,7 +43,7 @@ function install(){
   if(!v.current||game?.scene==="battle"||document.getElementById("cb-finale-result"))return false;
   
   // Regional battle rewards must be acknowledged before the next story overlay.
-  if(document.querySelector('#panel.open #library-battle-ok')){deferredDialogue={owner:State.S,id:v.current.id};return false;}
+  if(document.querySelector('#panel.open #library-battle-ok')||document.getElementById('sb-rpg-card')||window.__sbRpgCardPending){/* review r5 #8: the win card comes first */deferredDialogue={owner:State.S,id:v.current.id};return false;}
   // Cinematic-only scenes have a physical entrance and an approved shot sequence.
   // Reading their dialogue in the journal must never consume the cinematic cursor.
   if(v.current.id==="finale:B-04"&&game?.scene==="map"&&window.WorldMap?.currentRegion==="finale"){void window.CatBondChapterCinematics?.play?.("finale:B-04");return true;}
@@ -214,7 +214,7 @@ function install(){
  window.addEventListener("cat-bond-illustrations-ready",()=>{if(dialogue&&slot===State.S)dialogue.render()});
  // Detect external world/battle commits and slot replacements without a second progression store.
  let observedRoot=State.S,observedRevision=State.S.resonance?.revision??-1,observedView=runtime.view();
- (window.StarbellGamePix?.clock||window).setInterval(()=>{if(deferredDialogue){const pending=deferredDialogue;if(pending.owner!==State.S||pending.id!==runtime.view().current?.id)deferredDialogue=null;else if(!document.querySelector('#panel.open #library-battle-ok')&&window.__game?.scene!=='battle'){deferredDialogue=null;show();}}const revision=State.S.resonance?.revision??-1;if(observedRoot!==State.S||observedRevision!==revision){const sameSlot=observedRoot===State.S,old=observedView;observedRoot=State.S;observedRevision=revision;observedView=runtime.view();refresh();
+ (window.StarbellGamePix?.clock||window).setInterval(()=>{if(deferredDialogue){const pending=deferredDialogue;if(pending.owner!==State.S||pending.id!==runtime.view().current?.id)deferredDialogue=null;else if(!document.querySelector('#panel.open #library-battle-ok')&&!document.getElementById('sb-rpg-card')&&!window.__sbRpgCardPending&&window.__game?.scene!=='battle'){deferredDialogue=null;show();}}const revision=State.S.resonance?.revision??-1;if(observedRoot!==State.S||observedRevision!==revision){const sameSlot=observedRoot===State.S,old=observedView;observedRoot=State.S;observedRevision=revision;observedView=runtime.view();refresh();
   if(sameSlot&&!dialogue&&window.__game?.scene!=="battle"&&old.current?.id===observedView.current?.id&&(old.objective.length>observedView.objective.length||(!old.lineReady&&observedView.lineReady))&&(!old.lineReady||observedView.objective.length===0)&&observedView.lineReady&&observedView.cursor<observedView.current.lines.length)show();
  }},200);
  window.addEventListener("cat-bond-resonance-evidence",event=>{

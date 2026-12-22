@@ -1,16 +1,16 @@
-import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-40";
-import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-40";
-import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-40";
+import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-41";
+import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-41";
+import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-41";
 import {drawGuardianCast,guardianColors} from "./guardian-effects.mjs?v=guardian-art-20261127";
-import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-40";
+import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-41";
 import {activateCompanionTalents} from "./companion-talents.mjs";
-import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-40";
+import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-41";
 import {canonArt,visibleBounds} from "./canon22-art.mjs";
-import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-40";
+import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-41";
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
 // Regional combat extensions: attach to actual CaptureBattle instances, never to campaign state.
 // Wild cats remain collectible; scripted Forge/Finale encounters use separate adapters.
-import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-40";
+import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-41";
 import {chime,chord,unlockEcho} from "./echo-audio.mjs?v=vip-echo-1";
 export const REGION_KITS=Object.freeze({
  harbor:{name:["风铃镇","Windchime Town"],enemy:["铃舌兽","Belltongue Beast"],npcs:["jiedeng","qilan"],element:"water",color:"#e7c775",kind:"surge",period:6.2,support:["真铃支援","True chime support"]},
@@ -409,6 +409,27 @@ function install(){
   hint.textContent=v.count===3?tr(v.record?["新纪录！三铃齐鸣。","New record! All three bells ring."]:["三铃齐鸣！","All three bells ring!"]):tr(["三铃：守卫铃响两声时，等第二声再按星铃；十次里答对八次，且没有猫咪倒下。","Three bells: when the guardian's bell rings twice, tap the Starbell on the second chime. Answer 8 in 10, with no cat knocked out."]);
   el.append(row,p,hint);return el;
  }
+ // starbell-5 (RPG-CORE): the bell-house rematch has its own readable pattern. Belltongue glows gold for 1 s, then lunges
+ // at the spot where you stood when the glow began. Dodge (or step out of the ring) and it misses, staggering for a counter.
+ const LUNGE=Object.freeze({first:4.2,period:6.4,glow:1.0,dash:.28,radius:58,hit:.26,stagger:1.6});
+ function bellLunge(b,r,dt){
+  const e=b.liveEnemies()[0],me=b.me?.();if(!e||!me)return false;const L=r.lunge||(r.lunge={phase:"idle",next:LUNGE.first,told:false});
+  if(L.phase==="idle"){if(r.cast)return false;L.next-=dt;if(L.next>0)return false;
+   L.phase="glow";L.t=LUNGE.glow;L.tx=me.x;L.ty=me.y;L.ox=e.x;L.oy=e.y;L.ring=0;L.safe=new Set();e.pose="windup";
+   if(!L.told){L.told=true;notice(b,"它发光了——马上扑向你站的地方！点「闪避」或走开。","It glows, then lunges where you stand! Dodge or step away.");}
+   b.vfx.text(e.x,e.y-58,tr(["✦ 发光了！","✦ Glowing!"]),"#ffd36b",18);return true;}
+  if(L.phase==="glow"){L.t-=dt;L.ring-=dt;if(L.ring<=0){L.ring=.22;b.vfx.ring(e.x,e.y,{r0:30,vr:90,life:.4,color:"#ffd36b",width:4});b.vfx.ring(L.tx,L.ty,{r0:LUNGE.radius,vr:-30,life:.3,color:"#ff7a5a",width:3});}
+   if(L.t<=.3)for(const f of living(b))if((f.inv||0)>0||f.dashT>0)L.safe.add(f);
+   if(L.t<=0){L.phase="dash";L.t=LUNGE.dash;L.ox=e.x;L.oy=e.y;}return true;}
+  if(L.phase==="dash"){L.t-=dt;const k=1-Math.max(0,L.t)/LUNGE.dash;e.x=L.ox+(L.tx-L.ox)*k;e.y=L.oy+(L.ty-L.oy)*k;
+   for(const f of living(b))if((f.inv||0)>0||f.dashT>0)L.safe.add(f);
+   if(L.t>0)return true;
+   let hit=false;for(const f of living(b)){if(L.safe.has(f)||Math.hypot(f.x-L.tx,f.y-L.ty)>LUNGE.radius)continue;hit=true;b.hurtMe(f.maxhp*LUNGE.hit,f.x,f.y,f);}
+   b.vfx.ring(L.tx,L.ty,{r0:16,vr:160,life:.45,color:hit?"#ff5a5a":"#9fe3a8",width:5});
+   b.vfx.text(L.tx,L.ty-60,hit?tr(["被扑中了！下次发光时先闪避","Hit! Dodge the next glow"]):tr(["躲开了！快反击","Dodged! Counter now"]),hit?"#ff8a8a":"#9fe3a8",18);
+   e.pose=null;if(!hit){e.staggerT=Math.max(e.staggerT||0,LUNGE.stagger);}L.phase="idle";L.next=LUNGE.period;return true;}
+  return false;
+ }
  function tick(b,dt){
   const r=b.regionalCombat;if(r)echoClock(r);if(r)paintEcho(b);if(!r||b.done||b.captureSeq||b.coachHoldsEnemies?.()||b.game.battleHelpOpen||b.duoRun||b.duoCinematic||b.ultCinematic)return;
   if((r.hazardEnabled===false&&!b.postgameRuins)||!living(b).length||!b.liveEnemies().length)return;
@@ -416,6 +437,7 @@ function install(){
   // automatic dodge targeting. Use ordinary damage, not an HP cap or victory gate.
   if(r.balance?.pressure){r.pressureClock=(r.pressureClock||0)+dt;if(r.pressureClock>=3.1){r.pressureClock-=3.1;for(const f of living(b)){if((f.inv||0)>0)continue;const low=Math.max(.35,Math.min(1,f.hp/f.maxhp/.40));b.hurtMe(f.maxhp*r.balance.pressure*low,f.x,f.y,f);b.vfx.ring(f.x,f.y,{r0:12,vr:95,life:.45,color:r.kit.color,width:3});}}}
   if(r.recoveryUntil&&b.t>=r.recoveryUntil){r.recoveryUntil=0;paintHud(b);}
+  if(b.libraryEncounter?.bossId==="bellhouse"&&bellLunge(b,r,dt))return;
   if(r.cast){
     if(r.kit.kind==="gale"&&r.keepsakeGaleCast!==r.cast){const direction=r.cycle%2?1:-1;for(const f of living(b)){if((f.inv||0)>0)continue;f.x=clamp(f.x+direction*22*Math.min(.05,dt),32,b.W-32);}}
     const before=r.cast.remaining;r.cast.remaining-=dt;
@@ -588,7 +610,10 @@ function install(){
   const win=outcome==="win",retry=!win,title=REGIONAL_BOSSES[encounter.bossId]?(win?(encounter.bossId==="mastery"?["星轨大师试炼通过","Orbital Master Trial cleared"]:[REGIONAL_BOSSES[encounter.bossId].name[0]+"已击败",REGIONAL_BOSSES[encounter.bossId].name[1]+" defeated"]):[outcome==="save-failed"?"战斗记录未保存":"挑战未完成",outcome==="save-failed"?"Battle result not saved":"Challenge incomplete"]):region==="forge"?(win?["剪影兽已消散","Shadow beast defeated"]:["灯影挑战未完成","Shadow challenge incomplete"]):region==="harbor"?(win?["铃舌兽已消散","Belltongue Beast defeated"]:["铃房仍不安全","Bell house still unsafe"]):region==="forest"?(win?["空响已消散","Hollow echo dispelled"]:["救援尚未完成","Rescue incomplete"]):region==="starfall"?(win?["星轨守卫已消散","Orbital guardian defeated"]:["星轨挑战未完成","Orbital challenge incomplete"]):win?["守档幻象已消散","Archive echo defeated"]:outcome==="retreat"?["已从镜影战斗撤退","Retreated from the archive echo"]:outcome==="save-failed"?["战斗记录未保存","Battle result not saved"]:["队伍在镜影战斗中落败","Squad defeated by the archive echo"];
   const detail=REGIONAL_BOSSES[encounter.bossId]?(win?(encounter.optional?["挑战完成，可以继续探索。","Challenge cleared. Continue exploring."]:["道路已安全，可以继续主线。","The path is safe. Continue your journey."]):["保留任务进度。休整或更换队伍后再试。","Quest progress is preserved. Rest or change your party and retry."]):region==="forge"?(win?["影戏重新清晰了。去找烬婆。","The shadows are clear again. Find Ember."]:["将剪影兽引到灯光下，休整后再试。","Lure the beast into the light and try again."]):region==="harbor"?(win?["铃房安静下来了。去找暮铃。","The bell house is quiet. Find Luna."]:["休整后再试。","Rest and try again."]):region==="forest"?(win?["根须松动了。沿水道找到被困的猫咪。","The roots loosened. Follow the channel to the trapped cats."]:["芽禾仍稳住水道，已调查的水痕不会丢失。休整后再试。","Fern is holding the channel; the trail remains verified. Rest and retry."]):region==="starfall"?(win?["观星台已安全。现在可以验证六地的分布式航线。","The observatory is safe. Verify the six regions’ distributed routes."]:["休整或更换队伍后再试。","Rest or change your team and try again."]):win?["真实记忆已核实。壁画中的身份线索可以继续调查。","The original memory is verified. Continue investigating the identity shown in the mural."]:["猫咪和档案进度已保留。休整或更换上阵猫咪后可以再次挑战。","Your cats and archive progress are preserved. Rest or change your team before trying again."];
   // Director RETURN 10:28Z: a won guardian fight shows one screen; the result folds into the win card.
-  if(win&&!encounter.trial&&window.StarbellWinCard){const rw=encounter.reward?.some(Boolean)?"+"+encounter.reward[0]+" "+tr(["金币","coins"])+" · +"+encounter.reward[1]+" "+tr(["小鱼干","fish"]):"";const bells=encounter.bells&&!encounter.bells.guided&&!encounter.bells.skipped?tr(["铃声 ","Bells "])+encounter.bells.count+"/3":"";if(window.StarbellWinCard.fold({title:tr(title),reward:[rw,bells].filter(Boolean).join(" · ")}))return;}
+  if(win&&!encounter.trial&&window.StarbellWinCard){const rw=encounter.reward?.some(Boolean)?"+"+encounter.reward[0]+" "+tr(["金币","coins"])+" · +"+encounter.reward[1]+" "+tr(["小鱼干","fish"]):"";const bells=encounter.bells&&!encounter.bells.guided&&!encounter.bells.skipped?tr(["铃声 ","Bells "])+encounter.bells.count+"/3":"";const lines=[];if(encounter.optional&&victoryNotes[encounter.bossId])lines.push(tr(victoryNotes[encounter.bossId]));if(encounter.optional)lines.push(tr(encounter.reward?.some(Boolean)?["首次挑战完成 · 胜利已记录","First clear · Victory recorded"]:["再赢一次！首胜奖励之前领过啦","Won again! You already claimed the first-win reward"]));if(encounter.reward?.[2])lines.push("+"+encounter.reward[2]+tr([" 参战猫咪经验（每只）"," XP for each cat that fought"]));
+   /* review r5 #7: partner XP, hardcore recovery, the bell block and the first-clear line stay on the one screen */const rec=document.createElement("div");rec.innerHTML=ui.battleRecoveryMarkup?.(recovery)||"";const recText=rec.textContent.replace(/\s+/g," ").trim();if(recText)lines.push(recText);
+   const node=encounter.bells&&!encounter.bells.guided&&!encounter.bells.skipped?bellBlock(encounter.bells):null;
+   if(window.StarbellWinCard.fold({title:tr(title),reward:rw,lines,node}))return;}
   ui.panel('<span class="card-close">×</span><h2 class="center">'+tr(encounter.trial?resultTitle(encounter.trial,win):title)+'</h2><p class="sub">'+tr(encounter.trial?resultDetail(win):win&&!encounter.optional?["守卫已被击退，继续完成当前主线。","The guardian is defeated. Continue the current main quest."]:win&&victoryNotes[encounter.bossId]?victoryNotes[encounter.bossId]:detail)+'</p>'+(win&&encounter.optional&&!encounter.trial?'<p class="center sub">'+tr(encounter.reward?.some(Boolean)?["首次挑战完成 · 胜利已记录","First clear · Victory recorded"]:["再赢一次！首胜奖励之前领过啦","Won again! You already claimed the first-win reward"])+'</p>':'')+(win&&encounter.reward?.some(Boolean)?'<p class="center">+'+encounter.reward[0]+' '+tr(["金币","coins"])+' · +'+encounter.reward[1]+' '+tr(["小鱼干","fish"])+' · '+encounter.reward[2]+tr([' 参战猫咪经验',' XP per participating cat'])+'</p>':'')+(ui.battleRecoveryMarkup?.(recovery)||'')+'<div class="btn-row cb-result-actions" style="justify-content:center">'+(retry?'<button type="button" class="btn gold" id="library-retry-encounter">'+tr(["再次挑战","Retry encounter"])+'</button>':'')+'<button type="button" class="btn '+(retry?'ghost':'gold')+'" id="library-battle-ok">'+tr(["继续探索","Continue exploring"])+'</button></div>');
   const ok=document.getElementById("library-battle-ok"),again=document.getElementById("library-retry-encounter");if(ok){
    const card=ok.closest(".card");card?.classList.add("cb-guardian-result");if(card&&encounter.trial){const t=document.createElement("div");t.className="cb-trial-result";t.dataset.trial=encounter.trial;t.setAttribute("role","status");for(const line of resultLines(encounter)){const p=document.createElement("p");p.className="sub center";p.textContent=line;t.append(p);}card.querySelector("h2")?.after(t);}if(card&&encounter.bells&&outcome==="win"&&!encounter.bells.guided)card.querySelector("h2")?.after(bellBlock(encounter.bells));/* director 09:38Z: no 回响 score before 回响 is taught */if(card&&encounter.growth?.length&&outcome!=="save-failed"){const list=document.createElement("div");list.className="cb-guardian-growth";for(const g of encounter.growth){const p=document.createElement("p");p.className="sub";p.dataset.battleGrowth="true";p.textContent=g.name+" · "+(g.level>g.before?tr(["升级！","Level up!"])+" Lv."+g.before+" → "+g.level:"Lv."+g.level)+" · +"+g.earned+" XP · "+g.xp+"/"+g.next+" XP";list.append(p);}ok.parentElement.before(list);}

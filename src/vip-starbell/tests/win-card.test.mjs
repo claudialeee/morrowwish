@@ -22,7 +22,7 @@ check('every line is bilingual; the chapter card names six lands; no innerHTML, 
  assert.equal(W.CHAPTER.lands.length,6);
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/rpg/win-card.mjs',import.meta.url)),'utf8');
  assert.doesNotMatch(src,/innerHTML|<svg|getContext\(|gradient\(/);assert.doesNotMatch(src,/duel\//);
- const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');assert.ok(html.includes('js/rpg/win-card.mjs?v=vip-rpg-12'));
+ const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');assert.ok(html.includes('js/rpg/win-card.mjs?v=vip-rpg-13'));
  assert.match(src,/get\("ringback"\)==="1"/,'the card stays out of the opt-in duel build (same check as ringBackOptIn)');
 });
 check('Skye: hurt and refusing after the bell-room fight (director 09:38Z); two picks, each echoed in her join line at the chapter end',()=>{
@@ -34,9 +34,25 @@ check('Skye: hurt and refusing after the bell-room fight (director 09:38Z); two 
 check('review r2: a veteran (level 2+) never gets the first-win memory; stale wins and boot/slot-load events show no card; the old picker waits for the card',()=>{
  const S=hero(4,0);globalThis.State.S=S;const c=W.planCard(S,{},{level:4,xp:0});assert.equal(c.first,false);assert.equal(c.memory,null);
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/rpg/win-card.mjs',import.meta.url)),'utf8');
- assert.match(src,/pending=null;return start\.apply/,'a new fight drops a waiting card');assert.match(src,/<4000\)pending\.saw=true/,'only a win whose result panel opened gets a card');
+ assert.match(src,/pending=null;return start\.apply/,'a new fight drops a waiting card');assert.match(src,/<4000\)\{pending\.saw=true/,'only a win whose result panel opened gets a card');
  assert.match(src,/g\?\.scene==="battle"/,'never over a live fight');assert.match(src,/if\(!prev\)\{/,'the first event per save (boot, slot load) only records');assert.match(src,/fresh\("harbor:H-04"\)/);assert.match(src,/fresh\("harbor:H-05"\)/);
  const bt=fs.readFileSync(fileURLToPath(new URL('../game/js/resonance/bell-talents.mjs',import.meta.url)),'utf8');assert.match(bt,/#sb-rpg-card"\)/,'the old picker never opens under the card');
 });
 check('supervisor 09:10Z: a first win on a wild cat gets no first-win memory or Gran goal',()=>{const S=hero(1,30);globalThis.State.S=S;const c=W.planCard(S,{},{level:1,xp:0});assert.equal(c.first,false);assert.equal(c.memory,null);assert.deepEqual(c.goal,[...W.GOAL.any]);});
+check('starbell-5: every win names the next unlock and how far away it is; it moves on as the save grows',()=>{
+ assert.match(W.nextUnlock({vipRpg:{firstWin:1}})[0],/第二个技能槽.*1 场/);
+ assert.match(W.nextUnlock({vipRpg:{firstWin:1,slot2:1,wild:1}})[1],/Skye/);
+ assert.match(W.nextUnlock({vipRpg:{firstWin:1,slot2:1,wild:2},cats:[{storyActor:'qilan'}],resonance:{completed:['harbor:H-05']},vipGuardianBells:{bellhouse:2}})[0],/●●●（现在 2\/3）/);
+ assert.equal(W.nextUnlock({vipRpg:{firstWin:1,slot2:1,wild:2},cats:[{storyActor:'qilan'}],resonance:{completed:['harbor:H-05']},vipGuardianBells:{bellhouse:3}}),null);
+ for(const S of [{vipRpg:{firstWin:1}},{vipRpg:{firstWin:1,slot2:1,wild:1}},{vipRpg:{wild:2},cats:[{storyActor:'qilan'}],resonance:{completed:['harbor:H-05']}}]){const u=W.nextUnlock(S);assert.match(u[0],/[\u4e00-\u9fff]/);assert.doesNotMatch(u[1],/[\u4e00-\u9fff]/);}
+});
+check('starbell-5: the title recap is one line from the last card, in the player\'s language; bad data shows nothing',()=>{
+ const raw=JSON.stringify(['阿婆的铃穗还差一个','Gran is one tassel short']);
+ assert.equal(W.recapLine(raw,true),'上次：阿婆的铃穗还差一个');assert.equal(W.recapLine(raw,false),'Last time: Gran is one tassel short');
+ assert.equal(W.recapLine('nope',true),'');assert.equal(W.recapLine(null,false),'');assert.equal(W.recapLine('["x"]',true),'');
+});
+check('starbell-5: Skye joining tells the player how to use her; review r5 #12 veteran saves skip the starter fights',()=>{
+ assert.match(W.CHAPTER.joined[0],/栖蓝加入了队伍/);assert.match(W.CHAPTER.joined[1],/tap her portrait/);
+ const src=fs.readFileSync(fileURLToPath(new URL('../game/js/rpg/win-card.mjs',import.meta.url)),'utf8');assert.match(src,/R\.wild=Math\.max\(R\.wild\|0,2\)/);
+});
 console.log(`VIP Starbell win card: ${n} checks passed (growth, memory, forced talent pick, cliffhanger, goal; chapter card).`);

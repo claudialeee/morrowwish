@@ -49,7 +49,8 @@ function install(win){
    // Only wild cats in Windchime (the square) count toward Gran's tassel.
    const region=g._battleTheme?.region||theme?.region;
    g.__sbLastWild={args:[team,species,opts],ret,theme};
-   const me=b.me?.();
+   // Review r5 #6: slot 2 belongs to the player's own cat (the protagonist), not whichever cat leads.
+   const me=(b.team||[]).find(f=>f?.cat?.protagonist)||b.me?.();
    // Once fight 2 has opened slot 2, every later fight keeps it until the cat learns its own.
    if(rpg(s).slot2&&me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk)me.eSkill=sk;}
    const n=region==="harbor"?loopIndex(s):0;b._vipWild=n;
