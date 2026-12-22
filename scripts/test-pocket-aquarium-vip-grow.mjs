@@ -634,8 +634,9 @@ try{
     const r0=await pos();await q.click("#overlay .g-card[data-card='0']");await q.click("#overlay .g-card[data-card='1']");
     const b=await q.textContent("#overlay .g-board-bet"),sh=await q.$$eval("#overlay .g-card.short",x=>x.map(e=>e.dataset.card)),stake=await q.locator("#overlay .g-board-stake").count();
     const r=await pos(),inView=x=>x.bot<=Math.min(x.vh,x.obot)+1&&x.top>=x.otop;
+    const bv=await q.evaluate(()=>{const b=document.querySelector("#overlay .g-board-bet").getBoundingClientRect(),s=document.getElementById("growStart").getBoundingClientRect(),o=document.getElementById("overlay").getBoundingClientRect();return b.bottom<=s.top+1&&b.top>=o.top;});
     const re=lg==="en"?/picked 15 🥄 · food 11 · 4 short · the pink order may not fill · −25 shells · and ★ Order/:/已选 15 🥄 · 今天 11 · 差 4 · 粉鱼单可能做不完 · 少 25 贝壳 · 还丢 ★订单/;
-    check(`a8: Day 4 ${w}x${hh} ${lg}: the dearest pair's bet line names the short card and its cost (and ★ Order), the stake is on the board, and Play is in view before and after the picks with no scroll`,re.test(b)&&sh.join()==="1"&&stake===1&&r0.st===0&&inView(r0)&&inView(r),JSON.stringify({b,sh,stake,r0,r}));
+    check(`a8: Day 4 ${w}x${hh} ${lg}: the dearest pair's bet line names the short card and its cost (and ★ Order), the stake is on the board, and Play and the bet line above it are in view before and after the picks with no scroll`,re.test(b)&&sh.join()==="1"&&stake===1&&r0.st===0&&inView(r0)&&inView(r)&&bv,JSON.stringify({b,sh,stake,r0,r,bv}));
     if(w===390&&lg==="en"){await q.click("#overlay .g-card[data-card='0']");await q.click("#overlay .g-card[data-card='2']");const b2=await q.textContent("#overlay .g-board-bet");
      check("a8: picking the cheaper pair turns the bet line to spare food",/picked 9 🥄 · food 11 · 2 spare/.test(b2),b2);
      // lines 1-2: the scoop count, the chips, the −1, and 'which first?' exactly when the bites left exceed the scoops

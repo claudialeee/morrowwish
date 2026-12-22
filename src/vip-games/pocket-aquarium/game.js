@@ -731,7 +731,7 @@ const gBoardBet=n=>{const b=G_BOARD[n],l=L(),pick=gBoardPick[n]||[];if(!b||!pick
  if(sum<=d)return {short:0,text:tr(l.gBetOk,{s:sum,d,n:d-sum})};
  const at=cs.slice().sort((x,y)=>x.reward-y.reward)[0];
  return {short:sum-d,card:b.cards.indexOf(at),text:tr(l.gBetShort,{s:sum,d,n:sum-d,c:gCardName(at),r:at.reward})+(n>=2?' · '+l.gBetStar:'')};};
-const gBoardUi=(n,grey)=>{const b=G_BOARD[n];if(!b)return null;const l=L(),pick=gBoardPick[n]||[],picked=k=>pick.includes(k),bet=grey?null:gBoardBet(n);
+const gBoardUi=(n,grey)=>{const b=G_BOARD[n];if(!b)return null;const l=L(),pick=gBoardPick[n]||[],picked=k=>pick.includes(k),bet=grey?null:gBoardBet(n);// bet: marks the short card
  return h('div',{class:'g-board'+(grey?' grey':''),'aria-disabled':grey?'true':null},
   h('p',{class:'small g-board-title'},grey?tr(l.gBoardTomorrow,{b:l.btnNext}):tr(l.gBoardTitle,{k:b.take,n:b.cards.length})),
   grey?null:h('p',{class:'g-board-food'},tr(l.gBoardToday,{d:gBoardFood(b,[])})),
@@ -739,8 +739,9 @@ const gBoardUi=(n,grey)=>{const b=G_BOARD[n];if(!b)return null;const l=L(),pick=
   ...b.cards.map((c,k)=>h(grey?'div':'button',{class:'g-card'+(picked(k)?' on':'')+(bet&&bet.card===k?' short':''),type:grey?null:'button','aria-pressed':grey?null:picked(k)?'true':'false','data-card':String(k),
    on:grey?null:()=>{const cur=(gBoardPick[n]||[]).slice(),j=cur.indexOf(k);if(j>=0)cur.splice(j,1);else{if(cur.length>=b.take)cur.shift();cur.push(k);}gBoardPick[n]=cur;gRerender();}},
    h('span',{class:'g-card-need'},gCardName(c)+(lang==='en'?': ':'：')+gCardText(c)),h('span',{class:'g-card-meta'},tr(l.gBoardFood,{f:c.food})+' · '+tr(l.gBoardSecs,{t:c.secs})),
-   h('span',{class:'g-card-prize'},tr(l.gBoardPrize,{s:c.reward})+(c.rare?' · '+l.gBoardRare:'')))),
-  bet?h('p',{class:'small g-board-bet'+(bet.short?' short':'')},bet.text):null);};
+   h('span',{class:'g-card-prize'},tr(l.gBoardPrize,{s:c.reward})+(c.rare?' · '+l.gBoardRare:'')))));};
+// the bet line rides in the pinned Play bar, so it is in view whenever Play is (probe8: under the bar it was hidden)
+const gBetUi=n=>{const bet=gBoardBet(n);return bet?h('p',{class:'small g-board-bet'+(bet.short?' short':'')},bet.text):null;};
 Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gLead:'Every feed grows a fish: fry, young, adult, rare. Food is short: grow the fish marked →, keep the rest from sulking, then Show.',gHint:'Feed the fish closest to Adult first.',gHintLevel:'Tap a bubble to feed its fish.',
  gNext:'Next: Day {d} · {p}',gWants:'{v} would like {o}.',gFoodDay:'Food today: {n}, no refills.',gFoodLow:'Food is nearly gone: feed the fish marked → first.',gPlay:'Play Day {d}',gStarsTotal:'{n} / 36 stars',gAlbumBtn:'Album',gClassic:'Classic journey',gGrowBtn:'Grow & Show',
  gLockPrev:'Clear Day {d} first.',gLockAlbum:'Needs {n} album entries ({h}/{n}).',gLocked:'Locked',
@@ -1252,7 +1253,7 @@ h('h2',{},l.gTitle),fresh?null:h('p',{class:'g-lead'},l.gLead),
    return h('p',{class:'small g-day-budget'},tr(l.gDayBudget,{d:cfg.food,f,n:Math.max(0,cfg.food-f)}));})(),
   gHelpUi(n),
   // E fix 2: Play is pinned to the bottom of the panel (sticky), so it is in view at 390 and 320 with no scroll
-  (()=>{const bd=G_BOARD[n],ready=!bd||(gBoardPick[n]||[]).length===bd.take;return h('div',{class:'actions g-start'},h('button',{class:'play',id:'growStart',type:'button',disabled:ready?null:'',on:()=>{if(ready)startGrow(n);}},ready?tr(l.gPlay,{d:n+1}):tr(l.gBoardStart,{k:bd.take})));})(),
+  (()=>{const bd=G_BOARD[n],ready=!bd||(gBoardPick[n]||[]).length===bd.take;return h('div',{class:'actions g-start'},fresh?null:gBetUi(n),h('button',{class:'play',id:'growStart',type:'button',disabled:ready?null:'',on:()=>{if(ready)startGrow(n);}},ready?tr(l.gPlay,{d:n+1}):tr(l.gBoardStart,{k:bd.take})));})(),
   fresh?null:h('div',{class:'map'},...[0,1,2,3].map(p=>{const gate=G_GATE[p],short=g.album.length<gate;return h('div',{class:'place'},h('h3',{},l.places[p]),
    ...[0,1,2].map(j=>{const i=p*3+j,why=gLock(i,g);return h('button',{class:'day gday'+(i===n?' next':''),type:'button','data-i':i,disabled:!!why,title:why||null,
     'aria-label':tr(l.day,{d:i+1})+' · '+g.days[i]+'/3'+(g.best[i]>=0?' · '+tr(l.gBest,{n:g.best[i]}):'')+(why?' · '+why:''),on:()=>{if(!gLock(i))startGrow(i);}},h('span',{},tr(l.day,{d:i+1})),h('span',{class:'ds'},why?l.gLocked:g.days[i]+'/3'));}),

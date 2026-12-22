@@ -206,15 +206,15 @@ html body #mw-game-settings button[class]{width:auto!important;min-width:44px!im
 @media (max-width:340px){.g-card{min-height:64px;padding:6px 10px}.g-card .g-card-need{font-size:14px}.g-card .g-card-meta{font-size:13px}}
 /* a8 core loop (director 16:53Z): the scoop count the hand spends, its bar, the order chips and the board's bet line. CSS/DOM only. */
 .under{position:relative}
-#stock.g-scoops{font-weight:900;color:#0b4f5c;padding-bottom:4px;background:linear-gradient(#e7a33a,#e7a33a) 0 100%/var(--scoop,100%) 3px no-repeat,linear-gradient(#0b4f5c22,#0b4f5c22) 0 100%/100% 3px no-repeat}
+#stock.g-scoops{font-size:15px;font-weight:950;color:#0b4f5c;padding-bottom:6px;background:linear-gradient(#e7a33a,#e7a33a) 0 100%/var(--scoop,100%) 5px no-repeat,linear-gradient(#0b4f5c22,#0b4f5c22) 0 100%/100% 5px no-repeat}
 #stock.g-scoops.one-order{animation:aqChipPulse .9s ease-in-out infinite alternate;color:#b4442f}
 @keyframes aqChipPulse{from{opacity:1}to{opacity:.55}}
-.scoop-minus{position:absolute;left:8px;top:-6px;font-weight:950;font-size:14px;color:#b4442f;pointer-events:none;animation:aqMinus .8s ease-out forwards}
+.scoop-minus{position:absolute;left:8px;top:-10px;font-weight:950;font-size:17px;color:#b4442f;pointer-events:none;animation:aqMinus .8s ease-out forwards}
 @keyframes aqMinus{from{transform:translateY(0);opacity:1}to{transform:translateY(-18px);opacity:0}}
 .g-board-food{margin:0;font-weight:950;font-size:17px;color:#ffd86b}
 .g-board-stake{margin:0;opacity:.95}
-.g-board-bet{margin:2px 0 0;font-weight:900;padding:6px 10px;border-radius:10px;background:#a8f0c033;border:1px solid #a8f0c0}
-.g-board-bet.short{background:#ff9f8a33;border-color:#ff9f8a}
+.g-board-bet{width:100%;box-sizing:border-box;text-align:left;margin:0 0 4px;font-weight:900;padding:6px 10px;border-radius:10px;background:#1d5a4f;border:1px solid #a8f0c0}
+.g-board-bet.short{background:#6a3530;border-color:#ff9f8a}
 .g-card.short{border-color:#ff9f8a;border-style:dashed}
 .g-board.grey{border:2px dashed #ffffff55;border-radius:14px;padding:6px 8px}
 .g-board.grey .g-card{opacity:.45;pointer-events:none;border-style:dashed}
