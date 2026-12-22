@@ -79,7 +79,7 @@ const T={
   desc:kb=>"Tap a switch to turn it: it stays until you tap it again. Send each box to the truck of its colour. Tap a chute to drop boxes early for points. 3 stars: no returns and the target."+(kb?" Keys: 1–9 switches, Space siding, Enter early.":""),
   intro:"Send each box to the truck of its colour.",rule:(cap,medal,n)=>"All "+n+" boxes out"+(cap?", under "+cap+" returns":"")+": pass"+(medal?" · Medal "+medal:""),lastWhy:m=>"Last try: the returns pile filled up ("+m+" of "+m+").",
   prevBest:(n,y)=>(y?" · yesterday ":" · last ")+n,
-  done:n=>"DAY "+n+" COMPLETE",over:"RETURNS PILE FULL",passed:n=>"DAY "+n+" · PASSED",failed:n=>"DAY "+n+" · FAILED",whyDone:n=>"All "+n+" boxes are out and landed: the day is done.",whyOver:m=>"The returns pile is full ("+m+" of "+m+"): the day ends here.",sameOrder:"Play again: same boxes in the same order.",
+  done:n=>"DAY "+n+" COMPLETE",over:"RETURNS PILE FULL",passed:n=>"DAY "+n+" · PASSED",failed:n=>"DAY "+n+" · FAILED",whyDone:(n,cap)=>"All "+n+" boxes released"+(cap?", under "+cap+" returns":"")+": passed.",whyOver:m=>"The returns pile is full ("+m+" of "+m+"): the day ends here.",sameOrder:"Play again: same boxes in the same order.",
   delivered:(a,b)=>a+"/"+b+" delivered",returns:n=>n===1?"1 return":n+" returns",express:(a,b)=>"express on time "+a+"/"+b,
   unlocked:n=>"NEXT: DAY "+n+" UNLOCKED",best:n=>"best "+n+"/3",
   target:(a,b)=>"score "+a+" · target "+b,met:(a,b)=>"TARGET BEATEN "+a+"/"+b,newBest:n=>"new best "+n,bestScore:n=>"best score "+n,
@@ -91,7 +91,7 @@ const T={
   desc:kb=>"点道岔改方向，它会一直停在那边。把包裹送进同色货车。点入口提前放包裹能加分。三星：零退货并达到目标分。"+(kb?"键盘：1–9 道岔，空格放行，回车提前放。":""),
   intro:"把每个包裹送进同色的货车。",rule:(cap,medal,n)=>n+" 件全部放出"+(cap?"，退货少于 "+cap:"")+"：过关"+(medal?" · 奖章 "+medal+" 分":""),lastWhy:m=>"上次：退货堆满了（"+m+"/"+m+" 件）。",
   prevBest:(n,y)=>(y?" · 昨天 ":" · 上次 ")+n,
-  done:n=>"第 "+n+" 天完成",over:"退货堆满了",passed:n=>"第 "+n+" 天 · 通过",failed:n=>"第 "+n+" 天 · 未通过",whyDone:n=>"全部 "+n+" 件已放出并到站：今天结束。",whyOver:m=>"退货堆满了（"+m+"/"+m+" 件）：今天到此结束。",sameOrder:"再玩一次：包裹和顺序都不变。",
+  done:n=>"第 "+n+" 天完成",over:"退货堆满了",passed:n=>"第 "+n+" 天 · 通过",failed:n=>"第 "+n+" 天 · 未通过",whyDone:(n,cap)=>n+" 件全部放出"+(cap?"，退货少于 "+cap:"")+"：过关。",whyOver:m=>"退货堆满了（"+m+"/"+m+" 件）：今天到此结束。",sameOrder:"再玩一次：包裹和顺序都不变。",
   delivered:(a,b)=>"送达 "+a+"/"+b+" 件",returns:n=>"退货 "+n+" 件",express:(a,b)=>"加急准时 "+a+"/"+b,
   unlocked:n=>"已解锁第 "+n+" 天",best:n=>"最佳 "+n+"/3",
   target:(a,b)=>"得分 "+a+" · 目标 "+b,met:(a,b)=>"达成目标 "+a+"/"+b,newBest:n=>"新纪录 "+n,bestScore:n=>"最高分 "+n,
@@ -209,7 +209,7 @@ TRACK.resultText=lang=>{
  // The day's outcome and why it ended come first; the delivered/returns facts share one line, then one line per fact.
  // Under three stars, say the order repeats so a retry can be planned (e15c1dcc gameplay point: the player can get better).
  if(!ot&&!(m&&m.daily)&&stars<3)parts.push(t.sameOrder);
- if(!ot&&!(m&&m.daily)){const why=r.done?t.whyDone(r.total||0):t.whyOver(cap),facts=r.done?parts.splice(0,ex?3:2).join(" · "):parts.shift();
+ if(!ot&&!(m&&m.daily)){const why=r.done?t.whyDone(r.total||0,m&&m.noFail?0:cap):t.whyOver(cap),facts=r.done?parts.splice(0,ex?3:2).join(" · "):parts.shift();
   return {kicker:r.done?t.passed(i+1):t.failed(i+1),title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:[why,facts,...parts].join("\n"),outcome:r.done?"passed":"failed"};}
  return {kicker:ot?t.otDone:r.done?(m&&m.daily?t.dailyDone:t.done(i+1)):t.over,title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:parts.join(" · ")};
 };
