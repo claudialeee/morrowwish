@@ -171,6 +171,7 @@ function sync(){
  if(!dock)return;
  const chinese=zh();
  btnLang.textContent=chinese?'中文':'EN';
+ dock.setAttribute('aria-label',chinese?'语言、音乐、音效和分享设置':'Language, music, sound and sharing settings');
  btnLang.title=chinese?'当前中文，切换到 English':'Language: English. Switch to Chinese';
  btnLang.setAttribute('aria-label',btnLang.title);
  const api=musicAPI(),status=api?.status?.();

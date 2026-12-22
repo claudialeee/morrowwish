@@ -265,8 +265,32 @@ function effect(kind='tap'){
  const [n,s]=mappings[kind]||mappings.tap;sfx(n,s);
 }
 function note(freq){if(enabled&&unlocked)sfx(69+12*Math.log2(Math.max(40,freq)/440),'pop')}
+// Parcel Panic depot kit: cardboard thunks, a chime for PERFECT, a horn for a departing truck.
+// Pitches sit above ~200 Hz (or carry noise above it) so a phone speaker still plays the sort, drop and tick cues.
+let parcelFlow=0;
+function noise(t,len,freq,level,type='lowpass'){
+ try{const b=ctx.createBuffer(1,Math.max(128,Math.floor(ctx.sampleRate*len)),ctx.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+  const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();src.buffer=b;f.type=type;f.frequency.value=freq;
+  g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);src.connect(f);f.connect(g);g.connect(master);src.start(t);src.stop(t+len+.01);}catch{}
+}
+function parcel(kind){
+ if(!enabled||!unlocked||!ctx)return;
+ const t=ctx.currentTime+.008;
+ if(kind==='sort'||kind==='perfect'){parcelFlow=Math.min(12,parcelFlow+1);noise(t,.07,900,.09);tone(57+parcelFlow,t,.09,'triangle',.05);
+  if(kind==='perfect'){tone(79+(parcelFlow%5),t+.02,.12,'sine',.03);tone(86+(parcelFlow%5),t+.08,.18,'sine',.022);}}
+ else if(kind==='wrong'){parcelFlow=0;tone(46,t,.2,'sawtooth',.03);tone(45,t+.05,.22,'square',.016);}
+ else if(kind==='drop'){parcelFlow=0;noise(t,.16,600,.14);tone(38,t,.18,'sine',.06);tone(50,t,.16,'triangle',.04);}
+ else if(kind==='hold'){noise(t,.12,1800,.035,'bandpass');tone(67,t+.03,.08,'triangle',.02);}
+ else if(kind==='truck'){tone(57,t,.16,'square',.018);tone(61,t+.17,.22,'square',.018);noise(t+.05,.45,140,.08);}
+ else if(kind==='shift'){[72,76,79,84].forEach((n,i)=>tone(n,t+i*.08,.16,'triangle',.03));}
+ else if(kind==='day'){[67,72,76,79,84,88].forEach((n,i)=>tone(n,t+i*.09,.22,'sine',.028));}
+ else if(kind==='tick')tone(93,t,.05,'square',.02);
+ else if(kind==='over'){parcelFlow=0;[67,63,60,55].forEach((n,i)=>tone(n,t+i*.13,.24,'triangle',.03));noise(t+.52,.3,180,.07);}
+ effects++;
+}
 function status(){return{profile:route,enabled,unlocked,playing:false,backgroundMusic:false,oscillators:voices,loopSteps:0,effects,audioState:ctx?.state||'not-created',combatSounds:route==='cat-bond'?combatKinds.size:0,duoSignatureCount:route==='cat-bond'?Object.keys(duoSoundCatalog).length:0,duoSignatureEvents,lastSignature,skillSignatureEvents,lastSkillSignature}}
-window.MorrowwishAudio={start,stop,toggle,effect,note,status,sync,duoSignature,skillSignature,isEnabled:()=>enabled};
+window.MorrowwishAudio={start,stop,toggle,effect,note,parcel,status,sync,duoSignature,skillSignature,isEnabled:()=>enabled};
 // Browsers allow Web Audio only after a user gesture. Unlocking does NOT play a sound.
 function gesture(e){
  if(e.type==='keydown'&&['Tab','Escape','Shift','Alt','Control','Meta'].includes(e.key))return;
@@ -284,7 +308,7 @@ function onMetric(name,data){
  case 'game_over':case 'town_completed-lose':effect('end_fail');break;
  case 'feed_success':effect('feed');break;
  case 'combo':case 'town_first-club':effect('combo');break;
- case 'run_end':effect(Number(data?.won)===0?'end_fail':'complete');break;
+ case 'run_end':if(route!=='parcel-panic')effect(Number(data?.won)===0?'end_fail':'complete');break; // Parcel Panic plays its own end cue
  case 'game_retry':case 'town_retry-click':effect('retry');break;
  case 'town_first-place-quick':case 'town_first-upgrade':effect('build');break;
  default:break;
