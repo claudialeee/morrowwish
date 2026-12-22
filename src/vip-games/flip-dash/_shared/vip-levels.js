@@ -106,7 +106,7 @@ window.FD_LEVELS=[
   {t:"wall",x:10593,from:"ceil",n:1},
   {t:"block",x:11105,y:430}
  ]},
- {id:"L04",name:{en:"Rail Rider",cn:"滑轨骑士"},speed:330,timeLimit:35.2,length:13200,boss:false,objects:[
+ {id:"L04",name:{en:"Rail Rider",cn:"滑轨骑士"},forkSave:1.4,speed:330,timeLimit:35.2,length:13200,boss:false,objects:[
   {t:"text",x:555,y:250,en:"LAND ON THE RAIL AND RIDE IT",cn:"落到滑轨上，跟着走"},
   {t:"plat",x:1413,y:268,w:990,dy:0,period:0},
   {t:"star",x:1875,y:238},
@@ -159,7 +159,7 @@ window.FD_LEVELS=[
   {t:"star",x:12260,y:126},
   {t:"star",x:12390,y:126}
  ]},
- {id:"L05",name:{en:"Laser Boss: Warden",cn:"激光首领：守门者"},speed:340,timeLimit:45,length:16320,boss:true,objects:[
+ {id:"L05",name:{en:"Laser Boss: Warden",cn:"激光首领：守门者"},intro:{en:"THE WARDEN GUARDS THE FIRST GATES · READ ITS BLINK",cn:"守门者把守第一道关 · 看懂它的闪烁"},defeat:{en:"THE WARDEN FALLS · TWIN EYES WATCH FROM LEVEL 10",cn:"守门者倒下了 · 第 10 关的双眼在盯着你"},speed:340,timeLimit:45,length:16320,boss:true,objects:[
   {t:"text",x:565,y:250,en:"LASER BOSS · GET THROUGH EVERY GATE",cn:"激光首领 · 冲过每一道门"},
   {t:"wall",x:1517,from:"floor",n:1},
   {t:"star",x:1993,y:410},
@@ -224,8 +224,8 @@ window.FD_LEVELS=[
  ]},
  {id:"L06",name:{en:"Double Tap",cn:"双击"},speed:350,timeLimit:37.4,length:14000,boss:false,airTwice:true,objects:[
   {t:"text",x:575,y:250,en:"LONG GATES: FLIP TWICE IN THE AIR",cn:"长光门：空中连翻两次"},
-  {t:"laser",x:1555,w:70,y0:84,y1:110,on:0,off:0,phase:0},
-  {t:"laser",x:1555,w:70,y0:426,y1:452,on:0,off:0,phase:0},
+  {t:"laser",x:1555,w:34,y0:84,y1:110,on:0,off:0,phase:0},
+  {t:"laser",x:1555,w:34,y0:426,y1:452,on:0,off:0,phase:0},
   {t:"star",x:1555,y:268},
   {t:"laser",x:2605,w:120,y0:84,y1:110,on:0,off:0,phase:0},
   {t:"laser",x:2605,w:120,y0:426,y1:452,on:0,off:0,phase:0},
@@ -270,7 +270,7 @@ window.FD_LEVELS=[
   {t:"block",x:12450,y:442},
   {t:"boost",x:12750,w:300}
  ]},
- {id:"L07",name:{en:"Underpass",cn:"桥下通道"},speed:360,timeLimit:35.5,length:15120,boss:false,objects:[
+ {id:"L07",name:{en:"Underpass",cn:"桥下通道"},forkSave:1.4,speed:360,timeLimit:35.5,length:15120,boss:false,objects:[
   {t:"text",x:585,y:250,en:"RIDE UNDER THE RAIL FOR THE STARS",cn:"贴着滑轨下方拿星"},
   {t:"plat",x:1593,y:268,w:1584,dy:0,period:0},
   {t:"laser",x:1863,w:450,y0:396,y1:452,on:0,off:0,phase:0},
@@ -422,7 +422,7 @@ window.FD_LEVELS=[
   {t:"block",x:13677,y:430},
   {t:"wall",x:14209,from:"ceil",n:1}
  ]},
- {id:"L10",name:{en:"Laser Boss: Twin Eyes",cn:"激光首领：双眼"},speed:390,timeLimit:47,length:19500,boss:true,airTwice:true,objects:[
+ {id:"L10",name:{en:"Laser Boss: Twin Eyes",cn:"激光首领：双眼"},intro:{en:"TWIN EYES FIRE IN PAIRS · NEVER SIT WHERE BOTH CAN SEE",cn:"双眼成对开火 · 别停在两只眼都看得到的地方"},defeat:{en:"TWIN EYES CLOSED · ONLY THE CORE REMAINS",cn:"双眼闭上了 · 只剩核心"},speed:390,timeLimit:47,length:19500,boss:true,airTwice:true,objects:[
   {t:"text",x:615,y:250,en:"LASER BOSS 2 · TWO BEAMS, ONE ANSWER",cn:"激光首领 2 · 两道光，一个解"},
   {t:"wall",x:1707,from:"floor",n:1},
   {t:"wall",x:2175,from:"ceil",n:1},
@@ -704,7 +704,7 @@ window.FD_LEVELS=[
   {t:"star",x:15373,y:268},
   {t:"wall",x:15912,from:"floor",n:1}
  ]},
- {id:"L15",name:{en:"Laser Boss: Core",cn:"激光首领：核心"},speed:420,timeLimit:50.1,length:22680,boss:true,objects:[
+ {id:"L15",name:{en:"Laser Boss: Core",cn:"激光首领：核心"},intro:{en:"THE CORE SETS THE BEAT · COUNTER IT TO THE END",cn:"核心掌控节拍 · 反着它跑到最后"},defeat:{en:"THE CORE GOES DARK · GRAVITY IS YOURS",cn:"核心熄灭 · 重力归你了"},speed:420,timeLimit:50.1,length:22680,boss:true,objects:[
   {t:"text",x:645,y:250,en:"FINAL BOSS · EVERYTHING YOU LEARNED",cn:"最终首领 · 用上学过的一切"},
   {t:"beat",x:1230,w:1300,every:1},
   {t:"wall",x:1821,from:"floor",n:1},

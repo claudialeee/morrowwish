@@ -323,10 +323,10 @@ function prep(lv){
   else if(o.t==="text")W.texts.push({x,y:num(o.y,268),en:String(o.en||""),cn:String(o.cn||o.en||"")});
   else if(o.t==="boss")W.bosses.push({x,n:Math.max(1,Math.floor(num(o.n,1)))});
   // Gravity lock: taps do nothing while the runner's world x is inside [x, x+w]. Its label is a level text line.
-  else if(o.t==="lock"){W.locks.push({x,w:Math.max(20,num(o.w,400))});W.texts.push({x,y:268,en:"GRAVITY LOCKED",cn:"重力锁定"});}
+  else if(o.t==="lock"){const w=Math.max(20,num(o.w,400));W.locks.push({x,w});W.texts.push({x,y:268,en:"GRAVITY LOCKED",cn:"重力锁定"},{x:x+w,y:268,en:"FLIPS BACK ON",cn:"可以翻转了"});}
   // Auto-flip beat: inside [x, x+w] gravity flips by itself each time the runner crosses x + k*every*speed (k = 1,
   // 2, ...; base speed, so boosting only reaches the beats sooner). Its label is a level text line.
-  else if(o.t==="beat"){W.beats.push({x,w:Math.max(20,num(o.w,400)),every:Math.max(.1,num(o.every,1))});W.texts.push({x,y:268,en:"AUTO FLIP",cn:"自动翻转"});}
+  else if(o.t==="beat"){const w=Math.max(20,num(o.w,400));W.beats.push({x,w,every:Math.max(.1,num(o.every,1))});W.texts.push({x,y:268,en:"AUTO FLIP",cn:"自动翻转"},{x:x+w,y:268,en:"BEAT ENDS",cn:"节拍结束"});}
  }
  for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts","bosses","locks","beats"])W[k].sort(byX);
  for(const k of ["plats","lasers","boosts","locks","beats"])W.maxW[k]=W[k].reduce((m,o)=>Math.max(m,o.w),0);
@@ -341,7 +341,7 @@ function prep(lv){
 // smallest clearance of the pass under way.
 // flips counts the player's flips only (a tap in a gravity lock is not one); beats counts the auto flips.
 function fresh(W){return{t:0,dist:0,y:FLOOR,vy:0,dir:1,g:"f",gp:-1,boostT:0,shield:0,invuln:0,sg:W.stars.map(()=>0),hg:W.shields.map(()=>0),
- got:0,shieldTouched:false,dead:"",cleared:false,flips:0,beats:0,ba:-1,bl:0,bd:0,bh:0,cp:0,clr:FAR,cmin:FAR};}
+ got:0,shieldTouched:false,dead:"",cleared:false,flips:0,beats:0,rb:0,ba:-1,bl:0,bd:0,bh:0,cp:0,clr:FAR,cmin:FAR};}
 function clone(S){return{...S,sg:S.sg.slice(),hg:S.hg.slice()};}
 // First index whose x is at least v (arrays are sorted by x).
 function lower(a,v){let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m].x<v)lo=m+1;else hi=m;}return lo;}
@@ -389,7 +389,7 @@ function step(S,W,dt,flip,ev){
  const y=S.y;
  // Boost: touching the floor or the ceiling over a boost stretch doubles speed for 1.2 s.
  if(S.g==="f"||S.g==="c")for(let i=lower(W.boosts,RX-W.maxW.boosts);i<W.boosts.length;i++){const b=W.boosts[i];if(b.x>RX)break;
-  if(RX<=b.x+b.w&&(!b.rail||b.rail===S.g)){if(S.boostT<=0&&ev)ev.push("boost");S.boostT=BOOST_T;break;}}
+  if(RX<=b.x+b.w&&(!b.rail||b.rail===S.g)){if(S.boostT<=0&&ev)ev.push("boost");S.boostT=BOOST_T;if(b.rail)S.rb=1;break;}}
  for(let i=lower(W.stars,RX-STAR_R);i<W.stars.length;i++){const s=W.stars[i];if(s.x>RX+STAR_R)break;
   if(!S.sg[i]&&Math.hypot(RX-s.x,y-s.y)<STAR_R){S.sg[i]=1;S.got++;if(ev)ev.push("star");}}
  for(let i=lower(W.shields,RX-SHIELD_R);i<W.shields.length;i++){const s=W.shields[i];if(s.x>RX+SHIELD_R)break;
@@ -498,7 +498,7 @@ function end(){if(ended)return;ended=true;const tShow=+tText(S.t),stars=starsOf(
  const ghostBest=ghostNew?tShow:gBest?+tText(gBest.t):null;
  if(!S.cp&&!W.lv.daily){if(S.cleared)fails={id:"",n:0};else fails=fails.id===W.lv.id?{id:fails.id,n:fails.n+1}:{id:W.lv.id,n:1};}
  emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,time:tShow,stars,ghostNew,ghostBest,
-   checkpoint:!!S.cp,canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
+   railBoost:!!S.rb,fork:W.boosts.some(b=>b.rail),checkpoint:!!S.cp,canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
  if(S.cleared){combo=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
   finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars),"第 "+(idx+1)+" 关通过 · "+stars3(stars)),next);}
  else finish(false,S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"),false);}

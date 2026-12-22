@@ -179,7 +179,7 @@ F.on("level-end",d=>{
  last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
   starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,
   newBest:countOf(after)>countOf(before)||(after[3]&&!before[3]),totalBefore,total:total(),
-  nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,canResume:!cleared&&!!d.canResume,
+  nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,canResume:!cleared&&!!d.canResume,fork:d.fork===true,railBoost:d.railBoost===true,
   ghostNew:cleared&&d.ghostNew===true,ghostBest:Number.isFinite(d.ghostBest)?d.ghostBest:null};
  replayView="";render();
 });
@@ -291,7 +291,8 @@ function build(){
 }
 function startRows(){
  const i=pick(),v=levels()[i]||{},b=bestOf(idOf(i)),g=goals(i);
- const out=[L("LEVEL "+(i+1)+" · ","第 "+(i+1)+" 关 · ")+nameOf(i)+(v.boss?" · "+L("LASER BOSS","激光首领关"):""),
+ const it=Object(v.intro)===v.intro?v.intro:null;
+ const out=[L("LEVEL "+(i+1)+" · ","第 "+(i+1)+" 关 · ")+nameOf(i)+(v.boss?" · "+L("LASER BOSS","激光首领关"):""),it?L(it.en,it.cn):"",
   (b[0]?"★ ":"☆ ")+g[0],(b[1]?"★ ":"☆ ")+g[1],(b[2]?"★ ":"☆ ")+g[2],timeLine(i),
   b[3]?L("CLEARED · REPLAY IT FOR THE STARS YOU MISSED","已通过 · 可重玩补齐星星"):L("NOT CLEARED YET","尚未通过"),
   L("START GAME PLAYS LEVEL "+(i+1),"点「开始游戏」进入第 "+(i+1)+" 关")];
@@ -319,6 +320,14 @@ function resultRows(){
  const lim=+(levels()[r.index]||{}).timeLimit;
  if(r.cleared&&!r.fromCp&&!r.got[2]&&isFinite(r.time)&&lim>0&&r.time>lim){const off=Math.max(1,Math.ceil((r.time-lim)*10-1e-6))/10;
   if(off<3)out.push(L(off.toFixed(1)+" s off the time star · boost rails save time","离时间星只差 "+off.toFixed(1)+" 秒 · 走加速轨道能省时间"));}
+ // A star-vs-boost fork (L04, L07): a clear that skipped the one-rail boost says what that lane saves.
+ const lv=levels()[r.index]||{},save=+lv.forkSave;
+ if(r.cleared&&r.fork&&!r.railBoost&&save>0)out.push(L("BOOST LANE SKIPPED · IT SAVES ABOUT "+save.toFixed(1)+" S FOR ★ TIME","没走加速道 · 走它约快 "+save.toFixed(1)+" 秒，能拿时间星"));
+ else if(r.cleared&&r.fork&&r.railBoost&&save>0)out.push(L("BOOST LANE TAKEN · ABOUT "+save.toFixed(1)+" S SAVED","走了加速道 · 约快 "+save.toFixed(1)+" 秒"));
+ // Boss arc: each boss's defeat line; level 1's clear teases the first boss.
+ const dl=Object(lv.defeat)===lv.defeat?lv.defeat:null;
+ if(r.cleared&&dl)out.push(L(dl.en,dl.cn));
+ if(r.cleared&&r.index===0)out.push(L("LEVEL 5 · THE WARDEN, A LASER BOSS, IS WAITING","第 5 关 · 激光首领守门者在等你"));
  if(!r.cleared)out.push(L("Stars count only when you reach the finish.","到达终点才会计星。"));
  out.push(L("THIS TRY ","本次 ")+starText(r.got)+" · "+L("BEST ","最佳 ")+starText(r.after)+(r.newBest?" · "+L("NEW BEST!","新纪录！"):""));
  // The level's best-run ghost (the engine saves the fastest clear and replays it on the next try).
