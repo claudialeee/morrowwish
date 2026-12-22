@@ -641,13 +641,13 @@ try{
      check("a8: picking the cheaper pair turns the bet line to spare food",/picked 9 🥄 · food 11 · 2 spare/.test(b2),b2);
      // lines 1-2: the scoop count, the chips, the −1, and 'which first?' exactly when the bites left exceed the scoops
      await q.click("#overlay .g-card[data-card='2']");await q.click("#overlay .g-card[data-card='0']");// picks 1 then 0 -> pink + green
-     await q.click("#growStart");await q.waitForTimeout(300);const s0=await L8(q),t0=await q.textContent("#stock");
+     await q.click("#growStart");await q.waitForFunction(()=>window.__PA_FEAT__.growLoop.state().oneOrder,null,{timeout:3000}).catch(()=>{});const s0=await L8(q),t0=await q.textContent("#stock");
      check("a8: the HUD shows the scoop count and one chip per order card",s0&&/^Food 11 🥄 · green order 0\/8 · pink order 0\/5 · 2 🥄 short/.test(t0)&&s0.chips.length===2,JSON.stringify({t0,s0}));
      check("a8: with the dearest pair, 'Food covers one order: which first?' fires at once (needs 13 > 11 scoops)",s0&&s0.oneOrder&&s0.oneOrderAt!=null&&s0.oneOrderNeed===13&&s0.oneOrderStock===11,JSON.stringify(s0));
      await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex(x=>x.kind==='need');g.hungry(i);});await q.waitForTimeout(100);
      const p=await q.evaluate(()=>window.__PA_DEBUG__.peek()),ro=await GD(q,"roles"),i=ro.findIndex((x,j)=>x.kind==='need'&&p.fish[j].hunger>=0),f=p.fish[i],box=await q.locator("#sea").boundingBox();
      await q.evaluate(()=>{window.__minus=0;new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList?.contains("scoop-minus"))window.__minus++;}).observe(document.querySelector(".under"),{childList:true});});
-     await q.mouse.click(box.x+f.x,box.y+f.y-f.size-10);await q.waitForTimeout(150);const s1=await L8(q),mn=await q.evaluate(()=>window.__minus);
+     await q.mouse.click(box.x+f.x,box.y+f.y-f.size-10);await q.waitForFunction(()=>window.__minus>=1,null,{timeout:3000}).catch(()=>{});const s1=await L8(q),mn=await q.evaluate(()=>window.__minus);
      check("a8: a feed tap spends 1 scoop with a −1 by the count",s1.stock===10&&mn>=1,JSON.stringify({st:s1.stock,mn}));}}
    // the exact edge: B+C needs 7; at 7 scoops no prompt, at 6 it fires
    {const {ctx:c,page:q}=await newPage({save:GS([3,3,3],A4)});keep(c);q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");await q.click("#overlay .g-card[data-card='1']");await q.click("#overlay .g-card[data-card='2']");await q.click("#growStart");await q.waitForTimeout(300);
