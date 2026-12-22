@@ -315,7 +315,7 @@ function install(){
  e.onclick=event=>{if(event?.detail!==0&&(window.StarbellGamePix?.clock.now()??performance.now())-lastTouch<750)return;return activate();};return e};
  function current(){if(slot!==State.S){clearRewardPopup();stopDemo();regionMenuOpen=false;atlasMenuOpen=false;optionalOpen=cargoOpen=null;ceremony=null;slot=State.S;bridge=createWorldBridge(State);explorer=null;mode="map";pending=null;wild=null;wildRegion=null;spawnDelay=0;zoom=1;pan=[0,0];followCamera=false;notice="";selectedRoute=null;revision="";drag=null;dragged=false;pinch=0;pointers.clear();}return bridge;}
  const sync=()=>{let v=current().view();return v.current?.id+":"+v.cursor+":"+v.choice+":"+v.objective.join(",")+":"+JSON.stringify(v.links)+":"+JSON.stringify(v.postgame)+":"+JSON.stringify(State.S.resonance?.ambientDone||[])};
- function init(g){game=g;current();if(host)return;host=E("section","rw-world");image("forge");host.hidden=true;document.getElementById("stage").append(host);for(let ev of ["morrowwish-language-change","cat-bond-resonance-changed"])window.addEventListener(ev,()=>{if(game.scene==="map"&&!dialoguePaused())render()});
+ function init(g){game=g;current();if(host)return;host=E("section","rw-world");image("forge");host.hidden=true;document.getElementById("stage").append(host);for(let ev of ["morrowwish-language-change","cat-bond-resonance-changed","starbell-rpg-changed"])window.addEventListener(ev,()=>{if(game.scene==="map"&&!dialoguePaused())render()});
   if(typeof window.ResizeObserver==="function"){fitObserver=new window.ResizeObserver(scheduleFit);fitObserver.observe(host.parentElement);}
   for(const event of ["resize","orientationchange","morrowwish-fullscreen-change"])window.addEventListener(event,scheduleFit);
   window.visualViewport?.addEventListener("resize",scheduleFit);
@@ -570,7 +570,9 @@ function install(){
     action=()=>window.CatBondResonance?.showCurrent?.();label=tr("继续剧情","Continue story");
    }
   }
-  if(mode==="region"&&granStep(v)&&!wild?.species&&explorer&&!explorer.puzzle){spawnDelay=0;spawnWild("harbor");}if(mode==="region"&&granStep(v)&&wild?.species){const n=State.S.vipRpg.wild|0;travel=false;action=()=>visitWild("harbor");label=tr("主线 · 帮阿婆拿回铃穗：在广场赢野猫战（"+n+"/2）","Main quest · Get Gran's tassel back: win wild-cat fights in the square ("+n+"/2)");}
+  if(mode==="region"&&granStep(v)&&!wild?.species&&explorer&&!explorer.puzzle){spawnDelay=0;spawnWild("harbor");}if(mode==="region"&&granStep(v)&&wild?.species){const n=State.S.vipRpg.wild|0;travel=false;action=()=>visitWild("harbor");label=tr("主线 · 帮阿婆拿回铃穗：在广场赢野猫战（"+n+"/2）","Main quest · Gran's tassel: win wild-cat fights in the square ("+n+"/2)");}
+  // starbell-6: after H-04, Skye's hurt choice is the step; the bar names it and opens it, never a side activity (stranger 17686126 #1).
+  const winCard=window.StarbellWinCard;if(mode==="region"&&w.location==="harbor"&&winCard?.skyePending?.()){travel=false;action=()=>winCard.askSkye();label=tr("主线 · 栖蓝受伤了：决定怎么帮她","Main quest · Skye is hurt: decide how to help her");}
   if(!action&&!travel)return;
   label=tr("主线下一步：","Main quest next: ")+label.replace(/^(主线 · |Main quest · )/,"");const hint=host.querySelector(".rw-next");if(hint)hint.textContent=label;
   // The quest bar does the obvious next step: it walks the cat there (or travels) and then talks, crosses or starts the encounter.

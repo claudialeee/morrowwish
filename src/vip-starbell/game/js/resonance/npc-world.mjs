@@ -74,6 +74,8 @@ function install(){
   const storyPending=v.current&&(v.objective.some(o=>o.startsWith("npc:"))||hasPendingDialogue(v));
   if(r.ok&&(!r.dialogueOnly||storyPending)){if(v.current.id==="epilogue:E-01"){window.__game?.toast?.({zh:"亲眼看见伙伴的新生活。可以回顾旅程了。",en:"You have seen your friends’ new lives. You can revisit the journey now."});return true;}api.showCurrent();return true}
   const p=api.npcProfile(id);
+  // starbell-6: no side activity while this region's main chapter is still open; the main talk (if one waits) replays instead (stranger 17686126 #1: Luna's map popped over the main step).
+  if(v.current&&v.current.chapter===region&&region!=="garden")return storyPending?!!api.showCurrent():false;
   if(p){const a=api.ambientAvailable(region).filter(a=>a.npc===id);if(a.length){window.dispatchEvent(new CustomEvent("cat-bond-resonance-npc-profile",{detail:{...p,ambient:a}}));return true}}
   if(region==="garden"&&(v.ending||skyChapterVisitors(v).includes(id)))return mountHomeConversation(id,api);
   return false;

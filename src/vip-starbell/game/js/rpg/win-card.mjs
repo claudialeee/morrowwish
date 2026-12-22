@@ -193,7 +193,10 @@ function install(win){
   try{const rc=card.cliff||card.side||card.goal;if(rc)win.localStorage?.setItem(RECAP_KEY,JSON.stringify([rc[0],rc[1]]));}catch{}
   if(card.first){try{const t=win.StarbellBellTalents?.state?.(S),lv=hero(S)?.level|0;if(t&&lv>(t.seen|0))t.seen=lv;}catch{}} /* the old picker also waits for the next level */showWinCard(doc,card);};
  // Director RETURN 10:28Z: a guardian win folds its result into the card (no separate result panel).
- win.StarbellWinCard={fold(result){if(!pending)return false;pending.result=result;win.__sbRpgCardPending=true;win.setTimeout(show,250);return true;}};
+ // starbell-6: Skye's choice is the main step after H-04, so the quest bar names it and its tap (re)opens it (stranger 17686126 #1).
+ const skyePending=()=>{const S=win.State?.S;return !!S&&rpg(S).skye==="asked"&&!(S.resonance?.completed||[]).includes("harbor:H-05");};
+ const askSkye=()=>{if(!skyePending()||doc.getElementById("sb-rpg-card"))return false;const owner=win.State.S;showSkyeCard(doc,id=>{if(win.State.S!==owner)return;const R=rpg(owner);R.skye=id;save();win.dispatchEvent(new win.CustomEvent("starbell-rpg-changed"));});return true;};
+ win.StarbellWinCard={fold(result){if(!pending)return false;pending.result=result;win.__sbRpgCardPending=true;win.setTimeout(show,250);return true;},skyePending,askSkye};
  // starbell-5: a wild win's capture panel folds into the same one screen (who joined, the collection, a new skill or duo),
  // then closes itself the way its own "Back" button does; the saved lineup stays as it was.
  const foldCapture=()=>{const card=panel?.querySelector(".cat-capture-card"),ok=panel?.querySelector("#cr-ok");if(!card||!ok||!pending||isGuardian(pending.b))return;
@@ -209,7 +212,7 @@ function install(win){
  win.addEventListener("cat-bond-resonance-changed",()=>{const S=win.State?.S;if(!S)return;const done=S.resonance?.completed||[],prev=last.get(S);last.set(S,new Set(done));
   if(!prev){if(done.length&&!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}return;}
   const fresh=id=>done.includes(id)&&!prev.has(id);
-  if(fresh("harbor:H-04")&&!done.includes("harbor:H-05")&&!rpg(S).skye){rpg(S).skye="asked";save();win.setTimeout(()=>showSkyeCard(doc,id=>{const R=rpg(win.State.S);R.skye=id;save();}),600);return;}
+  if(fresh("harbor:H-04")&&!done.includes("harbor:H-05")&&!rpg(S).skye){rpg(S).skye="asked";save();win.setTimeout(askSkye,600);return;}
   if(fresh("harbor:H-05")&&!rpg(S).ch1){rpg(S).ch1=1;save();const pk=rpg(S).skye;win.setTimeout(()=>showChapterCard(doc,1,null,pk==="draw"||pk==="go"?pk:null),600);}});
 }
 // Review r2 N6: the same per-load check as duel-integration's ringBackOptIn.
