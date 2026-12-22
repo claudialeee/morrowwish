@@ -237,3 +237,4 @@
 #sb-duel .sbd-chapter-slot.next .sbd-chapter-img{filter:brightness(0) invert(.8);opacity:.45}
 #sb-duel .sbd-chapter-next{font-size:14px;color:#d8cff0;text-align:center}
 #sb-duel .sbd-end .sbd-skip{background:none;border:0;box-shadow:none;color:#d8cff0;text-decoration:underline;min-height:44px;font-size:14px}
+#sb-duel:not(.painted){background:linear-gradient(180deg,rgba(28,22,48,.42) 0%,rgba(28,22,48,.80) 100%)} /* no arena art: the region's own scene shows through */

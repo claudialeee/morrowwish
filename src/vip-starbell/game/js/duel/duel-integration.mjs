@@ -8,7 +8,7 @@
 // No art: text, borders and layout only.
 
 export const CLASSIC_KEY="sb-vip-classic";
-export const ENGINE_URL="./ring-back.mjs?v=vip-duel-26";
+export const ENGINE_URL="./ring-back.mjs?v=vip-duel-27";
 // The opening hook (appeal §1): an unnamed bell, a voice that asks to be answered, and one note too many at the end.
 export const OPENING_FOE=Object.freeze({name:["某处的铃声","A bell somewhere"],hp:80}); // short: the practice plus about two phrases
 export const OPENING_SKIP=Object.freeze(["跳过，直接看故事","Skip to the story"]);
@@ -35,6 +35,9 @@ export const OPENING_CODA=Object.freeze(["叮——你没摇的一声，又回�
 // The duel is dressed in existing art only (appeal B fix 3): the painted garden behind it, your cat, and the far bell.
 const ART_BASE=new URL("../../assets/",import.meta.url);
 export const DUEL_ART=Object.freeze({cat:"player-portraits/jinjc.webp",bell:"npc/props/bell-sunlit.webp",garden:"garden/sunlit-garden-portrait.webp"});
+// Each region's own painted arena behind its duels (existing art; stranger r19: the fight screen was bare). No arena: the scene shows through.
+export const REGION_ART=Object.freeze({opening:"garden/sunlit-garden-portrait.webp",yard:"garden/sunlit-garden-portrait.webp",harbor:"combat/harbor-arena.webp",tidecave:"combat/harbor-arena.webp",forest:"combat/forest-arena.webp",library:"combat/library-arena.webp",sky:"combat/sky-arena.webp",starfall:"combat/starfall-arena.webp",finale:"combat/star-bell-arena-portrait.webp"});
+export const regionArt=r=>{const rel=REGION_ART[r];if(!rel)return "";try{return new URL(rel,ART_BASE).href;}catch{return "";}};
 // Amendment 3: every win card shows the memories (Echoes of Before) found so far and the next one's hint.
 let memMods=null;
 export function loadMemories(){if(!memMods)memMods=Promise.all([import("../resonance/bell-score.mjs?v=vip-story-23"),import("../resonance/vip-chimes.mjs?v=vip-story-23")]).then(([b,c])=>memMods={b,c},e=>{console.warn("memories not loaded",e);memMods=null;});return memMods;}
@@ -63,9 +66,9 @@ export function toggleHref(href,toClassic){const u=new URL(href);u.searchParams.
 // fight 2 (the first that can be lost) adds the 4th bell alone, still with the easy timing; the fake-note goal waits for
 // fight 3. A save from before the counter (wins but no d.fights) plays normally.
 // Director B3 (rev 5): each later skill shifts one fight too, so no fight gains two new things: fights 1-3 have no twist and
-// no fake-note goal, and a guardian among them tops out at tier 2 (its one new thing is the cracked note).
-export function earlyFight(S){if(firstFight(S))return {easy:true,safe:true,startBells:2,maxBells:3,noGoal:true,noTwist:true,capTier:2};const d=duelState(S);
- return d&&d.fights===1?{easy:true,startBells:3,maxBells:4,noGoal:true,noTwist:true,capTier:2}:d&&d.fights===2?{noGoal:true,noTwist:true,capTier:2}:null;}
+// no fake-note goal; fights 1-2 stay at tier 1 (their new thing is a bell) and fight 3 tops out at tier 2 (the cracked note).
+export function earlyFight(S){if(firstFight(S))return {easy:true,safe:true,startBells:2,maxBells:3,noGoal:true,noTwist:true,capTier:1};const d=duelState(S);
+ return d&&d.fights===1?{easy:true,startBells:3,maxBells:4,noGoal:true,noTwist:true,capTier:1}:d&&d.fights===2?{noGoal:true,noTwist:true,capTier:2}:null;}
 export const firstFight=S=>{const d=duelState(S);return !!d&&!Object.values(d.won).some(n=>(n|0)>0)&&!Object.values(d.wild||{}).some(n=>(n|0)>0);};
 export function duelState(S){
  if(!S||typeof S!=="object")return null;
@@ -373,7 +376,9 @@ export async function runBattleDuel(game,b,deps){
  let setup=null;try{setup=deps.setup?.(plan,S)||null;}catch(e){console.warn("Ring Back bell setup skipped",e);}
  const echo=isEchoFinale(plan),tones=echo?(setup?.echo?[...setup.tones]:[]):(deps.loadout?.()||[]);
  const extra=echo?{toneCap:6,once:true}:{};
- const verses=Array.isArray(plan.verses)&&plan.verses.length?plan.verses:[plan.tier];
+ const allVerses=Array.isArray(plan.verses)&&plan.verses.length?plan.verses:[plan.tier];
+ // An easy early fight is one duel, not three in a row (stranger r19: 「第 1/3 场」 as the first fight was too long).
+ const verses=earlyFight(S)?.easy?allVerses.slice(0,1):allVerses;
  const resume=verses.length>1?verseResume(S,plan.key,verses):null,first=resume?.i||0,parts=resume?.parts||[];
  if(resume)plan.resumedAt=first;
  // Verse progress and mercy are in the save: write them now, so a reload mid-fight keeps them (a full win saves in onEnd).
@@ -385,7 +390,7 @@ export async function runBattleDuel(game,b,deps){
   // Each guardian's first verse opens with one slow demo phrase of its twist (not in a Trial replay).
   const demo=plan.kind==="guardian"&&!plan.trial&&plan.twist&&!early?.noTwist&&i===0?{demo:true}:{};
   const vf=verseFoe(plan.foe,tier,i,verses.length);
-  return engine.startDuel({host:deps.host(),foe:early?.easy?{...vf,hp:Math.min(Number(vf?.hp)||160,160)}:vf,tier,region:plan.region,art:{cat:artUrl("cat"),bell:artUrl("bell")},chapter:()=>chapterOf(deps.State?.S||S),loadout:tones,setup:i===first?setup:null,...goal,...demo,planTier:early?.capTier?Math.min(Math.max(...verses),early.capTier):Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist&&!early?.noTwist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,
+  return engine.startDuel({host:deps.host(),foe:early?.easy?{...vf,hp:Math.min(Number(vf?.hp)||160,160)}:vf,tier,region:plan.region,art:{cat:artUrl("cat"),bell:artUrl("bell"),backdrop:regionArt(plan.region)},chapter:()=>chapterOf(deps.State?.S||S),loadout:tones,setup:i===first?setup:null,...goal,...demo,planTier:early?.capTier?Math.min(Math.max(...verses),early.capTier):Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist&&!early?.noTwist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,
    ...(canSkip(plan)?{skip:[...STORY_SKIP],skipAfter:SKIP_AFTER}:{}),
    // Until the first story or wild fight is won, the duel coaches each action once, and each trick is said the moment it first appears.
    ...(firstFight(S)?{coach:true}:{}),

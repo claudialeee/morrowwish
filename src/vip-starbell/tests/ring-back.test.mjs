@@ -720,6 +720,13 @@ check('sloppy bot (director B2/B3): opening (1 -> 2 bells) and fight 1 (2 -> 3 b
  assert.equal(open,12,'opening '+open+'/12');assert.equal(w1,12,'fight 1 '+w1+'/12');assert.ok(w2>=11,'fight 2 '+w2+'/12');
  const idle=R.createDuel({tier:1,seed:3,now:0,easy:true,startBells:3,maxBells:4});let t=0;while(!idle.over&&t<600000){t+=8;R.tick(idle,t);}assert.equal(idle.win,false,'fight 2 is a real fight (an idle player loses)');
 });
+check('safe duel (stranger r19): a player who misses every timed note still wins, because each missed phrase is followed by a waiting one',()=>{
+ for(const o of [{tier:0,easy:true,practice:true,safe:true,maxBells:2},{tier:1,easy:true,safe:true,startBells:2,maxBells:3}]){const s=R.createDuel({seed:9,now:0,...o});let t=0,waits=0;
+  while(!s.over&&t<900000){t+=8;for(const e of R.tick(s,t))if(e.type==='phrase'&&e.practice)waits++;const p=s.phrase;if(!p||p.called<p.n)continue;
+   if(p.practice){if(p.ticked>p.next&&!p.at)p.at=t+3000;if(p.at&&t>=p.at){p.at=0;R.press(s,p.notes[p.next].rail,t);}}
+   else for(let i=0;i<p.n;i++){if(!p.results[i]&&t>=R.beatTime(p,i)+20&&!p['w'+i]){p['w'+i]=1;R.press(s,(p.notes[i].rail+1)%2,t);}}}
+  assert.equal(s.win,true,'tier '+o.tier+' ends in a win');assert.equal(s.catHp,s.catMax);assert.ok(waits>=2,'waiting phrases came back');}
+});
 if(process.env.MERCY_TABLE)console.log(JSON.stringify(globalThis.__mercyTable));
 console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
 if(failed.length){for(const f of failed)console.error(' FAIL '+f);process.exit(1);}

@@ -308,12 +308,12 @@ export const duetCount=(n,duet)=>duet>0?Math.min(duet|0,Math.max(1,Math.floor(n/
 function newPhrase(s,t0){
  const index=s.index+1,tw=s.tier>=1&&(!s.light||index%2===1)?s.twist:null; // light: every other phrase
  const demo=s.demo&&index===0,ti=demo?1:index; // the demo plays the rule as it will be from phrase 2
- const practice=s.practice&&(index===0||s.repractice)&&!demo; // opts.practice: the first phrase (and, in a safe duel, the one after an untouched phrase) waits for each tap
+ const practice=(s.practice&&index===0||s.repractice)&&!demo; // opts.practice: the first phrase (and, in a safe duel, the one after an untouched phrase) waits for each tap
  s.repractice=false;
  const two=s.easy?!s.cleared:s.tier===0&&index===0; // easy: 2 bells until a timed phrase is cleared (GAME-CRAFT D3)
  const lanes=practice&&index===0?1:two?Math.min(s.startBells,s.maxBells):s.maxBells; // director B3: one bell more per step (1 -> 2 in the opening, 2 -> 3 in fight 1, 3 -> 4 in fight 2)
  const gen=generatePhrase(s.tier,s.rng,two?0:index),raw=lanes<4?gen.map(x=>({...x,rail:x.rail%lanes})):gen,shaped=tw?applyTwist(raw,tw,ti,s.rng,{prev:demo?raw.map(x=>({...x})):s.prevNotes}):raw;
- const notes=applyRule(shaped,s.rule,index,s.rng),beat=beatMs(s,index)*(demo?DEMO_SLOW:1),n=notes.length;
+ const notes=practice?shaped.map(x=>({rail:x.rail,kind:"note"})):applyRule(shaped,s.rule,index,s.rng),beat=beatMs(s,index)*(demo?DEMO_SLOW:1),n=notes.length;
  // (before prevNotes, mirror reflect and Luna's beats are read from the phrase) A bell goal must be reachable: until the fight has offered one echo, a real phrase without a fake gets one.
  if(!demo&&s.goal&&!s.goalChance&&s.tier>=1&&index>=1&&!notes.some(x=>x.kind==="fake")){const at=realAt(notes).filter(i=>!notes[i].gap&&!notes[i].shadow&&!notes[i].speed);if(at.length&&notes.filter(x=>x.kind==="note").length>=3){const i=at[Math.floor(s.rng()*at.length)];notes[i]={rail:notes[i].rail,kind:"fake"};}}
  s.prevNotes=notes.map(x=>({...x}));
@@ -400,7 +400,7 @@ function endPhrase(s,ev){
  }else s.streak=0;
  if(p.notes.some(x=>x.speed))s.speedNext=true;
  if(chord&&!p.practice)s.cleared=true; // the untimed practice does not open the other bells
- if(s.safe&&!p.practice&&!p.touched)s.repractice=true; // nobody tapped: the next phrase waits again (playbook B1, re-prompt)
+ if(s.safe&&!p.practice&&(!p.touched||!chord))s.repractice=true; // safe duel: after an untouched or missed phrase the next one waits again, so a struggling player always gets through (stranger r19: no endless loop)
  ev.push({type:"phraseEnd",chord,index:p.index});
  s.nextT0=p.endT+p.beat;s.phrase=null;
 }
@@ -525,7 +525,7 @@ function injectCss(){
  if(cssDone||typeof document==="undefined")return;cssDone=true;
  if(document.querySelector("link[data-sb-duel-css]"))return;
  const l=document.createElement("link");l.rel="stylesheet";l.dataset.sbDuelCss="1";
- l.href=new URL("../../css/ring-back.css?v=vip-duel-26",import.meta.url).href;document.head.appendChild(l);
+ l.href=new URL("../../css/ring-back.css?v=vip-duel-27",import.meta.url).href;document.head.appendChild(l);
 }
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 

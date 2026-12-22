@@ -149,7 +149,7 @@ await check('Stage guard: everything under the duel turns inert except the duel,
 await check('Early fights (director B2/B3): fight 1 is safe, easy, 2 -> 3 bells; fight 2 easy 3 -> 4 and can be lost; fights 1-3 have no twist or fake goal, and a guardian among them tops out at tier 2.',async()=>{
  const run=async(S,boss)=>{const eng=fakeEngine(),b=battleStub({libraryEncounter:{region:boss,bossId:boss,cleared:false},regionalCombat:{region:boss},enemies:[{hp:900,maxhp:900,alive:true,combatName:['x','x']}]});
   const game={battle:b};D.holdBattle(b);await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});await tick();return eng.calls[0];};
- const f1=await run({},'forest');assert.equal(f1.safe,true);assert.equal(f1.easy,true);assert.equal(f1.startBells,2);assert.equal(f1.maxBells,3);assert.equal(f1.twist,undefined,'no twist in fight 1');assert.ok(f1.tier<=2);assert.equal(f1.goal,undefined);assert.ok(f1.foe.hp<=160);
+ const f1=await run({},'forest');assert.equal(f1.safe,true);assert.equal(f1.easy,true);assert.equal(f1.startBells,2);assert.equal(f1.maxBells,3);assert.equal(f1.twist,undefined,'no twist in fight 1');assert.ok(f1.tier<=2);assert.equal(f1.goal,undefined);assert.ok(f1.foe.hp<=160);assert.ok(!/1\/3|1 of 3/.test(JSON.stringify(f1.foe.name)),'an easy early guardian is one duel, not three');assert.ok(/forest-arena/.test(f1.art?.backdrop||''),'the region arena is behind the duel');
  const f2=await run({vipDuels:{v:1,won:{yard:1},bells:{},wild:{},clean:{},fights:1}},'forest');assert.equal(f2.safe,undefined,'fight 2 can be lost');assert.equal(f2.startBells,3);assert.equal(f2.maxBells,4);assert.equal(f2.twist,undefined);
  const f3=await run({vipDuels:{v:1,won:{yard:2},bells:{},wild:{},clean:{},fights:2}},'tidecave');assert.equal(f3.twist,undefined,'the guardian keeps only the cracked note');assert.ok(f3.tier<=2&&f3.planTier<=2);assert.equal(f3.goal,undefined);assert.equal(f3.goalCard,undefined);
 });
@@ -174,7 +174,7 @@ await check('Rising duels: a story guardian with fewer than two won duels in its
  assert.equal(b2.result,'flee');assert.equal(e2.calls.length,2,'a lost verse ends the fight');assert.equal(S2.vipDuels?.won?.sky,undefined);
 });
 await check('Won verses stay won: after a lost verse 2 and Continue, the next try starts at verse 2; a full win resets it.',async()=>{
- const S={},mk=()=>battleStub({libraryEncounter:{region:'library',bossId:'library',cleared:false},regionalCombat:{region:'library'},enemies:[{hp:9,maxhp:9,alive:true}]});
+ const S=VET(),mk=()=>battleStub({libraryEncounter:{region:'library',bossId:'library',cleared:false},regionalCombat:{region:'library'},enemies:[{hp:9,maxhp:9,alive:true}]});
  const e1=fakeEngine(),b1=mk();D.holdBattle(b1);await D.runBattleDuel({battle:b1},b1,{getEngine:async()=>e1,host:()=>null,State:{S,save(){}}});
  e1.calls[0].onEnd({win:true,bells:3,stats:{perfect:5},chordAt:[2],elapsed:10});e1.calls[1].onEnd({win:false,bells:0,stats:{miss:9},elapsed:6});
  assert.equal(b1.result,'flee');
@@ -186,7 +186,7 @@ await check('Won verses stay won: after a lost verse 2 and Continue, the next tr
  assert.equal(D.verseResume({},'guardian:library',[1,2,3]),null);assert.equal(D.verseResume(null,'k',[1,2]),null);
 });
 await check('Mercy carries over Continue: each lost try at the same verse passes a higher opts.mercy; a win clears it.',async()=>{
- const S={},mk=()=>battleStub({libraryEncounter:{region:'forge',bossId:'forge',cleared:false},regionalCombat:{region:'forge'},enemies:[{hp:9,maxhp:9,alive:true}]});
+ const S=VET(),mk=()=>battleStub({libraryEncounter:{region:'forge',bossId:'forge',cleared:false},regionalCombat:{region:'forge'},enemies:[{hp:9,maxhp:9,alive:true}]});
  const run=async()=>{const e=fakeEngine(),b=mk();D.holdBattle(b);await D.runBattleDuel({battle:b},b,{getEngine:async()=>e,host:()=>null,State:{S,save(){}}});return e;};
  let e=await run();assert.equal(e.calls[0].mercy,0);e.calls[0].onEnd({win:false,mercy:0,bells:0,stats:{},elapsed:5});
  e=await run();assert.equal(e.calls[0].mercy,1);e.calls[0].onEnd({win:false,mercy:2,bells:0,stats:{},elapsed:5});
@@ -302,7 +302,7 @@ await check('Region rules beyond the guardians: wild fights sing their region\'s
 });
 await check('Skip to the story: story and guardian duels offer it after two losses in a row; a skip clears the fight for the story with no record and no bells; never in trials or wild fights.',async()=>{
  assert.deepEqual([...D.STORY_SKIP],['跳过，继续剧情','Skip to the story']);assert.equal(D.SKIP_AFTER,2);
- const S={};const run=async extra=>{const e=fakeEngine(),b=battleStub(extra);D.holdBattle(b);const plan=await D.runBattleDuel({battle:b},b,{getEngine:async()=>e,host:()=>null,State:{S,save(){}}});return {e,b,plan};};
+ const S=VET();const run=async extra=>{const e=fakeEngine(),b=battleStub(extra);D.holdBattle(b);const plan=await D.runBattleDuel({battle:b},b,{getEngine:async()=>e,host:()=>null,State:{S,save(){}}});return {e,b,plan};};
  const G=()=>({libraryEncounter:{region:'harbor',bossId:'harbor',cleared:false},regionalCombat:{region:'harbor'},enemies:[{hp:9,maxhp:9,alive:true}]});
  // a guardian: offered with skipAfter 2 on every verse
  let {e,b,plan}=await run(G());assert.deepEqual(e.calls[0].skip,[...D.STORY_SKIP]);assert.equal(e.calls[0].skipAfter,2);
@@ -333,7 +333,7 @@ await check('A skipped guardian rates 0 bells in the real regional-combat bellRa
  const calls={g:0,t:0};const rate=new Function('recordGuardian','recordTrial',body+'return bellRating;')(()=>{calls.g++;return 0;},()=>{calls.t++;return {before:0};});
  const team=(ko=false)=>[{alive:true},{alive:!ko}];
  // the real duel path marks the skip
- const S={};const e=fakeEngine(),b=battleStub({libraryEncounter:{region:'forest',bossId:'forest',cleared:false},regionalCombat:{region:'forest'},enemies:[{hp:9,maxhp:9,alive:true}]});
+ const S=VET();const e=fakeEngine(),b=battleStub({libraryEncounter:{region:'forest',bossId:'forest',cleared:false},regionalCombat:{region:'forest'},enemies:[{hp:9,maxhp:9,alive:true}]});
  D.holdBattle(b);await D.runBattleDuel({battle:b},b,{getEngine:async()=>e,host:()=>null,State:{S,save(){}}});
  e.calls[0].onEnd({win:false,skipped:true,mercy:1,bells:3,stats:{perfect:9}});
  const v=rate(b,'forest',undefined);assert.equal(v.count,0,'0 bells');assert.equal(v.skipped,true);assert.equal(v.record,false);assert.deepEqual(calls,{g:0,t:0},'no best written');
@@ -358,7 +358,7 @@ await check('B-01 "This time, I choose": B-03 keeps chords +20% and Luna joins o
 });
 await check('Wiring: index.html loads the module after the game scripts; no static engine import; no drawn art.',()=>{
  const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');
- const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-26'),j=html.indexOf('js/resonance/integration-entry.mjs');
+ const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-27'),j=html.indexOf('js/resonance/integration-entry.mjs');
  assert.ok(i>0&&j>0&&i>j,'module tag after integration-entry');
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/duel/duel-integration.mjs',import.meta.url)),'utf8');
  assert.doesNotMatch(src,/^import\s/m,'the engine is never statically imported');
