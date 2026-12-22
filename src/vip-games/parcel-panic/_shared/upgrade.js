@@ -25,8 +25,15 @@ if(trackOn){const row=extras.querySelector(".lab-buttons");
  allDays=document.createElement("button");allDays.type="button";allDays.className="lab-secondary pp-track-btn";allDays.id="pp-all-days";
  allDays.onclick=()=>{extras.hidden=true;const ach=document.querySelector(".mw-achievements");if(ach)ach.hidden=true;over.classList.remove("mw-ach-open");showReadyScreen();};
  row.append(nextDay,allDays);}
-function paintTrackButtons(){if(!trackOn)return;const l=TRACK.labels(language());nextDay.textContent=l.next;showEl(nextDay,TRACK.hasNext());allDays.textContent=l.all;}
-function replayLabel(){replay.textContent=language()==="zh"?"↻ 再玩一次":"↻ PLAY AGAIN";}
+// Exactly one primary button on the result card: NEXT DAY after a cleared day; otherwise the replay button (labelled
+// Retry after a failed day). The others are small text links. NEXT DAY is hidden after a failed day.
+function paintTrackButtons(){if(!trackOn)return;const l=TRACK.labels(language()),next=!!lastWin&&TRACK.hasNext();
+ nextDay.textContent=l.next;showEl(nextDay,next);allDays.textContent=l.all;
+ nextDay.className="pp-track-btn "+(next?"lab-primary pp-primary":"lab-secondary pp-link");
+ replay.className=next?"lab-secondary pp-link":"lab-primary pp-primary";
+ allDays.className="lab-secondary pp-track-btn pp-link";replayLabel();}
+function replayLabel(){const zh=language()==="zh",retry=trackOn&&!extras.hidden&&!lastWin;
+ replay.textContent=retry?(zh?"↻ 再试一次":"↻ RETRY"):(zh?"↻ 再玩一次":"↻ PLAY AGAIN");}
 const goal=document.createElement("div");goal.className="lab-daily";document.querySelector(".game-frame").before(goal);
 // Built from text nodes: ?seed= and ?beat= come from the URL and must never become markup.
 function paintGoal(){const zh=language()==="zh",a=document.createElement("span"),b=document.createElement("span"),strong=document.createElement("strong");
@@ -65,12 +72,20 @@ function paintResult(){
  if(r){document.getElementById("overlay-kicker").textContent=r.kicker;overTitle.textContent=r.title;overDesc.textContent=r.desc;}
 }
 window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";lastSeconds=seconds;lastWin=w;overAt=performance.now();
- // A tap meant for a dock as the run ends must not land on a result-card button.
- const ov=document.getElementById("overlay");ov.style.pointerEvents="none";setTimeout(()=>{ov.style.pointerEvents="";},650);paintResult();paintGoal();
+ // A tap meant for a dock as the run ends must not land on a result-card button: see the click guard below (no
+ // pointer-events switch or timer, so a click made once the card is up always reaches its button).
+ const ov=document.getElementById("overlay");ov.style.pointerEvents="";paintResult();paintGoal();
  // The card opens at its top: a page scrolled down during play would otherwise leave its title and stars behind the HUD.
  requestAnimationFrame(()=>{if(!overPanel)return;ov.scrollTop=0;overPanel.scrollTop=0;const hb=document.querySelector(".mw-mini-frame-hud")?.getBoundingClientRect(),
   floor=hb&&hb.top<=8&&hb.bottom<innerHeight/2?hb.bottom:0,top=overPanel.getBoundingClientRect().top;if(top<floor+4||top>innerHeight*.6)window.scrollBy(0,top-floor-12);});
 replayLabel();replay.onclick=()=>{event("instant_replay");start();};burst(cv.width/2,cv.height*.32,w?"#a4ffde":"#ff8cac",30);vibrate(w?20:40);if(!window.MorrowwishAudio)tone(w?710:230);};
+// Result-card click guard: only a press that began within 400 ms of the card opening is dropped (it was meant for the
+// board). The old guard set pointer-events:none on the whole overlay for 650 ms and restored it with a timer, so a
+// click in that window fell through to the board and a throttled timer could leave the card unclickable for longer.
+let cardDownAt=0;
+over.addEventListener("pointerdown",()=>{cardDownAt=performance.now();},true);
+over.addEventListener("click",e=>{if(extras.hidden||!e.detail||!e.target?.closest?.("button,a"))return;
+ if(cardDownAt-overAt<400){e.preventDefault();e.stopImmediatePropagation();}},true);
 // A key pressed while the last parcel lands must not skip the result card.
 window.addEventListener("keydown",e=>{if(!running&&!extras.hidden&&(e.key===" "||e.key==="Enter")&&e.target?.tagName!=="BUTTON"){e.preventDefault();if(performance.now()-overAt>700)replay.click();}});
 if(!first)localStorage.setItem("lab-first-"+id,dt);else if(first!==dt){const days=Math.round((Date.parse(dt)-Date.parse(first))/86400000);if(days===1&&!localStorage.getItem("lab-day1-"+id)){localStorage.setItem("lab-day1-"+id,"yes");event("day1_return");}event("return_visit");}
@@ -156,13 +171,18 @@ if(hasTrack){modeBox=document.createElement("div");modeBtn=document.createElemen
  modeBox.append(modeBtn);goBtn.after(modeBox);modeBtn.onclick=()=>TRACK.setClassic(trackOn);}
 // The ? card explains the mode being played.
 if(trackOn)document.getElementById("help").onclick=()=>{const was=running;showInfo();overDesc.textContent=TRACK.ready(language()).desc;if(was){mapBox.hidden=true;modeBox.hidden=true;}};
-function showTrackReady(){
- TRACK.seed=seed;
- const lang=language(),r=TRACK.ready(lang),zhL=lang==="zh";
- // The page header and footer describe the classic desk; in switch-track mode they describe the belt.
+// The page header and footer describe the classic desk; in switch-track mode they describe the belt. Repainted on every
+// language change, during a day too, so the zh page never keeps an English subtitle (and the en page no Chinese one).
+function paintTrackChrome(){if(!trackOn)return;const zhL=language()==="zh";
  const sub=document.querySelector(".game-sub"),foot=document.getElementById("status")?.closest("footer")?.lastElementChild;
  if(sub)sub.textContent=zhL?"调度一整天的传送带：切换道岔，把每件包裹送上同色的货车。":"Run the belt for one busy day: flip the switches and send every parcel to the truck of its colour.";
- if(foot&&foot.querySelector("#status")===null)foot.textContent=zhL?"道岔调度 · 八天":"Switch Yard · Eight Days";
+ if(foot&&foot.querySelector("#status")===null)foot.textContent=zhL?"道岔调度 · 八天":"Switch Yard · Eight Days";}
+paintTrackChrome();
+window.addEventListener("morrowwish-language-change",paintTrackChrome);
+function showTrackReady(){
+ TRACK.seed=seed;
+ const lang=language(),r=TRACK.ready(lang);
+ paintTrackChrome();
  running=false;window.__MWMiniActive=false;over.hidden=false;overPanel.classList.remove("lab-completed");
  document.getElementById("overlay-kicker").textContent=r.kicker;
  overTitle.textContent=lang==="zh"?zhNames[id]:names[id];
