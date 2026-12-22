@@ -1064,7 +1064,7 @@ Object.assign(T.en,{gPromiseRule:'The ♥ fish is promised to a friend: if it su
 hook('update',(dt,r)=>{if(r.mode!=='grow'||r.cfg.bonus!=='grow'||r.cfg.tut||r.ended)return;const e=r.ext.growDays;if(!e)return;
  for(const f of r.fish){if(!f.bonusTo||(f.stage|0)>=f.bonusTo)continue;
   if(r.time>r.cfg.time*.5){f.hunger=-1;f.content=Math.max(f.content,3);f.sulk=0;}
-  else if(!e.starWoke){e.starWoke=true;f.content=0;if(!(e.twistUntil>r.t)){e.twistMsg=L().gStarWake;e.twistUntil=r.t+4;r.intro=Math.max(r.intro||0,4);}}}});// a twist line already up keeps the coach
+  else if(!e.starWoke){e.starWoke=true;f.content=0;if(!(e.twistUntil>r.t)||e.twistMsg===L().gStarRule){e.twistMsg=L().gStarWake;e.twistUntil=r.t+4;r.intro=Math.max(r.intro||0,4);}}}});// a twist line already up keeps the coach
 const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(){
  const l=L(),r=result,cfg=r.cfg,v=gVisitor(cfg),last=r.index>=GROW_DAYS_N-1,lock=last?'':gLock(r.index+1),canNext=r.stars>0&&!last&&!lock;
  const title=r.reason==='water'?l.failWater:r.reason==='hearts'?l.failHearts:r.c1?l.gFilled:l.gNotFilled;

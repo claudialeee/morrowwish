@@ -183,3 +183,5 @@ body.grow-ui.pre-play .food{opacity:.4;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.tut-hi{animation:none}}
 .food:disabled{opacity:.4}
 #showBtn.tut-hi{background:var(--gold);color:#16433f;border-color:transparent;font-size:18px;font-weight:950;min-height:52px;padding:0 22px}
+/* main's shared settings row (taken as is from origin/main) sizes its buttons 28-39 px; the aquarium keeps 44x44 tap targets */
+html body #mw-game-settings button[class]{width:auto!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0 8px!important}

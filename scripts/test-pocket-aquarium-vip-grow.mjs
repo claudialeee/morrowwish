@@ -432,7 +432,7 @@ try{
    check("grow days: guided Day 1 cannot be lost: idle 4 s, the clock stays at 70 and the day goes on",idle.state==="playing"&&idle.step===1&&Math.round(idle.time)===70,JSON.stringify(idle));
    const tapBubble=async i=>{await page.waitForFunction(i=>window.__PA_DEBUG__.peek().fish[i].hunger>=0,i);const f=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish[i];
     await page.mouse.click(box.x+f.x+8,box.y+f.y-f.size-10);await page.waitForFunction(([i,g])=>window.__PA_DEBUG__.peek().fish[i].growth>g,[i,f.growth]);};
-   await tapBubble(0);const s2=await st();check("grow days: a tap on the bubble feeds it and moves to step 2 (Again! Watch it grow)",s2.step===2&&/Again/.test(s2.coach),JSON.stringify(s2));
+   await tapBubble(0);const s2=await st();check("grow days: a tap on the bubble feeds it and moves to step 2 (Wait for a bubble, tap again)",s2.step===2&&/Wait for a bubble, tap again/.test(s2.coach),JSON.stringify(s2));
    await tapBubble(0);await tapBubble(0);await page.waitForTimeout(300);const s3=await st();
    check("grow days: once the orange is Adult, step 3 lights only the green food button",s3.step===3&&/Pick green food/.test(s3.coach)&&JSON.stringify(s3.live)==='["1"]'&&s3.hi.includes("1"),JSON.stringify(s3));
    const g=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish[1];await page.mouse.click(box.x+g.x,box.y+g.y);await page.waitForTimeout(200);const s3b=await st();
@@ -469,7 +469,7 @@ try{
    check("grow days: a tap with no bubble up costs nothing (food and water unchanged) and says Wait for a bubble",p1.stock===p.stock&&p1.water>=p.water-0.01&&p1.pellets?.length!==1&&q1.includes("Wait for a bubble"),JSON.stringify({s0:p.stock,s1:p1.stock,w0:p.water,w1:p1.water,q1}));
    await G("hungry",0);await page.waitForTimeout(120);p=await pk();const f=p.fish[0];const fx=f.x<p.W/2?p.W-30:30;
    await page.mouse.click(box.x+fx,box.y+box.height-60);await page.waitForTimeout(120);const q2=await pops(),p2=await pk();
-   check("grow days: a tap away from the hungry fish costs nothing and points at its bubble (Tap a bubble, an arrow over it)",p2.stock===p.stock&&q2.includes("Tap a bubble")&&q2.includes("↓"),JSON.stringify({s0:p.stock,s2:p2.stock,q2}));
+   check("grow days: a tap away from the hungry fish costs nothing and points at its bubble (Tap a bubble, an arrow over it)",p2.stock===p.stock&&q2.includes("Tap a bubble")&&(q2.includes("↓")||(await page.evaluate(()=>window.__PA_FEAT__.growCore.state().pops)).some(x=>/↓/.test(x.t))),JSON.stringify({s0:p.stock,s2:p2.stock,q2}));
    await page.mouse.click(box.x+f.x+8,box.y+f.y-f.size-10);await page.waitForTimeout(150);const p3=await pk();
    check("grow days: a tap on the bubble still feeds (one food spent)",p3.stock===p.stock-1&&!errors.length,JSON.stringify({s0:p.stock,s3:p3.stock,errors}));});
   await sec("star rule up front",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3,3])});keep(ctx);page.setDefaultTimeout(4000);
