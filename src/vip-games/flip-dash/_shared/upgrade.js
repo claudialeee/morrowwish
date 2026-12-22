@@ -459,7 +459,8 @@ let crash=null,crashes=[],wallXs=[],lastStars=0;
 // crashShow: wall seconds the crash flash stays up (the 0.5 s freeze and 1 s of the rewound run), so it is seen.
 let crashShow=0,crashY=0;
 // The rewind after a crash's 0.5 s freeze: back to the rescue snapshot (see rescue), with the rescue flip queued.
-function rewind(){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;if(D.af)S.af=1;autoK=r.k;win=null;rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
+function rewind(){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;if(D.af)S.af=1;if(W.lv.rule&&!W.lv.daily)S.t=r.s.t+1.5;  // fd-8: a crash costs 1.5 s, the replayed stretch counts again
+autoK=r.k;win=null;rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
  if(r.k<0||crashN>=3){S.af=1;S.invuln=Math.max(S.invuln,D.t-S.t+.6);}
  while(snaps.length&&snaps[snaps.length-1].t>S.t+1e-9)snaps.pop();
  guideOn=false;helpUntil=S.t+3;say("REWOUND · TAP TO FLIP","倒回来了 · 点击翻转",1.6);}
@@ -491,7 +492,7 @@ let arcT=null;
 // win: the mid-air second tap window after the player's own first tap in L01, {a,b} world x of its first and last
 // working tap (tapWin). The NOW cue shows from that first tap until b; the first time (until one success or two misses)
 // the world runs at 30% meanwhile.
-let ownN=0,ownX=-1,nowN=0,nowX=-1,l2=null,l2st=[],win=null,teachN=0,teachOK=false,nowT=null;  // l2: where the TAP AGAIN label was last drawn [x,y,half width]; l2st: open stars on screen then  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
+let ownN=0,ownX=-1,nowN=0,nowX=-1,l2=null,l2st=[],win=null,teachN=0,teachOK=false,nowT=null,fork=null;const forkDone=new Set();  // fork: the teaching fork now on (lv.teach)  // l2: where the TAP AGAIN label was last drawn [x,y,half width]; l2st: open stars on screen then  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
 const tapWin=S0=>{const base=clone(S0);for(let i=0;i<120;i++)step(base,W,STEP,false,null);let a=-1,b=-1;
  for(let k=1;k<90;k++){const T=clone(S0);let dead=false;for(let i=0;i<k;i++){step(T,W,STEP,false,null);if(T.dead){dead=true;break;}}if(dead)break;
   const x=PX+T.dist;step(T,W,STEP,true,null);for(let i=k;i<120;i++)step(T,W,STEP,false,null);
@@ -616,7 +617,7 @@ return{init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
- W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;arcSeen=-1;arcJob=null;bgT=0;
+ W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
@@ -661,6 +662,11 @@ tick(dt){
   // Slow to 20% only in the last 12 steps (as before): a prompt alone never changes the pace of a player who taps in time.
   if(guideOn&&doomed(S,W,12))dt*=.2;
   if(win&&teachN<2&&!teachOK)dt*=.3;}
+ // fd-8 teaching forks: slow to 30% with the prompt from 300 px before the fork until the player taps or it passes.
+ if(S&&!ended&&!crash&&Array.isArray(W.lv.teach)&&!W.lv.daily){const RXf=PX+S.dist;
+  if(fork&&(pending>0||RXf>fork.x+fork.w)){forkDone.add(W.lv.id+fork.x);fork=null;if(toast&&toast.fk)toast=null;}
+  if(!fork)for(const q of W.lv.teach)if(!forkDone.has(W.lv.id+q.x)&&RXf>=q.x-300&&RXf<=q.x+q.w){fork=q;say(q.en,q.cn,30);if(toast)toast.fk=1;break;}
+  if(fork)dt*=.3;}
  acc+=dt;
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
  while(acc>=STEP-1e-9&&!ended){acc-=STEP;let f=pending>0;const o1=f;if(f){ownN++;ownX=PX+S.dist;}
@@ -778,7 +784,7 @@ draw(){
  // A guided crash, held 0.5 s (see tick): the flash beside the runner where it hit, sideways 90 px off the rail it hit,
  // upright 70 px below the runner row (the block it hit is above it), so it never covers the runner or the block.
  // It stays 1 s into the rewound run, at the same place on screen (the crash height, beside the runner row).
- if(crashShow>0){const lab=L("CRASH · REWIND","撞到了！倒带"),[cx,cy]=at(PX+S.dist,crashY<268?crashY+90:crashY-90);
+ if(crashShow>0){const lab=W.lv.rule&&!W.lv.daily?L("CRASH · REWIND · -1.5s","撞到了！倒带 · -1.5 秒"):L("CRASH · REWIND","撞到了！倒带"),[cx,cy]=at(PX+S.dist,crashY<268?crashY+90:crashY-90);
   if(P)txt(270,Math.min(BOT-20,cy+70),lab,24,"#ffb6c8");else txt(Math.max(130,Math.min(830,cx)),cy,lab,24,"#ffb6c8");}
  // The best-run ghost, just before the runner, with the public ghost.js look (body, eye, label) at its own track
  // place: shown while it is on the board (upright inside the lane frames) and still racing. Its label sits in the
@@ -811,10 +817,16 @@ draw(){
  const frac=Math.max(0,Math.min(1,S.dist/W.length)),over=!guided&&sec>W.limit,tStr=tText(sec)+" / "+W.limit+L("s"," 秒");
  const hx=P?270:180,hy=P?905:22,nameLine=L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf();
  txt(hx,hy,nameLine,17,"#f2eaff");box(hx-100,hy+(P?18:16),200,6,"#ffffff26",3);box(hx-100,hy+(P?18:16),200*frac,6,"#ffe38a",3);
- txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
+ // fd-8 levels (rule): the live stake instead of the pickup and crash counts. Left: gold against the goal; right: the
+ // pace (elapsed - limit x progress), "SLOW" while behind. A goal met gets a ★ and turns cyan. Other levels unchanged.
+ const RU=W.lv.rule&&!W.lv.daily;
+ if(RU){const G=W.lv.rule.gold,gOk=S.got>=G,pace=sec-W.limit*frac,pOk=pace<=0;
+  txt(P?78:880,P?46:36,L("GOLD ","金 ")+S.got+"/"+G+(gOk?" ★":""),P?18:20,gOk?"#bff2ff":"#ffce65");
+  txt(P?452:730,P?46:36,pOk?L("AHEAD ","快 ")+tText(-pace)+L("s ★"," 秒 ★"):tText(pace)+L("s SLOW"," 秒 慢"),P?16:18,pOk?"#bff2ff":"#ffb6c8");}
+ else{txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
  // Crashes this run (guided levels), beside the pickup count, so a crash shows on the HUD until the end.
  if(crashes.length)txt(P?128:936,P?46:36,"× "+crashes.length,18,"#ffb6c8");
- txt(P?466:730,P?46:36,tStr,P?16:18,over?"#ffb6c8":"#f2eaff");
+ txt(P?466:730,P?46:36,tStr,P?16:18,over?"#ffb6c8":"#f2eaff");}
  if(S.ba>=0)txt(P?270:180,P?946:60,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?16:17,"#ffb6c8");
  if(toast&&toast.life>1e-6){c.globalAlpha=Math.min(1,toast.life*2);
   // Fit the line to the board: shrink the font past 500 px (portrait) / 560 px (landscape) and keep it inside the right edge.
