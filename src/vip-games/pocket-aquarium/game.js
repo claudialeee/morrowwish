@@ -722,8 +722,8 @@ const gBoardFood=b=>b.food;
  const fish=[],cards=[];for(const k of pick){const c=b.cards[k],from=fish.length;fish.push(...ord(...c.lines));cards.push({k,reward:c.reward,from,to:fish.length});}
  return {...d,order:{fish,water:0},goal:fish.reduce((n,o)=>n+o.n,0),food:gBoardFood(b),bonus:i===3?null:d.bonus,board:cards};};}
 // test tank for the grow core checks
-Object.assign(T.en,{gBoardTitle:'Pick {k} of {n} orders',gBoardFood:'needs {f} scoops',gBoardPrize:'+{s} shells',gBoardSecs:'full pay within {t} s',gBoardRare:'album rare',gBoardStart:'Pick {k} to start',gBoardTomorrow:'Preview: pick here tomorrow (tap {b} first)',gBoardWon:'Orders paid: +{s} shells',gBoardMiss:'Order not filled: {o} (no +{s})',gBoardToday:'Food today: {d} scoops',gBoardLate:'Late: the {c} took over {t} s, paid half (+{s})',gBoardStake:'An order you don\'t fill pays nothing and costs ★ Order.',gBetOk:'picked {s} scoops · food {d} · {n} spare',gBetTight:'Take it: only {n} scoop to spare (run out and ★ Clean clear is lost)',gBetShort:'picked {s} scoops · food {d} · {n} short · the {c} may not fill · −{r} shells',gBetStar:'and ★ Order'});
-Object.assign(T.zh,{gBoardTitle:'选 {k} 张订单（共 {n} 张）',gBoardFood:'要 {f} 勺',gBoardPrize:'+{s} 贝壳',gBoardSecs:'{t} 秒内满额',gBoardRare:'鱼册稀有',gBoardStart:'先选 {k} 张订单',gBoardTomorrow:'预览：明天在这里选（先点「{b}」）',gBoardWon:'订单报酬：+{s} 贝壳',gBoardMiss:'没备齐：{o}（少拿 +{s}）',gBoardToday:'今天鱼食 {d} 勺',gBoardLate:'超时：{c}超过 {t} 秒，只付一半（+{s}）',gBoardStake:'没做完的单：拿不到它的贝壳，也没有 ★订单。',gBetOk:'已选 {s} 勺 · 今天 {d} · 余 {n}',gBetTight:'选它：只剩 {n} 勺余量（用完了就丢 ★干净完成）',gBetShort:'已选 {s} 勺 · 今天 {d} · 差 {n} · {c}可能做不完 · 少 {r} 贝壳',gBetStar:'还丢 ★订单'});
+Object.assign(T.en,{gBoardTitle:'Pick {k} of {n} orders',gBoardFood:'needs {f} scoops',gBoardPrize:'+{s} shells',gBoardSecs:'full pay within {t} s',gBoardRare:'album rare',gBoardStart:'Pick {k} to start',gBoardTomorrow:'Preview: pick here tomorrow (tap {b} first)',gBoardWon:'Orders paid: +{s} shells',gBoardMiss:'Order not filled: {o} (no +{s})',gBoardToday:'Food today: {d} scoops',gBoardLate:'Late: the {c} took over {t} s, paid half (+{s})',gBoardNb:'Neighbour\'s scoops: the {c} paid half (+{s})',gBoardStake:'An order you don\'t fill pays nothing and costs ★ Order.',gBetOk:'picked {s} scoops · food {d} · {n} spare',gBetTight:'Take it: only {n} scoop to spare (run out: half pay and no ★ Clean clear)',gBetShort:'picked {s} scoops · food {d} · {n} short · the {c} may not fill · −{r} shells',gBetStar:'and ★ Order'});
+Object.assign(T.zh,{gBoardTitle:'选 {k} 张订单（共 {n} 张）',gBoardFood:'要 {f} 勺',gBoardPrize:'+{s} 贝壳',gBoardSecs:'{t} 秒内满额',gBoardRare:'鱼册稀有',gBoardStart:'先选 {k} 张订单',gBoardTomorrow:'预览：明天在这里选（先点「{b}」）',gBoardWon:'订单报酬：+{s} 贝壳',gBoardMiss:'没备齐：{o}（少拿 +{s}）',gBoardToday:'今天鱼食 {d} 勺',gBoardLate:'超时：{c}超过 {t} 秒，只付一半（+{s}）',gBoardNb:'用了邻居的鱼食：{c}只付一半（+{s}）',gBoardStake:'没做完的单：拿不到它的贝壳，也没有 ★订单。',gBetOk:'已选 {s} 勺 · 今天 {d} · 余 {n}',gBetTight:'选它：只剩 {n} 勺余量（用完了：只付一半，还丢 ★干净完成）',gBetShort:'已选 {s} 勺 · 今天 {d} · 差 {n} · {c}可能做不完 · 少 {r} 贝壳',gBetStar:'还丢 ★订单'});
 const gCardText=c=>ord(...c.lines).map(o=>gLineText(o)).join(' + ');
 // a8 (director 16:53Z line 4, E fix 1): the day's food is said once above the cards, each card shows only its own need, and a
 // running line under the picks names the bet before Play: which card falls short at today's food and what it costs.
@@ -1113,7 +1113,7 @@ growEnd=(r,reason)=>{
  const bonusOk={nosulk:r.sulks===0,spare:e.filledLeft>=G_SPARE&&r.sulks<=1,water90:gWaterNow(r)>=90,rare:r.fish.some(f=>f.stage>=3),grow:r.fish.some(f=>f.bonusTo&&(f.stage|0)>=f.bonusTo)}[r.cfg.bonus];
  let boardPaid=0;const boardMiss=[],boardLate=[];if(r.cfg.board)for(const c of r.cfg.board){const ok=s.got.slice(c.from,c.to).every((n,j)=>n>=r.cfg.order.fish[c.from+j].n);const secs=G_BOARD[r.index]?.cards[c.k]?.secs,at=e.cardAt?.[c.k];
   // a8 line 3: a card filled after its time pays half, so time (and the coax that buys it) is worth food
-  if(ok&&bell){const late=secs&&!(at<=secs),pay=late?Math.round(c.reward/2):c.reward;boardPaid+=pay;if(late)boardLate.push({k:c.k,pay,secs});}else boardMiss.push(c);}r.shells+=boardPaid;
+  if(ok&&bell){const late=(secs&&!(at<=secs))||!!e.rescued,pay=late?Math.round(c.reward/2):c.reward;boardPaid+=pay;if(late)boardLate.push({k:c.k,pay,secs,nb:!!e.rescued});}/* 8b bot: the neighbour's scoops also cost half the pay */else boardMiss.push(c);}r.shells+=boardPaid;
  const c3=c2&&!e.swaps&&!e.broke&&!e.rescued,st=(c1?1:0)+(c2?1:0)+(c3?1:0),bonusWon=c1&&!!r.cfg.bonus&&!!bonusOk;if(bonusWon)r.shells+=G_BONUS_SHELLS;// a clean clear is 3 stars; the bonus pays shells
  const dl=gDaily(g),dailyWon=!!dl&&!dl.done&&dl.day===r.index&&st===3;if(dailyWon){r.shells+=G_DAILY_SHELLS;g.daily={date:dl.date};}
  const tipWon=!!e.tip&&c1&&gTipLeft(r)>0;if(tipWon)r.shells+=G_TIP_SHELLS;
@@ -1220,7 +1220,7 @@ const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(
   r.dailyWon?h('p',{class:'small g-daily'},tr(l.gDailyWon,{n:G_DAILY_SHELLS})):null,
   r.tipWon?h('p',{class:'small g-tip'},l.gTipWon):null,
   r.boardPaid?h('p',{class:'small g-board-won'},tr(l.gBoardWon,{s:r.boardPaid})):null,
-  ...(r.boardLate||[]).map(m=>h('p',{class:'small g-board-miss'},tr(l.gBoardLate,{c:m.o,t:m.secs,s:m.pay}))),
+  ...(r.boardLate||[]).map(m=>h('p',{class:'small g-board-miss'},tr(m.nb?l.gBoardNb:l.gBoardLate,{c:m.o,t:m.secs,s:m.pay}))),
   ...(r.boardMiss||[]).map(m=>h('p',{class:'small g-board-miss'},tr(l.gBoardMiss,{o:m.o,s:m.reward}))),
   r.index===0&&canNext?gBoardUi(1,true):null,
   r.fresh.length?h('p',{class:'small g-new'},tr(l.gNew,{e:r.fresh.map(gEntryName).join(l.gComma)})):null,
@@ -1285,11 +1285,11 @@ h('h2',{},l.gTitle),fresh||bd?null:h('p',{class:'g-lead'},l.gLead),
 const G_COAX_FROM=2,G_COAX_ARM=2.5;
 // seconds until a fish's bubble (Days 1-2 pull the next one in about 3x as fast); 0 = it has one, sulks, or is far off
 function gBubN(r,f){if(!r||f.hunger>=0)return 0;const k=r.index<2?3:1;if(f.sulk>0)return Math.max(1,Math.ceil(f.sulk+3/k));/* E f38b1837 #2: a sulking fish counts down too */if(!(f.content<15))return 0;return Math.max(1,Math.ceil(f.content/k));}
-Object.assign(T.en,{gRescue:'Out of scoops: a neighbour brings {n}, but ★ Clean clear is lost',gCappedRescue:'Lost (ran out)',gScoop:'Food {n} scoops',gMinus:'−{n} scoop',gChipCard:'{c} order',gChipMix:'mixed order',gChipOrder:'order',gChipDone:'{c} ✓',gChipOf:'{c} {d}/{t}',gChipShort:'{n} scoops short',
+Object.assign(T.en,{gRescue:'Out of scoops: a neighbour brings {n}, for half the pay and ★ Clean clear',gCappedRescue:'Lost (ran out)',gScoop:'Food {n} scoops',gMinus:'−{n} scoop',gChipCard:'{c} order',gChipMix:'mixed order',gChipOrder:'order',gChipDone:'{c} ✓',gChipOf:'{c} {d}/{t}',gChipShort:'{n} scoops short',
  gOneOrder:'Food covers one order: which first?',gBubIn:'Bubble in {n} s',gCoaxHow:'Tap it again to coax: +1 scoop, bubble now',gCoaxed:'Coaxed! −1 scoop',gCoaxRule:'New today: a fish with no bubble? Tap it twice to coax it (+1 scoop)',
  gDayBudget:'Food today {d} scoops · the order needs {f} · {n} spare for coaxing or spares',
  gTradeBoard:'You took the {a}{b}: {res}',gTradeSkip:' over the {c}',gTradePaid:'+{s} shells',gTradeMissed:'the {c} not filled, −{s} shells',gTradeCoax:'Coaxed {n}×: {t} s sooner · {n} scoops spent',gTradeWait:'You waited for every bubble: {n} scoops saved'});
-Object.assign(T.zh,{gRescue:'鱼食用完了：邻居送来 {n} 勺，但 ★干净完成 没了',gCappedRescue:'没了（用完了）',gScoop:'鱼食 {n} 勺',gMinus:'−{n} 勺',gChipCard:'{c}单',gChipMix:'混合单',gChipOrder:'订单',gChipDone:'{c} ✓',gChipOf:'{c} {d}/{t}',gChipShort:'差 {n} 勺',
+Object.assign(T.zh,{gRescue:'鱼食用完了：邻居送来 {n} 勺，订单只付一半，★干净完成 也没了',gCappedRescue:'没了（用完了）',gScoop:'鱼食 {n} 勺',gMinus:'−{n} 勺',gChipCard:'{c}单',gChipMix:'混合单',gChipOrder:'订单',gChipDone:'{c} ✓',gChipOf:'{c} {d}/{t}',gChipShort:'差 {n} 勺',
  gOneOrder:'鱼食只够一单了：先喂哪单？',gBubIn:'{n} 秒后冒泡',gCoaxHow:'再点它一下：催它冒泡 · 多花 1 勺 · 马上冒泡',gCoaxed:'催好了！−1 勺',gCoaxRule:'今天新玩法：鱼没冒泡？点它两下就能催它（多花 1 勺）',
  gDayBudget:'今天鱼食 {d} 勺 · 订单要 {f} 勺 · 余 {n} 可以催鱼或喂备用鱼',
  gTradeBoard:'你选了{a}{b}：{res}',gTradeSkip:'，没选{c}',gTradePaid:'+{s} 贝壳',gTradeMissed:'{c}没做完，少 {s} 贝壳',gTradeCoax:'催了 {n} 次：快了 {t} 秒 · 多花 {n} 勺',gTradeWait:'每个气泡都等了：省下 {n} 勺'});

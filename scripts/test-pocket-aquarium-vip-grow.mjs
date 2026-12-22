@@ -647,7 +647,7 @@ try{
     await GD(q,"setRun",{stock:0});await q.waitForTimeout(500);const co=await q.textContent("#coach"),s1=await L8(q),st=await q.evaluate(()=>window.__PA_DEBUG__.state());
     for(let k=0;k<40&&!(await q.locator("#showBtn").isVisible());k++){await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex((x,j)=>x.kind==='need'&&p.fish[j].sulk<=0);if(i>=0){g.hungry(i);g.feedFish(i);}});await q.waitForTimeout(200);}
     await q.click("#showBtn");await q.waitForTimeout(1500);const card=(await q.textContent("#overlay")).replace(/\s+/g," ");
-    check("8b: Day 2 out of scoops: a neighbour brings the bites left (★ Clean clear lost), the day goes on and pays 2 of 3 stars",/Out of scoops: a neighbour brings 3, but ★ Clean clear is lost/.test(co)&&s1.stock===3&&st==="playing"&&/2 \/ 3 stars/.test(card)&&/Lost \(ran out\)/.test(card),JSON.stringify({co,st:s1.stock,state:st,card:card.slice(0,300)}));}finally{await c.close().catch(()=>{});}}
+    check("8b: Day 2 out of scoops: a neighbour brings the bites left for half the pay and ★ Clean clear; the day goes on and pays 2 of 3 stars",/Out of scoops: a neighbour brings 3, for half the pay and ★ Clean clear/.test(co)&&s1.stock===3&&st==="playing"&&/2 \/ 3 stars/.test(card)&&/Lost \(ran out\)/.test(card)&&/Neighbour's scoops: the green order paid half \(\+8\)/.test(card)&&/Orders paid: \+8 shells/.test(card),JSON.stringify({co,st:s1.stock,state:st,card:card.slice(0,300)}));}finally{await c.close().catch(()=>{});}}
    // E #4: at 320 both cards (and the food line) sit above the pinned Play before a pick; Day 1's Show button is fully on screen
    for(const lang of ["en","zh"]){const {ctx:c,page:q}=await open2(lang,{width:320,height:568});try{
     const r=await q.evaluate(()=>{const bar=document.querySelector("#overlay .actions.g-start").getBoundingClientRect(),cs=[...document.querySelectorAll("#overlay .g-card"),document.querySelector("#overlay .g-board-food")].map(e=>e.getBoundingClientRect());return {bar:Math.round(bar.top),cs:cs.map(b=>[Math.round(b.top),Math.round(b.bottom)]),vh:innerHeight};});
@@ -680,7 +680,7 @@ try{
     if(w===390&&lg==="en"){await q.click("#overlay .g-card[data-card='0']");await q.click("#overlay .g-card[data-card='2']");const b2=await q.textContent("#overlay .g-board-bet");
      check("a8: picking the cheaper pair (B+C, 7 of 11) turns the bet line to spare food",/picked 7 scoops · food 11 · 4 spare/.test(b2),b2);
      await q.click("#overlay .g-card[data-card='1']");await q.click("#overlay .g-card[data-card='0']");const b3=await q.textContent("#overlay .g-board-bet");// A+C: 10 of 11
-     check("8b: the tight pair (A+C, 10 of 11) names the 1-scoop margin and what running out costs",/Take it: only 1 scoop to spare \(run out and ★ Clean clear is lost\)/.test(b3),b3);
+     check("8b: the tight pair (A+C, 10 of 11) names the 1-scoop margin and what running out costs",/Take it: only 1 scoop to spare \(run out: half pay and no ★ Clean clear\)/.test(b3),b3);
      // lines 1-2: the scoop count, the chips, the −1, and 'which first?' exactly when the bites left exceed the scoops
      await q.click("#overlay .g-card[data-card='2']");await q.click("#overlay .g-card[data-card='1']");// picks 0 and 1 -> green + pink
      await q.click("#growStart");await q.waitForFunction(()=>window.__PA_FEAT__.growLoop.state().oneOrder,null,{timeout:3000}).catch(()=>{});const s0=await L8(q),t0=await q.textContent("#stock");
