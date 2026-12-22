@@ -7,7 +7,7 @@
 // - public rail segments box(x,y,w,15,"#79ecff",6) (upright box(x,y,15,h,...)) and rail dashes;
 // - the #304 laser pieces (beam/warning box, core, "!", countdown bar) in any rectangle, while a laser is in view;
 // - the #304 shield pickup (while a shield is in view) and the held-shield ring at the runner (while shielded);
-// - the HUD bar template (track 200x6 "#ffffff26" and its "#ffe38a" fill);
+// - the HUD bar template (track 200x6 "#ffffff26" and its "#ffe38a" fill) and its best-% tick (2x12, the fill colour);
 // - the best-run ghost with the public/ghost.js look (body 18 "#d9e6ff" and eye 4 "#192b55" at alpha .33, the 13 px
 //   "#b4d1ff" BEST GHOST label at .8) at the place state.ghost says, its label in its slot;
 // - text in a reviewed size/colour (LEVELS_TEXT_STYLES), in the run's language, clear of the original labels (status
@@ -60,7 +60,7 @@ export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart
  fails assist slow
  fork railBoost rb resetAssist midCp open msg room wide tw font measureText width easy guide guideOn guided helpN helpUntil doomed flipSafe safe shift snaps bgT bgS T S0 D autoK crashN crashX goal ok rescue s0 A J RXn coach RXc rw arcD arcEnd arcJob arcRun arcSeen arcStart arcX1 k2 nx pre q tx
  rewound
- crash crashes wallXs RXd rewind lastStars mark ry crashShow crashY arcT p2 hw hx ownN nowN nowX q2 hl again ownX plan l2 l2st sx sy j q3 hx win teachN teachOK tapWin base gain o1 on slow nowT hadWin RU gOk pOk pace G lvF ok tm T n2 fork forkDone RXf fk teach inW nowOn ya y0 gx gy lvC Set af gold has helped new rule forkTap lane missedForks missed lead teachRep teachWait t0 x0 tw lostG lostT lz RXk RXh left gold preR hitCost pt tOn pen goldGone untap wn cueUp lq timeGone gd fkP airOk air airGone lostA stepSaid step tx ty u v`;
+ crash crashes wallXs RXd rewind lastStars mark ry crashShow crashY arcT p2 hw hx ownN nowN nowX q2 hl again ownX plan l2 l2st sx sy j q3 hx win teachN teachOK tapWin base gain o1 on slow nowT hadWin RU gOk pOk pace G lvF ok tm T n2 fork forkDone RXf fk teach inW nowOn ya y0 gx gy lvC Set af gold has helped new rule forkTap lane missedForks missed lead teachRep teachWait t0 x0 tw lostG lostT lz RXk RXh left gold preR hitCost pt tOn pen goldGone untap wn cueUp lq timeGone gd fkP airOk air airGone lostA stepSaid step bestP pb newBest bp tx ty u v`;
 
 // Reviewed text styles (size + colour): the #304 / Dash styles already in the classic VIP, plus the teaching line
 // "20#e0faff" (GRAVITY-SPEC.md). A new style fails and is printed for review.
@@ -251,6 +251,8 @@ export function runLevelsPass(d){
     ['best-run ghost (public ghost.js)',()=>{if(!gk)return false;gseen[gk]=(gseen[gk]||0)+1;if(gk==='label'&&!P)added.push({...boxOf(c),what:'BEST GHOST label'});return true;}],
     ['HUD bar',()=>{if(!(b&&h===6&&r===3&&A===1))return false;if(col==='#ffffff26'&&w===200){tracks.push(x+','+y);added.push({...boxOf(c),what:'HUD bar'});return true;}
      return col==='#ffe38a'&&w>=0&&w<=200&&tracks.includes(x+','+y);}],
+    // The best-% tick (director 22:31Z, REFERENCES 6): a 2x12 notch in the fill colour, 3 px above a drawn track, inside it.
+    ['HUD best tick',()=>b&&w===2&&h===12&&r===1&&A===1&&col==='#ffe38a'&&tracks.some(t=>{const [tx,ty]=t.split(',').map(Number);return y===ty-3&&x>tx&&x<tx+198;})],
     ['text',()=>{if(c.fn!=='txt'||typeof c.args[2]!=='string'||!TEXT.test(c.args[2])||c.args[2]==='!'||!(A>0&&A<=1))return false;
      const st=c.args[3]+c.args[4];if(!LEVELS_TEXT_STYLES.includes(st)){out.unknownStyles.add(st);fail(where+' levels text style '+st+' is not reviewed (LEVELS_TEXT_STYLES): '+JSON.stringify(c.args[2]));return true;}
      if(lang==='zh'?/[A-Za-z]{3,}/.test(c.args[2]):/[\u3000-\u9fff\uff00-\uffef]/.test(c.args[2]))fail(where+' levels text is not in the run language ('+lang+'): '+JSON.stringify(c.args[2]));

@@ -444,6 +444,9 @@ let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[],
 // next try starts with a 2-hit shield (3-hit from the 3rd death; it does not cost the no-shield star), pulsing beams stay dark 15% longer and
 // always-on beams are 40% shorter. A clear resets it; a daily run never gets it.
 let fails={id:"",n:0};
+// Director 22:31Z (REFERENCES 6): the furthest % a run of each level got this session (bestP[id], 100 once cleared).
+// The HUD bar marks it with a tick; a lost run that beats it says NEW BEST on the death line.
+let bestP={};
 // midCp: from the 3rd death in a row on a non-boss level, the run stores a checkpoint at half the level (FROM
 // CHECKPOINT, as on a boss level; a checkpoint run never earns the time star).
 let midCp=false;
@@ -555,7 +558,7 @@ const tText=t=>(Math.ceil(t*10-1e-6)/10).toFixed(1);
 // 金星 3 (目标 4) · 比目标慢 0.4 秒. The board HUD keeps the short form (比目标慢 0.4 秒, director 21:01Z line 5).
 function status(){if(!S)return;if(W.lv.rule&&!W.lv.daily){const G=W.lv.rule.gold,ok=S.got>=G,pace=S.t-W.limit*Math.min(1,S.dist/W.length);
   // Rule J2: the star-3 condition on the HUD (at most 8 words), then ✓ once the mid-air star is caught.
-  const air=!W.lv.rule.air?"":airOk(S,W)?L("  ·  MID-AIR ★ ✓","  ·  空中星 ✓"):L("  ·  ★3: UNDER "+W.limit+"s + MID-AIR STAR","  ·  ★3："+W.limit+" 秒内 + 空中接星");
+  const air=!W.lv.rule.air?"":airOk(S,W)?L("  ·  MID-AIR STAR ✓","  ·  空中接星 ✓"):L("  ·  ★3: UNDER "+W.limit+"s + MID-AIR STAR","  ·  ★3："+W.limit+" 秒内 + 空中接星");
   // A met number is always ✓ (director 21:01Z line 1); a helped run says its cap beside it.
   info(L("GOLD "+S.got+" (GOAL "+G+")"+(ok?" ✓":"")+(S.af?" · helped: 1 star max":"")+"  ·  "+(pace<=0?tText(-pace)+"s AHEAD OF GOAL":tText(pace)+"s BEHIND GOAL"),
    "金星 "+S.got+"（目标 "+G+"）"+(ok?" ✓":"")+(S.af?" · 有帮助：最多 1 星":"")+"  ·  "+(pace<=0?"比目标快 "+tText(-pace)+" 秒":"比目标慢 "+tText(pace)+" 秒"))+air);return;}
@@ -618,12 +621,13 @@ function end(){if(ended)return;ended=true;crashShow=0;const tShow=+tText(S.t),st
  if(S.cleared&&!rewound&&!S.cp&&!S.assist&&!W.lv.daily&&W.lv.id&&taps.length<=GHOST_TAPS&&(!gBest||S.t<gBest.t-.005)){const g=ghostStore(true);
   if(g){g[W.lv.id]={k:taps.slice(),t:Math.round(S.t*10000)/10000};ghostNew=true;hub()?.save?.();}}
  const ghostBest=ghostNew?tShow:gBest?+tText(gBest.t):null;
+ const pb=bestP[W.lv.id]||0,newBest=!S.cleared&&!W.lv.daily&&pb>0&&pct>pb;if(!W.lv.daily&&W.lv.id)bestP[W.lv.id]=S.cleared?100:Math.max(pb,pct);
  if(!S.cp&&!W.lv.daily){if(S.cleared)fails={id:"",n:0};else fails=fails.id===W.lv.id?{id:fails.id,n:fails.n+1}:{id:W.lv.id,n:1};}
  emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,helped:!!S.af,missed:missedForks(),time:tShow,stars,ghostNew,ghostBest,
-   railBoost:!!S.rb,fork:W.boosts.some(b=>b.rail),checkpoint:!!S.cp,assist:!!S.assist,rewound,air:airOk(S,W),crashes:crashes.slice(),canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
+   railBoost:!!S.rb,fork:W.boosts.some(b=>b.rail),checkpoint:!!S.cp,assist:!!S.assist,rewound,air:airOk(S,W),newBest,crashes:crashes.slice(),canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
  if(S.cleared){combo=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
   finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars),"第 "+(idx+1)+" 关通过 · "+stars3(stars)),next);}
- else finish(false,S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"),false);}
+ else finish(false,(S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"))+(newBest?L(" · NEW BEST"," · 新纪录"):""),false);}
 // timeText(t): the level time as every surface shows it (default: the current run's time).
 window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get lastStars(){return lastStars;},get state(){if(!S)return null;const RX=PX+S.dist,view=[];
   for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts"])for(let i=0;i<W[k].length;i++){const o=W[k][i],w=o.w||0;
@@ -885,6 +889,8 @@ draw(){
  const frac=Math.max(0,Math.min(1,S.dist/W.length)),over=!guided&&sec>W.limit,tStr=tText(sec)+" / "+W.limit+L("s"," 秒");
  const hx=P?270:180,hy=P?905:22,nameLine=L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf();
  txt(hx,hy,nameLine,17,"#f2eaff");box(hx-100,hy+(P?18:16),200,6,"#ffffff26",3);box(hx-100,hy+(P?18:16),200*frac,6,"#ffe38a",3);
+ // The best-% tick (a 2x12 notch in the fill colour across the track), for a level not yet cleared this session.
+ {const bp=bestP[W.lv.id]||0;if(bp>0&&bp<100&&!W.lv.daily)box(hx-101+2*bp,hy+(P?15:13),2,12,"#ffe38a",1);}
  // fd-8 levels (rule): the live stake instead of the pickup and crash counts. Left: gold against the goal; right: the
  // pace (elapsed - limit x progress), "SLOW" while behind. A goal met gets a ★ and turns cyan. Other levels unchanged.
  const RU=W.lv.rule&&!W.lv.daily;
