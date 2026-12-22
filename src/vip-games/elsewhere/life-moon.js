@@ -351,8 +351,11 @@ const ENDINGS=[
  {id:"mine",stars:1,t:L("氦-3 矿场","The Helium Mine"),hint:L("信错了人。","Trust the wrong man.")}];
 const SECRET={id:"bell",t:L("玛戈的老搭档","Margot's Crewmate"),hint:L("贝尔太太好像认识这里的每个人。","Mrs. Bell seems to know everyone here.")};
 // Five stars is earned, not handed out: the guests saw the meteors safely and you caught Crane lying, without a flop in front of the critic.
-function ending(s){const inc=!!s.f.incident,ex=!!s.exposed;return inc?(ex?"reopen":"mine"):ex?(s.f.stream&&s.f.called&&!s.f.flop&&!s.f.panic?"five":"quiet"):"saved"}
+// Rule J1: the first night cannot be lost. A night-1 incident ends in A Quiet Night (the epilogue says why); the Mine opens from night 2.
+function ending(s){const inc=!!s.f.incident,ex=!!s.exposed;return inc?(ex?"reopen":s.runs?"mine":"quiet"):ex?(s.f.stream&&s.f.called&&!s.f.flop&&!s.f.panic?"five":"quiet"):"saved"}
 function epilogue(s,id){const out=[];
+ // Rule J1/H1: why a first-night incident does not cost the hotel, in one line.
+ if(id==="quiet"&&s.f.incident&&!s.exposed&&!s.runs)out.push(L("穹顶碎了，按第七条酒店该归克兰。开业第一晚，管理局只记一次警告。下次不会了。","The dome cracked: by Clause 7 the hotel is Crane's. On opening night the Authority logs only a warning. Next time it won't."));
  if(id==="five")out.push(L("克兰被带走时，宴会厅还在为天花板上的流星鼓掌。","Crane is led away. The ballroom is still applauding the shooting stars on the ceiling."),
   s.f.hurt?L("艾拉说：「你冤枉过我，后来又道了歉。这比从来没冤枉过还难。」","Ella says: “You accused me, then you said sorry. That's harder than never accusing.”"):L("艾拉说：「你没怪我。你问了我。」","Ella says: “You didn't blame me. You asked.”"),L("次日点评只有一句：「月球上最安全、最美的一夜。」","Next day's review is one line: “The safest, loveliest night on the Moon.”"));
  // A quiet night reads differently depending on where the guests were and whether the key held the glass open.

@@ -68,5 +68,18 @@ for(let run=0;run<3000;run++){
 {core.use('moon',{v:1,found:['quiet'],secret:false,runs:1,run:null},{track(){},lang:()=>'en'});core.skip();
  for(let i=0;i<40&&core.s.at!=='dome';i++){const g=core.beats();if((core.s.beat||0)<g.length-1){core.s.beat++;continue}const sc=core.scene();if(sc.choices&&!core.s.res){core.pick(core.choicesOf()[0].i);continue}core.next()}
  const said=core.beats().flat().map(txt).join(' ');hits.replayElla=1;if(!/That's Ella, our astronomer/.test(said)||said.indexOf('Ella')>said.indexOf('Your astronomer'))fail('the replay dome must name Ella before Crane blames her: '+said.slice(0,200))}
+// Rule J1 (director 22:11Z, in elsewhere-7c): the first night cannot be lost. 2000 seeded random first nights for a careful
+// bot (first options) and a sloppy one (random): 0 end in "The Helium Mine"; a night-1 incident ends in "A Quiet Night" with its cause.
+{let lost=0,quietInc=0;for(let run=0;run<4000;run++){seed=run*7+1;const sloppy=run%2;core.use('moon',{v:1,found:[],secret:false,runs:0,run:null},{track(){},lang:()=>'en'});
+ for(let step=0;step<500;step++){const st=core.s,sc=core.scene();if(sc.kind==='end')break;const g=core.beats(),b=st.beat||0;if(g.length&&b<g.length-1){st.beat=b+1;continue}
+  const n0=g.length,q=()=>{if(core.scene()===sc)st.beat=Math.min(n0,core.beats().length-1)};const P=n=>sloppy?rnd(n):0;
+  if(sc.kind==='jump'){if(!(st.at===LIFE.start?st.jumped:st.f['tap_'+st.at])){core.jump();q()}else core.next();continue}
+  if(sc.kind==='hub'){const left=val(sc.spots,st).filter(x=>!st.visited.includes(x));if(st.visited.length>=sc.max)core.next();else core.visit(left[P(left.length)]);continue}
+  if(sc.kind==='search'){const open=sc.spots.map((x,i)=>i).filter(i=>!st.looked.includes(i)&&(core.lookLeft()>0||sc.spots[i].free?.(st)));if(open.length){core.look(open[P(open.length)]);q();continue}const h=core.hops();if(h.length)core.hop(h[P(h.length)]);else core.next();continue}
+  if(sc.choices&&!st.res){const list=core.choicesOf();core.pick(list[sloppy?rnd(list.length):(st.at==='crack'?list.length-1:0)].i);q();continue}
+  core.next()}
+ const e=core.s.ending;if(e==='mine')lost++;if(core.s.f.incident&&e==='quiet'){quietInc++;
+  const ep=(LIFE.epilogue?.(core.s,e)||[]).map(x=>Array.isArray(x)?x.join(' | '):String(x)).join(' ');if(!/Clause 7/.test(ep))fail('a night-1 incident ends in A Quiet Night but does not say why: '+ep.slice(0,160))}}
+ hits.j1QuietIncident=quietInc;if(lost)fail(`rule J1: ${lost} of 4000 first nights (careful and sloppy bots) end in The Helium Mine`)}
 for(const [k,n] of Object.entries(hits))if(!n)fail('probe never ran: '+k);
 console.log('Elsewhere VIP rule H: probes '+JSON.stringify(hits));
