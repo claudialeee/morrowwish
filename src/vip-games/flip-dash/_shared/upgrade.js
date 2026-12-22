@@ -535,14 +535,17 @@ return{init(l){
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
  // that run's first step (a level shown behind a card is not a run), so the card's button still works meanwhile.
- if(resumeNext&&cpSave&&cpSave.idx===idx){S=clone(cpSave.S);S.cp=1;say("CHECKPOINT","检查点");}
- // No ghost on a checkpoint run (it would start out of step).
- else if(!all[idx].daily&&fails.id===all[idx].id&&fails.n>=2){let slow=0;for(const b of W.lasers)if(b.off>0&&b.on>0){b.off*=1.15;slow=1;}
-  // Always-on beams (rail gates) are 40% shorter, kept centred, so a late or early flip has more room.
+ // The assist (see fails) changes this try's beams; a checkpoint try keeps it, its shield refilled to the assist's.
+ const assist=!all[idx].daily&&fails.id===all[idx].id&&fails.n>=2;let slow=0;
+ if(assist){for(const b of W.lasers)if(b.off>0&&b.on>0){b.off*=1.15;slow=1;}
+  // Always-on beams (rail gates) are 40% shorter, kept centred, so a late or early flip has more room,
   // and thinner toward their rail (84-110 / 426-452, still hitting a rail rider), so the gap between them is wider.
   else{const w=Math.min(b.w,Math.max(20,b.w*.6));b.x+=(b.w-w)/2;b.w=w;if(b.y0<=90)b.y1=Math.min(b.y1,b.y0+26);else if(b.y1>=446)b.y0=Math.max(b.y0,b.y1-26);}
-  W.lasers.sort(byX);W.maxW.lasers=W.lasers.reduce((m,o)=>Math.max(m,o.w),0);
-  S.shield=Math.min(3,fails.n);S.shieldTouched=true;S.assist=1;
+  W.lasers.sort(byX);W.maxW.lasers=W.lasers.reduce((m,o)=>Math.max(m,o.w),0);}
+ if(resumeNext&&cpSave&&cpSave.idx===idx){S=clone(cpSave.S);S.cp=1;
+  if(assist){S.shield=Math.max(S.shield,Math.min(3,fails.n));S.shieldTouched=true;S.assist=1;}say("CHECKPOINT","检查点");}
+ // No ghost on a checkpoint run (it would start out of step).
+ else if(assist){S.shield=Math.min(3,fails.n);S.shieldTouched=true;S.assist=1;
   if(slow)say("ASSIST · "+S.shield+"-HIT SHIELD · SHORTER, SLOWER BEAMS","辅助 · "+S.shield+" 层护盾 · 光束变短变慢",2.2);else say("ASSIST · "+S.shield+"-HIT SHIELD · SHORTER BEAMS","辅助 · "+S.shield+" 层护盾 · 光束变短",2.2);}
  else{gBest=ghostFor();GH=gBest?fresh(W):null;
   if(gBest)say("RACE YOUR BEST GHOST · "+tText(gBest.t)+"s","挑战最佳纪录残影 · "+tText(gBest.t)+" 秒");}

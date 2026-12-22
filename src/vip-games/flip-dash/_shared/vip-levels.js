@@ -256,7 +256,6 @@ window.FD_LEVELS=[
   {t:"boost",x:9330,w:160},
   {t:"laser",x:9500,w:210,y0:84,y1:110,on:0,off:0,phase:0},
   {t:"laser",x:9500,w:210,y0:426,y1:452,on:0,off:0,phase:0},
-  {t:"block",x:10100,y:94},
   {t:"block",x:10100,y:442},
   {t:"laser",x:10500,w:100,y0:84,y1:110,on:0,off:0,phase:0},
   {t:"laser",x:10500,w:100,y0:426,y1:452,on:0,off:0,phase:0},
@@ -265,7 +264,6 @@ window.FD_LEVELS=[
   {t:"laser",x:11850,w:270,y0:84,y1:140,on:0,off:0,phase:0},
   {t:"laser",x:11850,w:270,y0:396,y1:452,on:0,off:0,phase:0},
   {t:"star",x:11915,y:268},
-  {t:"block",x:12450,y:94},
   {t:"block",x:12450,y:442},
   {t:"boost",x:12750,w:300}
  ]},
