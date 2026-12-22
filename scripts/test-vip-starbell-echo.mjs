@@ -176,7 +176,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.ok(exit.includes('ringGardenCompass(p.x,p.y)')&&exit.includes('if(tryWalkExit())return true;')&&/if\(game\.worldDialogueOpen\?\.\(\)\)return false;if\(!walkGardenExit\(\)\)return crossGardenExit\(\);/.test(exit),'the gate tap shows the trail, walks, then crosses; beside the gate it crosses at once; never during dialogue');
   assert.ok(/game\._yardArrival\?\.callback===crossGardenExit&&!game\.worldDialogueOpen\?\.\(\)\)\{game\._yardArrival=null;crossGardenExit\(\);\}\},GATE_WALK_MS\)/.test(ring),'a long gate walk is cut short');
   assert.ok(/function pointHomeNpc\(id\)\{[^\n]*ringGardenCompass\(hit\.x,hit\.groundY\);if\(approachHomeNpc\(id\)\)return true;/.test(ring),'the talk tap shows the trail and walks to the cat (or talks at once if the cat cannot walk)');
-  assert.ok(/b\.onclick=\(\)=>approachHomeNpc\(npc\.id\)/.test(sg)&&/exitMarker\.onclick=walkGardenExit/.test(sg),'tapping the cat or the gate by hand still works');
+  assert.ok(/b\.onclick=\(\)=>approachHomeNpc\(npc\.id\)/.test(sg)&&/exitMarker\.onclick=tapGardenExit/.test(sg),'tapping the cat or the gate by hand still works (starbell-8c item 3: the gate goes through on one tap)');
 }
 {
   // Luna's hint ladder: concept, method, then the next control glows (never in the echo search). It never acts.

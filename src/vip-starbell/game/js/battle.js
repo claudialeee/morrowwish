@@ -6641,9 +6641,9 @@ class CaptureBattle {
       const heavyMove=!!skill?.heavy||['melee','dash','pounce','leap'].includes(skill?.kind);
       const hitTier=continuous?null:alreadyStaggered?'crit':heavyMove?'heavy':'light';
       const before=target.hp;
-      // starbell-8 item 11 (director 16:36Z): in fight 1 every basic hit takes a visible chunk, at least 7% of the boss bar,
+      // starbell-8 item 11 (director 16:36Z): in fight 1 every basic hit takes a visible chunk, at least 7% of the boss bar after hurtEnemy's scaling,
       // so a novice wins in at most 15 basic hits (the lesson floors still hold the HP until each lesson is done).
-      const chunk=(isBasic&&this._guidedGuardian&&this._firstSafe&&target.maxhp&&!continuous)?Math.max(dealt,target.maxhp*.07):dealt;
+      const chunk=(isBasic&&dealt>0&&this._guidedGuardian&&this._firstSafe&&target.maxhp&&!continuous)?Math.max(dealt,target.maxhp*.085):dealt;/* review r2 F2/F3: 8.5% before hurtEnemy's x0.9 and the 0.94 suppression floor keeps each chunk >= 7%; a fully blocked hit (dealt 0) gets none */
       this.hurtEnemy(target,chunk,x,y,continuous,false,hitTier);
       if(target.hp<before)this.interruptPendingCast(target,hitTier);
       if(dealt>0){

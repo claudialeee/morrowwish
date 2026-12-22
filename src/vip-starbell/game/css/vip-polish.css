@@ -149,5 +149,5 @@ html #battle-ui #sb-lunge-call b{font-size:14px!important}html #battle-ui #sb-lu
 #battle-ui:not(.on) #sb-new-skill{display:none}
 html #battle-ui .move-bar #mv-e.sb-new-pulse{animation:coachPulse .6s ease-in-out infinite;outline:3px solid #ffd36b!important;outline-offset:1px}
 /* starbell-8 item 11 (director 16:36Z): a thicker boss bar, at least 10 px at 390, so each basic-hit chunk is visible. */
-html #stage #battle-ui .battle-topbar .battle-enemy-track:not([hidden]){height:12px!important;min-height:12px!important}
+html #stage #battle-ui .battle-topbar .battle-enemy-track:not([hidden]):not(.sb-duel-health){height:12px!important;min-height:12px!important}
 /* starbell-8c item 3: the pressed pulse keeps the marker anchor (translate -50%,-100%), so the sign no longer jumps about 60 px on the tap. */

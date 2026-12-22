@@ -40,9 +40,9 @@
   // still needed): a tap on the sign itself never walks. It shows the pressed state on the same frame, fades, and changes the scene
   // after EXIT_TAP_MS, so the camera never moves and one tap is enough.
   let exitTapping=false;
-  function tapGardenExit(e){e?.preventDefault?.();e?.stopPropagation?.();if(exitTapping||!gardenExit()||game.worldDialogueOpen?.()||document.querySelector('#panel.open'))return false;
-    exitTapping=true;const m=exitMarker;if(m){m.classList.remove('sg-exit-tapped');void m.offsetWidth;m.classList.add('sg-exit-tapped');}game._yardArrival=null;leaveFade();const owner=state();
-    setTimeout(()=>{exitTapping=false;if(owner===state()&&game.scene==='yard'&&!game.worldDialogueOpen?.()&&!document.querySelector('#panel.open'))crossGardenExit();},EXIT_TAP_MS);return true;}
+  function tapGardenExit(e){e?.preventDefault?.();e?.stopPropagation?.();if(exitTapping)return true;/* review r2 F6: a second tap during the beat is swallowed, never a walk */if(!gardenExit()||game.worldDialogueOpen?.()||document.querySelector('#panel.open'))return false;
+    exitTapping=true;const m=exitMarker;if(m){m.classList.remove('sg-exit-tapped');void m.offsetWidth;m.classList.add('sg-exit-tapped');}game._yardArrival=null;const owner=state();
+    setTimeout(()=>{exitTapping=false;if(owner===state()&&game.scene==='yard'&&!game.worldDialogueOpen?.()&&!document.querySelector('#panel.open')&&gardenExit()){leaveFade();crossGardenExit();}},EXIT_TAP_MS);return true;}/* review r2 F5: the fade waits for the guard */
   // VIP: quest buttons ring the Starbell trail and walk the cat there, then act: through the gate to Windchime Town, or talk.
   // A manual walk and a tap on the gate or the cat still work; beside the target the press acts at once.
   let gardenCompass=null;
