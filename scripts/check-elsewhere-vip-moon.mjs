@@ -260,7 +260,11 @@ if(!LIFE.tease||!LIFE.tease(ctx.ELSEWHERE_LIVES.moon&&core.use('moon')))fail('a 
 if(!LIFE.card?.tease||!LIFE.card?.tag)fail('the Moon card must sell the new story');
 if(!/cardOrder\(\)\.map/.test(dreams)||!/navigator\.languages/.test(dreams))fail('lives list must lead with the played stories and follow the browser language');
 const css=fs.readFileSync(dir+'dreams.css','utf8'),audio=fs.readFileSync(dir+'dream-audio.js','utf8');
-if(!/#mw-game-settings button\{width:44px!important;min-width:44px!important;height:44px!important/.test(css)||!/\.music-credit a\{[^}]*padding:15px 0/.test(css))fail('phone controls must be 44 px');
+if(!/#mw-game-settings button\{width:44px!important;min-width:44px!important;height:44px!important/.test(css)||!/\.music-credit \.music-track\{line-height:44px\}/.test(css)||!/\.music-credit a\{display:inline-block;min-height:44px\}/.test(css)||/margin:-15px/.test(css))fail('phone controls must be 44 px, and credit tap boxes must not overlap');
+// Polish: dark 21:05 art from the existing ballroom file, a later-night fast-forward through 17:00, a mystery headline.
+if(LIFE.scenes.flicker.place!=='blackout'||LIFE.art.blackout!=='moon-ballroom'||!LIFE.dark?.includes('blackout')||!/is-dark/.test(eng))fail('the 21:05 blackout must use the dimmed ballroom art');
+{const st={f:{skipped:true},runs:1};if(LIFE.scenes.crane.lines(st).length!==2||LIFE.scenes.dome.lines(st).length!==LIFE.scenes.dome.lines({f:{}}).length-2||LIFE.scenes.crane.choices.length!==3)fail('later nights fast-forward 16:50 and 17:00, keeping the choices')}
+if(/too good to end|seaside villa/.test(dreams)||!/A new life\. A new secret\./.test(dreams))fail('lives-list headline must pitch the mystery');
 if(!/kind==="tick"/.test(audio)||!/fx\("tick"\)/.test(eng)||!/function next\(\)\{\n const sc=scene\(\);fx\("tap"\)/.test(eng))fail('timers tick in the last seconds and Continue taps');
 if(!/lf-strip/.test(eng))fail('small phones keep a strip of the scene above timed choices');
 if(!JSON.stringify(LIFE.scenes.hale.lines).includes('anonymous critic'))fail('the critic must be set up before Mrs. Bell reveals it');

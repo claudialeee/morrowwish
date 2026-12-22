@@ -69,7 +69,8 @@ function jump(){s.jumped=true;fx("select");persist()}
 function lineHtml([who,text]){
  if(who==="clue"){const c=life.clues[text];return '<p class="lf-line is-clue"><b>'+esc(U("clue"))+'</b> '+esc(T(c.t))+'</p>'}
  return '<p class="lf-line'+(who?"":" is-narr")+'">'+(who?'<b>'+esc(T(life.people[who]||who))+'</b>':'')+esc(T(text))+'</p>'}
-function artHtml(place,you){const f=life.art?.[place];return f?'<div class="lf-art" aria-hidden="true"><img src="/elsewhere/life/'+f+'.svg" alt="" width="900" height="540">'+(you?'<span class="lf-you"></span>':'')+'</div>':""}
+const darkCls=place=>life.dark?.includes(place)?" is-dark":"";
+function artHtml(place,you){const f=life.art?.[place];return f?'<div class="lf-art'+darkCls(place)+'" aria-hidden="true"><img src="/elsewhere/life/'+f+'.svg" alt="" width="900" height="540">'+(you?'<span class="lf-you"></span>':'')+'</div>':""}
 function notesHtml(){
  const list=s.clues.map(c=>life.clues[c]).filter(Boolean);
  return '<details class="lf-notes"><summary>'+esc(U("notes"))+' <b>'+list.length+'</b></summary>'+(list.length?'<ul>'+list.map(c=>'<li><b>'+esc(T(c.t))+'</b> '+esc(T(c.d))+'</li>').join("")+'</ul>':'<p>'+esc(U("none"))+'</p>')+'</details>'}
@@ -89,7 +90,7 @@ function sceneHtml(){
   act=(left>0?'<p class="lf-meta">'+esc(U("looks",{n:left}))+'</p>':'')+sc.spots.map((sp,i)=>s.looked.includes(i)?"":(left>0||sp.free?.(s))?btn("look",T(sp.t),"lf-choice",i):"").join("")+btn("next",left>0?U("leave"):U("back"),left>0?"lf-quiet":"big-btn");
  }else if(sc.choices&&!s.res){
   const f=life.art?.[place];
-  act=(val(sc.timer,s)&&f?'<div class="lf-strip" aria-hidden="true" style="background-image:url(/elsewhere/life/'+f+'.svg)"></div>':'')+(val(sc.timer,s)?'<div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+choicesOf(sc).map(({c,i})=>btn("pick",T(c.t),"lf-choice",i)).join("");
+  act=(val(sc.timer,s)&&f?'<div class="lf-strip'+darkCls(place)+'" aria-hidden="true" style="background-image:url(/elsewhere/life/'+f+'.svg)"></div>':'')+(val(sc.timer,s)?'<div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+choicesOf(sc).map(({c,i})=>btn("pick",T(c.t),"lf-choice",i)).join("");
  }else{
   if(s.res)body+='<div class="lf-res">'+s.res.map(lineHtml).join("")+'</div>';
   act=btn("next",U("next"),"big-btn");

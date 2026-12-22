@@ -130,7 +130,8 @@ const SCENES={
    ["hale",L("还有一件事：今晚的客人里藏着一位匿名点评人。对方给几颗星，酒店就值几颗星。","One more thing: an anonymous critic is among tonight's guests. Whatever stars they give, that's what we're worth.")]],
   clue:"c1",next:"crane"},
  crane:{place:"suite",time:"16:50",act:1,
-  lines:[["hale",L("还有……克兰先生已经到了。今早五点四十，坐货运飞船来的。","Also… Mr. Crane is already here. He came on the 5:40 cargo shuttle.")],
+  lines:s=>s.f.skipped?[[N,L("一个男人冲你笑了。笑得很好看。","A man smiles at you. Very nicely.")],
+   ["crane",L("维克多·克兰。规矩你知道：今晚出一点安全事故，第七条，酒店归我。","Victor Crane. You know the terms: one safety incident tonight, Clause 7, and the hotel is mine.")]]:[["hale",L("还有……克兰先生已经到了。今早五点四十，坐货运飞船来的。","Also… Mr. Crane is already here. He came on the 5:40 cargo shuttle.")],
    [N,L("一个男人冲你笑了。笑得很好看。","A man smiles at you. Very nicely.")],
    ["crane",L("维克多·克兰，克兰矿业。你姑婆欠我的银行二十亿。","Victor Crane, Crane Mining. Your great-aunt owes my bank two billion.")],
    ["crane",L("今晚顺利，酒店归你。出一点安全事故——合同第七条——它归我。这下面全是氦-3。","Tonight goes well, it's yours. One safety incident—Clause 7—and it's mine. There's a lot of helium-3 under this floor.")]],
@@ -143,7 +144,7 @@ const SCENES={
     res:[["crane",L("当然。我去跟客人们打个招呼。","Of course. I'll go say hello to the guests.")]]}],
   next:"dome"},
  dome:{place:s=>s.res&&s.f.override?"dome":"domeShut",time:"17:00",act:1,timer:15,timeout:-1,
-  lines:s=>(s.f.skipped?a=>a.slice(1):a=>a)([["hale",L("这是地球观景穹顶，今晚的重头戏。那位是天文学家艾拉。","This is the Earth Dome, tonight's centrepiece. That's Ella, our astronomer.")],
+  lines:s=>(s.f.skipped?a=>a.slice(2):a=>a)([["hale",L("这是地球观景穹顶，今晚的重头戏。那位是天文学家艾拉。","This is the Earth Dome, tonight's centrepiece. That's Ella, our astronomer.")],
    [N,L("艾拉背对着你，盯着望远镜，嘴里念叨着什么。地球正从地平线上升起——","Ella has her back to you, muttering into a telescope. Earth is rising over the horizon—")],
    [N,L("哐！所有百叶窗同时砸下来。穹顶一片漆黑。","CLANG. Every shutter slams down at once. The dome goes dark.")],
    [N,L("百叶窗外传来一阵细细的沙沙声，像有人朝窗上撒了一把沙。几秒后，停了。","Beyond the shutters, a fine pattering, like a handful of sand thrown at a window. A few seconds later, it stops.")],
@@ -301,7 +302,7 @@ SCENES.hold={place:"domeShut",time:"21:00",act:3,timer:8,timeout:-1,
  res_timeout:s=>{s.f.dark=true;return [[N,L("你没出声。客人们在黑暗里摸向楼梯，有人在台阶上绊了一下，海尔一把扶住了她。","You say nothing. Guests feel their way to the stairs in the dark; a woman stumbles on the steps and Hale catches her.")],
   [N,L("九点二十，百叶窗自己升起时，穹顶里已经没人了。","When the shutters lift by themselves at 21:20, the dome is empty.")]]},
  next:"duel1"};
-SCENES.flicker={place:"ballroom",time:"21:05",act:3,timer:8,timeout:-1,
+SCENES.flicker={place:"blackout",time:"21:05",act:3,timer:8,timeout:-1,
  lines:[[N,L("岩层闷闷一震，灯全灭了。黑暗里，有人倒抽一口气。","A dull thud through the rock, and every light goes out. In the dark, someone gasps.")],
   [N,L("应急灯亮起时，你看见克兰正悄悄往门口挪。","When the emergency lights come up, you see Crane edging toward the door.")]],
  choices:[
@@ -405,5 +406,5 @@ window.ELSEWHERE_LIVES.moon={id:"moon",start:"wake",title:L("你是月球第一�
  places:{dock:L("码头","the dock"),screen:L("大堂屏幕","the lobby screen"),office:L("玛戈的办公室","Margot's office"),suite9:L("九号套房","Suite 9")},placeIf:{suite9:s=>!!s.runs},clueIf:{s1:s=>!!s.runs},
  card:{tease:L("你继承了月球酒店，今晚开业。下午五点，所有百叶窗突然砸下；那个握着你贷款的人，笑着让你用金钥匙打开它们。","You inherit a hotel on the Moon. It opens tonight. At five every shutter slams down, and the man who holds your loan smiles and tells you to force them open."),
   tag:L("月球 · 悬疑","THE MOON · MYSTERY")},tease,
- art:{suite9:"moon-suite9",suite:"moon-suite",dome:"moon-dome",domeShut:"moon-dome-shut",dock:"moon-dock",lobby:"moon-lobby",office:"moon-office",ballroom:"moon-ballroom"},need};
+ dark:["blackout"],art:{blackout:"moon-ballroom",suite9:"moon-suite9",suite:"moon-suite",dome:"moon-dome",domeShut:"moon-dome-shut",dock:"moon-dock",lobby:"moon-lobby",office:"moon-office",ballroom:"moon-ballroom"},need};
 })();
