@@ -264,33 +264,39 @@ console.log('check-cat-bond-vip-title-guide: OK (landscape phones: no key letter
   assert.match(ui, /this\.phoneControls\(\)\s*\?\(english\?'A new skill is ready\./, 'result card names no E key on a phone');
   assert.match(ui, /this\.phoneControls\(\)\s*\?\(english\?'Elemental ultimate unlocked — tap Ultimate/, 'result card names no R key on a phone');
   assert.match(read(VIP + 'css/style.css'), /#panel>\.card\.cat-highlight-card>\.capture-result-actions\{position:sticky;bottom:-1px/, 'result card keeps its buttons on screen');
-  // Ultimate fits whole: a name whose word is wider than its button steps its font down until it fits.
-  const node = (text, box, ws = 'normal') => { let fs = 9.5, wrap = ''; return { ws, style: { removeProperty(k) { if (k === 'font-size') fs = 9.5; else wrap = ''; }, setProperty(k, v) { if (k === 'font-size') fs = parseFloat(v); else wrap = v; } }, get wrap() { return wrap; },
+  // Ultimate fits whole: a name whose word is wider than its button steps its font down until it fits, and a
+  // one-word Latin name is never split inside the word (jxianhua: "Ultimat / e", NOT FIXED across three builds).
+  const node = (text, box, ws = 'normal') => { let fs = 9.5; const props = {}; return { ws, textContent: text, props,
+    style: { removeProperty(k) { if (k === 'font-size') fs = 9.5; delete props[k]; }, setProperty(k, v) { if (k === 'font-size') fs = parseFloat(v); props[k] = v; } },
+    get wrap() { return props['overflow-wrap'] || ''; },
     get clientWidth() { return box; }, get scrollWidth() { return Math.ceil(text.length * fs * 0.58); },
     get clientHeight() { return 20; }, get scrollHeight() { return 20; }, get fs() { return fs; } }; };
   const ult = node('Ultimate', 40), claw = node('炽爪', 40);
-  const fitCtx = { isTouch: true };
   gameCtx.document = { querySelectorAll: () => [ult, claw] };
   gameCtx.getComputedStyle = n => ({ fontSize: n.fs + 'px', whiteSpace: n.ws });
-  Game.prototype.fitSkillNames.call(fitCtx);
-  assert.ok(ult.scrollWidth <= ult.clientWidth + 0.5 && ult.fs >= 7, `Ultimate fits whole at ${ult.fs}px`);
+  Game.prototype.fitSkillNames.call({ isTouch: true });
+  assert.ok(ult.scrollWidth <= ult.clientWidth + 0.5 && ult.fs >= 6.5, `Ultimate fits whole at ${ult.fs}px`);
+  assert.equal(ult.props['white-space'], 'nowrap', 'a one-word Latin name stays on one line');
+  assert.ok(!ult.wrap, 'a one-word name never gets overflow-wrap:anywhere');
   assert.equal(claw.fs, 9.5, 'a name that already fits keeps its size');
+  assert.ok(!claw.props['white-space'], 'a zh name may still wrap between characters');
+  // A narrow window without touch (jxianhua's report path) is fitted too, not skipped.
   const deskUlt = node('Ultimate', 40); gameCtx.document = { querySelectorAll: () => [deskUlt] };
   Game.prototype.fitSkillNames.call({ isTouch: false });
-  assert.equal(deskUlt.fs, 9.5, 'desktop labels are left alone');
+  assert.ok(deskUlt.scrollWidth <= deskUlt.clientWidth + 0.5, `a wrapping layout without touch is fitted too (${deskUlt.fs}px)`);
   // A tablet/laptop one-line (nowrap, ellipsis) layout is left alone even on a touch device.
   const tabUlt = node('Ultimate', 40, 'nowrap'); gameCtx.document = { querySelectorAll: () => [tabUlt] };
   Game.prototype.fitSkillNames.call({ isTouch: true });
   assert.equal(tabUlt.fs, 9.5, 'one-line ellipsis layouts are not shrunk');
-  // A word too wide even at the 7px floor may break instead of being clipped.
+  // A word too wide even at the floor stays whole: it shrinks to the 6.5px floor and is never split.
   const huge = node('Blossomfirepawdance', 40); gameCtx.document = { querySelectorAll: () => [huge] };
   Game.prototype.fitSkillNames.call({ isTouch: true });
-  assert.ok(huge.fs >= 7 && huge.wrap === 'anywhere', 'an over-long word at the floor breaks rather than vanishes');
-  // The <=360px rule starts at 8.6px: the steps still stop at the 7px floor, never 6.6px.
-  const narrow = node('Blossomfirepawdance', 40); narrow.style.removeProperty = k => { if (k === 'font-size') narrow.style.setProperty('font-size', '8.6px'); };
+  assert.ok(huge.fs === 6.5 && !huge.wrap, `an over-long word stops at the 6.5px floor and is not split (${huge.fs}, ${huge.wrap})`);
+  // The <=360px rule starts at 8.6px: the steps still stop at the 6.5px floor.
+  const narrow = node('Blossomfirepawdance', 40); const rp = narrow.style.removeProperty; narrow.style.removeProperty = k => { rp(k); if (k === 'font-size') narrow.style.setProperty('font-size', '8.6px'); };
   gameCtx.document = { querySelectorAll: () => [narrow] };
   Game.prototype.fitSkillNames.call({ isTouch: true });
-  assert.equal(narrow.fs, 7, `8.6px start stops at the 7px floor (${narrow.fs})`);
+  assert.equal(narrow.fs, 6.5, `8.6px start stops at the 6.5px floor (${narrow.fs})`);
   // A touchscreen laptop (fine primary pointer) keeps its key hints.
   uctx.matchMedia = () => ({ matches: false });
   const lap = Object.assign(Object.create(UI), { game: { isTouch: true } });
