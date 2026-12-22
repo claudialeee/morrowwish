@@ -364,6 +364,8 @@ function toastInline(){return false}
 function placeToasts(){
   if(!toastRoot)return;
   // tt-8 (D en 021): a toast that gives directions recomputes them from where you stand now
+  // a toast with fixed arrows goes once you have moved (it would point the wrong way)
+  toastRoot.querySelectorAll('.nz-ttext').forEach(x=>{if(x._at&&S&&S.pos&&x._at!==S.pos.x+','+S.pos.y){const t0=x.parentNode;if(t0&&!t0.classList.contains('out'))t0.classList.add('out')}});
   toastRoot.querySelectorAll('.nz-ttext').forEach(x=>{if(!x._fn)return;let v='';try{v=x._fn()}catch(_){v=''}if(!EMOJI)v=deEmoji(v);if(v&&x.textContent!==v)x.textContent=v});const cue=null; // scorer F r3: toasts never cover the cue line; they sit at the top of the map
   const vEl=document.getElementById('nzView');
   if(vEl&&vEl.getBoundingClientRect().height>0){const r=vEl.getBoundingClientRect();toastRoot.classList.remove('inline');
@@ -388,7 +390,7 @@ function pumpToasts(){
   while(toastQ.length&&(toastLive<cap||(!phoneUI()&&toastQ[0].now&&toastLive<cap+1))){
     const {text,cls,fixed,ok,fn}=toastQ.shift();if(ok&&!ok())continue;toastLive++;
     const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'')+(fixed?' fixed':'');
-    const tx=document.createElement('span');tx.className='nz-ttext';tx.textContent=EMOJI?text:deEmoji(text);el.appendChild(tx);if(fn){tx._fn=fn}
+    const tx=document.createElement('span');tx.className='nz-ttext';tx.textContent=EMOJI?text:deEmoji(text);el.appendChild(tx);if(fn){tx._fn=fn}else if(/[←→↑↓↖↗↘↙]/.test(text)&&S&&S.pos)tx._at=S.pos.x+','+S.pos.y
     // a fixed toast carries its own arrow, so it gets no live steering chip beside it
     if(!fixed){const sv=document.createElement('b');sv.className='nz-tsteer';el.appendChild(sv)}toastRoot.appendChild(el);steerToast();
     setTimeout(()=>{if(el._gone)return;el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)},TOAST_MS);
