@@ -717,6 +717,15 @@ try{
     check("a8d J3 (lesson): no second order while the lesson's steps run; once the orange is grown 'One more order: 1 adult green' opens (by 60 s) and Show waits for it",t1===false&&p.ext.growDays.j3===true&&p.ext.growDays.j3At<=60&&co==="One more order: 1 adult green"&&!showV,JSON.stringify({t1,j3:p.ext.growDays.j3,at:p.ext.growDays.j3At,co,showV}));
     await feedTo(q,1,2);await q.waitForTimeout(1200);const sv=await q.locator("#showBtn").isVisible();if(sv)await q.click("#showBtn");await q.waitForTimeout(1800);const tm=await q.textContent("#overlay .g-tomorrow").catch(()=>"");
     check("a8d J4: the first result card says what tomorrow adds ('Tomorrow: pick 1 of 2 orders, with a clock'; Day 2's cards have full-pay clocks)",sv&&tm==="Tomorrow: pick 1 of 2 orders, with a clock"&&!errors.length,JSON.stringify({sv,tm,errors}));}finally{await c.close().catch(()=>{});}}});
+  if(process.env.A8D==="1")await sec("a8d refs",async keep=>{const A6=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+   // director 22:31Z (REFERENCES 8): a Grow miss rests about 1 s on the sand; kept fish swim in the next day's tank with 'Your tank: n fish'
+   {const {ctx:c,page:q,errors}=await newPage({save:GS([3])});try{q.setDefaultTimeout(4000);await q.click("#overlay .g-card[data-card='0']");await q.click("#growStart");await q.waitForTimeout(300);
+    await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();p.fish.forEach((f,j)=>g.full(j));});const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+20,box.y+90);
+    let land=null,gone=null;const t0=Date.now();for(let k=0;k<80&&gone==null;k++){await q.waitForTimeout(50);const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if(land==null&&p.wasted>0)land=Date.now();if(land!=null&&!p.pellets.length)gone=Date.now();}
+    check("a8d refs: a missed pellet rests on the sand about 1 s after it lands, then goes",land!=null&&gone!=null&&gone-land>=700&&gone-land<=1600&&!errors.length,JSON.stringify({rest:land&&gone?gone-land:null,errors}));}finally{await c.close().catch(()=>{});}}
+   {const {ctx:c,page:q,errors}=await newPage({save:GS([3,3,3,3,3,3],A6,{home:["0-2","2-3"]})});try{q.setDefaultTimeout(4000);await q.click("#growStart");await q.waitForTimeout(300);
+    const h0=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.homeFish?.length||0),pops=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.home);await q.waitForTimeout(9500);const h1=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.homeFish?.length||0);
+    check("a8d refs: the 2 kept fish swim in the next day's tank at its start (then leave), with 'Your tank: 2 fish'",h0===2&&pops===2&&h1===0&&!errors.length,JSON.stringify({h0,pops,h1,errors}));}finally{await c.close().catch(()=>{});}}});
   await sec("a8c c1",async keep=>{
    // director 21:49Z (c1): on every Grow day a pellet no tap snapped to sinks straight down; no fish turns toward it; the miss says
    // its scoop and water cost at once. Classic is untouched (its suite).
