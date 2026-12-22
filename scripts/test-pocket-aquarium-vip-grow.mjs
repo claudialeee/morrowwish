@@ -660,6 +660,17 @@ try{
    {const {ctx:c,page:q}=await newPage({save:null,query:"&pa_tut=1"});try{q.setDefaultTimeout(4000);await q.click("#growStart").catch(()=>{});await q.waitForTimeout(400);
     const v0=await q.evaluate(()=>getComputedStyle(document.querySelector(".foods.tray")).visibility);await GD(q,"setRun",{});
     check("a8 #5: on Day 1 the food row stays hidden until the lesson that teaches it",v0==="hidden",v0);}finally{await c.close().catch(()=>{});}}});
+  await sec("a8 carry",async keep=>{const A4=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+   // director 20:24Z line 5: Day 3's map says the rule once; its result says what carries; Day 4's board adds exactly k (k = 0 and 3)
+   {const {ctx:c,page:q,errors}=await newPage({save:GS([3,3],A4)});try{q.setDefaultTimeout(4000);const b=await q.locator("#overlay .g-day-budget").textContent().catch(()=>"");
+    check("a8 carry: Day 3's map says once that food left carries to tomorrow (+1 per 2 scoops, up to +3)",(b.match(/Food left today carries to tomorrow: \+1 per 2 scoops \(up to \+3\)/g)||[]).length===1,b);
+    await q.click("#overlay .gday[data-i='2']");await q.waitForTimeout(300);
+    for(let k=0;k<40&&!(await q.locator("#showBtn").isVisible());k++){await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex((x,j)=>x.kind==='need'&&p.fish[j].sulk<=0);if(i>=0){g.hungry(i);g.feedFish(i);}});await q.waitForTimeout(150);}
+    await GD(q,"setRun",{stock:7});await q.click("#showBtn");await q.waitForTimeout(1500);const cl=await q.locator("#overlay .g-carry").textContent().catch(()=>""),sv=await q.evaluate(()=>window.__PA_DEBUG__.save().x.grow.carry);
+    check("a8 carry: Day 3's result says '7 scoops left → +3 tomorrow' and saves it",cl==="7 scoops left → +3 tomorrow"&&sv===3&&!errors.length,JSON.stringify({cl,sv,errors}));}finally{await c.close().catch(()=>{});}}
+   for(const k of [0,3]){const {ctx:c,page:q}=await newPage({save:GS([3,3,3],A4,k?{carry:k}:{})});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");const ft=await q.textContent("#overlay .g-board-food");
+    await q.click("#overlay .g-card[data-card='1']");await q.click("#overlay .g-card[data-card='2']");await q.click("#growStart");await q.waitForTimeout(300);const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());
+    check(`a8 carry H2: with k = ${k} the Day 4 board says ${k?"'Food today: 11 + 3 scoops'":"'Food today: 11 scoops'"} and the day starts with exactly 11 + ${k}`,(k?/Food today: 11 \+ 3 scoops/:/^Food today: 11 scoops$/).test(ft.trim())&&p.stockMax===11+k&&p.stock===11+k,JSON.stringify({ft,sm:p.stockMax,st:p.stock}));}finally{await c.close().catch(()=>{});}}});
   await sec("8b E",async keep=>{const A4=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];const L8=page=>page.evaluate(()=>window.__PA_FEAT__?.growLoop?.state()??null);
    const open2=async(lang="en",vp)=>{const o=await newPage({save:GS([3]),lang,viewport:vp});o.page.setDefaultTimeout(4000);await o.page.waitForSelector("#overlay .g-card");return o;};
    const tagsOf=q=>q.evaluate(()=>window.__PA_FEAT__.growCore.state().tags.join(" | "));
