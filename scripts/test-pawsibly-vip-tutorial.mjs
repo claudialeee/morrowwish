@@ -194,6 +194,11 @@ check('F8: a hint stays on screen 6 s',()=>{
  const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);g.test.step(5.5);assert.match(g.coach(),/Guarded/);
 });
 
+check('a restart clears the cancelled-trip ring; the lost-star tip names the cause in both languages',()=>{
+ const g=boot({seed:{act:{tut:1}}});g.tap(6.5,5.5);g.test.step(.3);g.tap(1.5,5.5);assert.ok(g.test.input.state().was);g.test.reset();assert.equal(g.test.input.state().was,null);
+ assert.match(g.test.strings.en.tipClose,/saw you move/);assert.match(g.test.strings.zh.tipClose,/被看见/);
+});
+
 const bad=results.filter(r=>r[0]!=='ok');
 for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
 if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tutorial checks failed`);process.exit(1)}

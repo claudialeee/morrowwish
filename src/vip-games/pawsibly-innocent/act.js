@@ -102,7 +102,7 @@ const BASE_CFG={...CFG};
 const STEP=1/60,DEG=Math.PI/180;
 const TX={
 en:{coach:"Tap to walk · Stop to act innocent",tut_walk:"Tap the glowing spot",tut_next:"Now tap the next glowing spot",tut_freeze:"Owner turning! Tap the cat or Freeze",tut_fish:"Tap the fish to steal it",tut_knock:"Tap the vase to knock it",tut_lure:"They went to look. Grab that fish!",phew:"Phew! Stopped = innocent",
- goalLine:"Fish {n}/{need} · then the cat flap",goalPtsLine:"Knock things over: {n} more points",goalFlapLine:"Tap the cat flap to escape",starLine:"Unseen = ★★★",star3Lost:"Seen: star 3 lost",closeAgain:"Close call! Stop when seen",tipClose:"★3 was lost to a close call: stop the moment the owner shows !",freeze:"Freeze",replayTut:"Replay the tutorial",goalBoth:"Fish {n}/{need} · points {p}/{pts} · then the cat flap",goalChip:"Fish {n}/{need} · {p}/{pts} pts",suspNote1:"Suspicion bar: full = star 3 lost",suspNote3:"Suspicion bar: full = caught",open:"in the open",
+ goalLine:"Fish {n}/{need} · then the cat flap",goalPtsLine:"Knock things over: {n} more points",goalFlapLine:"Tap the cat flap to escape",starLine:"Unseen = ★★★",star3Lost:"Seen: star 3 lost",closeAgain:"Close call! Stop when seen",tipClose:"★3 was lost because the owner saw you move: stop the moment they show !",freeze:"Freeze",replayTut:"Replay the tutorial",goalBoth:"Fish {n}/{need} · points {p}/{pts} · then the cat flap",goalChip:"Fish {n}/{need} · {p}/{pts} pts",suspNote1:"Suspicion bar: full = star 3 lost",suspNote3:"Suspicion bar: full = caught",open:"in the open",
  recapEscape0:"Slipped out the cat flap at {t}: {base} × 1.5. Time bonus: take and break everything first.",
  c_dark:"Lights out: the owner sees only close by",c_basket:"Arms full: the basket blocks half their view",c_lastseen:"Last seen: they come back to check that spot",c_glance:"Over the shoulder: they glance back at each stop",c_dog:"A dog: it barks if you move near it",c_door:"Knock the vase on the locked door to open it",
 goal:"{n} fish + {pts} points open the cat flap",
@@ -353,7 +353,7 @@ function fresh(){
  o.path=bfs(tileOf(o),CHORES[0]);
  if(st.nap0){o.stop=CHORES.findIndex(c=>c.nap);o.mode="nap";o.t=st.nap0;o.path=[];o.ang=CHORES[o.stop].face*DEG}
  replayTut=false;if(s.tut){o.mode="hold";o.base=0;o.ang=0;o.path=[]}
- input.drag=null;input.keys.clear();stopWalk();fx=[];
+ input.drag=null;input.keys.clear();stopWalk();input.was=null;fx=[];
  return s;
 }
 // The guarded fish (Q3 appeal, choices): one per room, on the owner's longest chore stop. It can be taken only while the
