@@ -8,7 +8,7 @@
 // No art: text, borders and layout only.
 
 export const CLASSIC_KEY="sb-vip-classic";
-export const ENGINE_URL="./ring-back.mjs?v=vip-duel-25";
+export const ENGINE_URL="./ring-back.mjs?v=vip-duel-26";
 // The opening hook (appeal §1): an unnamed bell, a voice that asks to be answered, and one note too many at the end.
 export const OPENING_FOE=Object.freeze({name:["某处的铃声","A bell somewhere"],hp:80}); // short: the practice plus about two phrases
 export const OPENING_SKIP=Object.freeze(["跳过，直接看故事","Skip to the story"]);
@@ -62,7 +62,10 @@ export function toggleHref(href,toClassic){const u=new URL(href);u.searchParams.
 // Director verdict (B2, B3): fight 1 after the opening (duel 2) cannot be lost either (no HP lost) and adds only a 3rd bell;
 // fight 2 (the first that can be lost) adds the 4th bell alone, still with the easy timing; the fake-note goal waits for
 // fight 3. A save from before the counter (wins but no d.fights) plays normally.
-export function earlyFight(S){if(firstFight(S))return {easy:true,safe:true,startBells:2,maxBells:3,noGoal:true};const d=duelState(S);return d&&d.fights===1?{easy:true,startBells:3,maxBells:4,noGoal:true}:null;}
+// Director B3 (rev 5): each later skill shifts one fight too, so no fight gains two new things: fights 1-3 have no twist and
+// no fake-note goal, and a guardian among them tops out at tier 2 (its one new thing is the cracked note).
+export function earlyFight(S){if(firstFight(S))return {easy:true,safe:true,startBells:2,maxBells:3,noGoal:true,noTwist:true,capTier:2};const d=duelState(S);
+ return d&&d.fights===1?{easy:true,startBells:3,maxBells:4,noGoal:true,noTwist:true,capTier:2}:d&&d.fights===2?{noGoal:true,noTwist:true,capTier:2}:null;}
 export const firstFight=S=>{const d=duelState(S);return !!d&&!Object.values(d.won).some(n=>(n|0)>0)&&!Object.values(d.wild||{}).some(n=>(n|0)>0);};
 export function duelState(S){
  if(!S||typeof S!=="object")return null;
@@ -375,19 +378,18 @@ export async function runBattleDuel(game,b,deps){
  if(resume)plan.resumedAt=first;
  // Verse progress and mercy are in the save: write them now, so a reload mid-fight keeps them (a full win saves in onEnd).
  const persist=()=>{if(deps.State?.S===S)try{deps.State.save?.();}catch{}};
- const startVerse=i=>{const tier=verses[i];
+ const startVerse=i=>{const early=earlyFight(S),tier=early?.capTier?Math.min(verses[i],early.capTier):verses[i];
   const mk=plan.key+"#"+i;
   // goalCard: the goal is named on the setup card (first verse) or the opening line and the HUD chip (every verse).
-  const early=earlyFight(S);
   const goal=hasGoal(plan)&&!early?.noGoal?{goalCard:true,...(i===verses.length-1?{goal:{...GUARDIAN_GOAL,have:echoesIn(parts)}}:{})}:{};
   // Each guardian's first verse opens with one slow demo phrase of its twist (not in a Trial replay).
-  const demo=plan.kind==="guardian"&&!plan.trial&&plan.twist&&i===0?{demo:true}:{};
+  const demo=plan.kind==="guardian"&&!plan.trial&&plan.twist&&!early?.noTwist&&i===0?{demo:true}:{};
   const vf=verseFoe(plan.foe,tier,i,verses.length);
-  return engine.startDuel({host:deps.host(),foe:early?{...vf,hp:Math.min(Number(vf?.hp)||160,160)}:vf,tier,region:plan.region,art:{cat:artUrl("cat"),bell:artUrl("bell")},chapter:()=>chapterOf(deps.State?.S||S),loadout:tones,setup:i===first?setup:null,...goal,...demo,planTier:Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,
+  return engine.startDuel({host:deps.host(),foe:early?.easy?{...vf,hp:Math.min(Number(vf?.hp)||160,160)}:vf,tier,region:plan.region,art:{cat:artUrl("cat"),bell:artUrl("bell")},chapter:()=>chapterOf(deps.State?.S||S),loadout:tones,setup:i===first?setup:null,...goal,...demo,planTier:early?.capTier?Math.min(Math.max(...verses),early.capTier):Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist&&!early?.noTwist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,
    ...(canSkip(plan)?{skip:[...STORY_SKIP],skipAfter:SKIP_AFTER}:{}),
    // Until the first story or wild fight is won, the duel coaches each action once, and each trick is said the moment it first appears.
    ...(firstFight(S)?{coach:true}:{}),
-   ...(early?{maxBells:early.maxBells,startBells:early.startBells,...(early.easy?{easy:true}:{}),...(early.safe?{safe:true}:{})}:{}),
+   ...(early?.maxBells?{maxBells:early.maxBells,startBells:early.startBells,...(early.easy?{easy:true}:{}),...(early.safe?{safe:true}:{})}:{}),
    onEnd:res=>{if(ended)return;
     // Skipped: the whole fight is past. Its verse progress and mercy are cleared (nothing to resume).
     if(res?.skipped&&!res.win&&canSkip(plan)){setMercy(S,mk,0);if(verses.length>1)keepVerses(S,plan.key,verses,0,[]);persist();onEnd({...res,win:false,skipped:true});return;}

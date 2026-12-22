@@ -9,6 +9,8 @@ const failed=[];let passed=0;
 async function check(name,fn){try{await fn();passed++;}catch(e){failed.push(name+': '+e.message.split('\n')[0]);}}
 const store=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),m};};
 
+// A player past the early fights (director B3 rules for fights 1-3 do not apply): the classic tier, twist and goal rules.
+const VET=()=>({vipDuels:{v:1,won:{yard:3},bells:{},wild:{},clean:{},fights:5}});
 await check('firstFight: true on a new save and after the opening only; false once a story or wild fight is won.',()=>{
  const S={};assert.equal(D.firstFight(S),true);
  D.recordDuel(S,{kind:"opening",key:"opening",region:"opening",tier:0},true,1);assert.equal(D.firstFight(S),true);
@@ -100,7 +102,7 @@ await check('Fake engine, loss: the team falls and the battle ends as a defeat, 
  assert.equal(S.vipDuels?.won?.harbor,undefined,'a loss records nothing');
 });
 await check('Fake engine, guardian win: library encounter is cleared and its own bell rating gets the duel accuracy.',async()=>{
- const S={},eng=fakeEngine();
+ const S=VET(),eng=fakeEngine();
  const b=battleStub({libraryEncounter:{region:'harbor',bossId:'harbor',cleared:false,trial:{id:'swift'}},regionalCombat:{region:'harbor'},enemies:[{hp:900,maxhp:900,alive:true,combatName:['铃舌兽','Belltongue Beast']}]});
  const game={battle:b};D.holdBattle(b);await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});
  assert.equal(eng.calls[0].tier,3);
@@ -144,9 +146,16 @@ await check('Stage guard: everything under the duel turns inert except the duel,
  assert.equal(D.guardStage(host,true),2);assert.equal(story.inert,true);assert.equal(garden.inert,true);assert.equal(duel.inert,false);assert.equal(bar.inert,false,'the Menu stays reachable');
  assert.equal(D.guardStage(host,false),2);assert.equal(story.inert,false);assert.equal(pre.inert,true,'an element inert before the duel stays inert');
 });
+await check('Early fights (director B2/B3): fight 1 is safe, easy, 2 -> 3 bells; fight 2 easy 3 -> 4 and can be lost; fights 1-3 have no twist or fake goal, and a guardian among them tops out at tier 2.',async()=>{
+ const run=async(S,boss)=>{const eng=fakeEngine(),b=battleStub({libraryEncounter:{region:boss,bossId:boss,cleared:false},regionalCombat:{region:boss},enemies:[{hp:900,maxhp:900,alive:true,combatName:['x','x']}]});
+  const game={battle:b};D.holdBattle(b);await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});await tick();return eng.calls[0];};
+ const f1=await run({},'forest');assert.equal(f1.safe,true);assert.equal(f1.easy,true);assert.equal(f1.startBells,2);assert.equal(f1.maxBells,3);assert.equal(f1.twist,undefined,'no twist in fight 1');assert.ok(f1.tier<=2);assert.equal(f1.goal,undefined);assert.ok(f1.foe.hp<=160);
+ const f2=await run({vipDuels:{v:1,won:{yard:1},bells:{},wild:{},clean:{},fights:1}},'forest');assert.equal(f2.safe,undefined,'fight 2 can be lost');assert.equal(f2.startBells,3);assert.equal(f2.maxBells,4);assert.equal(f2.twist,undefined);
+ const f3=await run({vipDuels:{v:1,won:{yard:2},bells:{},wild:{},clean:{},fights:2}},'tidecave');assert.equal(f3.twist,undefined,'the guardian keeps only the cracked note');assert.ok(f3.tier<=2&&f3.planTier<=2);assert.equal(f3.goal,undefined);assert.equal(f3.goalCard,undefined);
+});
 await check('Rising duels: a story guardian with fewer than two won duels in its region plays tier 1 -> 2 -> 3 back to back; a win needs every verse.',async()=>{
  assert.deepEqual(D.risingVerses(1),[1,2,3]);assert.deepEqual(D.risingVerses(2),[2,3]);assert.deepEqual(D.risingVerses(3),[3]);
- const S={},eng=fakeEngine();
+ const S=VET(),eng=fakeEngine();
  const b=battleStub({libraryEncounter:{region:'forest',bossId:'forest',cleared:false},regionalCombat:{region:'forest'},enemies:[{hp:900,maxhp:900,alive:true,combatName:['古根巨兽','Ancient Root']}]});
  const game={battle:b};D.holdBattle(b);const p=await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});
  assert.deepEqual(p.verses,[1,2,3]);
@@ -159,7 +168,7 @@ await check('Rising duels: a story guardian with fewer than two won duels in its
  assert.equal(b.result,'win');assert.equal(S.vipDuels.bells['guardian:forest'],2,'bells = the weakest verse');assert.equal(S.vipDuels.won.forest,1);
  const m=D.mergeVerses([{win:true,bells:3,stats:{perfect:1},chordAt:[2],elapsed:10},{win:false,bells:0,stats:{perfect:2,miss:5},chordAt:[3],elapsed:8}]);
  assert.equal(m.win,false);assert.deepEqual(m.chordAt,[2,13]);assert.equal(m.stats.perfect,3);assert.equal(m.elapsed,18);
- const S2={},e2=fakeEngine(),b2=battleStub({libraryEncounter:{region:'sky',bossId:'sky',cleared:false},regionalCombat:{region:'sky'},enemies:[{hp:9,maxhp:9,alive:true}]});
+ const S2=VET(),e2=fakeEngine(),b2=battleStub({libraryEncounter:{region:'sky',bossId:'sky',cleared:false},regionalCombat:{region:'sky'},enemies:[{hp:9,maxhp:9,alive:true}]});
  const g2={battle:b2};D.holdBattle(b2);await D.runBattleDuel(g2,b2,{getEngine:async()=>e2,host:()=>null,State:{S:S2,save(){}}});
  e2.calls[0].onEnd({win:true,bells:2,stats:{},elapsed:10});e2.calls[1].onEnd({win:false,bells:0,stats:{},elapsed:5});
  assert.equal(b2.result,'flee');assert.equal(e2.calls.length,2,'a lost verse ends the fight');assert.equal(S2.vipDuels?.won?.sky,undefined);
@@ -185,7 +194,7 @@ await check('Mercy carries over Continue: each lost try at the same verse passes
  assert.equal(e.calls[1].mercy,0,'the next verse starts without mercy');assert.equal(D.mercyFor(S,'guardian:forge#0'),0,'a win clears it');
 });
 await check('Reload mid-fight keeps won verses and mercy: both are in the save and written at once.',async()=>{
- let S={},saves=0;const mk=()=>battleStub({libraryEncounter:{region:'harbor',bossId:'harbor',cleared:false},regionalCombat:{region:'harbor'},enemies:[{hp:9,maxhp:9,alive:true}]});
+ let S=VET(),saves=0;const mk=()=>battleStub({libraryEncounter:{region:'harbor',bossId:'harbor',cleared:false},regionalCombat:{region:'harbor'},enemies:[{hp:9,maxhp:9,alive:true}]});
  const run=async()=>{const e=fakeEngine(),b=mk();D.holdBattle(b);const plan=await D.runBattleDuel({battle:b},b,{getEngine:async()=>e,host:()=>null,State:{S,save(){saves++;}}});return {e,plan};};
  let {e}=await run();e.calls[0].onEnd({win:true,bells:3,stats:{perfect:5,fakesHit:0},chordAt:[2],elapsed:10});
  assert.equal(saves,1,'a won verse is saved before the next one starts');
@@ -256,7 +265,7 @@ await check('Guardian twists: each guardian (and its trial) carries its own twis
  assert.deepEqual(Object.entries(D.GUARDIAN_TWISTS).filter(([,t])=>!RB.TWIST_IDS.includes(t)),[],'every twist exists in the engine');
  assert.equal(D.GUARDIAN_TWISTS.harbor,undefined,'Windchime stays a plain call and answer');
  assert.deepEqual(['tidecave','forest','forge','sky','library','starfall'].map(k=>D.GUARDIAN_TWISTS[k]),['mimic','swap','shadow','wind','mirror','gap'],'each later region brings its own story rule');
- const S={};
+ const S=VET();
  const g=id=>D.planDuel({libraryEncounter:{region:'sky',bossId:id},regionalCombat:{region:'sky'},enemies:[{combatName:['x','x']}]},S);
  assert.equal(g('sky').twist,'wind');assert.equal(g('library').twist,'mirror');assert.equal(g('tidecave').twist,'mimic');assert.equal(g('harbor').twist,undefined);
  assert.equal(D.planDuel({forgeState:{},_analyticsRegion:'forge',enemies:[{}]},S).twist,'shadow');
@@ -269,7 +278,7 @@ await check('Guardian twists: each guardian (and its trial) carries its own twis
 });
 await check('Region rules beyond the guardians: wild fights sing their region\'s rule at a light dose; B-02 (the false echoes) is Mimic; the opening, Windchime and the yard stay plain.',async()=>{
  const RB=await import(new URL('../game/js/duel/ring-back.mjs',import.meta.url).href);
- const S={};const wildIn=r=>D.planDuel({wild:{name:'a'},_analyticsRegion:r,enemies:[{}]},S);
+ const S=VET();const wildIn=r=>D.planDuel({wild:{name:'a'},_analyticsRegion:r,enemies:[{}]},S);
  assert.deepEqual(['forest','forge','sky','library','starfall'].map(r=>[wildIn(r).twist,wildIn(r).light]),[['swap',true],['shadow',true],['wind',true],['mirror',true],['gap',true]],'each wild fight brings its guardian\'s rule, light');
  for(const r of['forest','forge','sky','library','starfall'])assert.equal(D.REGION_TWISTS[r],D.GUARDIAN_TWISTS[r],'same rule as the region\'s guardian: '+r);
  for(const r of['harbor','yard','creek','unknown','toString','__proto__']){const p=wildIn(r);assert.equal(p.twist,undefined,r+' stays plain');assert.equal(p.light,undefined);}
@@ -349,7 +358,7 @@ await check('B-01 "This time, I choose": B-03 keeps chords +20% and Luna joins o
 });
 await check('Wiring: index.html loads the module after the game scripts; no static engine import; no drawn art.',()=>{
  const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');
- const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-25'),j=html.indexOf('js/resonance/integration-entry.mjs');
+ const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-26'),j=html.indexOf('js/resonance/integration-entry.mjs');
  assert.ok(i>0&&j>0&&i>j,'module tag after integration-entry');
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/duel/duel-integration.mjs',import.meta.url)),'utf8');
  assert.doesNotMatch(src,/^import\s/m,'the engine is never statically imported');

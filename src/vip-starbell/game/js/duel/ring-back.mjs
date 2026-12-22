@@ -297,7 +297,8 @@ export function beatMs(s,index){
  if(s.rootNext)mul*=ROOT_SLOW;
  mul*=s.rule?.pace||1;
  mul*=s.edge?.pace||1;
- return 60000/(BPM[s.tier]*mul)*(s.easy?EASY.beat:1);
+ const firstTimed=s.practice&&index===1?1.3:1; // director build note: the first timed phrase after the practice is 30% slower
+ return 60000/(BPM[s.tier]*mul)*(s.easy?EASY.beat:1)*firstTimed;
 }
 // A guardian's first verse (opts.demo) opens with one slow demo phrase: the foe sings its twist, then the bell answers
 // itself so the player sees and hears the rule once before they must answer. It deals and costs nothing.
@@ -524,7 +525,7 @@ function injectCss(){
  if(cssDone||typeof document==="undefined")return;cssDone=true;
  if(document.querySelector("link[data-sb-duel-css]"))return;
  const l=document.createElement("link");l.rel="stylesheet";l.dataset.sbDuelCss="1";
- l.href=new URL("../../css/ring-back.css?v=vip-duel-25",import.meta.url).href;document.head.appendChild(l);
+ l.href=new URL("../../css/ring-back.css?v=vip-duel-26",import.meta.url).href;document.head.appendChild(l);
 }
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 
