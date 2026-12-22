@@ -165,6 +165,14 @@ const T={
   eveHomeL:{en:'Home under the lanterns ✓',zh:'踩着灯笼光到家 ✓'},eveHomeNo:{en:'Not home under the lanterns ✗',zh:'没赶上灯笼光 ✗'},eveHomeShort:{en:'Home under the lanterns, but no bonus: savour {n} moments first',zh:'踩着灯笼光到家，但没有奖励：先品味 {n} 个时刻'},
   eveLate:{en:'The night caught you out. You doze off where you are.',zh:'夜深了，你就地打了个盹。'},
   points:{en:'points',zh:'分'},eveSavoured:{en:'Savoured today',zh:'今天品味到的'},eveNone:{en:'Nothing savoured today. Tomorrow smells different.',zh:'今天什么也没品到。明天的味道会不一样。'},
+  // the work phone (PA 01:18, one core-loop change): day 1's felt goal with a clock and a cost
+  phoneBuzz:{en:'📱 Bzz. Your old boss: “Quick standup at 9:00?” The pier is {a} {n}.',zh:'📱 嗡——前老板：“9 点开个短会？”栈桥在 {a} {n}。'},
+  phoneRow:{en:'📱 Standup at 9:00 · throw the phone off the pier {a} {n} · about {s} s',zh:'📱 9 点要开会 · 去栈桥把手机扔进海里 {a} {n} · 还剩约 {s} 秒'},
+  phoneLate:{en:'📱 Still buzzing · the pier is {a} {n}',zh:'📱 手机还在震 · 栈桥在 {a} {n}'},
+  phoneGone:{en:'📱 Splash. The phone sinks mid-buzz. Nobody can reach you now. +{p}',zh:'📱 扑通。手机还在震就沉下去了。再也没人找得到你。+{p}'},
+  phone9:{en:'📱 9:00. The standup started without you. It always could.',zh:'📱 9 点了。会照样开了，没有你也行。一直都行。'},
+  phoneAgain:{en:'📱 Bzz… “Are you there?”',zh:'📱 嗡……“在吗？”'},
+  evePhoneOk:{en:'Phone: in the sea ✓',zh:'手机：扔进海里了 ✓'},evePhoneNo:{en:'Phone: still buzzing ✗',zh:'手机：还在震 ✗'},
   eveCombo:{en:'Best combo ×{n}',zh:'最佳连击 ×{n}'},eveInviteOk:{en:'Invitation: you went ✓',zh:'邀请：去了 ✓'},eveInviteNo:{en:'Invitation: not today',zh:'邀请：今天没去'},
   eveTomorrow:{en:'Tomorrow’s cues: {n}',zh:'明天的线索：{n} 条'},eveTomorrowSub:{en:'What you saw but skipped will call you back, earlier and stronger.',zh:'看见了却没去的，明天会更早、更浓地召唤你。'},
   evePostcard:{en:'A postcard for the journal',zh:'一张明信片收进手记'},nextDay:{en:'Next day ☀️',zh:'第二天 ☀️'},
@@ -637,7 +645,7 @@ function updateHUD(){
   const h=document.querySelector('.nz-hud');if(!h)return;const v=vw(),c=S.ctx||{};
   const set=(sel,txt)=>{if(!EMOJI)txt=deEmoji(txt);const e=h.querySelector(sel);if(e&&e.textContent!==txt)e.textContent=txt};
   set('.nz-clock-g',clockGlyph(v.t));set('.nz-clock-t',hm(v.t));
-  {const q=liveQuest(v),ql=q&&q.state==='open'?storyCall('questLine',q):null;set('.nz-quest',ql?tr(ql):'')}
+  {const q=liveQuest(v),ql=q&&q.state==='open'?storyCall('questLine',q):null,pr=phoneLine(v);set('.nz-quest',(ql?tr(ql):'')||pr);const qe=document.querySelector('.nz-quest');if(qe)qe.classList.toggle('phone',!ql&&!!pr)}
   set('.nz-ff',v.gazing&&!v.moving?'⏩×'+(ST.GAZE_BLANKET&&arr(P.gear).includes('blanket')?ST.GAZE_BLANKET:arr(P.gear).includes('blanket')?9:ST.GAZE||6):'');
   set('.nz-pts','★ '+Math.round(v.points));{const sv=v.savour&&v.savour.id?v.savour:null;set('.nz-combo',sv?(sv.chain?fmt('chainOn',{n:Math.min(v.combo+1,99)}):v.combo>1?'×'+v.combo:''):v.comboLive?fmt('chain',{n:Math.min(v.combo+1,99),m:Math.max(1,Math.ceil(v.comboLeft||0)),g:v.lastSense?t('s_'+v.lastSense):''}):v.combo>1?'×'+v.combo:'')}
   h.classList.toggle('night',v.t>=(c.sunset||1170));
@@ -742,9 +750,27 @@ let lastTick=0,newWays=[],newWaysUntil=0,lastInput=0;
 const nudges=()=>P&&isObj(P.nudge)&&P.nudge.day===P.dayIndex&&Number.isFinite(P.nudge.n)?P.nudge.n:0;
 // appeal (feel): a player who just watches gets a gentle word after a while (twice a day at most), never a scolding
 ['keydown','pointerdown','touchstart'].forEach(k=>document.addEventListener(k,()=>{lastInput=performance.now()},{passive:true,capture:true}));
-function idleNudge(now){if(!lastInput)lastInput=now;const v=vw();if(v.moving||(v.savour&&v.savour.id)||v.gazing||S.ended){lastInput=Math.max(lastInput,now-6000);return}
+function idleNudge(now){if(P&&P.phone&&!P.phone.gone&&P.dayIndex===0)return; // cut for the phone: on day 1 its buzz is the nudge
+  if(!lastInput)lastInput=now;const v=vw();if(v.moving||(v.savour&&v.savour.id)||v.gazing||S.ended){lastInput=Math.max(lastInput,now-6000);return}
   const nn=nudges();if(nn>=2||now-lastInput<(nn?30000:12000))return;if(P){P.nudge={day:P.dayIndex,n:nn+1};persist()}lastInput=now;const c=topCue();
   toast(c?fmt('tNudge',{a:(ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist}))}):t('tNudgeQuiet'),'hint');try{G.MorrowwishAudio&&G.MorrowwishAudio.note&&G.MorrowwishAudio.note(659.25)}catch(_){}}
+// The work phone: on day 1 the old boss wants a 9:00 standup. Throw the phone off the pier before 9:00 (+80) or later (+30);
+// until then it buzzes. A real fork from the first second: the bakery chain is right here, the pier is the other way.
+const PHONE_DUE=540,PHONE_EARLY=80,PHONE_LATE=30;
+function phoneTo(v){const pl=map&&map.places&&map.places.pier;if(!pl||!v.pos)return null;let r=null;
+  try{if(ST.stepMinutes)r=walkPlan(map.w,map.h,(x,y)=>ST.stepMinutes(S,P,x,y,v.t),v.pos,pl)}catch(_){r=null}
+  const d=Math.abs(pl.x-v.pos.x)+Math.abs(pl.y-v.pos.y);if(!r)r={steps:d,min:d*2.5};return {pl,steps:r.steps,min:r.min,a:ARROW[dir8(v.pos,pl)]||''}}
+function phoneLine(v){const ph=P&&P.phone;if(!ph||ph.gone||!S||S.ended||!v.pos)return '';const w=phoneTo(v);if(!w)return '';const n=w.steps===1?t('tile1'):fmt('tiles',{n:w.steps});
+  return v.t<PHONE_DUE?fmt('phoneRow',{a:w.a,n,s:Math.max(0,Math.ceil((PHONE_DUE-v.t)*msPerMin()/1000))}):fmt('phoneLate',{a:w.a,n})}
+function phoneBuzz(){try{const A=G.MorrowwishAudio;if(A&&A.note){A.note(196);setTimeout(()=>{try{A.note(196)}catch(_){}},160)}}catch(_){}}
+function phoneBeat(){if(!S||!P||S.ended||modal)return;const v=vw();if(!v.pos)return;
+  if(!P.phone){if(P.dayIndex!==0||v.t<300)return;P.phone={day:null,gone:false,at:P.dayIndex};const w=phoneTo(v);
+    toast(fmt('phoneBuzz',{a:w?w.a:'',n:w?(w.steps===1?t('tile1'):fmt('tiles',{n:w.steps})):''}),'hint',true);phoneBuzz();persist();return}
+  const ph=P.phone;if(ph.gone)return;const pl=map.places.pier;
+  if(pl&&v.pos.x===pl.x&&v.pos.y===pl.y){const pts=P.dayIndex===0&&v.t<PHONE_DUE?PHONE_EARLY:PHONE_LATE;S.points=(+S.points||0)+pts;ph.gone=true;ph.day=P.dayIndex;
+    toast(fmt('phoneGone',{p:pts}),'grant',true);tone([523.25,659.25,783.99,1046.5],180,true);persist();return}
+  if(P.dayIndex===0&&v.t>=PHONE_DUE&&!S.phone9){S.phone9=true;toast(t('phone9'),'hint',true);phoneBuzz();return}
+  const k=Math.floor(v.t/120);if(P.dayIndex<=1&&v.t>=PHONE_DUE&&S.phoneK!==k&&(S.phoneN||0)<3){if(S.phoneK!=null){S.phoneN=(S.phoneN||0)+1;toast(t('phoneAgain'),'hint',true);phoneBuzz()}S.phoneK=k}}
 function duskBeat(now){const v=vw(),ss=(S.ctx||{}).sunset||1170,out=ss+(ST.LANTERN_MIN||90),pos=v.pos,away=!isHome();
   // warn by distance only: as soon as the walk home (plus DUSK_MARGIN) would use up the time before the lanterns go out
   if(!S.duskWarned&&away&&pos&&v.t<out&&v.t>=ss-240){const hw=homeWalk(v);
@@ -759,7 +785,7 @@ function loop(now){
     let evs=[];try{evs=arr(ST.tick(S,P,dt))}catch(e){console.error(e)}
     for(const e of evs)onEvent(e);
     if(view==='game'&&el.walker&&document.body.contains(el.walker)){
-      frameView(dt);updateHUD();duskBeat(now);idleNudge(now);
+      frameView(dt);updateHUD();duskBeat(now);phoneBeat();idleNudge(now);
       cueTimer+=dt;if(cueTimer>=250||evs.length){cueTimer=0;renderCues()}else renderCueLine();
       if(hintNow===3&&now-hintSince>14000)doneHint(3);
     }
@@ -932,7 +958,7 @@ function eveningHTML(){
     // appeal (replay): a target for tomorrow right under the score
     if(ql&&(ql.en||ql.zh))h+='<p class="nz-goal"><b>'+esc(tr(ql))+'</b></p>';if(gl&&(gl.en||gl.zh))h+='<p class="nz-goal lw-muted">'+esc(tr(gl))+'</p>'}
   h+='<ul class="nz-eve-facts"><li>'+esc(m.lanternHome?t('eveHomeL'):m.homeShort?fmt('eveHomeShort',{n:m.needSavours||2}):t('eveHomeNo'))+'</li>'+(m.late?'<li>'+esc(t('eveLate'))+'</li>':'')+
-    '<li>'+esc(fmt('eveCombo',{n:m.bestCombo||0}))+'</li><li>'+esc(m.invite&&m.invite.done?t('eveInviteOk'):t('eveInviteNo'))+'</li></ul>';
+    '<li>'+esc(fmt('eveCombo',{n:m.bestCombo||0}))+'</li><li>'+esc(m.invite&&m.invite.done?t('eveInviteOk'):t('eveInviteNo'))+'</li>'+(P&&P.phone&&(P.phone.day===m.dayIndex||!P.phone.gone)?'<li>'+esc(P.phone.gone?t('evePhoneOk'):t('evePhoneNo'))+'</li>':'')+'</ul>';
   const gr=arr(m.invite&&m.invite.grants).map(grantText).filter(Boolean);if(gr.length)h+='<p>'+esc(gr.join(' · '))+'</p>';
   const sn=m.senses||{};const chips=SENSES.filter(s=>+sn[s]>0).map(s=>'<span class="lw-chip sense">'+esc(t('s_'+s)+' '+sn[s])+'</span>').join('');
   h+='<h3 class="lw-h3">'+esc(t('eveSavoured'))+'</h3>'+(chips?'<div class="lw-chips">'+chips+'</div>':'');

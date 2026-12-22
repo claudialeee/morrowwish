@@ -315,3 +315,5 @@ body.lw-modal-open .lw-toasts{display:none}
 .nz-quest{flex:1 1 100%;order:10;min-width:0;font-size:12px;line-height:1.25;color:var(--sub);white-space:normal}
 .nz-quest:empty{display:none}
 .nz-goal{margin:2px 0 6px;line-height:1.35}
+/* the work phone row: day 1's goal reads as a goal (text only) */
+.nz-quest.phone{color:#8a3d00;font-weight:800}
