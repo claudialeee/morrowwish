@@ -134,6 +134,9 @@ const PLAY={
       if(bb&&vb&&bb.y+bb.height/2>vb.y&&bb.y+bb.height/2<vb.y+vb.height){const at={position:{x:bb.width/2,y:bb.height/2}};await (touch?bakery.tap(at):bakery.click(at));}
       else await tap(page,page.locator('[data-hold="up"]').first(),touch);
       await page.waitForTimeout(1500);
+      // during play on a phone the studio toolbar (sound, language, full screen) lives in the menu
+      const sfx0=page.locator(".mw-settings-sfx").first();
+      if(!await sfx0.isVisible().catch(()=>false)){const mb=page.locator('.nz-hud [data-act="menu"]').first();if(await mb.isVisible().catch(()=>false))await tap(page,mb,touch)}
     }else{
       const start=page.locator('[data-act="start"]').first();
       if(await start.isVisible().catch(()=>false))await tap(page,start,touch);
@@ -145,7 +148,11 @@ const PLAY={
     const was=await sfx.getAttribute("aria-pressed");await tap(page,sfx,touch);
     const now=await sfx.getAttribute("aria-pressed");
     return {progress:{sfx:now,was},async restored(p){
-      const b=p.locator(".mw-settings-sfx").first();await b.waitFor({state:"visible",timeout:15000});
+      const b=p.locator(".mw-settings-sfx").first();
+      // a resumed stroll opens in play, where the studio toolbar sits in the menu
+      await p.locator('.mw-settings-sfx:visible, .nz-hud [data-act="menu"]:visible').first().waitFor({state:"visible",timeout:15000});
+      if(!await b.isVisible().catch(()=>false)){const mb=p.locator('.nz-hud [data-act="menu"]').first();if(await mb.isVisible().catch(()=>false))await tap(p,mb,touch)}
+      await b.waitFor({state:"visible",timeout:15000});
       return now!==was&&await b.getAttribute("aria-pressed")===now;
     }};
   },
