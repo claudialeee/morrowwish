@@ -477,3 +477,7 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 .nz-tut.tile::after{content:'\1F446';position:absolute;left:50%;top:58%;transform:translateX(-35%);font-size:26px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
 /* director 20:33Z: a hold shows what it spends on the clock as it turns */
 .nz-clock .nz-ff:not(:empty){font-weight:800}
+/* tt-8b: the coach line never takes a tap meant for the map, and moves to the top when its tile is low */
+.nz-coach{pointer-events:none}
+.nz-coach.top{bottom:auto;top:12px}
+.nz-coach.top::after{display:none}
