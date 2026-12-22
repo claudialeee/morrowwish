@@ -429,7 +429,7 @@ const TRUTH=[
  [L("五点半，卫星看见尘埃流。五点四十，克兰带着防尘面罩登上了货运飞船。他是最早知道的人。","At 05:30 his satellite saw the swarm. At 05:40 Crane boarded the cargo shuttle with a dust visor in his bag. He was the first to know."),"c3"],
  [L("05:31，克兰回了自己卫星一句：「压着。不发公告。」","At 05:31 Crane answered his own satellite: “HOLD. NO PUBLIC WARNING.”"),"s1"],
  [L("第七条：出一次安全事故，酒店就归他。他需要客人坐在打开的玻璃下面。","Clause 7: one safety incident and the hotel was his. He needed guests under open glass."),"c6"],
- [L("所以他订了唯一没有窗的房间，还带了防尘面罩。","So he booked the only room with no window, and packed a dust visor."),"c2"],
+ [L("所以他订了唯一没有窗的房间：九号套房。","So he booked the only room with no window: Suite 9."),"c2"],
  [L("下午五点，第一批尘埃落下。玛戈的传感器关上了百叶窗。尘埃过去，窗又自己打开。那不是破坏，是酒店在保护你。九点，主流到了。","At five the first dust fell and Margot's sensors shut the windows. When it passed, they opened again. Not sabotage: the hotel protecting you. At nine the main swarm arrived."),"c8"],
  [s=>s.f.ella?L("克兰说是艾拉干的，劝你用金钥匙打开它们。艾拉一直看着那团尘埃，而你问了她。","Crane blamed Ella and urged you to use the golden key. Ella had been watching the dust all along, and you asked her."):L("克兰说是艾拉干的，劝你用金钥匙打开它们。艾拉一直看着那团尘埃，只是没人问她。","Crane blamed Ella and urged you to use the golden key. Ella had been watching the dust all along; nobody asked her."),"c5"],
  [L("玛戈不知道尘埃流，但她了解克兰的老手段。让新主人自己用钥匙解除安全锁，出了事，责任在你。","Margot didn't know about the swarm, but she knew Crane's habits. He gets the new owner to unlock the safety with the key. Then whatever happens is your doing."),"m1"],

@@ -11,7 +11,7 @@ const UI={
  hurry:["快选！","Quick!"],again1:["再点一次选它","Tap again to choose it"],silent:["你一时说不出话。","You can't find the words."],timeup:["时间到，你没来得及选。","Time's up: you didn't choose."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
  missed:["这次你没去：%p。","This time you never went to: %p."],clues:["这次找到的线索 %f / %t","Clues found this time: %f / %t"],
- locked:["未解锁","Locked"],postcard:["第二天的明信片","Next-morning postcard"],skip:["跳过开场（这段你看过了）","Skip the opening (you've seen it)"],truth:["那一夜真正发生了什么","What really happened that night"],missedClue:["（这条线索你没找到）","(a clue you missed)"],home:["← 人生列表","← All lives"]};
+ locked:["未解锁","Locked"],postcard:["第二天的明信片","Next-morning postcard"],skip:["跳过开场（这段你看过了）","Skip the opening (you've seen it)"],truth:["那一夜真正发生了什么","What really happened that night"],missedClue:["（你没找到：%c）","(a clue you missed: %c)"],home:["← 人生列表","← All lives"]};
 let life=null,s=null,root=null,opts={},timer=0,saveData=null,watch=null,clock=null,ticks=[];
 const stopTicks=()=>{ticks.forEach(clearTimeout);ticks=[]};
 const lang=()=>opts.lang?.()==="zh"?"zh":"en";
@@ -208,7 +208,7 @@ function endHtml(){
   (life.tease?(x=>x?'<p class="lf-line is-tease">'+esc(T(x))+'</p>':'')(life.tease(s)):'')+'</div>'+
   '<div class="lf-gallery"><p class="lf-meta">'+esc(U("found",{f:saveData.found.length,t:total}))+'</p><ul>'+gallery+'</ul>'+
   '<p class="lf-meta">'+esc(U("clues",{f:s.clues.length,t:clueTotal}))+(missed.length?' '+esc(U("missed",{p:missed.join(lang()==="zh"?"、":", ")})):'')+'</p></div>'+
-  (life.truth?'<details class="lf-notes lf-truth" open><summary>'+esc(U("truth"))+'</summary><ul>'+life.truth.map(([t,c])=>'<li>'+esc(T(t))+(c&&!s.clues.includes(c)&&can(c)?' <em>'+esc(U("missedClue"))+'</em>':'')+'</li>').join("")+'</ul></details>':'')+
+  (life.truth?'<details class="lf-notes lf-truth" open><summary>'+esc(U("truth"))+'</summary><ul>'+life.truth.map(([t,c])=>'<li>'+esc(T(t))+(c&&!s.clues.includes(c)&&can(c)?' <em>'+esc(U("missedClue",{c:T(life.clues[c]?.t)||""}))+'</em>':'')+'</li>').join("")+'</ul></details>':'')+
   '<div class="lf-actions">'+btn("again",U("again"),"big-btn")+'<button type="button" class="lf-quiet" data-home>'+esc(U("lives"))+'</button></div></div>'}
 function titleHtml(){
  const run=saveData.run;

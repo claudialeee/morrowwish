@@ -81,5 +81,12 @@ for(let run=0;run<3000;run++){
  const e=core.s.ending;if(e==='mine')lost++;if(core.s.f.incident&&e==='quiet'){quietInc++;
   const ep=(LIFE.epilogue?.(core.s,e)||[]).map(x=>Array.isArray(x)?x.join(' | '):String(x)).join(' ');if(!/Clause 7/.test(ep))fail('a night-1 incident ends in A Quiet Night but does not say why: '+ep.slice(0,160))}}
  hits.j1QuietIncident=quietInc;if(lost)fail(`rule J1: ${lost} of 4000 first nights (careful and sloppy bots) end in The Helium Mine`)}
+// Rule H2 (scorer A, 7b en #047): a "(a clue you missed)" tag in the recap must be true. Each recap line names only the clue
+// it is tagged with (no other clue's object in it), and the tag names that clue.
+{const eng=fs.readFileSync(dir+'life-engine.js','utf8');if(!/missedClue:\["（你没找到：%c）","\(a clue you missed: %c\)"\]/.test(eng))fail('the missed-clue tag must name the clue it means');
+ const name=d=>LIFE.clues[d].t[1].toLowerCase().replace(/^(a|an|the) /,'');
+ for(const [t,c] of LIFE.truth){if(!c||typeof t==='function')continue;const en=t[1].toLowerCase();
+  for(const d of Object.keys(LIFE.clues))if(d!==c&&name(d).length>4&&en.includes(name(d)))fail(`the recap line tagged ${c} (${LIFE.clues[c].t[1]}) also names ${d} (${LIFE.clues[d].t[1]}), so a found clue can read as missed: ${t[1]}`)}
+ hits.recapTags=LIFE.truth.length}
 for(const [k,n] of Object.entries(hits))if(!n)fail('probe never ran: '+k);
 console.log('Elsewhere VIP rule H: probes '+JSON.stringify(hits));
