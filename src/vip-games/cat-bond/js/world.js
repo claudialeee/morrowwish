@@ -707,7 +707,11 @@ class YardScene {
     // The first CrazyGames encounter is already highlighted by a dedicated
     // first-quest card. A redundant toast overlaps it on narrow portrait screens.
     // The first encounter is already named by the first-quest card; a toast repeats it on top (stranger at 449c9f1f).
-    if(!first)this.game.toast(sighting);
+    // Not while a panel is open or the guide banner already holds the goal (scorer A at 94a31cc6: 「草丛里有只野猫在探头…点它！」
+    // covered the prep title and made a second goal next to the banner).
+    const doc=typeof document!=='undefined'?document:null,fq=doc?.getElementById?.('first-quest');
+    const busy=!!doc?.getElementById?.('panel')?.classList?.contains('open')||!!(fq&&!fq.hidden&&fq.textContent?.trim());
+    if(!first&&!busy)this.game.toast(sighting);
     return true;
   }
   // spawn the hiding wild cat at whichever bush is closest to (x,y)

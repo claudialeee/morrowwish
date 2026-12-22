@@ -2933,6 +2933,7 @@ const UI = {
   },
 
   openCapturePrep(wildSp) {
+    document.querySelectorAll('#toasts .toast').forEach(t=>t.remove()); // the card names the cat; nothing sits on its title
     wildSp={...wildSp,encounterRoll:wildSp.encounterRoll??Math.random(),encounterRegion:'yard'};
     const cats = State.S.cats;
     const rar = GameData.RARITY[wildSp.rarity];
@@ -3031,6 +3032,16 @@ const UI = {
     // The first capture is one button, no settings wall (stranger at 449c9f1f): team, rewards, the button card and
     // the fight-mode picker wait for later fights; the first fight's own guide teaches the buttons.
     if(firstCapture)document.querySelector('#panel .card')?.classList.add('prep-first');
+    // Encounter 2 is one primary too (scorer A at 94a31cc6: rewards, team, auto-pick, button help and Auto/Manual at once):
+    // the rest waits behind 「更多选项」.
+    else if((State.S.catchCount||0)<=1){
+      const card=document.querySelector('#panel .card'),row=document.getElementById('cp-go')?.parentElement;
+      if(card&&row){card.classList.add('prep-first');
+        const more=document.createElement('button');more.type='button';more.className='btn ghost prep-more';
+        more.textContent=english?'More options ▾':'更多选项 ▾';
+        more.onclick=()=>{card.classList.remove('prep-first');more.remove();};
+        row.parentElement.insertBefore(more,row);}
+    }
     CatArt.renderCatThumb(document.getElementById('cp-wild'), wildSp);
     const roster = document.getElementById('cp-roster');
     const refreshSel = () => {

@@ -508,8 +508,18 @@ class Game {
           :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后点双猫合击！')
         :(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Press F or tap Duo when the battle begins.'
           :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后按 F 或点双猫合击！');
-      if(hint.textContent!==label)hint.textContent=label;
-      hint.dataset.guideKey='first-duo-hunt';
+      // A real guide card with its own button (scorer A at 94a31cc6: this read as a toast, and the bush was the target).
+      const key='first-duo-hunt-'+(english?'en':'zh');
+      if(hint.dataset.guideKey!==key){
+        hint.classList.add('is-tour');
+        hint.innerHTML='<div class="cb-guide-head"><span class="cb-guide-progress">'+(english?'NEXT':'下一步')+'</span></div>'+
+          '<strong class="cb-guide-title">💞 '+(english?'Your duo is ready':'双猫搭档就绪')+'</strong>'+
+          '<p class="cb-guide-message">'+(english?'Tap the glowing bush: both cats fight, then tap Duo.':'点发光的草丛，两只猫一起出战，开战后点「双猫合击」。')+'</p>'+
+          '<button type="button" class="cb-guide-action">'+(english?'Go to the bush':'去草丛')+' <span aria-hidden="true">›</span></button>';
+        hint.dataset.guideKey=key;
+        hint.querySelector('.cb-guide-action').onclick=()=>{const h=this.yard?.hide;if(h&&!h.found)this.yardTap(h.spot.x,h.spot.y);};
+      }
+      void label;
       highlight(null);
       return;
     }
@@ -1745,6 +1755,12 @@ class Game {
     const manual=!b.autoMode;
     if(manual&&b.duoReady?.())return zh?'💞 合击已就绪：点「双猫合击」':'💞 Duo ready: tap Duo';
     if(manual&&b.canUltimate?.())return zh?'💥 必杀已就绪：点「必杀技」':'💥 Ultimate ready: tap Ultimate';
+    // Out of range (scorer A at 94a31cc6: held attack did nothing for 15 s and nothing said so): when no hit has
+    // landed for 3.5 s and the nearest wild cat is far, the goal is to walk closer.
+    const hpNow=(b.enemies||[]).reduce((a,e)=>a+(e.alive?Math.max(0,e.hp):0),0);
+    if(!this._goalHp||this._goalHp.b!==b||Math.abs(this._goalHp.hp-hpNow)>.01)this._goalHp={b,hp:hpNow,t:b.t};
+    const me=b.me?.(),near=me&&b.nearestEnemy?.(me.x,me.y),far=near&&Math.hypot(near.x-me.x,near.y-me.y)>200;
+    if(manual&&far&&b.t-this._goalHp.t>3.5)return zh?'🏃 太远了，靠近野猫一点再打':'🏃 Too far: walk closer to the wild cat';
     const retry=(b._befriendTries||[]).length>0;
     if(retry)return zh?'🎯 再打空斗志，这次按心情选'+(mood?'（现在：'+mood+'）':''):'🎯 Empty its spirit again, then pick by mood'+(mood?' (now: '+mood+')':'');
     if(b.captureReady)return zh?'🎯 斗志快空了！再打几下就能收服':'🎯 Spirit almost empty! A few more hits';
@@ -2097,8 +2113,9 @@ class Game {
     const base=wrap.offsetParent?.getBoundingClientRect?.();if(!base)return;
     const panel=document.getElementById('panel'),tab=document.getElementById('tabbar');
     if(panel?.classList.contains('open')&&panel.dataset.mandatory!=='true'&&tab?.offsetParent){
+      // Just above the tab bar, never on it (scorer A at 94a31cc6: the bond-quest toast covered the bottom tabs).
       const t=tab.getBoundingClientRect(),h=wrap.offsetHeight||36;
-      wrap.style.top=Math.round(t.top-base.top+Math.max(0,(t.height-h)/2))+'px';return;
+      wrap.style.top=Math.round(t.top-base.top-h-6)+'px';return;
     }
     const g=document.getElementById('first-quest'),r=g&&g.offsetParent&&g.textContent.trim()?g.getBoundingClientRect():null;
     wrap.style.top=r&&r.height?Math.round(r.bottom-base.top+6)+'px':'';

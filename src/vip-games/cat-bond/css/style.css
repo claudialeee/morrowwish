@@ -5172,3 +5172,4 @@ h2 .cb-ico-named{width:1.1em;height:1.1em}
 #stage #battle-ui .move-bar .move .mv-name{overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important}
 /* VIP day4: after the practice lines the coach card carries the fight's one next goal, lighter so it never reads as a modal. */
 #stage #battle-ui #battle-coach-card.is-goal{padding:5px 8px;font-size:11px;line-height:1.3;background:#fff7e4d9;border-color:#c9d8c2;box-shadow:0 3px 9px #263c3233}
+#panel .prep-more{display:block;margin:4px auto 8px;font-size:13px;min-height:44px}
