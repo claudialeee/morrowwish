@@ -165,7 +165,7 @@ function album(id,lg){const lf=LIVES()[id];if(!lf)return null;const d=load(id),p
  return {found:lf.endings.filter(e=>d.found.includes(e.id)).length+(d.secret?1:0),total:lf.endings.length+1,
   items:lf.endings.map(e=>({t:pick(e.t),stars:e.stars,hint:pick(e.hint),got:d.found.includes(e.id)})).concat([{t:pick(lf.secret.t),hint:pick(lf.secret.hint),got:!!d.secret,secret:true}])}}
 // After a finished night, the opening (16:40-16:50) can be skipped; Margot's note still goes into the notebook.
-function skip(){const sc=scene();if(!sc.skip||!sc.skip.if(s))return;s.jumped=true;if(sc.skip.clue&&!s.clues.includes(sc.skip.clue))s.clues.push(sc.skip.clue);fx("tap");enter(sc.skip.to)}
+function skip(){const sc=scene();if(!sc.skip||!sc.skip.if(s))return;s.jumped=true;s.f.skipped=true;if(sc.skip.clue&&!s.clues.includes(sc.skip.clue))s.clues.push(sc.skip.clue);fx("tap");enter(sc.skip.to)}
 window.ElsewhereLife={has:id=>!!LIVES()[id],open,close,render,album,
  _:{use(id,d,o){life=LIVES()[id];saveData=d||{v:1,found:[],secret:false,runs:0,run:null};opts=o||{};s=fresh();enter(s.at);return s},
   get s(){return s},scene,choicesOf:()=>choicesOf(scene()),pick,look,next,visit,jump,skip,lookLeft,get save(){return saveData}}};
