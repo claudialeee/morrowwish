@@ -103,3 +103,7 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 /* Scorer B afa36e3f #6: after the lessons the guided first fight still keeps the region support box (never explained there),
    the Manual toggle and the help button out, so the 390 HUD stays light and the retreat chip clears the boss HP bar. */
 #battle-ui[data-sb-first] #cb-region-combat,#battle-ui[data-sb-first] #btn-auto,#battle-ui[data-sb-first] #battle-help-toggle,#battle-ui[data-sb-first] #btn-flee{display:none!important}
+/* starbell-5, 390 HUD (scorer B afa36e3f #6, director HUD load): the guided first fight shows only the stick, Fluff Attack, the skill, Dodge, the Starbell and the Ultimate. The Starbell stays (its echo lesson waits for it). Lock, Duo and the top Ultimate meter come back from the next fight. */
+#battle-ui[data-sb-first] #mv-lock,#battle-ui[data-sb-first] #duo-burst,#battle-ui[data-sb-first] #ult-wrap{display:none!important}
+/* Cooldown badges sat at top:-7px and were clipped by the button row: keep them inside the button corner. */
+html #battle-ui .move-bar .move .cd{top:3px!important;right:3px!important}
