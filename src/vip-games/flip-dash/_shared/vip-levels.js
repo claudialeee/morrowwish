@@ -10,7 +10,7 @@ window.FD_LEVELS=[
   // Coach lines (stranger runs 4189729f): each names a thing on screen and sits just before it, and each new thing
   // (pink blocks, gold stars, the mid-air double tap, the boost rail, a middle-lane star row) is named before it arrives.
   objects:[
-  {t:"text",x:560,y:250,en:"DODGE PINK ✦ · GRAB GOLD ★",cn:"躲开粉色 ✦ · 收集金色 ★"},
+  {t:"text",x:560,y:250,en:"DODGE PINK BLOCKS · GRAB GOLD ★",cn:"躲开粉色方块 · 收集金色 ★"},
   {t:"star",x:1200,y:126},
   {t:"wall",x:1200,from:"floor",n:1},
   {t:"wall",x:2145,from:"ceil",n:1},
@@ -33,7 +33,7 @@ window.FD_LEVELS=[
   {t:"wall",x:8700,from:"floor",n:1}
  ]},
  {id:"L02",name:{en:"Pinch Point",cn:"夹缝"},speed:310,timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
-  {t:"text",x:535,y:250,en:"PINK ✦: FLIP TO THE OPEN SIDE",cn:"粉色 ✦：翻到空着的一边"},
+  {t:"text",x:535,y:250,en:"PINK BLOCK: FLIP TO THE OPEN SIDE",cn:"粉色方块：翻到空着的一边"},
   {t:"star",x:1403,y:126},
   {t:"block",x:1403,y:436},
   {t:"wall",x:1700,from:"floor",n:1},
