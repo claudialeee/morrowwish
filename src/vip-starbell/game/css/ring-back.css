@@ -183,7 +183,8 @@
 #sb-duel .sbd-line.coach{color:#ffd65c;font-weight:800;font-size:1rem}
 /* GAME-CRAFT V10: no empty dark lanes. Each lane carries a soft wash of its own bell colour, rising from its pad,
    and the lanes stop at a comfortable height instead of filling a tall phone screen with dark columns. */
-#sb-duel .sbd-rail{background:linear-gradient(to top,color-mix(in srgb,var(--rail) 26%,#241f3e) 0%,color-mix(in srgb,var(--rail) 9%,#241f3e) 45%,#241f3e 100%)}
+#sb-duel .sbd-rail{background:radial-gradient(120% 55% at 50% 100%,color-mix(in srgb,var(--rail) 42%,#241f3e) 0%,transparent 70%),linear-gradient(to top,color-mix(in srgb,var(--rail) 22%,#241f3e) 0%,color-mix(in srgb,var(--rail) 12%,#241f3e) 55%,color-mix(in srgb,var(--rail) 6%,#241f3e) 100%);border-color:color-mix(in srgb,var(--rail) 45%,#574a7a)}
+#sb-duel .sbd-cat{justify-content:flex-start} /* the cat bar sits at the top of its card, not in a half-empty box */
 #sb-duel .sbd-rail.lit{background:var(--rail)}
 #sb-duel .sbd-rails{max-height:min(56vh,460px)}
 #sb-duel .sbd-pad{color:color-mix(in srgb,var(--rail) 55%,#f6efdc)}
