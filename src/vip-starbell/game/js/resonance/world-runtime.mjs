@@ -570,9 +570,9 @@ function install(){
     action=()=>window.CatBondResonance?.showCurrent?.();label=tr("继续剧情","Continue story");
    }
   }
-  if(mode==="region"&&granStep(v)&&!wild?.species&&explorer&&!explorer.puzzle){spawnDelay=0;spawnWild("harbor");}if(mode==="region"&&granStep(v)&&wild?.species){const n=State.S.vipRpg.wild|0;travel=false;action=()=>visitWild("harbor");label=tr("主线 · 帮阿婆拿回铃穗：在广场赢野猫战（"+n+"/2）","Main quest · Gran's tassel: win wild-cat fights in the square ("+n+"/2)");}
+  if(mode==="region"&&granStep(v)&&!wild?.species&&explorer&&!explorer.puzzle){spawnDelay=0;spawnWild("harbor");}if(mode==="region"&&granStep(v)&&wild?.species){const n=State.S.vipRpg.wild|0;travel=false;action=()=>visitWild("harbor");label=tr("帮阿婆拿回铃穗 · 在广场赢野猫战（"+n+"/2）","Gran's tassel · win wild-cat fights in the square ("+n+"/2)");}
   // starbell-6: after H-04, Skye's hurt choice is the step; the bar names it and opens it, never a side activity (stranger 17686126 #1).
-  const winCard=window.StarbellWinCard;if(mode==="region"&&w.location==="harbor"&&winCard?.skyePending?.()){travel=false;action=()=>winCard.askSkye();label=tr("主线 · 栖蓝受伤了：决定怎么帮她","Main quest · Skye is hurt: decide how to help her");}
+  const winCard=window.StarbellWinCard;if(mode==="region"&&w.location==="harbor"&&winCard?.skyePending?.()){travel=false;action=()=>winCard.askSkye();label=tr("栖蓝受伤了 · 决定怎么帮她","Skye is hurt · decide how to help her");}
   if(!action&&!travel)return;
   label=tr("主线下一步：","Main quest next: ")+label.replace(/^(主线 · |Main quest · )/,"");const hint=host.querySelector(".rw-next");if(hint)hint.textContent=label;
   // The quest bar does the obvious next step: it walks the cat there (or travels) and then talks, crosses or starts the encounter.

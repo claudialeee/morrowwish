@@ -4267,6 +4267,8 @@ class CaptureBattle {
   gainUlt(n) {
     const before = this.ult;
     this.ult = Math.min(100, this.ult + n);
+    // supervisor s6 #2: in the guided first fight the meter stops at 90 until the lunge resolves, so 「躲开：必杀充满」 is a real stake.
+    if(this._guidedGuardian&&this._firstSafe&&!this._postLungeDone)this.ult=Math.min(this.ult,90);
     // Rising edge: the instant the meter first fills, announce it (banner + sting +
     // button pulse) so players actually press R. (Playtest P2: 0 ults fired in 8
     // battles because reaching 100 was silent.) Once per battle.
