@@ -6527,8 +6527,10 @@ class CaptureBattle {
     if (!isDot && !fromDuo && e.maxhp) scaled = this.applyAttributeDefense(scaled, e);
     // Let the player finish movement/attack/skill/dodge practice before
     // an allied AI cat can accidentally end the only guided encounter.
-    // Supervisor item 2: the J3 full-speed step does not hold the wild cat at 1 spirit.
-    const lessonPending=this.coach&&!['finish','dodge2'].includes(this.coach.steps[this.coach.i]?.key);
+    // Supervisor item 2: the J3 full-speed step holds the wild cat at 1 spirit for at most its 10 s failsafe (without the
+    // hold the cat falls before the step's 「！」 comes: guided60 zh on 10cfe52d0, stepCue null).
+    const ck=this.coach&&this.coach.steps[this.coach.i]?.key;
+    const lessonPending=!!ck&&ck!=='finish'&&!(ck==='dodge2'&&(this.coach._stepT||0)>10);
     e.hp = Math.max(lessonPending?1:0, e.hp - scaled);
     // CAST-INTERRUPT accumulator: damage dealt while an enemy is winding up a heavy
     // counts toward cancelling it (checked in the AI telegraph tick).

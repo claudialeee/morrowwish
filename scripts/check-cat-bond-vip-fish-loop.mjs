@@ -570,7 +570,7 @@ for (const lang of ['zh', 'en']) {
     check((d.vipMood.shyPips || 0) === 0, lang + ': supervisor 1: a Duo hit after the Ultimate is the KO, no pip (' + (d.vipMood.shyPips || 0) + ')'); }
 }
 { const bs = fs.readFileSync(root + 'battle.js', 'utf8'), g = fs.readFileSync(root + 'game.js', 'utf8'), v = fs.readFileSync(root + 'vip-befriend.js', 'utf8');
-  check(/\['finish','dodge2'\]\.includes\(this\.coach\.steps\[this\.coach\.i\]\?\.key\)/.test(bs), 'supervisor 2: the J3 step does not hold the wild cat at 1 spirit');
+  check(/ck==='dodge2'&&\(this\.coach\._stepT\|\|0\)>10/.test(bs), 'supervisor 2: the J3 step holds the wild cat at 1 spirit for at most its 10 s failsafe');
   check(/\(b\.coach\?\._stepT \|\| 0\) > 10/.test(bs), 'supervisor 2 / PA 22:44Z: the J3 step has a 10 s failsafe');
   check(/finish line starts, never only after it ends[\s\S]{0,200}manualTutorialSeen: true/.test(bs), 'b2-sloppy zh: the tutorial counts as seen when the finish line starts');
   check(/f === this\.me\(\) && \(!this\.coach\?\.short \|\| \(this\.enemies \|\| \[\]\)\.some\(e => this\.warnCue\(e, f\)\)\)\) this\._coachDodged = true/.test(bs), 'supervisor 3: the coach dodge counts only at a 「！」');
