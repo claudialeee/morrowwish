@@ -706,7 +706,7 @@ growDay=i=>{const d=i===0&&gTutOn()?G_TUT:G_DAYS[i],place=Math.floor(i/3),pr=pla
  return {...d,trades:i<G_TRADE_FROM?0:d.trades,place,fish:d.fish.map(f=>({...f})),order:{fish:d.order.fish.map(o=>({...o})),water:d.order.water||0},
   goal:d.order.fish.reduce((n,o)=>n+o.n,0),current:place===1?d.current||pr.current:d.current||0,shy:pr.shy,waves:pr.waves};};
 if(DEBUG&&q.get('pa_grow')==='fixture'&&growFixture)growDay=growFixture;// test tank for the grow core checks
-Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gLead:'Every feed grows a fish: fry, young, adult, rare. Food is short: grow the fish marked →, keep the rest from sulking, then Show.',gHint:'Feed the fish marked → first. Food left over? Feed a hungry spare before it sulks and clouds the water.',
+Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gLead:'Every feed grows a fish: fry, young, adult, rare. Food is short: grow the fish marked →, keep the rest from sulking, then Show.',gHint:'Feed the fish marked → first. Spare food? Feed a hungry spare.',
  gNext:'Next: Day {d} · {p}',gWants:'{v} would like {o}.',gFoodDay:'Food today: {n}, no refills.',gFoodLow:'Food is nearly gone: feed the fish marked → first.',gPlay:'Play Day {d}',gStarsTotal:'{n} / 36 stars',gAlbumBtn:'Album',gClassic:'Classic journey',gGrowBtn:'Grow & Show',
  gLockPrev:'Clear Day {d} first.',gLockAlbum:'Needs {n} album entries ({h}/{n}).',gLocked:'Locked',
  gStage:['fry','young','adult','rare'],gNoun:['orange','green','pink'],gNouns:['oranges','greens','pinks'],gLine:'{n} {s} {c}',gWater:'water {w}% or more',gAnd:' and ',gComma:', ',
@@ -723,7 +723,7 @@ Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gL
   ['Teo','the ferry captain','Teo grins: “The passengers will crowd round!”','Teo tips his cap: “I’ll sail by again.”'],
   ['Lin','the café owner','Lin beams: “Just right for the café window.”','Lin smiles: “I’ll keep the window free.”'],
   ['Ivy','the harbour painter','Ivy reaches for her brush: “Hold still, everyone!”','Ivy closes her sketchbook: “Another day, then.”']]});
-Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'鱼每吃一口就长大一点：鱼苗、小鱼、成年、稀有。鱼食有限：先养标着 → 的鱼，别让其他鱼闹脾气，然后展示。',gHint:'先喂标着 → 的鱼。鱼食有富余时，再喂饿了的备用鱼，免得它闹脾气、把水弄浑。',
+Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'鱼每吃一口就长大一点：鱼苗、小鱼、成年、稀有。鱼食有限：先养标着 → 的鱼，别让其他鱼闹脾气，然后展示。',gHint:'先喂标着 → 的鱼；鱼食有富余，再喂饿了的备用鱼。',
  gNext:'下一位：第 {d} 天 · {p}',gWants:'{v}想要{o}。',gFoodDay:'今天的鱼食：{n} 颗，不补给。',gFoodLow:'鱼食快用完了：先喂标着 → 的鱼。',gPlay:'开始第 {d} 天',gStarsTotal:'{n} / 36 颗星',gAlbumBtn:'鱼册',gClassic:'经典旅程',gGrowBtn:'养鱼展',
  gLockPrev:'先通过第 {d} 天。',gLockAlbum:'鱼册需要 {n} 条记录（{h}/{n}）。',gLocked:'未解锁',
  gStage:['鱼苗','小','成年','稀有'],gNoun:['橙鱼','绿鱼','粉鱼'],gNouns:['橙鱼','绿鱼','粉鱼'],gLine:'{n} 条{s}{c}',gWater:'水质不低于 {w}%',gAnd:'和',gComma:'、',
