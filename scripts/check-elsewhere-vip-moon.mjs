@@ -24,10 +24,10 @@ let pairs=0;
   else if(v&&typeof v==='object')for(const k of Object.keys(v))walk(v[k],path+'.'+k);
 })(LIFE,'moon');
 // Function-built lines are checked while playing (below).
-const lineOk=l=>Array.isArray(l)&&l.length===2&&(l[0]===null||l[0]==='clue'||LIFE.people[l[0]])&&(l[0]==='clue'?!!LIFE.clues[l[1]]:Array.isArray(l[1])&&l[1][0]&&l[1][1]);
+const lineOk=l=>Array.isArray(l)&&l.length===2&&(l[0]===null||l[0]==='clue'||l[0]==='pick'||LIFE.people[l[0]])&&(l[0]==='clue'?!!LIFE.clues[l[1]]:Array.isArray(l[1])&&l[1][0]&&l[1][1]);
 const resolve=(v,s)=>typeof v==='function'?v(s):v;
 let seen=[];
-function checkLines(s){const sc=LIFE.scenes[s.at];for(const l of (resolve(sc.lines,s)||[]).concat(s.res||[])){if(!lineOk(l))fail('bad line in '+s.at+': '+JSON.stringify(l));if(l[0]!=='clue')seen.push((l[0]||'')+': '+l[1][1])}}
+function checkLines(s){const sc=LIFE.scenes[s.at];for(const l of (resolve(sc.lines,s)||[]).concat(s.res||[])){if(!lineOk(l))fail('bad line in '+s.at+': '+JSON.stringify(l));if(l[0]!=='clue'&&l[0]!=='pick')seen.push((l[0]||'')+': '+l[1][1])}}
 // Random player: picks any available action. Returns the finished state.
 function play(rand,script=[]){
   seen=[];
@@ -300,7 +300,7 @@ if(LIFE.scenes.flicker.place!=='blackout'||LIFE.art.blackout!=='moon-ballroom'||
 {const st={f:{skipped:true},runs:1};if(LIFE.scenes.crane.lines(st).length!==2||LIFE.scenes.dome.lines(st).length!==LIFE.scenes.dome.lines({f:{}}).length-2||LIFE.scenes.crane.choices.length!==3)fail('later nights fast-forward 16:50 and 17:00, keeping the choices')}
 if(/too good to end|seaside villa/.test(dreams)||!/A new life\. A new secret\./.test(dreams))fail('lives-list headline must pitch the mystery');
 if(!/kind==="tick"/.test(audio)||!/fx\("tick"\)/.test(eng)||!/function next\(\)\{\n const sc=scene\(\);fx\("tap"\)/.test(eng))fail('timers tick in the last seconds and Continue taps');
-if(!/lf-strip/.test(eng))fail('small phones keep a strip of the scene above timed choices');
+if(!/is-timed/.test(eng)||/class="lf-strip/.test(eng))fail('timed scenes drop the picture on phones, with no duplicate strip');
 if(!JSON.stringify(LIFE.scenes.tape.jumpedLines).includes('anonymous critic'))fail('the critic must be set up before Mrs. Bell reveals it');
 // The free Moon endings live on as postcards: every one of the nine free titles that is used must be a real free title.
 {const free=fs.readFileSync('public/elsewhere/route-endings.js','utf8');const used=new Set();

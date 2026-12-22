@@ -461,4 +461,6 @@ html[data-mw-settings-game="elsewhere"] body.is-playing:not(.menu-open) #mw-game
 
 /* Lobby on phones: the headline, then the one primary button and the Moon card, with no paragraph above them. */
 @media (max-width:600px){#home .intro>p,#home .intro>small{display:none}#home .intro h1{margin-bottom:8px}#home .intro-actions{margin:10px 0 12px}}
-#toast{font-size:16px!important}
+#toast{top:calc(70px + env(safe-area-inset-top));bottom:auto;width:max-content;font-size:16px!important}
+/* During play the slim site header stays on screen, so the one menu button and the way back are always in reach. */
+body.is-playing .top{position:sticky;top:0;z-index:20}
