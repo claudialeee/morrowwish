@@ -51,14 +51,14 @@ await check('line 0: the garden warning is one line, opens only after the bell c
  assert.match(nwl,/function fightFirstGo\(\)\{const g=window\.__game;closeBellCard\(\);/);
  assert.match(wr,/fightFirst\?\.\(\)\)\{window\.CatBondTitlePrologue\?\.dispose\?\.\(\);document\.getElementById\("cb-player-first-intro"\)\?\.remove\(\);/);});
 await check('starbell-9 range cue: a basic fired from beyond reach shows the reach ring and a "too far" line',()=>{
- assert.match(bj,/if \(f === this\.me\(\) && this\.rangeCue\(f, !!auto\) && this\._guidedGuardian\) return;/);
+ assert.match(bj,/if \(f === this\.me\(\) && this\.rangeCue\(f, !!auto\) && this\._guidedGuardian\) \{ if \(!auto\) this\.dashIn\(f\); return; \}/);
  assert.match(bj,/rangeCue\(f,quiet\)\{[\s\S]*?if\(d<=reach\)return false;if\(quiet\)return true;[\s\S]*?vfx\?\.ring\?\.\(f\.x,f\.y,\{r0:reach[\s\S]*?'Too far: get closer':'太远：走近一点'/);});
 await check('starbell-9 line 1: loop fights have no passive Ultimate charge; a clean lunge dodge is +25 and a hit is -15',()=>{
  assert.match(bj,/if \(!this\._vipWild\) this\.gainUlt\(8 \* dt\);/);
  assert.match(rc,/if\(b\._vipWild\)\{if\(hit\)b\.ult=Math\.max\(0,\(b\.ult\|\|0\)-15\);else b\.gainUlt\?\.\(25\);\}/);});
 await check('starbell-9 item 5: an Ultimate tap before the meter is full says why and how to fill it',()=>{assert.match(bj,/必杀还没充满（'\+pct\+'\/100）：出招和闪避会充能/);assert.match(bj,/Ultimate not full yet \('\+pct\+'\/100\): attack and dodge to fill it/);});
 await check('director 18:03Z lines 1-3: far taps refused in fight 1, one-meaning exit sign, Continue pinned at 320',()=>{
- assert.match(bj,/if \(f === this\.me\(\) && this\.rangeCue\(f, !!auto\) && this\._guidedGuardian\) return;\n    if \(this\._debug\)/);
+ assert.match(bj,/if \(f === this\.me\(\) && this\.rangeCue\(f, !!auto\) && this\._guidedGuardian\) \{ if \(!auto\) this\.dashIn\(f\); return; \}\n    if \(this\._debug\)/);
  assert.match(bj,/走近它才打得到/);
  assert.match(sg,/after=won&&!v\?\.ending&&v\?\.current\?\.chapter==='harbor';/);assert.match(sg,/!\(after\|\|\(before&&won\)\)/);
  assert.match(css,/\.sg-chapter-exit\{min-height:44px!important/);assert.match(css,/#sb-rpg-card \.rc-box>\.rc-go\{position:sticky;bottom:0/);});
@@ -71,4 +71,6 @@ await check('review s9 r1: auto-fire never raises the range cue; loop fights get
  assert.match(bj,/this\.fireBasic\(undefined, undefined, !\(m\.down \|\| K\['j'\]\)\);/);assert.match(bj,/this\.fireBasic\(f,aim,true\);/);
  assert.match(rc,/const lungeFight=[^;]*\|\|!!b\._vipWild;/);assert.match(rc,/if\(guidedFirst\(b\)\|\|b\._vipWild\)lungeCall\(b,true\);/);
  assert.match(sg,/function pointGardenExit\(\)\{const p=gardenExit\(\);if\(!p\)return departToFight\(\);/);assert.match(sg,/!v\.openingMet[^;]*;leaveFade\(\);return game\.openWorldMap\('harbor'\)===true;\}/);});
+await check('starbell-9 lane 18:30Z: a far tap in fight 1 dashes in (glide only, no contact hit)',()=>{
+ assert.match(bj,/dashIn\(f\)\{[\s\S]*?go=d-reach\+10;if\(go<=0\)return false;[\s\S]*?f\._dashIn=true;/);assert.match(bj,/if \(f\.pounce && !f\._dashIn\) \{/);});
 if(failed){console.log(failed+' failed');process.exit(1);}console.log('starbell8: '+n+' passed');

@@ -2024,12 +2024,21 @@ class CaptureBattle {
     return true;
   }
 
+  dashIn(f){
+    const e=this.nearestEnemy?.(f.x,f.y);if(!e?.alive||f.dashT>0||f.pounce||f._castRoot>0||f._beamRoot>0)return false;
+    const reach=this.basicAttackRange(f,e),d=Math.hypot(e.x-f.x,e.y-f.y),go=d-reach+10;if(go<=0)return false;
+    f._dashAim=Math.atan2(e.y-f.y,e.x-f.x);f._dashReach=go;f._dashTravel=0;f.dashT=.45;f.pounce=true;f._pounceSkill=null;f._pounceDmg=0;f._dashIn=true;
+    return true;
+  }
+
   // actions accept an optional fighter + aim so ALLIES can use them too.
   fireBasic(f, aim, auto) {
     f = f || this.me(); if (f.cd.basic > 0) return;
     // director 18:03Z line 1 (no basic hit below 5%, ever): in fight 1 a far tap is refused, not spent on a -1 hit.
     // Outside fight 1 the cue still shows and the basic still fires.
-    if (f === this.me() && this.rangeCue(f, !!auto) && this._guidedGuardian) return;
+    // starbell-9 lane (18:30Z): a refused tap stalled lesson 2 ("hit it once") for a player who stays far, so in fight 1 an explicit
+    // far tap dashes the cat in to claw range (a short glide, no contact hit) and the claw lands on a following tap; auto-fire stays quiet.
+    if (f === this.me() && this.rangeCue(f, !!auto) && this._guidedGuardian) { if (!auto) this.dashIn(f); return; }
     if (this._debug) this._dbgFiringCat = f;   // debug-log: who is actually firing this basic
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me() && this._obs) this._obs.fires++;    // aggression signal
@@ -3203,7 +3212,7 @@ class CaptureBattle {
     // Never draw the old 190px laser or pre-hit every enemy on its segment.
     // 元素冲刺微调: stealthFrames (dark) = longer i-frames through the dash; knockMul
     // (water) = heavier shove on contact (read in the contact-knockback at tick time).
-    f.dashT=.24;f.inv=sk&&sk.stealthFrames?.5:.28;f.pounce=true;f._dashAim=aim;
+    f.dashT=.24;f.inv=sk&&sk.stealthFrames?.5:.28;f.pounce=true;f._dashIn=false;f._dashAim=aim;
     // Gap-closer travel must actually REACH a ranged kiter (who holds ~200px, enemyRangeBand max
     // ~248). The old 120px lunge fell 30–80px short every time, so a melee frontliner could never
     // stick to a kiting enemy ("突不到敌人"). 175px closes that gap in one dash.
@@ -3280,8 +3289,8 @@ class CaptureBattle {
       if (f._dashReach != null && f._dashTravel >= f._dashReach - .01) f.dashT = 0;
       if (f._pounceSkill?.element === 'elec'&&!window.CatBondSkillFX?.drawTravel) this.vfx.trail(f.x, f.y, '#ffe6a1', 3);
     }
-    // contact on the nearest foe (resolves ONCE, then ends the pounce)
-    if (f.pounce) {
+    // contact on the nearest foe (resolves ONCE, then ends the pounce). A fight-1 dash-in (dashIn) is a glide only, never a hit.
+    if (f.pounce && !f._dashIn) {
       let tgt = null, td = 1e9;
       for (const o of foes) { if (!o || !o.alive) continue; const d = Math.hypot(o.x - f.x, o.y - f.y); if (d < td) { td = d; tgt = o; } }
       if (tgt && (tgt.flash || 0) <= 0 && (tgt.inv || 0) <= 0 && td < (f.r || 18) + ((tgt.r || 18) * .6)) {
@@ -3329,7 +3338,7 @@ class CaptureBattle {
   // takes a hard hit + knockback. Shares the pounce travel/contact machinery but
   // reaches farther and hits harder than the default dash leap.
   flyingPounce(f, aim, sk, dmg, col) {
-    f.dashT = 0.29; f.inv = 0.32; f.pounce = true; f._dashAim = aim; f._pounceSkill = sk;
+    f.dashT = 0.29; f.inv = 0.32; f.pounce = true; f._dashIn = false; f._dashAim = aim; f._pounceSkill = sk;
     // 飞扑 reaches FARther than the dash (it's the dedicated gap-closer): 210px fully closes a
     // ranged kiter's ~200px standoff so a melee frontliner can land on a fleeing target.
     f._pounceDmg=dmg;f._dashReach=210;f._dashTravel=0;
@@ -3641,7 +3650,7 @@ class CaptureBattle {
     } else {
       // no learned E skill → the classic pounce (contact-damage lunge)
       f.dashT=.26;f.inv=.3;
-      f.pounce=true;f._dashAim=aim;
+      f.pounce=true;f._dashIn=false;f._dashAim=aim;
       f._pounceSkill={id:'starterEPounce',kind:'pounce',element:f.element,power:1,ultCost:0};
       f._dashReach=135;f._dashTravel=0;f._pounceDmg=null;
       this.vfx.shockwave(f.x,f.y,col);
@@ -4980,7 +4989,7 @@ class CaptureBattle {
       if (f._camoT > 0) { f._camoT -= dt; if (f._camoT <= 0) f._ambush = false; }  // camo (纸箱) untargetable window; lapses the ambush too
       if (f.dashT > 0) f.dashT -= dt;
       else if(f.pounce){
-        f.pounce=false;f._pounceSkill=null;f._pounceDmg=null;
+        f.pounce=false;f._pounceSkill=null;f._pounceDmg=null;f._dashIn=false;
         f._dashReach=null;f._dashTravel=0;
       }
       if (f.dodgeCd > 0) f.dodgeCd -= dt;
