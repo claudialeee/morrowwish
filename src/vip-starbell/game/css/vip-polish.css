@@ -102,4 +102,4 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 #battle-ui[data-sb-guided=attack] #mv-q,#battle-ui[data-sb-guided=attack] #mv-dodge,#battle-ui[data-sb-guided=skill] #mv-dodge{visibility:hidden!important;pointer-events:none!important}
 /* Scorer B afa36e3f #6: after the lessons the guided first fight still keeps the region support box (never explained there),
    the Manual toggle and the help button out, so the 390 HUD stays light and the retreat chip clears the boss HP bar. */
-#battle-ui[data-sb-first] #cb-region-combat,#battle-ui[data-sb-first] #btn-auto,#battle-ui[data-sb-first] #battle-help-toggle{display:none!important}
+#battle-ui[data-sb-first] #cb-region-combat,#battle-ui[data-sb-first] #btn-auto,#battle-ui[data-sb-first] #battle-help-toggle,#battle-ui[data-sb-first] #btn-flee{display:none!important}

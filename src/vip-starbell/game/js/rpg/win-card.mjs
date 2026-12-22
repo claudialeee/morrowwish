@@ -84,6 +84,7 @@ const CSS=`#sb-rpg-card{position:absolute;inset:0;z-index:400;display:flex;align
 #sb-rpg-card .rc-who{font-size:13px;color:#8a6d45;font-weight:700}
 #sb-rpg-card .rc-small{font-size:13px;color:#6b5a43}
 #sb-rpg-card .rc-goal{font-size:15px;font-weight:700;color:#3d5a3a;background:#eef4e6;border-radius:10px;padding:8px}
+#sb-rpg-card .rc-more{margin:4px 0;font-size:13px}#sb-rpg-card .rc-more summary{cursor:pointer;color:#6b5a3e;min-height:32px;line-height:32px}
 #sb-rpg-card .rc-picks{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #sb-rpg-card .rc-pick{flex:1 1 150px;min-height:88px;padding:10px;border-radius:12px;border:2px solid #cdbb96;background:#fffdf6;font:inherit;color:inherit;text-align:left;cursor:pointer}
 #sb-rpg-card .rc-pick[aria-pressed="true"]{border-color:#536b4d;background:#eef4e6}
@@ -110,16 +111,18 @@ export const ECHO_EXPLAIN=["回响：守卫铃响两声时，等第二声响起�
 export function showWinCard(doc,card,onDone){
  const {box,close}=shell(doc,onDone);
  const go=el(doc,"button","rc-go",tr(["继续","Continue"]));go.type="button";let pickTalent=null;
- if(card.result){box.append(el(doc,"h2",null,card.result.title));if(card.result.reward)box.append(el(doc,"div","rc-small",card.result.reward));for(const line of card.result.lines||[])if(line)box.append(el(doc,"div","rc-small",line));if(card.result.node)box.append(card.result.node);}
+ // scorer B afa36e3f #3/#8: a clear win beat, then rewards, one memory line and one Next; everything else folds into Details.
+ const more=el(doc,"details","rc-more");more.append(el(doc,"summary",null,tr(["详情","Details"])));
+ if(card.result){const t=String(card.result.title||"");box.append(el(doc,"h2",null,/胜利|Victory/i.test(t)?t:tr(["胜利！","Victory! "])+t));if(card.result.reward)box.append(el(doc,"div","rc-small",card.result.reward));for(const line of card.result.lines||[])if(line)more.append(el(doc,"div","rc-small",line));if(card.result.node)more.append(card.result.node);}
  if(card.growth){const g=card.growth;
   if(!card.result)box.append(el(doc,"h2",null,tr(["这一战的成长","What this fight gave you"])));
   box.append(el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));
   if(g.gains?.length)box.append(el(doc,"div","rc-small rc-gains",g.gains.map(tr).join(" · ")));
   const bar=el(doc,"div","rc-bar"),fill=el(doc,"div","rc-fill");bar.append(fill);box.append(bar);
-  if(card.did)box.append(el(doc,"div","rc-line",tr(card.did)));
+  if(card.did)more.append(el(doc,"div","rc-line",tr(card.did)));
   if(card.waiting)box.append(el(doc,"div","rc-small",tr(WAITING)));
-  box.append(el(doc,"div","rc-small",tr(["下一个铃纹：升到 Lv."+(g.level+1)+"，还差 "+g.left+" 经验","Next Bell Talent: reach Lv."+(g.level+1)+", "+g.left+" XP to go"])));
-  if(card.unlock)box.append(el(doc,"div","rc-small rc-unlock",tr(["下一个解锁：","Next unlock: "])+tr(card.unlock)));
+  more.append(el(doc,"div","rc-small",tr(["下一个铃纹：升到 Lv."+(g.level+1)+"，还差 "+g.left+" 经验","Next Bell Talent: reach Lv."+(g.level+1)+", "+g.left+" XP to go"])));
+  if(card.unlock)more.append(el(doc,"div","rc-small rc-unlock",tr(["下一个解锁：","Next unlock: "])+tr(card.unlock)));
   requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width=Math.round(100*g.xp/Math.max(1,g.next))+"%";}));}
  if(card.memory)box.append(el(doc,"div","rc-who",tr(["回忆","A memory"])),el(doc,"div","rc-line",tr(card.memory)));
  if(card.talent.length){const T=Object.fromEntries(PATHS.flatMap(p=>p.talents.map(t=>[t.id,{...t,path:p}])));
@@ -133,7 +136,8 @@ export function showWinCard(doc,card,onDone){
  // The goal names the live main-quest step when the map shows one, so card and quest pill agree.
  const liveGoal=()=>(doc.querySelector(".rw-next")?.textContent||"").replace(/^主线下一步：|^Main quest next: /,"").trim();
  const goalText=()=>tr(["下一步：","Next: "])+(liveGoal()||tr(card.goal).replace(/^下一步：|^Next: /,""));
- if(card.side)box.append(el(doc,"div","rc-small rc-side",tr(card.side)));
+ if(card.side)more.append(el(doc,"div","rc-small rc-side",tr(card.side)));
+ if(more.children.length>1)box.append(more);
  const goalEl=el(doc,"div","rc-goal",goalText());box.append(goalEl);
  // The map redraws its quest bar a moment after the fight ends: keep the card's Next in step with it.
  const sync=win0=>{const t=goalText();if(goalEl.textContent!==t)goalEl.textContent=t;};const timer=(doc.defaultView||globalThis).setInterval(sync,300);
