@@ -5220,3 +5220,12 @@ html[lang^="zh"] #battle-ui .move.is-new::after{content:'新'}
 /* day5b: the fish chip names the trade once; the scared-cat line on the befriend card */
 #battle-fish .bf-tip{position:absolute;left:0;top:calc(100% + 4px);white-space:nowrap;padding:3px 8px;border-radius:10px;background:#fffaf0f5;border:1.5px solid #e3cbb8;font:800 12px system-ui,sans-serif;color:#4a3c52;box-shadow:0 2px 6px #3b28461f}
 .cbb-coach.cbb-scared{color:#8a4b2e}
+
+/* day5b: the one toast slot inside an open panel card (in the flow: never over a title or a button) */
+#panel .card > .card-toast{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#fff3d6;border:1.5px solid #f0c98a;color:#5b4636;font:800 14px/1.35 system-ui,sans-serif;text-align:center;animation:card-toast-in .25s ease-out}
+@keyframes card-toast-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* day5b: the result card scrolls its text above the buttons instead of under them */
+#panel>.card.cr-split{display:flex;flex-direction:column;overflow:hidden}
+#panel>.card.cr-split>.cr-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#panel>.card.cat-highlight-card.cr-split>.capture-result-actions{position:static;flex:0 0 auto;background:none}

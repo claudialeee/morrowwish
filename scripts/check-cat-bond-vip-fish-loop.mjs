@@ -319,6 +319,16 @@ for (const lang of ['zh', 'en']) {
   check(/mapGoalTarget\(\)/.test(wm) && /去发光的草丛：那里有野猫/.test(wm) && /Go to the glowing bush/.test(wm) && /world\._goalMet=true/.test(wm), 'item 3: the map rings the nearest wild cat and says 去发光的草丛 until the first encounter');
   check(/b\.t-this\._goalHp\.t>1\.5\)return/.test(g) && /b\.t-this\._meFar\.since>1\.5;/.test(g), 'item 4: the out-of-range lines fire after 1.5 s');
 }
+// day5b items 5-7 (scorer A at b081f432: zh 018/035, en 034/036/039, en 021, zh 024, zh 032).
+{
+  const g = fs.readFileSync(root + 'game.js', 'utf8'), u = fs.readFileSync(root + 'ui.js', 'utf8'), bt = fs.readFileSync(root + 'battle.js', 'utf8');
+  check(/if\(this\._captureBanner>0&&\(this\.captureSeq\|\|this\.befriendPick\|\|this\.befriendResult\)\)this\._captureBanner=0;/.test(bt), 'item 5: 「继续攻击，收服它！」 is gone once the card or 收服成功 is up');
+  check(/className='card-toast'/.test(g) && /:scope > \.card-toast/.test(g), 'item 5: a toast while a panel is open goes to the one in-card slot');
+  check(/body\.className='cr-body'/.test(u) && /card\.classList\.add\('cr-split'\)/.test(u), 'item 5: the result card text scrolls above its buttons, not under them');
+  check(/drawDuoNotice\(ctx\)/.test(bt) && /双猫合击中…战斗放慢/.test(bt) && /Duo attack… time slows down/.test(bt), 'item 6: the Duo cut-in says 双猫合击中…');
+  const order = bt.indexOf('this.drawMeRing(ctx);'), bang = bt.indexOf('this.drawWarnBangs(ctx);');
+  check(order > 0 && order < bang && /drawMeRing\(ctx\)\{/.test(bt), 'item 7: your cat\'s ring is drawn after the effects');
+}
 // 7. No hint names its answer.
 {
   const answerWords = { play: /玩|逗|play/i, soothe: /安抚|抚摸|轻抚|sooth/i, treat: /鱼|喂|fish|treat|feed/i };

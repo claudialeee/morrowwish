@@ -7780,6 +7780,8 @@ class CaptureBattle {
       ctx.restore();
     }
 
+    this.drawMeRing(ctx);
+    this.drawDuoNotice(ctx);
     this.drawWarnBangs(ctx);
     // Your own cat out of reach (day5 item 4): a dashed outline and an arrow toward the nearest wild cat.
     if(this._meFarOutline){const me=this.me?.(),n=me&&this.nearestEnemy?.(me.x,me.y);
@@ -7788,7 +7790,9 @@ class CaptureBattle {
         const a=Math.atan2(n.y-me.y,n.x-me.x),ax=me.x+Math.cos(a)*54,ay=me.y-16+Math.sin(a)*54;
         ctx.translate(ax,ay);ctx.rotate(a);ctx.fillStyle='#ffd36b';ctx.strokeStyle='#5a3b16';ctx.lineWidth=2;
         ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-6,-8);ctx.lineTo(-6,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}}
-    // Capture-ready finisher banner (one-time pop when a wild cat enters subdue range).
+    // Capture-ready finisher banner (one-time pop when a wild cat enters subdue range). Never once the befriend card
+    // or the 收服成功 sequence is up (scorer A at b081f432 zh 018/035: it sat on 「收服成功」).
+    if(this._captureBanner>0&&(this.captureSeq||this.befriendPick||this.befriendResult))this._captureBanner=0;
     if(this._captureBanner>0){
       const k=Math.min(1,this._captureBanner/1.2),pop=1+0.2*Math.sin((1-k)*Math.PI);
       const en=window.MorrowwishI18n?.get?.()!=='zh';
@@ -7937,6 +7941,29 @@ class CaptureBattle {
   }
   // Dodge cue (director 16:31Z, day5 item 2): a big, high-contrast 「！」 on a red disc above the name card and clear of
   // the glow, held at least 0.6 s before the lunge. Drawn over everything in the arena.
+  // Your own cat keeps a ring drawn over every effect (director day5b item 7; zh 032: "couldn't find my own cat").
+  drawMeRing(ctx){
+    const me=this.me?.();if(!me?.alive||this.done||this.ultCinematic||this.duoCinematic?.t>0)return;
+    ctx.save();ctx.globalAlpha=1;ctx.lineWidth=5;ctx.strokeStyle='rgba(255,255,255,.95)';
+    ctx.beginPath();ctx.ellipse(me.x,me.y+4,34,12,0,0,Math.PI*2);ctx.stroke();
+    ctx.lineWidth=2.5;ctx.strokeStyle='#ff9f3d';ctx.beginPath();ctx.ellipse(me.x,me.y+4,34,12,0,0,Math.PI*2);ctx.stroke();
+    // A small pointer above the head, the same orange.
+    const ty=me.y-74;ctx.fillStyle='#ff9f3d';ctx.strokeStyle='#fff';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(me.x-8,ty-9);ctx.lineTo(me.x+8,ty-9);ctx.lineTo(me.x,ty);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.restore();
+  }
+  // The Duo cut-in slows everything; say so (director day5b item 6; zh 024: "briefly thought it had frozen").
+  drawDuoNotice(ctx){
+    const v=this.duoCinematic;if(!(v?.t>0))return;
+    const en=window.MorrowwishI18n?.get?.()!=='zh',W=ctx.canvas.clientWidth||this.W||390;
+    const txt=en?'💞 Duo attack… time slows down':'💞 双猫合击中…战斗放慢';
+    ctx.save();ctx.globalAlpha=1;ctx.font='800 15px system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    const w=Math.min(W-24,ctx.measureText(txt).width+28),y=(this.topMargin||0)+40;
+    ctx.fillStyle='rgba(255,250,240,.95)';ctx.strokeStyle='#e3a8c8';ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect?ctx.roundRect(W/2-w/2,y-15,w,30,15):ctx.rect(W/2-w/2,y-15,w,30);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#6a3a5a';ctx.fillText(txt,W/2,y,w-16);ctx.restore();
+    this._duoNoticeAt=this.t;
+  }
   drawWarnBangs(ctx){
     const list=this._warnBangs;if(!list?.length)return;
     for(const e of list){

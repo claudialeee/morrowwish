@@ -2254,6 +2254,16 @@ class Game {
         window.addEventListener('morrowwish-language-change',wrap._mwToastLocaleListener);
       }
     }
+    // One fixed slot while a panel is open (director day5b item 5; scorer A at b081f432 en 034/036/039: toasts over
+    // 「A new friend joined!」, the cat page and the Level Up button): the notice sits inside the card, in the flow,
+    // above its content, so it can never cover a title or a button.
+    if(!battle){const panel=document.getElementById('panel'),card=panel?.classList.contains('open')?panel.querySelector('.card'):null;
+      if(card){let slot=card.querySelector(':scope > .card-toast');
+        if(slot?.textContent===message)return;
+        if(!slot){slot=document.createElement('div');slot.className='card-toast';slot.setAttribute('role','status');
+          const close=card.querySelector(':scope > .card-close');close?close.after(slot):card.prepend(slot);}
+        slot.textContent=message;clearTimeout(this._cardToastT);this._cardToastT=setTimeout(()=>slot.remove(),2800);
+        wrap.replaceChildren();return;}}
     // One toast at a time everywhere, and a repeat of the one on screen is dropped (stranger at 0546cf38: stacked hints).
     if(!battle){if(wrap.lastElementChild?.textContent===message)return;wrap.replaceChildren();}
     // Never on top of the guide banner (stranger at fe2be84e: the two stacked at the top): sit just below it.

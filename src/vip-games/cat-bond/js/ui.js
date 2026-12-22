@@ -3383,6 +3383,12 @@ const UI = {
         ${masteryReward&&!firstAdventure?'<button class="btn gold" id="cr-medal">'+(english?'View medal collection':'查看金爪徽章')+'</button>':''}
       </div>`);
     document.querySelector('#panel .card')?.classList.add('cat-highlight-card');
+    // The card's text scrolls in its own area above the buttons, so no text ever sits behind them (director day5b
+    // item 5; scorer A at b081f432 en 021: "…Bring them both into the next battle" under the buttons).
+    {const card=document.querySelector('#panel .card'),act=card?.querySelector(':scope > .capture-result-actions');
+      if(card&&act){const body=document.createElement('div');body.className='cr-body';
+        for(const el of [...card.children]){if(el===act||el.classList.contains('card-close'))continue;body.appendChild(el);}
+        card.insertBefore(body,act);card.classList.add('cr-split');}}
     CatArt.renderCatThumb(document.getElementById('cr'),wildSp);
     window.arcadeFeedback?.(document.querySelector('#panel .card'),english?'en':'zh');
     const dismiss=()=>{
