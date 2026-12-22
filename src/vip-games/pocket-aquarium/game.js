@@ -232,7 +232,12 @@ const wants=(f,type)=>f.sulk<=0&&f.hunger>=0&&f.type===type;
 // Daily Tide keeps 1: the tide is the same for everyone. Full-size desktop tanks are roomy enough and get 1 anyway.
 const patienceFor=()=>cap(12000/(Math.max(1,(W-84)*(bottom()-top()))/Math.max(1,run.fish.length)),1,1.6);
 const sense=f=>f.sp.sense*Math.max(.95,Math.min(1,scale))*(run.rules.shy?.5:1);
-function addPop(x,y,text,bad,wide){if(!wide&&run&&run.noRefill&&growPop&&growPop(x,y,text,bad))return;// wide: a tank-wide pop, not a fish's// Grow & Show: a fish's pop is drawn with the tags
+// Grow & Show: tank-wide pops ("Hungry rush!", a twist, "Swam off!") come at least 1 s apart, so two never print over each other.
+let gWideAt=-1e9,gWideLive=-1e9;// gWideAt: when the last queued wide pop shows; gWideLive: when one last went up
+function addPop(x,y,text,bad,wide,queued){if(!wide&&run&&run.noRefill&&growPop&&growPop(x,y,text,bad))return;
+ if(wide&&!queued&&run&&run.noRefill){const now=performance.now(),at=Math.max(now,gWideAt+1000),r0=run;gWideAt=at;
+  if(at>now){setTimeout(()=>{if(run===r0&&!r0.ended)addPop(x,y,text,bad,wide,true);},at-now);return;}}
+ if(wide)gWideLive=performance.now();// wide: a tank-wide pop, not a fish's// Grow & Show: a fish's pop is drawn with the tags
  const e=document.createElement('span');e.className='pop'+(bad?' bad':'');e.style.top=y+'px';e.textContent=text;tank.appendChild(e);
  // Keep the whole label inside the tank, whatever its length in either language.
  const hw=e.offsetWidth/2+8;e.style.left=cap(x,Math.min(W/2,hw),Math.max(W/2,W-hw))+'px';setTimeout(()=>e.remove(),900);}
@@ -554,10 +559,10 @@ window.addEventListener('morrowwish-language-change',e=>{const n=e.detail?.lang=
 //  Trades: run.cfg.trades a day (default 2). Trade arms, the next tank tap (or Space/Enter at the aim) on a fish within
 //   ~40 px sends it away and a fry of the held food's colour swims in from the side. No food is used. T toggles.
 // Saved nothing; run.ext.grow={trades,traded,armed,overfed,ups:[{type,stage,t}],log:[{out:{type,stage},in}]}.
-Object.assign(T.en,{growTags:['Fry','Young','Adult','Rare'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · ready',spare:' · spare',bonus:' → {t} (bonus)',promise:' · ♥ keep happy'},growUp:['','Young!','Adult!','Rare!'],overfed:'Overfed!',
+Object.assign(T.en,{growTags:['Fry','Young','Adult','Rare'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · ready',spare:' · spare',bonus:' → {t} (bonus)',promise:' · ♥ keep happy or 1★'},growUp:['','Young!','Adult!','Rare!'],overfed:'Overfed!',
  tradeBtn:'Trade ({n})',tradeNone:'No trades left',tradeCancel:'Cancel trade',tradeAria:'Trade a fish for a fry ({n} left, key T)',
  tradeHow:'Tap a fish to trade it for {c} fry, the colour of the food you hold. Tap Trade again to cancel.',tradeMiss:'Tap a fish',tradeBye:'Bye!',tradeHi:'New fry!'});
-Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · 够了',spare:' · 备用',bonus:' → {t}（奖励）',promise:' · ♥ 别让它闹'},growUp:['','长大了！','成年了！','稀有！'],overfed:'喂撑了！',
+Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · 够了',spare:' · 备用',bonus:' → {t}（奖励）',promise:' · ♥ 闹了就只剩 1 星'},growUp:['','长大了！','成年了！','稀有！'],overfed:'喂撑了！',
  tradeBtn:'换鱼（{n}）',tradeNone:'换鱼次数用完了',tradeCancel:'取消换鱼',tradeAria:'把一条鱼换成鱼苗（还剩 {n} 次，T 键）',
  tradeHow:'点一条鱼，把它换成一条{c}鱼苗（和你手上的鱼食同色）。再点“换鱼”可取消。',tradeMiss:'点在鱼身上',tradeBye:'再见！',tradeHi:'新鱼苗！'});
 {
@@ -591,6 +596,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   sfx('aq_pick',choice);hud();return true;}
  function tradeFish(i){const r=run,g=r.ext.grow,old=r.fish[i];
   const nf=makeFish(choice,100+g.traded*10+i,true);nf.stage=0;nf.growth=0;nf.size=GROW_SIZE[0];
+  nf.promise=!!old.promise;// a traded ♥ fish passes the promise (and its food) to the new fry
   r.fish[i]=nf;g.traded++;g.armed=false;g.log.push({out:{type:old.type,stage:old.stage||0},in:choice});meet(choice);
   addPop(old.x,old.y-old.size-12,L().tradeBye);addPop(nf.x,nf.y-34,L().tradeHi);sfx('aq_join');hud();}
  hook('drop',(x,y)=>{const g=G();if(!g||!g.armed)return;let best=-1,bd=Infinity;
@@ -643,7 +649,8 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   const now=performance.now();gPops=gPops.filter(q=>now-q.t0<900&&fs[q.k]);lastPops=[];c.font='900 14px ui-rounded,system-ui,sans-serif';
   for(const q of gPops){const f=fs[q.k],a=(now-q.t0)/900,hw=c.measureText(q.text).width/2+4,cx=cap(f.x,hw,W-hw),up=a*12;
    for(const [x,y] of [[cx,f.y-f.size*.75-28-up],[cx,f.y-f.size*.75-44-up],[cx,f.y+f.size*.6+28],[cap(f.x+f.size+hw,hw,W-hw),f.y-14],[cap(f.x-f.size-hw,hw,W-hw),f.y-14]]){
-    if(y<10||y>H-9||!free(x,y,hw,q.k))continue;placed.push({x,y,hw,k:q.k});c.globalAlpha=a<.6?1:Math.max(0,(1-a)/.4);c.strokeText(q.text,x,y);c.fillStyle=q.bad?'#ffc4af':'#ffdfa1';c.fillText(q.text,x,y);c.globalAlpha=1;
+    if(y<10||y>H-9||!free(x,y,hw,q.k))continue;if(now-gWideLive<900&&y<top()+4)continue;// keep out of a rising tank-wide pop's band
+    placed.push({x,y,hw,k:q.k});c.globalAlpha=a<.6?1:Math.max(0,(1-a)/.4);c.strokeText(q.text,x,y);c.fillStyle=q.bad?'#ffc4af':'#ffdfa1';c.fillText(q.text,x,y);c.globalAlpha=1;
     lastPops.push({t:q.text,k:q.k,x:Math.round(x),y:Math.round(y),hw:Math.round(hw)});break;}}
   c.restore();});
  // addPop's fish pops in a grow run: tie the pop to the fish it was raised over (within 70 px), else leave it to the tank.
@@ -672,7 +679,7 @@ const G_GATE=[0,2,5,9],G_SPARE=15,G_ALBUM=[];for(let p=0;p<4;p++)for(let t=0;t<3
 const fy=(type,stage=0,growth)=>growth==null?{type,stage}:{type,stage,growth},ord=(...a)=>a.map(([n,type,stage])=>({n,type,stage}));
 // visitor: 0 Mina, 1 Mr Hale, 2 Granny Pearl, 3 Teo, 4 Lin, 5 Ivy. bonus: nosulk | spare (filled with 15 s left) | water90 | rare.
 const G_DAYS=[
- {visitor:0,fish:[fy(0,1,4),fy(0),fy(1),fy(1,1)],order:{fish:ord([2,0,2])},time:80,calm:1.4,trades:2,bonus:'nosulk',food:18},// food 18; one orange starts at Young 4/5, so the first bite gives Adult! and a feed-everyone player still fills the order (1 star)
+ {visitor:0,fish:[fy(0,1,4),fy(0),fy(1),fy(1,1)],order:{fish:ord([2,0,2])},time:80,calm:1.4,trades:2,bonus:'nosulk',food:14},// food 18; one orange starts at Young 4/5, so the first bite gives Adult! and a feed-everyone player still fills the order (1 star)
  {visitor:1,fish:[fy(0),fy(1,1),fy(1),fy(0,1),fy(1)],order:{fish:ord([2,1,2],[1,0,2])},time:85,calm:1.35,trades:2,bonus:'nosulk',food:20},// food 20, bonus no-sulk (teaches that spares cost food); formula 15: three greens crowd, so a pellet for one is often snapped up by a full one
  {visitor:2,fish:[fy(0,1),fy(0,1),fy(1),fy(1,1),fy(0)],order:{fish:ord([1,0,3],[1,1,2])},time:90,calm:1.35,trades:2,bonus:'water90',twist:{kind:'extra',at:30,line:[1,0,2],food:8}},// twist: at 30 s a friend adds 1 adult orange, so a spare orange becomes an order fish
  {visitor:3,fish:[fy(1,1),fy(1,1),fy(0,2,7),fy(0),fy(2)],order:{fish:ord([2,1,2],[1,2,2])},time:85,calm:1.4,trades:2,bonus:'rare'},
@@ -724,8 +731,8 @@ Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'�
   ['阿涛','渡船船长','阿涛咧嘴笑：“乘客们要围着看了！”','阿涛压了压帽檐：“我下趟船再来。”'],
   ['林姐','咖啡馆老板','林姐眉开眼笑：“放在店里窗边正合适。”','林姐笑着说：“窗边的位置给你留着。”'],
   ['艾薇','港口画家','艾薇拿起画笔：“大家别动哦！”','艾薇合上画本：“那改天吧。”']]});
-Object.assign(T.en,{gCappedPromise:'Sulked',gPromisePop:'Swam off!',gPromiseNow:'A friend is promised the ♥ fish. Feed it when it shouts Hungry! If it sulks: 1 star at most.',gPromiseBroke:'The ♥ fish sulked and swam off: the promise is broken, 1 star at most today.',gWhyPromise:'The ♥ fish promised to a friend sulked and swam off: 1 star at most. Feed it when it shouts Hungry!',gCapped:'Swap',gBestScoop:'Best: {n} food left (the scoop\'s {s} not counted)',gWhySpareSulk:'Bonus missed: {k} sulks (at most 1). Feed a hungry spare before it sulks.',gWhySwap:'Rescued with a food swap: 1 star at most. Save food for the fish marked → to earn more.',gSwapNow:'Out of food! A passer-by will swap {n} food for a spare fish (1 star at most): tap a spare.',gSwapTag:'Swap: +{n} food?',gSwapDone:'Swapped: +{n} food. Feed the fish marked →.',gSwapPop:'+{n} food'});
-Object.assign(T.zh,{gCappedPromise:'闹过脾气',gPromisePop:'游走了！',gPromiseNow:'♥ 鱼答应送给朋友了：它喊饿就喂。它闹脾气的话，今天最多 1 星。',gPromiseBroke:'♥ 鱼闹脾气游走了：约定落空，今天最多 1 星。',gWhyPromise:'答应送朋友的 ♥ 鱼闹脾气游走了：最多 1 星。它喊饿时就喂。',gCapped:'已换鱼',gBestScoop:'最好成绩：剩 {n} 颗鱼食（多一勺的 {s} 颗不算）',gWhySpareSulk:'奖励星没拿到：闹了 {k} 次脾气（最多 1 次）。备用的鱼饿了，在它闹脾气前喂。',gWhySwap:'靠换鱼食救了场：最多 1 星。把鱼食留给标着 → 的鱼，才能拿更多星。',gSwapNow:'鱼食用完了！路过的人愿意拿 {n} 颗鱼食换一条备用鱼（最多 1 星）：点一条备用鱼。',gSwapTag:'换 {n} 颗鱼食？',gSwapDone:'换好了：鱼食 +{n}。先喂标着 → 的鱼。',gSwapPop:'鱼食 +{n}'});
+Object.assign(T.en,{gCappedPromise:'Sulked',gPromisePop:'Swam off!',gPromiseOrder:'The ♥ fish joined the order: the friend gets it with the order, the promise is kept.',gPromiseNow:'A friend is promised the ♥ fish. Feed it when it shouts Hungry! If it sulks: 1 star at most.',gPromiseBroke:'The ♥ fish sulked and swam off: the promise is broken, 1 star at most today.',gWhyPromise:'The ♥ fish promised to a friend sulked and swam off: 1 star at most. Feed it when it shouts Hungry!',gCapped:'Swap',gBestScoop:'Best: {n} food left (the scoop\'s {s} not counted)',gWhySpareSulk:'Bonus missed: {k} sulks (at most 1). Feed a hungry spare before it sulks.',gWhySwap:'Rescued with a food swap: 1 star at most. Save food for the fish marked → to earn more.',gSwapNow:'Out of food! A passer-by will swap {n} food for a spare fish (1 star at most): tap a spare.',gSwapTag:'Swap: +{n} food?',gSwapDone:'Swapped: +{n} food. Feed the fish marked →.',gSwapPop:'+{n} food'});
+Object.assign(T.zh,{gCappedPromise:'闹过脾气',gPromisePop:'游走了！',gPromiseOrder:'♥ 鱼进了订单：朋友跟订单一起带走它，约定算数。',gPromiseNow:'♥ 鱼答应送给朋友了：它喊饿就喂。它闹脾气的话，今天最多 1 星。',gPromiseBroke:'♥ 鱼闹脾气游走了：约定落空，今天最多 1 星。',gWhyPromise:'答应送朋友的 ♥ 鱼闹脾气游走了：最多 1 星。它喊饿时就喂。',gCapped:'已换鱼',gBestScoop:'最好成绩：剩 {n} 颗鱼食（多一勺的 {s} 颗不算）',gWhySpareSulk:'奖励星没拿到：闹了 {k} 次脾气（最多 1 次）。备用的鱼饿了，在它闹脾气前喂。',gWhySwap:'靠换鱼食救了场：最多 1 星。把鱼食留给标着 → 的鱼，才能拿更多星。',gSwapNow:'鱼食用完了！路过的人愿意拿 {n} 颗鱼食换一条备用鱼（最多 1 星）：点一条备用鱼。',gSwapTag:'换 {n} 颗鱼食？',gSwapDone:'换好了：鱼食 +{n}。先喂标着 → 的鱼。',gSwapPop:'鱼食 +{n}'});
 Object.assign(T.en,{gRush:'Last 20 s: the fish get hungry faster!',gRushPop:'Hungry rush!',gFinale:'High tide! Every fish is hungry at once!',gFinalePop:'High tide!'});
 Object.assign(T.zh,{gRush:'最后 20 秒：鱼饿得更快了！',gRushPop:'饿得更快了！',gFinale:'大潮来了！所有鱼一下子都饿了！',gFinalePop:'大潮！'});
 Object.assign(T.en,{gBudget:'needs {k} · {s} spare',gBudgetShort:'needs {k} · short {n}',gBudgetN:'{s} spare',gBudgetShortN:'short {n}'});
@@ -808,7 +815,7 @@ growRoles=r=>{const o=r.cfg.order,roles=r.fish.map(()=>({kind:'spare',target:-1}
   const pool=r.fish.map((f,k)=>k).filter(k=>!used.has(k)&&r.fish[k].type===line.type).sort((a,b)=>(r.fish[b].growth|0)-(r.fish[a].growth|0)).slice(0,line.n);
   for(const k of pool){used.add(k);roles[k]={kind:(r.fish[k].stage|0)>=line.stage?'ready':'need',target:line.stage};}}
  // A rare-bonus day: the most grown spare (adult or more) is marked as the bonus fish until some fish is rare.
- if(r.cfg.bonus==='rare'&&!r.fish.some(f=>(f.stage|0)>=3)){let b=-1;roles.forEach((ro,i)=>{if(ro.kind==='spare'&&(r.fish[i].stage|0)>=2&&(b<0||(r.fish[i].growth|0)>(r.fish[b].growth|0)))b=i;});if(b>=0)roles[b]={kind:'bonus',target:3};}
+ if(r.cfg.bonus==='rare'&&!r.fish.some(f=>(f.stage|0)>=3)){let b=-1;roles.forEach((ro,i)=>{if(ro.kind==='spare'&&!r.fish[i].promise&&(r.fish[i].stage|0)>=2&&(b<0||(r.fish[i].growth|0)>(r.fish[b].growth|0)))b=i;});if(b>=0)roles[b]={kind:'bonus',target:3};}
  // From Day 6 one spare is promised to a friend (f.promise, tagged ♥): its role is 'promise' while it is not an order fish.
  roles.forEach((ro,i)=>{if(ro.kind==='spare'&&r.fish[i].promise)roles[i]={kind:'promise',target:-1};});
  return roles;};
@@ -869,12 +876,14 @@ hook('newRun',r=>{const e=r.ext.growDays;if(!e||!r.noRefill||r.index<G_PROMISE_F
  growRoles(r).forEach((ro,i)=>{if(ro.kind==='spare'&&(b<0||(r.fish[i].growth|0)<(r.fish[b].growth|0)))b=i;});if(b<0)return;
  r.fish[b].promise=true;e.promise=true;r.stock+=G_PROMISE_FOOD;r.stockMax+=G_PROMISE_FOOD;});
 hook('update',(dt,r)=>{const e=r.ext.growDays;if(e&&e.promise&&!e.promiseTold){e.promiseTold=true;r.intro=Math.max(r.intro||0,7);}
- // the broken promise's fish leaves the tank (after the fish loop, so no fish is skipped this frame)
- if(e&&e.leaving){const f=e.leaving,k=r.fish.indexOf(f);e.leaving=null;if(k>=0){addPop(f.x,Math.max(top()+10,f.y-f.size-12),L().gPromisePop,true,true);r.fish.splice(k,1);hud();}}});
+ // the broken promise's fish leaves the tank (after the fish loop, so no fish is skipped this frame); roles are read again
+ if(e&&e.leaving){const f=e.leaving,k=r.fish.indexOf(f);e.leaving=null;if(k>=0){addPop(f.x,Math.max(top()+10,f.y-f.size-12),L().gPromisePop,true,true);r.fish.splice(k,1);e.roleNow=growRoles(r).map(ro=>ro.kind);hud();}}
+ // a twist line that takes the ♥ fish into the order keeps the promise: the friend gets it with the order, so it is no longer at stake
+ if(e&&e.promise&&!e.broke&&!e.kept&&r.cfg.order?.fish?.length){const k=r.fish.findIndex(f=>f.promise);
+  if(k>=0){const kind=growRoles(r)[k].kind;if(kind==='need'||kind==='ready'){r.fish[k].promise=false;e.kept=true;e.twistMsg=L().gPromiseOrder;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);hud();}}}});
 hook('sulk',f=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!f.promise||e.broke||e.shown||f.sleepy)return;const l=L();
- const k=r.fish.indexOf(f),spare=k>=0&&growRoles(r)[k].kind==='promise';// an order fish (a twist line took it) stays
- e.broke=true;f.promise=false;if(spare)e.leaving=f;e.twistMsg=l.gPromiseBroke;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);
- if(!spare)addPop(W/2,top()-30,l.gPromisePop,true,true);sfx('aq_warn');hud();});
+ const k=r.fish.indexOf(f);if(k<0||growRoles(r)[k].kind!=='promise')return;// only a promised spare can break the promise
+ e.broke=true;f.promise=false;e.leaving=f;e.twistMsg=l.gPromiseBroke;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);sfx('aq_warn');hud();});
 // The out-of-food swap: while it is offered, a tap on a spare (or bonus) fish gives it to the passer-by for food.
 const G_SWAP_FOOD=2,gSwappable=r=>growRoles(r).map((ro,i)=>ro.kind==='spare'||ro.kind==='bonus'||ro.kind==='promise'?i:-1).filter(i=>i>=0);
 hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!e.swapOffer||r.stock>0)return;
@@ -901,7 +910,7 @@ hook('hud',r=>{
  // The live budget: bites the order still needs against the food left, so every spare feed is a visible spend (short form at 360 px and below).
  if(o.fish.length&&!s.filled){let need=0;growRoles(r).forEach((ro,i)=>{if(ro.kind==='need')need+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));});
   const sp=r.stock-need,nar=innerWidth<=360,t=$('stock').textContent+' · '+tr(sp>=0?(nar?l.gBudgetN:l.gBudget):(nar?l.gBudgetShortN:l.gBudgetShort),{k:need,s:sp,n:-sp});if($('stock').textContent!==t)$('stock').textContent=t;}
- r.introText=()=>{const v=gVisitor(r.cfg);return e.twistMsg&&r.t<e.twistUntil?e.twistMsg:e.told?tr(L().gShowHow,{v:v[0]}):tr(L().gWants,{v:v[0],o:gOrderText(r.cfg)})+' '+tr(L().gFoodDay,{n:r.stockMax})+(e.promise&&!e.broke?' '+L().gPromiseNow:'');};
+ r.introText=()=>{const v=gVisitor(r.cfg);return e.twistMsg&&r.t<e.twistUntil?e.twistMsg:e.told?tr(L().gShowHow,{v:v[0]}):tr(L().gWants,{v:v[0],o:gOrderText(r.cfg)})+' '+tr(L().gFoodDay,{n:r.stockMax})+'';};
  if(state==='playing'&&r.intro>0){const c=$('coach'),m=r.introText();if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');}
  // The out-of-food swap offer wins over every other coach line (a hungry-fish alert or a first-day tip would hide it).
  if(state==='playing'&&e.swapOffer){const c=$('coach'),m=tr(l.gSwapNow,{n:G_SWAP_FOOD});if(c.textContent!==m)c.textContent=m;c.classList.add('urgent');}
@@ -923,7 +932,7 @@ const gEntryName=k=>{const [t,s]=k.split('-').map(Number),l=L();return tr(l.gEnt
 const gOne=t=>lang==='en'?t.replace(/\b1 (sulk|overfeed|missed pellet)s\b/g,'1 $1'):t;
 function gWhy(r,{c1,c2,c3,bell,e}){const l=L(),fb=e.fedBy||{need:0,ready:0,spare:0},g=r.ext.grow||{overfed:0},mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
  if(!c1){if(!bell)return r.water<=.5?tr(l.gWhyMud,{w:0,k:r.sulks,o:g.overfed,m:r.wasted}):'';let left=0;growRoles(r).forEach((ro,i)=>{if(ro.kind==='need')left+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));});
-  const away=fb.spare+fb.ready;
+  const away=fb.spare+fb.ready+(fb.promise||0);
   if(!left&&r.cfg.order.water&&!gOrderState(r).waterOk)return tr(l.gWhyWaterOrd,{w:gWaterNow(r),n:r.cfg.order.water})+' '+tr(l.gWhyMud,{w:gWaterNow(r),k:r.sulks,o:g.overfed,m:r.wasted});
   if(e.dryT!=null)return tr(l.gWhyFood,{t:mmss(e.dryT),a:away,w:r.wasted,o:g.overfed,n:left});
   if(r.cfg.order.water&&!gOrderState(r).waterOk&&!left)return tr(l.gWhyMud,{w:gWaterNow(r),k:r.sulks,o:g.overfed,m:r.wasted});
@@ -1001,7 +1010,9 @@ const growMapScreen={grow:true,render(){
 // Shells (banked by every run) buy one-day helpers on the map, picked before Play and paid when the day starts:
 //  scoop +2 food, trade +1 Trade, calm patience x1.25 (sulks come later). Picks reset when any day starts.
 // A 3-star finish records the food left (the scoop's 2 not counted) in save.x.grow.best[i]; beating it says "New best!".
-const G_HELP=[{id:'scoop',cost:30,food:2},{id:'trade',cost:45},{id:'calm',cost:60,patience:1.25}];// priced against a day's 33-67 shells
+// One helper a day, each priced at about a whole day's shells (a coached day earns 35-70), so a helper is a choice against
+// the others, against the next day and against Tank Care gear, not a set bought every day (312 shells by Day 7 at 30/45/60).
+const G_HELP=[{id:'scoop',cost:40,food:2},{id:'trade',cost:55},{id:'calm',cost:70,patience:1.25}];
 let gHelpPick=new Set();
 const gHelpCost=()=>G_HELP.filter(x=>gHelpPick.has(x.id)).reduce((a,x)=>a+x.cost,0);
 // Registered after the days newRun hook, so the budget (stock) and trades are already set; begin() reads cfg.patience.
@@ -1013,14 +1024,14 @@ function gBestRecord(r,g,st){if(st!==3)return {left:-1,fresh:false};const prev=g
  const left=Math.max(0,Math.floor(r.stock)-sc);if(left>prev)g.best[r.index]=left;return {left:g.best[r.index],fresh:prev>=0&&left>prev};}
 function gHelpUi(){const l=L(),spent=gHelpCost();if(save.shells<G_HELP[0].cost&&!gHelpPick.size)return null;
  return h('div',{class:'g-helpers',role:'group','aria-label':l.gHelpLead},h('p',{class:'small g-help-lead'},l.gHelpLead),
-  ...G_HELP.map(x=>{const on=gHelpPick.has(x.id),poor=!on&&save.shells<spent+x.cost;
+  ...G_HELP.map(x=>{const on=gHelpPick.has(x.id),poor=!on&&save.shells<x.cost;
    return h('button',{class:'ghost g-help',type:'button',id:'gHelp-'+x.id,'aria-pressed':on?'true':'false',disabled:poor,title:poor?tr(l.gHelpPoor,{n:x.cost}):null,
-    on:()=>{if(gHelpPick.has(x.id))gHelpPick.delete(x.id);else if(save.shells>=gHelpCost()+x.cost)gHelpPick.add(x.id);growMapScreen.render();document.getElementById('gHelp-'+x.id)?.focus({preventScroll:true});}},l.gHelp[x.id]);}));}
+    on:()=>{if(gHelpPick.has(x.id))gHelpPick.delete(x.id);else if(save.shells>=x.cost){gHelpPick.clear();gHelpPick.add(x.id);}growMapScreen.render();document.getElementById('gHelp-'+x.id)?.focus({preventScroll:true});}},l.gHelp[x.id]);}));}
 function gBestLine(g){const l=L(),b=g.best.map((n,i)=>[n,i]).filter(([n])=>n>=0);
  return b.length?h('p',{class:'small g-best'},tr(l.gBestMap,{list:b.map(([n,i])=>tr(l.gBestDay,{d:i+1,n})).join(l.gComma)})):null;}
-Object.assign(T.en,{gHelpLead:'Shells buy a helper for your next day:',gHelp:{scoop:'Scoop: +2 food · 30 shells',trade:'+1 trade · 45 shells',calm:'Calm: slower sulks · 60 shells'},
+Object.assign(T.en,{gHelpLead:'Shells buy one helper for your next day:',gHelp:{scoop:'Scoop: +2 food · 40 shells',trade:'+1 trade · 55 shells',calm:'Calm: slower sulks · 70 shells'},
  gHelpPoor:'Not enough shells: this costs {n}.',gBest:'Best: {n} food left',gNewBest:'New best!',gBestMap:'Most food left on a 3-star day: {list}',gBestDay:'Day {d} · {n}'});
-Object.assign(T.zh,{gHelpLead:'花贝壳，为下一天请个帮手：',gHelp:{scoop:'多一勺：+2 鱼食 · 30 枚贝壳',trade:'多换 1 次 · 45 枚贝壳',calm:'静水：晚点闹脾气 · 60 枚贝壳'},
+Object.assign(T.zh,{gHelpLead:'花贝壳，为下一天请一位帮手（只选一个）：',gHelp:{scoop:'多一勺：+2 鱼食 · 40 枚贝壳',trade:'多换 1 次 · 55 枚贝壳',calm:'静水：晚点闹脾气 · 70 枚贝壳'},
  gHelpPoor:'贝壳不够：要 {n} 枚。',gBest:'最好成绩：剩 {n} 颗鱼食',gNewBest:'新纪录！',gBestMap:'三星时剩下最多的鱼食：{list}',gBestDay:'第 {d} 天 · {n} 颗'});
 // ?pa_mode=classic boots once into the classic map (the classic checks use it); afterwards grow runs return to this map.
 let gBootClassic=q.get('pa_mode')==='classic';
