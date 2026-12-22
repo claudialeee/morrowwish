@@ -60,7 +60,7 @@ export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart
  fails assist slow
  fork railBoost rb resetAssist midCp open msg room wide tw font measureText width easy guide guideOn guided helpN helpUntil doomed flipSafe safe shift snaps bgT bgS T S0 D autoK crashN crashX goal ok rescue s0 A J RXn coach RXc rw arcD arcEnd arcJob arcRun arcSeen arcStart arcX1 k2 nx pre q tx
  rewound
- crash crashes wallXs RXd rewind lastStars mark ry crashShow crashY arcT p2`;
+ crash crashes wallXs RXd rewind lastStars mark ry crashShow crashY arcT p2 hw hx`;
 
 // Reviewed text styles (size + colour): the #304 / Dash styles already in the classic VIP, plus the teaching line
 // "20#e0faff" (GRAVITY-SPEC.md). A new style fails and is printed for review.

@@ -713,7 +713,8 @@ draw(){
  // Path hint (see arcStart): the public rail dash, drawn twice over so it reads on the board, along the planned path.
  // The path's two tap points, labelled like any lane label (cleared before the runner reaches them).
  if(arcD&&arcT)for(let k=0;k<2;k++){const q=arcT[k];if(!q)continue;const lab=k?L("TAP AGAIN","到中间再点"):L("TAP","点一下"),[bx,by]=at(q[0],q[1]);
-  if(P?by>130&&by<NEAR:ahead(bx,lab,16))labels.push([bx,by,lab,16]);}
+  const hw=textW(lab,16)/2,hx=P?Math.min(Math.max(bx,52+hw),507-hw):bx;  // upright: keep the label off the cyan rails
+  if(P?by>130&&by<NEAR:ahead(bx,lab,16))labels.push([hx,by,lab,16]);}
  if(arcD)for(const q of arcD){const x=q[0];if(x<RX+30||!on(x,40))continue;
   for(let k=0;k<2;k++){if(P){const [X,Y]=at(x,q[1]);if(Y-40>=TOP&&Y<=BOT)line(X,Y,X,Y-40,"#85e9ff35",4);}else{const sx=sxOf(x);line(sx,q[1],sx+40,q[1],"#85e9ff35",4);}}}
  // Platforms: a public rail segment (moving ones bob up and down).
