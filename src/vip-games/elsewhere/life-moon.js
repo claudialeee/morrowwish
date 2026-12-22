@@ -134,7 +134,8 @@ const SCENES={
   jumpedLines:[["margot",L("孩子，今晚会有个人对你笑得特别客气。","Kid, tonight a man will smile at you very nicely.")],
    ["margot",L("不管他说什么，别让他——","Whatever he says, don't let him—")],
    ["hale",L("录音断了。还有：客人里藏着一位匿名点评人。","It cuts off. Also: an anonymous critic is among tonight's guests.")]],next:"crane"},
- crane:{place:"suite",time:"16:50",act:1,beats:true,coach:L("选一个，怎么选都行","Pick one. Any answer works."),
+ // Crane walks in: the scene moves to the lobby, and how you meet him changes how he treats you.
+ crane:{place:"lobby",time:"16:50",act:1,beats:true,coach:L("你怎么接他的话？","How do you answer him?"),
   lines:s=>s.f.skipped?[[N,L("一个男人冲你笑了。笑得特别客气。","A man smiles at you. Very nicely.")],
    ["crane",L("维克多·克兰。规矩你知道：今晚出一点安全事故，第七条，酒店归我。","Victor Crane. You know the terms: one safety incident tonight, Clause 7, and the hotel is mine.")]]:[["hale",L("克兰先生到了，坐今早五点四十出发的货运飞船。","Mr. Crane is here. He took the cargo shuttle that left at 05:40.")],
    [N,L("一个男人冲你笑了。笑得特别客气。","A man smiles at you. Very nicely.")],
@@ -142,11 +143,11 @@ const SCENES={
    ["crane",L("第七条：今晚出事故，酒店和地下的氦-3都归我。","Clause 7: one incident tonight, and the hotel and its helium-3 are mine.")]],
   choices:[
    {t:L("那您今晚一定要玩得开心。给您换间最好的观景房？","Then enjoy tonight. Shall I move you to our best Earth-view room?"),do:s=>{s.f.charm=true},
-    res:[["crane",L("不必。地球我早看够了。我订了九号套房。","No need. I've seen enough of Earth. I booked Suite 9.")],["crane",L("再说我明天也忙：要去参观矿区。","Besides, I'm busy tomorrow. The mine tour.")]]},
+    res:[["crane",L("不必。地球我早看够了。我订了九号套房。","No need. I've seen enough of Earth. I booked Suite 9.")],["crane",L("再说我明天也忙：要去参观矿区。","Besides, I'm busy tomorrow. The mine tour.")],["fx",L("克兰放松了警惕：他说漏了九号套房","Crane relaxes. He let slip Suite 9.")]]},
    {t:L("第七条具体写了什么？","What exactly does Clause 7 say?"),do:s=>{s.f.drawer=true},
-    res:[["crane",L("律师写的，很无聊。你姑婆的抽屉里有一份。","Lawyer stuff. Dull. There's a copy in your great-aunt's drawer.")],[N,L("他的笑容冷了一度。","His smile cools by a degree.")]]},
+    res:[["crane",L("律师写的，很无聊。你姑婆的抽屉里有一份。","Lawyer stuff. Dull. There's a copy in your great-aunt's drawer.")],[N,L("他的笑容冷了一度。","His smile cools by a degree.")],["fx",L("克兰开始提防你：第七条在抽屉里","Crane is on guard. Clause 7 is in the drawer.")]]},
    {t:L("我很忙。晚上见。","I'm busy. See you tonight."),do:s=>{s.f.lobby=true},
-    res:[["crane",L("当然。我去跟客人们打个招呼。","Of course. I'll go say hello to the guests.")]]}],
+    res:[["crane",L("当然。我去跟客人们打个招呼。","Of course. I'll go say hello to the guests.")],["fx",L("克兰先去拉拢客人了","Crane goes off to work the guests first.")]]}],
   next:"dome"},
  dome:{place:s=>s.res&&s.f.override?"dome":"domeShut",time:"17:00",act:1,beats:true,coach:L("线索也能用：点玛戈的字条","Clues can be used: try Margot's note"),ring:'[data-lf="pick"][data-v="3"]',
   lines:s=>(s.f.skipped?a=>a.slice(2):a=>a)([["hale",L("这是地球观景穹顶。那位是天文学家艾拉。","This is the Earth Dome. That's Ella, our astronomer.")],
@@ -176,7 +177,7 @@ const SCENES={
   next:"plan"},
  plan:{place:"lobby",time:s=>["17:15","18:35","19:55"][Math.min(s.visited.length,2)],act:2,kind:"hub",
   lines:s=>s.visited.length>=2?[["hale",L("时间到了，穿梭机正在降落。","That's all the time we have. The shuttle is coming in.")]]:s.visited.length?[["hale",L("还来得及再去一个地方。","There's time for one more place.")]]:
-   [["hale",L("客人八点到。开门前，您还来得及去两个地方。","Guests land at eight. Before then you have time for two places.")]].concat(s.runs?[["hale",L("金钥匙也开得了九号套房。玛戈女士只有一条规矩：客人的房间，没有正当理由不进。","The golden key opens Suite 9 too. Ms. Margot had one rule: no guest's room without good cause.")],["hale",L("客人的安全都押在今晚，我想理由是有了。","With the guests' safety at stake, I'd say there's cause.")]]:[]).concat([
+   [["hale",L("开门前，您还来得及去两个地方。","Before the doors open, you have time for two places.")]].concat(s.runs?[["hale",L("金钥匙也开得了九号套房。玛戈女士只有一条规矩：客人的房间，没有正当理由不进。","The golden key opens Suite 9 too. Ms. Margot had one rule: no guest's room without good cause.")],["hale",L("客人的安全都押在今晚，我想理由是有了。","With the guests' safety at stake, I'd say there's cause.")]]:[]).concat([
     [N,L("百叶窗为什么会自己关上？你决定先弄清楚。","Why did the shutters close by themselves? You want to know first.")]]),
   // Suite 9 opens only from the second night on.
   spots:s=>s.runs?["dock","screen","office","suite9"]:["dock","screen","office"],max:2,after:"shuttle"},
@@ -423,7 +424,7 @@ const TRUTH=[
  [L("艾拉 16:58 登录控制台，是去查船体传感器：她看见了尘埃。两分钟后，百叶窗自己关了。","Ella logged in at 16:58 to check the hull sensors: she had seen the dust. Two minutes later the shutters closed on their own."),"c9"]];
 window.ELSEWHERE_LIVES=window.ELSEWHERE_LIVES||{};
 window.ELSEWHERE_LIVES.moon={id:"moon",start:"wake",title:L("你是月球第一家五星级酒店的主人。今晚开业。","You own the Moon's first five-star hotel. It opens tonight."),
- kicker:L("平行人生 · 第一段","PARALLEL LIFE · ONE"),ui:{back:L("回大堂 →","Back to the lobby →"),onward:L("穿梭机到了 →","The shuttle is here →"),again:L("再过一次这一夜","Live this night again")},people:PEOPLE,portraits:{hale:"portrait-hale",crane:"portrait-crane",ella:"portrait-ella"},clues:CLUES,scenes:SCENES,endings:ENDINGS,secret:SECRET,truth:TRUTH,postcard,ending,epilogue,
+ kicker:L("平行人生 · 第一段","PARALLEL LIFE · ONE"),ui:{back:L("回大堂 →","Back to the lobby →"),onward:L("穿梭机到了 →","The shuttle is here →"),again:L("再过一次这一夜","Live this night again")},people:PEOPLE,cards:{hale:{at:"hale",d:L("酒店经理，跟了玛戈很多年。","The manager. Margot's right hand for years.")},crane:{at:"crane",d:L("握着你的贷款。今晚出事，酒店归他。","Holds your loan. One incident tonight, and the hotel is his.")},ella:{at:"dome",d:L("酒店的天文学家。传说她讨厌游客。","The hotel's astronomer. Said to hate tourists.")}},portraits:{hale:"portrait-hale",crane:"portrait-crane",ella:"portrait-ella"},clues:CLUES,scenes:SCENES,endings:ENDINGS,secret:SECRET,truth:TRUTH,postcard,ending,epilogue,
  places:{dock:L("码头","the dock"),screen:L("大堂屏幕","the lobby screen"),office:L("玛戈的办公室","Margot's office"),suite9:L("九号套房","Suite 9")},placeIf:{suite9:s=>!!s.runs},clueIf:{s1:s=>!!s.runs},
  card:{tease:L("你继承了月球酒店，今晚开业。下午五点，所有百叶窗突然砸下；那个握着你贷款的人，笑着让你用金钥匙打开它们。","You inherit a hotel on the Moon. It opens tonight. At five every shutter slams down, and the man who holds your loan smiles and tells you to force them open."),
   tag:L("月球 · 悬疑","THE MOON · MYSTERY")},tease,

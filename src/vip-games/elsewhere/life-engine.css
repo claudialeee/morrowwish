@@ -75,3 +75,16 @@
 /* Speaker portraits (placeholder slots): a small face beside each line, never over the scene art. */
 .lf-line.has-face:not(.is-narr){display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:start;padding-left:0;border-left:0}
 .lf-face{display:block;width:44px;height:44px;border-radius:50%}
+
+/* elsewhere-3: name cards, choice effects, the slam, clues in the lower half. */
+.lf-card{margin:6px 0 10px;padding:8px 12px;border:1px solid #d9d2e6;border-radius:10px;background:#fbf8ff;font-size:15px;line-height:1.5;color:#3a4558}
+.lf-card b{display:block;color:#3d4c87;font-size:14px}
+.lf-line.is-fx{display:inline-block;margin:6px 0;padding:4px 10px;border-radius:999px;background:#eef2fb;color:#3d4c87;font-size:15px;font-weight:700}
+.lf-nb{white-space:nowrap}
+.lf-art{transition:transform .07s}
+.lf-art::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .6s}
+.lf-art.is-flash::after{opacity:.85;transition:none}
+.lf-shelf ul{list-style:none;margin:0;padding:0}.lf-shelf{margin:14px 0 0;padding:10px 12px;border:1px dashed #cfd6e6;border-radius:12px;color:#3a4558}
+.lf-shelf p{margin:0 0 6px;font-size:14px;font-weight:800;color:#3d4c87}
+.lf-shelf li{margin:4px 0;font-size:15px;line-height:1.45}
+.lf-shelf li b{color:#3d4c87}

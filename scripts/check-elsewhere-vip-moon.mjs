@@ -24,14 +24,19 @@ let pairs=0;
   else if(v&&typeof v==='object')for(const k of Object.keys(v))walk(v[k],path+'.'+k);
 })(LIFE,'moon');
 // Function-built lines are checked while playing (below).
-const lineOk=l=>Array.isArray(l)&&l.length===2&&(l[0]===null||l[0]==='clue'||l[0]==='pick'||LIFE.people[l[0]])&&(l[0]==='clue'?!!LIFE.clues[l[1]]:Array.isArray(l[1])&&l[1][0]&&l[1][1]);
+const lineOk=l=>Array.isArray(l)&&l.length===2&&(l[0]===null||l[0]==='clue'||l[0]==='pick'||l[0]==='fx'||LIFE.people[l[0]])&&(l[0]==='clue'?!!LIFE.clues[l[1]]:Array.isArray(l[1])&&l[1][0]&&l[1][1]);
 const resolve=(v,s)=>typeof v==='function'?v(s):v;
 let seen=[];
 let LANG='zh',capped=0;
 // One story line per tap: every piece a tap reveals is at most 24 characters (zh, punctuation counted) or 14 words (en).
-function checkCaps(s){for(const L of ['zh','en']){LANG=L;for(const g of core.beats())for(const [who,t] of g){if(who==='clue'||typeof t!=='string')continue;capped++;
-  const z=/[\u4e00-\u9fff]/.test(t),n=z?t.replace(/\s/g,'').length:t.split(/\s+/).filter(Boolean).length;if(n>(z?24:14))fail('line over the per-tap cap in '+s.at+' ('+(z?'zh':'en')+' '+n+'): '+t)}}LANG='zh'}
-function checkLines(s){checkCaps(s);const sc=LIFE.scenes[s.at];for(const l of (resolve(sc.lines,s)||[]).concat(s.res||[])){if(!lineOk(l))fail('bad line in '+s.at+': '+JSON.stringify(l));if(l[0]!=='clue'&&l[0]!=='pick')seen.push((l[0]||'')+': '+l[1][1])}}
+function checkCaps(s){for(const L of ['zh','en']){LANG=L;for(const g of core.beats()){const story=g.filter(l=>l[0]!=='clue'&&typeof l[1]==='string');
+  // A tap shows one group: at most 3 capped lines, 60 zh characters / 35 en words in all; a clue or a name card ends it.
+  const tot=story.reduce((n,[,t])=>n+(/[\u4e00-\u9fff]/.test(t)?t.replace(/\s/g,'').length:t.split(/\s+/).filter(Boolean).length),0),zhG=story.some(([,t])=>/[\u4e00-\u9fff]/.test(t));
+  if(story.length>3||tot>(zhG?60:35))fail('a tap group is over 3 lines or '+(zhG?'60 characters':'35 words')+' in '+s.at+': '+JSON.stringify(story));
+  const ci=g.findIndex(l=>l[0]==='clue'),ki=g.findIndex(l=>l.card);if(ci>=0&&g.slice(ci).some(l=>l[0]!=='clue'))fail('a clue must end its group in '+s.at);if(ki>=0&&g.slice(ki+1).some(l=>l[0]!=='clue'))fail('a name card must end its group in '+s.at);
+  for(const [who,t] of g){if(who==='clue'||typeof t!=='string')continue;capped++;
+  const z=/[\u4e00-\u9fff]/.test(t),n=z?t.replace(/\s/g,'').length:t.split(/\s+/).filter(Boolean).length;if(n>(z?24:14))fail('line over the per-tap cap in '+s.at+' ('+(z?'zh':'en')+' '+n+'): '+t)}}}LANG='zh'}
+function checkLines(s){checkCaps(s);const sc=LIFE.scenes[s.at];for(const l of (resolve(sc.lines,s)||[]).concat(s.res||[])){if(!lineOk(l))fail('bad line in '+s.at+': '+JSON.stringify(l));if(l[0]!=='clue'&&l[0]!=='pick'&&l[0]!=='fx')seen.push((l[0]||'')+': '+l[1][1])}}
 // Random player: picks any available action. Returns the finished state.
 function play(rand,script=[]){
   seen=[];
@@ -164,7 +169,7 @@ if(!/const wait=settled-Date\.now\(\)/.test(eng)||!/data-lf-cue/.test(eng)||!/cu
 // Logic: no key offer once the key holds the shutters open; honest endings note; looks read right.
 {const g=JSON.stringify(LIFE.scenes.gala.lines({f:{override:true},clues:['m1']}));if(/use your key/.test(g)||!/you already did/.test(g))fail('Crane must not offer the key at 20:15 after the override')}
 if(/10 endings|10 种结局/.test(dreams)||!/Every life has several endings/.test(dreams))fail('the lobby must not promise 10 endings');
-if(!/look1:\["还能看 1 样","1 look left"\]/.test(eng)||!/free:\["（不占次数）","\(free\)"\]/.test(eng))fail('1 look left, and a free look is marked');
+if(!/look1:\["还能看 1 样","1 look left"\]/.test(eng)||!/free:\["（免费，不占次数）","\(free: does not use a look\)"\]/.test(eng))fail('1 look left, and a free look is marked');
 // Pacing: the second room has two looks.
 if(LIFE.scenes.screen.looks({visited:['dock']})!==2||LIFE.scenes.dock.looks({visited:[]})!==3||!JSON.stringify(LIFE.scenes.office.lines({visited:['dock'],f:{},clues:[]})).includes('only two things'))fail('the second search room must be quicker');
 {const src=fs.readFileSync(dir+'life-moon.js','utf8');
