@@ -302,14 +302,16 @@ for (const lang of ['zh', 'en']) {
     b.vipMood.mood = 'hungry'; b.perfectDodges = 1; b.t = 5; b.update(1 / 60);
     b.openNow = true; b.update(1 / 60);
     const html = cardHtml(env);
+    check((zh ? /💭 险险躲开了 → 心情变了：想玩/ : /💭 Close dodge → Mood changed: Playful/).test(b.game.toasts.join('|')), lang + ': H1: the mood-change line names its cause (a close dodge)');
     check(b.vipMood.mood === 'playful' && (zh ? /心情刚变了 · 看不准就 🐠1 一定成功/ : /Mood just changed · not sure\? 🐠1 is sure/).test(html), lang + ': a first card right after a mood change offers the sure Treat');
     check(/data-approach="treat"[^>]*class="[^"]*is-pulse/.test(html) && !/再错一次它就跑了|Miss again and it runs/.test(html), lang + ': the sure chip pulses, and the first card makes no runaway threat');
   }
 }
 {
   const v = fs.readFileSync(root + 'vip-befriend.js', 'utf8'), g = fs.readFileSync(root + 'game.js', 'utf8');
-  check(/小鱼干：读对 \+2 · 买保险 −1/.test(v) && /Fish: read right \+2 · sure pick −1/.test(v) && /cbFishTipSeen/.test(v), 'the fish chip names the trade the first time it shows');
-  check(/必杀已就绪：快，但会吓到它 · 拿不到 S/.test(g) && /Ultimate ready: fast, but scares it · no S/.test(g), 'the Ultimate-ready line says the cost before it is used');
+  check(/小鱼干：免费读对 \+2 · 喂鱼 −1/.test(v) && /Fish: free read right \+2 · Treat −1/.test(v) && /cbFishTipSeen/.test(v), 'the fish chip names the trade the first time it shows (true for a Hungry Treat too: H2)');
+  check(/left<=1\?\(zh\?'💥 必杀已就绪：快，但会吓到它 · 拿不到 S'/.test(g) && /Ultimate ready: fast, but scares it · no S/.test(g), 'the Ultimate-ready line says the cost before it is used');
+  check(/会吓它一下（🙈 '\+\(\(m\.shyPips\|\|0\)\+1\)\+'\/'\+m\.nerve/.test(g) && /it is already Shy, another one changes nothing/.test(g), 'H2: the Ultimate-ready line says "no S" only when this Ultimate fills the last 🙈');
 }
 // day5b items 2-4 (scorer A at b081f432: en #026-#029, zh 060, zh 056, en #045).
 {
@@ -328,6 +330,11 @@ for (const lang of ['zh', 'en']) {
   check(/drawDuoNotice\(ctx\)/.test(bt) && /双猫合击中…战斗放慢/.test(bt) && /Duo attack… time slows down/.test(bt), 'item 6: the Duo cut-in says 双猫合击中…');
   const order = bt.indexOf('this.drawMeRing(ctx);'), bang = bt.indexOf('this.drawWarnBangs(ctx);');
   check(order > 0 && order < bang && /drawMeRing\(ctx\)\{/.test(bt), 'item 7: your cat\'s ring is drawn after the effects');
+}
+// Rule H2 (playbook rev 4): the steer line says a CLOSE dodge (battle.js counts only a dodge within 40 px of a wild hit).
+{
+  const v = fs.readFileSync(root + 'vip-befriend.js', 'utf8'), bt = fs.readFileSync(root + 'battle.js', 'utf8');
+  check(/险险躲开 → 想玩/.test(v) && /Close dodge → Playful/.test(v) && !/闪避 1 次|Dodge once/.test(v) && /if \(d < 40\) \{ perfect = true/.test(bt), 'H2: the steer line names the close dodge that actually changes the mood');
 }
 // 7. No hint names its answer.
 {

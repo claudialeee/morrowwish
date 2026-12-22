@@ -64,7 +64,9 @@ function setMood(b,mood,why){
  const M=MOODS[mood];
  // Always said in words (director at cf7fcaeb5: the bubble went 饿了 → 想玩 with no word); the battle
  // notice filter keeps 心情变了 / Mood changed, and it stays up long enough to read.
- b.game?.toast?.(en()?'💭 Mood changed: '+M.en+' · '+M.hintEn:'💭 心情变了：'+M.zh+' · '+M.hintZh);
+ // Rule H1: the cause, in the same line (a close dodge, a long combo, an Ultimate).
+ const cause={dodge:['险险躲开了 → ','Close dodge → '],combo:['连击 8 → ','8-hit combo → '],ult:['必杀吓到它了 → ','Your Ultimate scared it → ']}[why];
+ b.game?.toast?.(en()?'💭 '+(cause?cause[1]:'')+'Mood changed: '+M.en+' · '+M.hintEn:'💭 '+(cause?cause[0]:'')+'心情变了：'+M.zh+' · '+M.hintZh);
 }
 P.vipInitMood=function(){
  if(this.vipMood)return;
@@ -262,7 +264,8 @@ function fishChip(b){
  const S=window.State?.S;
  if(S&&!S.cbFishTipSeen&&!b.masteryChallenge){S.cbFishTipSeen=true;window.State.save?.();
   const tip=document.createElement('span');tip.className='bf-tip';
-  tip.textContent=en()?'Fish: read right +2 · sure pick −1':'小鱼干：读对 +2 · 买保险 −1';chip.appendChild(tip);
+  // Rule H2: true for every pick (a Hungry cat's Treat is a right read but costs 🐠1 and pays no +2).
+  tip.textContent=en()?'Fish: free read right +2 · Treat −1':'小鱼干：免费读对 +2 · 喂鱼 −1';chip.appendChild(tip);
   setTimeout(()=>tip.remove(),6000);}
  const n=fishNow()+(b.befriendResult&&!b.masteryChallenge?b.befriendResult.readFish||0:0),E=en();
  if(chip.dataset.n!==String(n)||chip.dataset.lang!==String(E)){chip.dataset.n=String(n);chip.dataset.lang=String(E);
@@ -274,9 +277,9 @@ function fishChip(b){
   const ic=n=>window.CBIcons?.html?.(n,'')||'';
   // The 🙈 is the shy mood icon, the same one the pips use (an emoji font may lack 🙈).
   const shy='<span class="bs-shy">'+ic('mood-shy')+'</span>';
-  steer.innerHTML='<span class="bs-full">'+(E?'Dodge once → Playful · Ult finish +1 '+shy+' · full = Shy':'闪避 1 次 → 想玩 · 必杀收尾 +1 '+shy+' · 满了就害羞')+'</span>'+
+  steer.innerHTML='<span class="bs-full">'+(E?'Close dodge → Playful · Ult finish +1 '+shy+' · full = Shy':'险险躲开 → 想玩 · 必杀收尾 +1 '+shy+' · 满了就害羞')+'</span>'+
    '<span class="bs-icons" aria-hidden="true">💨→'+ic('mood-playful')+' · ✦+1'+shy+' 满→'+ic('mood-shy')+'</span>';
-  steer.setAttribute('aria-label',E?'Dodge once to make it Playful; each Ultimate finish fills one 🙈 slot, and when they are full it turns Shy':'闪避 1 次让它想玩；每次必杀收尾填一格 🙈，填满就害羞');
+  steer.setAttribute('aria-label',E?'Dodge a hit at the last moment to make it Playful; each Ultimate finish fills one 🙈 slot, and when they are full it turns Shy':'在攻击打到前险险躲开，它会想玩；每次必杀收尾填一格 🙈，填满就害羞');
   bar.appendChild(steer);
  }
  if(steer)steer.hidden=!want;
