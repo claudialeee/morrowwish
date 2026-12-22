@@ -21,7 +21,7 @@ await check('item 1: a Windchime NPC tap (sprite or 「! 名字」 label) opens 
 await check('item 2: the lunge banner shows only from wind-up to resolve, at the top edge, in at most 2 short lines',()=>{
  assert.doesNotMatch(rc,/L\.phase==="idle"&&!b\._postLungeDone\)\{lungeCall\(b,true\)/);
  assert.match(rc,/\(r\.lunge\.phase==="glow"\|\|r\.lunge\.phase==="dash"\)\)\)\)lungeCall\(b,false\)/);
- assert.match(css,/html #battle-ui #sb-lunge-call\{top:calc\(env\(safe-area-inset-top,0px\) \+ 96px\)!important;bottom:auto!important/);
+ assert.match(css,/html #battle-ui #sb-lunge-call\{top:calc\(env\(safe-area-inset-top,0px\) \+ 196px\)!important;bottom:auto!important/);/* starbell-9c: below the team cards */
  assert.match(rc,/"⚠ 它要扑来！点「闪避」","⚠ It will lunge! Tap Dodge"/);});
 await check('item 3: an exit-sign tap gives a pressed state at once and changes the scene within 0.3 s, with no hold',()=>{
  assert.match(sg,/const EXIT_TAP_MS=(\d+);/);assert.ok(+sg.match(/const EXIT_TAP_MS=(\d+);/)[1]<=300);
