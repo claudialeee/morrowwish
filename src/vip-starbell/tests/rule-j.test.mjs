@@ -6,7 +6,7 @@ let n=0;const bad=[];const check=(name,fn)=>{try{fn();n++;}catch(e){bad.push(nam
 const rc=src('js/resonance/regional-combat.mjs'),bj=src('js/battle.js'),ui=src('js/ui.js'),wc=src('js/rpg/win-card.mjs'),css=src('css/vip-polish.css');
 const words=s=>s.trim().split(/\s+/).length,zhLen=s=>[...s.replace(/[：:，、！!·\s0-9+]/g,'')].length;
 check('J2: 4 lunges in fight 1; 3 dodges earn +1 Chime once per save; the mark is on the prep card and the HUD',()=>{
- assert.match(rc,/const J=Object\.freeze\(\{failsafe:45,lunges:4,mark:3,gapHit:3\.2,gapDodge:4\.2,second:\.6,/);
+ assert.match(rc,/const J=Object\.freeze\(\{failsafe:45,lunges:4,mark:3,period:4\.5,second:\.6,/);
  assert.match(rc,/if\(guidedFirst\(b\)&&\(L\.count\|0\)>=J\.lunges\)return false;/);
  assert.match(rc,/if\(!b\._sbJMark&&\(L\.dodges\|0\)>=J\.mark\)\{b\._sbJMark=true;const paid=bonusChimes\("j:dodge3",1\);/);
  assert.match(ui,/j\.className='sub sb-j-prep';j\.textContent=en\?'Dodge 3: \+1 Chime':'闪开 3 次：\+1 铃音';/);
@@ -14,7 +14,7 @@ check('J2: 4 lunges in fight 1; 3 dodges earn +1 Chime once per save; the mark i
  assert.ok(words('Dodge 3: +1 Chime')<=8&&zhLen('闪开 3 次：+1 铃音')<=8,'mark within 8 words');});
 check('J3: the 3rd and 4th lunges dash twice, 0.6 s apart, named once by a short line; one lunge is dodged only if both dashes miss',()=>{
  assert.match(rc,/L\.double=guidedFirst\(b\)&&\(L\.count\|0\)>=2;/);
- assert.match(rc,/if\(L\.double&&!L\.second\)\{L\.second=true;L\.anyHit=hit;L\.phase="glow";L\.t=J\.second;/);assert.match(rc,/hit=hit\|\|!!L\.anyHit;/);
+ assert.match(rc,/if\(L\.double&&!L\.second\)\{L\.second=true;me\.dodgeCd=0;\/\* starbell-9d \(H2\): Dodge is ready for the second dash \*\/L\.anyHit=hit;L\.phase="glow";L\.t=J\.second;/);assert.match(rc,/hit=hit\|\|!!L\.anyHit;/);
  assert.match(rc,/angry:\["它更凶了：连扑两次！","Angrier now: it lunges twice!"\]/);assert.ok(words('Angrier now: it lunges twice!')<=8);});
 check('J1 + director condition 1 (H2): the guardian holds 30% until the 4th lunge; held hits show no number; the bar shows a lock with its line and the lock visibly lifts',()=>{
  assert.match(bj,/\(this\._guidedGuardian&&this\._firstSafe&&this\._sbJHold\)\?Math\.min\(e\.maxhp\*\.3,hpJ0\)/);assert.match(bj,/\(this\._firstSafe&&this\._sbJHold\)\?e\.maxhp\*\.3/);
