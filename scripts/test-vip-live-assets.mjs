@@ -50,7 +50,7 @@ async function probeEncodedPaths(origin){
     const response=await fetch(href,{signal:AbortSignal.timeout(15000)});
     const type=response.headers.get("content-type")||"";
     if(response.status<400||!/^text\/plain/i.test(type))failures.push(path+" HTTP "+response.status+" "+type);
-    await response.body?.cancel();
+    await response.body?.cancel().catch(()=>{});
   }
   // fetch() rewrites "\\" and %2e segments; send these bytes as-is.
   const url=new URL(origin),client=url.protocol==="https:"?https:http;
@@ -73,7 +73,8 @@ async function probeEncodedPaths(origin){
 
 // The production alias switches edge by edge after "Deployment complete", so for a few seconds a request can
 // reach the previous deployment, whose Worker answers 404 for a file new in this release (a blob the new Worker
-// cannot read yet answers 502). Retry 404, 5xx and network errors: 6 attempts within 60 s, each one logged.
+// cannot read yet answers 502). Retry 404, 5xx and network errors: up to 6 attempts, all within 60 s including
+// each attempt's timeout, each retry logged.
 // A file that is really missing still fails after the last attempt.
 export const RETRY_DELAYS_MS=[2000,4000,8000,12000,16000];
 export function retryingFetch({delaysMs=RETRY_DELAYS_MS,deadlineMs=60000,timeoutMs=15000,warn=console.warn}={}){
@@ -84,11 +85,12 @@ export function retryingFetch({delaysMs=RETRY_DELAYS_MS,deadlineMs=60000,timeout
       try{response=await fetch(url,{...init,signal:AbortSignal.timeout(timeoutMs)});}catch(e){error=e;}
       const retryable=error||response.status===404||response.status>=500;
       const delay=delaysMs[attempt-1];
-      if(!retryable||attempt>=attempts||Date.now()-start+delay>deadlineMs){
+      // Stop when the next attempt, at its full timeout, could end past the deadline.
+      if(!retryable||attempt>=attempts||Date.now()-start+delay+timeoutMs>deadlineMs){
         if(error)throw error;
         return response;
       }
-      await response?.body?.cancel();
+      await response?.body?.cancel().catch(()=>{});
       warn("VIP asset retry: "+label+" attempt "+attempt+"/"+attempts+" "+(error?"fetch error: "+error.message:"HTTP "+response.status)+"; retrying in "+delay+" ms");
       await new Promise(resolve=>setTimeout(resolve,delay));
     }
@@ -125,7 +127,7 @@ async function inspect(url, game, depth = 0) {
     return;
   }
   if (!response.ok) {
-    await response.body?.cancel();
+    await response.body?.cancel().catch(()=>{});
     failures.push(game + " " + url.pathname + " HTTP " + response.status);
     return;
   }
@@ -137,7 +139,7 @@ async function inspect(url, game, depth = 0) {
       const nested = resolveResource(raw, url);
       return nested ? inspect(nested, game, depth + 1) : Promise.resolve();
     }));
-  } else await response.body?.cancel();
+  } else await response.body?.cancel().catch(()=>{});
 }
 
 for (const game of games) {
@@ -150,7 +152,7 @@ for (const game of games) {
     continue;
   }
   if (!page.ok) {
-    await page.body?.cancel();
+    await page.body?.cancel().catch(()=>{});
     failures.push(game + " page HTTP " + page.status);
     continue;
   }

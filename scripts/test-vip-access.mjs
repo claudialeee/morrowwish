@@ -297,6 +297,8 @@ await import("./test-vip-isolation.mjs");
   const server=http.createServer((req,res)=>{
     const p=new URL(req.url,"http://x").pathname,n=(hits.get(p)||0)+1;hits.set(p,n);
     if(req.headers.cookie!=="mw_vip=t"){res.writeHead(401);return res.end();}
+    if(p==="/vip/content/latepage/"&&n<=2){res.writeHead(404);return res.end();}
+    if(p==="/vip/content/slow/a.js")return setTimeout(()=>{res.writeHead(404);res.end();},60);
     if(p.endsWith("/")&&p.split("/").length===5){res.writeHead(200,{"Content-Type":"text/html"});return res.end('<script src="/'+p.split("/")[3]+'/a.js"></script><a href="sub/">s</a>');}
     const mode=p.split("/")[3];
     const status=mode==="late"?(n<=2?404:200):mode==="late5xx"?(n<=1?503:200):mode==="gone"?404:mode==="down"?503:200;
@@ -304,15 +306,20 @@ await import("./test-vip-isolation.mjs");
   });
   await new Promise(r=>server.listen(0,"127.0.0.1",r));
   const origin="http://127.0.0.1:"+server.address().port,logs=[];
-  const run=games=>checkVipGameAssets({origin,cookie:"mw_vip=t",games,retry:{delaysMs:[5,5,5,5,5],deadlineMs:5000},log:m=>logs.push(m),warn:m=>logs.push(m)});
+  const run=games=>checkVipGameAssets({origin,cookie:"mw_vip=t",games,retry:{delaysMs:[5,5,5,5,5],deadlineMs:5000,timeoutMs:1000},log:m=>logs.push(m),warn:m=>logs.push(m)});
   try{
-    const late=await run(["late","late5xx"]);
+    const late=await run(["late","late5xx","latepage"]);
     assert.deepEqual(late.failures,[],"a file that answers 404 or 503 and then 200 must pass after a retry");
     assert.ok(logs.some(m=>/attempt 1\/6 HTTP 404/.test(m)),"each retry is logged");
     hits.clear();
     const gone=await run(["gone","down"]);
     assert.deepEqual(gone.failures.sort(),["down /vip/content/down/a.js HTTP 503","down /vip/content/down/sub/ HTTP 503","gone /vip/content/gone/a.js HTTP 404","gone /vip/content/gone/sub/ HTTP 404"],"a file that is really missing still fails");
     assert.equal(hits.get("/vip/content/gone/a.js"),6,"a missing file is tried six times, no more");
+    // The deadline counts each attempt's timeout: 5 ms waits, a 50 ms timeout and a 120 ms deadline allow 2 attempts.
+    const t0=Date.now(),slow=await checkVipGameAssets({origin,cookie:"mw_vip=t",games:["slow"],retry:{delaysMs:[5,5,5,5,5],deadlineMs:120,timeoutMs:50},log:()=>{},warn:()=>{}});
+    assert.deepEqual(slow.failures,["slow /vip/content/slow/a.js fetch error: The operation was aborted due to timeout"],"a hung file still fails");
+    assert.equal(hits.get("/vip/content/slow/a.js"),2,"the deadline stops retries before a timeout could overrun it");
+    assert.ok(Date.now()-t0<1000,"the deadline bounds the run");
   }finally{server.close();}
-  console.log("VIP live smoke retry: 404/503-then-200 passes, always-404/503 fails after 6 logged attempts.");
+  console.log("VIP live smoke retry: 404/503-then-200 passes for pages and assets; always-404/503 fails after 6 attempts; the deadline counts each attempt timeout.");
 }
