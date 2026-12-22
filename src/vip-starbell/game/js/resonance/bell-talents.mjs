@@ -128,7 +128,7 @@ export function openTalentPicker(){picker();}
 // Checks after result cards and on the map or in the garden, so every XP path is covered.
 function check(){
  const S=globalThis.State?.S,g=window.__game;if(!S||open||!g||!["map","yard"].includes(g.scene))return;
- if(document.querySelector("#panel.open,.cb-story-overlay,.res-chapter-cinematic")||window.ResonanceBook?.canOpen?.()===false)return;
+ if(document.querySelector("#panel.open,.cb-story-overlay,.res-chapter-cinematic,#sb-rpg-card")||window.ResonanceBook?.canOpen?.()===false)return;
  const t=talentState(S),level=hero(S)?.level||1;
  if(level>t.seen&&points(S)&&offers(S).length)picker();
  else if(level>t.seen)t.seen=level;

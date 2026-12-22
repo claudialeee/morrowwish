@@ -38,7 +38,7 @@ export const SKYE=Object.freeze({
  who:["栖蓝","Skye"],
  hurt:["（爪子擦破了，地图也被风吹进了水里）我不去了——每次带路都绕圈，大家都笑我。","(Her paw is scraped and her map blew into the water.) I'm not coming. I always lead us in circles, and everyone laughs."],
  ask:["你要怎么做？","What do you do?"],
- picks:[{id:"draw",label:["陪栖蓝把地图重画一遍","Redraw the map with Skye"]},{id:"go",label:["先去看阿婆，回来再找她","Check on Gran first; come back for her"]}],
+ picks:[{id:"draw",label:["陪栖蓝把地图重画一遍","Redraw the map with Skye"]},{id:"go",label:["先往前走，回头再来找她","Keep going; come back for her later"]}],
  after:{draw:["栖蓝：……好吧。就画一遍。","Skye: …Fine. Just once."],go:["栖蓝：……嗯。你们先走吧。","Skye: …Okay. You go ahead."]}});
 const hero=S=>S?.cats?.find(c=>c?.protagonist)||null;
 const xpNext=l=>globalThis.State?.xpToNext?.(l)||(20+l*l*8);
@@ -48,7 +48,7 @@ const isGuardian=b=>!!(b?.libraryEncounter||b?.forgeState||b?.storyBoss||b?.regi
 const regionOf=b=>String(b?.libraryEncounter?.region||b?.regionalCombat?.region||b?._analyticsRegion||"");
 // What the card shows for one won fight (pure; tested).
 export function planCard(S,b,before){
- const r=S?.vipRpg||{},first=!r.firstWin,guard=isGuardian(b),region=regionOf(b);
+ const r=S?.vipRpg||{},first=!r.firstWin&&(before?.level|0||1)<=1,guard=isGuardian(b),region=regionOf(b);
  const key=first?"first":guard?"guardian":null;
  return {growth:growthOf(S,before),memory:key?[...MEMORY[key]]:null,cliff:key?[...CLIFF[key]]:null,
   talent:points(S)>0?offers(S).slice(0,2).map(t=>t.id):[],goal:[...(first&&region==="harbor"?GOAL.harbor:GOAL.any)],first};}
@@ -130,17 +130,27 @@ function install(win){
  const rpg=S=>{if(!S.vipRpg||typeof S.vipRpg!=="object")S.vipRpg={v:1};return S.vipRpg;};
  // The level before the fight's XP lands (rewards are paid after finish).
  const start=win.Game?.prototype?.startBattle;
- if(start&&!win.Game.prototype.__rpgStart){win.Game.prototype.__rpgStart=true;win.Game.prototype.startBattle=function(...a){const h=hero(win.State?.S);this.__rpgBefore=h?{level:h.level|0,xp:h.xp|0}:null;return start.apply(this,a);};}
+ if(start&&!win.Game.prototype.__rpgStart){win.Game.prototype.__rpgStart=true;win.Game.prototype.startBattle=function(...a){const h=hero(win.State?.S);this.__rpgBefore=h?{level:h.level|0,xp:h.xp|0}:null;pending=null;return start.apply(this,a);};}
  const fin=BP.finish;
  BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);
-  if(w&&first&&!this.guardianTrial&&!this.libraryEncounter?.trial){pending={b:this,before:win.__game?.__rpgBefore||null};}return r;};
- const show=()=>{const S=win.State?.S;if(!pending||!S)return;const {b,before}=pending;pending=null;
+  if(w&&first&&!this.guardianTrial&&!this.libraryEncounter?.trial){pending={b:this,before:win.__game?.__rpgBefore||null,at:win.performance.now(),saw:false};}return r;};
+ // Review r2 B1: only a win whose own result panel opened within 4 s gets a card, and never over a live fight.
+ const show=()=>{const S=win.State?.S,g=win.__game;if(!pending||!S)return;const {b,before}=pending;pending=null;
+  if(g?.scene==="battle"||(g?.battle&&g.battle!==b&&!g.battle.done))return;
   const card=planCard(S,b,before);rpg(S).firstWin=1;save();showWinCard(doc,card);};
  // The game's own win panel comes first; the card follows the moment it closes.
  const panel=doc.getElementById("panel");
- if(panel)new win.MutationObserver(()=>{if(pending&&pending.b.done&&!panel.classList.contains("open"))win.setTimeout(show,250);}).observe(panel,{attributes:true,attributeFilter:["class"]});
- win.addEventListener("cat-bond-resonance-changed",()=>{const S=win.State?.S;if(!S)return;const done=S.resonance?.completed||[];
-  if(done.includes("harbor:H-04")&&!done.includes("harbor:H-05")&&!rpg(S).skye){rpg(S).skye="asked";save();win.setTimeout(()=>showSkyeCard(doc,id=>{const R=rpg(win.State.S);R.skye=id;save();}),600);return;}
-  if(done.includes("harbor:H-05")&&!rpg(S).ch1){rpg(S).ch1=1;save();const pk=rpg(S).skye;win.setTimeout(()=>showChapterCard(doc,1,null,pk==="draw"||pk==="go"?pk:null),600);}});
+ if(panel)new win.MutationObserver(()=>{if(!pending)return;const open=panel.classList.contains("open");
+  if(open&&!pending.saw){if(win.performance.now()-pending.at<4000)pending.saw=true;else pending=null;return;}
+  if(!open&&pending.saw&&pending.b.done)win.setTimeout(show,250);}).observe(panel,{attributes:true,attributeFilter:["class"]});
+ // Review r2 B3: a scene card shows only when that scene was just completed in play, never at boot, slot load or on an old save.
+ const last=new WeakMap();
+ win.addEventListener("cat-bond-resonance-changed",()=>{const S=win.State?.S;if(!S)return;const done=S.resonance?.completed||[],prev=last.get(S);last.set(S,new Set(done));
+  if(!prev){if(done.length&&!rpg(S).firstWin&&(hero(S)?.level|0)>1){rpg(S).firstWin=1;save();}return;}
+  const fresh=id=>done.includes(id)&&!prev.has(id);
+  if(fresh("harbor:H-04")&&!done.includes("harbor:H-05")&&!rpg(S).skye){rpg(S).skye="asked";save();win.setTimeout(()=>showSkyeCard(doc,id=>{const R=rpg(win.State.S);R.skye=id;save();}),600);return;}
+  if(fresh("harbor:H-05")&&!rpg(S).ch1){rpg(S).ch1=1;save();const pk=rpg(S).skye;win.setTimeout(()=>showChapterCard(doc,1,null,pk==="draw"||pk==="go"?pk:null),600);}});
 }
-if(typeof window!=="undefined"&&window.document&&!/[?&]ringback=1\b/.test(window.location.search))install(window);
+// Review r2 N6: the same per-load check as duel-integration's ringBackOptIn.
+const ringBack=search=>{try{return new URLSearchParams(search||"").get("ringback")==="1";}catch{return false;}};
+if(typeof window!=="undefined"&&window.document&&!ringBack(window.location.search))install(window);
