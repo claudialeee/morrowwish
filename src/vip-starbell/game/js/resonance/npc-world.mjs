@@ -49,6 +49,25 @@ function openingEncounter(api){
  function advance(){if(owner!==window.State.S||window.__game?.scene!=="yard"||api.view().current?.id!=="prologue:P-05"){dispose();return}if(step<lines.length-1){step++;render();return}const r=api.meetTraveler(token);if(r.ok||api.view().openingMet){dispose();if(!window.State.S?.vipRpg?.firstWin)fightFirstGo();}else copy.textContent=window.MorrowwishI18n?.get?.()==="zh"?"无法保存，请重试。也可以暂时离开。":"Unable to save. Retry or leave for now.";}
  skip.onclick=()=>{step=lines.length-1;advance();};next.onclick=advance;body.addEventListener("click",e=>{if(!e.target.closest("button,select,a,input"))advance()});close.onclick=dispose;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();dispose()}else if((e.key==="Enter"||e.key===" ")&&!e.target.closest("button,select,a,input")){e.preventDefault();advance()}};stage.append(root);window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();next.focus();return true;
 }
+/* starbell-8 line 0: the Skye (H-01) and Alder (H-03) lines that fight first marked read are played once after the first win,
+   in Windchime, as the first story pull. Read-only: it records nothing in the story engine. */
+function replayLateTalk(){
+ const S=window.State.S,R=S?.vipRpg,stage=document.getElementById("stage");if(!R?.firstWin||!Array.isArray(R.lateTalk)||!R.lateTalk.length||R.lateTalkDone||!stage||document.getElementById("cb-late-talk"))return false;
+ const lines=["harbor:H-01","harbor:H-03"].filter(id=>R.lateTalk.includes(id)).flatMap(id=>campaign.scenes.find(x=>x.id===id)?.lines||[]).filter(l=>l?.text);if(!lines.length){R.lateTalkDone=true;return false;}
+ R.lateTalkDone=true;try{window.State.save?.();}catch{}
+ const root=document.createElement("div");root.id="cb-late-talk";root.className="cb-story-overlay is-visible res-host res-home-conversation";
+ const panel=document.createElement("section");panel.className="res-dialogue";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");const art=document.createElement("img");art.className="res-portrait";art.alt="";
+ const body=document.createElement("div"),name=document.createElement("h2"),copy=document.createElement("p"),controls=document.createElement("div"),next=document.createElement("button"),skip=document.createElement("button");
+ body.className="res-body";name.className="res-speaker";copy.className="res-line";controls.className="res-controls";next.type=skip.type="button";next.className="res-visible-next";skip.className="res-skip-top";copy.setAttribute("aria-live","polite");
+ controls.append(next);body.append(name,copy,controls);panel.append(art,body);root.append(panel,skip);let step=0;
+ const pic=id=>new URL(id==="player"?"../../assets/core-art-remaster/leads/player.webp":id==="muling"?"../../assets/core-art-remaster/leads/muling.webp":"../../assets/npc/"+id+"-painted.webp",import.meta.url).href;
+ function dispose(){root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.dispatchEvent(new Event("cat-bond-resonance-changed"));}
+ function render(){if(S!==window.State.S){dispose();return}const zh=window.MorrowwishI18n?.get?.()==="zh",l=lines[step],sp=l.speaker||"player";panel.dataset.speaker=sp==="player"?"player":sp;const u=pic(sp);if(art.src!==u)art.src=u;
+  name.textContent=campaign.cast?.[sp]?.name?.[zh?"zh":"en"]||(zh?"你":"You");copy.textContent=l.text[zh?"zh":"en"]||"";next.textContent=step<lines.length-1?(zh?"继续":"Continue"):(zh?"好":"OK");skip.textContent=zh?"跳过":"Skip";}
+ function advance(){if(step<lines.length-1){step++;render();}else dispose();}
+ next.onclick=advance;skip.onclick=dispose;body.addEventListener("click",e=>{if(!e.target.closest("button,a,input,select"))advance();});
+ stage.append(root);window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);render();next.focus();return true;
+}
 function install(){
  const api=window.CatBondResonance;if(!api)return;
  let visitOwner=null,visitCount=null,featured=null;
@@ -83,7 +102,7 @@ function install(){
  }
  const gardenAdapter={getHomeNpcs:()=>{const v=api.view(),featured=featuredVisitor(v),existing=api.residents("garden"),ids=v.ending?postgameGuests(v):[...new Set([...existing.map(n=>n.id),...skyChapterVisitors(v),...(featured?[featured]:[])])];return ids.map(id=>{const p=existing.find(n=>n.id===id)||api.npcProfile(id);return p?{...p,visiting:!existing.some(n=>n.id===id),trustVisit:id===featured||(v.ending&&invited(v,id)),postgameTalk:!!v.ending,privateTalk:gardenTrustReady(campaign,v,id)&&!v.gardenSecrets?.includes(id)&&v.current?.chapter!=="epilogue"}:null}).filter(Boolean);},drawHomeNpc(ctx,npc,position){return drawResident(ctx,npc.id,position)},interactHomeNpc:id=>talk(id,"garden")};
  window.SunlitGarden?.registerNarrativeAdapter?.(gardenAdapter);
- window.CatBondResonanceNPC=Object.freeze({residents:api.residents,profile:api.npcProfile,talk,drawResident,gardenAdapter});
+ window.CatBondResonanceNPC=Object.freeze({residents:api.residents,profile:api.npcProfile,talk,drawResident,gardenAdapter,replayLateTalk});
  /* starbell-8 line 0: the warning line opens on its own when the garden is entered before the first fight (no hunt for the stranger). */
  /* It waits for the bell intro card (「点它摇一下」) to close, so a tap meant for the bell never lands on the warning. One poll at a time. */
  let warnTimer=0;
@@ -91,5 +110,7 @@ function install(){
   const intro=document.getElementById("cb-player-first-intro"),busy=(intro&&!intro.hidden&&intro.getClientRects().length>0)||g?.worldDialogueOpen?.()||[...document.querySelectorAll("#panel.open,[aria-modal=\"true\"]")].some(d=>!d.hidden&&d.getClientRects().length>0&&getComputedStyle(d).visibility!=="hidden");/* review r2 F1: only dialogs actually shown count; #battle-help and #cb-system-menu always carry aria-modal */
   if(busy){if(tries<150)autoWarn(tries+1);return;}openingEncounter(api);},450);};
  window.addEventListener("cat-bond-garden-entered",()=>autoWarn());
+ /* starbell-9: the Skye/Alder replay also listens for story changes, so it plays at the first quiet moment in Windchime after the win. */
+ let lateTimer=0;window.addEventListener("cat-bond-resonance-changed",()=>{if(lateTimer)return;lateTimer=setTimeout(()=>{lateTimer=0;const R=window.State.S?.vipRpg,g=window.__game;if(!R?.firstWin||R.lateTalkDone||!R.lateTalk?.length||g?.scene!=="map"||g.battle||window.State.S?.resonanceExploration?.location!=="harbor"||document.querySelector("#panel.open,#sb-rpg-card,.res-dialogue[aria-modal=true],.cb-story-overlay.is-visible"))return;replayLateTalk();},700);});
 }
 if(document.readyState==="complete")install();else document.addEventListener("DOMContentLoaded",install,{once:true});

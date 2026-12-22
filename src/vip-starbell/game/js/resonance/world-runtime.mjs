@@ -435,6 +435,8 @@ function install(){
  function autoTalk(){
   if(autoTalkTimer||mode!=="region"||!explorer||explorer.puzzle||ceremony||pending||game?.scene!=="map"||game.battle||dialoguePaused())return;
   /* starbell-8 line 0: fight first. Before the first win the Windchime arrival skips straight to the beast (chainEncounter starts it). */
+  /* starbell-8 line 0: after the first win, Skye's and Alder's talk plays once in Windchime before the next story beat. */
+  if(current().world().location==="harbor"&&State.S?.vipRpg?.firstWin&&State.S.vipRpg.lateTalk?.length&&!State.S.vipRpg.lateTalkDone&&!document.querySelector("#panel.open,#sb-rpg-card")&&!window.ResonanceBook?.isOpen?.()){if(window.CatBondResonanceNPC?.replayLateTalk?.())return;}
   /* review r1 M3: never under an open panel, card or the Book; and the fight start is retried on later renders until it begins. */
   if(current().world().location==="harbor"&&!State.S?.vipRpg?.firstWin){const id=current().view().current?.id,busy=!!(document.querySelector("#panel.open,#sb-rpg-card")||window.ResonanceBook?.isOpen?.());
    if(["harbor:H-01","harbor:H-02","harbor:H-03"].includes(id)){if(busy)return;if(window.CatBondResonance?.fightFirst?.()){window.CatBondTitlePrologue?.dispose?.();document.getElementById("cb-player-first-intro")?.remove();/* director 17:15Z: no bell card over the fight HUD */fightFirstPending=true;queueMicrotask(()=>{if(chainEncounter())fightFirstPending=false;else render();});}return;}
