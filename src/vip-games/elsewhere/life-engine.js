@@ -8,7 +8,7 @@ const UI={
  start:["醒来","Wake up"],resume:["继续","Continue"],restart:["从头再来","Start over"],next:["继续 →","Continue →"],
  notes:["线索","Clues"],showClue:["出示哪条线索？","Which clue do you show?"],newest:["最新线索","Newest clue"],lookBack:["刚才的话","Earlier lines"],coachClue:["线索都收在这里","Your clues live here"],you:["你","You"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（免费，不占次数）","(free: does not use a look)"],clock:["计时开始！","The clock is running!"],wait:["读完再开始计时","The clock starts once you have read"],
  leave:["离开","Leave"],onemore:["还来得及再去一个地方：","Time for one more place:"],back:["回去 →","Go back →"],go:["去","Go to"],onward:["继续 →","Onward →"],
- hurry:["快选！","Quick!"],silent:["你一时说不出话。","You can't find the words."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
+ hurry:["快选！","Quick!"],silent:["你一时说不出话。","You can't find the words."],timeup:["时间到，你没来得及选。","Time's up: you didn't choose."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
  missed:["这次你没去：%p。","This time you never went to: %p."],clues:["这次找到的线索 %f / %t","Clues found this time: %f / %t"],
  locked:["未解锁","Locked"],postcard:["第二天的明信片","Next-morning postcard"],skip:["跳过开场（这段你看过了）","Skip the opening (you've seen it)"],truth:["那一夜真正发生了什么","What really happened that night"],missedClue:["（这条线索你没找到）","(a clue you missed)"],home:["← 人生列表","← All lives"]};
@@ -47,6 +47,8 @@ function pick(i,timedOut){
  const sc=scene();if(s.res)return;const list=val(sc.choices,s)||[];let out=[];
  if(i<0||!list[i]){out=val(sc.res_timeout,s)||[[null,UI.silent]];s.picks.push(0)}
  else{const c=list[i];if(c.if&&!c.if(s))return;c.do?.(s);out=[...(c.use?[]:[["pick",val(c.t,s)]]),...(val(c.res,s)||[])];addClue(c.clue,out);s.picks.push(i+1);s.go=c.go||null;if(timedOut&&sc.froze)out=[...sc.froze,...out]}
+ // Rule H1: a choice the clock made says so first, in one line.
+ if(timedOut)out=[["fx",UI.timeup],...out];
  s.res=out;track("choice_made",{world:life.id,chapter:s.act,choice:s.picks[s.picks.length-1],routeVector:s.picks.join("-")});fx("select");persist();
 }
 function look(i){

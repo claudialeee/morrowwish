@@ -414,3 +414,5 @@ let tapsToDuel='';
  tapsToDuel=counts.join('/');}
 {const css=fs.readFileSync(dir+'life-engine.css','utf8');if(!/class="lf-shut"/.test(eng)||!/class="lf-dim"/.test(eng)||!/is-pop/.test(eng)||!/\.lf-shut\.is-go i/.test(css)||!/\.lf-dim\{/.test(css)||/keyframes|gradient|shadow|filter/.test(css))fail('the slam, the blackout and a caught lie each get a CSS-transition motion');}
 console.log('Elsewhere VIP moon life: taps to the duel '+tapsToDuel+', '+pairs+' bilingual strings, '+capped+' tap lines within the cap, '+routes.size+' distinct routes, endings '+JSON.stringify(seenEnd));
+// Rule H (GAMEPLAY-PLAYBOOK C6): honest cause and effect.
+await import('./check-elsewhere-vip-ruleh.mjs');

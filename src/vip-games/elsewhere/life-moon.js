@@ -120,7 +120,9 @@ function duel(n){const D={place:"lobbyNight",time:n===3?"22:20":"22:00",act:4,
     {t:CLUES[c].say,ev:c,card:c,do:s=>{s.used.push(c);if(n===1&&(!CLUES[c].strong||CLUES[c].r1&&!CLUES[c].lie?.(s)))s.f.shaky=true;if(CLUES[c].strong){s.hits+=CLUES[c].lie?.(s)?2:1;if(CLUES[c].lie?.(s))s.f.called=true}},
      res:tag(CLUES[c].strong?(n===1&&!CLUES[c].lie?.(s)&&CLUES[c].r1?s=>[...val(CLUES[c].hit,s),["crane",CLUES[c].r1]]:CLUES[c].hit):(CLUES[c].rebut||WEAK),
       s=>CLUES[c].strong?["fx",CLUES[c].lie?.(s)?L("当场抓住谎话！算两样","A lie caught! That counts double."):L("这一条他解释不了","He can't explain that one.")]:["fx",L("这一条他接住了","He has an answer for that one.")])}}),
-  GAMBLE].concat(n===3?[{t:L("……算了。","…Let it go."),ev:"drop",do:s=>{s.f.backed=true},go:"walks",res:[["crane",L("明智。","Wise.")]]}]:[]),s),
+  // Rule H1: the gamble says at once whether it landed, with the score, like every clue.
+  {...GAMBLE,res:s=>[...GAMBLE.res(s),["fx",has(s,"c8")?L("这一条他解释不了","He can't explain that one."):L("没有证据撑腰，这话不算数","Nothing backs it up, so it doesn't count.")],
+   ["fx",[(s.hits>=need(s)?"够了！":"进展 ")+Math.min(s.hits,need(s))+" / "+need(s),(s.hits>=need(s)?"That's enough! ":"Progress ")+Math.min(s.hits,need(s))+" / "+need(s)]]]}].concat(n===3?[{t:L("……算了，放他走。","…Let it go. He walks."),ev:"drop",do:s=>{s.f.backed=true},go:"walks",res:[["crane",L("明智。","Wise.")]]}]:[]),s),
  next:s=>{if(s.hits>=need(s))return "caught";if(n===1&&!s.hits)s.f.shaky=true;if(n===1)s.f.bluff=bluffOf(s);if(n===2)s.f.r3=true;return n<3?"duel"+(n+1):"walks"}};return D}
 
 // The search hub is a race: every look costs twenty minutes, and the second place starts later.
@@ -280,7 +282,8 @@ const SCENES={
    ["crane",L("……这下面，真的有很多氦-3。","…There really is a lot of helium-3 down there.")]],
   next:s=>bellReady(s)?"bell":"end"},
  walks:{place:"lobbyNight",time:s=>s.f.r3?"22:30":"22:10",act:4,
-  lines:[["crane",L("晚安。明天见——在我的酒店，或者你的。","Good night. See you tomorrow—in my hotel, or yours.")],[N,L("他飘回九号套房。那间没有窗的房间。","He floats off to Suite 9. The room with no window.")]],
+  // Rule H1: the first line says why he walks, with the true score.
+  lines:s=>[(()=>{const h=Math.min(s.hits,need(s)),n=need(s);return ["fx",s.f.backed?[`你放过了他。进展 ${h} / ${n}。`,`You let him go. Progress ${h} / ${n}.`]:[`他走了。进展 ${h} / ${n}：还差 ${n-h} 样。`,`He walks. Progress ${h} / ${n}: ${n-h} short.`]]})(),["crane",L("晚安。明天见——在我的酒店，或者你的。","Good night. See you tomorrow—in my hotel, or yours.")],[N,L("他飘回九号套房。那间没有窗的房间。","He floats off to Suite 9. The room with no window.")]],
   next:s=>bellReady(s)?"bell":"end"},
  bell:{place:"lobbyNight",time:s=>s.f.r3?"22:45":"22:30",act:4,
   lines:s=>[[N,L("贝尔太太一个人坐在吧台，点了「老样子」。酒保居然知道是什么。","Mrs. Bell sits alone at the bar and orders “the usual”. The barman somehow knows what that is.")]]
