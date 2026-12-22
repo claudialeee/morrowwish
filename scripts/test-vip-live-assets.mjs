@@ -77,7 +77,24 @@ async function probeEncodedPaths(origin){
 // each attempt's timeout, each retry logged.
 // A file that is really missing still fails after the last attempt.
 export const RETRY_DELAYS_MS=[2000,4000,8000,12000,16000];
-export function retryingFetch({delaysMs=RETRY_DELAYS_MS,deadlineMs=60000,timeoutMs=15000,warn=console.warn,fetchImpl=fetch,now=Date.now,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
+// No response names the deployment that answered: the old and the new Worker send the same "Not found" text/plain
+// 404 with the same no-store headers. So every non-200 is logged with its status, type, body prefix and cf-ray, and,
+// when MW_PAGES_DEPLOYMENT_URL names this deployment's own URL (https://<id>.morrowwish.pages.dev, which serves only
+// that deployment), the same request is repeated there: 404 on the alias but 200 there proves the alias was stale.
+export async function describeResponse(response){
+  const body=(await response.text().catch(()=>"")).replace(/[^\x20-\x7e]+/g," ").trim().slice(0,80);
+  const h=name=>response.headers.get(name)||"-";
+  return {text:"HTTP "+response.status+" type="+h("content-type")+" cf-ray="+h("cf-ray")+" body="+JSON.stringify(body),body};
+}
+export function retryingFetch({delaysMs=RETRY_DELAYS_MS,deadlineMs=60000,timeoutMs=15000,warn=console.warn,fetchImpl=fetch,now=Date.now,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),deploymentOrigin=process.env.MW_PAGES_DEPLOYMENT_URL||""}={}){
+  let compare=null;
+  try{const u=deploymentOrigin&&new URL(deploymentOrigin);if(u&&u.protocol==="https:"&&/^[0-9a-f]{8}\.morrowwish\.pages\.dev$/.test(u.hostname))compare=u.origin;}catch{}
+  const viaDeployment=async(url,init)=>{
+    if(!compare)return "";
+    const u=new URL(url);u.protocol="https:";u.host=new URL(compare).host;
+    try{const r=await fetchImpl(u,{...init,signal:AbortSignal.timeout(timeoutMs)});await r.body?.cancel().catch(()=>{});return "; same path on "+u.host+": HTTP "+r.status;}
+    catch(e){return "; same path on "+u.host+": fetch error: "+e.message;}
+  };
   return async (url,init={},label=String(url))=>{
     const start=now(),attempts=delaysMs.length+1;
     for(let attempt=1;;attempt++){
@@ -86,12 +103,17 @@ export function retryingFetch({delaysMs=RETRY_DELAYS_MS,deadlineMs=60000,timeout
       const retryable=error||response.status===404||response.status>=500;
       const delay=delaysMs[attempt-1];
       // Stop when the next attempt, at its full timeout, could end past the deadline.
-      if(!retryable||attempt>=attempts||now()-start+delay+timeoutMs>deadlineMs){
+      const last=!retryable||attempt>=attempts||now()-start+delay+timeoutMs>deadlineMs;
+      if(last&&!retryable)return response;
+      let detail="fetch error: "+error?.message,body=null;
+      if(response){const d=await describeResponse(response);detail=d.text;body=d.body;}
+      detail+=await viaDeployment(url,init);
+      if(last){
+        warn("VIP asset final: "+label+" attempt "+attempt+"/"+attempts+" "+detail);
         if(error)throw error;
-        return response;
+        return new Response(body,{status:response.status,headers:response.headers});
       }
-      await response?.body?.cancel().catch(()=>{});
-      warn("VIP asset retry: "+label+" attempt "+attempt+"/"+attempts+" "+(error?"fetch error: "+error.message:"HTTP "+response.status)+"; retrying in "+delay+" ms");
+      warn("VIP asset retry: "+label+" attempt "+attempt+"/"+attempts+" "+detail+"; retrying in "+delay+" ms");
       await sleep(delay);
     }
   };
