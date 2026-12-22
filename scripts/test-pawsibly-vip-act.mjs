@@ -100,10 +100,10 @@ check('the smarter owner: a sighting that ends at 40+ suspicion sends them to th
 check('suspicion 100 means caught, with a recap line naming the moment',()=>{
  const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);s.time=41.2;s.susp=95;
  g.test.step(1);assert.equal(s.done,true);assert.equal(s.result.kind,'caught');s.score=5000;assert.equal(s.result.stars,0,'a caught run earns no stars');
- assert.equal(g.test.recap(),'Spotted in the middle of the kitchen at 0:41 while sitting still');
+ assert.equal(g.test.recap(),'Spotted in the open at 0:41 while sitting still','no landmark: a place the board shows, not the room name');
  assert.equal(g.nodes.get('overlay').hidden,false,'result card shown');assert.equal(g.nodes.get('resultRecap').textContent,g.test.recap());
  assert.ok(g.metrics.some(([n,p])=>n==='cat_caught'&&p.level===2));assert.ok(g.metrics.some(([n,p])=>n==='game_over'&&'stars' in p&&'duration' in p&&'steps' in p&&'bonus' in p));
- g.setLang('zh');assert.equal(g.nodes.get('resultRecap').textContent,'0:41 在厨房中间被看见（正在装乖）');
+ g.setLang('zh');assert.equal(g.nodes.get('resultRecap').textContent,'0:41 在空地上被看见（正在装乖）');
 });
 
 check('knock: tumble then broken, points x combo, crash noise pulls the owner off the route and back',()=>{
@@ -139,14 +139,14 @@ check('combo: +1 per unseen steal, x5 cap, reset when spotted even if innocent',
 check('the cat flap stays shut until 3 fish (classic rule)',()=>{
  const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);s.got=2;place(g,8.6,6.5);
  g.test.input.drag(9.7,6.5);g.test.step(1);assert.equal(s.done,false,'2 fish: the flap is shut');
- assert.ok(s.pops.some(p=>/3 fish open the cat flap/.test(p.text)),'and says so');
+ assert.equal(s.note?.k,'flapLocked');assert.match(g.test.coach(),/3 fish open the cat flap/,'and says so in the coach row');
 });
 
 check('the cat flap ends the run with x1.5',()=>{
  const g=boot({seed:{cat:2,unlocked:5,best:{'room-0':{stars:3}},stats:{fish:7},achievements:{x:1}}});const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=1700;s.got=3;place(g,8.6,6.5);
  g.test.input.drag(9.7,6.5);g.test.step(1);assert.equal(s.done,true);assert.equal(s.result.kind,'escape');assert.equal(s.result.score,2550);
  assert.ok(g.metrics.some(([n,p])=>n==='cat_level_won'&&p.score===2550));assert.ok(g.metrics.some(([n,p])=>n==='game_complete'&&p.score===2550&&p.stars===1&&p.bonus===0));
- assert.match(g.nodes.get('resultRecap').textContent,/cat flap .*\(1700 \+ 0 time bonus\) × 1\.5/);
+ assert.match(g.nodes.get('resultRecap').textContent,/cat flap .*: 1700 × 1\.5\. Time bonus: take and break everything first\./,'a 0 time bonus says how to earn one');
  const st=JSON.parse(g.saved[SAVE]);assert.equal(st.cat,2);assert.equal(st.unlocked,5);assert.deepEqual(st.best,{'room-0':{stars:3}});assert.deepEqual(st.stats,{fish:7});
  assert.deepEqual(st.achievements,{x:1},'every classic field kept');assert.deepEqual(plain(st.act.best['room-1']),{score:2550,stars:1,badges:['unseen']},'save.act.best[room] (never seen: the Unseen badge)');
  g.nodes.get('retryResult').onclick();assert.equal(g.s().done,false,'Retry starts a fresh run');assert.ok(g.metrics.some(([n])=>n==='game_retry'));
@@ -170,7 +170,7 @@ check('the 0.3 s sit is visible: a pending sighting tags the cat "Let go!" while
  const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);assert.equal(g.test.catTag(),null,'unseen: no tag');
  g.test.input.drag(6.5,0.5);g.test.step(.2);assert.notEqual(s.pending,null);assert.equal(g.test.catTag(),'letGo');
  g.test.input.release();g.test.step(.1);assert.notEqual(s.pending,null,'0.1 s sat: still pending');assert.equal(g.test.catTag(),'holdStill');
- assert.equal(g.test.strings.en.holdStill,'Hold still…');assert.equal(g.test.strings.zh.holdStill,'别动…');assert.equal(g.test.strings.zh.letGo,'快松手！');
+ assert.equal(g.test.strings.en.holdStill,'Hold still…');assert.equal(g.test.strings.zh.holdStill,'别动…');assert.equal(g.test.strings.en.letGo,'Stop!');assert.equal(g.test.strings.zh.letGo,'快停下！');
  g.test.step(.25);assert.equal(s.pending,null,'cleared after 0.3 s');assert.equal(g.test.catTag(),'innocent');
 });
 check('careful play is not struck: letting go 0.5 s after a sighting (a human reaction) costs no strike',()=>{
@@ -184,7 +184,7 @@ check('careful play is not struck: letting go 0.5 s after a sighting (a human re
 check('the cat flap stays shut while the owner is suspicious or watching, then opens',()=>{
  const g=boot();const s=g.s();start(g);const C=g.test.cfg;pin(g,0.5,0.5,180);s.got=3;s.score=1600;s.susp=C.flapCalm+15;place(g,8.6,6.5);
  g.test.input.drag(9.6,6.5);g.test.step(.5);assert.equal(s.done,false,'too suspicious: shut');
- assert.ok(s.pops.some(p=>/Too suspicious: the flap stays shut/.test(p.text)),'and says so');
+ assert.match(g.test.coach(),/Too suspicious: the flap stays shut/,'and says so in the coach row');
  g.test.input.release();for(let i=0;i<60*8&&!s.done;i++)g.test.step(1/60);assert.equal(s.done,true,'opens once suspicion drains');assert.equal(s.result.kind,'escape');
  assert.ok(s.result.recap.t>=2,'not before the drain');
  const h=boot();const t=h.s();start(h);pin(h,9.5,4.5,90);t.got=3;t.score=1600;t.susp=0;place(h,9.5,6.5);h.test.step(.1);assert.equal(t.seen,true);
@@ -230,16 +230,16 @@ check('rooms 3-8 are longer: 2 fish out at a time, each one taken brings the nex
  const n=s.fish[2],d=Math.hypot(n.x-s.cat.x,n.y-s.cat.y);for(const q of s.queue)assert.ok(Math.hypot(q.x-s.cat.x,q.y-s.cat.y)<=d+1e-9,'it is the farthest queued spot');
  assert.ok(s.events.some(e=>e.type==='fishOut'));
  // 5 fish and plenty of points: still shut; the 6th opens it.
- s.got=5;s.score=5000;s.susp=0;place(g,s.door.x+.5,s.door.y+.5);g.test.step(.1);assert.equal(s.done,false);assert.ok(s.pops.some(p=>p.text==='6 fish open the cat flap'));
+ s.got=5;s.score=5000;s.susp=0;place(g,s.door.x+.5,s.door.y+.5);g.test.step(.1);assert.equal(s.done,false);assert.equal(g.test.coach(),'6 fish open the cat flap');
  s.got=6;g.test.step(.1);assert.equal(s.result?.kind,'escape');
- g.test.step(0);const z=bootStage(6,{lang:'zh',storedLang:'zh',rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,/^6 条鱼 \+ 2000 分打开猫门/);
+ g.test.step(0);const z=bootStage(6,{lang:'zh',storedLang:'zh',rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,/\n鱼 0\/6 · 分 0\/2000 · 然后去猫门$/);
 });
 
 check('decoy: a crash sends the owner to check it, and fish taken meanwhile score x2 (a sighting search does not count); first time, a hint',()=>{
  const g=bootStage(0,{rules:'room'}),s=g.s();start(g);const it=s.items.find(i=>!i.shelf);g.test.step(1/60);
  // the crash: shatter the floor item far from the cat
  place(g,it.x+.3,it.y);for(let i=0;i<120&&it.state!=='broken';i++)g.test.step(1/60);assert.equal(it.state,'broken');assert.equal(s.owner.mode,'investigate');assert.equal(s.owner.lure,true);
- assert.ok(s.pops.some(p=>p.text==='They went to check the crash. Grab a fish now: ×2!'),'first-time hint');assert.equal(JSON.parse(g.saved[SAVE]).act.lureHint,1);
+ assert.equal(s.note?.k,'lureHint','first-time hint');assert.match(g.test.coach(),/^They went to check the crash\. Grab a fish now: ×2!(\n|$)/);assert.equal(JSON.parse(g.saved[SAVE]).act.lureHint,1);
  const f=s.fish.find(q=>!q.taken),c0=s.combo,sc=s.score;place(g,f.x,f.y);g.test.step(1/60);assert.equal(f.taken,true);assert.equal(s.score-sc,150*c0*2,'double');assert.equal(s.decoys,1);
  assert.ok(s.pops.some(p=>p.text==='Decoy! ×2'));
  // a sighting search is not a decoy
@@ -267,7 +267,9 @@ check('Next room: an escape unlocks and offers the next stage; a caught run does
  assert.equal(g.test.unlocked(),1);assert.equal(JSON.parse(g.saved[SAVE]).act.unlocked,1,'saved');
  g.nodes.get('nextResult').onclick();assert.equal(g.test.stage,1);s=g.s();assert.equal(s.done,false);assert.equal(s.twist,'vacuum');assert.equal(JSON.parse(g.saved[SAVE]).act.stage,1);
  assert.match(g.nodes.get('roomTag').textContent,/Day 1 · The Laundry Incident/);
- start(g);s.susp=99;pin(g,s.cat.x-1,s.cat.y,0);g.test.step(1);assert.equal(s.result.kind,'caught');assert.equal(g.nodes.get('nextResult').hidden,true,'no Next after a caught run');
+ // Room 2 cannot be lost: full suspicion is a close call there, with no result card.
+ start(g);s.susp=99;pin(g,s.cat.x-1,s.cat.y,0);g.test.step(2);assert.equal(s.result,null,'(2 s: the 0.6 s tell comes first)');assert.ok(s.events.some(e=>e.type==='closeCall'));
+ const c3=bootStage(2);const t3=c3.s();start(c3);t3.susp=99;pin(c3,t3.cat.x-1,t3.cat.y,0);c3.test.step(2);assert.equal(t3.result.kind,'caught');assert.equal(c3.nodes.get('nextResult').hidden,true,'no Next after a caught run');
  const h=boot({seed:{act:{unlocked:1,stage:5}}});assert.equal(h.test.stage,1,'a locked stage in the save falls back to the highest unlocked');
 });
 
@@ -296,71 +298,72 @@ check('creaky floorboards: stepping on one is heard every time (not while standi
  g.test.input.drag(b.x-.5,b.y+.5);g.test.step(.6);g.test.input.drag(b.x+.5,b.y+.5);g.test.step(.6);assert.equal(s.events.filter(e=>e.type==='creak').length,2,'stepping on again: heard again');
 });
 
-check('the goal is on screen in the opening, with the controls (first room) or the room twist; it fades on the first move',()=>{
+check('the goal is on screen in the opening, with the controls (first room) or the room twist; after the first move the goal line stays (under the board)',()=>{
  const g=boot();const s=g.s();const coach=g.nodes.get('coach');const cls=new Set();coach.classList={toggle:(c,on)=>{if(on)cls.add(c);else cls.delete(c)},add(){},remove(){},contains:c=>cls.has(c)};
- g.test.step(1);assert.match(coach.textContent,/^3 fish \+ 1600 points open the cat flap/,'before the first move');assert.equal(cls.has('off'),false);
- start(g);g.test.step(.1);assert.equal(cls.has('off'),true,'Kitchen: fades after the first move');
+ g.test.step(1);assert.equal(coach.textContent,'Tap to walk · Stop to act innocent\nFish 0/3 · points 0/1600 · then the cat flap','before the first move');assert.equal(cls.has('off'),false);
+ start(g);g.test.step(.1);assert.equal(coach.textContent,'Fish 0/3 · points 0/1600 · then the cat flap','Kitchen: the goal line after the first move');assert.equal(cls.has('off'),false,'it does not fade');
  const h=bootStage(2),c2=h.nodes.get('coach'),k=new Set();c2.classList={toggle:(c,on)=>{if(on)k.add(c);else k.delete(c)},add(){},remove(){},contains:c=>k.has(c)};
- h.test.step(.1);assert.equal(c2.textContent,'6 fish + 2000 points open the cat flap\nThe owner is napping. A crash, or brushing past, wakes them.\nNew: sitting next to something you just broke looks twice as guilty.');assert.equal(k.has('off'),false);
- start(h);h.test.step(.1);assert.equal(k.has('off'),true,'then fades on the first move');
- const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/\nDay 2 · Arms full: the laundry basket blocks half/);
+ h.test.step(.1);assert.equal(c2.textContent,'The owner is napping. A crash, or brushing past, wakes them.\nNew: sitting next to something you just broke looks twice as guilty.\nFish 0/6 · points 0/2000 · then the cat flap');assert.equal(k.has('off'),false);
+ start(h);h.test.step(.1);assert.equal(c2.textContent,'Fish 0/6 · points 0/2000 · then the cat flap','then the goal line');
+ const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/^Day 2 · Arms full: the laundry basket blocks half/);
 });
 
 check('touch: the target is lifted 44 CSS px above the finger while the cat is far, and is the finger itself up close; a mouse drags to the pointer',()=>{
  // Where the cat heads on the first step tells where the target is (board CSS px = world px here: 840x588).
- const at=(type,x,y,catDx,catDy)=>{const h=boot(),t=h.s();place(h,(x-catDx)/84,(y-catDy)/84);h.listeners['board:pointerdown']({pointerId:1,pointerType:type,clientX:x,clientY:y});const y0=t.cat.y;h.test.step(1/60);return t.cat.y-y0};
+ // A drag starts once the pointer has moved more than 12 px (here 20 px sideways, which leaves the lift alone).
+ const at=(type,x,y,catDx,catDy)=>{const h=boot(),t=h.s();place(h,(x-catDx)/84,(y-catDy)/84);h.listeners['board:pointerdown']({pointerId:1,pointerType:type,clientX:x+20,clientY:y});h.listeners['board:pointermove']({pointerId:1,pointerType:type,clientX:x,clientY:y});const y0=t.cat.y;h.test.step(1/60);return t.cat.y-y0};
  assert.ok(at('touch',630,300,-150,30)<0,'touch, cat 1.8 tiles away and 30 px above the finger: the lifted target (44 px up) is above it: it moves up');
  assert.ok(at('mouse',630,300,-150,30)>0,'mouse: the target is the pointer: it moves down to it');
  assert.ok(at('touch',630,300,0,30)>0,'touch, cat 30 px above the finger: up close the target is the finger: it moves down onto it');
- // Holding a finger on a fish brings the cat onto it and takes it (it used to stop 44 px short).
+ // A tap on a fish walks the cat onto it and takes it (no lift: a tap routes to the tapped tile).
  const h=boot(),t=h.s();start(h);t.owner.mode='nap';const f=t.fish.find(q=>Math.hypot(q.x-t.cat.x,q.y-t.cat.y)<3.5)||t.fish[0];place(h,f.x-2,f.y);
- h.listeners['board:pointerdown']({pointerId:1,pointerType:'touch',clientX:f.x*84,clientY:f.y*84});for(let i=0;i<180&&!f.taken;i++)h.test.step(1/60);
- assert.equal(f.taken,true,'a held tap on the fish takes it');
+ h.listeners['board:pointerdown']({pointerId:1,pointerType:'touch',clientX:f.x*84,clientY:f.y*84});h.listeners['board:pointerup']({pointerId:1,pointerType:'touch',clientX:f.x*84,clientY:f.y*84});for(let i=0;i<180&&!f.taken;i++)h.test.step(1/60);
+ assert.equal(f.taken,true,'a tap on the fish takes it');
 });
 
-check('HUD goal chip: shows fish n/3, then the points still missing, then "Flap open"; zh too',()=>{
+check('HUD goal chip: one stable line with both counts (fish n/3 and points p/needed), open when both are met; zh too',()=>{
  const g=boot(),t=g.s(),cls=new Set(),el=g.nodes.get('hudGoal')||g.el('hudGoal');el.classList={toggle:(c,on)=>{if(on)cls.add(c);else cls.delete(c)},add(){},remove(){},contains:c=>cls.has(c)};
- start(g);t.owner.mode='nap';g.test.step(1/60);assert.equal(el.textContent,'Fish 0/3');assert.equal(el.getAttribute('aria-label'),'Cat flap: Fish 0/3');
- t.got=2;g.test.step(1/60);assert.equal(el.textContent,'Fish 2/3');assert.equal(cls.has('open'),false);
- t.got=3;t.score=0;g.test.step(1/60);assert.match(el.textContent,/^Need \d+$/,'3 fish but not enough points');assert.match(el.getAttribute('aria-label'),/^Cat flap: \d+ more points needed$/);
- const n=Number(el.textContent.match(/\d+/)[0]);assert.ok(n>0&&n<=1600,'the missing points: '+n);
- t.score=1600;g.test.step(1/60);assert.equal(el.textContent,'Flap open');assert.equal(cls.has('open'),true);
- g.setLang('zh');g.test.step(1/60);assert.equal(el.textContent,'猫门开了');t.score=0;t.got=1;g.test.step(1/60);assert.equal(el.textContent,'鱼 1/3');
+ start(g);t.owner.mode='nap';g.test.step(1/60);assert.equal(el.textContent,'Fish 0/3 · 0/1600 pts');assert.equal(el.getAttribute('aria-label'),'Cat flap: Fish 0/3 · 0/1600 pts');
+ t.got=2;g.test.step(1/60);assert.equal(el.textContent,'Fish 2/3 · 0/1600 pts');assert.equal(cls.has('open'),false);
+ t.got=3;t.score=0;g.test.step(1/60);assert.equal(el.textContent,'Fish 3/3 · 0/1600 pts','3 fish but not enough points: same wording');assert.equal(el.getAttribute('aria-label'),'Cat flap: 1600 more points needed');
+ t.score=700;g.test.step(1/60);assert.equal(el.textContent,'Fish 3/3 · 700/1600 pts');
+ t.score=1600;g.test.step(1/60);assert.equal(el.textContent,'Fish 3/3 · 1600/1600 pts');assert.equal(cls.has('open'),true);
+ g.setLang('zh');g.test.step(1/60);assert.equal(el.textContent,'鱼 3/3 · 分 1600/1600');t.score=0;t.got=1;g.test.step(1/60);assert.equal(el.textContent,'鱼 1/3 · 分 0/1600');
 });
 
 check('Day 1 rooms 1-2 are forgiving: Kitchen sitting seen and next to breakage adds nothing; Laundry rises slower, no evidence, flap bar 1200; both give 0.9 s',()=>{
- const k=bootStage(0,{rules:'room'}),c=k.test.cfg;assert.equal(c.riseSit,0);assert.equal(c.evidenceMul,1);assert.equal(c.grace,.9);assert.deepEqual([...c.stars],[2400,3600,5000]);
+ const k=bootStage(0,{rules:'room'}),c=k.test.cfg;assert.equal(c.riseSit,0);assert.equal(c.evidenceMul,1);assert.equal(c.grace,.9);assert.deepEqual([...c.stars],[1200,1800,2400],'Kitchen: a clean tutorial clear (about 2,700) is 3 stars');assert.equal(c.noFail,true);
  const s=k.s();start(k);const it=s.items.find(i=>!i.shelf);it.state='broken';place(k,it.x+.5,it.y);pin(k,s.cat.x-2,s.cat.y,0);k.test.step(3);
  assert.equal(s.seen,true);assert.equal(Math.round(s.susp),0,'Kitchen: frozen in view next to the mess for 3 s: no suspicion');assert.equal(s.pops.some(p=>p.text==='Right next to the mess!'),false);
- const l=bootStage(1,{rules:'room'}),d=l.test.cfg;assert.equal(d.riseSit,8);assert.equal(d.evidenceMul,1);assert.equal(d.grace,.9);assert.deepEqual([...d.stars],[1800,3000,4400]);
- l.test.step(.1);assert.match(l.nodes.get('coach').textContent,/^3 fish \+ 1200 points open the cat flap/);
- // Moving in view past 0.9 s is still caught in the act; 0.7 s then still is not.
+ const l=bootStage(1,{rules:'room'}),d=l.test.cfg;assert.equal(d.riseSit,8);assert.equal(d.evidenceMul,1);assert.equal(d.grace,.9);assert.deepEqual([...d.stars],[1800,3000,4400]);assert.equal(d.noFail,true);
+ l.test.step(.1);assert.match(l.nodes.get('coach').textContent,/\nFish 0\/3 · points 0\/1200 · then the cat flap$/);
+ // Moving in view past 0.9 s is caught in the act, which in rooms 1-2 is a close call (star 3 lost, the run goes on); 0.7 s then still is not.
  const m=bootStage(0,{rules:'room'}),u=m.s();start(m);pin(m,2.5,0.5,0);place(m,4.5,0.5);m.test.input.drag(6.5,0.5);m.test.step(.7);m.test.input.release();m.test.step(.5);assert.equal(u.strikes,0,'700 ms reaction: no strike');
- const n=bootStage(0,{rules:'room'}),v=n.s();start(n);pin(n,2.5,0.5,0);place(n,4.5,0.5);n.test.input.drag(6.5,0.5);n.test.step(1);assert.equal(v.result?.kind,'caught','never letting go is still caught');
+ const n=bootStage(0,{rules:'room'}),v=n.s();start(n);pin(n,2.5,0.5,0);place(n,4.5,0.5);n.test.input.drag(6.5,0.5);n.test.step(1);assert.equal(v.result,null,'never stopping is not a fail in room 1');assert.ok(v.events.some(e=>e.type==='inTheAct')&&v.events.some(e=>e.type==='closeCall'),'it is a close call');assert.equal(v.star3Lost,true,'and costs star 3');
  // Room 3 onwards: the base rules.
  const b=bootStage(2,{rules:'room'}).test.cfg;assert.equal(b.riseSit,15);assert.equal(b.evidenceMul,2);assert.equal(b.grace,.6);
 });
 
-check('cone wind-up: the cone must stay on the cat 0.25 s before it is a sighting (a flick never counts); "?" and a deeper cone meanwhile; touching the owner is instant',()=>{
- const g=boot({windup:true}),s=g.s();assert.equal(g.test.cfg.windup,.25);start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.input.drag(6.5,0.5);
- g.test.step(.1);assert.equal(s.seen,false,'0.1 s in the cone: not yet seen');assert.ok(g.test.windupK()>.3&&g.test.windupK()<.5,'winding up: '+g.test.windupK());assert.equal(s.pending,null);
- g.test.step(.2);assert.equal(s.seen,true,'0.3 s: seen');assert.equal(g.test.windupK(),0);assert.notEqual(s.pending,null);
+check('cone wind-up (the honest tell): the cone must stay on the cat 0.6 s before it is a sighting (a flick never counts); "!" over the owner and a deeper cone meanwhile; touching the owner waits for it too',()=>{
+ const g=boot({windup:true}),s=g.s();assert.equal(g.test.cfg.windup,.6);start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.input.drag(5.5,0.5);
+ g.test.step(.3);assert.equal(s.seen,false,'0.3 s in the cone: not yet seen');assert.ok(g.test.windupK()>.4&&g.test.windupK()<.6,'winding up: '+g.test.windupK());assert.equal(s.pending,null);
+ g.test.step(.35);assert.equal(s.seen,true,'0.65 s: seen');assert.equal(g.test.windupK(),0);assert.notEqual(s.pending,null);
  // A flick: in the cone 0.15 s, out, in again 0.15 s: never a sighting.
  const h=boot({windup:true}),t=h.s();start(h);pin(h,2.5,0.5,0);place(h,4.5,0.5);h.test.input.drag(6.5,0.5);h.test.step(.15);t.owner.ang=Math.PI;h.test.step(.1);t.owner.ang=0;h.test.step(.15);
  assert.equal(t.sightings,0);assert.equal(t.pending,null);assert.equal(t.strikes,0);
- // Bumping into the owner: seen at once.
- const k=boot({windup:true}),u=k.s();start(k);pin(k,2.5,0.5,0);place(k,3,0.5);k.test.step(1/60);assert.equal(u.seen,true);
+ // Bumping into the owner: also after the tell, not at once.
+ const k=boot({windup:true}),u=k.s();start(k);pin(k,2.5,0.5,0);place(k,3,0.5);k.test.step(1/60);assert.equal(u.seen,false,'touching: not at once');assert.ok(k.test.windupK()>0,'the tell shows');k.test.step(.6);assert.equal(u.seen,true,'seen once the tell is over');
  // Every room keeps it (setStage resets the tuning).
- for(let i=0;i<8;i++)assert.equal(bootStage(i,{windup:true}).test.cfg.windup,.25);
+ for(let i=0;i<8;i++)assert.equal(bootStage(i,{windup:true}).test.cfg.windup,.6);
 });
 
 check('a caught or out-of-time card carries one tip (moving / sitting / next to the mess / the clock); an escape under 3 stars names the 3rd-star rule, a 3-star escape has none',()=>{
  const caught=(moving,ev)=>{const g=boot();const s=g.s();start(g);if(ev){const it=s.items.find(i=>!i.shelf);it.state='broken';place(g,it.x+.5,it.y)}else place(g,4.5,0.5);pin(g,s.cat.x-2,s.cat.y,0);
   if(moving)g.test.input.drag(s.cat.x+3,s.cat.y);s.susp=99.9;g.test.step(.6);assert.equal(s.result.kind,'caught');return g};
- const a=caught(true,false);assert.equal(a.nodes.get('resultHint').hidden,false);assert.match(a.nodes.get('resultHint').textContent,/^Tip: let go the moment/);
+ const a=caught(true,false);assert.equal(a.nodes.get('resultHint').hidden,false);assert.match(a.nodes.get('resultHint').textContent,/^Tip: stop the moment/);
  // The tip matches the rule: one in-the-act (strikes 1) is out, after the grace; no "twice".
- assert.equal(a.nodes.get('resultHint').textContent,'Tip: let go the moment the cone reaches you. Still moving '+a.test.cfg.grace+' s after being seen is out.');
- assert.equal(a.test.strings.zh.tipMoving,'提示：视野一扫到你就松手。被看见后 {g} 秒还在走动就出局。');
+ assert.equal(a.nodes.get('resultHint').textContent,'Tip: stop the moment the owner shows !. Still moving '+a.test.cfg.grace+' s after being seen is out.');
+ assert.equal(a.test.strings.zh.tipMoving,'提示：主人头上一出现！就停下。被看见后 {g} 秒还在走动就出局。');
  assert.match(caught(false,false).nodes.get('resultHint').textContent,/sitting in view still adds suspicion/);
  assert.match(caught(false,true).nodes.get('resultHint').textContent,/next to something you just broke/);
  const z=caught(false,false);z.setLang('zh');assert.match(z.nodes.get('resultHint').textContent,/^提示：/);
@@ -392,7 +395,7 @@ check('every string has en and zh; telemetry uses only existing event names',()=
  const g=boot();const {en,zh}=g.test.strings;assert.deepEqual(Object.keys(en).sort(),Object.keys(zh).sort());
  for(const k of Object.keys(en)){assert.ok(en[k].trim(),'en '+k);assert.ok(zh[k].trim(),'zh '+k)}
  for(const k of Object.keys(en))if(!['flap','back'].includes(k))assert.notEqual(en[k],zh[k],'zh is translated: '+k);
- g.test.step(.02);assert.equal(g.nodes.get('coach').textContent,'3 fish + 1600 points open the cat flap\nDrag to sneak · Let go to act innocent');g.setLang('zh');g.test.step(.02);assert.equal(g.nodes.get('coach').textContent,'3 条鱼 + 1600 分打开猫门\n拖动潜行 · 松手装无辜');
+ g.test.step(.02);assert.equal(g.nodes.get('coach').textContent,'Tap to walk · Stop to act innocent\nFish 0/3 · points 0/1600 · then the cat flap');g.setLang('zh');g.test.step(.02);assert.equal(g.nodes.get('coach').textContent,'点地板走过去 · 停下就是装无辜\n鱼 0/3 · 分 0/1600 · 然后去猫门');
  assert.equal(g.nodes.get('resultClassic').textContent,'经典版');
  const names=source.match(/metric\("([a-z_]+)"/g).map(m=>m.slice(8,-1));for(const n of names)assert.ok(ALLOWED.has(n),'event '+n);
  assert.ok(!/[▮▯]/.test(source),'no box glyphs');
@@ -457,14 +460,14 @@ check('stars need mischief: even a flawless fish-only run is short of a star, so
 });
 check('the flap opens only for a run that clears the room: 3 fish and enough points for a star; short, it says how many points are missing',()=>{
  const g=boot();const s=g.s();start(g);const C=g.test.cfg,need=Math.ceil(C.stars[0]/C.flap);assert.equal(need,1600);
- pin(g,0.5,0.5,180);s.got=3;s.score=1000;s.susp=0;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);g.test.step(.5);assert.ok(s.pops.some(p=>p.text==='Not enough mischief: 600 more points'),'says how many: '+s.pops.map(p=>p.text).join('|'));
+ pin(g,0.5,0.5,180);s.got=3;s.score=1000;s.susp=0;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);g.test.step(.5);assert.equal(g.test.coach(),'Not enough mischief: 600 more points','says how many: '+g.test.coach());
  g.test.input.release();g.test.step(1);assert.equal(s.done,false,'3 fish but short of a star: shut');
  s.score=need-1;g.test.step(.5);assert.equal(s.done,false,'one point short: still shut');
  s.score=need;g.test.step(.1);assert.equal(s.done,true);assert.equal(s.result.kind,'escape');assert.equal(s.result.stars,1,'every escape is at least one star');assert.equal(g.test.unlocked(),1);
- const z=boot({lang:'zh',storedLang:'zh'}),t=z.s();start(z);pin(z,0.5,0.5,180);t.got=3;t.score=1500;place(z,9.5,6.5);z.test.step(.2);assert.ok(t.pops.some(p=>p.text==='捣乱还不够：还差 100 分'));
+ const z=boot({lang:'zh',storedLang:'zh'}),t=z.s();start(z);pin(z,0.5,0.5,180);t.got=3;t.score=1500;place(z,9.5,6.5);z.test.step(.2);assert.equal(z.test.coach(),'捣乱还不够：还差 100 分');
  const w=boot();const u=w.s();start(w);pin(w,0.5,0.5,180);u.got=3;for(const f of u.fish)f.taken=true;if(u.guard)(u.guard.taken=true);for(const i of u.items)i.state='broken';u.score=1000;u.time=C.time-61;place(w,9.5,6.5);w.test.step(.1);
  assert.equal(u.done,true,'a full sweep counts its time bonus toward the star');assert.equal(u.result.bonus,600);assert.ok(u.result.stars>=1);
- const k=boot();k.test.step(.1);assert.match(k.nodes.get('coach').textContent,/^3 fish \+ 1600 points open the cat flap/);
+ const k=boot();k.test.step(.1);assert.match(k.nodes.get('coach').textContent,/\nFish 0\/3 · points 0\/1600 · then the cat flap$/,'the opening names the points bar');
 });
 check('route stops stay readable at 320 px: every stop dot at least 3.4 CSS px, the next stop 5.5, the path line 2',()=>{
  const g=boot({width:320,height:568,rect:{left:0,top:0,width:302,height:431}});g.test.draw(1500);const r=g.test.route();
@@ -474,11 +477,11 @@ check('route stops stay readable at 320 px: every stop dot at least 3.4 CSS px, 
 });
 check('portrait phones: transposed board, pointer mapped back to world tiles; draws in both orientations',()=>{
  const g=boot({width:390,height:844,rect:{left:0,top:0,width:382,height:546}});g.test.draw(1500);
- g.listeners['board:pointerdown']({pointerId:1,clientX:382*0.5,clientY:546*0.25,preventDefault(){}});
- // a press on the portrait board starts the run (the drag mapping itself is checked with the second board below)
- assert.ok(g.s().started);g.listeners['board:pointerup']({pointerId:1});
+ g.listeners['board:pointerdown']({pointerId:1,clientX:382*0.5,clientY:546*0.25,preventDefault(){}});g.listeners['board:pointerup']({pointerId:1,clientX:382*0.5,clientY:546*0.25});
+ // a tap on the portrait board starts the run (the drag mapping itself is checked with the second board below)
+ assert.ok(g.s().started);
  const w=boot({width:390,height:844,rect:{left:0,top:0,width:382,height:546}});w.test.draw(1500);
- w.listeners['board:pointerdown']({pointerId:2,clientX:0,clientY:546,preventDefault(){}});
+ w.listeners['board:pointerdown']({pointerId:2,clientX:20,clientY:546,preventDefault(){}});w.listeners['board:pointermove']({pointerId:2,clientX:0,clientY:546});
  w.test.step(2);assert.ok(w.s().cat.x>5,'dragging to the bottom-left of a portrait board walks to world +x: '+w.s().cat.x.toFixed(2));
  const L=boot();L.test.draw(1500);L.s().items[0].state='fall';L.s().items[0].z=.3;L.s().noises.push({x:3,y:3,t:.2});L.s().seen=true;L.test.draw(1600);
 });
@@ -518,7 +521,7 @@ check('guarded fish: one per room on the owner\'s longest stop; locked (with a h
  for(let i=0;i<8;i++){const s=bootStage(i,{rules:'room'}).s(),g=s.guard,t=s.grid[Math.floor(g.y)][Math.floor(g.x)];assert.ok(t!=='#'&&t!=='S','floor '+i);
   assert.ok(![...s.fish,...s.queue,...s.items].some(q=>Math.hypot(q.x-g.x,q.y-g.y)<.5),'not on another fish or item '+i)}
  const h=boot();const s=h.s();start(h);const g=s.guard;pin(h,0.5,0.5,180);s.owner.mode='dwell';s.owner.t=1e9;s.owner.lure=false;const sc=s.score,got=s.got;place(h,g.x,g.y);h.test.step(1/60);
- assert.equal(g.taken,false);assert.equal(s.score,sc);assert.ok(s.events.some(e=>e.type==='guardLocked'));assert.ok(s.pops.some(p=>/lure the owner off/.test(p.text)));
+ assert.equal(g.taken,false);assert.equal(s.score,sc);assert.ok(s.events.some(e=>e.type==='guardLocked'));assert.equal(s.note?.k,'guardLocked');assert.match(h.test.coach(),/lure the owner off/,'the hint is in the coach row, not on the fish');
  s.owner.mode='investigate';s.owner.lure=true;s.combo=1;place(h,g.x+.01,g.y);h.test.step(1/60);assert.equal(g.taken,true);assert.equal(s.score-sc,150*6);assert.equal(s.got,got+1);assert.ok(s.events.some(e=>e.type==='guard'));
 });
 
@@ -543,7 +546,7 @@ check('daily room: unlocked by the finale, seeded by the UTC date (layout, a twi
  assert.ok(['dark','basket','lastseen','glance','dog'].includes(d.d2));
  const h=boot({seed:{act:{unlocked:7,stage:8}}});assert.notEqual(h.test.stage,8,'locked until the finale is cleared');
  assert.equal(boot({seed:{act:{unlocked:7,stage:8,best:{'day2-room-4':{score:9000,stars:2}}}}}).test.stage,8,'a finale cleared before the daily existed opens it');
- const z=boot({seed:{act:{unlocked:8,stage:8}}});assert.equal(z.test.stage,8);z.test.step(.1);assert.match(z.nodes.get('coach').textContent,/\nDaily room · /);assert.match(z.nodes.get('roomTag').textContent,/^Daily room · /);
+ const z=boot({seed:{act:{unlocked:8,stage:8}}});assert.equal(z.test.stage,8);z.test.step(.1);assert.match(z.nodes.get('coach').textContent,/^Daily room · /);assert.match(z.nodes.get('roomTag').textContent,/^Daily room · /);
  const s=z.s();start(z);pin(z,0.5,0.5,180);s.got=z.test.cfg.need;s.score=5000;s.sightings=0;place(z,s.door.x-.4+0.5,s.door.y+.5);z.test.input.drag(s.door.x+1.5,s.door.y+.5);for(let i=0;i<90&&!s.done;i++)z.test.step(1/60);
  assert.equal(s.result.kind,'escape');assert.ok(JSON.parse(z.saved['pawsibly-innocent-save-v1']).act.best['daily-'+d.daily],'best under daily-YYYYMMDD');
  assert.match(z.nodes.get('resultBadges').textContent,/A new daily room comes tomorrow\.$/);assert.equal(z.nodes.get('dailyResult').hidden,true);

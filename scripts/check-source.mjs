@@ -400,6 +400,8 @@ await import('./test-pawsibly-vip-ninelives.mjs');
 await import('./test-pawsibly-vip-lang.mjs');
 await import('./test-pawsibly-vip-pulse.mjs');
 await import('./test-pawsibly-vip-act.mjs');
+await import('./test-pawsibly-vip-tap.mjs');
+await import('./test-pawsibly-vip-tutorial.mjs');
 await import('./check-cat-bond.mjs');
 await import('./check-cat-bond-host.mjs');
 await import('./check-cat-bond-map-return.mjs');

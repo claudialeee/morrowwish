@@ -42,7 +42,7 @@ const fur=[["#f5b46d","#ce8952","#fff1cc",0],["#f5eeec","#c5a8a6","#fff",3],["#5
 // still in the daily room's pool. dog = a patrol loop of tile centres, straight wall-free legs, per layout (the daily room
 // can put the dog in any layout). Faces are degrees (0 = +x, 90 = +y).
 const LAYOUTS=[
- {room:1,twist:"",placeEn:"kitchen",placeZh:"厨房",easy:{riseSit:0,evidenceMul:1,grace:.9,noFail:true,stars:[1500,2100,2700]},chores:[{x:7,y:1,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:90},{x:7,y:5,dwell:2,face:180},{x:4,y:4,dwell:2.5,face:180},{x:1,y:1,dwell:2,face:90}],
+ {room:1,twist:"",placeEn:"kitchen",placeZh:"厨房",easy:{riseSit:0,evidenceMul:1,grace:.9,noFail:true,stars:[1200,1800,2400]},chores:[{x:7,y:1,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:90},{x:7,y:5,dwell:2,face:180},{x:4,y:4,dwell:2.5,face:180},{x:1,y:1,dwell:2,face:90}],
   shelf:[[3,3],[4,3],[6,4],[2,1]],floor:[[8,0],[4,6]],more:[[0,6],[9,0],[5,3],[0,4]],d2:"dark",dog:[[4,5],[8,5]]},
  {room:2,twist:"vacuum",d2:"basket",placeEn:"laundry",placeZh:"洗衣房",easy:{riseSit:8,evidenceMul:1,grace:.9,noFail:true,stars:[1800,3000,4400]},chores:[{x:6,y:5,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:180},{x:6,y:0,dwell:2.5,face:180},{x:1,y:2,dwell:2,face:90},{x:2,y:5,dwell:2,face:0}],
   shelf:[[2,3],[4,3],[4,1],[7,4]],floor:[[9,0],[0,4]],more:[[0,0],[9,3],[6,6],[2,2]],dog:[[2,5],[6,5]]},
@@ -442,7 +442,7 @@ function tutStep(dt){const T0=s.tut;if(!tutOn())return false;T0.t+=dt;T0.nudgeT+
   if(!T0.turned){if(!innocent()&&Math.hypot(s.cat.x-o.x,s.cat.y-o.y)<3.3||onIt&&innocent()){T0.turned=true;T0.wait=!innocent();T0.flash=0;o.base=Math.atan2(s.cat.y-o.y,s.cat.x-o.x);audio("huh")}}
   if(T0.wait){T0.flash+=dt;const turn=angDiff(o.base,o.ang),max=5*dt;o.ang+=Math.max(-max,Math.min(max,turn));s.cat.vx=0;s.cat.vy=0;if(!innocent())return true;T0.wait=false}
   if(T0.turned){T0.after+=dt;if(!T0.away&&(s.sightings>0&&s.pending===null&&s.doubt>=CFG.doubt||T0.after>4)){T0.away=true;o.base=0}
-   if(T0.away&&!s.seen&&!s.eye&&s.pending===null){addPop(s.cat.x,s.cat.y-.8,tr("phew"),"#2c7753");tutNext()}}
+   if(T0.away&&!s.seen&&!s.eye&&s.pending===null){s.bang=-9;addPop(s.cat.x,s.cat.y-.8,tr("phew"),"#2c7753");tutNext()}}
   return false}
  if(t.k==="fish"||t.k==="lure"){const f=s.fish.find(f=>Math.floor(f.x)===t.at[0]&&Math.floor(f.y)===t.at[1]);if(!f||f.taken)tutNext();return false}
  if(t.k==="knock"){if(!T0.item)T0.item=s.items.find(i=>Math.floor(i.x)===t.at[0]&&Math.floor(i.y)===t.at[1])||{state:"gone"};if(T0.item.state!=="shelf")tutNext();return false}
@@ -733,7 +733,7 @@ function hud(){if(!s)return;setText("hudScore",String(s.score));{const g=goalTex
  // Coach, until the first move only (then it fades, so it never covers the room in play): the goal, and the controls
  // in the first room, or the room's twist (Day 2: the warier owner) elsewhere.
  {const fb=$("freezeBtn");if(fb){const on=!!(input.path||input.drag)&&!s.done,glow=tutOn()&&s.tut.wait;if(hudCache.fz!==on){hudCache.fz=on;fb.disabled=!on}if(hudCache.fzg!==glow){hudCache.fzg=glow;fb.classList?.toggle?.("glow",glow)}}}
- const coach=$("coach");if(coach){const txt=s.done?"":coachText();if(txt)setText("coach",txt);const off=!txt;if(hudCache.coachOff!==off){hudCache.coachOff=off;coach.classList?.toggle?.("off",off);coach.setAttribute?.("aria-hidden",String(off))}}}
+ const coach=$("coach");if(coach){{const pr=tutOn();if(hudCache.pr!==pr){hudCache.pr=pr;coach.classList?.toggle?.("prompt",pr)}}const txt=s.done?"":coachText();if(txt)setText("coach",txt);const off=!txt;if(hudCache.coachOff!==off){hudCache.coachOff=off;coach.classList?.toggle?.("off",off);coach.setAttribute?.("aria-hidden",String(off))}}}
 // The coach row under the board (never over the room): the tutorial prompt, else a 4 s hint, else the room's opening line
 // before the first move, else the goal line; rooms 1-2 add the star rule (change 1).
 function coachText(){const st=STAGES[STAGE];
