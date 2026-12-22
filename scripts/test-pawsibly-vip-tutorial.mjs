@@ -167,7 +167,7 @@ check('F1: the freeze prompt names both the cat and the Freeze button, the two t
 });
 check('F2: the guarded fish is explained on first approach, before any failed grab; a tap on it while locked says why at once',()=>{
  for(const lang of ['en','zh']){const g=boot({lang,seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);const gd=s.guard;assert.ok(gd,'room 1 has a guarded fish');
-  s.cat.x=gd.x-3;s.cat.y=gd.y;g.test.step(1/60);assert.equal(s.note?.k,'guardSee',lang+': the note shows on approach');assert.match(g.coach(),lang==='en'?/Watched fish ×6/:/有人看着的鱼 ×6/);
+  s.cat.x=gd.x-3;s.cat.y=gd.y;g.test.step(1/60);assert.equal(s.note?.k,'guardSee',lang+': the note shows on approach');assert.match(g.coach(),lang==='en'?/The ×6 fish by the owner: crash a pot/:/主人身边的 ×6 鱼：先碰倒花盆/);
   assert.ok(g.test.strings[lang].guardSee.includes('👁'),'it carries the eye mark the board shows')}
  const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);assert.equal(s.note?.k,'guardLocked','a tap on the locked fish explains it before the cat gets there');
 });
@@ -191,7 +191,7 @@ check('F7: in rooms 1-2 being seen moving costs star 3 at once (the star line sa
   assert.ok(s.sightings>=1,'stage '+st+': seen');assert.equal(s.star3Lost,true,'stage '+st+': star 3 lost');assert.ok(s.pops.some(p=>p.text===g.test.strings.en.star3Lost),'the pop')}
 });
 check('F8: a hint stays on screen 6 s',()=>{
- const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);g.test.step(5.5);assert.match(g.coach(),/Guarded/);
+ const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);g.test.step(5.5);assert.match(g.coach(),/crash a pot first/);
 });
 
 check('a restart clears the cancelled-trip ring; the lost-star tip names the cause in both languages',()=>{
@@ -242,6 +242,7 @@ check('rooms 1-2: a bot that obeys the star line ("Watched? Keep still") keeps s
    if(mode==='hold'){if(!watched&&s.eye<=0)mode='go';else if(g.test.walk())g.test.input.freeze()}
    else if(mode==='tell'){if((wait-=1/60)<=0){g.test.input.freeze();g.test.input.release();mode='hold'}}
    else if(s.eye>0){mode='tell';wait=r()*.5;tells++}
+   else if(g.test.hold()&&g.test.walk()){const d=g.test.walk().dest;g.test.input.tap(d.x,d.y)}/* it confirms risky paths: the line is about keeping still while watched */
    else if(!g.test.walk()&&(t-=1/60)<=0){const p=pick();if(p){g.test.input.tap(p[0],p[1]);t=.4}}
    g.test.step(1/60)}
   runs++;if(s.result?.kind==='escape')escapes++;if(s.star3Lost)lost.push(st+':'+seed+':'+s.star3Why)}
@@ -267,7 +268,7 @@ check('pops: one pop per pickup; pops at one spot never overlap each other and s
   const add=g.test.getState().pops;const before=add.length;g.test.pop(x,y,'+150 · Fish '+n+'/3');assert.equal(add.length,before+1);
   for(let f=0;f<6;f++){g.test.step(1/60);const near=s.pops.filter(p=>Math.hypot(p.x-x,p.y-y)<1.4);for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++)worst=Math.min(worst,Math.abs(lift(near[i])-lift(near[j])))}}
  assert.ok(worst>=step-2,'closest two pops '+worst.toFixed(1)+' px apart');assert.ok(Math.min(...s.pops.map(lift))>=46,'every pop starts 46 px above its anchor, clear of the cat');
- const f=g.s().fish.find(f=>!f.taken),n0=s.pops.length;g.test.input.tap(f.x,f.y);for(let i=0;i<300&&!f.taken;i++)g.test.step(1/60);
+ const f=g.s().fish.find(f=>!f.taken),n0=s.pops.length;g.test.input.tap(f.x,f.y);if(g.test.hold())g.test.input.tap(f.x,f.y);for(let i=0;i<300&&!f.taken;i++)g.test.step(1/60);
  assert.equal(s.pops.filter(p=>/Fish \d\/3/.test(p.text)&&/^\+/.test(p.text)).length>=1,true,'the pickup is one pop');
 });
 check('the locked flap says what to do: too suspicious → hide and wait; watched → wait till they look away (en, zh)',()=>{

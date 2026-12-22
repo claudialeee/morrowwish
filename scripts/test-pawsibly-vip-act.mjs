@@ -146,7 +146,7 @@ check('the cat flap ends the run with x1.5',()=>{
  const g=boot({seed:{cat:2,unlocked:5,best:{'room-0':{stars:3}},stats:{fish:7},achievements:{x:1}}});const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=1700;s.got=3;place(g,8.6,6.5);
  g.test.input.drag(9.7,6.5);g.test.step(1);assert.equal(s.done,true);assert.equal(s.result.kind,'escape');assert.equal(s.result.score,2550);
  assert.ok(g.metrics.some(([n,p])=>n==='cat_level_won'&&p.score===2550));assert.ok(g.metrics.some(([n,p])=>n==='game_complete'&&p.score===2550&&p.stars===1&&p.bonus===0));
- assert.match(g.nodes.get('resultRecap').textContent,/cat flap .*: 1700 × 1\.5\. Time bonus: take and break everything first\./,'a 0 time bonus says how to earn one');
+ assert.match(g.nodes.get('resultRecap').textContent,/Room time \d+:\d\d · out the cat flap: 1700 × 1\.5\. Time bonus: take and break everything first\./,'a 0 time bonus says how to earn one');
  const st=JSON.parse(g.saved[SAVE]);assert.equal(st.cat,2);assert.equal(st.unlocked,5);assert.deepEqual(st.best,{'room-0':{stars:3}});assert.deepEqual(st.stats,{fish:7});
  assert.deepEqual(st.achievements,{x:1},'every classic field kept');assert.deepEqual(plain(st.act.best['room-1']),{score:2550,stars:1,badges:['unseen']},'save.act.best[room] (never seen: the Unseen badge)');
  g.nodes.get('retryResult').onclick();assert.equal(g.s().done,false,'Retry starts a fresh run');assert.ok(g.metrics.some(([n])=>n==='game_retry'));
@@ -167,7 +167,7 @@ check('a flick is not innocence: a 0.1 s lift then moving on is a strike; the si
  assert.equal(u.strikes,1,'sat only 0.2 s, moved after the grace: struck');
 });
 check('the 0.3 s sit is visible: a pending sighting tags the cat "Let go!" while moving, "Hold still…" while sitting, then "innocent"',()=>{
- const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);assert.equal(g.test.catTag(),null,'unseen: no tag');
+ const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);assert.equal(g.test.catTag(),'innocent','unseen, still and 2 tiles from the owner: it reads innocent (pawsibly-10 A12)');
  g.test.input.drag(6.5,0.5);g.test.step(.2);assert.notEqual(s.pending,null);assert.equal(g.test.catTag(),'letGo');
  g.test.input.release();g.test.step(.1);assert.notEqual(s.pending,null,'0.1 s sat: still pending');assert.equal(g.test.catTag(),'holdStill');
  assert.equal(g.test.strings.en.holdStill,'Hold still…');assert.equal(g.test.strings.zh.holdStill,'别动…');assert.equal(g.test.strings.en.letGo,'Stop!');assert.equal(g.test.strings.zh.letGo,'快停下！');

@@ -12,7 +12,7 @@ const SAVE='pawsibly-innocent-save-v1';
 function boot({seed={act:{tut:1}},lang='en',tall=false}={}){
  const nop=()=>{},nodes=new Map(),listeners={},saved={};
  if(seed)saved[SAVE]=JSON.stringify(seed);
- const fonts=[];const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){if(k==='fillText')return t=>fonts.push([String(t),String(o.font)]);return o[k]??nop}});
+ const fonts=[],strokes=[];const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){if(k==='fillText')return t=>fonts.push([String(t),String(o.font)]);if(k==='stroke'||k==='strokeRect')return ()=>strokes.push([k,String(o.strokeStyle)]);return o[k]??nop}});
  const rect=tall?{left:0,top:0,width:390,height:557}:{left:0,top:0,width:840,height:588};
  function element(id){const attrs={};return{id,style:{setProperty:nop},classList:{add:nop,remove:nop,toggle:nop,contains:()=>false},hidden:false,disabled:false,textContent:'',appendChild:nop,replaceChildren(...k){this.textContent=k.map(n=>n.textContent).join('')},
   setAttribute:(k,v)=>attrs[k]=String(v),getAttribute:k=>attrs[k]??null,attrs,querySelectorAll:()=>[],focus:nop,setPointerCapture:nop,
@@ -28,7 +28,7 @@ function boot({seed={act:{tut:1}},lang='en',tall=false}={}){
  const down=(x,y)=>listeners['board:pointerdown'](ev(x,y)),move=(x,y)=>listeners['board:pointermove'](ev(x,y)),up=(x,y)=>listeners['board:pointerup'](ev(x,y));
  // A tap at world point (wx,wy), with optional finger jitter (dx,dy) in px between down and up.
  const tap=(wx,wy,dx=0,dy=0)=>{const x=wx*84,y=wy*84;down(x,y);if(dx||dy)move(x+dx,y+dy);up(x+dx,y+dy)};
- return {test,s:()=>test.getState(),nodes,listeners,down,move,up,tap,el:id=>document.getElementById(id),fonts};
+ return {test,s:()=>test.getState(),nodes,listeners,down,move,up,tap,el:id=>document.getElementById(id),fonts,strokes};
 }
 function pin(g,ox,oy,deg){const o=g.s().owner;o.x=ox;o.y=oy;o.mode='dwell';o.t=1e9;o.base=deg*Math.PI/180;o.ang=o.base;o.phase=0;o.path=[]}
 function place(g,x,y){const c=g.s().cat;c.x=x;c.y=y;c.vx=0;c.vy=0}
@@ -114,6 +114,90 @@ check('board text is at least 14 CSS px on a 390 and a 320 portrait phone (tags 
   // Words and numbers only: single art glyphs (the box smile, the hidden-cat heart) are drawings, not text.
   const k=588/w,txt=g.fonts.filter(([t])=>/[A-Za-z0-9\u4e00-\u9fff]/.test(t)),px=txt.map(([,f])=>Number((f.match(/(\d+(?:\.\d+)?)px/)||[])[1])),small=txt.filter((x,i)=>!(px[i]/k>=13.5)).map(x=>x.join(' @ '));
   assert.ok(px.length>0,'fonts were drawn');assert.deepEqual([...new Set(small)],[],w+' px wide: fonts under 14 CSS px (k='+k.toFixed(2)+')')}
+});
+
+// ---- pawsibly-10: scorer F's pw9 guess points (zh 6, en 7) and the director's addendum items 1-12 + 2 conditions ----------
+const DEG=Math.PI/180;
+check('A1 en2/zh-: a risky tap waits for a second tap, says so on the cat and in the coach line; the second tap goes',()=>{
+ for(const lang of ['en','zh']){const g=boot({lang}),s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);
+  g.tap(5.5,6.5);assert.equal(g.test.hold(),true,lang+': held');g.test.step(1);assert.ok(Math.hypot(s.cat.x-1.5,s.cat.y-6.5)<1e-6,'the cat did not move');
+  assert.match(g.test.coach(),lang==='en'?/You'd be seen: tap again to go/:/会被看见：再点一次照走/);
+  g.fonts.length=0;g.test.draw(1000);assert.ok(g.fonts.some(([t])=>t==='？'),'a ? on the waiting cat (condition 2)');assert.equal(g.test.catTag(),null,'no second tag over the ?');
+  g.strokes.length=0;g.test.draw(1100);assert.ok(g.strokes.some(([k,c])=>k==='strokeRect'&&c==='#7a1f45'),'risky cells get a dark outline (condition 1)');assert.ok(g.strokes.some(([k,c])=>k==='stroke'&&c==='#7a1f45aa'),'and a hatch');
+  g.tap(5.5,6.5);assert.equal(g.test.hold(),false,'second tap: go');g.test.step(1.5);assert.ok(s.cat.x>2.5,'the cat walks the risky path it was warned about')}
+});
+check('A2 en2/en3: among paths at most 2 tiles longer, the walk takes the one with the fewest risky cells',()=>{
+ let better=0,tried=0;
+ for(const [ox,oy,deg] of [[8.5,6.5,180],[5.5,0.5,90],[0.5,3.5,0],[9.5,3.5,180],[6.5,6.5,270],[4.5,2.5,90]])for(let cx=0;cx<10;cx+=3)for(let cy=0;cy<7;cy+=2)for(const [tx,ty] of [[9,6],[0,0],[5,5],[8,1],[1,5]]){
+  const g=boot(),s=g.s();pin(g,ox,oy,deg);if(s.items.concat(s.fish).some(i=>Math.floor(i.x)===cx&&Math.floor(i.y)===cy))continue;place(g,cx+.5,cy+.5);
+  const r=g.test.routes(tx,ty);if(!r.short||!r.safe||!r.short.length)continue;tried++;const n=p=>g.test.riskOf(p).filter(Boolean).length;
+  assert.ok(r.safe.length<=r.short.length+2,'at most 2 tiles longer');assert.ok(n(r.safe)<=n(r.short),'never more risky than the shortest');if(n(r.safe)<n(r.short))better++}
+ assert.ok(tried>50,'tried '+tried);assert.ok(better>=5,'the safer route is taken in '+better+' of '+tried+' cases');
+});
+check('A3 en7: a napping owner\'s wake ring is risk: the path avoids it, or holds for a second tap, and the ring is drawn',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(2);const s=g.s(),o=s.owner;o.mode='nap';o.t=1e9;o.path=[];
+ const near=g.test.riskOf([{x:o.x+.5,y:o.y+.6}])[0],far=g.test.riskOf([{x:o.x+3.5,y:o.y+.5}])[0];assert.equal(near,true,'beside the sleeper is risky');assert.equal(far,false,'3 tiles off is not');
+ g.strokes.length=0;g.test.draw(1000);assert.ok(g.strokes.some(([k,c])=>k==='stroke'&&c==='#7a1f45'),'the wake ring is drawn (condition 1 shot)');
+});
+check('A4 zh5/en-: the owner shows a turn tell for 0.6 s before every swing of more than 35 degrees (first and last frame)',()=>{
+ for(const st of [0,1,2,3]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);g.test.cfg.windup=.6;g.test.cfg.range=0;g.test.cfg.near=0;const s=g.s();
+  // The dwell sweep (+-30 degrees, drawn on the floor as risk ahead of time) is not a swing; every other turn is.
+  place(g,s.door.x+.5,s.door.y+.5);s.started=true;const angs=[],tell=[],key=[];
+  for(let i=0;i<60*40;i++){g.test.step(1/60);angs.push(s.owner.ang);key.push(s.owner.mode+':'+s.owner.stop);tell.push(g.test.turnSoon()!==null||s.owner.mode==='nap')}
+  const d=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));let swings=0,miss=[];
+  for(let i=40;i<angs.length-60;i++){if(d(angs[i],angs[i-1])<.2*DEG||d(angs[i-1],angs[i-2])>=.2*DEG)continue;let k=i;for(;k<i+60&&d(angs[k],angs[i-1])<=35*DEG;k++);if(k>=i+60)continue;
+   if(key.slice(i-1,k+1).every(m=>m===key[i-1])&&/^dwell/.test(key[i-1]))continue;
+   // A swing that begins inside a stop's sweep really starts when the owner leaves the stop (the mode changes): probe there.
+   let st0=i;for(let m=i;m<=k;m++)if(key[m]!==key[i-1]){st0=m;break}
+   swings++;if(!tell[st0-1]||!tell[st0-36])miss.push((st0/60).toFixed(2)+'s first='+tell[st0-36]+' last='+tell[st0-1]+' '+key[st0-37]+'>'+key[st0]+'>'+key[k])}
+  const awake=tell.filter((x,i)=>!/^nap/.test(key[i])),on=awake.filter(Boolean).length/awake.length;process.env.SHARE&&console.log('share',st,on.toFixed(2));assert.ok(on<.6,'stage '+st+': the tell is a signal, not always on ('+on.toFixed(2)+')');
+  assert.ok(swings>=2,'stage '+st+': swings '+swings);assert.deepEqual(miss,[],'stage '+st+': swings without a tell')}
+});
+check('A4b H2: the turn tell is drawn as a turn arrow, never as the sighting "!"',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.cfg.windup=.6;g.test.cfg.range=0;g.test.cfg.near=0;const s=g.s();place(g,s.door.x+.5,s.door.y+.5);s.started=true;
+ let n=0;while(g.test.turnSoon()===null&&n++<60*20)g.test.step(1/60);assert.ok(g.test.turnSoon()!==null,'a turn is coming');
+ g.fonts.length=0;g.test.draw(1000);assert.ok(g.fonts.some(([t])=>t==='↻'),'turn arrow drawn');assert.ok(!g.fonts.some(([t])=>t==='!'),'no sighting ! for a turn');
+});
+check('A5 zh2: the Freeze button says Stopped when the cat is already still',()=>{
+ for(const [lang,on,off] of [['en','Freeze','Stopped ✓'],['zh','定住','已停下 ✓']]){const g=boot({lang});pin(g,9.5,6.5,0);place(g,1.5,2.5);g.test.step(.1);
+  assert.equal(g.el('freezeLabel').textContent,off,lang+' idle');g.tap(1.5,5.5);g.test.step(.3);assert.equal(g.el('freezeLabel').textContent,on,lang+' walking')}
+});
+check('A6 zh3/zh4: the box is taught on first sight, and a hidden cat is told when it is safe to come out',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(1);const s=g.s(),b=s.boxes[0];assert.ok(b,'room 2 has a box');
+ pin(g,9.5,0.5,0);place(g,b.x+.5,b.y+.5+ (b.y>0?-1:1));s.started=true;g.test.step(.1);assert.match(g.test.coach(),/Box: step in to hide from the owner/);
+ place(g,b.x+.5,b.y+.5);const o=s.owner;o.x=b.x+.5+2;o.y=b.y+.5;o.base=o.ang=Math.PI;o.t=1e9;g.test.step(1/60);assert.equal(g.test.catTag(),'boxWait','owner staring at the box: wait');
+ o.base=o.ang=0;g.test.step(1/60);assert.equal(g.test.catTag(),'boxGo','owner facing away: go');
+ const g2=boot({seed:{act:{tut:1,unlocked:8,boxSeen:1}}});g2.test.goStage(1);const s2=g2.s(),b2=s2.boxes[0];place(g2,b2.x+.5,b2.y+.5+(b2.y>0?-1:1));s2.started=true;g2.test.step(.1);assert.doesNotMatch(g2.test.coach(),/Box: step in/,'once per save');
+});
+check('A7 zh6/en5: the suspicion bar is labelled with its fill, and its rule shows the moment it starts to fill',()=>{
+ for(const [lang,re,note] of [['en',/^Suspicion \d+%$/,/Suspicion full: lose a star, flap shut till it drops/],['zh',/^怀疑 \d+%$/,/怀疑值满了：丢一星，猫门关到它降下来/]]){
+  const g=boot({lang}),s=g.s();s.started=true;g.test.step(.1);assert.match(g.el('suspLabel').textContent,re);
+  s.susp=40;g.test.step(1/60);assert.match(g.el('suspLabel').textContent,/\b(39|40)%$/,'the label shows the fill');assert.match(g.test.coach(),note)}
+ const css=fs.readFileSync(FILE.replace(/act\.js$/,'act.css'),'utf8');assert.doesNotMatch(css,/\.act-susp span\s*\{[^}]*display:\s*none/,'the label is never hidden on phones');
+});
+check('A8 en3: the watched x6 fish note names the fish and what to crash',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:8}}});let st=0;for(;st<g.test.stages.length;st++){g.test.goStage(st);if(g.s().guard)break}const s=g.s();assert.ok(s.guard,'a room with a guarded fish');
+ s.started=true;s.owner.mode='dwell';s.owner.t=1e9;place(g,s.guard.x+.5,s.guard.y+2.2>6.5?s.guard.y-2:s.guard.y+2);g.test.step(1/60);
+ assert.match(g.test.coach(),/The ×6 fish by the owner: crash a pot to lure them, then grab/);
+});
+check('A9 en4: pots are labelled on first sight, and again when the fish are in but points are short',()=>{
+ for(const [lang,txt] of [['en','Pot: tap to knock'],['zh','花盆：点它碰倒']]){const g=boot({lang}),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,2.5);g.tap(1.5,3.5);g.test.step(.5);
+  g.fonts.length=0;g.test.draw(1000);assert.ok(g.test.potLabels()>=3,lang+': pots labelled at the start: '+g.test.potLabels());assert.ok(g.fonts.some(([t,f])=>t===txt&&Number(f.match(/(\d+)px/)[1])>=14),'≥14 px');
+  g.test.step(7);g.test.draw(2000);assert.equal(g.test.potLabels(),0,'off after 6 s');
+  for(const f of s.fish)f.taken=true;s.got=s.fish.length;s.score=0;g.test.step(1/60);g.test.draw(3000);assert.ok(g.test.potLabels()>=3,'back on while points are short')}
+});
+check('A10 zh1/en1: the first tutorial tap changes the prompt at once: the cat walks there by itself',()=>{
+ for(const [lang,re] of [['en',/It walks there by itself/],['zh',/小猫会自己走过去/]]){const g=boot({lang,seed:{act:{}}}),t=g.test.tutorial();assert.equal(t.step,'walk');
+  g.tap(t.target.x+.5,t.target.y+.5);g.test.step(.2);assert.match(g.test.coach(),re,lang);g.test.step(4);assert.notEqual(g.test.tutorial().step,'walk','and it arrives')}
+});
+check('A11 zh-freeze: the tutorial freeze wait tells the player there is no rush',()=>{
+ const g=boot({seed:{act:{}}}),s=g.s();let guard=0;while(g.test.tutorial().step!=='freeze'&&guard++<200){const t=g.test.tutorial();g.tap(t.target.x+.5,t.target.y+.5);g.test.step(.5)}
+ const t=g.test.tutorial();g.tap(t.target.x+.5,t.target.y+.5);for(let i=0;i<300&&!g.test.tutorial().wait;i++)g.test.step(1/60);assert.equal(g.test.tutorial().wait,true);
+ assert.equal(g.test.catTag(),'tutWaits');assert.equal(g.test.strings.en.tutWaits,'No rush: it waits');assert.equal(g.test.strings.zh.tutWaits,'不急，等你点');
+});
+check('A12 zh-room2: a still cat near the owner is told it reads innocent',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(1);const s=g.s();s.started=true;const o=s.owner;o.mode='dwell';o.t=1e9;place(g,o.x+2,o.y);o.base=o.ang=Math.PI;g.test.cfg.range=0;g.test.cfg.near=0;g.test.step(1/60);
+ assert.equal(g.test.catTag(),'innocent');
 });
 
 const bad=results.filter(r=>r[0]!=='ok');
