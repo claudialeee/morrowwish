@@ -4944,7 +4944,8 @@ class CaptureBattle {
     }
     // combo chain decays if you stop landing hits (需持续操作维持)
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0 && this.combo > 0) this.breakCombo(); }
-    this.gainUlt(8 * dt);                  // passive charge; active combat charges faster
+    // starbell-9 line 1 (director 16:13Z): in the region-1 loop fights (wild fights 2-3, _vipWild) the Ultimate is earned, never waited for: no passive charge.
+    if (!this._vipWild) this.gainUlt(8 * dt);                  // passive charge; active combat charges faster
 
     this.updateTeamBlackboard();           // SQUAD COORDINATION: shared focus target, computed once/frame
     this.readInput(dt);

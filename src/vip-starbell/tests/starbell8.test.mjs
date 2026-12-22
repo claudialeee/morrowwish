@@ -53,4 +53,7 @@ await check('line 0: the garden warning is one line, opens only after the bell c
 await check('starbell-9 range cue: a basic fired from beyond reach shows the reach ring and a "too far" line',()=>{
  assert.match(bj,/if \(f === this\.me\(\)\) this\.rangeCue\(f\);/);
  assert.match(bj,/rangeCue\(f\)\{[\s\S]*?if\(d<=reach\)return false;[\s\S]*?vfx\?\.ring\?\.\(f\.x,f\.y,\{r0:reach[\s\S]*?'Too far: move closer':'太远了：靠近一点再打'/);});
+await check('starbell-9 line 1: loop fights have no passive Ultimate charge; a clean lunge dodge is +25 and a hit is -15',()=>{
+ assert.match(bj,/if \(!this\._vipWild\) this\.gainUlt\(8 \* dt\);/);
+ assert.match(rc,/if\(b\._vipWild\)\{if\(hit\)b\.ult=Math\.max\(0,\(b\.ult\|\|0\)-15\);else b\.gainUlt\?\.\(25\);\}/);});
 if(failed){console.log(failed+' failed');process.exit(1);}console.log('starbell8: '+n+' passed');
