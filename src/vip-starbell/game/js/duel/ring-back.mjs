@@ -480,7 +480,7 @@ const T={
  coachMiss:["没关系，不用抢：等铃闪的那一下再点","It's fine, no rush: tap when the bell flashes"],
  coachChord:["一整句都敲对，就是和弦，伤害更高","Ring a whole phrase right for a chord: extra damage"],
  demo:["示范","Demo"],demoLine:["示范：先听它怎么出招，再看铃怎么答——这句不用敲","Demo: hear its trick, then watch the bell answer. No need to ring this one"],demoWatch:["看铃怎么答……","Watch the answer…"],
- win:["胜利","Victory"],lose:["再来一次","Try again"],cont:["继续","Continue"],retry:["再试","Retry"],gentle:["再试时铃声会放轻：失误伤害 {a} → {b}","Next try is gentler: a miss hurts {a} → {b}"],paused:["暂停中","Paused"],
+ win:["胜利","Victory"],lose:["再来一次","Try again"],cont:["继续","Continue"],leave:["先撤退，回地图","Retreat to the map"],retry:["再试","Retry"],gentle:["再试时铃声会放轻：失误伤害 {a} → {b}","Next try is gentler: a miss hurts {a} → {b}"],paused:["暂停中","Paused"],
  stats:["完美 {p} · 不错 {g} · 失误 {m} · 和弦 {c}","Perfect {p} · Good {g} · Miss {m} · Chords {c}"],
  bells:["铃","bells"],
  tones:TONE_NAMES
@@ -505,7 +505,7 @@ function injectCss(){
  if(cssDone||typeof document==="undefined")return;cssDone=true;
  if(document.querySelector("link[data-sb-duel-css]"))return;
  const l=document.createElement("link");l.rel="stylesheet";l.dataset.sbDuelCss="1";
- l.href=new URL("../../css/ring-back.css?v=vip-duel-18",import.meta.url).href;document.head.appendChild(l);
+ l.href=new URL("../../css/ring-back.css?v=vip-duel-19",import.meta.url).href;document.head.appendChild(l);
 }
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 
@@ -627,7 +627,7 @@ export function startDuel(opts={}){
      else if(e.luna&&!seenTricks.has("duet")){seenTricks.add("duet");hints.unshift(tr(T.hintDuet));}
      if(!hints.length&&light&&e.reverse)hints.push(tr(T.hintReverse)); // light Moonmirror: say which phrases are mirrored
      if(e.demo)hints.splice(0,hints.length,tr(T.demoLine),...(twistT?[tr(twistT.text)]:[])); // the rule's own hints are said by the demo line
-     line.textContent=hints.length?hints.join(" · "):tr(T.line);line.classList.toggle("hint",!!hints.length);
+     line.textContent=hints.length?hints.join(" · "):tr(T.line);line.classList.toggle("hint",!!hints.length);line.classList.remove("coach");
      break;}
     case"swap":paintLayout(e.layout);if(!seenTricks.has("swap")){seenTricks.add("swap");hintLine([...(s.phrase?.demo?[tr(T.demo)]:[]),tr(T.hintSwap)]);}break;
     case"reflect":{const r=rails[e.rail];if(r){dim(r.d);word(e.rail,tr(T.reflect),"skip");}ring(e.rail,{volume:.35});break;}
@@ -676,7 +676,8 @@ export function startDuel(opts={}){
  function coach(evs){
   for(const e of evs){
    const k=e.type==="phrase"?"Listen":e.type==="countin"?"Turn":e.type==="chord"?"Chord":e.type==="judge"?(e.result==="miss"?"Miss":e.result==="forgiven"?"":"Hit"):"";
-   if(!k||coached.has(k)||s?.over)continue;coached.add(k);line.textContent=tr(T["coach"+k]);line.classList.add("hint","coach");
+   // a trick's own one-line hint (said the moment it first appears) keeps the line; the coach line waits for a plain phrase
+   if(!k||coached.has(k)||s?.over||line.classList.contains("hint")&&!line.classList.contains("coach"))continue;coached.add(k);line.textContent=tr(T["coach"+k]);line.classList.add("hint","coach");
   }
  }
  function input(rail,stamp){
@@ -733,7 +734,7 @@ export function startDuel(opts={}){
   const skipOk=!(Number(opts.skipAfter)>0)||mercy+1>=Number(opts.skipAfter);
   if(!res.win&&Array.isArray(opts.skip)&&skipOk){const sb=el("button","sbd-btn sbd-skip",tr(opts.skip));sb.type="button";sb.addEventListener("click",()=>finish({...res,skipped:true}));row.appendChild(sb);}
   // opts.loseContinue false (the opening): a loss offers only Retry and Skip, since Continue would ring the same duel again.
- const cb=el("button","sbd-btn sbd-continue",tr(T.cont));cb.type="button";cb.addEventListener("click",()=>finish(res));if(res.win||opts.loseContinue!==false)row.appendChild(cb);
+ const cb=el("button","sbd-btn sbd-continue",tr(res.win?T.cont:T.leave));cb.type="button";cb.addEventListener("click",()=>finish(res));if(res.win||opts.loseContinue!==false)row.appendChild(cb);
   endCard.append(h,st,...(goalNote?[goalNote]:[]),...(gentle?[gentle]:[]),row);endCard.classList.add("show");root.classList.add("ended");
   setStatus("", "");
   (res.win?cb:row.firstChild).focus?.({preventScroll:true});
@@ -742,7 +743,7 @@ export function startDuel(opts={}){
   // No card showed the ally edges (no tones owned): say them on the duel line, with a longer lead to read them.
   // Same for a guardian's twist: it is said once before the first phrase.
   const tricks=tier>=1&&foeTricks(planTier,twist,opts.rule).length?[trickLine(planTier,twist,opts.rule,zh())]:[];
-  const say=(twistT||edges.length||tricks.length)&&!edgeCard?[...(twistT?[tr(twistT.text)]:[]),...tricks,...(opts.goalCard?[tr(GOAL_TEXT.card)]:[]),...edgeLines(edges,zh())].join(" · "):"";
+  const say=(twistT||edges.length||tricks.length)&&!edgeCard&&!opts.coach?[...(twistT?[tr(twistT.text)]:[]),...tricks,...(opts.goalCard?[tr(GOAL_TEXT.card)]:[]),...edgeLines(edges,zh())].join(" · "):"";
   s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,twist,light,demo:!!opts.demo&&!demoDone,goal:opts.goal||null,easy:!!opts.easy,...(say?{lead:3600}:{})});
   demoDone=true; // a Retry goes straight to the fight
   seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two","reverse");

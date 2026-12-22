@@ -8,7 +8,7 @@
 // No art: text, borders and layout only.
 
 export const CLASSIC_KEY="sb-vip-classic";
-export const ENGINE_URL="./ring-back.mjs?v=vip-duel-18";
+export const ENGINE_URL="./ring-back.mjs?v=vip-duel-19";
 // The opening hook (appeal §1): an unnamed bell, a voice that asks to be answered, and one note too many at the end.
 export const OPENING_FOE=Object.freeze({name:["某处的铃声","A bell somewhere"]});
 export const OPENING_SKIP=Object.freeze(["跳过，直接看故事","Skip to the story"]);
@@ -49,6 +49,8 @@ export function readClassic(search,storage){
 export function toggleHref(href,toClassic){const u=new URL(href);u.searchParams.set("classic",toClassic?"1":"0");return u.href;}
 
 // ---------- save state ----------
+// No story, guardian or wild fight won yet (the opening is not counted in won).
+export const firstFight=S=>{const d=duelState(S);return !!d&&!Object.values(d.won).some(n=>(n|0)>0)&&!Object.values(d.wild||{}).some(n=>(n|0)>0);};
 export function duelState(S){
  if(!S||typeof S!=="object")return null;
  const d=S.vipDuels;
@@ -367,6 +369,8 @@ export async function runBattleDuel(game,b,deps){
   const demo=plan.kind==="guardian"&&!plan.trial&&plan.twist&&i===0?{demo:true}:{};
   return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,...goal,...demo,planTier:Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,
    ...(canSkip(plan)?{skip:[...STORY_SKIP],skipAfter:SKIP_AFTER}:{}),
+   // Until the first story or wild fight is won, the duel coaches each action once, and each trick is said the moment it first appears.
+   ...(firstFight(S)?{coach:true}:{}),
    onEnd:res=>{if(ended)return;
     // Skipped: the whole fight is past. Its verse progress and mercy are cleared (nothing to resume).
     if(res?.skipped&&!res.win&&canSkip(plan)){setMercy(S,mk,0);if(verses.length>1)keepVerses(S,plan.key,verses,0,[]);persist();onEnd({...res,win:false,skipped:true});return;}

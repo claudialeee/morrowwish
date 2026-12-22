@@ -9,6 +9,11 @@ const failed=[];let passed=0;
 async function check(name,fn){try{await fn();passed++;}catch(e){failed.push(name+': '+e.message.split('\n')[0]);}}
 const store=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),m};};
 
+await check('firstFight: true on a new save and after the opening only; false once a story or wild fight is won.',()=>{
+ const S={};assert.equal(D.firstFight(S),true);
+ D.recordDuel(S,{kind:"opening",key:"opening",region:"opening",tier:0},true,1);assert.equal(D.firstFight(S),true);
+ D.recordDuel(S,{kind:"story",key:"harbor-1",region:"harbor",tier:1},true,2);assert.equal(D.firstFight(S),false);
+});
 await check('Opening how-to: who you are in one line, three short steps, a start label; zh and en each.',()=>{
  const h=D.OPENING_HOWTO,pairs=[h.who,...h.steps,h.start];assert.equal(h.steps.length,3);
  for(const p of pairs){assert.equal(p.length,2);assert.match(p[0],/[\u4e00-\u9fff]/);assert.doesNotMatch(p[1],/[\u4e00-\u9fff]/);assert.ok(p[0].length<=40,p[0]);}
@@ -342,7 +347,7 @@ await check('B-01 "This time, I choose": B-03 keeps chords +20% and Luna joins o
 });
 await check('Wiring: index.html loads the module after the game scripts; no static engine import; no drawn art.',()=>{
  const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');
- const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-18'),j=html.indexOf('js/resonance/integration-entry.mjs');
+ const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-19'),j=html.indexOf('js/resonance/integration-entry.mjs');
  assert.ok(i>0&&j>0&&i>j,'module tag after integration-entry');
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/duel/duel-integration.mjs',import.meta.url)),'utf8');
  assert.doesNotMatch(src,/^import\s/m,'the engine is never statically imported');
