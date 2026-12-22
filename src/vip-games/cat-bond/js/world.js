@@ -1427,6 +1427,11 @@ class YardScene {
     for (let k = 0; k < 24; k++) this.petParticles.push({ x: gx, y: gy, vx: Math.random() * 180 - 90, vy: -60 - Math.random() * 90, life: 1.1, ch: Math.random() < 0.6 ? '🪙' : '✨', color: '#f6d781', size: 13 + Math.random() * 8 });
   }
   handleTap(px, py) {
+    // The guide's ringed cat takes any tap near it, unless the tap is closer to the wild cat's bush.
+    const guided = this.entities.find(e => e._guidePet);
+    if (guided) { const d = Math.hypot(px - guided.x, py - (guided.y - 18));
+      const dh = this.hide && !this.hide.found ? Math.hypot(px - this.hide.spot.x, py - this.hide.spot.y) : Infinity;
+      if (d < 80 && d < dh) return { type: 'cat', entity: guided }; }
     // The visible wild-cat encounter is the primary first-run action. Its
     // bush must win over an overlapping golden visitor or resource bubble;
     // otherwise a correct tap can collect loot instead of starting the fight.
@@ -1442,9 +1447,6 @@ class YardScene {
         if (Math.hypot(px - b.x, py - b.y) < 26) { return { type: 'loot', bubble: b, idx: i }; }
       }
     }
-    // The guide's ringed cat takes any tap near it.
-    const guided = this.entities.find(e => e._guidePet);
-    if (guided && Math.hypot(px - guided.x, py - (guided.y - 18)) < 80) return { type: 'cat', entity: guided };
     // topmost cat (largest y first)
     const sorted = [...this.entities].sort((a, b) => b.y - a.y);
     for (const e of sorted) { if (e.hit(px, py)) return { type: 'cat', entity: e }; }
