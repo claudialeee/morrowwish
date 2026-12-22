@@ -6,7 +6,7 @@ const LIVES=()=>window.ELSEWHERE_LIVES||{};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const UI={
  start:["醒来","Wake up"],resume:["继续","Continue"],restart:["从头再来","Start over"],next:["继续 →","Continue →"],
- notes:["线索","Clues"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],
+ notes:["线索","Clues"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（不占次数）","(free)"],clock:["计时开始！","The clock is running!"],
  leave:["离开","Leave"],back:["回去 →","Go back →"],go:["去","Go to"],onward:["继续 →","Onward →"],
  hurry:["快选！","Quick!"],silent:["你一时说不出话。","You can't find the words."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
@@ -55,7 +55,7 @@ function look(i){
  s.looked.push(i);if(free)s.f["free_"+s.at+i]=true;
  const out=[...(val(sp.res,s)||[])];addClue(sp.clue,out);s["out_"+i]=out;fx("tap");persist();
 }
-function lookLeft(){const sc=scene();return sc.looks-s.looked.filter(i=>!s.f["free_"+s.at+i]).length}
+function lookLeft(){const sc=scene();return val(sc.looks,s)-s.looked.filter(i=>!s.f["free_"+s.at+i]).length}
 function next(){
  const sc=scene();fx("tap");
  if(sc.kind==="search"){s.visited.push(s.at);return enter(sc.hub||"plan")}
@@ -87,10 +87,10 @@ function sceneHtml(){
  }else if(sc.kind==="search"){
   body+=s.looked.map(i=>(s["out_"+i]||[]).map(lineHtml).join("")).join("");
   const left=lookLeft();
-  act=(left>0?'<p class="lf-meta">'+esc(U("looks",{n:left}))+'</p>':'')+sc.spots.map((sp,i)=>s.looked.includes(i)?"":(left>0||sp.free?.(s))?btn("look",T(sp.t),"lf-choice",i):"").join("")+btn("next",left>0?U("leave"):U("back"),left>0?"lf-quiet":"big-btn");
+  act=(left>0?'<p class="lf-meta">'+esc(left===1?U("look1"):U("looks",{n:left}))+'</p>':'')+sc.spots.map((sp,i)=>s.looked.includes(i)?"":(left>0||sp.free?.(s))?btn("look",T(sp.t)+(sp.free?.(s)?" "+U("free"):""),"lf-choice",i):"").join("")+btn("next",left>0?U("leave"):U("back"),left>0?"lf-quiet":"big-btn");
  }else if(sc.choices&&!s.res){
   const f=life.art?.[place];
-  act=(val(sc.timer,s)&&f?'<div class="lf-strip'+darkCls(place)+'" aria-hidden="true" style="background-image:url(/elsewhere/life/'+f+'.svg)"></div>':'')+(val(sc.timer,s)?'<div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+choicesOf(sc).map(({c,i})=>btn("pick",T(c.t),"lf-choice",i)).join("");
+  act=(val(sc.timer,s)&&f?'<div class="lf-strip'+darkCls(place)+'" aria-hidden="true" style="background-image:url(/elsewhere/life/'+f+'.svg)"></div>':'')+(val(sc.timer,s)?'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("clock"))+'</p><div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+choicesOf(sc).map(({c,i})=>btn("pick",T(c.t),"lf-choice",i)).join("");
  }else{
   if(s.res)body+='<div class="lf-res">'+s.res.map(lineHtml).join("")+'</div>';
   act=btn("next",U("next"),"big-btn");
@@ -117,19 +117,28 @@ function titleHtml(){
  return '<div class="lf lf-title">'+top({time:""})+'<div class="lf-art is-title" aria-hidden="true">'+(opts.art?.(life.id)||"")+'</div><div class="lf-body"><span class="kicker">'+esc(T(life.kicker))+'</span><h1>'+esc(T(life.title))+'</h1>'+
   (saveData.found.length?'<p class="lf-meta">'+esc(U("found",{f:saveData.found.length,t:life.endings.length}))+'</p>':'')+'</div><div class="lf-actions">'+
   (run?btn("resume",U("resume"),"big-btn")+btn("start",U("restart"),"lf-quiet"):btn("start",U("start"),"big-btn"))+'</div></div>'}
-let view="title";
+let view="title",painted={key:"",n:0},newEls=[];
+const FADE=300;
 function render(){
  if(!root||!life)return;clearTimeout(timer);stopTicks();watch?.disconnect();
  const notesOpen=!!root.querySelector(".lf-notes:not(.lf-truth)[open]");
  root.innerHTML=view==="title"?titleHtml():scene().kind==="end"?endHtml():sceneHtml();
  if(notesOpen)root.querySelector(".lf-notes:not(.lf-truth)")?.setAttribute("open","");
- const fade=root.querySelector(".lf-res")||root.querySelector(".lf-body");if(fade){fade.classList.add("is-pre");requestAnimationFrame(()=>requestAnimationFrame(()=>fade.classList.remove("is-pre")))}
+ // Only what is new since the last paint fades in: a new scene fades whole; a choice result or a look fades on its own.
+ const body=root.querySelector(".lf-body"),kids=body?[...body.children]:[],pkey=view+"|"+(s?.at||"")+"|"+(s?.runs??"")+"|"+(s?.picks?.length??"");
+ const same=painted.key.split("|").slice(0,3).join("|")===pkey.split("|").slice(0,3).join("|");
+ newEls=kids.slice(same?Math.min(painted.n,kids.length):0);painted={key:pkey,n:kids.length};
+ newEls.forEach(el=>el.classList.add("is-pre"));if(newEls.length)requestAnimationFrame(()=>requestAnimationFrame(()=>newEls.forEach(el=>el.classList.remove("is-pre"))));
+ const settled=Date.now()+(newEls.length?FADE+80:0);
  const sc=view==="play"&&scene();
  if(sc&&val(sc.timer,s)&&sc.choices&&!s.res){const secs=val(sc.timer,s);
   // The clock starts only once the last choice is fully on screen, so small phones get the same time to decide as desktops.
   const bar=root.querySelector("[data-lf-bar]"),at=s.at;
   // A re-render (language switch, notes) keeps the clock already running instead of restarting it.
-  const go=()=>{if(!s||s.at!==at||s.res)return;if(!clock||clock.at!==at)clock={at,end:Date.now()+secs*1000};
+  // ...and only after the new lines have finished fading in; a short cue and a tick say the clock has started.
+  const go=()=>{if(!s||s.at!==at||s.res)return;const wait=settled-Date.now();if(wait>0&&!(clock&&clock.at===at)){clearTimeout(timer);timer=setTimeout(go,wait);return}
+   if(!clock||clock.at!==at){clock={at,end:Date.now()+secs*1000};fx("tick")}
+   root.querySelector("[data-lf-cue]")?.classList.add("is-on");
    const left=Math.max(0,clock.end-Date.now());
    if(bar){bar.style.transitionDuration="0s";bar.style.width=(100*left/(secs*1000))+"%";requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transitionDuration=(left/1000)+"s";bar.style.width="0%"}))}
    clearTimeout(timer);stopTicks();timer=setTimeout(()=>{if(s&&s.at===at&&!s.res){pick(sc.timeout??-1,true);render()}},left);
@@ -139,20 +148,28 @@ function render(){
  }
  if(sc&&sc.kind==="jump"&&s.jumped){const y=root.querySelector(".lf-you");if(y){y.classList.add("is-up");setTimeout(()=>y.classList.remove("is-up"),900)}}
 }
-function scrollTop(){const b=root?.querySelector(".lf-body");if(b&&b.getBoundingClientRect().top<0)b.scrollIntoView({block:"start"})}
+// After a tap, bring the new lines and the choices on screen: a new scene starts at its top; an added result or look
+// scrolls just enough to show the choices, never further than putting the first new line at the top.
+function settle(){
+ const lf=root?.querySelector(".lf"),acts=root?.querySelector(".lf-actions");if(!lf||!acts||!window.scrollBy)return;
+ const vh=window.innerHeight||0,smooth=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";
+ const body=root.querySelector(".lf-body"),whole=newEls.length&&newEls[0]===body?.firstElementChild;
+ const top=(whole?lf:newEls[0]||acts).getBoundingClientRect().top,bottom=acts.getBoundingClientRect().bottom;
+ let d=0;if(top<0)d=top-8;else if(bottom>vh)d=Math.min(top-8,bottom-vh+12);
+ if(Math.abs(d)>2)window.scrollBy({top:d,behavior:smooth})}
 function onClick(e){
  const b=e.target.closest?.("[data-lf]");if(!b||!root?.contains(b))return;
  const k=b.dataset.lf,v=b.dataset.v;
- if(k==="start"){s=fresh();saveData.run=null;view="play";enter(s.at);render();scrollTop();return}
+ if(k==="start"){s=fresh();saveData.run=null;view="play";enter(s.at);render();settle();return}
  if(k==="resume"){s=saveData.run;view="play";render();return}
- if(k==="skip"){skip();render();scrollTop();return}
+ if(k==="skip"){skip();render();settle();return}
  if(k==="again"){s=fresh();view="play";track("life_restarted",{world:life.id});enter(s.at);render();window.scrollTo?.(0,0);return}
  if(view!=="play")return;
- if(k==="jump"){jump();render();return}
- if(k==="pick"){pick(+v);render();return}
- if(k==="look"){look(+v);render();return}
- if(k==="visit"){visit(v);render();scrollTop();return}
- if(k==="next"){next();render();scrollTop();return}
+ if(k==="jump"){jump();render();settle();return}
+ if(k==="pick"){pick(+v);render();settle();return}
+ if(k==="look"){look(+v);render();settle();return}
+ if(k==="visit"){visit(v);render();settle();return}
+ if(k==="next"){next();render();settle();return}
 }
 let wired=false;
 function open(id,el,o={}){

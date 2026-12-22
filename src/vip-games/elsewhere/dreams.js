@@ -72,7 +72,7 @@ Object.assign(Q,{
  perfect:L("传奇人生","A Legendary Life"),
  recap:L("你亲手创造的瞬间","MOMENTS YOU CREATED"),
  replay:L("换条路再活一次","Live it differently"),
- galleryNote:L("每段人生有 10 种结局，改变开局路线，才会遇到真正不同的故事。","Each life has 10 endings. Different openings lead to genuinely different stories."),
+ galleryNote:L("每段人生都有好几种结局。换一条路走，故事真的会不一样。","Every life has several endings. Take a different path and the story really changes."),
  collected:L("你解锁了这一生的结局","ENDING UNLOCKED"),
  notCollected:L("这张明信片还差一点","This postcard is almost yours"),
  none:L("你的第一张明信片，还在等你。","Your first postcard is waiting."),

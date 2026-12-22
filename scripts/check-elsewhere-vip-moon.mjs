@@ -42,7 +42,7 @@ function play(rand,script=[]){
       const forced=script.length?script.shift():null;core.visit(forced??left[Math.floor(rand()*left.length)]);continue}
     if(sc.kind==='search'){
       const open=sc.spots.map((p,i)=>i).filter(i=>!core.s.looked.includes(i)&&(core.lookLeft()>0||sc.spots[i].free?.(core.s)));
-      if(!open.length){core.next();continue}
+      if(!open.length){if(script[0]==='leave')script.shift();core.next();continue}
       const forced=script.length?script.shift():null;
       if(forced==='leave'){core.next();continue}
       if(forced!=null){if(!open.includes(forced))fail('scripted look not open: '+core.s.at+' '+forced);core.look(forced);continue}
@@ -82,7 +82,7 @@ const said=re=>seen.some(x=>re.test(x));
 let s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'c2','c4']);
 if(s.ending!=='five'||!s.f.called)fail('calling the satellite bluff with the small print should earn five stars: '+s.ending);
 if(!s.secret)fail('Mrs. Bell should be askable with b1+b3+b4');
-if(!said(/my satellite was in maintenance all day/i)||!said(/boarded the 5:40 cargo shuttle/))fail('round 2 must be Crane\'s satellite bluff, and the call must say how he knew in time');
+if(!said(/my satellite was in maintenance all day/i)||!said(/boarded the 05:40 cargo shuttle/))fail('round 2 must be Crane\'s satellite bluff, and the call must say how he knew in time');
 if(said(/sloppy, not criminal/))fail('the bluff line must stay frozen after you call it (it swapped under the answer)');
 if(!JSON.stringify(LIFE.scenes.dome.lines({f:{}})).includes('a fine pattering'))fail('17:00 needs the pattering that 20:00 says has stopped');
 // Two honest clues still catch him, but without the lie caught the critic gives four stars.
@@ -147,6 +147,18 @@ if(!s.clues.includes('m1')||!said(/Any damage, I'll pay for it myself/)||!said(/
 if(!JSON.stringify(LIFE.scenes.hold.lines({f:{},clues:['m1']})).includes('And the rest of the tape'))fail('the tape answers Crane at 21:00');
 {const r=JSON.stringify(LIFE.scenes.bell.choices[0].res({f:{},clues:['m1'],secret:true}));if(/The rest of it was/.test(r)||!/heard the whole tape/.test(r))fail('Bell must not re-quote a tape you heard')}
 {const src=fs.readFileSync(dir+'life-moon.js','utf8');if(/left you two things|留了两样东西|笑得很好看|guessed Crane's play/.test(src)||!/she knew Crane's habits/.test(src)||!/笑得特别客气/.test(src)||!/three things/.test(src))fail('3 a.m. timeline and wording nits');}
+// ed88ba02 stranger fixes. Phone feel: only new lines fade, taps settle the scroll, timers wait for the fade and say so.
+if(!/newEls=kids\.slice\(same\?/.test(eng)||/fade\.classList\.add\("is-pre"\)/.test(eng)||!/function settle\(\)/.test(eng)||!/render\(\);settle\(\);return/.test(eng))fail('fade only new lines and settle the scroll after a tap');
+if(!/const wait=settled-Date\.now\(\)/.test(eng)||!/data-lf-cue/.test(eng)||!/\[data-lf-cue\]"\)\?\.classList\.add\("is-on"\)/.test(eng))fail('a timer starts after the fade, with a visible cue');
+// Logic: no key offer once the key holds the shutters open; honest endings note; looks read right.
+{const g=JSON.stringify(LIFE.scenes.gala.lines({f:{override:true},clues:['m1']}));if(/use your key/.test(g)||!/you already did/.test(g))fail('Crane must not offer the key at 20:15 after the override')}
+if(/10 endings|10 种结局/.test(dreams)||!/Every life has several endings/.test(dreams))fail('the lobby must not promise 10 endings');
+if(!/look1:\["还能看 1 样","1 look left"\]/.test(eng)||!/free:\["（不占次数）","\(free\)"\]/.test(eng))fail('1 look left, and a free look is marked');
+// Pacing: the second room has two looks.
+if(LIFE.scenes.screen.looks({visited:['dock']})!==2||LIFE.scenes.dock.looks({visited:[]})!==3||!JSON.stringify(LIFE.scenes.office.lines({visited:['dock'],f:{},clues:[]})).includes('only two things'))fail('the second search room must be quicker');
+{const src=fs.readFileSync(dir+'life-moon.js','utf8');
+ if(!/Get up \(jump\)/.test(src)||/[^0-9:]5:(30|31|40)/.test(src)||/压稳声音|坐在柜子里/.test(src)||!/gravel-on-a-drum pattering/.test(src)||!/let it be you/.test(src))fail('small wording items');
+ if(!/knew Crane's habits[^\n]*\),"m1"\]/.test(src))fail('the Margot-habits truth row is tagged with the tape');}
 // Round 3 escalates: shorter clock, threat, and a way to back down.
 if(LIFE.scenes.duel3.timer>=LIFE.scenes.duel1.timer)fail('round 3 must be faster than round 1');
 s=tour([1, 1, 'dock',3,'leave', 'screen',3,'leave', 2, 0, 'timeout','timeout','drop']);
@@ -156,7 +168,7 @@ s=tour([1, 1, 'dock',2,3,'leave','office',1,3,'leave', 1, 'c5','c7','c8']);
 if(s.exposed||s.ending!=='saved')fail('weak clues must not expose Crane');
 if(!said(/I'm terrified/)||!said(/And what did you do/)||!said(/aren't my satellite/))fail('each weak clue needs its own rebuttal');
 // The key latches the override: at 21:00 in the Dome you face the crack, and Crane needs a third point.
-s=tour([2, 0, 'dock',0,1,2,'office',1,2,3,'leave', 0, 0, 'c2','c3','timeout']);
+s=tour([2, 0, 'dock',0,1,2,'office',1,2,'leave', 0, 0, 'c2','c3','timeout']);
 if(!s.f.override||!s.f.released||s.ending!=='saved')fail('override + release with two clues should be saved: '+s.ending);
 if(!said(/Your own manager watched you do it/)||said(/Everyone saw/))fail('only the people at 17:00 saw the key');
 if(!said(/My lawyers will call that a safety incident/)||!said(/near miss/))fail('released crack must be claimed by Crane and argued as a near miss');
