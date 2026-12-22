@@ -2732,7 +2732,7 @@ class CaptureBattle {
       if (!info) continue;
       if (info.dps) {
         const d = f.maxhp * info.dps * dt;
-        f.hp = Math.max((this.coach || this._firstSafe) ? 1 : 0, f.hp - d);
+        f.hp = Math.max((this.coach || this._firstSafe || this._vipNoLose) ? 1 : 0, f.hp - d);
         if (Math.random() < dt * 3) this.vfx.text(f.x + (Math.random() * 16 - 8), f.y - 18, '-' + Math.max(1, Math.round(f.maxhp * info.dps)), info.color, 10);
         if (f.hp <= 0 && f.alive) this.onFaint(f);
       }
@@ -6504,7 +6504,7 @@ class CaptureBattle {
     // Barrier (shieldT) reduction now lives in resolveHit, which every enemy hit
     // routes through. hurtMe lands the (already shield-adjusted) damage.
     dmg *= this.passiveFactor(f,'incoming');
-    f.hp = Math.max((this.coach || this._firstSafe) ? 1 : 0, f.hp - dmg);
+    f.hp = Math.max((this.coach || this._firstSafe || this._vipNoLose) ? 1 : 0, f.hp - dmg);
     if(dmg>0&&this.t-(this._lastHurtSfx??-5)>.24){
       window.MorrowwishAudio?.effect?.('combat_hurt');
       this._lastHurtSfx=this.t;

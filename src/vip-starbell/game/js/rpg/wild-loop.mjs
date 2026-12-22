@@ -1,0 +1,65 @@
+// VIP Starbell RPG-CORE (starbell-4): Gran's request pulls the player into wild fights 2 and 3 in Windchime's square.
+// Fight 2 (the first wild win after the guided guardian) opens the second skill slot and cannot be lost.
+// Fight 3 is the first fight that can be lost: a loss names what to try and offers a one-tap gentler retry;
+// nothing earned is taken away (XP, shards and talents are only ever added).
+// Pure helpers are exported for tests; install() hooks the game only in the browser.
+const tr=pair=>globalThis.MorrowwishI18n?.get?.()==="zh"?pair[0]:pair[1];
+export const GRAN=Object.freeze({
+ // The contradiction: she forgets her way home, yet remembers the mist clearly (it eats the newest memories first).
+ cliff:["阿婆：「回家的路我想不起来……可门铃的铃舌被雾卷进铃房，我看得清清楚楚。广场上的野猫还叼走了我的铃穗。」","Gran: \"I can't remember my way home… but I saw the mist take my doorbell's tongue into the bell house, clear as day. And the wild cats in the square ran off with my bell tassel.\""],
+ goal:n=>["在广场赢野猫战，帮阿婆拿回铃穗（"+n+"/2）","Win wild-cat fights in the square to get Gran's tassel back ("+n+"/2)"],
+ done:["铃穗拿回来了！阿婆把它系回门铃上：「这个我记得……是我自己编的。」","You got the tassel back! Gran ties it to her doorbell: \"This I remember… I braided it myself.\""]
+});
+export const SLOT2=Object.freeze({toast:n=>["新技能槽：技能二「"+n+"」已解锁！","Second skill slot unlocked: "+n+"!"],did:n=>["这一战你多了一招：技能二「"+n+"」。","This fight gave you a second skill: "+n+"."]});
+export const RISK=Object.freeze(["这一场会输的：它发光后会扑过来，先闪避再反击。","This one can be lost: when it glows it lunges. Dodge, then counter."]);
+export const LOSS=Object.freeze({
+ tip:["试试这样：它发光的那一下先点「闪避」，躲开再连按攻击。","Try this: the moment it glows, tap Dodge first, then attack while it recovers."],
+ kept:["经验、铃纹和碎片都留着，一样也没少。","Your XP, Bell Talents and shards are all kept."],
+ retry:["温和重试（野猫弱一点）","Gentler retry (a weaker wild cat)"]
+});
+const rpg=S=>{if(!S.vipRpg||typeof S.vipRpg!=="object")S.vipRpg={v:1};return S.vipRpg;};
+// Which loop fight this would be: 2 or 3, or 0 when the loop is not running.
+export function loopIndex(S){const R=S?.vipRpg;if(!R?.firstWin)return 0;if((S.resonance?.completed||[]).includes("harbor:H-05"))return 0;const n=R.wild|0;return n>=2?0:2+n;}
+// A plain wild-cat fight: not a guardian, story, trial, finale or ruins battle.
+export const isWild=b=>!!b&&!b.libraryEncounter&&!b.storyEncounter&&!b.resonanceFinale&&!b.guardianTrial&&!b.postgameRuins&&!b.masteryChallenge&&!b.coach;
+// The skill slot 2 would hold at Lv.3, granted early by fight 2 (never replaces a learned skill).
+export function slot2Skill(cat,Skills){
+ if(!cat||!Skills?.learnableSkills||!Skills?.skillById)return null;const lo=cat.loadout||[];if(lo[2])return Skills.skillById(lo[2]);
+ const pool=(Skills.learnableSkills({...cat,level:Math.max(3,cat.level|0)})||[]).map(s=>s?.id||s).filter(id=>id&&!lo.includes(id));
+ return pool.length?Skills.skillById(pool[0]):null;
+}
+export const GENTLE=Object.freeze({hp:.75,dmg:.7});
+
+function install(win){
+ const G=win.Game?.prototype,BP=win.Battle?.CaptureBattle?.prototype,doc=win.document;if(!G||!BP||G.__sbWildLoop)return;G.__sbWildLoop=true;
+ const save=()=>{try{win.State?.save?.();}catch{}};const S=()=>win.State?.S;
+ const name=sk=>{const n=sk?.name;return Array.isArray(n)?tr(n):(win.CatBondI18n?.translate?.(n)||n||"");};
+ const start=G.startBattle;
+ G.startBattle=function(team,species,opts={},...rest){
+  const gentle=!!win.__sbGentleRetry;win.__sbGentleRetry=false;this.__sbLastWild=[team,species,opts];
+  const r=start.call(this,team,species,opts,...rest);const b=this.battle,s=S();if(!b||!s||!isWild(b))return r;
+  const me=b.me?.();
+  // Once fight 2 has opened slot 2, every later fight keeps it until the cat learns its own.
+  if(rpg(s).slot2&&me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk)me.eSkill=sk;}
+  const n=loopIndex(s);b._vipWild=n;
+  if(n===2){b._vipNoLose=true;if(me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk){me.eSkill=sk;b._vipSlot2=name(sk);rpg(s).slot2=1;save();this.toast?.({zh:SLOT2.toast(b._vipSlot2)[0],en:SLOT2.toast(b._vipSlot2)[1]});}}}
+  if(n===3)this.toast?.({zh:RISK[0],en:RISK[1]});
+  if(gentle)for(const e of b.enemies||[]){e.maxhp=Math.max(1,Math.round(e.maxhp*GENTLE.hp));e.hp=Math.min(e.hp,e.maxhp);e.dmg*=GENTLE.dmg;}
+  b._vipGentle=gentle;this.updateSkillLabels?.();return r;};
+ const fin=BP.finish;
+ BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);const s=S();
+  if(first&&s&&this._vipWild){if(w){rpg(s).wild=Math.min(2,(rpg(s).wild|0)+1);save();}else if(this._vipWild===3)lossPending={at:win.performance.now()};}
+  return r;};
+ // The game's own loss panel gets what to try, what is kept, and a one-tap gentler retry of the same wild cat.
+ let lossPending=null;const panel=doc.getElementById("panel");
+ if(panel)new win.MutationObserver(()=>{if(!lossPending||!panel.classList.contains("open"))return;if(win.performance.now()-lossPending.at>6000){lossPending=null;return;}
+  const card=panel.querySelector(".card");if(!card||card.querySelector(".sb-loss-help"))return;lossPending=null;
+  const box=doc.createElement("div");box.className="sb-loss-help";box.style.cssText="margin:10px 0;padding:10px;border-radius:12px;background:#fff3d6;border:1px solid #d9b46a;text-align:center";
+  const tip=doc.createElement("p");tip.textContent=tr(LOSS.tip);tip.style.margin="0 0 6px";const kept=doc.createElement("p");kept.className="sub";kept.textContent=tr(LOSS.kept);kept.style.margin="0 0 8px";
+  const btn=doc.createElement("button");btn.type="button";btn.className="btn gold sb-gentle-retry";btn.textContent=tr(LOSS.retry);btn.style.minHeight="48px";
+  btn.onclick=()=>{const g=win.__game,last=g?.__sbLastWild;win.UI?.closeAll?.();if(!g||!last)return;win.setTimeout(()=>{if(g.battle&&!g.battle.done)return;win.__sbGentleRetry=true;g.startBattle(...last);},60);};
+  box.append(tip,kept,btn);const h=card.querySelector("h2");(h||card.firstChild)?h.after(box):card.prepend(box);
+ }).observe(panel,{attributes:true,attributeFilter:["class"]});
+}
+const ringBack=search=>{try{return new URLSearchParams(search||"").get("ringback")==="1";}catch{return false;}};
+if(typeof window!=="undefined"&&window.document&&!ringBack(window.location.search))install(window);

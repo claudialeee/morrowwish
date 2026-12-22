@@ -22,7 +22,7 @@ check('every line is bilingual; the chapter card names six lands; no innerHTML, 
  assert.equal(W.CHAPTER.lands.length,6);
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/rpg/win-card.mjs',import.meta.url)),'utf8');
  assert.doesNotMatch(src,/innerHTML|<svg|getContext\(|gradient\(/);assert.doesNotMatch(src,/duel\//);
- const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');assert.ok(html.includes('js/rpg/win-card.mjs?v=vip-rpg-10'));
+ const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');assert.ok(html.includes('js/rpg/win-card.mjs?v=vip-rpg-11'));
  assert.match(src,/get\("ringback"\)==="1"/,'the card stays out of the opt-in duel build (same check as ringBackOptIn)');
 });
 check('Skye: hurt and refusing after the bell-room fight (director 09:38Z); two picks, each echoed in her join line at the chapter end',()=>{

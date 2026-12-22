@@ -1,23 +1,23 @@
-import {REGIONAL_BOSSES,bossKey,optionalBossAvailable} from "./regional-bosses.mjs?v=vip-story-37";
+import {REGIONAL_BOSSES,bossKey,optionalBossAvailable} from "./regional-bosses.mjs?v=vip-story-38";
 import {finaleBattleAsset} from "./finale-art.mjs?v=phase-paired-20261127";
-import { campaign } from "./campaign.mjs?v=vip-story-37";
+import { campaign } from "./campaign.mjs?v=vip-story-38";
 import {withForeground,depthScale} from "./exploration-depth.mjs";
 import {spatialControls,spatialTap,paintSpatial,chasePoint,shadowHint,spatialHelp,vipEchoRing,echoSearch} from "./canon22-spatial.mjs?v=vip-p2-1";
 import {chime,chord} from "./echo-audio.mjs?v=vip-echo-1";
-import {puzzleRating,compassPaint,hintKey,hintStep,lunaHint,mirrorHint,climbRung,CHAIN_FROM,chainArms} from "./vip-wayfinding.mjs?v=vip-story-37";
+import {puzzleRating,compassPaint,hintKey,hintStep,lunaHint,mirrorHint,climbRung,CHAIN_FROM,chainArms} from "./vip-wayfinding.mjs?v=vip-story-38";
 import {chaseArt,drawPortraitChase,portraitChaseTap} from "./portrait-chase.mjs";
 import {portraitAsset,projectPortrait,unprojectPortrait,projectFarwindLandscape,unprojectFarwindLandscape,projectWideGround,unprojectWideGround} from "./portrait-map.mjs?v=library-stairs-20261128";
 import {paintArt} from "./canon22-art.mjs";
-import {hasPendingDialogue} from "./dialogue-ui.mjs?v=vip-story-37";
+import {hasPendingDialogue} from "./dialogue-ui.mjs?v=vip-story-38";
 import {mirrorInputAt} from "./canon22-mirror.mjs?v=direct-mirror-20261128";
 import { openFinaleLatch } from "./finale-latch.mjs";
-import { createWorldBridge } from "./world-bridge.mjs?v=vip-story-37";
-import {availableDiscoveries,layoutDiscoveries,paintDiscovery} from "./regional-discoveries.mjs?v=vip-story-37";
-import {markerMetrics,layoutMarkerLabels,layoutVisibleMarkerLabels,pickMarker,discoveryNames} from "./map-affordances.mjs?v=vip-story-37";
-import { createExplorer,layouts,distance } from "./world-exploration.mjs?v=vip-story-37";
+import { createWorldBridge } from "./world-bridge.mjs?v=vip-story-38";
+import {availableDiscoveries,layoutDiscoveries,paintDiscovery} from "./regional-discoveries.mjs?v=vip-story-38";
+import {markerMetrics,layoutMarkerLabels,layoutVisibleMarkerLabels,pickMarker,discoveryNames} from "./map-affordances.mjs?v=vip-story-38";
+import { createExplorer,layouts,distance } from "./world-exploration.mjs?v=vip-story-38";
 import {paintHarborEnvironment,paintHarborPuzzle,harborObjective,harborPuzzleHint,paintHarborCeremony,paintHarborPortraitCeremony} from "./harbor-presentation.mjs";
 import {paintForgeEnvironment,paintForgeCeremony,forgeObjective,paintForgePuzzle} from "./forge-presentation.mjs";
-import { echoBeaconOptions,symbol,featureIcon,puzzleWords,puzzleHit,paintPuzzle } from "./world-mechanisms.mjs?v=vip-story-37";
+import { echoBeaconOptions,symbol,featureIcon,puzzleWords,puzzleHit,paintPuzzle } from "./world-mechanisms.mjs?v=vip-story-38";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en",tr=(zh,en)=>lang()==="zh"?zh:en;
 // A quest-bar walk runs at 2.5x the tap pace and never lasts longer than 2.5 s; the cat then arrives and acts.
 const QUICK_WALK_SPEED=2.5,QUICK_WALK_MS=2500;
@@ -37,7 +37,7 @@ const ruinsPoint=[.23,.78];
 const duoMemories={harbor:"creek",forest:"sakura",forge:"volcano",starfall:"ruins"};
 const cargoNames={"beacon-supply-vessel":["旧版物资（已停用）","Retired delivery"],"herbs-waterway-map":["药材与水路图","Herbs and waterway map"],"cooling-plans-herbs":["冷却水与药材","Cooling water and herbs"],"pumps-tools":["水泵与工具","Pumps and tools"],"wind-vanes-flight-parts":["风向仪与飞行部件","Wind vanes and flight parts"],"wind-data-airship-route":["风向记录和飞艇路线","Wind records and airship routes"],"courier-route":["信使航线","Courier route"],"archived-flight-maps":["旧航图与档案","Archived flight maps"],"star-chart-coordinates":["星图及坐标","Star chart and coordinates"],"astronomical-observations":["天文观测记录","Astronomical observations"],"navigation-bell-compass":["导航铃与星罗盘","Navigation bell and star compass"],"beacon-response":["港口航行回报","Harbor navigation response"]};
 const cargoName=id=>cargoNames[id]?tr(...cargoNames[id]):id;
-import {libraryWords,libraryBlocked,paintLibraryEnvironment,routeGesture} from "./library-mechanisms.mjs?v=vip-story-37";
+import {libraryWords,libraryBlocked,paintLibraryEnvironment,routeGesture} from "./library-mechanisms.mjs?v=vip-story-38";
 import {paintSkyFlight,paintSkyWeather,skyLaunch,skyPartsReady,canLandSkyFlight} from "./sky-flight.mjs?v=starbell-release-quality-r2-20261127";
 
 

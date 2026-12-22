@@ -1,6 +1,6 @@
-import {campaign} from "./campaign.mjs?v=vip-story-37";
-import {makeEngine} from "./engine.mjs?v=vip-story-37";
-import {layouts,storyNpcPoint} from "./world-exploration.mjs?v=vip-story-37";
+import {campaign} from "./campaign.mjs?v=vip-story-38";
+import {makeEngine} from "./engine.mjs?v=vip-story-38";
+import {layouts,storyNpcPoint} from "./world-exploration.mjs?v=vip-story-38";
 import {storyPartyPatch} from "./story-party.mjs";
 import {validReplyProof} from "./canon22-finale-replies.mjs";
 const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));

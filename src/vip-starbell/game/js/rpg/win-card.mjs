@@ -5,7 +5,8 @@
 //  4. the cliffhanger / next question and a 30-60 s goal, with one Continue.
 // After Windchime's last scene (harbor:H-05) a chapter card shows the twist, Skye joining and the six-bell strip.
 // Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
-import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-37";
+import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-38";
+import {GRAN,SLOT2} from "./wild-loop.mjs?v=vip-rpg-11";
 
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
 const tr=p=>zh()?p[0]:p[1];
@@ -113,7 +114,7 @@ export function showWinCard(doc,card,onDone){
  if(card.cliff)box.append(el(doc,"div","rc-line",tr(card.cliff)));
  // The goal names the live main-quest step when the map shows one, so card and quest pill agree.
  const live=(doc.querySelector(".rw-next")?.textContent||"").replace(/^主线下一步：|^Main quest next: /,"").trim();
- box.append(el(doc,"div","rc-goal",tr(["下一步：","Next: "])+(live||tr(card.goal).replace(/^下一步：|^Next: /,""))));
+ box.append(el(doc,"div","rc-goal",tr(["下一步：","Next: "])+(card.goalFixed?tr(card.goalFixed):live||tr(card.goal).replace(/^下一步：|^Next: /,""))));
  go.onclick=()=>{if(go.disabled)return;pickTalent?.();close();};
  box.append(go);go.focus({preventScroll:true});return {close};
 }
@@ -149,7 +150,10 @@ function install(win){
  // Review r2 B1: only a win whose own result panel opened within 4 s gets a card, and never over a live fight.
  const show=()=>{win.__sbRpgCardPending=false;const S=win.State?.S,g=win.__game;if(!pending||!S)return;if(panel?.classList.contains("open"))return;/* a follow-up panel: wait for it to close */const {b,before}=pending;const pending0=pending;pending=null;
   if(g?.scene==="battle"||(g?.battle&&g.battle!==b&&!g.battle.done))return;
-  const card=planCard(S,b,before);if(pending0?.result)card.result=pending0.result;if(card.first||(hero(S)?.level|0)>1){rpg(S).firstWin=1;save();}
+  const card=planCard(S,b,before);if(pending0?.result)card.result=pending0.result;
+  // starbell-4: Gran's request (with its contradiction) follows the guided win; wild fights 2-3 report its progress.
+  if(card.first&&regionOf(b)==="harbor"){card.cliff=[...GRAN.cliff];card.goalFixed=GRAN.goal(rpg(S).wild|0);}
+  if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2)card.did=SLOT2.did(b._vipSlot2);card.goalFixed=n>=2?[...GRAN.done]:GRAN.goal(n);}if(card.first||(hero(S)?.level|0)>1){rpg(S).firstWin=1;save();}
   if(card.first){try{const t=win.StarbellBellTalents?.state?.(S),lv=hero(S)?.level|0;if(t&&lv>(t.seen|0))t.seen=lv;}catch{}} /* the old picker also waits for the next level */showWinCard(doc,card);};
  // Director RETURN 10:28Z: a guardian win folds its result into the card (no separate result panel).
  win.StarbellWinCard={fold(result){if(!pending)return false;pending.result=result;win.__sbRpgCardPending=true;win.setTimeout(show,250);return true;}};
