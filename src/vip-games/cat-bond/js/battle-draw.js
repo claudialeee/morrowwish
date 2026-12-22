@@ -810,7 +810,7 @@ P.drawPackMorale = function(ctx, W) {
     ctx.save();
     ctx.textAlign = 'center'; ctx.font = '700 11px system-ui, sans-serif';
     ctx.fillStyle = ready ? '#ffd36b' : 'rgba(255,250,239,.95)';
-    ctx.fillText(ready ? (zh ? '斗志将尽 · 收服它！' : 'Almost tamed — capture it!') : (zh ? '野猫斗志' : 'Wild morale'), W / 2, by - 3);
+    ctx.fillText(ready ? (zh ? '斗志将尽 · 继续攻击！' : 'Almost tamed: keep attacking!') : (zh ? '野猫斗志' : 'Wild morale'), W / 2, by - 3);
     // track
     ctx.fillStyle = 'rgba(20,12,30,0.55)'; rr(ctx, bx - 2, by - 2, bw + 4, bh + 4, 8); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.14)'; rr(ctx, bx, by, bw, bh, 6); ctx.fill();

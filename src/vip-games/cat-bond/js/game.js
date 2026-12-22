@@ -2037,6 +2037,8 @@ class Game {
         window.addEventListener('morrowwish-language-change',wrap._mwToastLocaleListener);
       }
     }
+    // One toast at a time everywhere, and a repeat of the one on screen is dropped (stranger at 0546cf38: stacked hints).
+    if(!battle){if(wrap.lastElementChild?.textContent===message)return;wrap.replaceChildren();}
     el.textContent=message;wrap.appendChild(el);
     setTimeout(()=>{if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},battle?850:1600);
     setTimeout(()=>el.remove(),battle?1250:2100);
