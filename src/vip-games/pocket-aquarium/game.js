@@ -319,7 +319,7 @@ function update(dt){
  }
  // Wasted food clouds the water until it settles (run.settle, 25 s each by default).
  for(let i=r.sludge.length-1;i>=0;i--){r.sludge[i]+=dt;if(r.sludge[i]>r.settle)r.sludge.splice(i,1);}
- const target=Math.max(0,100-7*r.sludge.length-(r.cloud||0));r.water+=target<r.water?Math.max(target-r.water,-4*dt):Math.min(target-r.water,2*dt);
+ const target=Math.max(0,100-(r.sludgeW||7)*r.sludge.length-(r.cloud||0));r.water+=target<r.water?Math.max(target-r.water,-4*dt):Math.min(target-r.water,2*dt);
  for(let i=r.sparks.length-1;i>=0;i--){const p=r.sparks[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)r.sparks.splice(i,1);}
  if(r.placeNote>0)r.placeNote-=dt;
  if(coachTimer>0){coachTimer-=dt;if(coachTimer<=0&&r.coachStep===2)r.coachStep=0;}
@@ -836,6 +836,10 @@ Object.assign(T.zh,{gStory:[
 // A visitor's second visit (days 7-12) gets its own reaction.
 const gReact=(cfg,index,won)=>{const l=L(),again=G_DAYS.findIndex(d=>d.visitor===cfg.visitor)<index,v=again?l.gVisitors2[cfg.visitor]:null,v1=gVisitor(cfg);
  return won?(v?v[0]:v1[2]):(v?v[1]:v1[3]);};
+// aquarium-8c line 6 (director 16:53Z line 6, a7 lines 2-3): from Day 6 a cleared day ends with keep or sell for each spare
+// Young-or-older fish (sell: shells now; keep: +4 scoops tomorrow and a home-tank slot, 4 in all); from Day 7 one upgrade from 2,
+// priced in shells, with its food effect in scoops on the button. Saved as g.fry {day,k}, g.home ['type-stage'], g.ups [id].
+const G_KEEP_FROM=5,G_UP_FROM=6,G_HOME=4,G_FRY_FOOD=4,G_SELL=[6,6,12,24],G_UPS=[{id:'feeder',cost:30,food:3},{id:'filter',cost:30,food:0}];
 function growData(){
  let g=save.x.grow;if(!g||typeof g!=='object'||Array.isArray(g))g={};
  const d=Array.isArray(g.days)?g.days:[],days=Array.from({length:GROW_DAYS_N},(_,i)=>Math.min(3,fin(d[i])));
@@ -844,7 +848,9 @@ function growData(){
  // tried: a day has been played (the map shows its full text); freeHelp: the free Day 2 helper was used
  const daily=g.daily&&typeof g.daily.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(g.daily.date)?{date:g.daily.date}:null;
  const carry=Number.isFinite(g.carry)&&g.carry>0?Math.min(G_CARRY_MAX,Math.floor(g.carry)):0;// line 5: scoops Day 3 carried to Day 4
- return save.x.grow={days,album,best,...(carry?{carry}:{}),...(g.tried?{tried:true}:{}),...(g.freeHelp?{freeHelp:true}:{}),...(daily?{daily}:{})};
+ const fry=g.fry&&Number.isFinite(g.fry.day)&&Number.isFinite(g.fry.k)&&g.fry.k>0?{day:Math.floor(g.fry.day),k:Math.min(G_HOME,Math.floor(g.fry.k))}:null;
+ const home=Array.isArray(g.home)?g.home.filter(x=>typeof x==='string'&&/^[0-2]-[1-3]$/.test(x)).slice(0,G_HOME):[],ups=Array.isArray(g.ups)?[...new Set(g.ups.filter(x=>G_UPS.some(u=>u.id===x)))]:[];
+ return save.x.grow={days,album,best,...(carry?{carry}:{}),...(fry?{fry}:{}),...(home.length?{home}:{}),...(ups.length?{ups}:{}),...(g.tried?{tried:true}:{}),...(g.freeHelp?{freeHelp:true}:{}),...(daily?{daily}:{})};
 }
 const gPlace=i=>Math.floor(i/3);
 // Why day i is locked ('' when open).
@@ -984,6 +990,39 @@ hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.ext.growDays;if(!e||r.ended)re
   for(let i=r.pellets.length-1;i>=0;i--){const p=r.pellets[i];if(p.feast||Math.hypot(f.x-p.x,f.y-p.y)>=f.size*.85+7)continue;
    r.pellets.splice(i,1);e.strayFed=(e.strayFed||0)+1;f.eatFlash=.28;breakCombo();
    addPop(f.x,f.y-f.size-12,L().gStrayFed,true);sfx('aq_warn');hud();}}});
+// line 6 UI. Keep/sell and the upgrade are sheets on the result card with 44 px buttons; each says its effect before the tap (H3),
+// and what it did after (H1). The food they add shows on the day's map line and in the day's scoop total (H2).
+Object.assign(T.en,{gKeepHead:'Tonight: keep or sell? · home tank {n}/{m}',gSellBtn:'Sell +{n} shells',gKeepBtn:'Keep · food +{k} scoops tomorrow (takes a home slot)',gHomeFull:'Home tank full',
+ gSold:'sold +{n} shells · {t} shells now',gKept:'kept · food +{k} scoops tomorrow',gUpHead:'Pick one upgrade (it lasts) · you have {t} shells',
+ gUp:{feeder:'Auto-feeder · food +{f} scoops every day · {c} shells',filter:'Filter · water clouds half as fast · food ±0 scoops · {c} shells'},gUpName:{feeder:'Auto-feeder',filter:'Filter'},
+ gUpOwned:'{u}: yours',gUpBought:'Bought {u}: −{c} shells · {t} left',gUpShort:'{n} shells short',gExtraFood:'Today +{k} scoops: {why}',gFryWhy:'kept fish +{n}',gFeederWhy:'auto-feeder +{n}'});
+Object.assign(T.zh,{gKeepHead:'今晚：留下还是卖掉？· 家里鱼缸 {n}/{m}',gSellBtn:'卖掉 +{n} 贝壳',gKeepBtn:'留下 · 明天鱼食 +{k} 勺（占 1 个鱼缸位）',gHomeFull:'家里鱼缸满了',
+ gSold:'已卖 +{n} 贝壳 · 现有 {t} 贝壳',gKept:'已留下 · 明天鱼食 +{k} 勺',gUpHead:'选一个升级（一直有效）· 你有 {t} 贝壳',
+ gUp:{feeder:'自动投食器 · 每天鱼食 +{f} 勺 · {c} 贝壳',filter:'过滤器 · 水变浑慢一半 · 鱼食 ±0 勺 · {c} 贝壳'},gUpName:{feeder:'自动投食器',filter:'过滤器'},
+ gUpOwned:'{u}：已拥有',gUpBought:'已买{u}：−{c} 贝壳 · 剩 {t}',gUpShort:'还差 {n} 贝壳',gExtraFood:'今天多 {k} 勺：{why}',gFryWhy:'留下的鱼 +{n}',gFeederWhy:'自动投食器 +{n}'});
+const gExtraFor=i=>{const g=growData(),fry=g.fry&&g.fry.day===i?g.fry.k*G_FRY_FOOD:0,feed=i>G_UP_FROM&&(g.ups||[]).includes('feeder')?G_UPS[0].food:0;return {fry,feed,k:fry+feed};};
+function gExtraUi(i){const l=L(),x=gExtraFor(i);if(!x.k)return null;
+ return h('p',{class:'small g-extra-food'},tr(l.gExtraFood,{k:x.k,why:[x.fry?tr(l.gFryWhy,{n:x.fry}):'',x.feed?tr(l.gFeederWhy,{n:x.feed}):''].filter(Boolean).join(' · ')}));}
+function gKeepUi(r){const box=h('div',{class:'g-sheet g-keep',role:'group'});
+ const draw=()=>{const l=L(),g=growData(),room=G_HOME-(g.home||[]).length;
+  box.replaceChildren(h('p',{class:'g-sheet-h'},tr(l.gKeepHead,{n:(g.home||[]).length,m:G_HOME})),...r.keep.map((x,i)=>{const nm=gLineText({n:1,type:x.type,stage:x.stage});
+   if(x.done)return h('p',{class:'small g-keep-done','data-keep':i},nm+' · '+(x.done==='sell'?tr(l.gSold,{n:x.price,t:save.shells}):tr(l.gKept,{k:G_FRY_FOOD})));
+   return h('div',{class:'g-keep-row','data-keep':i},h('span',{class:'g-keep-name'},nm),
+    h('button',{class:'ghost g-sell',type:'button',on:()=>{if(x.done)return;save.shells+=x.price;x.done='sell';persist();sfx('aq_pick');draw();hud();}},tr(l.gSellBtn,{n:x.price})),
+    h('button',{class:'ghost g-keepb',type:'button',disabled:room<=0,on:()=>{const g=growData();if(x.done||(g.home||[]).length>=G_HOME)return;g.home=[...(g.home||[]),x.type+'-'+x.stage];
+     g.fry={day:r.index+1,k:(g.fry&&g.fry.day===r.index+1?g.fry.k:0)+1};x.done='keep';persist();sfx('aq_join');draw();}},room>0?tr(l.gKeepBtn,{k:G_FRY_FOOD}):l.gHomeFull));}));};
+ draw();return box;}
+function gUpUi(r){const box=h('div',{class:'g-sheet g-up',role:'group'});
+ const draw=()=>{const l=L(),g=growData(),own=g.ups||[];
+  box.replaceChildren(h('p',{class:'g-sheet-h'},tr(l.gUpHead,{t:save.shells})),...G_UPS.map(u=>{const name=l.gUpName[u.id];
+   if(r.up.picked===u.id)return h('p',{class:'small g-up-done','data-up':u.id},tr(l.gUpBought,{u:name,c:u.cost,t:save.shells}));
+   if(own.includes(u.id))return h('p',{class:'small g-up-done','data-up':u.id},tr(l.gUpOwned,{u:name}));
+   const short=Math.max(0,u.cost-save.shells);
+   return h('button',{class:'ghost g-upb',type:'button','data-up':u.id,disabled:!!r.up.picked||short>0,on:()=>{const g=growData();if(r.up.picked||save.shells<u.cost||(g.ups||[]).includes(u.id))return;
+    save.shells-=u.cost;g.ups=[...(g.ups||[]),u.id];r.up.picked=u.id;persist();sfx('aq_join');draw();hud();}},tr(l.gUp[u.id],{c:u.cost,f:u.food})+(short>0&&!r.up.picked?' · '+tr(l.gUpShort,{n:short}):''));}));};
+ draw();return box;}
+hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow'||!r.noRefill||r.cfg.tut)return;const g=growData(),x=gExtraFor(r.index);
+ if(x.k){r.stock+=x.k;r.stockMax+=x.k;e.extraFood=x;}r.sludgeW=r.index>G_UP_FROM&&(g.ups||[]).includes('filter')?3.5:7;});
 // The out-of-food swap: while it is offered, a tap on a spare (or bonus) fish gives it to the passer-by for food.
 // the order is ready but the bonus is not: the coach says what Show now gives up (stranger 35db6edc point 3)
 const gBonusMet=r=>r.cfg.bonus==='grow'?r.fish.some(f=>f.bonusTo&&(f.stage|0)>=f.bonusTo):r.cfg.bonus==='rare'?r.fish.some(f=>f.stage>=3):true;
@@ -1139,11 +1178,14 @@ growEnd=(r,reason)=>{
  const dl=gDaily(g),dailyWon=!!dl&&!dl.done&&dl.day===r.index&&st===3;if(dailyWon){r.shells+=G_DAILY_SHELLS;g.daily={date:dl.date};}
  const tipWon=!!e.tip&&c1&&gTipLeft(r)>0;if(tipWon)r.shells+=G_TIP_SHELLS;
  g.days[r.index]=Math.max(g.days[r.index],st);
+ if(st>0&&g.fry&&g.fry.day===r.index)delete g.fry;
+ let keep=null;if(r.index>=G_KEEP_FROM&&st>0&&!r.cfg.tut){const ro=growRoles(r);keep=r.fish.map((f,k)=>({f,k})).filter(({f,k})=>ro[k].kind!=='ready'&&ro[k].kind!=='need'&&!f.stray&&(f.stage|0)>=1).slice(0,3).map(({f})=>({type:f.type,stage:f.stage|0,price:G_SELL[f.stage|0],done:null}));if(!keep.length)keep=null;}
+ const up=r.index>=G_UP_FROM&&st>0&&!r.cfg.tut&&G_UPS.some(u=>!(g.ups||[]).includes(u.id))?{picked:null}:null;
  let carry=null;if(r.index===2&&st>0){const left=Math.max(0,Math.floor(r.stock)),k=Math.min(G_CARRY_MAX,Math.floor(left/2));g.carry=k;carry={left,k};}
  const bst=gBestRecord(r,g,st);
  const fresh=[];for(const f of r.fish)if(f.stage>=2)for(const sg of f.stage>=3?[2,3]:[2]){const k=f.type+'-'+sg+'-'+r.cfg.place;if(!g.album.includes(k)){g.album.push(k);fresh.push(k);}}
  addShells(st*5);save.shells+=r.shells;persist();
- result={carry,trade:gTradeLine(r,e,boardPaid,boardMiss),boardLate:boardLate.map(c=>({...c,o:gCardName(G_BOARD[r.index].cards[c.k])})),boardPaid,boardMiss:boardMiss.map(c=>({k:c.k,reward:c.reward,o:r.cfg.order.fish.slice(c.from,c.to).map(o=>gLineText(o)).join(' + ')})),mode:'grow',index:r.index,place:r.cfg.place,stars:st,c1,c2,c3,reason,order:s,water:gWaterNow(r),fresh,shells:r.shells,cfg:r.cfg,bestLeft:bst.left,newBest:bst.fresh,swapped:!!e.swaps,broke:!!e.broke,rescued:e.rescued||0,shown:!!e.shown,dailyWon,tipWon,scoop:(r.ext.helpers||[]).includes('scoop'),
+ result={carry,keep,up,trade:gTradeLine(r,e,boardPaid,boardMiss),boardLate:boardLate.map(c=>({...c,o:gCardName(G_BOARD[r.index].cards[c.k])})),boardPaid,boardMiss:boardMiss.map(c=>({k:c.k,reward:c.reward,o:r.cfg.order.fish.slice(c.from,c.to).map(o=>gLineText(o)).join(' + ')})),mode:'grow',index:r.index,place:r.cfg.place,stars:st,c1,c2,c3,reason,order:s,water:gWaterNow(r),fresh,shells:r.shells,cfg:r.cfg,bestLeft:bst.left,newBest:bst.fresh,swapped:!!e.swaps,broke:!!e.broke,rescued:e.rescued||0,shown:!!e.shown,dailyWon,tipWon,scoop:(r.ext.helpers||[]).includes('scoop'),
   waterNow:gWaterNow(r),bonusOk:!!bonusOk,bonusWon,why:gOne(gWhy(r,{c1,c2,c3,bell,e:Object.assign(e,{bonusOkNow:!!bonusOk})}))};
  sfx(st>0?'aq_clear':'aq_fail',st);
  hud();show(growResultScreen);overlay.querySelector('h2')?.focus({preventScroll:true});
@@ -1236,6 +1278,7 @@ const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(
   h('div',{class:'stars'},tr(l.gStarsOf,{n:r.stars})),
   r.trade?h('p',{class:'small g-trade'},r.trade):null,
   r.carry?h('p',{class:'small g-carry'},tr(L().gCarryLine,{n:r.carry.left,k:r.carry.k})):null,// line 5 (H1): what carries to tomorrow// a8 line 7: the trade made, in one line
+  r.keep?gKeepUi(r):null,r.up?gUpUi(r):null,
   r.why?h('p',{class:'small g-why'},r.why):null,
   !tutR&&r.stars===3&&r.bestLeft>=0?h('p',{class:'small g-best'},(r.newBest?l.gNewBest+' ':'')+tr(r.scoop?l.gBestScoop:l.gBest,{n:r.bestLeft,s:G_HELP[0].food})):null,
   h('div',{class:'actions'},...acts),
@@ -1285,7 +1328,8 @@ h('h2',{},l.gTitle),fresh||bd?null:h('p',{class:'g-lead'},l.gLead),
   fresh?null:gBoardUi(n),
   // a8 fix 6: a day with no board says its food against the order's bites before Play (from Day 3, where coax spends it)
   (()=>{if(fresh||G_BOARD[n]||n<G_COAX_FROM||!Number.isFinite(cfg.food)||!cfg.order?.fish?.length)return null;const f=gLineNeed(cfg.order,cfg.fish).reduce((a,b)=>a+b,0);
-   return h('p',{class:'small g-day-budget'},tr(l.gDayBudget,{d:cfg.food,f,n:Math.max(0,cfg.food-f)}),n===2?h('br'):null,n===2?l.gCarryRule:null);})(),
+   const x=gExtraFor(n).k;return h('p',{class:'small g-day-budget'},tr(l.gDayBudget,{d:cfg.food+x,f,n:Math.max(0,cfg.food+x-f)}),n===2?h('br'):null,n===2?l.gCarryRule:null);})(),
+  fresh?null:gExtraUi(n),
   gHelpUi(n),
   // E fix 2: Play is pinned to the bottom of the panel (sticky), so it is in view at 390 and 320 with no scroll
   (()=>{const bo=G_BOARD[n],ready=!bo||(gBoardPick[n]||[]).length===bo.take;return h('div',{class:'actions g-start'},fresh?null:gBetUi(n),h('button',{class:'play',id:'growStart',type:'button',disabled:ready?null:'',on:()=>{if(ready)startGrow(n);}},ready?tr(l.gPlay,{d:n+1}):tr(l.gBoardStart,{k:bo.take})));})(),

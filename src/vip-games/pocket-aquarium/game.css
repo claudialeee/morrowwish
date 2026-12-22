@@ -254,3 +254,12 @@ body.grow-ui:not(.tut-food) .foods.tray{visibility:hidden}
  .overlay .card.g-map.board .g-card .g-card-meta{grid-column:1/3;grid-row:2;font-size:12px;line-height:1.15}
  .overlay .card.g-map.board>.actions.g-start{padding:5px 12px 10px}.overlay .card.g-map.board>.actions.g-start .g-board-bet{font-size:12px;line-height:1.2;margin:0 0 4px}
  .overlay .card.g-map.board>.actions.g-start button{min-height:44px;padding-top:6px;padding-bottom:6px}}
+/* aquarium-8c line 6: keep/sell and the upgrade pick, sheets on the result card with 44 px buttons */
+.g-sheet{margin:10px 0 4px;padding:10px;border-radius:14px;background:#073b4514;text-align:left}
+.g-sheet-h{margin:0 0 6px;font-weight:800;font-size:14px}
+.g-keep-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+.g-keep-name{flex:1 1 100%;font-weight:700;font-size:13px}
+.g-keep-row button,.g-upb{min-height:44px;flex:1 1 40%;font-size:13px;line-height:1.25;white-space:normal;padding:6px 8px}
+.g-upb{display:block;width:100%;margin:6px 0}
+.g-keep-done,.g-up-done{margin:6px 0;font-weight:700}
+.g-extra-food{font-weight:700}
