@@ -177,7 +177,7 @@ html #panel .sb-bench h3{margin:0;font-size:15px;line-height:1.2}
 html #panel .sb-bench>p.sub{margin:0;font-size:13px}
 html #panel .sb-bench .btn{min-height:48px;height:48px;width:100%;padding:4px 8px;font-size:14px;line-height:1.15;white-space:normal}
 /* the bench is the card's one decision: the squad and mode pickers fold away while it is up */
-html #panel .card:has(.sb-bench)>:not(h2):not(.sb-bench):not(.card-close){display:none!important}
+html #panel .card:has(.sb-bench)>:not(h2):not(.sb-bench):not(.card-close):not(.sb-prep-new){display:none!important}
 html #panel .sb-prep-new{font-weight:750;color:#6b4a12}
 html #sb-rpg-card .rc-pull{font-weight:800;color:#5b3a1a;text-align:center}
 html #sb-rpg-card .rc-hint{text-align:center}

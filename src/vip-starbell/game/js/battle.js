@@ -392,7 +392,7 @@ class CaptureBattle {
       [this.duo.a.uid,this.duo.b.uid].every(uid=>this.team.some(f=>f.alive&&f.cat.uid===uid)));
   }
   castDuo(){
-    /* review r1 #4: fight 1 hides these buttons, and the keys obey the same rule for the player's cat */if(this._guidedGuardian&&this._firstSafe&&true)return;
+    /* review r1 #4: fight 1 hides these buttons, and the keys obey the same rule for the player's cat */if(this._guidedGuardian&&this._firstSafe)return false;
     if(!this.duoReady())return false;
     const d=this.duo,fs=this.team.filter(f=>f.alive&&[d.a.uid,d.b.uid].includes(f.cat.uid));
     this.duoCharge=0;this.duoCd=17;this.duoUses++;
@@ -2797,7 +2797,7 @@ class CaptureBattle {
   }
 
   skillQ(f, aim) {
-    /* review r1 #4: fight 1 hides these buttons, and the keys obey the same rule for the player's cat */if(this._guidedGuardian&&this._firstSafe&&f===this.me?.())return;
+    /* review r1 #4: fight 1 hides these buttons, and the keys obey the same rule for the player's cat */if(this._guidedGuardian&&this._firstSafe&&(f||this.me?.())===this.me?.())return false;/* review r2 #1: keys and buttons call with no cat */
     f = f || this.me(); if (f.cd.q > 0 || f._castRoot>0 || f._beamRoot>0) return false;
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me()) this._coachUsedSkill = true;      // coach: step 3
@@ -3650,7 +3650,7 @@ class CaptureBattle {
   }
 
   skillE(f, aim) {
-    /* review r1 #4: fight 1 hides these buttons, and the keys obey the same rule for the player's cat */if(this._guidedGuardian&&this._firstSafe&&f===this.me?.())return;
+    /* review r1 #4: fight 1 hides these buttons, and the keys obey the same rule for the player's cat */if(this._guidedGuardian&&this._firstSafe&&(f||this.me?.())===this.me?.())return false;/* review r2 #1: keys and buttons call with no cat */
     f = f || this.me(); if (f.cd.e > 0 || f._castRoot>0 || f._beamRoot>0) return false;
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     const sk = f.eSkill;
