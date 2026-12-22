@@ -205,7 +205,8 @@ class CaptureBattle {
     this.captureReady = false;
 
     // --- control mode: 'manual' | 'auto' (commander). Toggle in-battle. ---
-    this.autoMode = !!(window.State?.S?.battlePrefs?.autoBattle);
+    // VIP: a fresh profile's first battle is always manual, so the built-in guided tour (initCoach) runs; Auto comes after it.
+    this.autoMode = !!(window.State?.S?.battlePrefs?.autoBattle) && !!window.State?.S?.battlePrefs?.manualTutorialSeen;
     this.commandTarget = null;    // commander focus-fire locked enemy {id}
 
     // --- shared ---
@@ -924,6 +925,7 @@ class CaptureBattle {
   }
 
   toggleAuto() {
+    if (!this.autoMode && this.coach) return false; // VIP: Auto unlocks after the guided first battle
     this.autoMode = !this.autoMode;
     if(this.autoMode)this.autoUsed=true;
     // Store the choice once. Every future encounter defaults to the player's
