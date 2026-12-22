@@ -352,17 +352,19 @@ function rewardText(r){
 
 /* ---------- toasts: a column under the HUD, two at a time, the rest wait ---------- */
 const toastQ=[];let toastLive=0;
-function toast(text,cls,fixed,now,ok){if(!toastRoot||!text)return;
+function toast(text,cls,fixed,now,ok,fn){if(!toastRoot||!text)return;
   // now: an answer to the player's own input (a bump, a chip tap) shows at once, taking the oldest slot
   if(now){toastQ.unshift({text,cls,fixed:!!fixed,now:true});const old=toastRoot.querySelector(phoneUI()?'.lw-toast:not(.out)':'.lw-toast:not(.out):not(.fixed)');if(old&&toastLive>=(innerHeight<700||phoneUI()?1:2)){old._gone=true;old.remove();toastLive=Math.max(0,toastLive-1)}}
-  else toastQ.push({text,cls,fixed:!!fixed,ok});if(toastQ.length>4)toastQ.splice(now?4:0,toastQ.length-4);pumpToasts()}
+  else toastQ.push({text,cls,fixed:!!fixed,ok,fn});if(toastQ.length>4)toastQ.splice(now?4:0,toastQ.length-4);pumpToasts()}
 let lineSteer='';const TOAST_MS=2200;
 // a toast in the cue-line slot keeps the steering (arrow and tiles, or the savour bar) visible on its right
 function steerToast(){if(!toastRoot||!toastRoot.classList.contains('inline'))return;const txt=EMOJI?lineSteer:deEmoji(lineSteer);
   toastRoot.querySelectorAll('.nz-tsteer').forEach(e=>{if(e.textContent!==txt)e.textContent=txt;e.hidden=!txt})}
 function toastInline(){return false}
 function placeToasts(){
-  if(!toastRoot)return;const cue=null; // scorer F r3: toasts never cover the cue line; they sit at the top of the map
+  if(!toastRoot)return;
+  // tt-8 (D en 021): a toast that gives directions recomputes them from where you stand now
+  toastRoot.querySelectorAll('.nz-ttext').forEach(x=>{if(!x._fn)return;let v='';try{v=x._fn()}catch(_){v=''}if(!EMOJI)v=deEmoji(v);if(v&&x.textContent!==v)x.textContent=v});const cue=null; // scorer F r3: toasts never cover the cue line; they sit at the top of the map
   const vEl=document.getElementById('nzView');
   if(vEl&&vEl.getBoundingClientRect().height>0){const r=vEl.getBoundingClientRect();toastRoot.classList.remove('inline');
     // never over the walker: when it stands in the top part of the map, the toasts move to the bottom (above the tip card)
@@ -384,9 +386,9 @@ function pumpToasts(){
   const cap=toastInline()||innerHeight<700||phoneUI()?1:2;
   // an answer to input gets one slot above the cap when every live toast is a one-shot it may not push out
   while(toastQ.length&&(toastLive<cap||(!phoneUI()&&toastQ[0].now&&toastLive<cap+1))){
-    const {text,cls,fixed,ok}=toastQ.shift();if(ok&&!ok())continue;toastLive++;
+    const {text,cls,fixed,ok,fn}=toastQ.shift();if(ok&&!ok())continue;toastLive++;
     const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'')+(fixed?' fixed':'');
-    const tx=document.createElement('span');tx.className='nz-ttext';tx.textContent=EMOJI?text:deEmoji(text);el.appendChild(tx);
+    const tx=document.createElement('span');tx.className='nz-ttext';tx.textContent=EMOJI?text:deEmoji(text);el.appendChild(tx);if(fn){tx._fn=fn}
     // a fixed toast carries its own arrow, so it gets no live steering chip beside it
     if(!fixed){const sv=document.createElement('b');sv.className='nz-tsteer';el.appendChild(sv)}toastRoot.appendChild(el);steerToast();
     setTimeout(()=>{if(el._gone)return;el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)},TOAST_MS);
@@ -988,7 +990,7 @@ function modalBeat(){if(!pendingModal||modal)return;if(pendingModal.s!==S||!S||S
   {const v=vw();if((v.savour&&v.savour.id)||v.moving||arr(S.path).length||S.stepLeft>0)return}
   if(pendingModal.type==='bake'&&P.bake){pendingModal=null;return}
   if(pendingModal.type==='invite'&&(S.inviteAnswer||S.inviteDone||!S.invite)){pendingModal=null;return}
-  if(pendingModal.type==='bake'){const iv=S.invite,v=vw();if(iv&&v.pos&&!(v.pos.x===iv.x&&v.pos.y===iv.y)){if(!S.bakeAway){S.bakeAway=true;toast(fmt('tBakeAway',{p:personName('baker'),a:way({x:iv.x,y:iv.y})}),'meet')}return}}if(toastLive||toastQ.length)return;const m={type:pendingModal.type};pendingModal=null;openModal(m)}
+  if(pendingModal.type==='bake'){const iv=S.invite,v=vw();if(iv&&v.pos&&!(v.pos.x===iv.x&&v.pos.y===iv.y)){if(!S.bakeAway){S.bakeAway=true;{const f=()=>fmt('tBakeAway',{p:personName('baker'),a:way({x:iv.x,y:iv.y})});toast(f(),'meet',false,false,null,f)}}return}}if(toastLive||toastQ.length)return;const m={type:pendingModal.type};pendingModal=null;openModal(m)}
 function eveBeat(){modalBeat();
   if(S&&P&&arr(S.caught).length&&!(P.dayFirst&&P.dayFirst.day===(P.dayIndex||0))){const m=MOM[S.caught[0]];if(m){P.dayFirst={day:P.dayIndex||0,place:m.place};persist()}}
   // director 17:43Z: the postman's invite stays until it is answered (day 1: its card after the first moment)
@@ -997,7 +999,7 @@ function eveBeat(){modalBeat();
 function doDrift(){if(!S)return;const v=vw();if(!driftOk(v)){closeModal();return}const ss=(S.ctx||{}).sunset||1170;
   let evs=[];try{evs=arr(ST.drift(S,P,ss-DRIFT_LEAD))}catch(_){evs=[]}S.drifted=true;modal=null;renderModal();
   for(const e of evs)onEvent(e);const hw=homeWalk(vw()),d=hw.steps;
-  toast(fmt('tDrift',{t:hm(ss),a:way({x:map.home.x,y:map.home.y})||t('actSpot')}),'sunset',true);void d;
+  {const f=()=>fmt('tDrift',{t:hm(ss),a:way({x:map.home.x,y:map.home.y})||t('actSpot')});toast(f(),'sunset',true,false,null,f)}void d;
   camInit=false;renderCues();updateHUD();persist()}
 function duskHTML(){const v=S?vw():null,br=driftBrk(v);return '<p class="lw-eyebrow">'+esc(t('duskEye'))+'</p><h2>'+esc(t('duskQ'))+'</h2><p>'+esc(t('duskText'))+'</p>'+(()=>{if(!S)return '';const a=S.t,b=((S.ctx||{}).sunset||1170)-DRIFT_LEAD,d=Math.max(0,Math.floor(b)-Math.floor(a));return '<p class="nz-bake-cost"><b>'+esc(fmt('duskSkip',{a:hm(a),b:hm(b),h:Math.floor(d/60),m:d%60}))+'</b></p>'})()+(br?'<p class="nz-bake-cost"><b>'+esc(fmt('duskBrk',{n:Math.min(v.combo,99)}))+'</b></p>':'')+
   '<div class="lw-row end">'+btn('closeModal',t('duskStay'))+btn('drift',t('duskGo'),'primary')+'</div>'}
