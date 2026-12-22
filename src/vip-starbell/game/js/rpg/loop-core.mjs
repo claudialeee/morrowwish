@@ -88,7 +88,7 @@ function install(win){
  // The win card names the trade in one line above Continue (audit line 4; Chimes counted by the same N as the ring).
  new win.MutationObserver(()=>{const bank=win.__sbLastBank;if(!bank)return;const card=doc.getElementById("sb-rpg-card");if(!card||card.querySelector(".sb-bank-line"))return;
   const go=card.querySelector(".rc-go");if(!go)return;const p=doc.createElement("p");p.className="sb-bank-line";p.dataset.kept=String(bank.n);
-  p.textContent=bank.why==="ult"?tr(TXT.xp):tr(TXT.kept(bank.n));go.before(p);win.__sbLastBank=null;}).observe(doc.body,{childList:true,subtree:true});
+  p.textContent=bank.why==="ult"?tr(TXT.xp):tr(TXT.kept(bank.n));(card.querySelector(".rc-hint,.rc-pull")||go).before(p);win.__sbLastBank=null;}).observe(doc.body,{childList:true,subtree:true});
  // --- prep card notes (wild fight 2) and Gran's bench card (before wild fight 3) ---
  const panel=doc.getElementById("panel");
  if(panel)new win.MutationObserver(()=>{if(!panel.classList.contains("open"))return;const card=panel.querySelector(".card"),go=panel.querySelector("#bp-go"),s=S();

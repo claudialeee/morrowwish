@@ -19,4 +19,10 @@ check('wiring: the Chimes on the ring are the Chimes banked; Ultimate finish is 
  assert.match(html,/<script type="module" src="js\/rpg\/loop-core\.mjs\?v=vip-rpg-17"><\/script>/);});
 check('wiring: wild fight 3 banks its unspent energy, +1 for Go now; HP carries from wild fight 2',()=>{
  assert.match(lc,/else if\(loop===3\)\{bank=keepOf\(this\.ult\);if\(R\.bench==="go"\)bank\+=1;/);assert.match(lc,/R\.carry\[f\.cat\.uid\]=/);assert.match(lc,/b\._vipGentle\?Math\.max\(\.7,enterHp/);});
+const wc=src('js/rpg/win-card.mjs'),nw=src('js/resonance/npc-world.mjs'),bs=src('js/resonance/bell-score.mjs');
+check('line 4: win-card story pull after fight 1 and wild fight 2, last above Continue; the late talk ends on the goal line',()=>{
+ assert.match(wc,/first:\["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗"/);assert.match(wc,/hint:\["下一场开始，留下的必杀能量会变成铃音"/);assert.match(wc,/铃穗还差 1 根 · 下一场：码头的野猫/);
+ assert.match(wc,/if\(card\.pull\)box\.append\(el\(doc,"div","rc-line rc-pull",tr\(card\.pull\)\)\);[^\n]*\n box\.append\(go\);/);
+ assert.match(nw,/lines\.push\(\{speaker:"player",text:\{zh:"下一步：帮阿婆拿回铃穗/);});
+check('line 3: third talent point 10, second extra 14, priced beside the memory and the balance',()=>{assert.match(bs,/EXTRA_COSTS=\[10,14\]/);assert.match(bs,/第三天赋点 · "\+cost\+" 铃音（你有 "\+c\.bal\+"）/);assert.match(bs,/每段 3 铃音（你有 "\+c\.bal\+"）/);});
 console.log('loop-core: '+n+' passed');

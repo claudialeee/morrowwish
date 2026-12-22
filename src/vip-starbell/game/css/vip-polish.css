@@ -166,3 +166,5 @@ html #panel .sb-bench{display:flex;flex-direction:column;gap:6px;margin:8px 0}
 html #panel .sb-bench h3{margin:0;font-size:16px}
 html #panel .sb-bench .btn{min-height:48px;width:100%}
 html #panel .sb-prep-new{font-weight:750;color:#6b4a12}
+html #sb-rpg-card .rc-pull{font-weight:800;color:#5b3a1a;text-align:center}
+html #sb-rpg-card .rc-hint{text-align:center}
