@@ -558,6 +558,13 @@ try{
    const card=await q.evaluate(()=>({stars:document.querySelector("#overlay .stars")?.textContent||"",rows:[...document.querySelectorAll("#overlay .checks li")].map(li=>li.className+":"+li.textContent)}));
    const n=Number((card.stars.match(/(\d)\s*\/\s*3/)||[])[1]),starRows=card.rows.filter(x=>/\bstar\b/.test(x.split(":")[0]));
    check("grow days: the result card has one row per star and the done rows equal the stars (Day 2, water 40%: 1 star, 1 done row)",n===1&&starRows.length===3&&starRows.filter(x=>/\bdone\b/.test(x.split(":")[0])).length===n&&!errors.length,JSON.stringify(card));});
+  await sec("aquarium-7",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3,3])});keep(ctx);page.setDefaultTimeout(4000);
+   // plan open bug 6: an order that fills and then unfills (a trade, a fish leaving) must not keep its fill time (it moves the +shells wake)
+   await page.click("#overlay .gday[data-i='2']");await page.waitForTimeout(300);
+   const need=await page.evaluate(()=>window.__PA_FEAT__.growDays.roles().map((x,i)=>x.kind==='need'?[i,x.target]:null).filter(Boolean));
+   for(const [i,t] of need)await GD(page,"setStage",i,t);await page.waitForTimeout(300);const fl1=await page.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.filledLeft);
+   await GD(page,"setStage",need[0][0],0);await page.waitForTimeout(300);const fl2=await page.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.filledLeft);
+   check("grow days: an order that fills and then unfills drops its fill time (no early +shells wake, no fill-time credit)",fl1>=0&&fl2===-1&&!errors.length,JSON.stringify({need,fl1,fl2,errors}));});
   await sec("daily tide",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3])});keep(ctx);page.setDefaultTimeout(4000);
    const m0=await page.locator("#overlay .g-daily").textContent().catch(()=>"");
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await fillDay1(page);await GD(page,"setRun",{water:95,sulks:0});await page.waitForTimeout(200);await ringBell(page);

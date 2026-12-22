@@ -644,8 +644,8 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
     if(done)break;}
    // An order fish always keeps its tag: with no clear spot it goes on the fish itself, which no neighbour is nearer to.
    // Stacked a line (14 px) at a time off its fish until it clears every tag already placed (and a hunger bubble if it can).
-   if(!done&&ro&&ro.kind==='need'){const t=short,hw=c.measureText(t).width/2+4,x=cap(f.x,hw,W-hw),ys=[0,-14,14,-28,28,-42,42,-56,56].map(d=>cap(f.y+d,10,H-9));
-    const clear=y=>!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13);const y=ys.find(y=>free(x,y,hw))??ys.find(clear)??f.y;placed.push({x,y,hw,k});c.strokeText(t,x,y);c.fillStyle=rc.need;c.fillText(t,x,y);}}
+   if(!done&&ro&&(ro.kind==='need'||ro.kind==='promise'||ro.kind==='bonus')&&short){const t=short,hw=c.measureText(t).width/2+4,x=cap(f.x,hw,W-hw),ys=[0,-14,14,-28,28,-42,42,-56,56].map(d=>cap(f.y+d,10,H-9));
+    const clear=y=>!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13);const y=ys.find(y=>free(x,y,hw))??ys.find(clear)??f.y;placed.push({x,y,hw,k});c.strokeText(t,x,y);c.fillStyle=rc[ro.kind];c.fillText(t,x,y);}}
   lastPlaced=placed.map(q=>({k:q.k,x:Math.round(q.x),y:Math.round(q.y),hw:Math.round(q.hw)}));lastBub=bub.map(b=>({x:Math.round(b.x),y:Math.round(b.y),hw:b.hw}));
   // A fish's pop ("Hungry! Algae!", "Young!", "Sulking") follows its fish for 0.9 s and takes the first spot clear of every tag
   // and earlier pop (above the fish, higher, then beside); with no clear spot it waits a frame rather than print over a tag.
@@ -860,7 +860,7 @@ hook('newRun',r=>{if(r.mode!=='grow')return;r.ext.growDays={filledLeft:-1,intro:
 hook('update',(dt,r)=>{const e=r.ext.growDays;if(!e||r.ended)return;
  // Where the food went, for the result card's "why": the role each fish had a frame before it ate, and when the tray ran dry.
  if(r.cfg.order?.fish?.length){e.roleNow=growRoles(r).map(ro=>ro.kind);if(r.stock<=0&&e.dryT==null)e.dryT=r.cfg.time-r.time;}
- if(e.filledLeft<0&&gOrderState(r).filled)e.filledLeft=r.time;
+ {const fl=gOrderState(r).filled;if(e.filledLeft<0&&fl)e.filledLeft=r.time;else if(e.filledLeft>=0&&!fl&&!e.shown)e.filledLeft=-1;}// an order that unfills (trade, a fish leaves) loses its early wake and fill-time credit
  // Out of food with the order short and no food still to come: a passer-by swaps food for a spare fish (tap a spare: it
  // leaves, +G_SWAP_FOOD food), a real choice (that spare's album entry or bonus goes with it). With no spare to swap, or
  // 8 s without a swap, the day can't be won, so it ends now with the why-card, not after a long wait for the bell.
