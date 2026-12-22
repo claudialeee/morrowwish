@@ -255,7 +255,7 @@ class CaptureBattle {
     // leaving): the very first wild cat has 60% spirit, so the guided fight ends in about 20 s.
     if(this.firstBattleManual)for(const e of this.enemies||[])e.hp=e.maxhp=Math.max(1,Math.round(e.maxhp*.6));
     // Fight 3 no longer than fight 1 (scorer A at b814fdd2, en: Almond "became a grind").
-    else if((window.State?.S?.catchCount||0)===2&&!this.masteryChallenge)for(const e of this.enemies||[])e.hp=e.maxhp=Math.max(1,Math.round(e.maxhp*.7));
+    else if((window.State?.S?.catchCount||0)===2&&!this.masteryChallenge)for(const e of this.enemies||[])e.hp=e.maxhp=Math.max(1,Math.round(e.maxhp*.5));
     this.autoMode = !this.firstBattleManual&&!!firstPrefs.autoBattle;
     if(this.firstBattleManual)this.autoUsed=false;
     this.commandTarget = null;    // commander focus-fire locked enemy {id}
@@ -4372,9 +4372,10 @@ class CaptureBattle {
   _ultConsequence(f,skill,color,total,kos,hits){
     const en=window.MorrowwishI18n?.get?.()!=='zh';
     // VIP onboarding (scorer A at 94a31cc6: the first Ultimates read "-5, a letdown" after their build-up): in the first
-    // two encounters an Ultimate always takes at least 30% of the wild cat's spirit, never the last point (the capture
-    // and the befriend pick stay the player's), and says so with one big number.
-    if((window.State?.S?.catchCount||0)<2&&!this.masteryChallenge){
+    // three encounters an Ultimate always takes at least 30% of the wild cat's spirit, never the last point (the capture
+    // and the befriend pick stay the player's), and says so with one big number. Fight 3 included (director, day4d: no
+    // longer than fight 1).
+    if((window.State?.S?.catchCount||0)<3&&!this.masteryChallenge){
       const e=this.lockedEnemy?.()||this.nearestEnemy?.(f.x,f.y);
       if(e&&e.alive&&e.maxhp>0){
         const extra=Math.min(Math.max(0,e.maxhp*.3-total),Math.max(0,e.hp-1));
