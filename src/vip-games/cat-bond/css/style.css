@@ -5103,9 +5103,10 @@ h2 .cb-ico-named{width:1.1em;height:1.1em}
 
 /* Phone skill labels (touch, up to 700px wide): the keyboard key line (Q / E / R / 点按) gives its
    row to the skill name, which may wrap onto two short lines, so 毛球出击, 疾扑冲刺 and Fluff Attack
-   show whole instead of ending in an ellipsis. The battle guide still names every button. */
-@media(max-width:700px) and (pointer:coarse){
- #stage #battle-ui .move-bar .move .mv-k{display:none!important}
+   show whole instead of ending in an ellipsis. Lock keeps its Next line; Attack's auto state stays
+   on its green .auto-firing style. Portrait only: landscape phones keep their compact grid. */
+@media(max-width:700px) and (pointer:coarse) and (orientation:portrait){
+ #stage #battle-ui .move-bar .move:not(#mv-lock) .mv-k{display:none!important}
  #stage #battle-ui .move-bar .move .mv-name{
   white-space:normal!important;text-overflow:clip!important;max-width:100%!important;width:100%;
   word-break:normal;overflow-wrap:break-word;line-height:1.05!important;font-size:9.5px!important;
@@ -5114,6 +5115,6 @@ h2 .cb-ico-named{width:1.1em;height:1.1em}
  }
  #stage #battle-ui .move-bar .move .mv-icon{font-size:17px!important;line-height:1.05!important}
 }
-@media(max-width:360px) and (pointer:coarse){
+@media(max-width:360px) and (pointer:coarse) and (orientation:portrait){
  #stage #battle-ui .move-bar .move .mv-name{font-size:8.6px!important;letter-spacing:-.02em}
 }

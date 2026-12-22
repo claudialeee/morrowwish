@@ -18,13 +18,21 @@ function scene(W, spot, cats) {
   for (const k of Object.getOwnPropertyNames(Yard.prototype)) if (!REAL.has(k)) y[k] = deepNop;
   Object.assign(y, { game: { W, H: 844, t: 0, mouse: null }, butterflies: [], petParticles: [], fireflies: [], clouds: [],
     hide: { spot, found: false, peekT: 99, peeking: true },
-    entities: cats.map(([x, yy]) => ({ x, y: yy, vx: 0, vy: 0, update() {}, cat: { uid: String(x) } })) });
+    entities: cats.map(([x, yy]) => ({ x, y: yy, vx: 0, vy: 0, walkVX: 0,
+      // CatEntity.update clamps each cat between these side walls every frame.
+      update() { const lo = Math.min(56, W * .22), top = Math.min(844 * .54, 844 - 88), bot = 844 - 72;
+        this.x = Math.max(lo, Math.min(W - lo, this.x)); this.y = Math.max(top, Math.min(bot, this.y)); },
+      cat: { uid: String(x) } })) });
   return y;
 }
 const cases = [
   ['390, bush near the left edge, cat above it', 390, { x: 73, y: 706 }, [[86, 608], [188, 608]]],
   ['390, bush mid-yard, cat on it', 390, { x: 195, y: 650 }, [[195, 640]]],
-  ['320, bush near the right edge, cat on it', 320, { x: 280, y: 520 }, [[270, 500], [120, 500]]],
+  ['320, bush near the right edge, cat on it', 320, { x: 280, y: 540 }, [[270, 520], [120, 520]]],
+  ['320, bush 115 (left wall would trap a cat), cat on it', 320, { x: 115, y: 520 }, [[110, 510]]],
+  ['320, bush 200 (right wall would trap a cat), cat on it', 320, { x: 200, y: 520 }, [[205, 510]]],
+  ['390, bush 135, cat on it', 390, { x: 135, y: 600 }, [[130, 590]]],
+  ['390, bush 255, two cats on it', 390, { x: 255, y: 600 }, [[250, 590], [262, 595]]],
 ];
 for (const [name, W, spot, cats] of cases) {
   const y = scene(W, spot, cats);
@@ -32,16 +40,19 @@ for (const [name, W, spot, cats] of cases) {
   for (const e of y.entities) {
     const dx = Math.abs(e.x - spot.x), dy = e.y - spot.y;
     const near = dy > -150 && dy < 120;
-    assert.ok(!near || dx >= 85, `${name}: cat at (${e.x.toFixed(0)},${e.y}) stands clear of the bush at (${spot.x},${spot.y})`);
+    assert.ok(!near || dx >= 92, `${name}: cat at (${e.x.toFixed(0)},${e.y}) stands clear of the bush at (${spot.x},${spot.y})`);
     assert.ok(e.x >= 24 && e.x <= W - 24, `${name}: cat stays inside the yard`);
   }
+  const es = y.entities;
+  for (let i = 0; i < es.length; i++) for (let j = i + 1; j < es.length; j++)
+    assert.ok(Math.abs(es[i].x - es[j].x) >= 74 || Math.abs(es[i].y - es[j].y) >= 30, `${name}: yard cats' name tags clear each other`);
 }
 // Two cats pushed to the same side keep their name tags apart (320px yard, bush left of mid).
-const pair = scene(320, { x: 110, y: 560 }, [[150, 470], [170, 480]]);
+const pair = scene(320, { x: 110, y: 560 }, [[150, 520], [170, 530]]);
 for (let i = 0; i < 60; i++) pair.update(1 / 30);
 const [p1, p2] = pair.entities;
 assert.ok(Math.abs(p1.x - p2.x) >= 70 || Math.abs(p1.y - p2.y) >= 30, `320: two yard cats' tags clear each other (${p1.x.toFixed(0)} vs ${p2.x.toFixed(0)})`);
-for (const e of pair.entities) assert.ok(Math.abs(e.x - 110) >= 85, '320: both cats still clear of the bush');
+for (const e of pair.entities) assert.ok(Math.abs(e.x - 110) >= 92, '320: both cats still clear of the bush');
 // A found (or absent) wild cat leaves the yard cats where they are.
 const still = scene(390, { x: 195, y: 650 }, [[195, 640]]);
 still.hide.found = true;
