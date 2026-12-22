@@ -864,7 +864,7 @@ hook('update',(dt,r)=>{const e=r.ext.growDays;if(!e||r.ended)return;
 // The promise (Day 6 on): a friend is promised the least grown spare (tagged ♥, +G_PROMISE_FOOD food). If it sulks before
 // Show the promise breaks and the day earns 1 star at most, so never feeding spares costs stars every late day, not only
 // the bonus. Told on the coach line at the start and with a pop when it breaks.
-const G_PROMISE_FROM=5,G_PROMISE_FOOD=2;
+const G_PROMISE_FROM=5,G_PROMISE_FOOD=4;
 hook('newRun',r=>{const e=r.ext.growDays;if(!e||!r.noRefill||r.index<G_PROMISE_FROM||r.mode!=='grow')return;let b=-1;
  growRoles(r).forEach((ro,i)=>{if(ro.kind==='spare'&&(b<0||(r.fish[i].growth|0)<(r.fish[b].growth|0)))b=i;});if(b<0)return;
  r.fish[b].promise=true;e.promise=true;r.stock+=G_PROMISE_FOOD;r.stockMax+=G_PROMISE_FOOD;e.twistMsg=L().gPromiseNow;e.twistUntil=7;});

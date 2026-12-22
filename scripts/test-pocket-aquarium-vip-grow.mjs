@@ -294,7 +294,7 @@ try{
    const d=await newPage({save:GS([1,1,1,1,1,1,0,0,0,0,0,0],alb)});try{const pg=d.page;pg.setDefaultTimeout(5000);
     await pg.click("#overlay .gday[data-i='6']");await pg.waitForTimeout(300);const q0=await pg.evaluate(()=>window.__PA_DEBUG__.peek()),c6=await pg.evaluate(()=>window.__PA_FEAT__.growDays.cfg(6));
     await pg.evaluate(t=>window.__PA_FEAT__.growDays.setRun({time:t}),c6.time-35.5);await pg.waitForTimeout(400);const q1=await pg.evaluate(()=>window.__PA_DEBUG__.peek()),coach=await pg.textContent("#coach");
-    check("grow days: Day 7 starts with 19 of its 27 food (17 + 2 for the promised ♥ fish); the other 8 arrive at 35 s and the coach says so",q0.stockMax===19&&q1.stock===q0.stock+8&&q1.stockMax===27&&/Food delivery: \+8 food/.test(coach),JSON.stringify({s0:q0.stock,m0:q0.stockMax,s1:q1.stock,m1:q1.stockMax,coach}));
+    check("grow days: Day 7 starts with 21 of its 29 food (17 + 4 for the promised ♥ fish); the other 8 arrive at 35 s and the coach says so",q0.stockMax===21&&q1.stock===q0.stock+8&&q1.stockMax===29&&/Food delivery: \+8 food/.test(coach),JSON.stringify({s0:q0.stock,m0:q0.stockMax,s1:q1.stock,m1:q1.stockMax,coach}));
    }finally{await d.ctx.close();}});
   // Story: each day's map card says why the visitor wants the fish; a visitor's second visit has its own reaction; food 0 says Out of food.
   await sec("story lines",async keep=>{const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
