@@ -457,8 +457,7 @@ let crash=null,crashes=[],wallXs=[],lastStars=0;
 let crashShow=0,crashY=0;
 // The rewind after a crash's 0.5 s freeze: back to the rescue snapshot (see rescue), with the rescue flip queued.
 function rewind(){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;autoK=r.k;rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
- // The pass-through after 3 crashes (or no rescue) waits in L01 for the player's first own tap, like the rescue flip.
- if((r.k<0||crashN>=3)&&(ownN>0||!Array.isArray(W.lv.guide)))S.invuln=Math.max(S.invuln,D.t-S.t+.6);
+ if(r.k<0||crashN>=3)S.invuln=Math.max(S.invuln,D.t-S.t+.6);
  while(snaps.length&&snaps[snaps.length-1].t>S.t+1e-9)snaps.pop();
  guideOn=false;helpUntil=S.t+3;say("REWOUND · TAP TO FLIP","倒回来了 · 点击翻转",1.6);}
 const doomed=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,false,null);if(T.dead)return true;if(T.cleared)return false;}return false;};
@@ -483,8 +482,9 @@ let arcD=null,arcEnd=0,arcX1=0,arcSeen=-1,arcJob=null;
 // arcT: the planned path's two tap points [[x,y],[x,y]], labelled on the board (TAP, then TAP AGAIN / 到中间再点) so
 // the hint says where, and so when, the second tap goes (director, flip-dash-5 RETURN item 4).
 let arcT=null;
-// L01 (the guide level): ownN counts the player's own taps (the rescue flip waits for the first one, so L01 needs one
-// real flip); nowN/nowX: the NOW cue at the path's second tap point (when to tap again).
+// L01 (the guide level): ownN/ownX count the player's own taps and where the last one was (the NOW cue needs one at
+// the path's first tap point); nowN/nowX: the NOW cue at the path's second tap point (when to tap again). Zero taps
+// still clears L01 at 1 star (playbook B2, director ruling 15:42Z; the levels check keeps it).
 let ownN=0,ownX=-1,nowN=0,nowX=-1;  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
 const arcStart=(S0,tx)=>{const want=[];for(let i=0;i<W.stars.length;i++){const o=W.stars[i];if(o.x>=tx&&o.x<=tx+400&&!S0.sg[i])want.push(i);}
  return want.length?{A:clone(S0),pre:[],k1:0,want,end:W.stars[want[want.length-1]].x+60,x0:PX+S0.dist}:null;};
@@ -653,7 +653,7 @@ tick(dt){
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
  while(acc>=STEP-1e-9&&!ended){acc-=STEP;let f=pending>0;if(f){ownN++;ownX=PX+S.dist;}
   // After a rewind: the rescue flip, k steps on, unless the player taps first.
-  if(autoK>=0){if(f)autoK=-1;else if(autoK===0){autoK=-1;if(ownN>0||!Array.isArray(W.lv.guide)){f=true;guideOn=false;say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}}else autoK--;}
+  if(autoK>=0){if(f)autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}else autoK--;}
   if(f){if(pending>0)pending--;taps.push(steps);if(arcD&&PX+S.dist<arcX1-40||arcJob){arcD=null;arcT=null;arcJob=null;arcSeen=-1;}}ev.length=0;step(S,W,STEP,f,ev);
   // The ghost takes the same step, tapping where its saved run tapped.
   if(GH){const g=gi<gBest.k.length&&gBest.k[gi]===steps;if(g)gi++;step(GH,W,STEP,g,null);}
