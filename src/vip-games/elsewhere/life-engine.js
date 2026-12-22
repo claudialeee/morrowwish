@@ -87,7 +87,7 @@ function sceneHtml(){
  }else if(sc.kind==="search"){
   body+=s.looked.map(i=>(s["out_"+i]||[]).map(lineHtml).join("")).join("");
   const left=lookLeft();
-  act=(left>0?'<p class="lf-meta">'+esc(left===1?U("look1"):U("looks",{n:left}))+'</p>':'')+sc.spots.map((sp,i)=>s.looked.includes(i)?"":(left>0||sp.free?.(s))?btn("look",T(sp.t)+(sp.free?.(s)?" "+U("free"):""),"lf-choice",i):"").join("")+btn("next",left>0?U("leave"):U("back"),left>0?"lf-quiet":"big-btn");
+  act=(left>0?'<p class="lf-meta">'+esc(left===1?U("look1"):U("looks",{n:left}))+'</p>':'')+sc.spots.map((sp,i)=>s.looked.includes(i)?"":(left>0||sp.free?.(s))?btn("look",T(sp.t)+(sp.free?.(s)?(lang()==="zh"?"":" ")+U("free"):""),"lf-choice",i):"").join("")+btn("next",left>0?U("leave"):U("back"),left>0?"lf-quiet":"big-btn");
  }else if(sc.choices&&!s.res){
   const f=life.art?.[place];
   act=(val(sc.timer,s)&&f?'<div class="lf-strip'+darkCls(place)+'" aria-hidden="true" style="background-image:url(/elsewhere/life/'+f+'.svg)"></div>':'')+(val(sc.timer,s)?'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("clock"))+'</p><div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+choicesOf(sc).map(({c,i})=>btn("pick",T(c.t),"lf-choice",i)).join("");
@@ -148,15 +148,17 @@ function render(){
  }
  if(sc&&sc.kind==="jump"&&s.jumped){const y=root.querySelector(".lf-you");if(y){y.classList.add("is-up");setTimeout(()=>y.classList.remove("is-up"),900)}}
 }
-// After a tap, bring the new lines and the choices on screen: a new scene starts at its top; an added result or look
-// scrolls just enough to show the choices, never further than putting the first new line at the top.
+// After a tap, bring the new lines and the choices on screen, with the choices at the bottom of the screen
+// (so no half-screen of credits): never past the first new line, never above the scene's top.
 function settle(){
- const lf=root?.querySelector(".lf"),acts=root?.querySelector(".lf-actions");if(!lf||!acts||!window.scrollBy)return;
- const vh=window.innerHeight||0,smooth=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";
+ const lf=root?.querySelector(".lf"),acts=root?.querySelector(".lf-actions");if(!lf||!acts||!window.scrollTo)return;
+ const vh=window.innerHeight||0;
  const body=root.querySelector(".lf-body"),whole=newEls.length&&newEls[0]===body?.firstElementChild;
- const top=(whole?lf:newEls[0]||acts).getBoundingClientRect().top,bottom=acts.getBoundingClientRect().bottom;
- let d=0;if(top<0)d=top-8;else if(bottom>vh)d=Math.min(top-8,bottom-vh+12);
- if(Math.abs(d)>2)window.scrollBy({top:d,behavior:smooth})}
+ const lfTop=lf.getBoundingClientRect().top,top=(whole?lf:newEls[0]||acts).getBoundingClientRect().top,bottom=acts.getBoundingClientRect().bottom;
+ // Aim for the choices at the bottom of the screen: scroll down no further than the first new line, and up no further than the scene's top.
+ let d=0;if(top<0)d=top-8;else{d=bottom-(vh-12);d=d>0?Math.min(d,top-8):Math.max(d,Math.min(0,lfTop))}
+ // Instant (overriding the page's smooth scrolling), so a quick second tap never races a scroll still in flight.
+ if(Math.abs(d)>2)window.scrollTo({top:window.scrollY+d,behavior:"instant"})}
 function onClick(e){
  const b=e.target.closest?.("[data-lf]");if(!b||!root?.contains(b))return;
  const k=b.dataset.lf,v=b.dataset.v;
