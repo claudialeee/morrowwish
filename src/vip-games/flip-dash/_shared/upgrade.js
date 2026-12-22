@@ -457,9 +457,9 @@ const rescue=D=>{const goal=D.t+.6;let last=null,n=0;
    if(!T.dead)return{s:s0,k};}}
  return{s:last||snaps[0]||fresh(W),k:-1};};
 // Path hints (a level text with arc:true, level 1's mid-air star lines): when the runner comes within 420 px of such
-// a line, the run looks for two taps (the first 0.4-2 s ahead, the second 0.07-0.8 s after it) that pick up every
+// a line, the run looks for two taps (the first 0.4-2 s ahead, the second 0.07-0.73 s after it, mid-air) that pick up every
 // star in the 400 px after the line with no crash, and shows that path once as rail dashes (every 50 px) until the
-// runner passes those stars. The search tries one first-tap time per frame (arcJob); a tap before the path's first
+// runner passes those stars. The search tries two first-tap times per frame (arcJob); a tap before the path's first
 // tap point, or a rewind, drops it (a rewind re-arms the line).
 let arcD=null,arcEnd=0,arcX1=0,arcSeen=-1,arcJob=null;
 const arcStart=(S0,tx)=>{const want=[];for(let i=0;i<W.stars.length;i++){const o=W.stars[i];if(o.x>=tx&&o.x<=tx+400&&!S0.sg[i])want.push(i);}

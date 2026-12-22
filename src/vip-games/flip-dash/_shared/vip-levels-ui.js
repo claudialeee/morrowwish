@@ -343,11 +343,13 @@ function resultRows(){
   out.push(L("DAILY AGAIN plays it once more; a new daily level comes each UTC day.","点「再玩每日关卡」再来一次；每个 UTC 日换一个新关卡。"));
   return lead(out,hint);}
  out.push((r.cleared?L("LEVEL "+n+" CLEARED · ","第 "+n+" 关通过 · "):L("LEVEL "+n+" NOT CLEARED · ","第 "+n+" 关未通过 · "))+nameOf(r.index));
- out.push((r.got[0]?"★ ":"☆ ")+g[0]);
+ const easy=(levels()[r.index]||{}).easy===true;
+ out.push((r.got[0]?"★ ":"☆ ")+g[0]+(easy?"":" ("+r.starsGot+"/"+r.starsTotal+L(" ★ PICKED UP"," 颗 ★ 已拾取")+")"));
  out.push((r.got[1]?"★ ":"☆ ")+g[1]+(r.shieldTouched&&!r.got[1]?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
  out.push((r.got[2]?"★ ":"☆ ")+g[2]+(isFinite(r.time)&&r.cleared?" ("+runSecs(r.time)+L(" S)"," 秒)"):""));
- // Gold pickups on a line of their own, said to be a bonus, so "5/7" never reads as the level's three stars.
- if(r.starsTotal>0)out.push(L("GOLD PICKUPS ","金色拾取 ")+r.starsGot+"/"+r.starsTotal+L(" · A BONUS, NOT THE LEVEL ★"," · 加分，不算关卡星"));
+ // The pickup count: on the "collect all" star row where pickups earn that star; on easy levels (any clear earns all
+ // three) a line of its own that says the pickups are a bonus, so "5/7" never reads as the level's three stars.
+ if(easy&&r.starsTotal>0)out.push(L("★ PICKED UP ","已拾取 ★ ")+r.starsGot+"/"+r.starsTotal+L(" · A BONUS, NOT THE LEVEL ★★★"," · 加分，不算关卡星"));
  // Stars the help cost, said on the card (first, as its one hint): the assist shield costs no star; a checkpoint run
  // never earns the time star, except on easy levels, where any clear earns all three (so the hint shows only when the
  // time star really is missing).
