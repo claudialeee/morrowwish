@@ -5,7 +5,8 @@ let lang=(()=>{let explicit=null;
  try{const q=new URLSearchParams(location.search).get("lang");if(q==="zh"||q==="en")explicit=q;}catch(_){}
  if(explicit){try{localStorage.setItem(KEY,explicit)}catch(_){}return explicit;}
  try{const saved=localStorage.getItem(KEY);if(saved==="zh"||saved==="en")return saved;}catch(_){}
- return "en"; // English for first-time visitors; explicit choices remain persistent.
+ try{const n=String((navigator.languages&&navigator.languages[0])||navigator.language||"");if(/^zh\b/i.test(n))return "zh";}catch(_){} // a Chinese device starts in Chinese (appeal B fix 4)
+ return "en"; // English for other first-time visitors; explicit choices remain persistent.
 })();
 // Prevent a first-paint language mismatch on all game pages.
 try{document.documentElement.lang=lang==="zh"?"zh-CN":"en";}catch(_){}

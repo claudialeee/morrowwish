@@ -73,7 +73,8 @@ const UI = {
     document.getElementById('btn-auto').addEventListener('click', () => {
       if (!this.game.battle) return;
       const on = this.game.battle.toggleAuto();
-      if(this.game.isTouch&&!on)this.game.touchAutoFire=true;
+      // Battle 1 keeps Auto locked: a tap on it must not switch on auto-attack and do the coach's attack step.
+      if(this.game.isTouch&&!on&&!this.game.battle.firstBattleManual)this.game.touchAutoFire=true;
       this.game.syncBattleModeUI();
       window.arcadeMetric?.('bond_auto_mode',{enabled:on});
     });
@@ -304,7 +305,7 @@ const UI = {
     if (tab === 'yard') { this.closeAll(); }
     else if (tab === 'cats') {
       const tour=this.game?.firstAdventureTour?.();
-      this.openCatHub(tour&&!tour.done&&!tour.skipped&&tour.step===1?'duo':'solo');
+      this.openCatHub(tour&&!tour.done&&!tour.skipped&&tour.step===2?'duo':'solo');
     }
     else if (tab === 'work') this.openWorkshop();
     else if (tab === 'dex') this.openDex();
@@ -2758,10 +2759,10 @@ const UI = {
   openBattleModePrompt(team,wildSp,opts={}){
     const en=window.MorrowwishI18n?.get?.()!=='zh';
     const prefs=State.S.battlePrefs||{};
-    let auto=prefs.modeChosen?!!prefs.autoBattle:
-      ((State.S.catchCount||0)===0?true:!!prefs.autoBattle);
+    const autoLocked=!prefs.firstBattleDone&&(State.S.catchCount||0)===0;
+    let auto=autoLocked?false:!!prefs.autoBattle;
     if(this._localePanelRerendering&&this._localePanelRerenderAuto!==null)
-      auto=!!this._localePanelRerenderAuto;
+      auto=!autoLocked&&!!this._localePanelRerenderAuto;
     const selected=this.getPreferredBattleTeam().map(c=>c.uid);
     const squadMarkup=
       '<details class="prep-advanced prep-team-details" id="battle-team-details">'+
@@ -2791,7 +2792,7 @@ const UI = {
       <fieldset class="capture-mode-picker">
         <legend>${en?'Control mode':'战斗方式'}</legend>
         <div class="capture-mode-options" role="radiogroup" aria-label="${en?'Battle mode':'战斗模式'}">
-          <button type="button" class="capture-mode-option ${auto?'selected':''}" role="radio" data-battle-auto="true" aria-checked="${auto}">
+          <button type="button" class="capture-mode-option ${auto?'selected':''}" role="radio" data-battle-auto="true" aria-checked="${auto}"${autoLocked?' disabled aria-disabled="true"':''}>
             <strong>${en?'🤖 Auto battle':'🤖 自动战斗'}</strong>
             <span>${en?'Cats move, attack, use skills and dodge for you.':'猫咪自动移动、攻击、释放技能和闪避。'}</span>
           </button>
@@ -2842,7 +2843,7 @@ const UI = {
     const options=[...document.querySelectorAll('#panel .capture-mode-option[data-battle-auto]')];
     for(const button of options){
       button.onclick=()=>{
-        auto=button.dataset.battleAuto==='true';
+        auto=!autoLocked&&button.dataset.battleAuto==='true';
         for(const opt of options){
           const selected=(opt.dataset.battleAuto==='true')===auto;
           opt.classList.toggle('selected',selected);
@@ -2899,10 +2900,11 @@ const UI = {
     // First visit starts with the friendly auto recommendation; subsequent
     // battles honor the last explicit auto/manual choice from the save.
     const prefs=State.S.battlePrefs||{};
-    let initialAuto=prefs.modeChosen?!!prefs.autoBattle
-      :(firstCapture?true:!!prefs.autoBattle);
+    // A fresh profile's first battle is Manual (Auto unlocks after it); later battles keep the saved mode.
+    const autoLocked=firstCapture&&!prefs.firstBattleDone;
+    let initialAuto=autoLocked?false:!!prefs.autoBattle;
     if(this._localePanelRerendering&&this._localePanelRerenderAuto!==null)
-      initialAuto=!!this._localePanelRerenderAuto;
+      initialAuto=!autoLocked&&!!this._localePanelRerenderAuto;
     this.prepAutoBattle=initialAuto;
     const hasMedal=!!State.S.masteryBadges?.[wildSp.id];
     const masteryChallenge='🏅 '+this.rankSHelp(wildSp.rarity)+'. '+this.rankSHelp(wildSp.rarity,true)+'. '
@@ -2965,7 +2967,7 @@ const UI = {
       <fieldset class="capture-mode-picker" aria-label="${english?'Battle control':'选择战斗方式'}">
         <legend>${english?'How would you like to fight?':'这场战斗怎么打？'}</legend>
         <div class="capture-mode-options" role="radiogroup" aria-label="${english?'Battle control':'战斗方式'}">
-          <button type="button" role="radio" class="capture-mode-option ${initialAuto?'selected':''}" data-battle-auto="true" aria-checked="${initialAuto}">
+          <button type="button" role="radio" class="capture-mode-option ${initialAuto?'selected':''}" data-battle-auto="true" aria-checked="${initialAuto}"${autoLocked?' disabled aria-disabled="true"':''}>
             <strong>${english?'🤖 Auto battle':'🤖 自动战斗'} <small>${firstCapture?(english?'Recommended':'推荐'):''}</small></strong>
             <span>${english?'Cats move, attack and dodge for you.':'猫咪自动移动、攻击、放技能和闪避。'}</span>
           </button>
@@ -3016,6 +3018,7 @@ const UI = {
       refreshSel();
     };
     const changeBattleMode=auto=>{
+      if(autoLocked)auto=false;
       this.prepAutoBattle=auto;
       document.querySelectorAll('#panel .capture-mode-option').forEach(btn=>{
         const selected=(btn.dataset.battleAuto==='true')===auto;

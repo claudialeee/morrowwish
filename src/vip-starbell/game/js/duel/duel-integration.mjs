@@ -8,9 +8,9 @@
 // No art: text, borders and layout only.
 
 export const CLASSIC_KEY="sb-vip-classic";
-export const ENGINE_URL="./ring-back.mjs?v=vip-duel-16";
+export const ENGINE_URL="./ring-back.mjs?v=vip-duel-28";
 // The opening hook (appeal §1): an unnamed bell, a voice that asks to be answered, and one note too many at the end.
-export const OPENING_FOE=Object.freeze({name:["某处的铃声","A bell somewhere"]});
+export const OPENING_FOE=Object.freeze({name:["某处的铃声","A bell somewhere"],hp:80}); // short: the practice plus about two phrases
 export const OPENING_SKIP=Object.freeze(["跳过，直接看故事","Skip to the story"]);
 // Story and guardian duels offer the same way past after two losses in a row on one fight (counted like mercy, per
 // verse key). A skip moves the story on as a cleared fight but records no duel and no bells. Never in Guardian Trials
@@ -19,11 +19,32 @@ export const STORY_SKIP=Object.freeze(["跳过，继续剧情","Skip to the stor
 export const SKIP_AFTER=2;
 export const canSkip=plan=>!!plan&&(plan.kind==="finale"||(plan.kind==="guardian"&&!plan.trial));
 export const OPENING_VOICE=Object.freeze(["远处有个声音","A voice, far off"]);
-export const OPENING_LINE=Object.freeze(["……听得见的话，就摇一下。","…Ring once if you can hear me."]);
+export const OPENING_LINE=Object.freeze(["听见了？跟我摇。","Hear me? Ring after me."]);
 // The player's first answer is answered: the voice heard it, and keeps calling until the duel is won.
-export const OPENING_REPLY=Object.freeze(["……你听见了！别停，跟着我的铃声，我就能找到你。","…You heard me! Don't stop. Follow my bell, and I can find you."]);
+export const OPENING_REPLY=Object.freeze(["就是这样！别停。","That's it! Keep going."]);
 // After the last phrase: the pendant answers, unasked (the "I rang once, but it rang twice" mystery).
-export const OPENING_CODA=Object.freeze(["……叮。你没敲的一声，在远处回了你。","…Ding. A note you didn't ring answers from somewhere."]);
+// Before the first beat (jxianhua's phone playtest): who you are and what to do, then how this minigame is played,
+// with its controls shown. The opening is also the easy duel (wider timing, slower beat) and coaches each action once.
+export const OPENING_HOWTO=Object.freeze({
+ who:Object.freeze(["你是戴星铃的猫，远处有声音在找你。","You're a cat with a star bell, answering a far-off call."]),
+ do:Object.freeze(["先听，再点刚才亮的铃，点对就赢。","Listen, then tap the same bells. Right taps win."]),
+ keys:Object.freeze(["键盘：Q\u00a0W\u00a0E\u00a0R","Keys: Q\u00a0W\u00a0E\u00a0R"]),
+ start:Object.freeze(["好，我来试试","OK, let me try"]),
+ auto:5000}); // starts on its own after 5 s, so the title tap is the only tap before play
+export const OPENING_CODA=Object.freeze(["叮——你没摇的一声，又回来了","Ding. A note you never rang"]);
+// The duel is dressed in existing art only (appeal B fix 3): the painted garden behind it, your cat, and the far bell.
+const ART_BASE=new URL("../../assets/",import.meta.url);
+export const DUEL_ART=Object.freeze({cat:"player-portraits/jinjc.webp",bell:"npc/props/bell-sunlit.webp",garden:"garden/sunlit-garden-portrait.webp"});
+// Each region's own painted arena behind its duels (existing art; stranger r19: the fight screen was bare). No arena: the scene shows through.
+export const REGION_ART=Object.freeze({opening:"garden/sunlit-garden-portrait.webp",yard:"garden/sunlit-garden-portrait.webp",harbor:"combat/harbor-arena.webp",tidecave:"combat/harbor-arena.webp",forest:"combat/forest-arena.webp",library:"combat/library-arena.webp",sky:"combat/sky-arena.webp",starfall:"combat/starfall-arena.webp",finale:"combat/star-bell-arena-portrait.webp"});
+export const regionArt=r=>{const rel=REGION_ART[r];if(!rel)return "";try{return new URL(rel,ART_BASE).href;}catch{return "";}};
+// Amendment 3: every win card shows the memories (Echoes of Before) found so far and the next one's hint.
+let memMods=null;
+export function loadMemories(){if(!memMods)memMods=Promise.all([import("../resonance/bell-score.mjs?v=vip-story-24"),import("../resonance/vip-chimes.mjs?v=vip-story-24")]).then(([b,c])=>memMods={b,c},e=>{console.warn("memories not loaded",e);memMods=null;});return memMods;}
+export function chapterOf(S,mods=memMods){const V=mods?.b?.VIGNETTES,c=mods?.c?.chimeState?.(S);if(!Array.isArray(V)||!c)return null;
+ const have=new Set(Array.isArray(c.memories)?c.memories:[]),found=V.filter(v=>have.has(v.id)).length,next=V.find(v=>!have.has(v.id));
+ return {found,total:V.length,...(next?{next:[...next.hint]}:{})};}
+export const artUrl=k=>{try{return new URL(DUEL_ART[k],ART_BASE).href;}catch{return "";}};
 
 const lang=()=>globalThis.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const tr=pair=>lang()==="zh"?pair[0]:pair[1];
@@ -37,9 +58,24 @@ export function readClassic(search,storage){
   return storage?.getItem?.(CLASSIC_KEY)==="1";
  }catch{return q==="1";}
 }
+export function ringBackOptIn(search){try{return new URLSearchParams(search||"").get("ringback")==="1";}catch{return false;}}
 export function toggleHref(href,toClassic){const u=new URL(href);u.searchParams.set("classic",toClassic?"1":"0");return u.href;}
 
 // ---------- save state ----------
+// No story, guardian or wild fight won yet (the opening is not counted in won).
+// Early fights, with no opening duel (director RETURN 07:29Z): the first story fight is the tutorial duel.
+// Fight 1: a waiting 1-bell practice, then 2 bells; cannot be lost. Fight 2: 2 -> 3 bells; cannot be lost (B2: no fail
+// before level 3). Fight 3: 3 -> 4 bells, the first that can be lost. Fight 4: tier 2 at most (the cracked note).
+// Fights 1-4 carry no twist and no fake-note goal, so no fight gains two new things (B3). A save from before the counter
+// (wins but no d.fights) plays normally.
+export function earlyFight(S){const d=duelState(S),n=firstFight(S)?0:d&&Number.isInteger(d.fights)?d.fights:99;
+ const base={noGoal:true,noTwist:true};
+ if(n===0)return {...base,easy:true,safe:true,practice:true,startBells:2,maxBells:2,capTier:1};
+ if(n===1)return {...base,easy:true,safe:true,startBells:2,maxBells:3,capTier:1};
+ if(n===2)return {...base,easy:true,startBells:3,maxBells:4,capTier:1};
+ if(n===3)return {...base,capTier:2};
+ return null;}
+export const firstFight=S=>{const d=duelState(S);return !!d&&!Object.values(d.won).some(n=>(n|0)>0)&&!Object.values(d.wild||{}).some(n=>(n|0)>0);};
 export function duelState(S){
  if(!S||typeof S!=="object")return null;
  const d=S.vipDuels;
@@ -63,10 +99,21 @@ export function recordDuel(S,plan,win,bells,stats){
  if(plan.kind==="wild"&&plan.region)d.wild[plan.region]=(d.wild[plan.region]|0)+1;
  if(stats&&typeof stats==="object"&&(stats.fakesHit|0)===0)d.clean[plan.key]=true;
  if(plan.kind!=="opening"&&plan.kind!=="finale"&&plan.region)d.won[plan.region]=(d.won[plan.region]|0)+1;
+ if(plan.kind!=="opening")d.fights=(d.fights|0)+1; // fights won after the opening (the early bell steps below)
  if(plan.kind==="guardian")d.won[plan.key]=(d.won[plan.key]|0)+1;
  d.bells[plan.key]=Math.max(d.bells[plan.key]|0,Math.max(1,clampBells(bells)));
  return d;
 }
+
+// Main path (no duel): a won action battle feeds the same records the land requests read (wild wins, best bells, clean
+// wins, the early-fight counter), so a request never asks for a fight the player cannot have. Bells: 3 when the team
+// ends above half its HP, else 2 (a win always counts at least 2, the way a duel win does).
+export function actionBells(b){const t=(b?.team||[]).filter(f=>f&&f.maxhp>0);if(!t.length)return 2;
+ const r=t.reduce((k,f)=>k+Math.max(0,f.alive?f.hp:0)/f.maxhp,0)/t.length;return r>.5?3:2;}
+export function recordActionWin(S,b){const plan=planDuel(b,S);if(!plan)return null;return recordDuel(S,plan,true,actionBells(b),{fakesHit:0});}
+function hookActionWins(win){const BP=win.Battle?.CaptureBattle?.prototype;if(!BP||BP.__vipWinHook)return;BP.__vipWinHook=true;
+ const fin=BP.finish;BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);
+  if(w&&first){try{const S=win.State?.S;if(S&&recordActionWin(S,this))win.State.save?.();}catch(e){console.warn("VIP win record failed",e);}}return r;};}
 
 // ---------- what a battle becomes ----------
 function trialRule(mod){try{const r=globalThis.StarbellVipTrials?.duelRule?.(mod);return r&&typeof r==="object"?r:null;}catch{return null;}}
@@ -301,7 +348,7 @@ export function watchMenu(doc,ctl,onLeave){
   const open=!menu.hidden;
   if(open){ctl.pause?.();
    const card=menu.querySelector(".cb-system-card");
-   if(card&&!card.querySelector("[data-sb-duel-leave]")){
+   if(onLeave&&card&&!card.querySelector("[data-sb-duel-leave]")){ // the opening (no onLeave) only pauses
     const b=doc.createElement("button");b.type="button";b.dataset.sbDuelLeave="1";b.className="sb-duel-leave";b.textContent=tr(LEAVE_LABEL);
     b.onclick=()=>{menu.querySelector('[data-system="close"]')?.click();if(!menu.hidden)menu.hidden=true;onLeave();};
     const head=card.querySelector("header");if(head)head.after(b);else card.prepend(b);
@@ -345,19 +392,25 @@ export async function runBattleDuel(game,b,deps){
  let setup=null;try{setup=deps.setup?.(plan,S)||null;}catch(e){console.warn("Ring Back bell setup skipped",e);}
  const echo=isEchoFinale(plan),tones=echo?(setup?.echo?[...setup.tones]:[]):(deps.loadout?.()||[]);
  const extra=echo?{toneCap:6,once:true}:{};
- const verses=Array.isArray(plan.verses)&&plan.verses.length?plan.verses:[plan.tier];
+ const allVerses=Array.isArray(plan.verses)&&plan.verses.length?plan.verses:[plan.tier];
+ // An easy early fight is one duel, not three in a row (stranger r19: 「第 1/3 场」 as the first fight was too long).
+ const verses=earlyFight(S)?.easy?allVerses.slice(0,1):allVerses;
  const resume=verses.length>1?verseResume(S,plan.key,verses):null,first=resume?.i||0,parts=resume?.parts||[];
  if(resume)plan.resumedAt=first;
  // Verse progress and mercy are in the save: write them now, so a reload mid-fight keeps them (a full win saves in onEnd).
  const persist=()=>{if(deps.State?.S===S)try{deps.State.save?.();}catch{}};
- const startVerse=i=>{const tier=verses[i];
+ const startVerse=i=>{const early=earlyFight(S),tier=early?.capTier?Math.min(verses[i],early.capTier):verses[i];
   const mk=plan.key+"#"+i;
   // goalCard: the goal is named on the setup card (first verse) or the opening line and the HUD chip (every verse).
-  const goal=hasGoal(plan)?{goalCard:true,...(i===verses.length-1?{goal:{...GUARDIAN_GOAL,have:echoesIn(parts)}}:{})}:{};
+  const goal=hasGoal(plan)&&!early?.noGoal?{goalCard:true,...(i===verses.length-1?{goal:{...GUARDIAN_GOAL,have:echoesIn(parts)}}:{})}:{};
   // Each guardian's first verse opens with one slow demo phrase of its twist (not in a Trial replay).
-  const demo=plan.kind==="guardian"&&!plan.trial&&plan.twist&&i===0?{demo:true}:{};
-  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,...goal,...demo,planTier:Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,
+  const demo=plan.kind==="guardian"&&!plan.trial&&plan.twist&&!early?.noTwist&&i===0?{demo:true}:{};
+  const vf=verseFoe(plan.foe,tier,i,verses.length);
+  return engine.startDuel({host:deps.host(),foe:early?.easy?{...vf,hp:Math.min(Number(vf?.hp)||160,160)}:vf,tier,region:plan.region,art:{cat:artUrl("cat"),bell:artUrl("bell"),backdrop:regionArt(plan.region)},chapter:()=>chapterOf(deps.State?.S||S),loadout:tones,setup:i===first?setup:null,...goal,...demo,planTier:early?.capTier?Math.min(Math.max(...verses),early.capTier):Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist&&!early?.noTwist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,
    ...(canSkip(plan)?{skip:[...STORY_SKIP],skipAfter:SKIP_AFTER}:{}),
+   // Until the first story or wild fight is won, the duel coaches each action once, and each trick is said the moment it first appears.
+   ...(firstFight(S)?{coach:true}:{}),
+   ...(early?.maxBells?{maxBells:early.maxBells,startBells:early.startBells,...(early.easy?{easy:true}:{}),...(early.safe?{safe:true}:{}),...(early.practice?{practice:true}:{})}:{}),
    onEnd:res=>{if(ended)return;
     // Skipped: the whole fight is past. Its verse progress and mercy are cleared (nothing to resume).
     if(res?.skipped&&!res.win&&canSkip(plan)){setMercy(S,mk,0);if(verses.length>1)keepVerses(S,plan.key,verses,0,[]);persist();onEnd({...res,win:false,skipped:true});return;}
@@ -412,16 +465,16 @@ html.sb-duel-live #battle-ui .battle-tools,html.sb-duel-live #btn-auto,html.sb-d
 #sb-duel-opening-line .sb-duel-opening-voice{font-size:.7em;color:#cdbb96;margin-bottom:6px}
 #sb-duel-opening-line{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:70;box-sizing:border-box;width:min(92%,440px);padding:18px 16px;border:1px solid #cdbb96;border-radius:16px;background:#2c2635;color:#f6ecd8;text-align:center;font-size:clamp(18px,3.4vmin,26px);line-height:1.4}
 `;
-function mountToggle(doc,classic,win){
+function mountToggle(doc,classic,win,showDuel=true){
  const host=doc.querySelector("#intro .cb-title-content")||doc.getElementById("intro");if(!host||doc.getElementById("sb-duel-classic-toggle"))return;
  const btn=doc.createElement("button");btn.type="button";btn.id="sb-duel-classic-toggle";
- const paint=()=>{btn.textContent=classic?tr(["回响对决版 Ring Back","Ring Back · 回响对决版"]):tr(["经典版 Classic","Classic · 经典版"]);btn.setAttribute("aria-label",classic?tr(["切换到回响对决版","Switch to the Ring Back version"]):tr(["切换到经典版","Switch to the classic version"]));};
+ const paint=()=>{btn.textContent=classic?tr(["回响对决版","Ring Back version"]):tr(["经典版","Classic version"]);/* one language per screen (GAME-CRAFT V9) */btn.setAttribute("aria-label",classic?tr(["切换到回响对决版","Switch to the Ring Back version"]):tr(["切换到经典版","Switch to the classic version"]));};
  btn.onclick=()=>{try{classic?win.localStorage.removeItem(CLASSIC_KEY):win.localStorage.setItem(CLASSIC_KEY,"1");}catch{}win.location.href=toggleHref(win.location.href,!classic);};
  // The game's own language switch (Menu > Settings > Language) one tap from the title; it never follows the browser locale.
  const lang=doc.createElement("button");lang.type="button";lang.id="sb-title-lang";
  const paintLang=()=>{const zhNow=win.MorrowwishI18n?.get?.()==="zh";lang.textContent=zhNow?"English":"中文";lang.lang=zhNow?"en":"zh";lang.setAttribute("aria-label",zhNow?"Switch to English · 切换到英文":"切换到中文 · Switch to Chinese");lang.hidden=!win.MorrowwishI18n?.set;};
  lang.onclick=()=>{const i18n=win.MorrowwishI18n;if(!i18n?.set)return;i18n.set(i18n.get?.()==="zh"?"en":"zh");};
- const wrap=doc.createElement("div");wrap.id="sb-title-pills";wrap.append(btn,lang);
+ const wrap=doc.createElement("div");wrap.id="sb-title-pills";if(showDuel)wrap.append(btn,lang);else wrap.append(lang); // main path: the language pill only, no duel switch
  paint();paintLang();win.addEventListener("morrowwish-language-change",()=>setTimeout(()=>{paint();paintLang();},0));
  // lang.js loads deferred: label the button once it is there.
  if(!win.MorrowwishI18n)win.addEventListener?.("DOMContentLoaded",()=>setTimeout(paintLang,0),{once:true});
@@ -433,14 +486,18 @@ function mountToggle(doc,classic,win){
  place();mq?.addEventListener?.("change",place);
 }
 function install(win){
+ loadMemories(); // warm the memory list for the win cards (amendment 3)
  const doc=win.document;
- let storage=null;try{storage=win.localStorage;}catch{}
- const classic=readClassic(win.location.search,storage);
- const startToggle=()=>mountToggle(doc,classic,win);
- if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",startToggle,{once:true});else startToggle();
+ // RPG core (Project Agent, jxianhua 23:40 PST): the duel is off the main path. Every fight is the shared battle (battle.js)
+ // with its own first-battle tour. The duel runs only on an explicit opt-in (?ringback=1, kept for the
+ // later optional 铃谱 challenge), and the title no longer offers a "Ring Back version" switch.
+ const classic=!ringBackOptIn(win.location.search); // per load only: nothing stored, no in-game link sets it
  const style=doc.createElement("style");style.id="sb-duel-integration-css";style.textContent=CSS;
- if(classic){style.textContent=CSS.split("\n").filter(l=>l.includes("#sb-duel-classic-toggle")||l.includes("#sb-title-")).join("\n");doc.head.append(style);return;}
+ if(classic){const pills=()=>mountToggle(doc,true,win,false);if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",pills,{once:true});else pills();
+  hookActionWins(win);style.textContent=CSS.split("\n").filter(l=>l.includes("#sb-duel-classic-toggle")||l.includes("#sb-title-")).join("\n");doc.head.append(style);return;}
  doc.documentElement.classList.add("sb-duel");doc.head.append(style);
+ const startToggle=()=>mountToggle(doc,false,win,false); // opt-in: the language pill only; a plain load is the main game
+ if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",startToggle,{once:true});else startToggle();
  const guard=on=>{doc.documentElement.classList.toggle("sb-duel-guard",!!on);guardStage(doc.getElementById("stage"),!!on);};
  const setLive=on=>{doc.documentElement.classList.toggle("sb-duel-live",!!on);guard(on);};
  const host=()=>doc.getElementById("stage")||doc.body;
@@ -467,14 +524,15 @@ function install(win){
  if(stage)new win.MutationObserver(()=>{
   const intro=doc.getElementById("cb-player-first-intro");
   if(!intro||intro.dataset.sbDuelOk||intro.dataset.sbDuelPending)return;
-  if(duelState(win.State?.S)?.bells?.opening){intro.dataset.sbDuelOk="1";return;}
-  intro.dataset.sbDuelPending="1";intro.inert=true;openingDuel(win,intro,deps);
+  intro.dataset.sbDuelOk="1";
  }).observe(stage,{childList:true});
+ // No opening duel (director RETURN 07:29Z, jxianhua 23:33 PST: the music duel is our addition and must not be a fresh
+ // player's first screen). The intro ends in the garden story; the first duel is the first story fight, and it is the tutorial.
 }
-async function openingDuel(win,intro,deps){
- const doc=win.document,owner=win.State?.S;
+async function openingDuel(win,intro,deps,done){
+ const doc=win.document,owner=win.State?.S;let unwatch=()=>{};
  const show=()=>{const g=win.__game;if(g){g.keys={};if(g.mouse)g.mouse.down=false;} // duel keys never leak into garden walking
-  deps.guard?.(false);intro.inert=false;intro.dataset.sbDuelOk="1";delete intro.dataset.sbDuelPending;intro.querySelector("button")?.focus?.();};
+  unwatch();deps.guard?.(false);if(typeof done==="function")done();else{intro.hidden=false;intro.inert=false;}};
  const line=doc.createElement("div");line.id="sb-duel-opening-line";line.setAttribute("role","status");
  const who=doc.createElement("div");who.className="sb-duel-opening-voice";who.textContent=tr(OPENING_VOICE);
  const said=doc.createElement("div");said.textContent=tr(OPENING_LINE);line.append(who,said);
@@ -484,14 +542,17 @@ async function openingDuel(win,intro,deps){
  line.remove();
  if(!engine||!intro.isConnected||win.State?.S!==owner)return show();
  let ended=false,mercy=0;
- const run=()=>{ended=false;try{engine.startDuel({host:deps.host(),foe:{...OPENING_FOE},tier:0,region:"opening",loadout:[],pin:{who:[...OPENING_VOICE],line:[...OPENING_LINE],reply:[...OPENING_REPLY]},skip:[...OPENING_SKIP],coda:[...OPENING_CODA],mercy,onEnd:(res={})=>{
+ const run=()=>{ended=false;try{ctl=engine.startDuel({host:deps.host(),foe:{...OPENING_FOE,portrait:artUrl("bell")},tier:0,region:"opening",loadout:[],pin:{who:[...OPENING_VOICE],line:[...OPENING_LINE],reply:[...OPENING_REPLY]},skip:[...OPENING_SKIP],coda:[...OPENING_CODA],mercy,easy:true,coach:true,loseContinue:false,
+  // GAMEPLAY-PLAN (c): the opening cannot be lost. Phrase 1 waits for each tap; misses cost the chord, never HP.
+  practice:true,safe:true,maxBells:2,chapter:()=>chapterOf(owner),art:{backdrop:artUrl("garden"),cat:artUrl("cat"),bell:artUrl("bell")},onEnd:(res={})=>{
   if(ended)return;ended=true;
   if(win.State?.S!==owner){deps.guard?.(false);return;}
   if(res.win){recordDuel(owner,{kind:"opening",key:"opening",region:"opening",tier:0},true,res.bells);try{win.State.save?.();}catch{}show();return;}
-  // A loss offers Retry (engine, same duel), Continue (rings the opening again) and Skip to the story.
+  // A loss offers Retry (engine, same duel) and Skip to the story (loseContinue false: no Continue).
   if(res.skipped){show();return;}
   mercy=Math.min(9,(Number(res.mercy)|0)+1);win.setTimeout(run,300);
- }});}catch(e){console.error("Ring Back opening duel failed; showing the story cards",e);show();}};
+ }});unwatch();unwatch=watchMenu(doc,{pause:()=>ctl?.pause?.(),resume:()=>ctl?.resume?.()},null);}catch(e){console.error("Ring Back opening duel failed; showing the story cards",e);show();}};
+ let ctl=null;
  run();
 }
 if(typeof window!=="undefined"&&window.document)install(window);
