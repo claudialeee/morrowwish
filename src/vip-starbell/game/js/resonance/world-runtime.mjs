@@ -433,6 +433,8 @@ function install(){
  }
  function autoTalk(){
   if(autoTalkTimer||mode!=="region"||!explorer||explorer.puzzle||ceremony||pending||game?.scene!=="map"||game.battle||dialoguePaused())return;
+  /* starbell-8 line 0: fight first. Before the first win the Windchime arrival skips straight to the beast (chainEncounter starts it). */
+  if(current().world().location==="harbor"&&!State.S?.vipRpg?.firstWin&&["harbor:H-01","harbor:H-02","harbor:H-03"].includes(current().view().current?.id)){if(window.CatBondResonance?.fightFirst?.())queueMicrotask(()=>{if(!chainEncounter())render();});return;}
   const v=current().view(),id=v.current?.id,op=AUTO_TALK[id];if(!op||!v.objective?.includes(op))return;
   const R=State.S.vipRpg||(State.S.vipRpg={v:1});const done=R.autoTalk||(R.autoTalk=[]);if(done.includes(id))return;
   const n=storyNpcs().find(n=>isMainNpc(n,v));if(!n)return;

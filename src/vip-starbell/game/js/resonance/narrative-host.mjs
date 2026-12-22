@@ -224,6 +224,19 @@ function install(){
  window.addEventListener("cat-bond-resonance-support-result",event=>{runtime.support(event.detail)});
  window.addEventListener("cat-bond-resonance-postgame-result",event=>{runtime.postgame(event.detail)});
  // Map and cinematic hosts can present the current scene without granting evidence.
- window.CatBondResonance=Object.freeze({continueFinaleVictory:()=>{const v=runtime.view();if(v.current?.id==="finale:B-03"&&v.objective.length===0&&v.cursor===v.current.lines.length){const r=runtime.finish(runtime.capture());if(!r.ok)return false;}if(runtime.view().current?.id==="finale:B-04"){void window.CatBondChapterCinematics?.play?.("finale:B-04");return true;}return false;},captureAction:runtime.capture,meetTraveler:runtime.meetTraveler,isCurrentAction:runtime.isCurrentAction,exchange:runtime.exchange,initialize:runtime.initialize,npcProfile:runtime.npcProfile,residents:runtime.residents,isMulingFollowing:runtime.follows,view:runtime.view,snapshot:runtime.snapshot,showCurrent:show,close,recordEvidence:runtime.evidence,commitFinaleVictory:runtime.commitFinaleVictory,commitRuinsVictory:runtime.commitRuinsVictory,recordNPC:runtime.recordNPC,ambient:runtime.ambient,completeGardenTrust:runtime.completeGardenTrust,syncGardenTrust:runtime.syncGardenTrust,support:runtime.support,postgame:runtime.postgame,supportProfile:runtime.supportProfile,ambientAvailable:runtime.ambientAvailable});
+ /* starbell-8 line 0 (fight first): before the first win, arriving in Windchime settles the arrival and bell-house beats in the
+   canonical engine (Skye's and Alder's NPC evidence, their lines marked read) so the Belltongue fight is the next step. The talk
+   with Skye and Alder comes after the win instead. Returns true when the beast fight is the current objective. */
+function fightFirst(){
+ if(State.S?.vipRpg?.firstWin||State.S?.resonanceExploration?.location!=="harbor")return false;
+ const who={"harbor:H-01":"qilan","harbor:H-03":"jiedeng"};
+ for(let i=0;i<6;i++){const v=runtime.view(),id=v.current?.id;if(!["harbor:H-01","harbor:H-02","harbor:H-03"].includes(id))break;
+  if(who[id]&&v.objective.some(o=>o.startsWith("npc:"))&&!runtime.recordNPC({sceneId:id,npcId:who[id],region:"harbor",token:runtime.capture()}).ok)return false;
+  for(let k=0;k<12&&runtime.view().cursor<runtime.view().current.lines.length;k++)if(!runtime.nextLine(runtime.capture()).ok)return false;
+  if(!runtime.finish(runtime.capture()).ok)return false;
+  const R=State.S.vipRpg||(State.S.vipRpg={v:1});const late=R.lateTalk||(R.lateTalk=[]);if(!late.includes(id))late.push(id);}
+ const v=runtime.view();return v.current?.id==="harbor:H-04"&&v.objective[0]==="battle:chime-beast";
+}
+window.CatBondResonance=Object.freeze({fightFirst,continueFinaleVictory:()=>{const v=runtime.view();if(v.current?.id==="finale:B-03"&&v.objective.length===0&&v.cursor===v.current.lines.length){const r=runtime.finish(runtime.capture());if(!r.ok)return false;}if(runtime.view().current?.id==="finale:B-04"){void window.CatBondChapterCinematics?.play?.("finale:B-04");return true;}return false;},captureAction:runtime.capture,meetTraveler:runtime.meetTraveler,isCurrentAction:runtime.isCurrentAction,exchange:runtime.exchange,initialize:runtime.initialize,npcProfile:runtime.npcProfile,residents:runtime.residents,isMulingFollowing:runtime.follows,view:runtime.view,snapshot:runtime.snapshot,showCurrent:show,close,recordEvidence:runtime.evidence,commitFinaleVictory:runtime.commitFinaleVictory,commitRuinsVictory:runtime.commitRuinsVictory,recordNPC:runtime.recordNPC,ambient:runtime.ambient,completeGardenTrust:runtime.completeGardenTrust,syncGardenTrust:runtime.syncGardenTrust,support:runtime.support,postgame:runtime.postgame,supportProfile:runtime.supportProfile,ambientAvailable:runtime.ambientAvailable});
 }
 if(document.readyState==="complete")install();else document.addEventListener("DOMContentLoaded",install,{once:true});
