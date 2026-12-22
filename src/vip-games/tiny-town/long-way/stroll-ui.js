@@ -172,7 +172,7 @@ const T={
   hint1:{en:'Follow a cue: walk with the arrow keys.',zh:'跟着线索走：用方向键走路。'},
   hint1t:{en:'Follow a cue: tap Go, or tap the map.',zh:'跟着线索走：点「去」，或点地图。'},
   hint2:{en:'Stand still on it to savour. Hold the button to let time pass.',zh:'站在那儿别动就能品味。按住按钮，时间会流过去。'},
-  hint3:{en:'Home while the lanterns are lit (about an hour and a half after sunset), with at least two moments savoured.',zh:'趁灯笼亮着回家（日落后约一个半小时），今天至少品味过两个时刻。'},tHomeShort:{en:'Home under the lanterns, but {k} today: no lantern bonus (savour {need})',zh:'踩着灯笼光到家，可今天只品味了 {n} 个：没有灯笼奖励（要 {need} 个）'},
+  hint3:{en:'Home while the lanterns are lit (about an hour and a half after sunset), with at least two moments savoured.',zh:'趁灯笼亮着回家（日落后约一个半小时），今天至少品味过两个时刻。'},hint3e:{en:'Home under the lanterns, with two moments savoured.',zh:'灯笼下回家，今天品味过两个时刻。'},tHomeShort:{en:'Home under the lanterns, but {k} today: no lantern bonus (savour {need})',zh:'踩着灯笼光到家，可今天只品味了 {n} 个：没有灯笼奖励（要 {need} 个）'},
   hintClose:{en:'Hide tip',zh:'收起提示'},
   // invite
   inviteTitle:{en:'An invitation',zh:'一份邀请'},inviteYes:{en:'I’ll try',zh:'我去看看'},inviteNo:{en:'Maybe not',zh:'再说吧'},
@@ -390,7 +390,7 @@ function pumpToasts(){
 let hintNow=0,hintSince=0;
 function showHint(n){if(U.hints[n]||P&&P.days>0&&n!==0)return;if((n===1||n===2)&&tutOn())return;if(hintNow===n)return;hintNow=n;hintSince=performance.now();renderHint()}
 function doneHint(n){if(!n)return;U.hints[n]=1;if(hintNow===n){hintNow=0;renderHint()}store.write(UKEY,U)}
-function hintText(n){return n===1?t(touchy()||innerWidth<800?'hint1t':'hint1'):t('hint'+n)}
+function hintText(n){return n===1?t(touchy()||innerWidth<800?'hint1t':'hint1'):n===3&&S&&S.dayIndex<=1?t('hint3e'):t('hint'+n)}
 function renderHint(){const el=document.getElementById('nzHint');if(!el)return;
   if(!hintNow){el.hidden=true;el.innerHTML='';return}
   el.hidden=false;el.innerHTML='<p>'+glyph('💡 ','')+esc(hintText(hintNow))+'</p><button type="button" class="lw-btn small" data-act="hintClose" aria-label="'+esc(t('hintClose'))+'">✕</button>';}

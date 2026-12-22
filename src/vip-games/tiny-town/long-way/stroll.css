@@ -375,3 +375,5 @@ html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-togg
   .nz-cueline small,.nz-cueline .nz-tags{font-size:14px}
   .lw-toast{font-size:14px}
 }
+/* the score never clips in the one-row HUD; the chain chip gives way first */
+@media (max-width:799px),(pointer:coarse){.nz-pts,.nz-clock{flex:0 0 auto;white-space:nowrap}.nz-hud-info{flex:0 0 auto;overflow:visible}.nz-hud .nz-combo{flex:1 1 0;min-width:0}}
