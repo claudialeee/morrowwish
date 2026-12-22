@@ -192,7 +192,7 @@ F.on("level-end",d=>{
  F.save();
  const newSkins=[];skinList().forEach((x,k)=>{if(x.open&&!openBefore[k])newSkins.push(x.k);});
  last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
-  starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,helped:d.helped===true,rewound:rw,crashes:Array.isArray(d.crashes)?d.crashes.slice(-20):[],
+  starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,helped:d.helped===true,missed:Array.isArray(d.missed)?d.missed.filter(n=>Number.isInteger(n)&&n>0&&n<10).slice(0,5):[],rewound:rw,crashes:Array.isArray(d.crashes)?d.crashes.slice(-20):[],
   newBest:countOf(after)>countOf(before)||(after[3]&&!before[3]),totalBefore,total:total(),
   nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,assisted:d.assist===true,canResume:!cleared&&!!d.canResume,fork:d.fork===true,railBoost:d.railBoost===true,
   ghostNew:cleared&&d.ghostNew===true,ghostBest:Number.isFinite(d.ghostBest)?d.ghostBest:null};
@@ -363,10 +363,12 @@ function resultRows(){
  if(!lvF.daily&&lvF.rule&&r.cleared){const G=lvF.rule.gold,T=+lvF.timeLimit,tm=+r.time,ok=x=>x?" ✓":" ✗";
   H(L("CLEAR","过关")+ok(r.got[0])+" · "+L("GOLD "+r.starsGot+"/"+G,"金星 "+r.starsGot+"/"+G)+ok(r.got[1])+" · "+
    L("TIME "+runSecs(tm)+"/"+secs(T)+"s","用时 "+runSecs(tm)+"/"+secs(T)+" 秒")+ok(r.got[2]));
-  if(r.helped)out.push(L("The game flipped for you: star 1 only. Tap yourself for stars 2 and 3.","这次是游戏帮你翻转的：只得 1 颗星。自己点，才能拿第 2、3 颗星。"));
-  else if(!r.got[1]&&!r.got[2])out.push(L((G-r.starsGot)+" gold short and "+runSecs(tm-T)+"s slow: pick a side at each fork","还差 "+(G-r.starsGot)+" 颗金星、慢 "+runSecs(tm-T)+" 秒：每个岔口选一边"));
-  else if(!r.got[1])out.push(L((G-r.starsGot)+" gold short: take the +1 GOLD side","还差 "+(G-r.starsGot)+" 颗金星：走「+1 金星」那边"));
-  else if(!r.got[2]){const n2=Math.max(1,Math.ceil((tm-T)/1.2-1e-9));out.push(L(runSecs(tm-T)+"s short: take "+n2+" more boost","差 "+runSecs(tm-T)+" 秒：再走 "+n2+" 次加速道"));}
+  // Director 17:35Z: a teaching fork passed with no tap is named on the fix line.
+  const ms=(r.missed||[]).length&&(!r.got[1]||!r.got[2])?L(" · fork "+r.missed.join(", ")+": no tap"," · 岔口 "+r.missed.join("、")+" 没点"):"";
+  if(r.helped)out.push(L("The game flipped for you: star 1 only. Tap yourself for stars 2 and 3.","这次是游戏帮你翻转的：只得 1 颗星。自己点，才能拿第 2、3 颗星。")+ms);
+  else if(!r.got[1]&&!r.got[2])out.push(L((G-r.starsGot)+" gold short and "+runSecs(tm-T)+"s slow: pick a side at each fork","还差 "+(G-r.starsGot)+" 颗金星、慢 "+runSecs(tm-T)+" 秒：每个岔口选一边")+ms);
+  else if(!r.got[1])out.push(L((G-r.starsGot)+" gold short: take the +1 GOLD side","还差 "+(G-r.starsGot)+" 颗金星：走「+1 金星」那边")+ms);
+  else if(!r.got[2]){const n2=Math.max(1,Math.ceil((tm-T)/1.2-1e-9));out.push(L(runSecs(tm-T)+"s short: take "+n2+" more boost","差 "+runSecs(tm-T)+" 秒：再走 "+n2+" 次加速道")+ms);}
   return lead(out,hint);}
  const lvR=levels()[r.index]||{},gdR=!lvR.daily&&(Array.isArray(lvR.guide)||lvR.safe===true),easy=lvR.easy===true&&!gdR,
   cnt=" ("+r.starsGot+"/"+r.starsTotal+L(" ★ PICKED UP"," 颗 ★ 已拾取")+")";

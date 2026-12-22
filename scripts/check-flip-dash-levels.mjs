@@ -218,7 +218,7 @@ if(!usingDemo){const guidedLv=lv=>!!lv&&!lv.daily&&(Array.isArray(lv.guide)||lv.
  const pols=[['never',()=>false],['every frame',()=>true],['every 7',n=>n%7===0],['every 20',n=>n%20===0],['every 45',n=>n%45===0]];
  for(const p of [.02,.05,.1,.3])for(let r=0;r<5;r++)pols.push(['random '+p+' #'+(r+1),()=>rnd()<p]);
  for(let i=0;i<levels.length;i++){const lv=levels[i],id=lv&&lv.id||'#'+(i+1);if(!guidedLv(lv)||ONLY&&id!==ONLY)continue;
-  let runs=0,bad=0;
+  let runs=0,bad=0,slowN=0,b2='';
   for(const [name,pol] of pols)for(const dt of [1/60,1/30]){const sb=sandbox(levels),prof={};sb.window.FDVIP.profile=()=>prof;sb.window.FDVIP.save=()=>{};sb.ctx.levelStart=i;sb.game.init(1);let t=0,n=0;runs++;
    while(sb.ctx.running&&t<120){if(pol(n))sb.game.down();sb.game.tick(dt);t+=dt;n++;}
    const e=sb.events.find(x=>x[0]==='level-end');
@@ -227,8 +227,13 @@ if(!usingDemo){const guidedLv=lv=>!!lv&&!lv.daily&&(Array.isArray(lv.guide)||lv.
    // run has a profile to save one in).
    else if(name==='never'&&e[1].ghostNew){bad++;fail(id,'a rewound guided run (never tapping) set the best-run ghost');}
    // ... and level-end says it was rewound, so the level UI keeps its (shortened) time out of the best time and SHARE.
-   else if(name==='never'&&e[1].rewound!==true){bad++;fail(id,'level-end of a rewound guided run (never tapping) does not say rewound:true');}}
-  console.log(' '+id.padEnd(5)+' guided: '+(runs-bad)+'/'+runs+' never-tap, mashing, fixed-beat and random-tap runs clear'+(bad?'  << FAIL':''));}}
+   else if(name==='never'&&e[1].rewound!==true){bad++;fail(id,'level-end of a rewound guided run (never tapping) does not say rewound:true');}
+   // Rule B2 (fd-8 levels): the time limit and the 1.5 s crash cost only withhold the TIME star; a slow or crashed run
+   // still clears with star 1.
+   else if(lv.rule&&!(e[1].stars&&e[1].stars[0]===1)){bad++;fail(id,'B2: a cleared run tapping '+name+' did not earn star 1 ('+JSON.stringify(e[1].stars)+')');}
+   else if(lv.rule&&(e[1].time>lv.timeLimit||(e[1].crashes||[]).length))slowN++;}
+  if(lv.rule)b2=', B2: '+slowN+' of them over '+lv.timeLimit+' s or crashed, all cleared with star 1';
+  console.log(' '+id.padEnd(5)+' guided: '+(runs-bad)+'/'+runs+' never-tap, mashing, fixed-beat and random-tap runs clear'+b2+(bad?'  << FAIL':''));}}
 // The human timing rule (the solver proves a path exists; this proves a player who presses each tap a little off
 // and re-plans can still clear). Only the rule runs here; the seeded player sweep is in the timing script itself.
 if(!args.includes('--no-timing')&&!usingDemo){const {timingCheck}=await import('./check-flip-dash-level-timing.mjs');

@@ -14,8 +14,9 @@ window.FD_LEVELS=[
   // target share the screen (review R9-1); each new thing (pink blocks, gold stars, the mid-air double tap, the boost
   // rail, a middle-lane star row) is named before it arrives.
   objects:[
-  // fd-8 (CORE-LOOP-AUDIT section 4): 2 free gold (1200, the 4005 hover) and 5 forks, each 360 px with no wall: a gold
-  // side and a rail-only boost side. Star 2 needs 4 gold, star 3 needs 2 boosts (26.9 s), so every fork is a choice.
+  // fd-8 (CORE-LOOP-AUDIT section 4): 2 free gold (1200, the 4005 hover) and 5 forks with no wall: a gold side and a
+  // short rail-only boost (from 130 px before the gold to 50 px after it), so one run cannot take both sides of a fork
+  // (a lane switch covers 145 px, 290 px boosted; test t9b). Star 2 needs 4 gold, star 3 the time limit.
   {t:"text",x:1070,y:250,en:"DODGE PINK BLOCKS · GRAB GOLD ★",cn:"躲开粉色方块 · 收集金色 ★"},
   {t:"star",x:1200,y:126},
   {t:"wall",x:1200,from:"floor",n:1},
@@ -24,8 +25,8 @@ window.FD_LEVELS=[
   {t:"text",x:2400,y:250,en:"BOOST RAIL: TOUCH IT TO SPEED UP · WATCH AHEAD",cn:"加速轨道：碰到就变快 · 小心前面"},
   // F1 (taught): the runner is on the ceiling; the gold is on the floor side.
   {t:"text",x:2900,y:250,en:"FORK: GOLD OR BOOST, PICK ONE",cn:"岔口：金星或加速，选一边"},
-  {t:"boost",x:2930,w:300,rail:"ceil"},
-  {t:"text",x:3010,y:215,en:"BOOST -1.7s",cn:"加速 -1.7 秒",mark:true},
+  {t:"boost",x:2975,w:180,rail:"ceil"},
+  {t:"text",x:3010,y:215,en:"BOOST -1.2s",cn:"加速 -1.2 秒",mark:true},
   {t:"star",x:3105,y:410},
   {t:"text",x:3105,y:320,en:"+1 GOLD",cn:"+1 金星",mark:true},
   {t:"text",x:3875,y:250,en:"MIDDLE ★: TAP, TAP AGAIN MID-AIR",cn:"中间的 ★：点一下，空中再点",arc:true},
@@ -33,26 +34,26 @@ window.FD_LEVELS=[
   {t:"wall",x:4905,from:"ceil",n:1},
   {t:"wall",x:5235,from:"floor",n:1},
   // F2 (taught): the runner is on the ceiling; the boost is on the floor side.
-  {t:"boost",x:5345,w:300,rail:"floor"},
-  {t:"text",x:5440,y:320,en:"BOOST -1.7s",cn:"加速 -1.7 秒",mark:true},
+  {t:"boost",x:5400,w:180,rail:"floor"},
+  {t:"text",x:5440,y:320,en:"BOOST -1.2s",cn:"加速 -1.2 秒",mark:true},
   {t:"star",x:5530,y:126},
   {t:"text",x:5530,y:215,en:"+1 GOLD",cn:"+1 金星",mark:true},
   {t:"wall",x:6465,from:"floor",n:1},
   {t:"wall",x:7185,from:"ceil",n:1},
-  // F3: the mid-air pair (+2, the double tap) against a floor boost.
-  {t:"text",x:7250,y:250,en:"MID-AIR +2 OR BOOST",cn:"空中 +2 或加速",arc:true},
-  {t:"boost",x:7280,w:300,rail:"floor"},
-  {t:"text",x:7340,y:360,en:"BOOST -1.7s",cn:"加速 -1.7 秒",mark:true},
-  {t:"star",x:7400,y:268},
-  {t:"star",x:7460,y:262},
-  {t:"text",x:7480,y:200,en:"MID-AIR +2",cn:"空中 +2",mark:true},
+  // F3: a +2 gold pair up top against a short floor boost.
+  {t:"text",x:7250,y:250,en:"+2 GOLD OR BOOST",cn:"+2 金星或加速"},
+  {t:"boost",x:7310,w:160,rail:"floor"},
+  {t:"text",x:7340,y:360,en:"BOOST -1.2s",cn:"加速 -1.2 秒",mark:true},
+  {t:"star",x:7400,y:126},
+  {t:"star",x:7460,y:126},
+  {t:"text",x:7480,y:200,en:"+2 GOLD",cn:"+2 金星",mark:true},
   // F4 and F5: free picks.
-  {t:"boost",x:7750,w:300,rail:"floor"},
-  {t:"text",x:7810,y:320,en:"BOOST -1.7s",cn:"加速 -1.7 秒",mark:true},
+  {t:"boost",x:7770,w:180,rail:"floor"},
+  {t:"text",x:7810,y:320,en:"BOOST -1.2s",cn:"加速 -1.2 秒",mark:true},
   {t:"star",x:7900,y:126},
   {t:"text",x:7900,y:215,en:"+1 GOLD",cn:"+1 金星",mark:true},
-  {t:"boost",x:8200,w:300,rail:"ceil"},
-  {t:"text",x:8260,y:215,en:"BOOST -1.7s",cn:"加速 -1.7 秒",mark:true},
+  {t:"boost",x:8220,w:180,rail:"ceil"},
+  {t:"text",x:8260,y:215,en:"BOOST -1.2s",cn:"加速 -1.2 秒",mark:true},
   {t:"star",x:8350,y:410},
   {t:"text",x:8350,y:320,en:"+1 GOLD",cn:"+1 金星",mark:true},
   // The run-out: two walls 300 px apart at the level's own speed, each with its own label (review R13-H).
