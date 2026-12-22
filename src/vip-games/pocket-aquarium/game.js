@@ -302,7 +302,7 @@ function update(dt){
    if(f.hunger>=f.sp.peck+f.sp.starve*r.patience&&!vetoed('sulk',f)){f.sulk=8;f.hunger=-1;r.hearts=Math.max(0,r.hearts-(r.sulkHeart??1));for(let k=0;k<(r.sulkMud|0);k++)r.sludge.push(Math.max(0,r.settle-(r.sulkMudFor??r.settle)));r.sulks++;if(r.stock<=0||r.t-(r.dryAt??-99)<4)r.drySulks=(r.drySulks||0)+1;breakCombo();addPop(f.x,f.y-20,r.mode==='grow'&&r.ext.growDays&&!r.cfg.tut?L().gSulkCause:L().sulk,true);sfx('aq_sulk');}
   }
   let target=null,near=Infinity;const gr=r.mode==='grow'&&r.noRefill;
-  for(const p of r.pellets){if(!wants(f,p.type))continue;if(gr&&!p.feast&&p.to!==f)continue;/* 8c (c1, director 21:49Z): no fish turns toward a pellet no tap gave it */const d=Math.hypot(p.x-f.x,p.y-f.y);if(d<sense(f)*(p.feast?2:1)&&d<near){near=d;target=p;}}
+  for(const p of r.pellets){if(p.dead||!wants(f,p.type))continue;if(gr&&!p.feast&&p.to!==f)continue;/* 8c (c1, director 21:49Z): no fish turns toward a pellet no tap gave it */const d=Math.hypot(p.x-f.x,p.y-f.y);if(d<sense(f)*(p.feast?2:1)&&d<near){near=d;target=p;}}
   const sp=f.sp.speed*(r.water<30?.8:1)*(f.sulk>0?.6:1)*Math.max(.8,scale);
   if(target){const dx=target.x-f.x,dy=target.y-f.y,d=Math.hypot(dx,dy)||1;f.vx+=(dx/d*sp*2.6-f.vx)*Math.min(1,dt*3);f.vy+=(dy/d*sp*2.6-f.vy)*Math.min(1,dt*3);}
   else if(f.sulk>0){const edge=f.x<W/2?40:W-40;f.vx+=((edge-f.x)*.6-f.vx)*Math.min(1,dt*1.5);f.vy+=((bottom()-f.y)*.4-f.vy)*Math.min(1,dt);}
@@ -311,13 +311,14 @@ function update(dt){
   if(f.x<42){f.x=42;f.vx=Math.abs(f.vx);}if(f.x>W-42){f.x=W-42;f.vx=-Math.abs(f.vx);}
   if(f.y<top()){f.y=top();f.vy=Math.abs(f.vy);}if(f.y>bottom()){f.y=bottom();f.vy=-Math.abs(f.vy);}
   if(target&&Math.hypot(f.x-target.x,f.y-target.y)<f.size*.85+7){r.pellets.splice(r.pellets.indexOf(target),1);feed(f,target);}
-  else if(gr&&!target){const p=r.pellets.find(p=>!p.feast&&!p.to&&!p.toStray&&wants(f,p.type)&&Math.hypot(f.x-p.x,f.y-p.y)<f.size*.85+7);if(p){r.pellets.splice(r.pellets.indexOf(p),1);feed(f,p);}}
+  else if(gr&&!target){const p=r.pellets.find(p=>!p.dead&&!p.feast&&!p.to&&!p.toStray&&wants(f,p.type)&&Math.hypot(f.x-p.x,f.y-p.y)<f.size*.85+7);if(p){r.pellets.splice(r.pellets.indexOf(p),1);feed(f,p);}}
  }
  for(let i=r.pellets.length-1;i>=0;i--){const p=r.pellets[i];
+  if(p.dead){p.rest-=dt;p.r=Math.max(1,5*p.rest);if(p.rest<=0)r.pellets.splice(i,1);continue;}/* 8d (director 22:31Z, REFERENCES 8): a Grow miss rests about 1 s on the sand, shrinking away */
   p.vy+=(52*r.sink*Math.max(.85,scale)-p.vy)*Math.min(1,dt*2.4);p.vx+=((current?current*Math.sin(r.t*.35+p.y*.004):0)-p.vx)*Math.min(1,dt*1.6);
   p.x+=p.vx*dt;p.y+=p.vy*dt;
   if(p.x<6||p.x>W-6){p.x=cap(p.x,6,W-6);p.vx*=-.4;}
-  if(p.y>=sandY()){r.pellets.splice(i,1);waste(p);}
+  if(p.y>=sandY()){if(r.mode==='grow'&&r.noRefill&&!p.feast){p.dead=true;p.rest=1;p.y=sandY();p.vx=0;p.vy=0;p.to=null;p.toStray=null;}else r.pellets.splice(i,1);waste(p);}
  }
  // Wasted food clouds the water until it settles (run.settle, 25 s each by default).
  for(let i=r.sludge.length-1;i>=0;i--){r.sludge[i]+=dt;if(r.sludge[i]>r.settle)r.sludge.splice(i,1);}
@@ -586,13 +587,13 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
  hook('update',(dt,r)=>{const g=r.mode==='grow'&&r.ext.grow;if(!g||r.ended)return;
   for(const f of r.fish){const t=growSize(f);if(f.size!==t){f.size+=(t-f.size)*Math.min(1,dt*6);if(Math.abs(t-f.size)<.05)f.size=t;}}
   // A pellet still falling that lands on a full fish of its colour is eaten anyway (it never reaches the sand).
-  for(let i=r.pellets.length-1;i>=0;i--){const p=r.pellets[i];if(p.feast)continue;
+  for(let i=r.pellets.length-1;i>=0;i--){const p=r.pellets[i];if(p.feast||p.dead)continue;
    const f=r.fish.find(f=>!f.stray&&f.type===p.type&&f.hunger<0&&f.sulk<=0&&Math.hypot(f.x-p.x,f.y-p.y)<f.size*.85+7);
    if(f){r.pellets.splice(i,1);overfeed(f,p);}}
   // A full fish swims aside from a pellet of its colour sinking toward it (within 40 px of its mouth), so only a pellet
   // dropped right on it overfeeds it; one dropped beside it goes on to the hungry fish it was aimed at.
   for(const f of r.fish){if(f.hunger>=0||f.sulk>0||f.stray)continue;const reach=f.size*.85+7;let p=null,pd=reach+40;
-   for(const q of r.pellets){if(q.feast||q.type!==f.type||q.y>f.y+f.size*.5)continue;const d=Math.hypot(q.x-f.x,q.y-f.y);if(d<pd){pd=d;p=q;}}
+   for(const q of r.pellets){if(q.feast||q.dead||q.type!==f.type||q.y>f.y+f.size*.5)continue;const d=Math.hypot(q.x-f.x,q.y-f.y);if(d<pd){pd=d;p=q;}}
    if(!p)continue;const ax=f.x>=p.x?1:-1;if((ax<0&&f.x<=44)||(ax>0&&f.x>=W-44))continue;
    f.x=cap(f.x+ax*Math.max(70,f.sp.speed*2)*dt,42,W-42);f.vx=ax*Math.max(Math.abs(f.vx),f.sp.speed*.5);}});
  // Trades.
@@ -917,7 +918,7 @@ hook('update',(dt,r)=>{const e=r.ext.growDays;if(!e||r.ended)return;
  // Out of food with the order short and no food still to come: a passer-by swaps food for a spare fish (tap a spare: it
  // leaves, +G_SWAP_FOOD food), a real choice (that spare's album entry or bonus goes with it). With no spare to swap, or
  // 8 s without a swap, the day can't be won, so it ends now with the why-card, not after a long wait for the bell.
- if(r.cfg.order?.fish?.length&&r.stock<=0&&!r.pellets.length&&!gOrderState(r).filled&&(!r.cfg.twist||e.twisted)){
+ if(r.cfg.order?.fish?.length&&r.stock<=0&&!r.pellets.some(p=>!p.dead)&&!gOrderState(r).filled&&(!r.cfg.twist||e.twisted)){
   if(r.index<=1&&!r.cfg.tut&&!e.rescued){const need=gLineNeed(r.cfg.order,r.fish).reduce((a,b)=>a+b,0);// E f38b1837 / director 18:28Z: B2 holds, the margin costs ★3
    if(need>0){e.rescued=need;r.stock+=need;e.outAt=null;e.twistMsg=tr(L().gRescue,{n:need});e.twistUntil=r.t+6;r.intro=Math.max(r.intro||0,6);sfx('aq_join');hud();return;}}
   const sw=gSwappable(r),l=L();
@@ -1449,6 +1450,17 @@ hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.ended&&r.ext.growDays;if(!e)r
 hook('hud',r=>{let el=$('gStar3Hud');if(!el){el=h('small',{id:'gStar3Hud',class:'g-star3-hud'});document.querySelector('.hud .chip.goal')?.appendChild(el);}
  const on=!!r&&r.mode==='grow'&&!!r.ext.growDays&&r.index<=2&&!r.ended&&(state==='playing'||state==='paused');el.hidden=!on;if(!on)return;
  const n=gWaste(r),l=L(),t=n?tr(l.gStar3Lost,{n}):l.gStar3Rule;if(el.textContent!==t)el.textContent=t;el.classList.toggle('lost',n>0);});
+// 8d (director 22:31Z, REFERENCES 8): the fish kept at home swim in the next day's tank for its first 8 s (shared paintFish art,
+// not part of the day: no bubble, no food), with one line 「你的鱼缸：n 条鱼」.
+Object.assign(T.en,{gHomeLine:'Your tank: {n} fish'});Object.assign(T.zh,{gHomeLine:'你的鱼缸：{n} 条鱼'});
+const G_HOME_SHOW=8;
+hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow'||r.cfg.tut)return;const home=growData().home||[];if(!home.length){e.home=null;return;}
+ e.homeFish=home.map((k,i)=>{const [t,st]=k.split('-').map(Number);return {type:t,stage:st,size:GROW_SIZE[st]||30,x:60+i*((W-120)/Math.max(1,home.length-1||1)),y:top()+40+(i%2)*40,vx:(i%2?-1:1)*30,vy:0,wait:1,blink:i,eatFlash:0};});
+ e.home=home.length;e.homeUntil=G_HOME_SHOW;addPop(W/2,top()+8,tr(L().gHomeLine,{n:home.length}),false,true);});
+hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.ext.growDays;if(!e||!e.homeFish)return;const out=r.t>e.homeUntil;
+ for(const f of e.homeFish){f.blink+=dt*7;if(out)f.vx=(f.vx<0?-1:1)*90;f.x+=f.vx*dt;if(!out){if(f.x<42){f.x=42;f.vx=Math.abs(f.vx);}if(f.x>W-42){f.x=W-42;f.vx=-Math.abs(f.vx);}}}
+ if(out)e.homeFish=e.homeFish.filter(f=>f.x>-60&&f.x<W+60);if(!e.homeFish.length)e.homeFish=null;});
+hook('draw',c=>{const e=run&&run.mode==='grow'&&run.ext.growDays;if(!e||!e.homeFish)return;for(const f of e.homeFish)paintFish(f);});
 // the first tap on a fish with no bubble: its countdown (and, from Day 3, the coax offer); a second tap on it coaxes
 const gCoax=(r,x,y)=>{const e=r.ext.growDays,l=L();let best=null,bd=31;
  for(const f of r.fish){if(f.sulk>0||f.hunger>=0)continue;const d=Math.min(Math.hypot(x-f.x,y-f.y)-f.size,gBubD(f,x,y));if(d<bd){bd=d;best=f;}}
