@@ -360,6 +360,16 @@ class CaptureBattle {
         zh: touch ? '🌀 看到「！」点闪避' : '🌀 看到「！」按空格闪避',
         en: touch ? '🌀 See "!"? Tap Dodge' : '🌀 See "!"? Press Space',
         done: b => b._coachDodged },
+      // Rule J3 (director 22:07Z cond. 2): the harder step after the lesson is the next 「！」 at full speed. Done when a
+      // fresh cue has come and gone (dodged or not); _stepCueAt marks its fight time for the probe.
+      { key: 'dodge2', hl: 'mv-dodge',
+        zh: '🌀 这次不慢了，自己闪',
+        en: '🌀 No slow now: dodge it yourself',
+        done: b => { const me = b.me?.(), cue = !!me && (b.enemies || []).some(e => b.warnCue(e, me));
+          const p = b._cue2 || 0;
+          if (p === 0 && !cue) b._cue2 = 1;
+          else if (p === 1 && cue) { b._cue2 = 2; b._stepCueAt = b.t; }
+          return p === 2 && !cue; } },
       { key: 'finish', hl: null,
         zh: '🎉 打空斗志，就能交朋友',
         en: '🎉 Empty its spirit to befriend it',

@@ -144,15 +144,7 @@ for (const lang of ['zh', 'en']) {
     b.t = 1; b.update(1 / 60); const first = b.vipMood.mood; b.t = 60; b.update(1 / 60);
     check(first !== 'hungry' && b.vipMood.mood !== 'hungry', lang + ': enc 2 is never Hungry (start ' + first + ', at 60 s ' + b.vipMood.mood + ')');
   }
-  // 6. Encounter 1 card lights only the matching approach.
-  {
-    const env = load(lang, { catchCount: 0, fish: 5 }); openCard(env, {});
-    const html = cardHtml(env);
-    check((zh ? /它饿了：喂小鱼干/ : /It's hungry: give a fish/).test(html), lang + ': enc 1 card says 它饿了：喂小鱼干');
-    const lit = (html.match(/data-approach="(\w+)"[^>]*class="[^"]*is-lit/g) || []).map(s => s.match(/data-approach="(\w+)"/)[1]);
-    const dim = (html.match(/data-approach="(\w+)"[^>]*class="[^"]*is-dim/g) || []).length;
-    check(lit.join() === 'treat' && dim === 2, lang + ': enc 1 lights Treat only (lit ' + lit.join() + ', dim ' + dim + ')');
-  }
+  // 6. Encounter 1 used to light the matching card; rule J2 (director 22:07Z cond. 1) lights the mood bubble instead (J checks below).
   // Enc 3: the coach line names the price.
   {
     const env = load(lang, { catchCount: 2, fish: 5 }); openCard(env, { mood: 'playful' });
@@ -489,6 +481,57 @@ for (const lang of ['zh', 'en']) {
 {
   const g = fs.readFileSync(root + 'game.js', 'utf8');
   check(/✨ 点亮起的「'\+name\+'」打空斗志/.test(g) && /👊 按住右边空白处攻击，打空斗志/.test(g) && /isDefaultGoal/.test(g), 'day5d amber: the skill and idle lines replace only the plain goal line and keep 「打空斗志」');
+}
+// ---- rule J (director 22:03Z + 22:07Z conditions; GAMEPLAY-PLAN rev 7): red first on 0dbf0396a ----
+for (const lang of ['zh', 'en']) {
+  const zh = lang === 'zh';
+  { // J2 cond. 1: fight 1 lights the mood bubble (the source of the answer), never a card, with one <= 8-word line.
+    const env = load(lang, { catchCount: 0, fish: 5 }); openCard(env, {});
+    const html = cardHtml(env);
+    const litCards = (html.match(/data-approach="\w+"[^>]*class="[^"]*is-(lit|dim)/g) || []).length;
+    check(litCards === 0, lang + ': J2: the fight-1 card lights no card (' + litCards + ' lit or dim)');
+    check(/class="cbb-mood is-lit"/.test(html), lang + ': J2: the fight-1 card lights the mood bubble');
+    check((zh ? /看它的心情，选同色的卡/ : /Read its mood, pick the same color/).test(html) && !(zh ? /它饿了：喂小鱼干/ : /It's hungry: give a fish/).test(html),
+      lang + ': J2: the fight-1 line teaches the read without naming the answer');
+    const col = id => ((html.match(new RegExp('data-approach="' + id + '"[^>]*style="--mood:(#[0-9a-f]+)')) || [])[1]);
+    const M = env.window.CBBefriend.MOODS;
+    check(col('treat') === M.hungry.color && col('play') === M.playful.color && col('soothe') === M.shy.color,
+      lang + ': J2: each card wears its mood color, so 「同色」 is true (' + [col('treat'), col('play'), col('soothe')].join() + ')');
+  }
+  { // J2: the S needs the read and no Ultimate finish, in fight 1 too (its mood is pinned, so no pip fills).
+    const sim = (pick, ult) => { const env = load(lang, { catchCount: 0, fish: 5 }); const b = new env.CaptureBattle();
+      b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.t = 1; b.game = { toast() {}, refreshHUD() {} };
+      b.update(1 / 60); if (ult) b.ultimate(); else b.resolveHit(b.enemies[0], 'me', { power: 1 });
+      b.openNow = true; b.update(1 / 60); b.befriendPick.openedAt = -1e9;
+      const right = env.window.CBBefriend.MOODS[b.vipMood.mood].approach;
+      env.window.CBBefriend.choose(b, pick === 'right' ? right : pick === 'wrong' ? env.window.CBBefriend.APPROACHES.find(a => a.id !== right).id : pick(right));
+      if (b.befriendPick) { b.befriendPick.openedAt = -1e9; env.window.CBBefriend.choose(b, right); }
+      return new env.Game().gradeBattle(b).grade; };
+    check(sim('right', false) === 'S', lang + ': J2: fight 1, right read, no Ultimate → S');
+    check(sim('right', true) !== 'S', lang + ': J2: fight 1, right read but an Ultimate KO → no S (' + sim('right', true) + ')');
+    check(sim('wrong', false) !== 'S', lang + ': J2: fight 1, wrong first read → no S');
+    // Bot (GAMEPLAY-PLAN J2 bars), 200 seeds, combat grade S assumed (testGrade): careful vs sloppy.
+    let rnd = 7; const r = () => ((rnd = (rnd * 1103515245 + 12345) % 2147483648) / 2147483648);
+    let careful = 0, sloppy = 0; const N = 200;
+    for (let i = 0; i < N; i++) { if (sim('right', false) === 'S') careful++;
+      const ids = ['play', 'soothe', 'treat']; if (sim(() => ids[Math.floor(r() * 3)], r() < .5) === 'S') sloppy++; }
+    const lo = careful / N - 2 * Math.sqrt((careful / N) * (1 - careful / N) / N);
+    console.log(lang + ': J2 fight-1 bot: careful S ' + careful + '/' + N + ', sloppy S ' + sloppy + '/' + N);
+    check(lo >= .9 && sloppy / N <= .5, lang + ': J2: careful S 2-SE lower bound ≥ 90% and sloppy S ≤ 50% (' + careful + ', ' + sloppy + ' of ' + N + ')');
+  }
+}
+{ // J2 prep card + HUD; J3 step; J4 result line (source; the browser probes show them).
+  const v = fs.readFileSync(root + 'vip-befriend.js', 'utf8'), u = fs.readFileSync(root + 'ui.js', 'utf8'), bs = fs.readFileSync(root + 'battle.js', 'utf8');
+  check(/S：读对它，不用必杀/.test(v) && /S: read it right, no Ult/.test(v), 'J2: the fight-1 HUD carries the S line (zh + en)');
+  const pm = u.slice(u.indexOf('  prepMoodLine(sp,en){'), u.indexOf('  addPrepMore('));
+  check(/S：读对它，不用必杀/.test(pm) && /S: read it right, no Ult/.test(pm), 'J2: the fight-1 prep card carries the S line (zh + en)');
+  check(/key: 'dodge2'/.test(bs) && /🌀 这次不慢了，自己闪/.test(bs) && /No slow now: dodge it yourself/.test(bs) && /st\.key==='dodge'&&!this\._coachDodged/.test(bs),
+    'J3: fight 1 has a later full-speed 「！」 step after the slowed lesson, and the slow stays on the lesson only');
+  { const env = load('zh', { catchCount: 0 }), R = env.window.CBBefriend.resultLine, E = load('en', { catchCount: 0 }).window.CBBefriend.resultLine;
+    const r = { mood: 'hungry', approach: 'treat', right: true, firstTry: true, lesson: true };
+    check(/之后：心情会变，连错两次它就跑/.test(R({ befriend: r }, false)) && /Later: moods change; miss twice and it runs/.test(E({ befriend: r }, true))
+      && !/之后：/.test(R({ befriend: { ...r, lesson: false } }, false)), 'J4: the first result card (and only it) says what gets harder next');
+    check(/用必杀收尾：没有 S/.test(R({ befriend: r, ultKO: true }, false)), 'J2: the fight-1 result says an Ultimate finish cost the S'); }
 }
 console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP fish-loop checks passed');
 process.exit(failed ? 1 : 0);

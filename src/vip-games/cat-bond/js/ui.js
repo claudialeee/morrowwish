@@ -2939,7 +2939,9 @@ const UI = {
     const mood=B.startMood(sp),M=B.MOODS[mood];if(!M)return '';
     const ic=window.CBIcons?.html?.('mood-'+mood,'')||'';
     const lose=(State.S.catchCount||0)===2?'<p class="prep-lose">'+(en?'This one can be lost: retry when HP runs out':'这一场会输：血量见底就重来')+'</p>':'';
-    return '<p class="prep-mood" style="--mood:'+M.color+'">'+ic+'<b>'+(en?'Mood now: '+M.en:'它现在的心情：'+M.zh)+'</b></p>'+lose;
+    // Rule J2 (director 22:03Z): fight 1's top mark needs a skill, said before the fight in at most 8 words.
+    const sLine=(State.S.catchCount||0)===0?'<p class="prep-s">'+(en?'S: read it right, no Ult':'S：读对它，不用必杀')+'</p>':'';
+    return '<p class="prep-mood" style="--mood:'+M.color+'">'+ic+'<b>'+(en?'Mood now: '+M.en:'它现在的心情：'+M.zh)+'</b></p>'+sLine+lose;
   },
   addPrepMore(goId,en){
     const card=document.querySelector('#panel .card'),row=document.getElementById(goId)?.parentElement;

@@ -5241,3 +5241,10 @@ html[lang^="zh"] #battle-ui .move.is-new::after{content:'新'}
    shrinks so the card's text and its details row fit above the buttons. */
 @media (max-height:700px){#panel>.card.cr-split #cr{width:128px!important;height:100px!important;margin:2px auto!important}
  #panel>.card.cr-split .card-toast + h2,#panel>.card.cr-split h2{margin-top:4px}}
+/* Rule J2 (director 22:07Z cond. 1): fight 1 lights the mood bubble, never a card; each card wears its mood's color. */
+#cb-befriend .cbb-mood.is-lit{box-shadow:0 0 0 3px color-mix(in srgb,var(--mood) 70%,#fff);animation:cbb-lit 1.2s ease-in-out infinite}
+#cb-befriend .cbb-row button[style*="--mood"]{border-top:4px solid var(--mood)}
+#panel .card .prep-s{margin:2px auto 4px;font:800 13px system-ui,sans-serif;color:#7a4b12;text-align:center}
+#battle-steer .bs-sgoal{font-weight:800}
+@media(max-width:340px){#battle-steer .bs-full.bs-sgoal{display:inline}}
+.cbb-next{display:block;margin-top:3px;color:#7a4b12;font-weight:750}

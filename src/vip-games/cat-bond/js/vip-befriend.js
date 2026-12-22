@@ -122,7 +122,7 @@ const startCapture=P.startCaptureSeq;
 P.startCaptureSeq=function(){
  this.vipInitMood();
  // An Ultimate that empties the spirit counts before the card reads the mood.
- if(this._lastHitUlt&&!this.befriendResult)ultPip(this);
+ if(this._lastHitUlt&&!this.befriendResult){if(this.vipMood?.pinned)this._ultKO=true;ultPip(this);}
  if(this.befriendResult)return startCapture.call(this);
  openPick(this);
 };
@@ -162,7 +162,7 @@ function choose(b,id,timeout=false){
   // Fish comes in only from reading (cb-8 line 3): a right free read +2 (an S adds +1 at grading). A cat your
   // Ultimate scared pays no read fish and no S (director, rev 120).
   const readFish=isRight&&!A?.cost&&!scared?2:0;
-  b.befriendResult={approach:timeout?null:id,mood:m.mood,start:m.start,right:isRight,sure,askAlong:ask,readFish,scared,
+  b.befriendResult={approach:timeout?null:id,mood:m.mood,start:m.start,right:isRight,sure,askAlong:ask,readFish,scared,lesson:!!m.pinned,
    timeout,firstTry:!second,changes:m.changes,tries:(b._befriendTries||[]).length+1};
   if(readFish&&!b.masteryChallenge)fishPop(b,readFish);
   const E=en();
@@ -207,13 +207,14 @@ const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries
  const box=document.createElement('div');box.id='cb-befriend';box.setAttribute('role','dialog');
  box.setAttribute('aria-label',E?'How will you befriend it?':'你要怎样和它交朋友？');
  // Encounter 1 lights only the matching approach and says why (cb-8 line 6); later cards leave the read to the player.
- const lesson=firstLesson(b)&&!p.second,lit=lesson?M.approach:null;
- const lessonLine={hungry:['它饿了：喂小鱼干',"It's hungry: give a fish"],playful:['它想玩：逗它玩','It wants to play: Play'],
-  shy:['它害羞：安抚它','It is shy: Soothe it']}[m.mood];
+ // Rule J2 (director 22:07Z cond. 1): fight 1 still teaches the read, but lights the mood bubble (the source of the
+ // answer), never a card; every card wears its mood's color, so 「同色」 is true on every card.
+ const lesson=firstLesson(b)&&!p.second,lit=null;
+ const colorOf=id=>Object.values(MOODS).find(x=>x.approach===id)?.color||'#ccc';
  const stake=p.second&&stakes(b);
  const scaredNow=m.mood==='shy'&&!!m.ultShy&&!stake;
  const justChanged=!b.masteryChallenge&&!p.second&&!lesson&&mode==='sure'&&m.changes>0&&b.t-(m.changedAt||0)<8;
- const hint=lesson?(E?lessonLine[1]:lessonLine[0])
+ const hint=lesson?(E?'Read its mood, pick the same color':'看它的心情，选同色的卡')
   :stake?(E?M.hintEn:M.hintZh)
   :p.second?(E?M.hintEn+'. Any approach works now.':M.hintZh+'。现在任何方式都可以。'):(E?M.hintEn:M.hintZh);
  // Encounter 3 brings in the price (cb-8 line 6): one coach line, only when the player can pay it.
@@ -235,11 +236,11 @@ const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries
   return E?'free':'免费';
  };
  const label=a=>a.cost&&mode==='ask'?(E?'Ask it along':'求它跟你走'):(E?a.en:a.zh);
- box.innerHTML='<div class="cbb-card"><div class="cbb-mood" style="--mood:'+M.color+'">'+ic('mood-'+m.mood)+
+ box.innerHTML='<div class="cbb-card"><div class="cbb-mood'+(lesson?' is-lit':'')+'" style="--mood:'+M.color+'">'+ic('mood-'+m.mood)+
   '<b>'+(E?'Mood: ':'心情：')+(E?M.en:M.zh)+'</b></div><p class="cbb-title">'+(E?'Its spirit is calm. How will you befriend it?':'它的斗志平静下来了。你要怎样和它交朋友？')+
   '</p><p class="cbb-hint'+(lesson?' cbb-lesson':'')+'">'+hint+'</p>'+coach+'<div class="cbb-row">'+APPROACHES.map(a=>{
    const off=(tried.includes(a.id)&&a.id!==M.approach)||(a.cost&&mode==='none'),cls=lit?(a.id===lit?'is-lit':'is-dim'):(a.cost&&(stake||(justChanged&&!scaredNow))&&mode!=='none'?'is-pulse':'');
-   return '<button type="button" data-approach="'+a.id+'"'+(cls?' class="'+cls+'"':'')+(off?' disabled':'')+'>'+ic(a.icon)+'<span>'+label(a)+
+   return '<button type="button" data-approach="'+a.id+'" style="--mood:'+colorOf(a.id)+'"'+(cls?' class="'+cls+'"':'')+(off?' disabled':'')+'>'+ic(a.icon)+'<span>'+label(a)+
     '</span><small class="cbb-price">'+chip(a)+'</small></button>';}).join('')+
   '</div><p class="cbb-foot">'+
   (b.masteryChallenge?(scaredNow?(E?'Rematch: your Ultimate scared it, so no S this time. No coins or bond here.':'重赛：必杀吓到它了，这次拿不到 S。不发金币和默契。')
@@ -287,7 +288,9 @@ function fishChip(b){
  if(chip.dataset.n!==String(n)||chip.dataset.lang!==String(E)){chip.dataset.n=String(n);chip.dataset.lang=String(E);
   chip.querySelector('.bf-n').textContent=String(n);chip.setAttribute('aria-label',(E?'Fish: ':'小鱼干：')+n);}
  let steer=document.getElementById('battle-steer');
- const want=catches()>=3&&!b.masteryChallenge&&!b.done,stuck=!!b.vipMood?.ultShy,key=String(E)+(stuck?'s':'');
+ // Rule J2: in fight 1 the same slot carries the S line (≤ 8 words); the steer line comes from encounter 4.
+ const sGoal=catches()===0&&!b.masteryChallenge&&!b.done;
+ const want=(catches()>=3||sGoal)&&!b.masteryChallenge&&!b.done,stuck=!!b.vipMood?.ultShy,key=String(E)+(stuck?'s':'')+(sGoal?'j':'');
  if(want&&(!steer||steer.dataset.lang!==key)){
   steer?.remove();steer=document.createElement('div');steer.id='battle-steer';steer.dataset.lang=key;
   const ic=n=>window.CBIcons?.html?.(n,'')||'';
@@ -299,6 +302,8 @@ function fishChip(b){
   // Ult-Shy is sticky for the encounter (rev 148 item 4): say so instead of the dodge steer.
   if(stuck){steer.innerHTML='<span class="bs-full">'+(E?'Scared by your Ultimate: it stays Shy this fight · Soothe befriends it, no S':'被必杀吓到了：这场它会一直害羞 · 安抚能收服，拿不到 S')+'</span>';
    steer.setAttribute('aria-label',E?'Your Ultimate scared it: it stays Shy for this fight; Soothe still befriends it, but there is no S':'被必杀吓到了：这场它会一直害羞；安抚还能收服，但拿不到 S');}
+  if(sGoal){steer.innerHTML='<span class="bs-full bs-sgoal">'+(E?'S: read it right, no Ult':'S：读对它，不用必杀')+'</span>';
+   steer.setAttribute('aria-label',E?'For an S: read its mood right and do not finish with the Ultimate':'想拿 S：读对它的心情，不用必杀收尾');}
   bar.appendChild(steer);
  }
  if(steer)steer.hidden=!want;
@@ -369,7 +374,9 @@ if(G){
  const grade=G.gradeBattle;
  G.gradeBattle=function(b){
   const out=grade.call(this,b),res=b?.befriendResult||null;out.befriend=res;
-  if(out.grade==='S'&&(!res?.right||res?.scared)){out.grade='A';out.bonusCoins=24;out.befriendCapped=true;}
+  // Rule J2: fight 1's mood is pinned (no pip), but its S still needs no Ultimate finish, as its prep card and HUD say.
+  if(out.grade==='S'&&(!res?.right||res?.scared||b?._ultKO)){out.grade='A';out.bonusCoins=24;out.befriendCapped=true;}
+  if(b?._ultKO)out.ultKO=true;
   if(res&&b.masteryChallenge)res.practice=true;
   // Befriend fish comes only from reading (cb-8 line 3): the grade table's fish column goes. A right free read
   // +2, an S +1 more; a sure Treat and ask-along +0, and ask-along pays no coins either.
@@ -401,7 +408,10 @@ function resultLine(perf,E){
   :r.right?(E?'Befriended: '+M.en+' cat × '+how+'. Perfect read! +12 coins, +15 bond'+(r.readFish?', +2 fish':''):'交友：'+M.zh+'的猫 × '+how+'，读懂它了！金币 +12、默契 +15'+(r.readFish?'、小鱼干 +2':''))
   :(E?'Befriended: '+M.en+' cat × '+how+'. '+M.en+' cats want '+APPROACHES.find(a=>a.id===M.approach).en+'; S needs the right read':
    '交友：'+M.zh+'的猫 × '+how+'。'+M.zh+'的猫想要「'+APPROACHES.find(a=>a.id===M.approach).zh+'」；选对才能拿 S');
- return '<small class="grade-explain cbb-result'+(r.right?' right':'')+'">'+text+'</small>';
+ // Rule J2/J4 (director 22:03Z/22:07Z): fight 1 says why an Ultimate KO lost the S, and what gets harder next.
+ const ko=perf.ultKO&&r.right&&r.firstTry!==false?(E?' · Ultimate finish: no S':' · 用必杀收尾：没有 S'):'';
+ const next=r.lesson&&!r.practice?'<small class="grade-explain cbb-next">'+(E?'Later: moods change; miss twice and it runs':'之后：心情会变，连错两次它就跑')+'</small>':'';
+ return '<small class="grade-explain cbb-result'+(r.right?' right':'')+'">'+text+ko+'</small>'+next;
 }
 window.CBBefriend={MOODS,APPROACHES,temperament,startMood,nerveOf,PICK_SECONDS,choose,resultLine,treatMode,treatPrice};
 })();
