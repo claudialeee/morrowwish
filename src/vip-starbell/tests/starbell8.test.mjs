@@ -56,4 +56,5 @@ await check('starbell-9 range cue: a basic fired from beyond reach shows the rea
 await check('starbell-9 line 1: loop fights have no passive Ultimate charge; a clean lunge dodge is +25 and a hit is -15',()=>{
  assert.match(bj,/if \(!this\._vipWild\) this\.gainUlt\(8 \* dt\);/);
  assert.match(rc,/if\(b\._vipWild\)\{if\(hit\)b\.ult=Math\.max\(0,\(b\.ult\|\|0\)-15\);else b\.gainUlt\?\.\(25\);\}/);});
+await check('starbell-9 item 5: an Ultimate tap before the meter is full says why and how to fill it',()=>{assert.match(bj,/必杀还没充满（'\+pct\+'\/100）：出招和闪避会充能/);assert.match(bj,/Ultimate not full yet \('\+pct\+'\/100\): attack and dodge to fill it/);});
 if(failed){console.log(failed+' failed');process.exit(1);}console.log('starbell8: '+n+' passed');

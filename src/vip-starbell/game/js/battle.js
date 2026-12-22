@@ -3818,7 +3818,8 @@ class CaptureBattle {
       return false;
     }
     if(this.ult<100){
-      this.game.toast({zh:'必杀能量不足',en:'Not enough ultimate energy'});
+      /* starbell-9 item 5 (director 16:36Z): a tap before the meter is full says why and how to fill it */
+      const pct=Math.floor(this.ult);this.game.toast({zh:'必杀还没充满（'+pct+'/100）：出招和闪避会充能',en:'Ultimate not full yet ('+pct+'/100): attack and dodge to fill it'});
       return false;
     }
     const f=this.me(),skill=f.ultSkill;
