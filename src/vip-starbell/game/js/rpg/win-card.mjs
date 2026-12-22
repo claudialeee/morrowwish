@@ -5,7 +5,7 @@
 //  4. the cliffhanger / next question and a 30-60 s goal, with one Continue.
 // After Windchime's last scene (harbor:H-05) a chapter card shows the twist, Skye joining and the six-bell strip.
 // Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
-import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-26";
+import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-27";
 
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
 const tr=p=>zh()?p[0]:p[1];
@@ -48,7 +48,7 @@ const isGuardian=b=>!!(b?.libraryEncounter||b?.forgeState||b?.storyBoss||b?.regi
 const regionOf=b=>String(b?.libraryEncounter?.region||b?.regionalCombat?.region||b?._analyticsRegion||"");
 // What the card shows for one won fight (pure; tested).
 export function planCard(S,b,before){
- const r=S?.vipRpg||{},first=!r.firstWin&&(before?.level|0||1)<=1,guard=isGuardian(b),region=regionOf(b);
+ const r=S?.vipRpg||{},guard=isGuardian(b),first=!r.firstWin&&guard&&(before?.level|0||1)<=1,region=regionOf(b); // supervisor 09:10Z: the first-win memory belongs to the first guardian, not a wild cat
  const key=first?"first":guard?"guardian":null;
  return {growth:growthOf(S,before),memory:key?[...MEMORY[key]]:null,cliff:key?[...CLIFF[key]]:null,
   talent:points(S)>0?offers(S).slice(0,2).map(t=>t.id):[],goal:[...(first&&region==="harbor"?GOAL.harbor:GOAL.any)],first};}
@@ -138,7 +138,7 @@ function install(win){
  // Review r2 B1: only a win whose own result panel opened within 4 s gets a card, and never over a live fight.
  const show=()=>{win.__sbRpgCardPending=false;const S=win.State?.S,g=win.__game;if(!pending||!S)return;if(panel?.classList.contains("open"))return;/* a follow-up panel: wait for it to close */const {b,before}=pending;pending=null;
   if(g?.scene==="battle"||(g?.battle&&g.battle!==b&&!g.battle.done))return;
-  const card=planCard(S,b,before);rpg(S).firstWin=1;save();showWinCard(doc,card);};
+  const card=planCard(S,b,before);if(card.first||(hero(S)?.level|0)>1){rpg(S).firstWin=1;save();}showWinCard(doc,card);};
  // The game's own win panel comes first; the card follows the moment it closes.
  if(panel)new win.MutationObserver(()=>{if(!pending)return;const open=panel.classList.contains("open");
   if(open&&!pending.saw){if(win.performance.now()-pending.at<4000)pending.saw=true;else pending=null;return;}

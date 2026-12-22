@@ -263,7 +263,7 @@ class CaptureBattle {
     this.coach = this.initCoach();
     // VIP: the whole first guided battle cannot be lost (HP floor stays after the tour's last step).
     this._firstSafe = !!this.coach;
-    // VIP (director 08:30Z, first win took 66.8 s): the guided first fight is shorter (guardian HP x0.4; 0.55 still took 31 s in a bot run).
+    // VIP: a guided first WILD fight is shorter (HP x0.4); the guided guardian's HP is set in regional-combat.mjs (x0.5).
     if (this._firstSafe) for (const e of this.enemies || []) { e.maxhp = Math.max(30, Math.round(e.maxhp * 0.4)); e.hp = Math.min(e.hp, e.maxhp); }
   }
 

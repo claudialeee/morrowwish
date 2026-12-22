@@ -22,7 +22,7 @@ check('every line is bilingual; the chapter card names six lands; no innerHTML, 
  assert.equal(W.CHAPTER.lands.length,6);
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/rpg/win-card.mjs',import.meta.url)),'utf8');
  assert.doesNotMatch(src,/innerHTML|<svg|getContext\(|gradient\(/);assert.doesNotMatch(src,/duel\//);
- const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');assert.ok(html.includes('js/rpg/win-card.mjs?v=vip-rpg-4'));
+ const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');assert.ok(html.includes('js/rpg/win-card.mjs?v=vip-rpg-5'));
  assert.match(src,/get\("ringback"\)==="1"/,'the card stays out of the opt-in duel build (same check as ringBackOptIn)');
 });
 check('Skye: hurt and refusing after the bell-room fight; two picks, each echoed in her join line at the chapter end',()=>{
@@ -38,4 +38,5 @@ check('review r2: a veteran (level 2+) never gets the first-win memory; stale wi
  assert.match(src,/g\?\.scene==="battle"/,'never over a live fight');assert.match(src,/if\(!prev\)\{/,'the first event per save (boot, slot load) only records');assert.match(src,/fresh\("harbor:H-04"\)/);assert.match(src,/fresh\("harbor:H-05"\)/);
  const bt=fs.readFileSync(fileURLToPath(new URL('../game/js/resonance/bell-talents.mjs',import.meta.url)),'utf8');assert.match(bt,/#sb-rpg-card"\)/,'the old picker never opens under the card');
 });
+check('supervisor 09:10Z: a first win on a wild cat gets no first-win memory or Gran goal',()=>{const S=hero(1,30);globalThis.State.S=S;const c=W.planCard(S,{},{level:1,xp:0});assert.equal(c.first,false);assert.equal(c.memory,null);assert.deepEqual(c.goal,[...W.GOAL.any]);});
 console.log(`VIP Starbell win card: ${n} checks passed (growth, memory, forced talent pick, cliffhanger, goal; chapter card).`);

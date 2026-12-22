@@ -23,8 +23,9 @@ class Game {
     this.mouse = { x: 0, y: 0, active: false, idle: 0, down: false };
     this.keys = {};
     this.isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-    // VIP: labels only. A touch device or a phone-width window never names keyboard keys (director 08:30Z).
-    Object.defineProperty(this, 'keyless', { configurable: true, get: () => this.isTouch || (window.innerWidth || 1e4) <= 600 });
+    // VIP: labels follow the input device. A touch device never names keyboard keys (director 08:30Z); a narrow
+    // window with a mouse keeps WASD/Space, because its controls are the keyboard (supervisor 09:10Z).
+    Object.defineProperty(this, 'keyless', { configurable: true, get: () => this.isTouch || !!window.matchMedia?.('(pointer:coarse)')?.matches });
     // virtual joystick (battle movement on touch): {active, ox,oy, dx,dy}
     this.joystick = { active: false, ox: 0, oy: 0, dx: 0, dy: 0, id: null };
     this.touchAutoFire=false; // manual phone players can focus on moving and skill timing
@@ -1137,7 +1138,7 @@ class Game {
       `野生 ${GameData.speciesName(wildSpecies)} · Lv.${this.battle.wildLevel} · ${wildSpecies.rarity}`;
     this.buildTeamSlots();
     if(this.battle._firstDuoShowcase){
-      this.toast({zh:'💞 双猫合击已就绪！按 F 或点击双猫合击，释放首次搭档绝招！',
+      this.toast(this.keyless?{zh:'💞 双猫合击已就绪！点击双猫合击，释放首次搭档绝招！',en:'💞 Duo is ready! Tap Duo for your first team move!'}:{zh:'💞 双猫合击已就绪！按 F 或点击双猫合击，释放首次搭档绝招！',
         en:'💞 Duo is ready! Press F or tap Duo for your first team move!'});
     }
     this._battleHoveredSkill=null;
@@ -1500,7 +1501,7 @@ class Game {
         <p><strong>Attack:</strong> press and hold the right half; aims at the nearest enemy.</p>
         <p><strong>Skills:</strong> tap the bottom skill buttons; tap Dodge to avoid a hit.</p>
         <p><strong>Ultimate:</strong> tap the cyclone once the meter is full. Tap a teammate portrait to switch.</p></section>
-        <section class="battle-help-section ${!this.isTouch?'preferred':''}">
+        <section class="battle-help-section ${!this.isTouch?'preferred':''}" ${this.keyless?'hidden':''}>
         <b>Computer / keyboard</b><p><strong>Move:</strong> WASD or arrow keys; aim with mouse.</p>
         <p><strong>Attack:</strong> hold left click or J; Q / E use skills; Space dodges.</p>
         <p><strong>Ultimate:</strong> R; 1 / 2 / 3 switch cats; P toggles auto-battle.</p></section>
@@ -1510,7 +1511,7 @@ class Game {
         <p><strong>攻击：</strong>在右半边按住，自动瞄准最近的野猫。</p>
         <p><strong>技能：</strong>点击下方技能按钮；点击「闪避」躲攻击。</p>
         <p><strong>必杀：</strong>能量满后点旋风；点队友头像切换猫咪。</p></section>
-        <section class="battle-help-section ${!this.isTouch?'preferred':''}">
+        <section class="battle-help-section ${!this.isTouch?'preferred':''}" ${this.keyless?'hidden':''}>
         <b>电脑 / 键鼠</b><p><strong>移动：</strong>WASD 或方向键；鼠标瞄准。</p>
         <p><strong>攻击：</strong>按住鼠标左键或 J；Q / E 放技能；空格键闪避。</p>
         <p><strong>必杀：</strong>R；1 / 2 / 3 换猫；P 切换自动战斗。</p></section>
