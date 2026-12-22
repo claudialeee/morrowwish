@@ -493,6 +493,8 @@ for (const lang of ['zh', 'en']) {
     check(/class="cbb-mood is-lit"/.test(html), lang + ': J2: the fight-1 card lights the mood bubble');
     check((zh ? /看它的心情，选同色的卡/ : /Read its mood, pick the same color/).test(html) && !(zh ? /它饿了：喂小鱼干/ : /It's hungry: give a fish/).test(html),
       lang + ': J2: the fight-1 line teaches the read without naming the answer');
+    const foot = (html.match(/<p class="cbb-foot">([\s\S]*?)<\/p>/) || [, ''])[1];
+    check(!/喂|Treat|fish/i.test(foot.replace(/<[^>]+>/g, '')) && (zh ? /S/ : /S/).test(foot), lang + ': J2: the fight-1 card foot does not name the answer (' + foot.replace(/<[^>]+>/g, ' ').trim().slice(0, 60) + ')');
     const col = id => ((html.match(new RegExp('data-approach="' + id + '"[^>]*style="--mood:(#[0-9a-f]+)')) || [])[1]);
     const M = env.window.CBBefriend.MOODS;
     check(col('treat') === M.hungry.color && col('play') === M.playful.color && col('soothe') === M.shy.color,

@@ -249,6 +249,8 @@ const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries
    :p.second?(E?'Second try: it joins you, but the read bonus and S grade are gone.':'第二次机会：它会跟你走，但没有读心奖励，也拿不到 S。')
    :scaredNow?(E?'Read right: no fish spent. It is scared, so no read fish and no S this time.':'读对了，不花鱼。它被吓到了，这次没有读心小鱼干，也拿不到 S。')
    // Rule H2 (rev 148 item 1): on a Hungry card the right read IS the 🐠1 Treat, so the free-read foot would lie.
+   // Rule J2: the fight-1 foot never names the answer; the lit bubble is the source (director 22:07Z cond. 1).
+   :lesson?(E?'Right read: +15 bond, +12 coins, and S is possible.':'选对了：默契 +15、金币 +12，还可以拿 S。')
    :m.mood==='hungry'?(E?'Hungry: the right read is a 🐠1 Treat (an S gives that fish back). +15 bond, +12 coins.':'饿了：喂 🐠1 才算读对（拿到 S 会补回 1 条）。默契 +15、金币 +12。')
    :(E?'Read right: no fish spent. +15 bond, +12 coins, +2 fish, and S is possible.':'读对了，不花鱼：默契 +15、金币 +12、小鱼干 +2，还可以拿 S。'))+
   // Nothing picks for the player (stranger at 449c9f1f), and the card says so (director, day4 addendum).
