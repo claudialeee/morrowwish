@@ -134,7 +134,7 @@ const T={
   cueSoon:{en:'{h}. It starts soon here: hold the button.',zh:'{h}。就快开始了：按住下面的按钮。'},
   cueHere:{en:'Right here. Stand still to savour it.',zh:'就在这儿。站着别动，慢慢品。'},
   // GAMEPLAY-PLAN (b)(e): one primary action button; a guided first walk and savour, at most 8 words / 12 characters
-  actGo:{en:'Go → {p}',zh:'去{p} →'},actWalking:{en:'Walking → {p}',zh:'正走向{p}'},actSavour:{en:'Hold to savour',zh:'按住，慢慢品'},
+  actGo:{en:'Go → {p}',zh:'去{p} →'},actWalking:{en:'Walking → {p}',zh:'正走向{p}'},actSpot:{en:'that spot',zh:'那儿'},actSavour:{en:'Hold to savour',zh:'按住，慢慢品'},
   actWait:{en:'Hold: let time pass',zh:'按住，让时间流过'},actHome:{en:'Go home 🏠',zh:'回家 🏠'},
   coachGo:{en:'Tap Go to walk there',zh:'点「去」，走过去'},coachHold:{en:'Now hold the button to savour',zh:'现在按住按钮，慢慢品'},
   coachWaits:{en:'Day 1: time waits while you walk',zh:'第一天：走路时时间会等你'},
@@ -725,7 +725,7 @@ function updateHUD(){
     if(qe){qe.classList.toggle('phone',usePh);qe.classList.toggle('eve',!ql&&!usePh&&!!er);
       // T5-3: the one-line phone row is measured, not guessed: when the long form is cut, the short form takes over
       if(usePh&&!qe._short&&qe.clientWidth>0&&qe.scrollWidth>qe.clientWidth+1){qe._short=true;set('.nz-quest',phoneLine(v,true))}}}
-  set('.nz-ff',v.gazing&&!v.moving?'⏩×'+(ST.GAZE_BLANKET&&arr(P.gear).includes('blanket')?ST.GAZE_BLANKET:arr(P.gear).includes('blanket')?9:ST.GAZE||6):'');
+  set('.nz-ff',v.moving&&v.raw&&v.raw.walkWaits?'⏸':v.gazing&&!v.moving?'⏩×'+(ST.GAZE_BLANKET&&arr(P.gear).includes('blanket')?ST.GAZE_BLANKET:arr(P.gear).includes('blanket')?9:ST.GAZE||6):'');
   set('.nz-pts','★ '+Math.round(v.points));{const sv=v.savour&&v.savour.id?v.savour:null;set('.nz-combo',sv?(sv.chain?fmt('chainOn',{n:Math.min(v.combo+1,99)}):v.combo>1?'×'+v.combo:''):v.comboLive?fmt(phoneUI()?'chainShort':'chain',{n:Math.min(v.combo+1,99),m:Math.max(1,Math.ceil(v.comboLeft||0)),g:v.lastSense?t('s_'+v.lastSense):''}):v.combo>1?'×'+v.combo:'')}
   h.classList.toggle('night',v.t>=(c.sunset||1170));
   const ic=h.querySelector('[data-act="invite"]');if(ic){const done=!!S.inviteDone;ic.classList.toggle('done',done);let txt=(S.invite?(personById(S.invite.person)||{}).icon||'💬':'💬')+(done?'✓':'');if(!EMOJI)txt=deEmoji(txt)||'“'+(done?'✓':'');if(ic.firstChild&&ic.firstChild.textContent!==txt)ic.firstChild.textContent=txt}
@@ -767,7 +767,7 @@ function bindGame(){
   el.cues=document.getElementById('nzCues');el.walker=document.getElementById('nzWalker');el.zones=document.getElementById('nzZones');el.edges=document.getElementById('nzEdges');el.slack=document.getElementById('nzSlack');
   el.ring=el.walker.querySelector('.nz-ring');el.walkerFig=el.walker.querySelector('.nz-fig');walkerArt();
   fitHeight();layoutTile();fogKey='';renderTiles(true);camInit=false;frameView(16);renderCues();updateHUD();renderHint();placeToasts();
-  el.view.addEventListener('click',onMapTap);
+  el.view.addEventListener('pointerdown',onMapDown);el.view.addEventListener('click',onMapTap);
   el.edges.addEventListener('click',ev=>{ev.stopPropagation()});
   el.edges.addEventListener('pointerdown',ev=>{const b=ev.target.closest&&ev.target.closest('.nz-edge');if(!b||!S)return;ev.stopPropagation();ev.preventDefault();edgeDownAt=performance.now();
     const c=cueList.find(x=>x.id===b.dataset.id);if(!c)return;S.lead=c.id;S.focus=c.id;S.focusAway=0;
@@ -791,14 +791,14 @@ function applyGaze(){if(!S)return;if(!gazeKey&&!gazeBtn)gazeLock=false;const on=
 function hold(k,on){
   if(!S||view!=='game'||modal)return;
   if(k==='gaze'){gazeBtn=on;applyGaze();if(on)noteGaze();return}
-  if(k==='act'){const a=on?actMode():(actM||actMode());if(on){actM=a;tone([880],0,true)}
-    if(a.m==='savour'||a.m==='wait'||!on){if(gazeBtn!==on){gazeBtn=on;applyGaze();if(on)noteGaze()}return}
-    let r;try{r=ST.goTo(S,P,a.x,a.y)}catch(_){r={ok:false}}
-    if(r&&r.ok!==false){if(a.c){S.focus=a.c.id;S.focusAway=0;S.lead=a.c.id}lastCaught=null;noteWalk();cueList=cuesNow();renderCues()}
-    else toast(tr(r&&r.reason)||t('noWay'),'warn',false,true);return}
+  if(k==='act'){
+    if(on){const a=actMode();actM=a;tone([880],0,true);actHeld={at:performance.now(),a};if(a.m==='savour'||a.m==='wait'){gazeBtn=true;applyGaze();noteGaze()}return}
+    const h=actHeld;actHeld=null;if(gazeBtn){gazeBtn=false;applyGaze()}
+    // a short tap on Go walks there; a long press was a wait (it let time pass), never a new walk
+    if(h&&(h.a.m==='go'||h.a.m==='home')&&performance.now()-h.at<ACT_TAP_MS)actGo(h.a);return}
   const i=heldDirs.indexOf(k);if(i>=0)heldDirs.splice(i,1);if(on)heldDirs.push(k);applyDir();if(on){noteWalk();lastCaught=null}
 }
-function releaseAll(){heldDirs.length=0;gazeKey=false;gazeBtn=false;gazeLock=false;document.querySelectorAll('[data-hold].held').forEach(b=>b.classList.remove('held'));if(S){try{ST.setDir(S,null)}catch(_){}try{ST.setGaze(S,false)}catch(_){}}}
+function releaseAll(){heldDirs.length=0;actHeld=null;gazeKey=false;gazeBtn=false;gazeLock=false;document.querySelectorAll('[data-hold].held').forEach(b=>b.classList.remove('held'));if(S){try{ST.setDir(S,null)}catch(_){}try{ST.setGaze(S,false)}catch(_){}}}
 const KEYDIR={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',W:'up',s:'down',S:'down',a:'left',A:'left',d:'right',D:'right'};
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&modal&&modal.type!=='evening'){closeModal();return}
@@ -813,12 +813,14 @@ document.addEventListener('keyup',e=>{
   if(e.key===' '||e.code==='Space'){if(gazeKey){gazeKey=false;applyGaze()}}
 });
 G.addEventListener('blur',()=>releaseAll());
-let edgeDownAt=0;
+let edgeDownAt=0,mapDown=null;
+function onMapDown(ev){if(!el.world)return;const r=el.world.getBoundingClientRect();mapDown={at:performance.now(),cx:ev.clientX,cy:ev.clientY,x:Math.floor((ev.clientX-r.left)/tile),y:Math.floor((ev.clientY-r.top)/tile)}}
 function onMapTap(ev){
   if(!S||modal)return;
   if(performance.now()-edgeDownAt<900)return; // the click after an edge-chip press is the chip's, not a walk
   if(ev.target.closest&&ev.target.closest('button'))return;
-  const r=el.world.getBoundingClientRect();const x=Math.floor((ev.clientX-r.left)/tile),y=Math.floor((ev.clientY-r.top)/tile);
+  const r=el.world.getBoundingClientRect();let x=Math.floor((ev.clientX-r.left)/tile),y=Math.floor((ev.clientY-r.top)/tile);
+  if(mapDown&&performance.now()-mapDown.at<800&&Math.abs(ev.clientX-mapDown.cx)<14&&Math.abs(ev.clientY-mapDown.cy)<14){x=mapDown.x;y=mapDown.y}mapDown=null;
   const tl=tileAt(x,y);if(!tl)return;
   if(!openZoneSet().has(tl.zone)){const z=zoneById(tl.zone);toast('🔒 '+(z?tr(z.name):'')+' · '+zoneHow(tl.zone),'warn');return}
   if(S.pos.x===x&&S.pos.y===y)return;
@@ -838,13 +840,19 @@ const tutOn=()=>!!(S&&P&&P.dayIndex===0&&!S.ended&&!((U.hints&&U.hints.tut)>=2))
 function tutGo(){if(tutOn()&&!(U.hints.tut>0)){U.hints.tut=1;store.write(UKEY,U);toast(t('coachWaits'),'hint',true)}}
 function tutSavoured(){if(tutOn()&&U.hints.tut===1){U.hints.tut=2;store.write(UKEY,U)}}
 const tutFrozen=()=>tutOn()&&!(U.hints.tut>0)&&!S.step&&!arr(S.path).length&&!S.dir;
-let actM=null;
+let actM=null,actHeld=null;const ACT_TAP_MS=450;
+function actGo(a){let r;try{r=ST.goTo(S,P,a.x,a.y)}catch(_){r={ok:false}}
+  if(r&&r.ok!==false){if(a.c){S.focus=a.c.id;S.focusAway=0;S.lead=a.c.id}lastCaught=null;noteWalk();cueList=cuesNow();renderCues()}
+  else toast(tr(r&&r.reason)||t('noWay'),'warn',false,true)}
+// while the button is held: a long press on Go lets time pass; arriving on a moment savours it (no re-routing ever)
+function actHoldBeat(){if(!actHeld||!S)return;const m=actMode().m;const want=m==='savour'||m==='wait'||((m==='go'||m==='home')&&performance.now()-actHeld.at>=ACT_TAP_MS);if(want!==gazeBtn){gazeBtn=want;applyGaze()}}
 function actMode(){const v=vw(),pos=v.pos;if(!S||!pos)return {m:'wait'};
   if(v.savour&&v.savour.id)return {m:'savour'};
   const h=cueList.find(c=>c.x===pos.x&&c.y===pos.y&&c.catchable!==false);
   if(h)return {m:h.phase==='coming'?'wait':'savour',c:h,x:h.x,y:h.y};
   if(v.t>=((S.ctx||{}).sunset||1170)&&!isHome())return {m:arr(S.path).length?'walkHome':'home',x:map.home.x,y:map.home.y};
-  const c=topCue();if(c&&c.reachable!==false)return {m:arr(S.path).length||S.stepLeft>0?'walking':'go',c,x:c.x,y:c.y,p:placeName(c.place)};
+  if(arr(S.path).length||S.stepLeft>0){const d=arr(S.path).length?S.path[S.path.length-1]:S.pos,pl=Object.values(map.places||{}).find(q=>q.x===d.x&&q.y===d.y);return {m:'walking',p:pl?tr(pl.name):t('actSpot')}}
+  const c=topCue();if(c&&c.reachable!==false)return {m:'go',c,x:c.x,y:c.y,p:placeName(c.place)};
   return {m:'wait'}}
 function renderAct(){const b=document.getElementById('nzAct');if(!b)return;actM=actMode();const k=actM.m+'|'+(actM.p||'')+lang();
   if(b._k!==k){b._k=k;const L={go:fmt('actGo',{p:actM.p}),walking:fmt('actWalking',{p:actM.p}),savour:t('actSavour'),wait:t('actWait'),home:t('actHome'),walkHome:t('actHome')}[actM.m];
@@ -942,7 +950,7 @@ function loop(now){
     let evs=[];if(!tutFrozen())try{evs=arr(ST.tick(S,P,dt))}catch(e){console.error(e)}
     for(const e of evs)onEvent(e);
     if(view==='game'&&el.walker&&document.body.contains(el.walker)){
-      frameView(dt);updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);if(toastLive)placeToasts();
+      frameView(dt);actHoldBeat();updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);if(toastLive)placeToasts();
       cueTimer+=dt;if(cueTimer>=250||evs.length){cueTimer=0;renderCues()}else renderCueLine();
       if(hintNow===3&&now-hintSince>14000)doneHint(3);
     }

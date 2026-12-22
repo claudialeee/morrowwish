@@ -359,7 +359,7 @@ var LongWayStoryApi = (function () {
     by: L('by day {d}', '最晚第 {d} 天'),
     allFound: L('all found \u2713', '全齐了 \u2713'),
     cameFirst: L('day {d} came first', '第 {d} 天先到了'),
-    boatOffer: L('Bo\u2019s rowboat, for the Outer Isles', '阿波的划艇，去外海小岛')
+    boatOffer: L('Bo\u2019s rowboat: the Outer Isles the morning after', '阿波的划艇：第二天一早去外海小岛')
   };
   var ZONE_OPEN = {
     isles: L('the Outer Isles open', '外海小岛开放'), islands: L('the Outer Isles open', '外海小岛开放'),
