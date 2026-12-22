@@ -711,11 +711,13 @@ if(DEBUG&&q.get('pa_grow')==='fixture'&&growFixture)growDay=growFixture;
 // fixed budget (the cheapest two cards + 2), so the big pair cannot be covered. Each card shows its need, food, time and reward.
 // With no pick (replays from the day list, tests) a day keeps its old order.
 const G_BOARD={1:{take:1,cards:[{lines:[[1,1,2]],food:6,reward:15,secs:20},{lines:[[1,1,2],[1,0,2]],food:12,reward:35,secs:40}]},
- 3:{take:2,budget:true,cards:[{lines:[[2,1,2]],food:7,reward:30,secs:30},{lines:[[1,2,2]],food:6,reward:25,secs:25},{lines:[[1,0,3]],food:3,reward:20,secs:12,rare:true}]}};
+ 3:{take:2,budget:true,cards:[{lines:[[2,1,2]],food:9,reward:40,secs:35},{lines:[[1,2,2]],food:6,reward:25,secs:25},{lines:[[1,0,3]],food:3,reward:20,secs:12,rare:true}]}};
 const gBoardPick={};
 const gBoardFood=(b,pick)=>b.budget?b.cards.map(c=>c.food).sort((x,y)=>x-y).slice(0,2).reduce((x,y)=>x+y,0)+2:pick.reduce((n,i)=>n+b.cards[i].food,0);
 {const base=growDay;growDay=i=>{const d=base(i),b=G_BOARD[i],pick=gBoardPick[i];if(!b||!pick||pick.length!==b.take)return d;
  const fish=[],cards=[];for(const k of pick){const c=b.cards[k],from=fish.length;fish.push(...ord(...c.lines));cards.push({k,reward:c.reward,from,to:fish.length});}
+ // Day 4 on the board: one green starts as a fry, so the big card's 9 food is real (3 + 5 bites + 1) and the two biggest cards (9+6) need more than the day's 11
+ if(i===3)d.fish[1]={type:1,stage:0};
  return {...d,order:{fish,water:0},goal:fish.reduce((n,o)=>n+o.n,0),food:gBoardFood(b,pick),bonus:i===3?null:d.bonus,board:cards};};}
 // test tank for the grow core checks
 Object.assign(T.en,{gBoardTitle:'Pick {k} of {n} orders',gBoardFood:'needs {f} food · food today {d}',gBoardPrize:'+{s} shells',gBoardSecs:'~{t} s',gBoardRare:'album rare',gBoardStart:'Pick {k} to start',gBoardTomorrow:'Tomorrow you pick the orders:',gBoardWon:'Orders paid: +{s} shells',gBoardMiss:'Order not filled: {o} (no +{s})'});
