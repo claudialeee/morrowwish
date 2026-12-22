@@ -437,7 +437,7 @@ function install(){
   /* starbell-8 line 0: fight first. Before the first win the Windchime arrival skips straight to the beast (chainEncounter starts it). */
   /* review r1 M3: never under an open panel, card or the Book; and the fight start is retried on later renders until it begins. */
   if(current().world().location==="harbor"&&!State.S?.vipRpg?.firstWin){const id=current().view().current?.id,busy=!!(document.querySelector("#panel.open,#sb-rpg-card")||window.ResonanceBook?.isOpen?.());
-   if(["harbor:H-01","harbor:H-02","harbor:H-03"].includes(id)){if(busy)return;if(window.CatBondResonance?.fightFirst?.()){fightFirstPending=true;queueMicrotask(()=>{if(chainEncounter())fightFirstPending=false;else render();});}return;}
+   if(["harbor:H-01","harbor:H-02","harbor:H-03"].includes(id)){if(busy)return;if(window.CatBondResonance?.fightFirst?.()){document.getElementById("cb-player-first-intro")?.remove();/* director 17:15Z: no bell card over the fight HUD */fightFirstPending=true;queueMicrotask(()=>{if(chainEncounter())fightFirstPending=false;else render();});}return;}
    if(fightFirstPending&&id==="harbor:H-04"&&!busy){if(!game.battle)chained="";if(chainEncounter())fightFirstPending=false;}}
   const v=current().view(),id=v.current?.id,op=AUTO_TALK[id];if(!op||!v.objective?.includes(op))return;
   const R=State.S.vipRpg||(State.S.vipRpg={v:1});const done=R.autoTalk||(R.autoTalk=[]);if(done.includes(id))return;

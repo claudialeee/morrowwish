@@ -44,4 +44,10 @@ await check('item 7: Luna no longer points at an unmarked fish cake',()=>{assert
 await check('item 8: a 你 / You tag sits on the player cat in Windchime before the first win',()=>{assert.match(wr,/if\(reg==="harbor"&&!State\.S\?\.vipRpg\?\.firstWin\)\{const yp=project\(explorer\.position,explorer\.routeSegment\),t=tr\("你","You"\)/);});
 await check('item 9: en plain words for Cache, Lantern and the out-of-tune bell',()=>{assert.match(wr,/tr\("宝藏","Treasure"\)/);assert.match(wr,/"Town bell out of tune · fix it later"/);assert.match(bt,/name:\["灯音","Lantern tone"\]/);assert.doesNotMatch(wr,/Chimes confused/);});
 await check('item 10 (B1): no wild-cat "Challenge" label in Windchime before the first win',()=>{assert.match(wr,/&&\(reg!=="harbor"\|\|State\.S\?\.vipRpg\?\.firstWin\)\)\{\/\* starbell-8 item 10/);});
+const nwl=src('js/resonance/npc-world.mjs');
+await check('line 0: the garden warning is one line, opens only after the bell card, and fight 1 starts with the bell card closed',()=>{
+ assert.match(nwl,/\["暮铃","Luna","小心——铃声把它引来了！","Careful! The bell drew it here!","迎战","Fight it"\]/);
+ assert.match(nwl,/const intro=document\.getElementById\("cb-player-first-intro"\),busy=/);
+ assert.match(nwl,/function fightFirstGo\(\)\{const g=window\.__game;closeBellCard\(\);/);
+ assert.match(wr,/fightFirst\?\.\(\)\)\{document\.getElementById\("cb-player-first-intro"\)\?\.remove\(\);/);});
 if(failed){console.log(failed+' failed');process.exit(1);}console.log('starbell8: '+n+' passed');

@@ -25,7 +25,9 @@ function drawResident(ctx,id,{x,y,scale=1,time=0,uniformHeight=false}){
  return true;
 }
 /* starbell-8 line 0: after the warning line the cat goes straight to the beast (Windchime's bell-house arena), no exit walk. */
-function fightFirstGo(){const g=window.__game;if(g?.scene==="yard"&&typeof g.openWorldMap==="function")g.openWorldMap("harbor");}
+/* director 17:15Z on ad429686f: the garden bell card stayed over the fight HUD (joystick, 闪避); it is closed as fight 1 starts. */
+function closeBellCard(){document.getElementById("cb-player-first-intro")?.remove();}
+function fightFirstGo(){const g=window.__game;closeBellCard();if(g?.scene==="yard"&&typeof g.openWorldMap==="function")g.openWorldMap("harbor");}
 function openingEncounter(api){
  const owner=window.State.S,token=api.captureAction(),stage=document.getElementById("stage");if(!stage||api.view().current?.id!=="prologue:P-05"||api.view().openingMet||window.__game?.scene!=="yard")return false;
  if(document.getElementById("cb-traveler-encounter"))return true;
