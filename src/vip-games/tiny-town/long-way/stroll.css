@@ -452,3 +452,4 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 .nz-pick.held{outline:3px solid #f2c14e}
 .nz-dusk{font-size:12px;opacity:.85;white-space:nowrap;margin-left:6px}
 @media (max-width:340px){.nz-pick{font-size:13px}.nz-dusk{font-size:11px}}
+@media (max-width:479px){.nz-dusk{font-size:11px;margin-left:4px;flex:0 0 auto}}
