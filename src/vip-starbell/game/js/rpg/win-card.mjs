@@ -86,7 +86,7 @@ function shell(doc,onClose){
 export function showWinCard(doc,card,onDone){
  const {box,close}=shell(doc,onDone);const steps=[];
  if(card.growth)steps.push(()=>{const g=card.growth;
-  box.append(el(doc,"h2",null,tr(["胜利","Victory"])),
+  box.append(el(doc,"h2",null,tr(["这一战的成长","What this fight gave you"])),
    el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));
   const bar=el(doc,"div","rc-bar"),fill=el(doc,"div","rc-fill");bar.append(fill);box.append(bar);
   box.append(el(doc,"div","rc-line",tr(["下一个铃纹：升到 Lv."+(g.level+1)+"，还差 "+g.left+" 经验","Next Bell Talent: reach Lv."+(g.level+1)+", "+g.left+" XP to go"])));
@@ -99,7 +99,8 @@ export function showWinCard(doc,card,onDone){
    b.append(el(doc,"b",null,tr(t.name)+" · "+tr(t.path.name)),el(doc,"span","rc-small",tr(t.text)));
    b.onclick=()=>{chosen=id;for(const x of row.children)x.setAttribute("aria-pressed",String(x===b));go.disabled=false;go.focus();};row.append(b);}
   box.append(row);go.disabled=true;go.dataset.talent="1";go.pickTalent=()=>chosen&&pick(chosen);});
- steps.push(()=>{if(card.cliff)box.append(el(doc,"div","rc-line",tr(card.cliff)));box.append(el(doc,"div","rc-small",tr(card.goal)));});
+ steps.push(()=>{if(card.cliff)box.append(el(doc,"div","rc-line",tr(card.cliff)));// Blind run 08:4xZ: the goal names the live main-quest step when the map shows one, so card and quest pill agree.
+  const live=(doc.querySelector(".rw-next")?.textContent||"").trim();box.append(el(doc,"div","rc-small",live?live+tr(["（约 1 分钟）"," (about 1 min)"]):tr(card.goal)));});
  const go=el(doc,"button","rc-go");go.type="button";
  let i=0;const run=()=>{box.replaceChildren();go.disabled=false;delete go.dataset.talent;go.pickTalent=null;steps[i]();go.textContent=i===steps.length-1?tr(["继续","Continue"]):tr(["下一步","Next"]);box.append(go);go.focus({preventScroll:true});};
  go.onclick=()=>{if(go.disabled)return;if(go.pickTalent)go.pickTalent();i++;if(i>=steps.length){close();return;}run();};
