@@ -77,6 +77,7 @@ const ARROW={N:'↑',NE:'↗',E:'→',SE:'↘',S:'↓',SW:'↙',W:'←',NW:'↖'
 const arr=x=>Array.isArray(x)?x:x&&typeof x[Symbol.iterator]==='function'&&typeof x!=='string'?[...x]:[];
 const idOf=x=>typeof x==='string'?x:x&&(x.id||x.moment||x.person)||'';
 const reduced=()=>{try{return G.matchMedia&&G.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return false}};
+const phoneUI=()=>innerWidth<800||touchy();
 const touchy=()=>{try{return G.matchMedia('(pointer: coarse)').matches}catch(_){return false}};
 
 /* ---------- language ---------- */
@@ -99,6 +100,7 @@ const T={
   heroOne:{en:'You quit. Follow your nose round the seaside town, and get home while the lanterns are lit.',zh:'辞职了。跟着鼻子逛海边小镇，灯笼亮着时回家。'},
   tInviteDay1:{en:'{p}: {x}',zh:'{p}：{x}'},
   start:{en:'Step outside',zh:'出门走走'},cont:{en:'Continue · day {d}',zh:'继续 · 第 {d} 天'},
+  studioHome:{en:'← Morrow Wish',zh:'← Morrow Wish 首页'},chainShort:{en:'×{n} · {m} min',zh:'×{n} · {m} 分钟'},
   journal:{en:'📖',zh:'📖'},journalLabel:{en:'Journal',zh:'手记'},journalBtn:{en:'📖 Journal',zh:'📖 手记'},
   menu:{en:'☰',zh:'☰'},menuLabel:{en:'Menu',zh:'菜单'},
   close:{en:'Close',zh:'关闭'},back:{en:'← Back',zh:'← 返回'},cancel:{en:'Cancel',zh:'取消'},
@@ -346,7 +348,7 @@ function rewardText(r){
 const toastQ=[];let toastLive=0;
 function toast(text,cls,fixed,now){if(!toastRoot||!text)return;
   // now: an answer to the player's own input (a bump, a chip tap) shows at once, taking the oldest slot
-  if(now){toastQ.unshift({text,cls,fixed:!!fixed,now:true});const old=toastRoot.querySelector('.lw-toast:not(.out):not(.fixed)');if(old&&toastLive>=(innerHeight<700?1:2)){old._gone=true;old.remove();toastLive=Math.max(0,toastLive-1)}}
+  if(now){toastQ.unshift({text,cls,fixed:!!fixed,now:true});const old=toastRoot.querySelector(phoneUI()?'.lw-toast:not(.out)':'.lw-toast:not(.out):not(.fixed)');if(old&&toastLive>=(innerHeight<700||phoneUI()?1:2)){old._gone=true;old.remove();toastLive=Math.max(0,toastLive-1)}}
   else toastQ.push({text,cls,fixed:!!fixed});if(toastQ.length>4)toastQ.splice(now?4:0,toastQ.length-4);pumpToasts()}
 let lineSteer='';const TOAST_MS=2200;
 // a toast in the cue-line slot keeps the steering (arrow and tiles, or the savour bar) visible on its right
@@ -372,9 +374,9 @@ function placeToasts(){
 }
 function pumpToasts(){
   placeToasts();
-  const cap=toastInline()||innerHeight<700?1:2;
+  const cap=toastInline()||innerHeight<700||phoneUI()?1:2;
   // an answer to input gets one slot above the cap when every live toast is a one-shot it may not push out
-  while(toastQ.length&&(toastLive<cap||(toastQ[0].now&&toastLive<cap+1))){
+  while(toastQ.length&&(toastLive<cap||(!phoneUI()&&toastQ[0].now&&toastLive<cap+1))){
     const {text,cls,fixed}=toastQ.shift();toastLive++;
     const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'')+(fixed?' fixed':'');
     const tx=document.createElement('span');tx.className='nz-ttext';tx.textContent=EMOJI?text:deEmoji(text);el.appendChild(tx);
@@ -565,13 +567,13 @@ function edgeChips(){
   for(const c of cueList){if(c.strength<0.15)continue;
     const cx=c.x*tile+tile/2-camX,cy=c.y*tile+tile/2-camY;
     if(cx>=0&&cx<=W2&&cy>=0&&cy<=H2)continue;
-    let ex=Math.max(24,Math.min(W2-24,cx)),ey=Math.max(18,Math.min(Hc-18,cy));
+    let ex=Math.max(26,Math.min(W2-26,cx)),ey=Math.max(24,Math.min(Hc-24,cy));
     // PA residual: an edge chip never sits on a place name; it slides along its edge to a clear spot, or is left out
-    const side=ex<=24||ex>=W2-24,CW=56,CH=30;
+    const side=ex<=26||ex>=W2-26,CW=56,CH=48;
     // R2: first look for a spot off every place tile (picture and name), then settle for one off the names; never over the cut-row strip
     const hit=(bs,x,y)=>bs.some(b=>x-CW/2<b.l+b.w-camX&&x+CW/2>b.l-camX&&y-CH/2<b.t+b.h-camY&&y+CH/2>b.t-camY);
     const clear=(x,y,bs)=>!hit(bs,x,y)&&y+CH/2<=Hc+1&&![...used].some(q=>Math.abs(q[0]-x)<CW&&Math.abs(q[1]-y)<CH);
-    let spot=null;for(const bs of [placeBoxes,nameBoxes]){for(const d of [0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5,3,-3]){const x=side?ex:Math.max(28,Math.min(W2-28,ex+d*tile)),y=side?Math.max(18,Math.min(Hc-18,ey+d*tile)):Math.min(ey,Hc-18);if(clear(x,y,bs)){spot=[x,y];break}}if(spot)break}
+    let spot=null;for(const bs of [placeBoxes,nameBoxes]){for(const d of [0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5,3,-3]){const x=side?ex:Math.max(28,Math.min(W2-28,ex+d*tile)),y=side?Math.max(24,Math.min(Hc-24,ey+d*tile)):Math.min(ey,Hc-24);if(clear(x,y,bs)){spot=[x,y];break}}if(spot)break}
     if(!spot)continue;[ex,ey]=spot;used.add(spot);
     h+='<span class="nz-edge'+(c.phase==='live'?' live':'')+'" data-id="'+esc(c.id)+'" role="button" tabindex="-1" style="left:'+Math.round(ex)+'px;top:'+Math.round(ey)+'px;opacity:'+(0.5+0.5*c.strength).toFixed(2)+'">'+(CUE_GLYPH[c.sense]||'✨')+(ARROW[c.dir]||'')+'</span>';
     if(used.size>=4)break;}
@@ -724,7 +726,7 @@ function updateHUD(){
       // T5-3: the one-line phone row is measured, not guessed: when the long form is cut, the short form takes over
       if(usePh&&!qe._short&&qe.clientWidth>0&&qe.scrollWidth>qe.clientWidth+1){qe._short=true;set('.nz-quest',phoneLine(v,true))}}}
   set('.nz-ff',v.gazing&&!v.moving?'⏩×'+(ST.GAZE_BLANKET&&arr(P.gear).includes('blanket')?ST.GAZE_BLANKET:arr(P.gear).includes('blanket')?9:ST.GAZE||6):'');
-  set('.nz-pts','★ '+Math.round(v.points));{const sv=v.savour&&v.savour.id?v.savour:null;set('.nz-combo',sv?(sv.chain?fmt('chainOn',{n:Math.min(v.combo+1,99)}):v.combo>1?'×'+v.combo:''):v.comboLive?fmt('chain',{n:Math.min(v.combo+1,99),m:Math.max(1,Math.ceil(v.comboLeft||0)),g:v.lastSense?t('s_'+v.lastSense):''}):v.combo>1?'×'+v.combo:'')}
+  set('.nz-pts','★ '+Math.round(v.points));{const sv=v.savour&&v.savour.id?v.savour:null;set('.nz-combo',sv?(sv.chain?fmt('chainOn',{n:Math.min(v.combo+1,99)}):v.combo>1?'×'+v.combo:''):v.comboLive?fmt(phoneUI()?'chainShort':'chain',{n:Math.min(v.combo+1,99),m:Math.max(1,Math.ceil(v.comboLeft||0)),g:v.lastSense?t('s_'+v.lastSense):''}):v.combo>1?'×'+v.combo:'')}
   h.classList.toggle('night',v.t>=(c.sunset||1170));
   const ic=h.querySelector('[data-act="invite"]');if(ic){const done=!!S.inviteDone;ic.classList.toggle('done',done);let txt=(S.invite?(personById(S.invite.person)||{}).icon||'💬':'💬')+(done?'✓':'');if(!EMOJI)txt=deEmoji(txt)||'“'+(done?'✓':'');if(ic.firstChild&&ic.firstChild.textContent!==txt)ic.firstChild.textContent=txt}
   document.body.classList.toggle('nz-night',v.t>=(c.sunset||1170)+90);
@@ -738,7 +740,7 @@ function hudHTML(){
     '<span class="nz-wx" title="'+esc(t('wn_'+c.weather))+'">'+esc(T['w_'+c.weather]?t('w_'+c.weather):'')+'<span class="nz-wxn"> '+esc(T['wn_'+c.weather]?t('wn_'+c.weather):'')+'</span></span>'+
     '<span class="nz-pts">★ 0</span></div>'+
     '<span class="nz-hud-btns">'+(inv?'<button type="button" class="lw-btn nz-inv" data-act="invite" aria-label="'+esc(t('inviteChip'))+'"><span>💬</span><span class="nz-inv-t">'+esc(tr((personById(inv.person)||{}).name).split(/,| the | at |，/)[0]+' · '+tr((placeById(inv.place)||{}).name||''))+'</span><span class="nz-inv-s">'+esc(t('inviteChip'))+'</span></button>':'')+
-    '<button type="button" class="lw-btn" data-act="journal" aria-label="'+esc(t('journalLabel'))+'">'+esc(t('journal'))+'<span class="nz-btn-t"> '+esc(t('journalLabel'))+'</span></button>'+
+    '<button type="button" class="lw-btn'+(EMOJI?' emo':'')+'" data-act="journal" aria-label="'+esc(t('journalLabel'))+'">'+(EMOJI?esc(t('journal')):'')+'<span class="nz-btn-t"> '+esc(t('journalLabel'))+'</span></button>'+
     '<button type="button" class="lw-btn" data-act="menu" aria-label="'+esc(t('menuLabel'))+'">'+esc(t('menu'))+'</button></span><span class="nz-combo"></span><span class="nz-quest"></span></section>';
 }
 function controlsHTML(){
@@ -1150,13 +1152,17 @@ function menuHTML(){
   return '<div class="lw-row between"><h2>'+esc(t('title'))+'</h2>'+btn('closeModal',t('close'))+'</div><div class="lw-col">'+
     (driftOk(S?vw():null)?btn('drift',t('driftBtn'),'block primary'):'')+btn('journal',t('journalBtn'),'block')+btn('howto',t('howTo'),'block')+
     '<a class="lw-btn block" href="/tiny-town/classic/">'+esc(t('classic'))+'</a><a class="lw-btn block" href="/tiny-town/sunday/">'+esc(t('sunday'))+'</a>'+
-    btn('restart',t('restart'),'block warn')+'</div>';
+    btn('restart',t('restart'),'block warn')+'<div class="nz-menu-tools" id="nzMenuTools"></div><a class="lw-btn block" href="/">'+esc(t('studioHome'))+'</a></div>';
 }
 function howHTML(){
   return '<h2>'+esc(t('howTo'))+'</h2><ol class="nz-how"><li>'+esc(hintText(1))+'</li><li>'+esc(t('hint2'))+'</li><li>'+esc(t('hint3'))+'</li></ol><p class="lw-muted">'+esc(t('keys'))+'</p><div class="lw-row end">'+btn('closeModal',t('close'),'primary')+'</div>';
 }
+// GAMEPLAY-PLAN (e), director A5: during play on a phone the site bar and the studio toolbar are folded away; the toolbar
+// (sound, music, language, full screen, share) shows inside the ☰ menu and goes back to the header when the menu closes
+function toolsHome(){const tl=document.querySelector('.lw-top-actions'),hd=document.querySelector('.lw-header');if(tl&&hd&&tl.parentNode!==hd)hd.appendChild(tl)}
+function toolsToMenu(){const tl=document.querySelector('.lw-top-actions'),slot=document.getElementById('nzMenuTools');if(tl&&slot)slot.appendChild(tl)}
 function renderModal(){
-  let h='';
+  toolsHome();let h='';
   if(modal){
     if(modal.type==='menu')h=dialog(menuHTML(),t('menuLabel'));
     else if(modal.type==='howto')h=dialog(howHTML(),t('howTo'));
@@ -1168,7 +1174,7 @@ function renderModal(){
     else if(modal.type==='evening')h=dialog(eveningHTML(),fmt('eveTitle',{d:((eve&&eve.day)||0)+1}),'evening');
     if(!h)modal=null;
   }
-  modalRoot.innerHTML=EMOJI?h:deEmoji(h);
+  modalRoot.innerHTML=EMOJI?h:deEmoji(h);if(modal&&modal.type==='menu')toolsToMenu();
   document.body.classList.toggle('lw-modal-open',!!h);
   if(h){const f=modalRoot.querySelector('.lw-dialog .lw-btn.primary')||modalRoot.querySelector('button');if(f)try{f.focus({preventScroll:true})}catch(_){}}
 }

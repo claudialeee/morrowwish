@@ -355,3 +355,23 @@ html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-togg
 .nz-coach[hidden]{display:none}
 .nz-coach::after{content:'▼';position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);color:#ffd24a;font-size:14px}
 @media (prefers-reduced-motion:reduce){.nz-tut,.nz-act.pulse{animation:none}}
+/* GAMEPLAY-PLAN (e), director A5/D2/D4: on a phone the game owns the screen. The site bar and studio toolbar fold into
+   the ☰ menu during play; the HUD is one 44 px row (clock · weather · ★ · chain · invitation · journal · ☰); every
+   tap target is at least 44x44 and every line you read in play is at least 14 px */
+.nz-edge{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.nz-menu-tools:empty{display:none}
+.nz-menu-tools .lw-top-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0}
+@media (max-width:799px),(pointer:coarse){
+  body.nz-in-game .arcade-return,body.nz-in-game .lw-header{display:none}
+  body.nz-in-game .lw-app{padding-top:4px}
+  .nz-hud{flex-wrap:wrap;min-height:44px;padding:0 0 0 8px;gap:0 6px}
+  .nz-hud-info{flex-wrap:nowrap;gap:0 8px;overflow:hidden}
+  .nz-day,.nz-wxn,.nz-inv-t,.nz-inv-s,.emo .nz-btn-t{display:none}
+  /* a closed district is named, not explained, on the map (a tap on it says when it opens): it covers less */
+  .nz-zone{padding:3px 8px;opacity:.88;pointer-events:none}.nz-zone small{display:none}.nz-zone b{font-size:14px}
+  .nz-hud-btns .lw-btn{min-width:44px;min-height:44px;padding:0 6px}
+  .nz-combo{flex:0 1 auto;order:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;padding:0}
+  .nz-quest{font-size:14px;line-height:1.3;padding:0 0 3px}
+  .nz-cueline small,.nz-cueline .nz-tags{font-size:14px}
+  .lw-toast{font-size:14px}
+}
