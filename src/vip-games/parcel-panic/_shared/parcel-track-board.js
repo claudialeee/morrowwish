@@ -146,7 +146,7 @@ function createMode(api){
  // "Tap: next now" beside each chute while parcels are still to come (text only).
  function drawChutes(g){
   // The call label shows from the first second at every width (GAME-CRAFT F6); day 1's guide lights it at its first use.
-  const s=sim.state;if(s.phase!=="play"||(s.spawned|0)>=(s.total|0))return;
+  const s=sim.state;if(s.phase!=="play"||toCome()===0)return;
   // At least the HUD text size (20 on the phone board, 15 on desktop): a short label where the long one
   // would not fit at that size, on whichever side of the chute has the room (not across a neighbouring chute).
   const size=Math.max(g.P?20:15,Math.round(g.cell*.22)),xs=spIds.map(id=>node(id).x),L0=g.area.x+4,R0=Math.min(g.w-6,g.area.x+g.area.w);
@@ -558,7 +558,7 @@ function createMode(api){
    if(!playing())return;
    if(/^[1-9]$/.test(k)){const id=swIds[+k-1];if(id&&(!holding()||(guide.kind==="switch"&&guide.id===id)))sim.flip(id);return;}
    // Keyboard fallback for every guide: Enter, Space or N does what the highlighted target does.
-   if(guide&&holding()&&(k==="Enter"||k===" "||k==="n"||k==="N")){const q=guide;if(q.kind==="switch")sim.flip(q.id);else if(q.kind==="chute")callNext();else if(q.kind==="truck"){if(sim.ship)sim.ship(q.id);}else release(q.id);return;}
+   if(guide&&(holding()||guide.kind==="truck")&&(k==="Enter"||k===" "||k==="n"||k==="N")){const q=guide;if(q.kind==="switch")sim.flip(q.id);else if(q.kind==="chute")callNext();else if(q.kind==="truck"){if(sim.ship)sim.ship(q.id);}else release(q.id);return;}
    if((k===" "||k==="s"||k==="S")&&sdIds.length)release(sdIds[0]);
    if(k==="Enter"||k==="n"||k==="N")callNext();
   },
