@@ -1688,7 +1688,7 @@ class Game {
         let label,detail;
         if(channeling){label=(zh?'共鸣 ':'Resonance ')+b.duoField.remaining.toFixed(1)+(zh?'秒':'s');detail=label;}
         else if(charge>=100&&b.duoCd>0){label=(zh?'冷却 ':'Cooldown ')+Math.ceil(b.duoCd)+(zh?'秒':'s');detail=label;}
-        else if(charge>=100&&b.isPortraitArena?.()&&!window.CatBondPremiumCinematics?.portraitReady?.(b.duo.elementPair,b.duo.tier)){label=zh?'原画加载中…':'Loading art…';detail=zh?'合击原画加载中':'Loading duo artwork';}
+        else if(charge>=100&&b.isPortraitArena?.()&&!window.CatBondPremiumCinematics?.portraitReady?.(b.duo.elementPair,b.duo.tier)){label=(zh?'合击 ':'Duo ')+'100%';/* VIP ledger 09:01Z: no loading text on the button */detail=zh?'合击原画加载中':'Loading duo artwork';}
         else{label=ready?skill:(zh?'合击 ':'Duo ')+charge+'%';detail=(zh?'双猫合击：':'Duo ultimate: ')+skill+' · '+charge+'%';}
         if(duoLabel.textContent!==label)duoLabel.textContent=label;
         const access=detail+(zh?'，快捷键 F':' · Shortcut F');
@@ -1729,7 +1729,7 @@ class Game {
       }
       el.classList.toggle('low-hp', fi.alive && frac <= 0.25);
       const value=el.querySelector('.slot-hp-value');
-      if(value)value.textContent=Math.ceil(fi.hp)+' / '+fi.maxhp;
+      if(value)value.textContent=Math.ceil(fi.hp)+((window.innerWidth||1e4)<=600?'/':' / ')+fi.maxhp; // VIP ledger 09:01Z: fits the phone card
       // the ult meter is a SHARED team resource — show the same fill on every
       // slot so it's clear any cat can spend it, not just the active one.
       const ult = el.querySelector('.slot-ult > span');
