@@ -272,7 +272,7 @@ var LongWayMomentsApi = (function () {
       "Two short toots: the river is open.", "两声短笛：可以过河了。"),
     mo("bo_old_song", "sound", "ferry", 1080, 1170, "🪕", "Bo's old song", "阿波的老歌",
       "He sings it only on the water, at dusk.", "他只在黄昏的水上唱这首。", { needs: { person: { ferry: 3 } }, stay: 20 }),
-    mo("ferryman_tea", "people", "ferry", 840, 960, "🫖", "Tea with Bo the boatman", "和船夫阿波喝茶",
+    mo("ferryman_tea", "people", "ferry", 840, 960, "🫖", "Tea with Bo the boatman", "和阿波喝茶",
       "He says the mill has a boat no one uses.", "他说磨坊有条没人用的船。", { needs: { moment: ["ferry_horn"] }, stay: 20 }),
     mo("mend_boat", "people", "mill", 660, 840, "🛶", "Mending the rowboat", "补好小船",
       "Tar, rope, a little patience. It floats. It's yours.", "沥青，绳子，一点耐心。船浮起来了，归你了。",
@@ -501,6 +501,11 @@ var LongWayMomentsApi = (function () {
     var stay = m.stay || 10, ws = windows(m, ctx);
     if (!ws.length) return { ok: false, reason: m.tide ? T("Not at this tide today", "今天潮水不对") : T("Not today", "今天没有") };
     for (var i = 0; i < ws.length; i++) if (t >= ws[i][0] && t + stay <= ws[i][1]) return { ok: true, reason: T("Just in time", "刚好赶上") };
+    /* APPEAL 0654d558: inside the window but too late for the stay is not "too late, it ended": say what is short */
+    for (i = 0; i < ws.length; i++) if (t >= ws[i][0] && t < ws[i][1]) {
+      return { ok: false, reason: T("Not enough time left: it takes " + stay + " min, ends " + fmt(ws[i][1]),
+        "时间不够了：要" + stay + "分钟，" + fmt(ws[i][1]) + "就结束") };
+    }
     var next = null;
     for (i = 0; i < ws.length; i++) if (ws[i][0] > t && (next === null || ws[i][0] < next[0])) next = ws[i];
     if (next) return { ok: false, reason: T("Too early, from " + fmt(next[0]), "太早了，" + fmt(next[0]) + "开始") };

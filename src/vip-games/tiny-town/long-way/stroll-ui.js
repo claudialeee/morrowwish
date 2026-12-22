@@ -126,7 +126,7 @@ const T={
   tNudge:{en:'Something is calling: take the arrow {a}, or tap the mark on the map.',zh:'有什么在叫你：往 {a} 走走，或者点一下地图上的记号。'},tNudgeQuiet:{en:'Nothing calls just now. Hold Sit and gaze and let the time drift.',zh:'这会儿没什么动静。按住“坐下看看”，让时间慢慢流过去。'},
   jStory:{en:'story {n}/{m}',zh:'故事 {n}/{m}'},
   newWay:{en:'new way',zh:'新的小路'},
-  tagTill:{en:'till {h}',zh:'到 {h}'},tagQuest:{en:'for {p}',zh:'带给{p}'},tagWho:{en:'{p} is there',zh:'{p}在那儿'},tagNew:{en:'new',zh:'没见过'},
+  tagTill:{en:'by {h}',zh:'{h}前到'},tagQuest:{en:'for {p}',zh:'带给{p}'},tagWho:{en:'{p} is there',zh:'{p}在那儿'},tagNew:{en:'new',zh:'没见过'},
   steerSoon:{en:'here, soon',zh:'就在这儿，快了'},steerHere:{en:'right here',zh:'就在这儿'},
   cueOr:{en:'or {g} {p} {a}',zh:'或者 {g} {p} {a}'},chainKeep:{en:'keeps the chain ×{n}',zh:'连击 ×{n}'},chainSame:{en:'same sense: the chain ends',zh:'同一种感觉，连击会断'},
   cueSoon:{en:'{h}. It starts soon here: hold Sit and gaze.',zh:'{h}。就快开始了：按住“坐下看看”。'},

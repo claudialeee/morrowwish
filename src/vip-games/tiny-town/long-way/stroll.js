@@ -796,15 +796,17 @@ var LongWayStrollApi = (function () {
       for (var j = 0; j < ws.length; j++) if (t >= ws[j][0] - lead && t <= ws[j][1]) { w = ws[j]; break; }
       if (!w) continue;
       if (Mo.waitTime(m, S.ctx, w[0], view, S.caught) < 0) continue; // a condition other than the clock fails
-      var phase, s, fadeAt = w[1] - CUE_FADE * (w[1] - w[0]);
+      // APPEAL 0654d558: a cue lives and fades by its real last start (window end less the stay), the time it shows
+      var last = Math.max(w[0], w[1] - (m.stay || 10));
+      var phase, s, fadeAt = last - CUE_FADE * (last - w[0]);
       if (t < w[0]) { phase = 'coming'; s = CUE_MIN + (1 - CUE_MIN) * (t - (w[0] - lead)) / lead; if (isY) s += CUE_Y_BOOST; s = Math.min(s, CUE_COMING_MAX); }
       else if (t < fadeAt) { phase = 'live'; s = 1; }
-      else { phase = 'fading'; s = Math.max(0, (w[1] - t) / Math.max(1, w[1] - fadeAt)); }
+      else { phase = 'fading'; s = Math.max(0, (last - t) / Math.max(1, last - fadeAt)); }
       s = Math.max(0, Math.min(1, s));
       var known = P.moments[m.id] != null || isY;
       var c = { id: m.id, place: m.place, x: pl.x, y: pl.y, sense: m.sense, phase: phase, strength: Math.round(s * 1000) / 1000,
         dir: null, dist: 0, hint: cueHint(m), known: known, yesterday: isY, focus: S.focus === m.id,
-        from: w[0], to: w[1], need: needOf(m), catchable: !homeLocked(S, m) && Mo.waitTime(m, S.ctx, t, view, S.caught) >= 0 };
+        from: w[0], to: last, end: w[1], need: needOf(m), catchable: !homeLocked(S, m) && Mo.waitTime(m, S.ctx, t, view, S.caught) >= 0 };
       var pi = (here.x === pl.x && here.y === pl.y) ? { len: 0, first: null } : pathInfo(S, P, pl);
       c.reachable = !!pi; c.dist = pi ? pi.len : manhattan(here, pl); c.dir = pi && pi.first ? compass(here, pi.first) : compass(here, pl);
       if (known) { c.name = clone(m.name); c.icon = m.icon; }
