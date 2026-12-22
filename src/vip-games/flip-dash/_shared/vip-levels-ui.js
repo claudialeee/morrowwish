@@ -187,7 +187,11 @@ F.on("level-end",d=>{
   ghostNew:cleared&&d.ghostNew===true,ghostBest:Number.isFinite(d.ghostBest)?d.ghostBest:null};
  // beatBest: a level cleared before, cleared again with more stars or faster than its stored best time (a first
  // clear is not one; the ghost is not used, since assisted, checkpoint and rewound clears save none).
- last.beatBest=!!before[3]&&cleared&&(countOf(after)>countOf(before)||timeBefore>0&&isFinite(tm)&&tm>0&&tm<timeBefore);
+ last.bestTime=cleared&&timeBefore>0&&isFinite(tm)&&tm>0&&tm<timeBefore;
+ last.beatBest=!!before[3]&&cleared&&(countOf(after)>countOf(before)||last.bestTime);
+ // newBestLine: the card says NEW BEST TIME only for a time that beats the stored best, or for a first clear that set
+ // the ghost (a rewound, assisted or checkpoint clear sets none).
+ last.newBestLine=last.bestTime||last.ghostNew&&!(timeBefore>0);
  replayView="";render();
  // The result card opens at its top (heading, FROM CHECKPOINT, RETRY in view): the overlay and its panel are put back
  // to the top while the card fills in, and FROM CHECKPOINT takes the focus without scrolling.
@@ -362,7 +366,7 @@ function resultRows(){
  if(!r.cleared)out.push(L("Stars count only when you reach the finish.","到达终点才会计星。"));
  out.push(L("THIS TRY ","本次 ")+starText(r.got)+" · "+L("BEST ","最佳 ")+starText(r.after)+(r.newBest?" · "+L("NEW BEST!","新纪录！"):""));
  // The level's best-run ghost (the engine saves the fastest clear and replays it on the next try).
- if(r.ghostNew)out.push(L("NEW BEST TIME · YOUR BEST GHOST RACES YOU NEXT TRY","最佳用时新纪录 · 下次与你的最佳纪录残影比赛"));
+ if(r.newBestLine)out.push(r.ghostNew?L("NEW BEST TIME · YOUR BEST GHOST RACES YOU NEXT TRY","最佳用时新纪录 · 下次与你的最佳纪录残影比赛"):L("NEW BEST TIME","最佳用时新纪录"));
  else if(r.ghostBest!=null)out.push(L("BEST GHOST "+runSecs(r.ghostBest)+" S · BEAT IT TO REPLACE IT","最佳纪录残影 "+runSecs(r.ghostBest)+" 秒 · 跑得更快即可替换"));
  out.push(L("TOTAL ★ ","总星数 ★ ")+r.total+"/"+maxStars());
  if(r.nextOpened)H(L("NEW: LEVEL "+(n+1)+" UNLOCKED","新解锁：第 "+(n+1)+" 关"));

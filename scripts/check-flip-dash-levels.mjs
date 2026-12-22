@@ -210,10 +210,13 @@ if(!usingDemo){const guidedLv=lv=>!!lv&&!lv.daily&&(Array.isArray(lv.guide)||lv.
  for(const p of [.02,.05,.1,.3])for(let r=0;r<5;r++)pols.push(['random '+p+' #'+(r+1),()=>rnd()<p]);
  for(let i=0;i<levels.length;i++){const lv=levels[i],id=lv&&lv.id||'#'+(i+1);if(!guidedLv(lv)||ONLY&&id!==ONLY)continue;
   let runs=0,bad=0;
-  for(const [name,pol] of pols)for(const dt of [1/60,1/30]){const sb=sandbox(levels);sb.ctx.levelStart=i;sb.game.init(1);let t=0,n=0;runs++;
+  for(const [name,pol] of pols)for(const dt of [1/60,1/30]){const sb=sandbox(levels),prof={};sb.window.FDVIP.profile=()=>prof;sb.window.FDVIP.save=()=>{};sb.ctx.levelStart=i;sb.game.init(1);let t=0,n=0;runs++;
    while(sb.ctx.running&&t<120){if(pol(n))sb.game.down();sb.game.tick(dt);t+=dt;n++;}
    const e=sb.events.find(x=>x[0]==='level-end');
-   if(!e||!e[1].cleared){bad++;fail(id,'guided level lost or stuck: a player tapping '+name+' at '+Math.round(1/dt)+' fps '+(e?'ended it ('+(sb.finishes[0]?sb.finishes[0].msg:'no finish')+')':'had not cleared after 120 s'));}}
+   if(!e||!e[1].cleared){bad++;fail(id,'guided level lost or stuck: a player tapping '+name+' at '+Math.round(1/dt)+' fps '+(e?'ended it ('+(sb.finishes[0]?sb.finishes[0].msg:'no finish')+')':'had not cleared after 120 s'));}
+   // A never-tap run is always rewound; its taps no longer replay from the start, so it must not set the ghost (the
+   // run has a profile to save one in).
+   else if(name==='never'&&e[1].ghostNew){bad++;fail(id,'a rewound guided run (never tapping) set the best-run ghost');}}
   console.log(' '+id.padEnd(5)+' guided: '+(runs-bad)+'/'+runs+' never-tap, mashing, fixed-beat and random-tap runs clear'+(bad?'  << FAIL':''));}}
 // The human timing rule (the solver proves a path exists; this proves a player who presses each tap a little off
 // and re-plans can still clear). Only the rule runs here; the seeded player sweep is in the timing script itself.
