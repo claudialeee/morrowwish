@@ -5,7 +5,7 @@
 //  4. the cliffhanger / next question and a 30-60 s goal, with one Continue.
 // After Windchime's last scene (harbor:H-05) a chapter card shows the twist, Skye joining and the six-bell strip.
 // Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
-import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-31";
+import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-32";
 
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
 const tr=p=>zh()?p[0]:p[1];
@@ -54,9 +54,9 @@ export function planCard(S,b,before){
   talent:points(S)>0&&!first?offers(S).slice(0,2).map(t=>t.id):[], // director 09:38Z: the first win (before 回响 is taught) has no talent pick; the point waits
 goal:[...(first&&region==="harbor"?GOAL.harbor:GOAL.any)],first,did:first?[...DID]:null,waiting:first&&points(S)>0};}
 // Director 09:42Z: the guided first win still shows the talent point it earned, waiting for 回响.
-export const WAITING=Object.freeze(["铃纹点数 +1 · 学会回响后可选","Bell Talent point +1 · choose it once you learn Echo"]);
+export const WAITING=Object.freeze(["铃纹点数 +1 · 下一场胜利时可选","Bell Talent point +1 · choose it after your next win"]);
 // VIP stranger run 09:12Z ("我打了啥？"): the first win says what the player just did.
-export const DID=Object.freeze(["你刚才：走位、出爪、放技能、闪避——赶走了铃舌兽！","You just moved, clawed, used a skill and dodged, and drove off the Belltongue Beast!"]);
+export const DID=Object.freeze(["你刚才：第一次出战，就亲手赶走了铃舌兽！","You just fought your first battle and drove off the Belltongue Beast yourself!"]);
 
 const CSS=`#sb-rpg-card{position:absolute;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;background:rgba(28,22,40,.62);padding:12px;box-sizing:border-box}
 #sb-rpg-card .rc-box{width:min(94vw,420px);max-height:92%;overflow:auto;box-sizing:border-box;padding:16px;border-radius:16px;background:#fff8ea;border:2px solid #cdbb96;color:#3d3326;display:flex;flex-direction:column;gap:10px;text-align:center}

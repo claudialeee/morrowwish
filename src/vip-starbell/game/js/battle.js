@@ -6267,6 +6267,7 @@ class CaptureBattle {
       if (info.rewind) {
         let lo = e.hp; for (const h of e._hpHist) if (h.hp < lo) lo = h.hp;
         if (this.resonanceFinale && lo < e.hp) { this.hurtEnemy(e,e.hp-lo,e.x,e.y,true); }
+        else if (lo < e.hp && this._firstSafe) { this.hurtEnemy(e, e.hp - lo, e.x, e.y, true); }
         else if (lo < e.hp) { const d = e.hp - lo; e.hp = lo; this.vfx.text(e.x, e.y - 40, '⏪ 回溯 -' + Math.round(d), info.color, 16); this.vfx.ring(e.x, e.y, { r0: 10, vr: 480, life: 0.5, color: info.color, width: 5 }); if (e.hp <= 0 && e.alive) { e.alive = false; this._lastDropped = e; this.spawnBurst(e.x, e.y, '💫', info.color, 12); } }
         delete e.status[tg]; e.tags = (e.tags || []).filter(t => t !== tg); continue;
       }
@@ -6274,6 +6275,7 @@ class CaptureBattle {
       if (info.dps) {
         const d = e.maxhp * info.dps * dt;
         if(this.resonanceFinale){this.hurtEnemy(e,d,e.x,e.y,true);continue;}
+        if (this._firstSafe) { this.hurtEnemy(e, d, e.x, e.y, true); continue; }
         e.hp = Math.max(0, e.hp - d);
         if (Math.random() < dt * 3) this.vfx.text(e.x + (Math.random() * 16 - 8), e.y - 18, '-' + Math.max(1, Math.round(e.maxhp * info.dps)), info.color, 10);
         if (e.hp <= 0 && e.alive) { e.alive = false; this._lastDropped = e; this.spawnBurst(e.x, e.y, '💫', info.color, 10); this.game.toast(e.sp.name + ' 倒下了！'); }

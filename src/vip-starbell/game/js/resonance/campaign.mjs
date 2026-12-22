@@ -514,7 +514,7 @@ export const campaign = {
       "chapter": "harbor",
       "title": {
         "zh": "小铃指向北方",
-        "en": "The bell trembles north"
+        "en": "The little bell points north"
       },
       "previous": "harbor:H-04",
       "lines": [

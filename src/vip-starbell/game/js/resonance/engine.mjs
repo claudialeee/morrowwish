@@ -110,6 +110,8 @@ export function makeEngine(data,initial){
  // VIP narrative v5: scenes whose line count changed replay from line 0; an ended save stays ended.
  if(data.narrativeRevision>=5&&(s.narrativeRevision|0)<5){if(s.completed.length>=data.scenes.length)s.cursor=byId[s.scene]?.lines.length??s.cursor;else if((data.narrativeRevisedScenes||[]).includes(s.scene))s.cursor=0;s.narrativeRevision=5;}
  if(s.finaleMemoryRevealRevision!==1){if(["finale:B-03","finale:B-04"].includes(s.scene)&&s.completed.length<data.scenes.length)s.cursor=0;s.finaleMemoryRevealRevision=1;}
+ // Scene trims (harbor:H-01 7->5 lines) must not strand an old save past the end of a scene.
+ if(byId[s.scene]&&Number.isInteger(s.cursor)&&s.cursor>byId[s.scene].lines.length&&s.completed.length<data.scenes.length)s.cursor=0;
  if(s.scene==="sky:S-04"&&!s.choices[s.scene]&&s.cursor>byId[s.scene].choiceAt)s.cursor=byId[s.scene].choiceAt;
  if(typeof s.openingMet!=="boolean")s.openingMet=false;if(!s.ambientDone)s.ambientDone=[];if(!s.ruins)s.ruins={clears:s.postgame.includes("postgame:ruins")?1:0,duoClears:0,attempts:[]};
  // Older slots already earned +1 from these exact one-time interactions.

@@ -1,5 +1,5 @@
 // Original mechanism prop illustrations, separate from the environment artwork.
-import {paintLibraryPuzzle} from "./library-mechanisms.mjs?v=vip-story-31";
+import {paintLibraryPuzzle} from "./library-mechanisms.mjs?v=vip-story-32";
 const gold="#e7c88d",cream="#f6e8ca",ink="#142636",aqua="#9cddd1";
 const line=(c,p,col,w=2)=>{c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.lineJoin="round";c.stroke()};
 const disc=(c,x,y,r,fill,stroke=gold,w=2)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke()}};
