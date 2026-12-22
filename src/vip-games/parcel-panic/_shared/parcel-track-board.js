@@ -17,17 +17,17 @@ const T={
   late:"LATE",trucks:"TRUCKS",delivered:"DELIVERED",out:s=>"OUT "+s+"s",siding:(n,c)=>"SIDING "+n+"/"+c,tap:"TAP",scan:"SCAN",secs:n=>n+"s",
   wrong:"WRONG TRUCK",lost:"LOST ON THE LOOP",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",shipped:b=>"SENT EARLY +"+b,
   hint:"← TAP THE SWITCH",gFlip:"Tap the switch",gFlip2:"Tap it again for this box",gFlipD2:"Set the switch for this box",gNewSw:"New switch: set it for this box",gCall:"Tap NEXT NOW: the next box comes now",gShip:"Tap the truck: it leaves now",gRelease:"Tap here to release",gAway:"A full truck drives off. Its colour waits till it is back",gHeld:"This box waits: its truck is away",gWrong:"Wrong truck: that box is a return",gExpress:"Express: deliver before its timer ends",gRisk:"Its truck is away. Tap again to send it anyway: it waits on the belt",forgiven:"Wrong truck: it comes round again",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Flip each switch before a parcel reaches it",
-  keys:"KEYS 1–9 SWITCHES · SPACE SIDING · ENTER NEXT NOW",call:"TAP: NEXT NOW",callShort:"TAP: NOW",callQ:"CLICK OR ENTER: CALL IT NOW",early:p=>"EARLY +"+p,target:"MEDAL",next:"NEXT",nextBox:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},chute:["LEFT CHUTE","RIGHT CHUTE"],
-  daily:"DAILY ROUTE",overtime:"OVERTIME",just:"JUST IN TIME",peak:n=>"RUSH! LAST "+n+" PARCELS",locked:s=>"LOCKED "+s+"s",belt:"BELT",surge:"BELT +10%",streakLost:n=>"STREAK ×"+n+" LOST",calledSoon:"CALLED TOO SOON",
-  toGo:n=>n+" to go",info:(d,x,y,r,m)=>(d?"Day "+d:"Daily route")+" · delivered "+x+"/"+y+" · returns "+r+(m?"/"+m:""),
+  keys:"KEYS 1–9 SWITCHES · SPACE SIDING · ENTER NEXT NOW",call:"TAP: NEXT NOW",callShort:"NEXT NOW",callQ:"CLICK OR ENTER: NEXT NOW",early:p=>"EARLY +"+p,target:"MEDAL",next:"NEXT",nextBox:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},chute:["LEFT CHUTE","RIGHT CHUTE"],
+  daily:"DAILY ROUTE",overtime:"OVERTIME",just:"JUST IN TIME",peak:n=>"RUSH! LAST "+n+" PARCELS",locked:s=>"LOCKED "+s+"s",belt:"BELT",surge:"BELT +10%",streakLost:n=>"STREAK ×"+n+" LOST",calledSoon:"NEXT NOW TOO SOON",
+  toGo:n=>n+" to go",time:v=>"TIME "+v,info:(d,x,y,r,m)=>(d?"Day "+d:"Daily route")+" · delivered "+x+"/"+y+" · returns "+r+(m?"/"+m:""),
   infoOT:(x,st)=>"Overtime · delivered "+x+" · "+st+"/3 stars",infoOTLive:(x,r,m)=>"Overtime · delivered "+x+" · returns "+r+"/"+m},
  zh:{colour:["青色","黄色","粉色"],letter:["青","黄","粉"],day:n=>"第 "+n+" 天",returns:"退货",score:"得分",streak:"连击",express:"加急",
   late:"超时",trucks:"货车",delivered:"已送达",out:s=>"出车 "+s+" 秒",siding:(n,c)=>"暂存 "+n+"/"+c,tap:"点击放行",scan:"扫描",secs:n=>n+"秒",
   wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",shipped:b=>"提前发车 +"+b,
   hint:"← 点道岔切换方向",gFlip:"点道岔",gFlip2:"这件再点一次",gFlipD2:"这件该走哪边？点道岔",gNewSw:"新道岔：为这件点一下",gCall:"点「提前放」：下一件马上来",gShip:"点货车：它现在出发",gRelease:"点这里放行",gAway:"货车装满就开走，同色包裹等它回来",gHeld:"这件在等：它的货车不在",gWrong:"装错车了：这件算一次退货",gExpress:"加急：倒计时结束前送到",gRisk:"它的货车不在。再点一次照样放：它会在带上等着",forgiven:"装错了，它会再来一次",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"包裹到道岔之前，先切好方向",
-  keys:"键盘 1–9 切换道岔 · 空格放行 · 回车提前放下一件",call:"点这里提前放",callShort:"点：提前",callQ:"点这里或按回车：现在就放",early:p=>"提前 +"+p,target:"奖章",next:"下一批",nextBox:"下一件",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},chute:["左入口","右入口"],
-  daily:"每日线路",overtime:"加班",just:"刚刚好",peak:n=>"冲刺！最后 "+n+" 件",locked:s=>"锁住 "+s+" 秒",belt:"带速",surge:"带速 +10%",streakLost:n=>"连击 ×"+n+" 断了",calledSoon:"放得太早了",
-  toGo:n=>"还剩 "+n+" 件",info:(d,x,y,r,m)=>(d?"第 "+d+" 天":"每日线路")+" · 已送达 "+x+"/"+y+" · 退货 "+r+(m?"/"+m:""),
+  keys:"键盘 1–9 切换道岔 · 空格放行 · 回车提前放",call:"点这里提前放",callShort:"提前放",callQ:"点这里或按回车：提前放",early:p=>"提前 +"+p,target:"奖章",next:"下一批",nextBox:"下一件",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},chute:["左入口","右入口"],
+  daily:"每日线路",overtime:"加班",just:"刚刚好",peak:n=>"冲刺！最后 "+n+" 件",locked:s=>"锁住 "+s+" 秒",belt:"带速",surge:"带速 +10%",streakLost:n=>"连击 ×"+n+" 断了",calledSoon:"提前放得太早了",
+  toGo:n=>"还剩 "+n+" 件",time:v=>"用时 "+v,info:(d,x,y,r,m)=>(d?"第 "+d+" 天":"每日线路")+" · 已送达 "+x+"/"+y+" · 退货 "+r+(m?"/"+m:""),
   infoOT:(x,st)=>"加班 · 已送达 "+x+" 件 · "+st+"/3 星",infoOTLive:(x,r,m)=>"加班 · 已送达 "+x+" 件 · 退货 "+r+"/"+m}};
 TRACK.TEXT=T;
 // The public palettes: the portrait panel and lane, the desktop header panel. Pops use the lane colours (pink for a miss).
@@ -48,6 +48,8 @@ function createMode(api){
  // The info line under the board while playing.
  const live=s=>map.endless?t().infoOTLive(s.delivered|0,s.returns|0,s.maxReturns||5):t().info(dayNo(),s.delivered|0,s.total|0,s.returns|0,map.noFail?0:s.maxReturns||5);
  // Delivered so far: of the day's total, or in overtime of the parcels the next star needs.
+ // The day clock (elapsed): a day has no time limit, it ends when its last box is done; "n to go" is the countdown.
+ const clock=s=>{const v=Math.floor(s.t||0);return Math.floor(v/60)+":"+String(v%60).padStart(2,"0");};
  const count=s=>{if(!map.endless)return (s.delivered|0)+"/"+(s.total|0)+" · "+t().toGo(Math.max(0,(s.total|0)-(s.spawned|0))+s.parcels.length);const nx=(map.starAt||[]).find(v=>v>(s.delivered|0));return (s.delivered|0)+(nx?"/"+nx:"");};
  const sfx=k=>{window.MorrowwishAudio?.parcel?window.MorrowwishAudio.parcel(k):api.tone({sort:520,perfect:780,wrong:200,drop:170,hold:430,truck:330,shift:660,day:880,tick:990}[k]||400);};
  const node=id=>(sim&&sim.node&&sim.node(id))||map.nodes[id];
@@ -259,12 +261,13 @@ function createMode(api){
   if(g.P){box(30,16,480,68,pl.head,15,pl.headEdge);fit(270,38,head,20,pl.text,456);fit(270,66,sub,20,pl.sub,456);goalBar(g,30,88,480);
    // The next two boxes, under the HUD on the left (the stranger's "下一件" preview).
    const up=sim.upcoming?sim.upcoming(2):[];if(up.length&&!map.endless){txt(40,122,t().nextBox,20,pl.sub,"left");up.forEach((q,k)=>{const x=40+c.measureText(t().nextBox).width+22+k*40;box(x-15,107,30,30,COL[q.colour]||pl.sub,7,"#ffffffb0");});}
+   txt(500,122,t().time(clock(s)),20,pl.sub,"right");
    const ln=pops.find(q=>q.lane);if(ln)fit2(270,930,ln.text,22,ln.col,500);else fit2(270,930,status(g),20,pl.sub,500);return;}
   // Side columns, public parcel boxes and text only. Left: the next parcels to enter, then returns, streak, express and score.
   // Right: the day header, the truck list, the sidings and the current hint.
   const rx=855;box(764,12,184,128,pl.head,15,pl.headEdge);
   fit(rx,34,dayLabel(),15,pl.sub,168);fit(rx,60,L(map.baseName||map.name),20,pl.text,168);fit(rx,96,count(s),30,pl.text,168);
-  fit(rx,124,t().delivered,15,pl.sub,168);
+  fit(rx,124,t().delivered+" · "+t().time(clock(s)),15,pl.sub,168);
   let y=34;const lx=105,next=sim.upcoming?sim.upcoming(4):[],more=Math.max(0,(s.total|0)-(s.spawned|0)-next.length);
   txt(lx,y,t().next,15,pl.sub);y+=40;
   next.forEach((q,i)=>{drawParcel(g,{id:-1-i,colour:q.colour==null?0:q.colour,kind:q.kind,revealed:false},48,y,46);
@@ -279,7 +282,7 @@ function createMode(api){
   if(more&&!map.endless)fit(lx,y-12,t().toCome(more),15,pl.sub,196);
   if(next.length&&s.phase==="play")for(const l of wrap(t().callQ,190,15).slice(0,2)){y+=21;txt(lx,y-10,l,15,pl.text);}
   y=Math.max(y+34,330);
-  txt(lx,y,t().returns,15,pl.sub);txt(lx,y+30,(s.returns|0)+"/"+(s.maxReturns||5),30,(s.returns|0)>=(s.maxReturns||5)-1?BAD:pl.text);y+=82;
+  txt(lx,y,t().returns,15,pl.sub);txt(lx,y+30,(s.returns|0)+(map.noFail?"":"/"+(s.maxReturns||5)),30,!map.noFail&&(s.returns|0)>=(s.maxReturns||5)-1?BAD:pl.text);y+=82;
   // The streak number grows with the streak (gold from 8 on); the belt speed-up sits under it.
   txt(lx,y,t().streak,15,pl.sub);txt(lx,y+28,"×"+st,26+Math.min(st,12),st>=8?COL[1]:pl.text);if(belt)fit(lx,y+58,t().belt+" ×"+bm.toFixed(2),15,pl.sub,190);y+=92;
   txt(lx,y,t().express,15,pl.sub);txt(lx,y+26,(s.expressOk|0)+" · "+t().late+" "+(s.expressLate|0),18,pl.text);y+=70;
