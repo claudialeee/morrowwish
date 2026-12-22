@@ -601,7 +601,7 @@ return{init(l){
  else{gBest=ghostFor();GH=gBest?fresh(W):null;
   if(gBest)say("RACE YOUR BEST GHOST · "+tText(gBest.t)+"s","挑战最佳纪录残影 · "+tText(gBest.t)+" 秒");}
  // Level 1 opens with which way things move (the runner holds its place; blocks slide at it).
- if(guided&&Array.isArray(all[idx].guide)&&!S.cp)say("TAP ANYWHERE TO SWITCH SIDES · BLOCKS SLIDE AT YOU","点屏幕任意位置换边 · 方块朝你滑来",2.6,toast);
+ if(guided&&Array.isArray(all[idx].guide)&&!S.cp)say("TAP ANYWHERE · BLOCKS SLIDE AT YOU","点任意位置 · 方块朝你滑来",2.6,toast);
  resumeNext=false;
  status();
 },
@@ -612,9 +612,7 @@ tick(dt){
   else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,12)&&flipSafe(S,W,60)){
    const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;
    say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);}
-  if(guideOn)dt*=.2;
-  // Half speed while a path hint is on screen and its stars are still ahead, so the second tap can be timed.
-  else if(arcD&&PX+S.dist<arcEnd)dt*=.5;}
+  if(guideOn)dt*=.2;}
  acc+=dt;
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
  while(acc>=STEP-1e-9&&!ended){acc-=STEP;let f=pending>0;
