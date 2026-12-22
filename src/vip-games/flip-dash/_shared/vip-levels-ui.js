@@ -191,8 +191,10 @@ F.on("level-end",d=>{
  const tm=+d.time,timeBefore=+s.time[id]||0,rw=d.rewound===true;if(cleared&&!rw&&isFinite(tm)&&tm>0&&!(s.time[id]>0&&s.time[id]<=tm))s.time[id]=tm;
  F.save();
  const newSkins=[];skinList().forEach((x,k)=>{if(x.open&&!openBefore[k])newSkins.push(x.k);});
+ // fd-8: the teaching forks passed with no tap (1-9, at most 5), as level-end reports them.
+ const forksOf=m=>{const o=[];if(Array.isArray(m))for(const n of m)if(Number.isInteger(n)&&n>0&&n<10&&o.length<5)o.push(n);return o;};
  last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
-  starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,helped:d.helped===true,missed:Array.isArray(d.missed)?d.missed.filter(n=>Number.isInteger(n)&&n>0&&n<10).slice(0,5):[],rewound:rw,crashes:Array.isArray(d.crashes)?d.crashes.slice(-20):[],
+  starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,helped:d.helped===true,missed:forksOf(d.missed),rewound:rw,crashes:Array.isArray(d.crashes)?d.crashes.slice(-20):[],
   newBest:countOf(after)>countOf(before)||(after[3]&&!before[3]),totalBefore,total:total(),
   nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,assisted:d.assist===true,canResume:!cleared&&!!d.canResume,fork:d.fork===true,railBoost:d.railBoost===true,
   ghostNew:cleared&&d.ghostNew===true,ghostBest:Number.isFinite(d.ghostBest)?d.ghostBest:null};

@@ -492,7 +492,9 @@ let arcT=null;
 // win: the mid-air second tap window after the player's own first tap in L01, {a,b} world x of its first and last
 // working tap (tapWin). The NOW cue shows from that first tap until b; the first time (until one success or two misses)
 // the world runs at 30% meanwhile.
-let ownN=0,ownX=-1,nowN=0,nowX=-1,l2=null,l2st=[],win=null,teachN=0,teachOK=false,nowT=null,nowOn=false,fork=null,forkTap=[];const forkDone=new Set();  // fork: the teaching fork now on (lv.teach)  // l2: where the TAP AGAIN label was last drawn [x,y,half width]; l2st: open stars on screen then  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
+let ownN=0,ownX=-1,nowN=0,nowX=-1,l2=null,l2st=[],win=null,teachN=0,teachOK=false,nowT=null,nowOn=false,fork=null,forkTap=[];const forkDone=new Set();
+// The teaching forks (1-based) this run passed with no own tap in them.
+const missedForks=()=>{const m=[];if(Array.isArray(W.lv.teach))for(let j=0;j<W.lv.teach.length;j++)if(!forkTap[j])m.push(j+1);return m;};  // fork: the teaching fork now on (lv.teach)  // l2: where the TAP AGAIN label was last drawn [x,y,half width]; l2st: open stars on screen then  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
 const tapWin=S0=>{const base=clone(S0);for(let i=0;i<120;i++)step(base,W,STEP,false,null);let a=-1,b=-1,ya=0;
  for(let k=1;k<90;k++){const T=clone(S0);let dead=false;for(let i=0;i<k;i++){step(T,W,STEP,false,null);if(T.dead){dead=true;break;}}if(dead)break;
   const x=PX+T.dist,y0=T.y;step(T,W,STEP,true,null);for(let i=k;i<120;i++)step(T,W,STEP,false,null);
@@ -588,7 +590,7 @@ function end(){if(ended)return;ended=true;crashShow=0;const tShow=+tText(S.t),st
   if(g){g[W.lv.id]={k:taps.slice(),t:Math.round(S.t*10000)/10000};ghostNew=true;hub()?.save?.();}}
  const ghostBest=ghostNew?tShow:gBest?+tText(gBest.t):null;
  if(!S.cp&&!W.lv.daily){if(S.cleared)fails={id:"",n:0};else fails=fails.id===W.lv.id?{id:fails.id,n:fails.n+1}:{id:W.lv.id,n:1};}
- emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,helped:!!S.af,missed:Array.isArray(W.lv.teach)?W.lv.teach.map((q,j)=>forkTap[j]?0:j+1).filter(Boolean):[],time:tShow,stars,ghostNew,ghostBest,
+ emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,helped:!!S.af,missed:missedForks(),time:tShow,stars,ghostNew,ghostBest,
    railBoost:!!S.rb,fork:W.boosts.some(b=>b.rail),checkpoint:!!S.cp,assist:!!S.assist,rewound,crashes:crashes.slice(),canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
  if(S.cleared){combo=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
   finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars),"第 "+(idx+1)+" 关通过 · "+stars3(stars)),next);}

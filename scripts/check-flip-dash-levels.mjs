@@ -124,13 +124,14 @@ function search(W,goal,BEAM,restrict=false){
    for(let k=0;k<D;k++){sim.step(S,W,STEP,f&&k===0,null);cd++;steps++;if(S.g!=='')af=0;if(S.dead||S.cleared)break;}
    if(S.dead){why[S.dead]=(why[S.dead]||0)+1;continue;}
    const path=f?{tick:ticks,prev:n.path}:n.path;let sp=n.sp;
-   if(goal==='three'){
+   // fd-8 levels (lv.rule): a shield costs no star and gold is counted, not every star, so neither prunes there.
+   if(goal==='three'&&!(W.lv&&W.lv.rule)){
     if(S.shieldTouched){why.shield=(why.shield||0)+1;continue;}
     const RX=PX+S.dist;let missed=false;while(sp<total&&W.stars[sp].x+sim.STAR_R<RX-1){if(!S.sg[sp]){missed=true;break;}sp++;}
     if(missed){why['missed star']=(why['missed star']||0)+1;continue;}
-    // Even boosted all the way, could it still make the time limit?
-    if(S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9){why['too slow']=(why['too slow']||0)+1;continue;}
    }
+   // Even boosted all the way, could it still make the time limit?
+   if(goal==='three'&&S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9){why['too slow']=(why['too slow']||0)+1;continue;}
    // fd-8 levels (lv.rule): all 3 stars = the clear, gold >= rule.gold and the time limit (a shield costs no star there).
    if(S.cleared){if(goal==='clear'||(W.lv&&W.lv.rule?S.got>=W.lv.rule.gold:S.got===total&&!S.shieldTouched)&&S.t<=W.limit+1e-9)return{S,path,steps,peak};continue;}
    far=Math.max(far,S.dist);
