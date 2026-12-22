@@ -172,3 +172,7 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
 .g-best{color:#f7d79a}
 @media(max-width:420px){.g-helpers .g-help{flex:1 1 calc(50% - 6px);min-width:0;padding:4px 8px;font-size:12px;white-space:normal;word-break:keep-all}}
 .checks li.capped .mark{color:#f7d79a}
+/* F1: before a Grow & Show day starts the tray is inactive and Start is the one big action */
+body.grow-ui.pre-play .food{opacity:.4;pointer-events:none}
+#growStart{min-height:56px;font-size:20px;padding:14px 32px}
+.g-map .g-first{font-size:15px}
