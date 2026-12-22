@@ -64,6 +64,9 @@ const unlocked=i=>i===0||(i>0&&i<levels().length&&!!bestOf(idOf(i-1))[3]);
 // The chosen level: the saved pick when it is unlocked, else the furthest unlocked level.
 function pick(){const n=levels().length;if(!n)return 0;let i=Math.min(prog().pick,n-1);
  while(i>0&&!unlocked(i))i--;return i;}
+// Plan (f): the progression strip, "★ 3 / 10 → NEW COLOUR": the stars toward the next locked runner colour, or ""
+// when every colour is open.
+function nextColour(){const t=total(),x=skinList().find(k=>!k.open);return x?L("★ "+t+" / "+x.need+" → NEW COLOUR","★ "+t+" / "+x.need+" → 新配色"):"";}
 function skinList(){const t=total(),cur=prog().skin,out=[];
  skins().forEach((k,i)=>{if(!isObj(k))return;const need=Math.max(0,Math.floor(+k.need)||0),id=String(k.id||i);
   out.push({k,id,need,open:i===0||t>=need,on:false});});
@@ -379,7 +382,8 @@ function resultRows(){
  // The level's best-run ghost (the engine saves the fastest clear and replays it on the next try).
  if(r.newBestLine)out.push(r.ghostNew?L("NEW BEST TIME · YOUR BEST GHOST RACES YOU NEXT TRY","最佳用时新纪录 · 下次与你的最佳纪录残影比赛"):L("NEW BEST TIME","最佳用时新纪录"));
  else if(r.ghostBest!=null)out.push(L("BEST GHOST "+runSecs(r.ghostBest)+" S · BEAT IT TO REPLACE IT","最佳纪录残影 "+runSecs(r.ghostBest)+" 秒 · 跑得更快即可替换"));
- out.push(L("ALL LEVELS ★ ","全部关卡 ★ ")+r.total+"/"+maxStars());
+ // While a colour is locked the strip stands in for the all-levels total (it carries the same count, and fits 320 px).
+ out.push(nextColour()||L("ALL LEVELS ★ ","全部关卡 ★ ")+r.total+"/"+maxStars());
  if(r.nextOpened)H(L("NEW: LEVEL "+(n+1)+" UNLOCKED","新解锁：第 "+(n+1)+" 关"));
  for(const k of r.newSkins)out.push(L("NEW RUNNER COLOUR: ","新跑者配色：")+words(k.name)+L(" (pick it on the level map)","（在关卡地图中选择）"));
  if(r.cleared&&r.hasNext)out.push(L("NEXT LEVEL: tap NEXT LEVEL to play level "+(n+1)+" · "+nameOf(r.index+1),"下一关：点「下一关」进入第 "+(n+1)+" 关 · "+nameOf(r.index+1)));
@@ -403,7 +407,7 @@ function render(){
  u.goRow.hidden=shownView()!=="levels";
  if(ok){const i=pick();setText(u.goBtn,L("▶ PLAY LEVEL "+(i+1),"▶ 开始第 "+(i+1)+" 关"));}u.goBtn.disabled=F.running();
  // The how-to line is the card's own text above (F4): the map head is the star total only.
- rows(u.stHead,[L("LEVELS · ★ ","关卡 · ★ ")+total()+"/"+maxStars()]);
+ rows(u.stHead,[L("LEVELS · ★ ","关卡 · ★ ")+total()+"/"+maxStars()].concat(nextColour()?[nextColour()]:[]));
  paintDaily(u.dl);paintDaily(u.dlR);
  // A new player (level 1 not cleared yet) sees one button: PLAY LEVEL 1. The view switch, the daily level, the map and the
  // card's START GAME come back once level 1 is cleared (index.html hides #fd-levels and #play-btn under html.fd-new).
