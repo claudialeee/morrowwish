@@ -155,7 +155,7 @@ function sceneHtml(){
   act=(val(sc.timer,s)?'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("wait"))+'</p><div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+(()=>{const all=choicesOf(sc),cards=all.filter(x=>x.c.card&&life.clues[x.c.card]),rest=all.filter(x=>!cards.includes(x));
    // Clue play: choices backed by a clue show as the clue itself in a small sheet, so the player matches clue to claim.
    return (cards.length?'<div class="lf-sheet"><p class="lf-meta">'+esc(U("showClue"))+'</p><div class="lf-chips">'+cards.map(({c,i})=>btn("pick",T(life.clues[c.card].t),"lf-choice lf-chip",i)).join("")+'</div></div>':'')+
-    rest.map(({c,i})=>btn("pick",T(c.t),"lf-choice"+(c.use?" is-use":""),i)).join("")})();
+    rest.map(({c,i})=>btn("pick",T(c.t),"lf-choice",i)).join("")})();
  }else{
   if(s.res)body+='<div class="lf-res">'+s.res.map(lineHtml).join("")+'</div>';
   act=btn("next",U("next"),"big-btn");

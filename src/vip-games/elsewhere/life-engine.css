@@ -60,7 +60,6 @@
 .lf.is-beats .lf-line{font-size:19px;line-height:1.55}
 .lf-coach{margin:14px 0 0;color:var(--rose);font-size:16px;font-weight:800;line-height:1.3}
 .is-ring{outline:3px solid var(--rose);outline-offset:3px;border-radius:12px}
-.lf-choice.is-use{border-color:#9c99d8;background:#efeefb;color:#2f3a6e;font-weight:700}
 .lf-bar{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:end;margin-top:16px}
 .lf-bar .lf-actions{margin-top:0}
 .lf-bar .lf-notes{margin-top:0}

@@ -228,7 +228,7 @@ const SCENES={
    .concat(s.f.lobby?[[N,L("你发现克兰已经跟每位客人说过了。晚宴在地球穹顶，香槟他请。","You find Crane has already told every guest. The gala is in the Earth Dome, and the champagne is on him.")]]:
     [["crane",L("晚宴放在地球穹顶吧？香槟我请。","The gala's in the Earth Dome, surely? Champagne's on me.")]]),
   next:"gala"},
- gala:{place:"lobby",time:"20:15",act:3,clue:"b4",
+ gala:{place:"lobby",time:"20:15",act:3,clue:"b4",coach:L("晚宴放在哪儿？","Where do you hold the gala?"),
   lines:s=>(s.f.sorry?[["juno",L("和好了？那么，晚宴放哪？","Made up? Right, so where's the gala?")]]:[[N,L("贝尔太太经过大堂，顺手按开墙上一块暗板。她看了一眼里面的开关，又合上了。","Passing through the lobby, Mrs. Bell presses a blank wall panel. She glances at the switch behind it and closes it again.")],["juno",L("我是舞台总监朱诺。晚宴放哪？九点开席，我得现在布置。","Juno, stage director. Where's the gala? Dinner at nine. I need to set up now.")]]
    .concat(s.f.override?[[N,L("控制台上，那行红字还亮着：安全锁已解除。","On the console, the red line still glows: SAFETY OVERRIDE.")]]:[]))
    .concat(has(s,"m1")&&!s.f.override?[["crane",L("今晚百叶窗要是再卡住，用你的钥匙。坏了什么，我来赔。","If the shutters stick again tonight, use your key. Any damage, I'll pay for it myself.")],
