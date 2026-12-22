@@ -1,5 +1,5 @@
 // VIP Starbell wayfinding: the main-quest Starbell compass and bell ratings for the bridge and echo puzzles.
-import {syncChimes} from "./vip-chimes.mjs?v=vip-story-30";
+import {syncChimes} from "./vip-chimes.mjs?v=vip-story-31";
 const LEGACY="starbell_vip_puzzle_bells_v1",CLAIM="starbell_vip_puzzle_bells_claim_v1";
 const names=["","一","二","三"];
 const read=k=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v&&typeof v==="object"?v:null;}catch(_){return null;}};

@@ -40,7 +40,7 @@ export const REGION_ART=Object.freeze({opening:"garden/sunlit-garden-portrait.we
 export const regionArt=r=>{const rel=REGION_ART[r];if(!rel)return "";try{return new URL(rel,ART_BASE).href;}catch{return "";}};
 // Amendment 3: every win card shows the memories (Echoes of Before) found so far and the next one's hint.
 let memMods=null;
-export function loadMemories(){if(!memMods)memMods=Promise.all([import("../resonance/bell-score.mjs?v=vip-story-30"),import("../resonance/vip-chimes.mjs?v=vip-story-30")]).then(([b,c])=>memMods={b,c},e=>{console.warn("memories not loaded",e);memMods=null;});return memMods;}
+export function loadMemories(){if(!memMods)memMods=Promise.all([import("../resonance/bell-score.mjs?v=vip-story-31"),import("../resonance/vip-chimes.mjs?v=vip-story-31")]).then(([b,c])=>memMods={b,c},e=>{console.warn("memories not loaded",e);memMods=null;});return memMods;}
 export function chapterOf(S,mods=memMods){const V=mods?.b?.VIGNETTES,c=mods?.c?.chimeState?.(S);if(!Array.isArray(V)||!c)return null;
  const have=new Set(Array.isArray(c.memories)?c.memories:[]),found=V.filter(v=>have.has(v.id)).length,next=V.find(v=>!have.has(v.id));
  return {found,total:V.length,...(next?{next:[...next.hint]}:{})};}

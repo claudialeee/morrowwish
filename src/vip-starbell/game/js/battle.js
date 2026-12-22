@@ -6353,6 +6353,8 @@ class CaptureBattle {
     const lessonPending=this.coach&&this.coach.steps[this.coach.i]?.key!=='finish';
     // VIP stranger run 09:12Z: the guided first fight needs at least 3 player attacks before it can end.
     e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3))?1:0, e.hp - scaled);
+    // VIP (PA 09:38Z): the guided first win lands on a slow-motion final hit.
+    if (this._firstSafe && e.hp <= 0 && !this._finalSlowmo) { this._finalSlowmo = true; this.slowmo = Math.max(this.slowmo || 0, 1.1); this.flash = Math.max(this.flash || 0, .25); this.shakeT = Math.max(this.shakeT || 0, .3); this.vfx?.text?.(e.x, e.y - 60, window.MorrowwishI18n?.get?.() !== 'zh' ? 'Final hit!' : '最后一击！', '#fff1b8', 24); }
     // PROGRESS-GATED SPECIAL (playtest P0): charge the enemy's must-dodge special in
     // proportion to the HP just removed, so a cat being burst down in ~5s still telegraphs
     // and fires its one forcing-function beat ON THE WAY to death instead of never (the old

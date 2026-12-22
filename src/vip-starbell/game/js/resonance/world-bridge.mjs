@@ -1,14 +1,14 @@
 // Chat 3 physical-world adapter. Chat 4 owns the sole narrative mutation path.
-import {campaign} from "./campaign.mjs?v=vip-story-30";
+import {campaign} from "./campaign.mjs?v=vip-story-31";
 import {validMirrorProof} from "./canon22-mirror.mjs";
 import {spatialKind,validSpatialProof} from "./canon22-spatial.mjs?v=vip-p2-1";
 import {validNeighborTrial} from "./canon22-neighbor-trial.mjs";
 import {validSkyFlightProof,skyLaunch,skyLanding,skyPartsReady,skySurvey,skySurveyCache} from "./sky-flight.mjs?v=starbell-release-quality-r2-20261127";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-30";
-import {layouts,puzzleSpecs,canonRestorationPrerequisites,retiredWorldOperations} from "./world-exploration.mjs?v=vip-story-30";
-import {applySideEvent} from "./side-adventures.mjs?v=vip-story-30";
-import {applyDiscovery} from "./regional-discoveries.mjs?v=vip-story-30";
-import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-30";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-31";
+import {layouts,puzzleSpecs,canonRestorationPrerequisites,retiredWorldOperations} from "./world-exploration.mjs?v=vip-story-31";
+import {applySideEvent} from "./side-adventures.mjs?v=vip-story-31";
+import {applyDiscovery} from "./regional-discoveries.mjs?v=vip-story-31";
+import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-31";
 const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
 const fail=reason=>({ok:false,reason}),stages=["sendA","receiveB","sendB","receiveA"];
 const scentTrail=Object.freeze([

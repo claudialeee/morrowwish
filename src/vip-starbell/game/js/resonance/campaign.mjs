@@ -365,13 +365,7 @@ export const campaign = {
             "en": "Never seen you before — oh, Gran! Your house is this way. Why are you heading for the docks again?"
           }
         },
-        {
-          "speaker": "player",
-          "text": {
-            "zh": "阿婆也……忘了回家的路？",
-            "en": "Gran's forgotten… her way home too?"
-          }
-        },
+        
         {
           "speaker": "qilan",
           "text": {
@@ -391,13 +385,6 @@ export const campaign = {
           "text": {
             "zh": "旧铃房就在前面。我先陪着阿婆，给她画一张回家的图。这回一定画对，让檐灯瞧瞧！",
             "en": "The bell house is just ahead. I'll stay with Gran and draw her a map home. A proper one this time. Alder will see!"
-          }
-        },
-        {
-          "speaker": "player",
-          "text": {
-            "zh": "好，我们去找檐灯。",
-            "en": "Okay. Let's go find Alder."
           }
         }
       ],

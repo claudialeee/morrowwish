@@ -1,10 +1,10 @@
 // VIP 守卫试炼 Guardian Trials: a beaten guardian reopens as the same fight with one modifier.
 // Today's modifier rotates by local date and guardian; any modifier cleared before can be picked again.
 // Trial bests live in State.S.vipTrials and never touch the normal guardian best (vipGuardianBells).
-import {bonusChimes,chimeState} from "./vip-chimes.mjs?v=vip-story-30";
-import {bossKey} from "./regional-bosses.mjs?v=vip-story-30";
+import {bonusChimes,chimeState} from "./vip-chimes.mjs?v=vip-story-31";
+import {bossKey} from "./regional-bosses.mjs?v=vip-story-31";
 // Used only inside renderTrials (land-requests imports this module too; nothing here runs at load).
-import {trialRequests,readout as requestReadout,isClaimed,canClaim,openRequest,speaker} from "./land-requests.mjs?v=vip-story-30";
+import {trialRequests,readout as requestReadout,isClaimed,canClaim,openRequest,speaker} from "./land-requests.mjs?v=vip-story-31";
 export const GUARDIANS=Object.freeze(["harbor","tidecave","forest","forge","sky","library","starfall","mastery"]);
 export const GUARDIAN_NAMES=Object.freeze({harbor:["铃舌兽","Belltongue Beast"],tidecave:["学舌兽","Mockingtongue"],forest:["古根巨兽","Ancient Root Beast"],forge:["剪影兽","Shadow Beast"],sky:["裂风幻兽","Riftwind Wyrm"],library:["镜中幻灵","Mirror Wraith"],starfall:["星蚀幻灵","Eclipse Wraith"],mastery:["星轨大师","Orbital Master"]});
 // Story scenes whose completion means the guardian was beaten in an older save without a bell record.
