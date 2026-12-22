@@ -720,7 +720,8 @@ const G_BOARD={1:{take:1,food:7,cards:[{lines:[[1,1,2]],reward:15,secs:20},{line
 // E f38b1837 #1: one unit everywhere: a card's need is the scoops its order takes (bites from the day's fish), so need = spent
 const gCardFood=(n,k)=>{const b=G_BOARD[n],c=b&&b.cards[k];if(!c)return 0;const base=G_DAYS[n];return gLineNeed({fish:ord(...c.lines)},base.fish).reduce((a,b)=>a+b,0);};
 const gBoardPick={};
-const gBoardFood=b=>b.food;
+const G_CARRY_MAX=3;// director 20:24Z: carry-over starts from Day 3's result (every 2 scoops left = +1 on Day 4, at most +3)
+const gCarry=()=>growData().carry||0,gBoardFood=b=>b.food+(b===G_BOARD[3]?gCarry():0);
 {const base=growDay;growDay=i=>{const d=base(i),b=G_BOARD[i],pick=gBoardPick[i];if(!b||!pick||pick.length!==b.take)return d;
  const fish=[],cards=[];for(const k of pick){const c=b.cards[k],from=fish.length;fish.push(...ord(...c.lines));cards.push({k,reward:c.reward,from,to:fish.length});}
  return {...d,order:{fish,water:0},goal:fish.reduce((n,o)=>n+o.n,0),food:gBoardFood(b),bonus:i===3?null:d.bonus,board:cards};};}
@@ -739,12 +740,12 @@ const gBoardBet=n=>{const b=G_BOARD[n],l=L(),pick=gBoardPick[n]||[];if(!b||!pick
 const gBoardUi=(n,grey)=>{const b=G_BOARD[n];if(!b)return null;const l=L(),pick=gBoardPick[n]||[],picked=k=>pick.includes(k),bet=grey?null:gBoardBet(n);// bet: marks the short card
  return h('div',{class:'g-board'+(grey?' grey':''),'aria-disabled':grey?'true':null},
   h('p',{class:'small g-board-title'},grey?tr(l.gBoardTomorrow,{b:l.btnNext}):tr(l.gBoardTitle,{k:b.take,n:b.cards.length})),
-  grey?null:h('p',{class:'g-board-food'},tr(l.gBoardToday,{d:gBoardFood(b)})),
+  grey?null:h('p',{class:'g-board-food'},n===3&&gCarry()>0?tr(l.gBoardTodayCarry,{d:b.food,k:gCarry()}):tr(l.gBoardToday,{d:gBoardFood(b)})),
   !grey&&n>=2?h('p',{class:'small g-board-stake'},l.gBoardStake):null,
   ...b.cards.map((c,k)=>h(grey?'div':'button',{class:'g-card'+(picked(k)?' on':'')+(bet&&bet.card===k?' short':''),type:grey?null:'button','aria-pressed':grey?null:picked(k)?'true':'false','data-card':String(k),
    on:grey?null:()=>{const cur=(gBoardPick[n]||[]).slice(),j=cur.indexOf(k);if(j>=0)cur.splice(j,1);else{if(cur.length>=b.take)cur.shift();cur.push(k);}gBoardPick[n]=cur;gRerender();}},
-   h('span',{class:'g-card-need'},gCardName(c)+(lang==='en'?': ':'：')+gCardText(c)),h('span',{class:'g-card-meta'},tr(l.gBoardFood,{f:gCardFood(n,k)})+' · '+tr(l.gBoardSecs,{t:c.secs})),
-   h('span',{class:'g-card-prize'},tr(l.gBoardPrize,{s:c.reward})+(c.rare?' · '+l.gBoardRare:'')))));};
+   h('span',{class:'g-card-need'},h('span',{class:'g-card-name'},gCardName(c)+(lang==='en'?': ':'：')),gCardText(c)),h('span',{class:'g-card-meta'},tr(l.gBoardFood,{f:gCardFood(n,k)})+' · '+tr(l.gBoardSecs,{t:c.secs})+(c.rare?' · '+l.gBoardRare:'')),
+   h('span',{class:'g-card-prize'},tr(l.gBoardPrize,{s:c.reward})))));};
 // the bet line rides in the pinned Play bar, so it is in view whenever Play is (probe8: under the bar it was hidden)
 const gBetUi=n=>{const bet=gBoardBet(n);return bet?h('p',{class:'small g-board-bet'+(bet.short?' short':'')},bet.text):null;};
 Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gLead:'Every feed grows a fish: fry, young, adult, rare. Food is short: grow the fish marked →, keep the rest from sulking, then Show.',gHint:'Feed the fish closest to Adult first.',gHintLevel:'Tap a bubble to feed its fish.',
@@ -839,7 +840,8 @@ function growData(){
  const b=Array.isArray(g.best)?g.best:[],best=Array.from({length:GROW_DAYS_N},(_,i)=>Number.isFinite(b[i])&&b[i]>=0?Math.min(999,Math.floor(b[i])):-1);// best: food left on the day's best 3-star finish (-1: none yet)
  // tried: a day has been played (the map shows its full text); freeHelp: the free Day 2 helper was used
  const daily=g.daily&&typeof g.daily.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(g.daily.date)?{date:g.daily.date}:null;
- return save.x.grow={days,album,best,...(g.tried?{tried:true}:{}),...(g.freeHelp?{freeHelp:true}:{}),...(daily?{daily}:{})};
+ const carry=Number.isFinite(g.carry)&&g.carry>0?Math.min(G_CARRY_MAX,Math.floor(g.carry)):0;// line 5: scoops Day 3 carried to Day 4
+ return save.x.grow={days,album,best,...(carry?{carry}:{}),...(g.tried?{tried:true}:{}),...(g.freeHelp?{freeHelp:true}:{}),...(daily?{daily}:{})};
 }
 const gPlace=i=>Math.floor(i/3);
 // Why day i is locked ('' when open).
@@ -1122,10 +1124,11 @@ growEnd=(r,reason)=>{
  const dl=gDaily(g),dailyWon=!!dl&&!dl.done&&dl.day===r.index&&st===3;if(dailyWon){r.shells+=G_DAILY_SHELLS;g.daily={date:dl.date};}
  const tipWon=!!e.tip&&c1&&gTipLeft(r)>0;if(tipWon)r.shells+=G_TIP_SHELLS;
  g.days[r.index]=Math.max(g.days[r.index],st);
+ let carry=null;if(r.index===2&&st>0){const left=Math.max(0,Math.floor(r.stock)),k=Math.min(G_CARRY_MAX,Math.floor(left/2));g.carry=k;carry={left,k};}
  const bst=gBestRecord(r,g,st);
  const fresh=[];for(const f of r.fish)if(f.stage>=2)for(const sg of f.stage>=3?[2,3]:[2]){const k=f.type+'-'+sg+'-'+r.cfg.place;if(!g.album.includes(k)){g.album.push(k);fresh.push(k);}}
  addShells(st*5);save.shells+=r.shells;persist();
- result={trade:gTradeLine(r,e,boardPaid,boardMiss),boardLate:boardLate.map(c=>({...c,o:gCardName(G_BOARD[r.index].cards[c.k])})),boardPaid,boardMiss:boardMiss.map(c=>({k:c.k,reward:c.reward,o:r.cfg.order.fish.slice(c.from,c.to).map(o=>gLineText(o)).join(' + ')})),mode:'grow',index:r.index,place:r.cfg.place,stars:st,c1,c2,c3,reason,order:s,water:gWaterNow(r),fresh,shells:r.shells,cfg:r.cfg,bestLeft:bst.left,newBest:bst.fresh,swapped:!!e.swaps,broke:!!e.broke,rescued:e.rescued||0,shown:!!e.shown,dailyWon,tipWon,scoop:(r.ext.helpers||[]).includes('scoop'),
+ result={carry,trade:gTradeLine(r,e,boardPaid,boardMiss),boardLate:boardLate.map(c=>({...c,o:gCardName(G_BOARD[r.index].cards[c.k])})),boardPaid,boardMiss:boardMiss.map(c=>({k:c.k,reward:c.reward,o:r.cfg.order.fish.slice(c.from,c.to).map(o=>gLineText(o)).join(' + ')})),mode:'grow',index:r.index,place:r.cfg.place,stars:st,c1,c2,c3,reason,order:s,water:gWaterNow(r),fresh,shells:r.shells,cfg:r.cfg,bestLeft:bst.left,newBest:bst.fresh,swapped:!!e.swaps,broke:!!e.broke,rescued:e.rescued||0,shown:!!e.shown,dailyWon,tipWon,scoop:(r.ext.helpers||[]).includes('scoop'),
   waterNow:gWaterNow(r),bonusOk:!!bonusOk,bonusWon,why:gOne(gWhy(r,{c1,c2,c3,bell,e:Object.assign(e,{bonusOkNow:!!bonusOk})}))};
  sfx(st>0?'aq_clear':'aq_fail',st);
  hud();show(growResultScreen);overlay.querySelector('h2')?.focus({preventScroll:true});
@@ -1214,7 +1217,8 @@ const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(
   h('div',{class:'kicker'},l.gTitle+' · '+tr(l.day,{d:r.index+1})+' · '+l.places[cfg.place]),h('h2',{tabindex:'-1'},title),
   h('p',{class:'g-react'},gReact(cfg,r.index,r.stars>0)),
   h('div',{class:'stars'},tr(l.gStarsOf,{n:r.stars})),
-  r.trade?h('p',{class:'small g-trade'},r.trade):null,// a8 line 7: the trade made, in one line
+  r.trade?h('p',{class:'small g-trade'},r.trade):null,
+  r.carry?h('p',{class:'small g-carry'},tr(L().gCarryLine,{n:r.carry.left,k:r.carry.k})):null,// line 5 (H1): what carries to tomorrow// a8 line 7: the trade made, in one line
   r.why?h('p',{class:'small g-why'},r.why):null,
   !tutR&&r.stars===3&&r.bestLeft>=0?h('p',{class:'small g-best'},(r.newBest?l.gNewBest+' ':'')+tr(r.scoop?l.gBestScoop:l.gBest,{n:r.bestLeft,s:G_HELP[0].food})):null,
   h('div',{class:'actions'},...acts),
@@ -1264,7 +1268,7 @@ h('h2',{},l.gTitle),fresh||bd?null:h('p',{class:'g-lead'},l.gLead),
   fresh?null:gBoardUi(n),
   // a8 fix 6: a day with no board says its food against the order's bites before Play (from Day 3, where coax spends it)
   (()=>{if(fresh||G_BOARD[n]||n<G_COAX_FROM||!Number.isFinite(cfg.food)||!cfg.order?.fish?.length)return null;const f=gLineNeed(cfg.order,cfg.fish).reduce((a,b)=>a+b,0);
-   return h('p',{class:'small g-day-budget'},tr(l.gDayBudget,{d:cfg.food,f,n:Math.max(0,cfg.food-f)}));})(),
+   return h('p',{class:'small g-day-budget'},tr(l.gDayBudget,{d:cfg.food,f,n:Math.max(0,cfg.food-f)}),n===2?h('br'):null,n===2?l.gCarryRule:null);})(),
   gHelpUi(n),
   // E fix 2: Play is pinned to the bottom of the panel (sticky), so it is in view at 390 and 320 with no scroll
   (()=>{const bo=G_BOARD[n],ready=!bo||(gBoardPick[n]||[]).length===bo.take;return h('div',{class:'actions g-start'},fresh?null:gBetUi(n),h('button',{class:'play',id:'growStart',type:'button',disabled:ready?null:'',on:()=>{if(ready)startGrow(n);}},ready?tr(l.gPlay,{d:n+1}):tr(l.gBoardStart,{k:bo.take})));})(),
@@ -1304,11 +1308,11 @@ function gPairTag(r,f,roles){const e=r&&r.ext.growDays;if(!e||!roles||r.cfg.tut|
 hook('update',(dt,r)=>{if(r.mode!=='grow'||!(dt>0))return;for(const f of r.fish){if(f.hunger>=0||f.sulk>0){f._pc=null;f._br=null;continue;}
  if(f._pc!=null&&f.content<=f._pc+1e-6){const v=(f._pc-f.content)/dt;f._br=f._br==null?v:f._br*.85+v*.15;}else f._br=null;f._pc=f.content;}});
 Object.assign(T.en,{gRescue:'Out of scoops: a neighbour brings {n}, for half the pay and ★ Clean clear',gCappedRescue:'Lost (ran out)',gScoop:'Food {n} scoops',gMinus:'−{n} scoop',gChipCard:'{c} order',gChipMix:'mixed order',gChipOrder:'order',gChipDone:'{c} ✓',gChipOf:'{c} {d}/{t}',gChipShort:'{n} scoops short',
- gOneOrder:'Food covers one order: which first?',gBubIn:'Bubble in {n} s',gPaused:'Paused · ',gChipPay:'full pay {n} s',gChipHalf:'half pay now',gCoaxTeach:'This fish bubbles in {n} s: wait {n} s, or tap it twice for 1 scoop, bubble now · {m} spare',gBubEvent:'bubbles once the order is ready',gSulkCause:'Sulked: it waited too long · water clouds',gSulking:'sulking',gPairFirst:' · feed first',gPairThen:' · then this one',gCoaxHow:'Tap it again: 1 scoop, bubble now (or wait {n} s) · {m} spare',gCoaxed:'Coaxed! −1 scoop',gCoaxRule:'New today: a fish with no bubble? Tap it twice to coax it (+1 scoop)',
+ gOneOrder:'Food covers one order: which first?',gBubIn:'Bubble in {n} s',gPaused:'Paused · ',gCarryRule:'Food left today carries to tomorrow: +1 per 2 scoops (up to +3)',gCarryLine:'{n} scoops left → +{k} tomorrow',gBoardTodayCarry:'Food today: {d} + {k} scoops',gChipPay:'full pay {n} s',gChipHalf:'half pay now',gCoaxTeach:'This fish bubbles in {n} s: wait {n} s, or tap it twice for 1 scoop, bubble now · {m} spare',gBubEvent:'bubbles once the order is ready',gSulkCause:'Sulked: it waited too long · water clouds',gSulking:'sulking',gPairFirst:' · feed first',gPairThen:' · then this one',gCoaxHow:'Tap it again: 1 scoop, bubble now (or wait {n} s) · {m} spare',gCoaxed:'Coaxed! −1 scoop',gCoaxRule:'New today: a fish with no bubble? Tap it twice to coax it (+1 scoop)',
  gDayBudget:'Food today {d} scoops · the order needs {f} · {n} spare for coaxing or spares',
  gTradeBoard:'You took the {a}{b}: {res}',gTradeSkip:' over the {c}',gTradePaid:'+{s} shells',gTradeMissed:'the {c} not filled, −{s} shells',gTradeCoax:'Coaxed {n}×: {t} s sooner · {n} scoops spent',gTradeWait:'You waited for every bubble: {n} scoops saved'});
 Object.assign(T.zh,{gRescue:'鱼食用完了：邻居送来 {n} 勺，订单只付一半，★干净完成 也没了',gCappedRescue:'没了（用完了）',gScoop:'鱼食 {n} 勺',gMinus:'−{n} 勺',gChipCard:'{c}单',gChipMix:'混合单',gChipOrder:'订单',gChipDone:'{c} ✓',gChipOf:'{c} {d}/{t}',gChipShort:'差 {n} 勺',
- gOneOrder:'鱼食只够一单了：先喂哪单？',gBubIn:'{n} 秒后冒泡',gPaused:'已暂停 · ',gChipPay:'满额还剩 {n} 秒',gChipHalf:'现在只付一半',gCoaxTeach:'这条鱼 {n} 秒后冒泡：等 {n} 秒，或点它两下多花 1 勺马上冒泡 · 余 {m} 勺',gBubEvent:'订单备齐后冒泡',gSulkCause:'闹脾气了：等太久了 · 水变浑',gSulking:'在闹',gPairFirst:' · 先喂',gPairThen:' · 再喂',gCoaxHow:'等 {n} 秒，或再点它一下多花 1 勺马上冒泡 · 余 {m} 勺',gCoaxed:'催好了！−1 勺',gCoaxRule:'今天新玩法：鱼没冒泡？点它两下就能催它（多花 1 勺）',
+ gOneOrder:'鱼食只够一单了：先喂哪单？',gBubIn:'{n} 秒后冒泡',gPaused:'已暂停 · ',gCarryRule:'今天剩的鱼食明天还能用：每 2 勺 +1（最多 +3）',gCarryLine:'剩 {n} 勺 → 明天 +{k} 勺',gBoardTodayCarry:'今天鱼食 {d} + {k} 勺',gChipPay:'满额还剩 {n} 秒',gChipHalf:'现在只付一半',gCoaxTeach:'这条鱼 {n} 秒后冒泡：等 {n} 秒，或点它两下多花 1 勺马上冒泡 · 余 {m} 勺',gBubEvent:'订单备齐后冒泡',gSulkCause:'闹脾气了：等太久了 · 水变浑',gSulking:'在闹',gPairFirst:' · 先喂',gPairThen:' · 再喂',gCoaxHow:'等 {n} 秒，或再点它一下多花 1 勺马上冒泡 · 余 {m} 勺',gCoaxed:'催好了！−1 勺',gCoaxRule:'今天新玩法：鱼没冒泡？点它两下就能催它（多花 1 勺）',
  gDayBudget:'今天鱼食 {d} 勺 · 订单要 {f} 勺 · 余 {n} 可以催鱼或喂备用鱼',
  gTradeBoard:'你选了{a}{b}：{res}',gTradeSkip:'，没选{c}',gTradePaid:'+{s} 贝壳',gTradeMissed:'{c}没做完，少 {s} 贝壳',gTradeCoax:'催了 {n} 次：快了 {t} 秒 · 多花 {n} 勺',gTradeWait:'每个气泡都等了：省下 {n} 勺'});
 // bites each order line still needs, with the same fish-to-line pick as growRoles (highest stage first, most grown fish first)

@@ -19,7 +19,7 @@ async function newPage({save=null,query="",viewport={width:1280,height:900},lang
 async function feedOnce(page){
  const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());if(!p||p.state!=="playing")return false;
  const f=p.fish.filter(f=>f.hunger>=0&&f.sulk<=0).sort((a,b)=>b.hunger-a.hunger)[0];if(!f)return false;
- if(p.choice!==f.want)await page.click(`.food[data-food="${f.want}"]`);
+ if(p.choice!==f.want)await page.evaluate(k=>document.querySelector(`.food[data-food="${k}"]`).click(),f.want);
  const box=await page.locator("#sea").boundingBox();
  const x=Math.max(10,Math.min(p.W-10,f.x+Math.sign(f.vx||1)*20)),y=Math.max(10,f.y-25);
  await page.mouse.click(box.x+x,box.y+y);return true;
@@ -37,7 +37,7 @@ try{
   // Grow core helpers: start a grow run (DEBUG fallback day in the core block), make fish hungry/full, real taps on a fish.
   const G=(page,fn,...a)=>page.evaluate(([fn,a])=>{const g=window.__PA_FEAT__&&window.__PA_FEAT__.growCore;return g?g[fn](...a):null;},[fn,a]);
   const tapFish=async(page,i,dx=0,dy=0)=>{const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());const f=p.fish[i];const box=await page.locator("#sea").boundingBox();await page.mouse.click(box.x+f.x+dx,box.y+f.y+dy);};
-  const pick=async(page,t)=>{await page.click(`.food[data-food="${t}"]`);};
+  const pick=async(page,t)=>{await page.evaluate(k=>document.querySelector(`.food[data-food="${k}"]`).click(),t);};
   const growthOf=async(page,i)=>(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish[i].growth;
   const waitFor=async(page,fn,ms=2500)=>{const t0=Date.now();while(Date.now()-t0<ms){if(await fn())return true;await page.waitForTimeout(60);}return false;};
   const popSeen=async(page,text)=>page.evaluate(t=>[...document.querySelectorAll("#tank .pop")].some(e=>e.textContent.includes(t)),text);
@@ -181,7 +181,7 @@ try{
   await sec("food budget, sulks and Show",async keep=>{const {ctx,page,errors,peek}=await newPage({});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#growStart");await page.waitForTimeout(250);const p0=await peek(),coach=await page.textContent("#coach");
    check("grow days: Day 1 has a fixed food budget (14, no ♥ promise before Day 6) and opens on the how-to-feed tip",p0.stock===14&&p0.stockMax===14&&/bubble/i.test(coach)&&!/promised/.test(coach),`stock=${p0.stock}/${p0.stockMax} coach=${coach}`);
-   await page.click(`.food[data-food="0"]`);const box=await page.locator("#sea").boundingBox();await page.mouse.click(box.x+40,box.y+60);await page.waitForTimeout(3500);
+   await page.evaluate(()=>document.querySelector('.food[data-food="0"]').click());const box=await page.locator("#sea").boundingBox();await page.mouse.click(box.x+40,box.y+60);await page.waitForTimeout(3500);
    const p1=await peek();check("grow days: the tray never refills in a grow day",p1.stock===13,`stock=${p1.stock}`);
    check("grow days: no Show button before the order is filled, and no Trade button before Day 8",await page.locator("#showBtn").isHidden()&&await page.locator("#tradeBtn").isHidden());
    const before=await page.evaluate(()=>({h:window.__PA_DEBUG__.peek().hearts,m:window.__PA_FEAT__.growCore.state().sludge}));
@@ -494,7 +494,7 @@ try{
    // director 10:51Z: one tap per feed (a tap on a hungry fish of another colour picks its food), the +shells tag says when it wakes
    await page.click("#overlay .gday[data-i='2']");await page.waitForTimeout(300);const box=await page.locator("#sea").boundingBox();
    const G=(m,...a)=>page.evaluate(([m,a])=>window.__PA_FEAT__.growCore[m](...a),[m,a]);let p=await page.evaluate(()=>window.__PA_DEBUG__.peek());
-   for(let i=0;i<p.fish.length;i++)await G("full",i);const gi=p.fish.findIndex(f=>f.type===1);await G("hungry",gi);await page.click('.food[data-food="0"]');await page.waitForTimeout(100);
+   for(let i=0;i<p.fish.length;i++)await G("full",i);const gi=p.fish.findIndex(f=>f.type===1);await G("hungry",gi);await page.evaluate(()=>document.querySelector('.food[data-food="0"]').click());await page.waitForTimeout(100);
    p=await page.evaluate(()=>window.__PA_DEBUG__.peek());const f=p.fish[gi],s0=p.stock;await page.mouse.click(box.x+f.x,box.y+f.y);await page.waitForTimeout(900);
    const p1=await page.evaluate(()=>window.__PA_DEBUG__.peek());
    check("grow days: one tap on a hungry fish feeds it even with another food picked (the tap picks its food)",p1.choice===1&&p1.stock===s0-1,JSON.stringify({choice:p1.choice,s0,s1:p1.stock}));
@@ -670,7 +670,7 @@ try{
     for(let k=0;k<160&&!(await q.locator("#showBtn").isVisible());k++){const p=await q.evaluate(()=>window.__PA_DEBUG__.peek()),ro=await GD(q,"roles");
      const i=ro.findIndex((x,j)=>(x.kind==='need'||x.kind==='bonus')&&p.fish[j].hunger>=0&&p.fish[j].sulk<=0);
      if(i<0){const t=await tagsOf(q);if(/Bubble in \d+ s/.test(t))cd=true;await q.evaluate(()=>{const ro=window.__PA_FEAT__.growDays.roles(),p=window.__PA_DEBUG__.peek();const j=ro.findIndex((x,j)=>(x.kind==='need'||x.kind==='bonus')&&p.fish[j].sulk<=0&&p.fish[j].hunger<0);if(j>=0)window.__PA_FEAT__.growCore.hungry(j);p.fish.forEach((f,j)=>{if(ro[j].kind!=='need'&&ro[j].kind!=='bonus')window.__PA_FEAT__.growCore.full(j);});});await q.waitForTimeout(80);continue;}
-     const f=p.fish[i];if(p.choice!==f.want)await q.click(`.food[data-food="${f.want}"]`);await q.evaluate(([i,x,y])=>window.__PA_FEAT__.growCore.moveTo(i,x,y),[i,200,330]);
+     const f=p.fish[i];if(p.choice!==f.want)await q.evaluate(k=>document.querySelector(`.food[data-food="${k}"]`).click(),f.want);await q.evaluate(([i,x,y])=>window.__PA_FEAT__.growCore.moveTo(i,x,y),[i,200,330]);
      const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+200,box.y+330-f.size-10);await q.waitForTimeout(450);}
     const e=await L8(q),p=await q.evaluate(()=>window.__PA_DEBUG__.peek()),spent=p.stockMax-e.stock,sum=ks.reduce((a,k)=>a+nums[k],0);
     check(`8b: Day ${p.index+1}: the cards' needs (${ks.map(k=>nums[k]).join("+")}) are the scoops the order ate with real taps (${need} of ${food}); the board says scoops once, and a fed fish's tag counts to its next bubble`,sum===need&&spent===need&&p.stockMax===food&&new RegExp("Food today: "+food+" scoops").test(ft)&&cd&&!errors.length,JSON.stringify({nums,sum,spent,max:p.stockMax,ft,cd,wasted:p.wasted,errors}));}finally{await c.close().catch(()=>{});}}
@@ -783,7 +783,7 @@ try{
    const {ctx,page,errors}=await newPage({save:GS(all,alb)});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#overlay .gday[data-i='10']");await page.waitForTimeout(300);const box=await page.locator("#sea").boundingBox();await page.mouse.click(box.x+5,box.y+5);await page.waitForTimeout(300);
    const pi=(await GD(page,"roles")).findIndex(x=>x.kind==="promise"),f0=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish[pi];
-   await page.evaluate(i=>{window.__PA_FEAT__.growCore.moveTo(i,200,260);window.__PA_FEAT__.growCore.trade();},pi);await page.click('.food[data-food="1"]').catch(()=>{});
+   await page.evaluate(i=>{window.__PA_FEAT__.growCore.moveTo(i,200,260);window.__PA_FEAT__.growCore.trade();},pi);await page.evaluate(()=>document.querySelector('.food[data-food="1"]').click()).catch(()=>{});
    await page.evaluate(i=>window.__PA_FEAT__.growCore.moveTo(i,200,260),pi);await page.mouse.click(box.x+200,box.y+260);await page.waitForTimeout(300);
    const r1=await GD(page,"roles"),st=await page.evaluate(()=>window.__PA_FEAT__.growCore.state());
    check("grow days: trading the ♥ fish passes the promise (and its food) to the new fry",st.traded===1&&r1.filter(x=>x.kind==="promise").length===1,JSON.stringify({traded:st.traded,r1:r1.map(x=>x.kind)}));
@@ -947,7 +947,7 @@ try{
    await C(page,"start",0);await page.waitForTimeout(400);let p=await peek();const cx=Math.round(p.W/2),cy=Math.round(p.H/2)-20;
    await C(page,"setStage",0,2);await C(page,"full",0);await C(page,"moveTo",0,cx,cy);await C(page,"hungry",1);await C(page,"moveTo",1,cx+90,cy+90);
    await C(page,"moveTo",2,60,80);await C(page,"moveTo",3,p.W-60,80);await C(page,"full",2);await C(page,"full",3);
-   await page.click('.food[data-food="0"]');const box=await page.locator("#sea").boundingBox();const o0=(await C(page,"state")).overfed,fed0=(await peek()).fed;
+   await page.evaluate(()=>document.querySelector('.food[data-food="0"]').click());const box=await page.locator("#sea").boundingBox();const o0=(await C(page,"state")).overfed,fed0=(await peek()).fed;
    await page.mouse.click(box.x+cx,box.y+cy-55);await page.waitForFunction(([f,o])=>{const p=window.__PA_DEBUG__.peek(),g=window.__PA_FEAT__.growCore.state();return p.fed>f||p.wasted>0||g.overfed>o;},[fed0,o0],{timeout:9000}).catch(()=>{});
    const o1=(await C(page,"state")).overfed;p=await peek();
    check("feel: a pellet dropped 55 px above a full fish is not eaten by it (it swims aside): it goes to the hungry fish or the sand, never an overfeed",o1===o0&&(p.fed===fed0+1||p.wasted>0),JSON.stringify({overfed:[o0,o1],fed:[fed0,p.fed],wasted:p.wasted}));
