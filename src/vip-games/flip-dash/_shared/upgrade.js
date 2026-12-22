@@ -461,7 +461,7 @@ let crashShow=0,crashY=0;
 // preR: the rescue worked out at the hit (rewind uses it); hitCost: the hit takes 2 stars (1: the game's flip, 2: a pass-through) when the rewound run will
 // pass through or the game's flip comes in the rewind's own step (no time to tap first), so the cap 3 -> 1 is said at
 // the hit (director 21:01Z line 2: 「撞了：-2★」). A later game flip is warned with its cost when the run rewinds.
-let preR=null,hitCost=0;
+let preR=null,hitCost=0,lostQ=[];
 // The rewind after a crash's 0.5 s freeze: back to the rescue snapshot (see rescue), with the rescue flip queued.
 function rewind(){const D=S,r=preR||rescue(D);preR=null;crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;if(D.af)S.af=1;if(W.lv.rule&&!W.lv.daily){S.pen=(D.pen||0)+1.5;S.t=r.s.t+S.pen-(r.s.pen||0);}untap(PX+S.dist);  // fd-8: a crash costs 1.5 s, the replayed stretch counts again
 autoK=r.k;win=null;fork=null;teachWait=false;rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
@@ -469,7 +469,7 @@ autoK=r.k;win=null;fork=null;teachWait=false;rewound=true;GH=null;arcD=null;arcT
  if(r.k<0||crashN>=3){S.af=1;S.invuln=Math.max(S.invuln,D.t-r.s.t+.6);}
  while(snaps.length&&snaps[snaps.length-1].t>r.s.t+1e-9)snaps.pop();
  guideOn=false;helpUntil=S.t+3;lostG=!!(W.lv.rule&&!W.lv.daily&&goldGone());
- if(W.lv.rule&&!W.lv.daily&&(r.k<0||crashN>=3))say("PASS-THROUGH: 1 STAR MAX THIS LEVEL","穿过去：这一关最多 1 星",1.8);else if(W.lv.rule&&!W.lv.daily&&!S.af&&r.k>=0){say("TAP TO FLIP · OR AUTO FLIP: -2★","点一下翻转 · 不然自动翻转：-2★",1.6);toast.wn=1;}
+ if(W.lv.rule&&!W.lv.daily&&(r.k<0||crashN>=3))say("PASS-THROUGH: 1 STAR MAX THIS LEVEL","穿过去：这一关最多 1 星",1.8);else if(W.lv.rule&&!W.lv.daily&&!S.af&&r.k>0){say("TAP TO FLIP · OR AUTO FLIP: -2★","点一下翻转 · 不然自动翻转：-2★",1.6);toast.wn=1;}
  else say("REWOUND · TAP TO FLIP","倒回来了 · 点击翻转",1.6);}
 const doomed=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,false,null);if(T.dead)return true;if(T.cleared)return false;}return false;};
 const flipSafe=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,i===0,null);if(T.dead)return false;if(T.cleared)return true;}return true;};
@@ -563,9 +563,12 @@ function say(en,cn,life,then){toast={en,cn,life:life||1.4,then:then||null};}
 // R20-2: a lost-star line never cuts into a cue the player needs now (fork prompt, AGAIN, NOW, the rewind's cost
 // warning): it is queued after it. goldGone: the gold goal can no longer be met from this state. untap: fork rails
 // at or after x are no longer touched (the run went back before them, R20-5).
-function sayAfter(en,cn,life){if(toast&&toast.life>1e-6&&(toast.fk||toast.tw||toast.wn||toast===nowT)){let q=toast;while(q.then)q=q.then;q.then={en,cn,life,then:null};}else say(en,cn,life);}
+// The queue (lostQ) is said in the first tick with no such cue and no crash on screen (R21-1: a cue cleared with
+// toast=null used to take a chained line with it).
+function sayAfter(en,cn,life){lostQ.push({en,cn,life});}
+const cueUp=()=>!!(toast&&toast.life>1e-6&&(toast.fk||toast.tw||toast.wn||toast===nowT));
 function goldGone(){const RXh=PX+S.dist;let left=0;for(let i=0;i<W.stars.length;i++)if(!S.sg[i]&&W.stars[i].x>RXh-STAR_R)left++;return S.got<W.lv.rule.gold&&S.got+left<W.lv.rule.gold;}
-function untap(x){let j=0;for(const b of W.boosts){if(!b.rail)continue;if(b.x+b.w>=x)forkTap[j]=0;j++;}}
+function untap(x){let j=0;for(const b of W.boosts){if(!b.rail)continue;if(forkTap[j]>x)forkTap[j]=0;j++;}}
 // Boss taunts by level id: [id, at the boss's start, at half health (its halfway gate)], each [en, zh].
 const TAUNTS=[["L05",["THE WARDEN SHUTS EVERY GATE","守门者：一道门都别想过"],["HALF MY GATES ARE GONE?!","守门者：门已经倒了一半？！"]],
  ["L10",["TWO EYES · ONE IS ALWAYS ON YOU","双子眼：总有一只眼盯着你"],["YOU CAN'T DODGE BOTH","双子眼：两只眼你躲不全"]],
@@ -640,7 +643,7 @@ return{init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
- W=prep(all[idx]);S=fresh(W);forkTap=[];lostG=false;lostT=false;nowOn=false;fork=null;teachRep=null;teachWait=false;acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;preR=null;hitCost=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
+ W=prep(all[idx]);S=fresh(W);forkTap=[];lostG=false;lostT=false;nowOn=false;fork=null;teachRep=null;teachWait=false;acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;preR=null;hitCost=0;lostQ=[];wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
@@ -697,7 +700,7 @@ tick(dt){
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
  while(acc>=STEP-1e-9&&!ended){acc-=STEP;let f=pending>0;const o1=f;if(f){ownN++;ownX=PX+S.dist;if(teachWait){teachWait=false;if(toast&&toast.tw)toast=null;}}
   // fd-8: which railed fork boosts this run touched (forkTap); missedForks() adds the gold side.
-  {let j=0;const RXk=PX+S.dist;for(const b of W.boosts){if(!b.rail)continue;if(RXk>=b.x&&RXk<=b.x+b.w&&S.g===b.rail)forkTap[j]=1;j++;}}
+  {let j=0;const RXk=PX+S.dist;for(const b of W.boosts){if(!b.rail)continue;if(RXk>=b.x&&RXk<=b.x+b.w&&S.g===b.rail&&!forkTap[j])forkTap[j]=RXk;j++;}}
   // After a rewind: the rescue flip, k steps on, unless the player taps first.
   if(autoK>=0){if(f&&!(autoK===0&&hitCost===1))autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;S.af=1;S.invuln=Math.max(S.invuln,1.5);if(W.lv.rule&&!W.lv.daily)say("AUTO FLIP: 1 STAR MAX THIS LEVEL","自动翻转：这一关最多 1 星",1.8);else say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}else autoK--;}
   if(f){if(pending>0)pending--;taps.push(steps);if(arcD&&PX+S.dist<arcX1-40||arcJob){arcD=null;arcT=null;arcJob=null;arcSeen=-1;}}ev.length=0;
@@ -741,9 +744,10 @@ tick(dt){
   if(!lostT&&S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9){lostT=true;sayAfter("TIME STAR LOST · TOO FAR BEHIND","用时那颗星没了 · 追不上了",2.2);}}
  if(teachRep!==null&&S&&!ended&&!crash){let ya=0,r=null;if(Array.isArray(W.lv.teach))for(const q of W.lv.teach)if(q.x+q.w<teachRep.x)ya=Math.max(ya,q.x+q.w+20);
   for(const q of snaps)if(q.t<=teachRep.t-.5&&PX+q.dist>=ya)r=q;
-  if(r){const af=S.af,pen=S.pen||0;S=clone(r);if(af)S.af=1;S.t+=pen-(r.pen||0);S.pen=pen;untap(PX+S.dist);  // R20-1: the cap and the penalties stay
+  if(r){const af=S.af,pen=S.pen||0;S=clone(r);if(af)S.af=1;S.t+=pen-(r.pen||0);S.pen=pen;untap(PX+S.dist);if(W.lv.rule&&!W.lv.daily){lostG=goldGone();lostT=S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9;}  // R20-1: the cap and the penalties stay
    while(snaps.length&&snaps[snaps.length-1].t>r.t+1e-9)snaps.pop();rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;arcSeen=-1;fork=null;
    say("AGAIN · TAP, THEN TAP AGAIN AT NOW","再来一次 · 点一下，等「就是现在」再点",30);toast.tw=1;teachWait=true;}teachRep=null;}
+ if(lostQ.length&&!crash&&!cueUp()){const q=lostQ.shift();say(q.en,q.cn,q.life);}
  if(toast){toast.life-=dt;while(toast&&toast.life<=1e-6)toast=toast.then||null;}
  status();
 },
