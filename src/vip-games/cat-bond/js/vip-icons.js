@@ -21,6 +21,11 @@ const css=['.cb-ico{display:inline-block;width:1.15em;height:1.15em;vertical-ali
  'overflow:hidden;text-indent:300%;white-space:nowrap;line-height:1;text-shadow:none!important;font-style:normal}',
  '.cb-ico-named{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.22em}.cb-ico-named svg{width:100%;height:100%;display:block}'];
 chars.forEach((c,i)=>css.push('.cb-ico[data-ic="'+i+'"]{background-image:url("'+url(art.chars[c])+'")}'));
+// The title chips' pill rule sets a background shorthand with higher specificity; their drawn icons restate theirs.
+['🐾','⚔','🧶','🗺'].forEach(c=>{const i=index.get(c);if(i!==undefined)css.push('#intro .intro-features span.cb-ico[data-ic="'+i+'"]{background:center/contain no-repeat url("'+url(art.chars[c])+'")!important}');});
+// The title chips style every span inside them as a pill (public CSS, kept equal); the drawn icon and its run are not pills.
+css.push('#intro .intro-features span.cb-ico-run{display:inline!important;min-height:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;font-size:inherit!important}');
+css.push('#intro .intro-features span.cb-ico{display:inline-block!important;min-height:0!important;padding:0!important;border:0!important;box-shadow:none!important;border-radius:0!important;width:1.15em!important;height:1.15em!important;margin-right:.35em;flex:none}');
 css.push('#intro #intro-start::before{content:""!important;width:1em;height:1em;background:center/contain no-repeat url("'+url(art.chars['🐾'])+'")}');
 const style=document.createElement('style');style.id='cb-vip-icons';style.textContent=css.join('\n');
 (document.head||document.documentElement).appendChild(style);

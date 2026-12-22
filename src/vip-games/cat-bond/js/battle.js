@@ -357,7 +357,7 @@ class CaptureBattle {
         done: b => (b._coachHits || 0) >= 1 },
       // The first 「！」: the world runs at 25% with Dodge lit until the first dodge (director rev 153 change 1).
       { key: 'dodge', hl: 'mv-dodge',
-        zh: touch ? '🌀 看到「！」就点「闪避」' : '🌀 看到「！」就按空格闪避',
+        zh: touch ? '🌀 看到「！」点闪避' : '🌀 看到「！」按空格闪避',
         en: touch ? '🌀 See "!"? Tap Dodge' : '🌀 See "!"? Press Space',
         done: b => b._coachDodged },
       { key: 'finish', hl: null,
@@ -7816,10 +7816,13 @@ class CaptureBattle {
       // Fits inside the screen (stranger at fe2be84e: it ran off both edges at 390 px).
       // Its own lane with a backing, so damage numbers and the combo badge never mix into it (stranger at cf7fcaeb5).
       // Never across a wild cat's card (scorer A at 72dbbc75: en #42 covered "Cheddar"): drop below the cards if needed.
-      const bs=(this.game.isTouch?26:36)*1.2,cards=this.liveEnemies().map(e=>[e.y-101,e.y-49]);
-      const clear=y=>cards.every(([t,b])=>y+bs*.4<t||y-bs>b);
+      // Nor across your own cat or a wild cat's body (first-play audit at 4827075b8 zh390 027; day5c 320 shot: it sat on
+      // 汤圆): the first lane from the top that clears every card and every cat.
+      const bs=(this.game.isTouch?26:36)*1.2;
+      const blocks=[...this.liveEnemies().map(e=>[e.y-108,e.y+24]),...(this.team||[]).filter(t=>t.alive).map(t=>[t.y-78,t.y+16])];
+      const clear=y=>blocks.every(([t,b])=>y+bs*.4<t||y-bs*.8>b);
       let cy=this.topMargin+70;
-      if(!clear(cy)){const below=Math.max(...cards.map(c=>c[1]))+bs+6;cy=below<this.H-this.bottomMargin-40-bs?below:cy;}
+      for(let y=cy,end=this.H-this.bottomMargin-40-bs;y<=end;y+=8)if(clear(y)){cy=y;break;}
       this._captureBannerY=cy;
       this.textPill(ctx,en?'Keep attacking to tame it!':'继续攻击，收服它！',W/2,cy,(this.game.isTouch?26:36)*pop,Math.max(120,W-32));
       ctx.fillText(en?'Keep attacking to tame it!':'继续攻击，收服它！',W/2,cy,Math.max(120,W-32));

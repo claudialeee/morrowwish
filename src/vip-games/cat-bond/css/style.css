@@ -5237,3 +5237,7 @@ html[lang^="zh"] #battle-ui .move.is-new::after{content:'新'}
 #panel>.card.cr-split{display:flex;flex-direction:column;overflow:hidden}
 #panel>.card.cr-split>.cr-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #panel>.card.cat-highlight-card.cr-split>.capture-result-actions{position:static;flex:0 0 auto;background:none}
+/* day5c (director rev 157: the first result card at 320×640 with no cut-off text): on short phones the cat art
+   shrinks so the card's text and its details row fit above the buttons. */
+@media (max-height:700px){#panel>.card.cr-split #cr{width:128px!important;height:100px!important;margin:2px auto!important}
+ #panel>.card.cr-split .card-toast + h2,#panel>.card.cr-split h2{margin-top:4px}}
