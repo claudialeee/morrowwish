@@ -89,7 +89,9 @@ const GAMBLE={t:L("窗户早就告诉我了，也告诉过你。","The windows t
 const need=s=>2+(s.f.override?1:0);
 const val=(v,s)=>typeof v==="function"?v(s):v;
 // A weak clue, or one Crane answered, in round 1 gives him his footing back: round 2 runs on a shorter clock.
-function duel(n){return {place:"lobby",time:n===3?"22:20":"22:00",act:4,timer:n===3?8:n===2?s=>s.f.shaky?7:12:12,timeout:-1,
+function duel(n){const D={place:"lobby",time:n===3?"22:20":"22:00",act:4,
+ coach:n===1?L("挑一条线索，戳穿他的话","Pick the clue that breaks his story"):n===2?L("他换了说法。哪条能拆穿？","He changed his story. Which clue breaks it?"):null,
+ ring:n<3?".lf-sheet":null,timer:n===3?8:n===2?s=>s.f.shaky?7:12:12,timeout:-1,
  lines:s=>{const out=[];
   if(n===1){out.push([N,L("十点。客人散了。克兰端着一杯香槟走过来。","Ten o'clock. The guests drift off. Crane strolls over with a glass of champagne.")]);
    // A crack nobody was hurt by is still something Crane will try to call an incident.
@@ -107,11 +109,15 @@ function duel(n){return {place:"lobby",time:n===3?"22:20":"22:00",act:4,timer:n=
    [N,L("他看了一眼表。","He checks his watch.")]);
   return out},
  choices:s=>withHold([...Object.keys(CLUES).filter(c=>CLUES[c].say&&has(s,c)&&!s.used.includes(c)).map(c=>{const call=n===2&&callOf(s,c);
-   return call?{t:call.say,ev:c,do:s=>{s.used.push(c);s.hits+=2;s.f.called=true},res:call.hit}:
-    {t:CLUES[c].say,ev:c,do:s=>{s.used.push(c);if(n===1&&(!CLUES[c].strong||CLUES[c].r1&&!CLUES[c].lie?.(s)))s.f.shaky=true;if(CLUES[c].strong){s.hits+=CLUES[c].lie?.(s)?2:1;if(CLUES[c].lie?.(s))s.f.called=true}},
-     res:CLUES[c].strong?(n===1&&!CLUES[c].lie?.(s)&&CLUES[c].r1?s=>[...val(CLUES[c].hit,s),["crane",CLUES[c].r1]]:CLUES[c].hit):(CLUES[c].rebut||WEAK)}}),
+   // Each clue is a card in the sheet; what it does shows as a chip (called, landed, or answered) plus the score so far.
+   const tally=s=>["fx",[(s.hits>=need(s)?"够了！":"进展 ")+Math.min(s.hits,need(s))+" / "+need(s),(s.hits>=need(s)?"That's enough! ":"Progress ")+Math.min(s.hits,need(s))+" / "+need(s)]];
+   const tag=(res,line)=>s=>[...(val(res,s)||[]),line(s),tally(s)];
+   return call?{t:call.say,ev:c,card:c,do:s=>{s.used.push(c);s.hits+=2;s.f.called=true},res:tag(call.hit,()=>["fx",L("拆穿了！这一下算两样","Called it! That counts double.")])}:
+    {t:CLUES[c].say,ev:c,card:c,do:s=>{s.used.push(c);if(n===1&&(!CLUES[c].strong||CLUES[c].r1&&!CLUES[c].lie?.(s)))s.f.shaky=true;if(CLUES[c].strong){s.hits+=CLUES[c].lie?.(s)?2:1;if(CLUES[c].lie?.(s))s.f.called=true}},
+     res:tag(CLUES[c].strong?(n===1&&!CLUES[c].lie?.(s)&&CLUES[c].r1?s=>[...val(CLUES[c].hit,s),["crane",CLUES[c].r1]]:CLUES[c].hit):(CLUES[c].rebut||WEAK),
+      s=>CLUES[c].strong?["fx",CLUES[c].lie?.(s)?L("当场抓住谎话！算两样","A lie caught! That counts double."):L("这一条他解释不了","He can't explain that one.")]:["fx",L("这一条他接住了","He has an answer for that one.")])}}),
   GAMBLE].concat(n===3?[{t:L("……算了。","…Let it go."),ev:"drop",do:s=>{s.f.backed=true},go:"walks",res:[["crane",L("明智。","Wise.")]]}]:[]),s),
- next:s=>{if(s.hits>=need(s))return "caught";if(n===1&&!s.hits)s.f.shaky=true;if(n===1)s.f.bluff=bluffOf(s);if(n===2)s.f.r3=true;return n<3?"duel"+(n+1):"walks"}}}
+ next:s=>{if(s.hits>=need(s))return "caught";if(n===1&&!s.hits)s.f.shaky=true;if(n===1)s.f.bluff=bluffOf(s);if(n===2)s.f.r3=true;return n<3?"duel"+(n+1):"walks"}};return D}
 
 // The search hub is a race: every look costs twenty minutes, and the second place starts later.
 const LOOKS=s=>s.visited.length?2:3;
@@ -147,7 +153,7 @@ const SCENES={
    {t:L("我很忙。晚上见。","I'm busy. See you tonight."),do:s=>{s.f.lobby=true},
     res:[["crane",L("当然。我去跟客人们打个招呼。","Of course. I'll go say hello to the guests.")],["fx",L("克兰先去拉拢客人了","Crane goes off to work the guests first.")]]}],
   next:"dome"},
- dome:{place:s=>s.res?(s.f.override?"dome":"domeShut"):(s.f.skipped||(s.beat||0)>=1)?"domeShut":"dome",time:"17:00",act:1,beats:true,coach:L("线索能用：点「用上线索」那一项","Clues can be used: tap “Use a clue” below"),ring:'[data-lf="pick"][data-v="3"]',
+ dome:{place:s=>s.res?(s.f.override?"dome":"domeShut"):(s.f.skipped||(s.beat||0)>=1)?"domeShut":"dome",time:"17:00",act:1,beats:true,coach:L("百叶窗关了。你怎么办？","The shutters are down. What do you do?"),
   lines:s=>(s.f.skipped?a=>a.slice(2):a=>a)([["hale",L("这是地球观景穹顶。那位是天文学家艾拉。","This is the Earth Dome. That's Ella, our astronomer.")],
    [N,L("地球正从地平线上升起——","Earth is rising over the horizon—")],
    [N,L("哐！所有百叶窗同时砸下来。","CLANG. Every shutter slams down at once.")],
@@ -222,7 +228,7 @@ const SCENES={
    .concat(s.f.lobby?[[N,L("你发现克兰已经跟每位客人说过了。晚宴在地球穹顶，香槟他请。","You find Crane has already told every guest. The gala is in the Earth Dome, and the champagne is on him.")]]:
     [["crane",L("晚宴放在地球穹顶吧？香槟我请。","The gala's in the Earth Dome, surely? Champagne's on me.")]]),
   next:"gala"},
- gala:{place:"lobby",time:"20:15",act:3,clue:"b4",
+ gala:{place:"lobby",time:"20:15",act:3,clue:"b4",coach:L("晚宴放在哪儿？","Where do you hold the gala?"),
   lines:s=>(s.f.sorry?[["juno",L("和好了？那么，晚宴放哪？","Made up? Right, so where's the gala?")]]:[[N,L("贝尔太太经过大堂，顺手按开墙上一块暗板。她看了一眼里面的开关，又合上了。","Passing through the lobby, Mrs. Bell presses a blank wall panel. She glances at the switch behind it and closes it again.")],["juno",L("我是舞台总监朱诺。晚宴放哪？九点开席，我得现在布置。","Juno, stage director. Where's the gala? Dinner at nine. I need to set up now.")]]
    .concat(s.f.override?[[N,L("控制台上，那行红字还亮着：安全锁已解除。","On the console, the red line still glows: SAFETY OVERRIDE.")]]:[]))
    .concat(has(s,"m1")&&!s.f.override?[["crane",L("今晚百叶窗要是再卡住，用你的钥匙。坏了什么，我来赔。","If the shutters stick again tonight, use your key. Any damage, I'll pay for it myself.")],
