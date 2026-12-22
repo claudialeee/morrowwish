@@ -5071,7 +5071,7 @@ class CaptureBattle {
       // the wild cat FLEEING (neutral "got away", not a scored defeat) — result='flee' already
       // renders that screen. An over-levelled fight the player genuinely can't win still ends
       // here, honestly, as the prey escaping rather than a silent clock-loss at full HP.
-      if (this.t > 85 && !this.done) { this._timeCapLoss = true; this.finish(false); }
+      if (this.t > 85 && !this.done) this.timeCap();
     }
     // First-fight coach: while teaching move/attack/skill, enemies stand down so a
     // brand-new player can learn the controls without taking damage.
@@ -6915,8 +6915,31 @@ class CaptureBattle {
     return dmg;
   }
 
+  // Encounters 1-2 cannot be lost (playbook B2; core-loop audit, section 2 line 7).
+  earlyNoLoss() { return (window.State?.S?.catchCount || 0) < 2 && !this.masteryChallenge; }
+  // The 85 s backstop. Early on it opens the befriend card (the wild cat is worn out) instead of a "got away" loss.
+  timeCap() {
+    if (this.earlyNoLoss()) {
+      for (const e of this.enemies || []) if (e.alive) { e.hp = 0; e.alive = false; e.captured = true; this._lastDropped = e; }
+      if (!this.captureSeq) this.startCaptureSeq();
+      return;
+    }
+    this._timeCapLoss = true; this.finish(false);
+  }
+
   onFaint(f) {
     f = f || this.me();
+    // Early fights: the cat sits up at 1 HP, the fight slows for 2 s, and the coach says what to do.
+    if (this.earlyNoLoss() && f && !f._reinforcement) {
+      f.alive = true; f.hp = Math.max(1, f.hp || 0); f.inv = Math.max(f.inv || 0, 2);
+      this.slowmo = Math.max(this.slowmo || 0, 2);
+      this.vfx?.text?.(f.x, f.y - 40, '💫', '#c9b6ff', 16);
+      if (!this._floorSaidAt || this.t - this._floorSaidAt > 6) {
+        this._floorSaidAt = this.t;
+        this.game?.toast?.(window.MorrowwishI18n?.get?.() === 'zh' ? '🌀 先闪避，再打' : '🌀 Dodge first, then hit');
+      }
+      return;
+    }
     f.alive = false;
     // A faint shakes the cat: a temporary % stat penalty (via affinityStatMult) that
     // lingers ~3 min of real time into its NEXT battles, until it's comforted/bonds up.
