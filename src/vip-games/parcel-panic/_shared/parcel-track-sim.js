@@ -7,8 +7,8 @@ const FAST=1.7,GAP=0.9,SUB=1/60,EPS=1e-9,RUSH_GAP=1.0,RUSH_PTS=10,FULL_PTS=20,SH
 // each early call (calls stack). A calm map (day 1) keeps its speed. A flip lands "just in time" when a parcel is under
 // JUST s from the switch.
 const STREAK_UP=0.02,STREAK_CAP=12,SURGE=0.1,SURGE_T=6,JUST=0.3;
-// parcel-7c (C 795161c0 en #028): a box whose front touches a switch tile (ENTER cells, centre to centre) is committed to
-// the way the switch had then; a tap after that sets the next box.
+// parcel-7c (C 795161c0 en #028): a box whose front touches a switch tile (ENTER cells, centre to centre) and whose way
+// still reaches its colour is committed to that way; a tap after that sets the next box.
 const ENTER=0.8;
 function rngOf(str){let h=1779033703^str.length;
  for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}
@@ -171,8 +171,9 @@ TRACK.createSim=({map,seed})=>{
    if(map.lock&&s.locks[id]>s.t){emit({type:"locked",id,left:s.locks[id]-s.t});return false;}
    // The visible lock (director 15:58Z item 3): a box on the switch tile (just through it) is past steering; the flip
    // sets the way for the next box and says so on that tile. A box still before the switch is steered, so it is not named.
-   // A box entering the tile (its front on it) is committed too, to the way the switch has now.
-   for(const q of s.parcels)if(q.to===id&&q.from!==q.to&&q.way==null&&q.len-q.d<ENTER)q.way=s.switches[id];
+   // A box entering the tile (its front on it) whose way still reaches its own colour is committed to that way: a tap
+   // never pulls a box off its right way. One entering on a wrong way can still be rescued (that is "just in time").
+   for(const q of s.parcels)if(q.to===id&&q.from!==q.to&&q.way==null&&q.len-q.d<ENTER&&canReach[N[id].out[s.switches[id]]]?.has(q.colour))q.way=s.switches[id];
    const on=sim.lockedBy(id);if(on)emit({type:"lockedBox",id,pid:on.id});
    s.switches[id]^=1;if(map.lock)s.locks[id]=s.t+map.lock;
    // Just in time: a box not yet committed reaches the tile within JUST s, and the flip now sends it toward its own colour.
