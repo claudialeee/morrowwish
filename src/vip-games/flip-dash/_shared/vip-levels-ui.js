@@ -363,11 +363,13 @@ function resultRows(){
  // fd-8 levels: one checklist row, each goal with its number, then one line that says how to earn a missing star.
  const lvF=levels()[r.index]||{};
  if(!lvF.daily&&lvF.rule&&r.cleared){const G=lvF.rule.gold,T=+lvF.timeLimit,tm=+r.time,ok=x=>x?" ✓":" ✗";
-  H(L("CLEAR","过关")+ok(r.got[0])+" · "+L("GOLD "+r.starsGot+"/"+G,"金星 "+r.starsGot+"/"+G)+ok(r.got[1])+" · "+
-   L("TIME "+runSecs(tm)+"/"+secs(T)+"s","用时 "+runSecs(tm)+"/"+secs(T)+" 秒")+ok(r.got[2]));
+  // Director 19:01Z item 2: each row is ✓ when its goal is met, also on a helped run (the lock has its own line).
+  const gMet=r.starsGot>=G,tMet=isFinite(tm)&&tm<=T+1e-9;
+  H(L("CLEAR","过关")+ok(r.cleared)+" · "+L("GOLD "+r.starsGot+"/"+G,"金星 "+r.starsGot+"/"+G)+ok(gMet)+" · "+
+   L("TIME "+runSecs(tm)+"/"+secs(T)+"s","用时 "+runSecs(tm)+"/"+secs(T)+" 秒")+ok(tMet));
   // Director 17:35Z: a teaching fork passed with no tap is named on the fix line.
-  const ms=(r.missed||[]).length&&(!r.got[1]||!r.got[2])?L(" · fork "+r.missed.join(", ")+": no tap"," · 岔口 "+r.missed.join("、")+" 没点"):"";
-  if(r.helped)out.push(L("The game flipped for you: star 1 only. Tap yourself for stars 2 and 3.","这次是游戏帮你翻转的：只得 1 颗星。自己点，才能拿第 2、3 颗星。")+ms);
+  const ms=(r.missed||[]).length&&(!r.got[1]||!r.got[2])?L(" · fork "+r.missed.join(", ")+": neither side taken"," · 岔口 "+r.missed.join("、")+" 两边都没拿"):"";
+  if(r.helped)out.push(L("The game flipped for you · stars 2 and 3 locked","游戏帮你翻了 · 第 2、3 颗星锁住")+ms);
   else if(!r.got[1]&&!r.got[2])out.push(L((G-r.starsGot)+" gold short and "+runSecs(tm-T)+"s slow: pick a side at each fork","还差 "+(G-r.starsGot)+" 颗金星、慢 "+runSecs(tm-T)+" 秒：每个岔口选一边")+ms);
   else if(!r.got[1])out.push(L((G-r.starsGot)+" gold short: take the +1 GOLD side","还差 "+(G-r.starsGot)+" 颗金星：走「+1 金星」那边")+ms);
   else if(!r.got[2]){const n2=Math.max(1,Math.ceil((tm-T)/1.2-1e-9));out.push(L(runSecs(tm-T)+"s short: take "+n2+" more boost"+(n2>1?"s":""),"差 "+runSecs(tm-T)+" 秒：再走 "+n2+" 次加速道")+ms);}

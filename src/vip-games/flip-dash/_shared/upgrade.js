@@ -464,7 +464,8 @@ autoK=r.k;win=null;fork=null;teachWait=false;rewound=true;GH=null;arcD=null;arcT
  // The invulnerability and the snapshot pruning use the rescue snapshot's own time (r.s.t), not the shifted S.t (R19-2/3).
  if(r.k<0||crashN>=3){S.af=1;S.invuln=Math.max(S.invuln,D.t-r.s.t+.6);}
  while(snaps.length&&snaps[snaps.length-1].t>r.s.t+1e-9)snaps.pop();
- guideOn=false;helpUntil=S.t+3;say("REWOUND · TAP TO FLIP","倒回来了 · 点击翻转",1.6);}
+ guideOn=false;helpUntil=S.t+3;lostG=false;
+ if(W.lv.rule&&!W.lv.daily&&(r.k<0||crashN>=3))say("THE GAME LETS YOU THROUGH · 1 STAR MAX THIS RUN","游戏帮你穿过去 · 本关最多 1 星",1.8);else say("REWOUND · TAP TO FLIP","倒回来了 · 点击翻转",1.6);}
 const doomed=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,false,null);if(T.dead)return true;if(T.cleared)return false;}return false;};
 const flipSafe=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,i===0,null);if(T.dead)return false;if(T.cleared)return true;}return true;};
 // rescue(D): from the newest snapshot at least 0.3 s before the crashed state D (8 at most), the fewest no-tap steps k
@@ -493,9 +494,11 @@ let arcT=null;
 // win: the mid-air second tap window after the player's own first tap in L01, {a,b} world x of its first and last
 // working tap (tapWin). The NOW cue shows from that first tap until b; the first time (until one success or two misses)
 // the world runs at 30% meanwhile.
-let ownN=0,ownX=-1,nowN=0,nowX=-1,l2=null,l2st=[],win=null,teachN=0,teachOK=false,teachRep=null,teachWait=false,nowT=null,nowOn=false,fork=null,forkTap=[];const forkDone=new Set();
-// The teaching forks (1-based) this run passed with no own tap in them.
-const missedForks=()=>{const m=[];if(Array.isArray(W.lv.teach))for(let j=0;j<W.lv.teach.length;j++)if(!forkTap[j])m.push(j+1);return m;};  // fork: the teaching fork now on (lv.teach)  // l2: where the TAP AGAIN label was last drawn [x,y,half width]; l2st: open stars on screen then  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
+let ownN=0,ownX=-1,nowN=0,nowX=-1,l2=null,l2st=[],win=null,teachN=0,teachOK=false,teachRep=null,teachWait=false,nowT=null,nowOn=false,fork=null,forkTap=[],lostG=false,lostT=false;const forkDone=new Set();
+// The forks (railed boosts, 1-based in order) this run passed taking neither side: its rail not touched (forkTap)
+// and none of the gold on the other lane just after it taken (director 19:01Z item 3: the side taken, not a tap).
+const missedForks=()=>{const m=[];let j=0;for(const b of W.boosts){if(!b.rail)continue;const lane=b.rail==="f"?CEIL:FLOOR;let gold=false;
+  W.stars.forEach((q,i)=>{if(q.x>=b.x-10&&q.x<=b.x+b.w+250&&Math.abs(q.y-lane)<60&&S.sg[i])gold=true;});if(!forkTap[j]&&!gold)m.push(j+1);j++;}return m;};  // fork: the teaching fork now on (lv.teach)  // l2: where the TAP AGAIN label was last drawn [x,y,half width]; l2st: open stars on screen then  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
 const tapWin=S0=>{const base=clone(S0);for(let i=0;i<120;i++)step(base,W,STEP,false,null);let a=-1,b=-1,ya=0;
  for(let k=1;k<90;k++){const T=clone(S0);let dead=false;for(let i=0;i<k;i++){step(T,W,STEP,false,null);if(T.dead){dead=true;break;}}if(dead)break;
   const x=PX+T.dist,y0=T.y;step(T,W,STEP,true,null);for(let i=k;i<120;i++)step(T,W,STEP,false,null);
@@ -620,7 +623,7 @@ return{init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
- W=prep(all[idx]);S=fresh(W);forkTap=[];nowOn=false;fork=null;teachRep=null;teachWait=false;acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
+ W=prep(all[idx]);S=fresh(W);forkTap=[];lostG=false;lostT=false;nowOn=false;fork=null;teachRep=null;teachWait=false;acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
@@ -676,10 +679,10 @@ tick(dt){
  acc+=dt;
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
  while(acc>=STEP-1e-9&&!ended){acc-=STEP;let f=pending>0;const o1=f;if(f){ownN++;ownX=PX+S.dist;if(teachWait){teachWait=false;if(toast&&toast.tw)toast=null;}}
-  // fd-8: which teaching forks this run tapped in (from 300 px before to the end); the card names a fork passed untapped.
-  if(o1&&Array.isArray(W.lv.teach))for(let j=0;j<W.lv.teach.length;j++){const q=W.lv.teach[j];if(ownX>=q.x-num(q.lead,300)&&ownX<=q.x+q.w)forkTap[j]=1;}
+  // fd-8: which railed fork boosts this run touched (forkTap); missedForks() adds the gold side.
+  {let j=0;const RXk=PX+S.dist;for(const b of W.boosts){if(!b.rail)continue;if(RXk>=b.x&&RXk<=b.x+b.w&&S.g===b.rail)forkTap[j]=1;j++;}}
   // After a rewind: the rescue flip, k steps on, unless the player taps first.
-  if(autoK>=0){if(f)autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;S.af=1;say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}else autoK--;}
+  if(autoK>=0){if(f)autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;S.af=1;if(W.lv.rule&&!W.lv.daily)say("THE GAME FLIPPED FOR YOU · 1 STAR MAX THIS RUN","游戏帮你翻了 · 本关最多 1 星",1.8);else say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}else autoK--;}
   if(f){if(pending>0)pending--;taps.push(steps);if(arcD&&PX+S.dist<arcX1-40||arcJob){arcD=null;arcT=null;arcJob=null;arcSeen=-1;}}ev.length=0;
   // L01 mid-air tap: an own tap inside the window is a success; outside it a miss. An own first tap at the path's first
   // tap point opens a new window.
@@ -714,6 +717,10 @@ tick(dt){
   // The job's path starts from where the runner was; it is shown only while its first tap is still ahead.
   if(arcJob){const r=arcRun(arcJob,2);if(r!==null)arcJob=null;if(r&&r.x1>RXn+10){arcD=r.d;arcEnd=r.end;arcX1=r.x1;arcT=r.t;}}}
  // The replay point: the last snapshot 0.5 s or more before the first tap, but past any earlier teaching fork's zone.
+ // H1 (playbook C6): the gold or time star announces itself the moment it can no longer be earned this run.
+ if(S&&!ended&&!crash&&W.lv.rule&&!W.lv.daily&&!S.af){const RXh=PX+S.dist;let left=0;W.stars.forEach((q,i)=>{if(!S.sg[i]&&q.x>RXh-STAR_R)left++;});
+  if(!lostG&&S.got<W.lv.rule.gold&&S.got+left<W.lv.rule.gold){lostG=true;say("GOLD STAR LOST · NOT ENOUGH GOLD LEFT","金星那颗星没了 · 前面的金星不够了",2.2);}
+  if(!lostT&&S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9){lostT=true;say("TIME STAR LOST · TOO FAR BEHIND","用时那颗星没了 · 追不上了",2.2);}}
  if(teachRep!==null&&S&&!ended&&!crash){let ya=0,r=null;if(Array.isArray(W.lv.teach))for(const q of W.lv.teach)if(q.x+q.w<teachRep.x)ya=Math.max(ya,q.x+q.w+20);
   for(const q of snaps)if(q.t<=teachRep.t-.5&&PX+q.dist>=ya)r=q;
   if(r){S=clone(r);while(snaps.length&&snaps[snaps.length-1].t>r.t+1e-9)snaps.pop();rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;arcSeen=-1;fork=null;
@@ -808,7 +815,7 @@ draw(){
  // A guided crash, held 0.5 s (see tick): the flash beside the runner where it hit, sideways 90 px off the rail it hit,
  // upright 70 px below the runner row (the block it hit is above it), so it never covers the runner or the block.
  // It stays 1 s into the rewound run, at the same place on screen (the crash height, beside the runner row).
- if(crashShow>0){const lab=W.lv.rule&&!W.lv.daily?L("CRASH · REWIND · +1.5s","撞到了！倒带 · +1.5 秒"):L("CRASH · REWIND","撞到了！倒带"),[cx,cy]=at(PX+S.dist,crashY<268?crashY+90:crashY-90);
+ if(crashShow>0){const lz=crashes.length&&crashes[crashes.length-1].laser,lab=W.lv.rule&&!W.lv.daily?(lz?L("LASER HIT · REWIND · +1.5s","被激光打中 · 倒带 · +1.5 秒"):L("HIT A BLOCK · REWIND · +1.5s","撞到方块 · 倒带 · +1.5 秒")):L("CRASH · REWIND","撞到了！倒带"),[cx,cy]=at(PX+S.dist,crashY<268?crashY+90:crashY-90);
   if(P)txt(270,Math.min(BOT-20,cy+70),lab,24,"#ffb6c8");else txt(Math.max(130,Math.min(830,cx)),cy,lab,24,"#ffb6c8");}
  // The best-run ghost, just before the runner, with the public ghost.js look (body, eye, label) at its own track
  // place: shown while it is on the board (upright inside the lane frames) and still racing. Its label sits in the
@@ -844,9 +851,10 @@ draw(){
  // fd-8 levels (rule): the live stake instead of the pickup and crash counts. Left: gold against the goal; right: the
  // pace (elapsed - limit x progress), "SLOW" while behind. A goal met gets a ★ and turns cyan. Other levels unchanged.
  const RU=W.lv.rule&&!W.lv.daily;
- if(RU){const G=W.lv.rule.gold,gOk=S.got>=G,pace=sec-W.limit*frac,pOk=pace<=0;
-  txt(P?78:880,P?46:36,L("GOLD ","金 ")+S.got+"/"+G+(gOk?" ★":""),20,gOk?"#bff2ff":"#ffce65");
-  txt(P?452:730,P?46:36,pOk?L("AHEAD ","快 ")+tText(-pace)+L("s ★"," 秒 ★"):tText(pace)+L("s SLOW"," 秒 慢"),P?16:18,pOk?(P?"#e0faff":"#bff2ff"):"#ffb6c8");}
+ if(RU){const G=W.lv.rule.gold,gOk=S.got>=G&&!S.af,pace=sec-W.limit*frac,pOk=pace<=0;
+  // Director 19:01Z item 4: the HUD explains itself (金星 6 (目标 4) ★ · 比三星慢 1.7 秒).
+  txt(P?118:850,P?46:36,L("GOLD "+S.got+" (GOAL "+G+")","金星 "+S.got+" (目标 "+G+")")+(gOk?" ★":""),20,gOk?"#bff2ff":"#ffce65");
+  txt(P?440:660,P?46:36,pOk?L(tText(-pace)+"s AHEAD OF ★3","比三星快 "+tText(-pace)+" 秒"):L(tText(pace)+"s BEHIND ★3","比三星慢 "+tText(pace)+" 秒"),P?16:18,pOk?(P?"#e0faff":"#bff2ff"):"#ffb6c8");}
  else{txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
  // Crashes this run (guided levels), beside the pickup count, so a crash shows on the HUD until the end.
  txt(P?466:730,P?46:36,tStr,P?16:18,over?"#ffb6c8":"#f2eaff");}
