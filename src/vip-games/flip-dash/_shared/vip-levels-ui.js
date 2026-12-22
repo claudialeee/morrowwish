@@ -342,7 +342,8 @@ function resultRows(){
   out.push(L("DAILY AGAIN plays it once more; a new daily level comes each UTC day.","点「再玩每日关卡」再来一次；每个 UTC 日换一个新关卡。"));
   return lead(out,hint);}
  out.push((r.cleared?L("LEVEL "+n+" CLEARED · ","第 "+n+" 关通过 · "):L("LEVEL "+n+" NOT CLEARED · ","第 "+n+" 关未通过 · "))+nameOf(r.index));
- out.push((r.got[0]?"★ ":"☆ ")+g[0]+" ("+r.starsGot+"/"+r.starsTotal+")");
+ // The pickups are named as pickups, so "6/7" never reads as the level's three stars or the all-levels total.
+ out.push((r.got[0]?"★ ":"☆ ")+g[0]+" ("+r.starsGot+"/"+r.starsTotal+L(" ★ PICKED UP"," 颗 ★ 已拾取")+")");
  out.push((r.got[1]?"★ ":"☆ ")+g[1]+(r.shieldTouched&&!r.got[1]?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
  out.push((r.got[2]?"★ ":"☆ ")+g[2]+(isFinite(r.time)&&r.cleared?" ("+runSecs(r.time)+L(" S)"," 秒)"):""));
  // Stars the help cost, said on the card (first, as its one hint): the assist shield costs no star; a checkpoint run
@@ -368,7 +369,7 @@ function resultRows(){
  // The level's best-run ghost (the engine saves the fastest clear and replays it on the next try).
  if(r.newBestLine)out.push(r.ghostNew?L("NEW BEST TIME · YOUR BEST GHOST RACES YOU NEXT TRY","最佳用时新纪录 · 下次与你的最佳纪录残影比赛"):L("NEW BEST TIME","最佳用时新纪录"));
  else if(r.ghostBest!=null)out.push(L("BEST GHOST "+runSecs(r.ghostBest)+" S · BEAT IT TO REPLACE IT","最佳纪录残影 "+runSecs(r.ghostBest)+" 秒 · 跑得更快即可替换"));
- out.push(L("TOTAL ★ ","总星数 ★ ")+r.total+"/"+maxStars());
+ out.push(L("ALL LEVELS ★ ","全部关卡 ★ ")+r.total+"/"+maxStars());
  if(r.nextOpened)H(L("NEW: LEVEL "+(n+1)+" UNLOCKED","新解锁：第 "+(n+1)+" 关"));
  for(const k of r.newSkins)out.push(L("NEW RUNNER COLOUR: ","新跑者配色：")+words(k.name)+L(" (pick it on the level map)","（在关卡地图中选择）"));
  if(r.cleared&&r.hasNext)out.push(L("NEXT LEVEL: tap NEXT LEVEL to play level "+(n+1)+" · "+nameOf(r.index+1),"下一关：点「下一关」进入第 "+(n+1)+" 关 · "+nameOf(r.index+1)));
