@@ -1153,9 +1153,9 @@ hook('hud',r=>{const st=gTutStep(r),play=state==='playing'||state==='paused';
  if(!st||!play)return;const l=L(),c=$('coach'),m=st===3&&r.t-r.ext.tut.pickAt<1.5?l.tut.pick:l.tut[st];
  if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');c.classList.add('tut');
  document.querySelectorAll('.food').forEach(b=>{const i=Number(b.dataset.food);b.disabled=st!==3||i!==1;});
- if(st===3)document.querySelector('.food[data-food="1"]')?.classList.add('tut-hi');
+ if(st===3)document.querySelector('.food[data-food="1"]')?.classList.add('tut-hi');document.body.classList.toggle('tut-food',st===3);
  $('stock').textContent='';$('tradeBtn').hidden=true;showBtn.hidden=st!==4;if(st===4)showBtn.classList.add('tut-hi');});
-hook('hud',r=>{if(!gTutStep(r))$('coach').classList.remove('tut');});
+hook('hud',r=>{if(!gTutStep(r)){$('coach').classList.remove('tut');document.body.classList.remove('tut-food');}});
 // B2 (frozen line 3): Days 1-2 cannot be lost by idling; from Day 3 the hold covers only the reading time before the day's first tap (director 13:4xZ). After G_IDLE_S s with no tap in the tank the clock and the hunger
 // hold (no sulk can come) and the coach re-prompts; the next tap lets the day run again.
 const G_IDLE_S=6;Object.assign(T.en,{gIdle:'Clock paused: tap a bubble to feed'});Object.assign(T.zh,{gIdle:'时钟停了：点气泡喂鱼'});
