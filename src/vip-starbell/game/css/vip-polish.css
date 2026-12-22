@@ -51,8 +51,8 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 #battle-ui[data-sb-guided] .move-bar .move:not(.coach-pulse),#battle-ui[data-sb-guided] #battle-touch-joystick:not(.coach-pulse),#stage:has(#battle-ui[data-sb-guided]) #battle-touch-joystick:not(.coach-pulse){opacity:.4!important;filter:saturate(.5)}
 /* Ultimate arrow (director, cheap): in the guided first fight a ready Ultimate gets a bouncing arrow. */
 #battle-ui[data-sb-first] #ult-btn.ready{position:relative;overflow:visible!important}
-#battle-ui[data-sb-first] #ult-btn.ready::after{content:"▶";position:absolute;left:-26px;top:50%;transform:translateY(-50%);font-size:22px;color:#e0a94a;text-shadow:0 1px 2px #5a3d1a;animation:sb-ult-arrow .8s ease-in-out infinite alternate;pointer-events:none}
-@keyframes sb-ult-arrow{from{margin-left:0}to{margin-left:-8px}}
+#battle-ui[data-sb-first] #ult-btn.ready::after{content:"▼";position:absolute;inset:-5px;border:3px solid #e0a94a;border-radius:16px;font-size:13px;line-height:1;text-align:center;color:#c9861c;padding-top:1px;animation:sb-ult-arrow .8s ease-in-out infinite alternate;pointer-events:none}
+@keyframes sb-ult-arrow{from{opacity:.45}to{opacity:1}}
 /* feedback checker r7: the MORROW·WISH stamp sat over the bottom-right battle labels. */
 #stage:has(#battle-ui.on) .studio-stamp{display:none!important}
 /* Garden hotspots: when the garden layer is inactive (map, battle) its hidden buttons drop out of layout instead of
