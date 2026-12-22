@@ -43,6 +43,11 @@ TRACK.paths=map=>{const g=graph(map),N=map.nodes,res={};
 
 TRACK.createSim=({map,seed})=>{
  const g=graph(map),N=map.nodes,P=map.parcels,rng=rngOf(String(seed)+"|"+map.id);
+ // canReach[node] = the truck colours a box at that node can still reach by some setting of the switches.
+ const outsOf=id=>{const v=N[id];return v.type==="switch"?v.out:v.type==="siding"?[v.out]:v.type==="truck"?[]:g.outs[id].map(e=>e.to);};
+ const canReach={};const reach=(id,seen)=>{if(canReach[id])return canReach[id];if(seen.has(id))return new Set();seen.add(id);const v=N[id],out=new Set();
+  if(v.type==="truck")out.add(v.colour);else for(const o of outsOf(id))for(const c of reach(o,seen))out.add(c);seen.delete(id);return out;};
+ for(const id in N)canReach[id]=reach(id,new Set());
  const spawns=map.spawns||Object.keys(N).filter(k=>N[k].type==="spawn"),cols=P.colours||[0,1,2];let n=P.count;
  // The run's parcels: a shuffled bag of equal colour counts; express/mystery on random slots after the first two.
  const bag=shuffle(Array.from({length:n},(_,i)=>cols[i%cols.length]),rng),kinds=Array(n).fill("normal");
@@ -92,6 +97,7 @@ TRACK.createSim=({map,seed})=>{
  function arrive(p){const id=p.to,v=N[id];
   if(v.type==="scan"&&!p.revealed){p.revealed=true;emit({type:"reveal",p});}
   if(v.type==="truck"){const tr=s.trucks[id];if(tr.away>0)return false;remove(p);
+   if(p.colour!==tr.colour&&p.doomed){emit({type:"wrong",p,truck:id,landed:true});return true;}
    if(p.colour!==tr.colour){const lost=s.streak;s.wrong++;s.streak=0;
     // Day 1 (map.forgive): a box at the wrong truck rides round once more from the chute and is not a return; a second miss counts.
     if((map.forgive||(map.forgiveTillLesson&&!s.lessonDone))&&!p.again){plan.push({colour:p.colour,kind:"normal",spawn:spawns[0],gap:1.5,again:true});n++; // the same box again, so s.total (the day's box count) stays
@@ -106,7 +112,10 @@ TRACK.createSim=({map,seed})=>{
   // Anti-stall: a parcel kept circling a loop is lost on its fourth pass of the same switch (counts as a return).
   if(v.type==="switch"){p.visits=p.visits||{};if((p.visits[id]=(p.visits[id]||0)+1)>3){const lost=s.streak;remove(p);s.returns++;s.wrong++;s.streak=0;
    emit({type:"wrong",p,truck:id,lost:true,streakLost:lost});return true;}}
-  return enter(p,id,nextOf(g,id,s.switches));}
+  const nx=nextOf(g,id,s.switches),ok=enter(p,id,nx);
+  if(ok&&v.type==="switch"&&!p.doomed&&!canReach[p.to].has(p.colour)){const forgivable=(map.forgive||(map.forgiveTillLesson&&!s.lessonDone))&&!p.again;
+   if(!forgivable){const lost=s.streak;p.doomed=true;if(p.kind==="express"){p.kind="normal";p.deadline=null;}s.returns++;s.wrong++;s.streak=0;emit({type:"wrong",p,truck:null,early:true,streakLost:lost});}}
+  return ok;}
  function substep(h){s.t+=h;
   // Once every box has dropped, away trucks come back twice as fast, so the day does not end on waiting.
   for(const id in s.trucks){const tr=s.trucks[id];if(tr.away>0&&(tr.away-=h*(s.spawned>=n?2:1))<=0){tr.away=0;emit({type:"truckBack",id});}}
