@@ -151,3 +151,6 @@ html #battle-ui .move-bar #mv-e.sb-new-pulse{animation:coachPulse .6s ease-in-ou
 /* starbell-8 item 11 (director 16:36Z): a thicker boss bar, at least 10 px at 390, so each basic-hit chunk is visible. */
 html #stage #battle-ui .battle-topbar .battle-enemy-track:not([hidden]):not(.sb-duel-health){height:12px!important;min-height:12px!important}
 /* starbell-8c item 3: the pressed pulse keeps the marker anchor (translate -50%,-100%), so the sign no longer jumps about 60 px on the tap. */
+/* director 18:03Z line 2: the exit sign is at least 44 px. Line 3: at 320 the win card's Continue stays on screen (pinned to the card bottom). */
+html #stage .sg-npc-talk-marker.sg-chapter-exit{min-height:44px!important;min-width:44px!important}
+html #sb-rpg-card .rc-box>.rc-go{position:sticky;bottom:0;z-index:1;flex:0 0 auto}

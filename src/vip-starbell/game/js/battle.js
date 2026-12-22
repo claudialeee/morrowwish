@@ -311,7 +311,7 @@ class CaptureBattle {
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
-    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[0]={...selected[0],hl:touch?'battle-touch-joystick':null,zh:touch?'👋 欢迎！拖动左下摇杆，让猫咪走两步':'👋 欢迎！按 WASD／方向键，或点一下地面走过去',en:touch?'👋 Welcome! Drag the stick at bottom left to walk':'👋 Welcome! WASD, arrow keys, or click the ground to walk'};selected[1]={...selected[1],hl:touch?'mv-basic':selected[1].hl,zh:touch?'👊 点右下「毛球出击」，朝铃舌兽攻击一次':'👊 按 J 或按住鼠标，朝铃舌兽攻击一次',en:touch?'👊 Tap Fluff Attack (bottom right) to hit the Belltongue Beast':'👊 Press J or hold the mouse to hit the Belltongue Beast',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:touch?'🌀 它要冲过来了！点「闪避」躲开':'🌀 它要冲过来了！按空格「闪避」躲开',en:touch?'🌀 It is charging! Tap "Dodge"':'🌀 It is charging! Press Space to "Dodge"'};return {steps:selected,i:0,_finishStamped:false,short:true};}
+    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[0]={...selected[0],hl:touch?'battle-touch-joystick':null,zh:touch?'👋 欢迎！拖动左下摇杆走两步。走近它才打得到':'👋 欢迎！按 WASD／方向键，或点一下地面走过去',en:touch?'👋 Welcome! Drag the stick at bottom left to walk. Get close to hit it':'👋 Welcome! WASD, arrow keys, or click the ground to walk'};selected[1]={...selected[1],hl:touch?'mv-basic':selected[1].hl,zh:touch?'👊 点右下「毛球出击」，朝铃舌兽攻击一次':'👊 按 J 或按住鼠标，朝铃舌兽攻击一次',en:touch?'👊 Tap Fluff Attack (bottom right) to hit the Belltongue Beast':'👊 Press J or hold the mouse to hit the Belltongue Beast',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:touch?'🌀 它要冲过来了！点「闪避」躲开':'🌀 它要冲过来了！按空格「闪避」躲开',en:touch?'🌀 It is charging! Tap "Dodge"':'🌀 It is charging! Press Space to "Dodge"'};return {steps:selected,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
   }
 
@@ -2018,20 +2018,23 @@ class CaptureBattle {
     const e=this.nearestEnemy?.(f.x,f.y);if(!e?.alive)return false;const reach=this.basicAttackRange(f,e),d=Math.hypot(e.x-f.x,e.y-f.y);
     if(d<=reach)return false;const now=performance.now()/1000;if(now-(this._rangeCueAt||-9)<1.5)return true;this._rangeCueAt=now;this._rangeCues=(this._rangeCues||0)+1;
     this.vfx?.ring?.(f.x,f.y,{r0:reach,vr:0,life:.9,color:'#ffd36b',width:3});
-    this.vfx?.text?.(f.x,f.y-58,window.MorrowwishI18n?.get?.()!=='zh'?'Too far: move closer':'太远了：靠近一点再打','#fff1b8',18);
+    const far=window.MorrowwishI18n?.get?.()!=='zh'?'Too far: get closer':'太远：走近一点';this.vfx?.text?.(f.x,f.y-58,far,'#fff1b8',18);
+    /* director 18:03Z line 1: the refusal is named on the attack button too */const nm=document.querySelector('#mv-basic .mv-name');if(nm){const old=nm.textContent;nm.textContent=far;clearTimeout(this._rangeBtnT);this._rangeBtnT=setTimeout(()=>{if(nm.textContent===far)nm.textContent=old;},1200);}
     return true;
   }
 
   // actions accept an optional fighter + aim so ALLIES can use them too.
   fireBasic(f, aim) {
     f = f || this.me(); if (f.cd.basic > 0) return;
+    // director 18:03Z line 1 (no basic hit below 5%, ever): in fight 1 a far tap is refused, not spent on a -1 hit.
+    // Outside fight 1 the cue still shows and the basic still fires.
+    if (f === this.me() && this.rangeCue(f) && this._guidedGuardian) return;
     if (this._debug) this._dbgFiringCat = f;   // debug-log: who is actually firing this basic
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me() && this._obs) this._obs.fires++;    // aggression signal
     if (f === this.me() && !this._coachNeedRelease) this._coachAttacked = (this._coachAttacked || 0) + 1;   // coach: step 2 (starbell-8 item 4: not from the hold that finished step 1)
     // starbell-9 range cue (scorer F on 8c: out of range a basic did -1, 0.7% of the bar, and nothing said to move closer):
     // a basic fired from beyond reach shows the reach ring around the cat and a one-line "too far" hint, at most once per 1.5 s.
-    if (f === this.me()) this.rangeCue(f);
     // CHOSEN BASIC SKILL: if the player slotted a low-power attack as their basic
     // (incl. 烈焰猫爪), fire THAT as the left-click attack instead of the toy toss.
     // It keeps a short, basic-like cadence (floored CD) and still marks itself isBasic

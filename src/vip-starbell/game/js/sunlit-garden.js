@@ -26,7 +26,10 @@
   let exitMarker=null;
   function gardenExit(){
     const v=window.CatBondResonance?.view?.();
-    if(!active||game?.scene!=='yard'||visitedState!==state()||!v?.regions?.includes('harbor')||v.current?.id!=='prologue:P-05'||v.cursor<v.current.lines.length||game.yard?.placement||gardenOverlayVisible())return null;
+    // director 18:03Z line 2: the exit sign has one meaning. Before fight 1 it is hidden (the warning line is the way in); after the
+    // first win, while Windchime's chapter is open, it is the one-tap way back to Windchime.
+    const won=!!state()?.vipRpg?.firstWin,before=v?.current?.id==='prologue:P-05'&&v.cursor>=v.current.lines.length,after=won&&!v?.ending&&v?.current?.chapter==='harbor';
+    if(!active||game?.scene!=='yard'||visitedState!==state()||!v?.regions?.includes('harbor')||!(after||(before&&won))||game.yard?.placement||gardenOverlayVisible())return null;
     const b=window.World.gardenGround(game.W,game.H);
     return {x:b.right,y:b.top+(b.bottom-b.top)*.72};
   }
