@@ -1,7 +1,7 @@
 // Post-ending conversations use the canonical slot and choice outcomes. No second quest state.
 import {sideMemory} from "./side-adventures.mjs";
-import {campaign} from "./campaign.mjs?v=vip-story-24";
-import {gardenTrustDialogue,gardenSmallTalk,gardenTrustReady} from "./garden-trust.mjs?v=vip-story-24";
+import {campaign} from "./campaign.mjs?v=vip-story-25";
+import {gardenTrustDialogue,gardenSmallTalk,gardenTrustReady} from "./garden-trust.mjs?v=vip-story-25";
 const lines={
  jiedeng:{normal:["今晚小猫们帮我挂好了风铃。我带了集市上的糖果。","The kittens helped hang the chimes tonight. I brought sweets from the market."],method:"precise-beacon",alternate:["那天古铃响起后，大家又听得出自家门前的铃了。","Ever since the town bell rang again, everyone can recognize the chime at their own door."]},
  qilan:{normal:["新地图放在这里啦！下回想去风铃镇，咱们一起抄近路。","I left the new map here! Next time we visit Windchime Town, let's take the shortcut."],method:"rapid-rescue",alternate:["我们一起画的第一条路，我还留着呢。下次我来带路！","I still have the first trail we drew together. Next time I'll lead!"]},

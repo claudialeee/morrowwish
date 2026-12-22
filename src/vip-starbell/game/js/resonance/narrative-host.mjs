@@ -1,11 +1,11 @@
-import "./adventure-play.mjs?v=vip-story-24";
+import "./adventure-play.mjs?v=vip-story-25";
 import {companionTalents} from "./companion-talents.mjs";
-import {campaign} from "./campaign.mjs?v=vip-story-24";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-24";
-import {slotImage} from "./vip-art-slots.mjs?v=vip-story-24";
-import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=vip-story-24";
+import {campaign} from "./campaign.mjs?v=vip-story-25";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-25";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-story-25";
+import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=vip-story-25";
 import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
-import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=vip-story-24";
+import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=vip-story-25";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const portraitRoot=new URL("../../assets/npc/",import.meta.url);
 function portrait(id,scene,cursor){

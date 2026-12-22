@@ -239,7 +239,7 @@ class CaptureBattle {
     // the camera offset in draw() = maxShake * trauma² (squared falloff), decaying
     // ~1.8/s. shakeTrauma replaces the old shakeT-that-never-moved-the-camera.
     this.shakeTrauma = 0; this.shakeDirX = 0; this.shakeDirY = 0;
-    this.hint = this.game?.isTouch ? '左侧滑动移动 · 右侧按住攻击 · 点击闪避' : '鼠标瞄准 · 左键猫爪 · 空格闪避 · 斗志清零即收服'; // VIP: no key names on touch
+    this.hint = this.game?.keyless ? '左侧滑动移动 · 右侧按住攻击 · 点击闪避' : '鼠标瞄准 · 左键猫爪 · 空格闪避 · 斗志清零即收服'; // VIP: no key names on touch
     this.captureReady = false;
     this._ultAnnounced = false; this._ultReadyBanner = 0; this._captureBanner = 0;
     this._ultResultBanner = 0; this._ultResultText = ''; this._ultResultColor = '#ffd36b';
@@ -263,6 +263,8 @@ class CaptureBattle {
     this.coach = this.initCoach();
     // VIP: the whole first guided battle cannot be lost (HP floor stays after the tour's last step).
     this._firstSafe = !!this.coach;
+    // VIP (director 08:30Z, first win took 66.8 s): the guided first fight is shorter, about 25 s of play after the tour.
+    if (this._firstSafe) for (const e of this.enemies || []) { e.maxhp = Math.max(30, Math.round(e.maxhp * 0.55)); e.hp = Math.min(e.hp, e.maxhp); }
   }
 
   // Seeded RNG for the deterministic world-model verifier (sim/tests only). After this,
@@ -284,7 +286,7 @@ class CaptureBattle {
     const S = window.State && State.S;
     if (!S) return null;
     if (S.battlePrefs?.manualTutorialSeen || this.autoMode) return null; // first manual battle, even after auto battles
-    const touch = !!this.game.isTouch;
+    const touch = !!this.game.keyless;
     // Each step: {key, zh, en, done(battle)} — advances when done() is true.
     const steps = [
       { key: 'move', hl: null,
@@ -5285,7 +5287,7 @@ class CaptureBattle {
     const packN = this.enemies.length;
     // Each control scheme gets its own legible instruction. Mobile users
     // should never be told to use a mouse or Space key.
-    const touch=!!this.game.isTouch;
+    const touch=!!this.game.keyless;
     const english=window.MorrowwishI18n?.get?.()!=='zh';
     this.hint=this.autoMode
       ?(this._autoLastAction&&this.t-(this._autoLastAt||0)<2.5
@@ -5298,10 +5300,10 @@ class CaptureBattle {
             ?(english?'Ultimate ready! Tap the cyclone button':'必杀技已准备好，点击旋风按钮')
             :(english?'Slide left to move · Hold right to attack · Tap Dodge'
               :'左侧滑动移动 · 右侧按住攻击 · 点击闪避'))
-        :(this.captureReady?'野猫斗志快耗尽了，收服它！'
-          :(this.ult>=100?(window.__game?.isTouch?'必杀能量已满！点按释放':'必杀能量已满！按 R 释放')
-            :(packN>1?`野猫群 ${live.length}/${packN} 只 · 鼠标瞄准 · Q/E 技能`
-              :'鼠标瞄准 · 左键猫爪 · Q/E 技能 · 空格闪避')));
+        :(this.captureReady?(english?'Wild cat almost tamed! Keep attacking!':'野猫斗志快耗尽了，收服它！')
+          :(this.ult>=100?(english?'Ultimate ready! Press R':'必杀能量已满！按 R 释放')
+            :(packN>1?(english?`Wild pack ${live.length}/${packN} · aim with the mouse · Q/E skills`:`野猫群 ${live.length}/${packN} 只 · 鼠标瞄准 · Q/E 技能`)
+              :(english?'Aim with the mouse · click to claw · Q/E skills · Space to dodge':'鼠标瞄准 · 左键猫爪 · Q/E 技能 · 空格闪避'))));
 
 
     if(this.coach&&!this.autoMode){
@@ -7495,7 +7497,7 @@ class CaptureBattle {
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.4); ctx.textAlign='center';
       ctx.font='900 '+(this.game.isTouch?22:30)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
       ctx.fillStyle='#9d7bff'; ctx.shadowColor='#c3a6ff'; ctx.shadowBlur=16;
-      ctx.fillText(this.game?.isTouch||window.__game?.isTouch?(en?'⚡ Ultimate ready · tap':'⚡ 必杀就绪 · 点按释放'):(en?'⚡ ULTIMATE READY — press R':'⚡ 必杀就绪 — 按 R 释放'),W/2,this.topMargin+44);
+      ctx.fillText(this.game?.keyless||window.__game?.keyless?(en?'⚡ Ultimate ready · tap':'⚡ 必杀就绪 · 点按释放'):(en?'⚡ ULTIMATE READY — press R':'⚡ 必杀就绪 — 按 R 释放'),W/2,this.topMargin+44);
       ctx.restore();
     }
     // Ultimate RESULT banner — scaled to what the ult actually did (total dmg + KOs).

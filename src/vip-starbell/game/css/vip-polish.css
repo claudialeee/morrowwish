@@ -69,3 +69,4 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 /* GAME-CRAFT V5: no text under 11 px on the title */
 #cb-home,#stage .studio-stamp,.studio-stamp{font-size:max(11px,.72rem)!important}
 #stage #intro .cb-intro-actions button#intro-continue[hidden]{display:none!important} /* a fresh profile has no story to continue (director 08:18Z) */
+#panel .card.cb-first-prep [hidden]{display:none!important} /* guided first fight: clue + Start only (director 08:30Z) */

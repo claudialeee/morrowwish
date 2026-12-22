@@ -1,16 +1,16 @@
-import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-24";
-import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-24";
-import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-24";
+import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-25";
+import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-25";
+import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-25";
 import {drawGuardianCast,guardianColors} from "./guardian-effects.mjs?v=guardian-art-20261127";
-import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-24";
+import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-25";
 import {activateCompanionTalents} from "./companion-talents.mjs";
-import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-24";
+import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-25";
 import {canonArt,visibleBounds} from "./canon22-art.mjs";
-import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-24";
+import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-25";
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
 // Regional combat extensions: attach to actual CaptureBattle instances, never to campaign state.
 // Wild cats remain collectible; scripted Forge/Finale encounters use separate adapters.
-import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-24";
+import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-25";
 import {chime,chord,unlockEcho} from "./echo-audio.mjs?v=vip-echo-1";
 export const REGION_KITS=Object.freeze({
  harbor:{name:["风铃镇","Windchime Town"],enemy:["铃舌兽","Belltongue Beast"],npcs:["jiedeng","qilan"],element:"water",color:"#e7c775",kind:"surge",period:6.2,support:["真铃支援","True chime support"]},
@@ -384,7 +384,7 @@ function install(){
   btn.dataset.state=state;btn.dataset.cinematic=String(cinematicActive(b));btn.style.setProperty("--echo-ring",String(state==="armed"?2.3-1.3*p:1));
   btn.querySelector(".cb-echo-name").textContent=tr(echoCopy[state]||echoCopy.idle);
   btn.querySelector(".cb-echo-ding").textContent=ding?tr(["叮","Ding"]):"";
-  btn.setAttribute("aria-label",tr(b.game?.isTouch?["星铃回响：守卫第二声铃响时点击","Starbell echo: tap on the guardian's second chime"]:["星铃回响：守卫第二声铃响时按 G 键","Starbell echo: press G on the guardian's second chime"]));
+  btn.setAttribute("aria-label",tr(b.game?.keyless?["星铃回响：守卫第二声铃响时点击","Starbell echo: tap on the guardian's second chime"]:["星铃回响：守卫第二声铃响时按 G 键","Starbell echo: press G on the guardian's second chime"]));
  }
  window.addEventListener("keydown",e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.key?.toLowerCase()!=="g"||e.target?.closest?.("input,textarea,select,[contenteditable]"))return;const g=window.__game,b=g?.battle;if(g?.scene!=="battle"||!b?.regionalCombat||document.querySelector("#panel.open"))return;e.preventDefault();echoTap(b,e.timeStamp||performance.now());});
  window.addEventListener("pointerdown",()=>{if(window.__game?.battle?.regionalCombat)unlockEcho();},{capture:true,passive:true});

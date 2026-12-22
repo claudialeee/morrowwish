@@ -2740,7 +2740,13 @@ const UI = {
     return (en?'Starting: ':'首发：')+starters+bench;
   },
   battlePrepSkillMarkup(team,en){
-    const controls=[
+    const k=!!this.game?.keyless;
+    const controls=k?[
+      ['🧶',en?'Claw':'猫爪',en?'Hold the right half to attack.':'按住右半边攻击。'],
+      ['✨',en?'Skills':'技能',en?'Tap a skill button.':'点技能按钮。'],
+      ['🌀',en?'Dodge':'闪避',en?'Tap to slip past a hit.':'点一下躲开攻击。'],
+      ['🌪️',en?'Ultimate':'必杀',en?'Tap the cyclone when full.':'能量满后点旋风。']
+    ]:[
       ['🧶',en?'Basic · click/J':'普攻 · 左键/J',
         en?'Fluffy yarn balls build ultimate charge.':'投掷毛线球攻击，积攒必杀能量。'],
       ['🧶',en?'Q · Skill 1':'Q · 技能一',
@@ -2762,14 +2768,22 @@ const UI = {
     return '<div class="prebattle-control-grid">'+controls.map(([icon,key,desc])=>
       '<div class="prebattle-control-item"><b>'+icon+' '+key+'</b><span>'+desc+'</span></div>').join('')+'</div>';
   },
+  // VIP (director 08:30Z, ~15 lines before Start): the guided first fight shows the title, the clue and Start only.
+  trimFirstPrep(en){
+    if(State.S?.battlePrefs?.manualTutorialSeen)return;const card=document.querySelector('#panel .card');if(!card)return;card.classList.add('cb-first-prep');
+    for(const el of card.querySelectorAll('.capture-mode-picker,#battle-difficulty-details,.prebattle-quick-select,#bp-duo-hint,#battle-team-details,#battle-prep-skills,#bp-matchup,.prebattle-squad'))el.hidden=true;
+    for(const p of card.querySelectorAll('p.sub'))if(p.textContent.trim()===(en?'Pick a control mode, then start.':'选好战斗方式就能开战。'))p.hidden=true;
+  },
   // VIP guardian prep: clue, Starbell record and mode choice first; team and skills fold into "More".
   condenseGuardianPrep(opts,en){
     const card=document.querySelector('#panel .card');const mode=card?.querySelector('.capture-mode-picker');if(!card||!mode)return;
     card.classList.add('cb-guardian-prep');
+    // VIP (director 08:30Z, ~15 lines before Start): the guided first fight shows the clue and Start only; mode, team and skills wait.
+    if(card.classList.contains('cb-first-prep'))return;
     const best=window.StarbellVipChimes?.guardianBest?.(opts.guardianId)||0;
     const echo=document.createElement('div');echo.className='cb-prep-echo';
     const bells=document.createElement('span');bells.className='cb-prep-bells';bells.setAttribute('aria-label',(en?'Best bell rating: ':'最佳星铃评价：')+best+'/3');bells.textContent='●'.repeat(best)+'○'.repeat(3-best);
-    const tip=document.createElement('span');const key=window.__game?.isTouch?'':(en?' (G)':'（G 键）');tip.textContent=en?'Ring the Starbell'+key+' on the guardian\'s second chime to cancel its attack. Cracked bells must be dodged.':'守卫第二声铃响时敲响星铃'+key+'可抵消攻击；裂铃只能闪避。';
+    const tip=document.createElement('span');const key=window.__game?.keyless?'':(en?' (G)':'（G 键）');tip.textContent=en?'Ring the Starbell'+key+' on the guardian\'s second chime to cancel its attack. Cracked bells must be dodged.':'守卫第二声铃响时敲响星铃'+key+'可抵消攻击；裂铃只能闪避。';
     echo.append(bells,tip);mode.before(echo);
     const tones=window.StarbellBellTones?.prepRow?.(opts,en);if(tones)echo.after(tones);
     const more=document.createElement('details');more.className='prep-advanced prep-guardian-more';more.id='bp-guardian-more';
@@ -2780,7 +2794,7 @@ const UI = {
   },
   battlePrepSkillCard(team,en){
     return '<details id="battle-prep-skills" class="prebattle-skills">'+
-      '<summary><span>ⓘ '+(en?'Battle buttons · Basic / Q / E / R / Dodge':'战斗按钮说明 · 普攻 / Q / E / R / 闪避')+'</span>'+
+      '<summary><span>ⓘ '+(this.game?.keyless?(en?'Battle buttons':'战斗按钮说明'):(en?'Battle buttons · Basic / Q / E / R / Dodge':'战斗按钮说明 · 普攻 / Q / E / R / 闪避'))+'</span>'+
       '<small>'+(en?'Expand':'展开')+'</small></summary>'+
       '<div id="battle-prep-skills-body" class="prebattle-skills-body">'+
       this.battlePrepSkillMarkup(team,en)+'</div></details>';
@@ -2915,6 +2929,7 @@ const UI = {
       <div class="btn-row prebattle-actions"><button class="btn gold" id="bp-go">${en?'Start battle':'开始战斗'}</button>
       <button class="btn ghost" id="bp-cancel">${en?'Not now':'暂不出战'}</button></div>`);
     this.setupPrebattleDialog();
+    this.trimFirstPrep(en);
     if(opts.regionalGuardian)this.condenseGuardianPrep(opts,en);
     const refreshMatchup=roster=>{const hint=document.getElementById("bp-matchup");if(!hint)return;const field=roster.slice(0,2);hint.innerHTML=this.matchupWarning(field,wildSp,en,opts.bossElement);if(opts.regionalGuardian){const t=window.CatBondTalentPractice?.talents||{};for(const cat of field){const talent=t[cat.storyActor];if(!talent)continue;const row=document.createElement("p");row.className="tiny";row.textContent=State.catName(cat)+" · "+talent.name[en?1:0]+" · "+(en?"Rank ":"阶级 ")+(window.CatBondTalentPractice.rank(cat)||1);hint.append(row);}const pair=window.CatRelations?.chosen?.()||[];if(pair.length===2&&pair.every(c=>field.some(f=>f.uid===c.uid))){const row=document.createElement("p");row.className="tiny";row.textContent=en?"Chosen duo starts together: resonance can trigger once charged and unlocked.":"选定搭档同时首发：解锁且能量充满后可释放合击。";hint.append(row);}}};
     this.bindSquadPicker(selected,refreshMatchup);
@@ -3070,7 +3085,7 @@ const UI = {
           </button>
           <button type="button" role="radio" class="capture-mode-option ${initialAuto?'':'selected'}" data-battle-auto="false" aria-checked="${!initialAuto}">
             <strong>${english?'🎮 Manual control':'🎮 手动操作'} <small>${firstCapture?(english?'Recommended':'推荐'):''}</small></strong>
-            <span>${english?(this.game.isTouch?'Drag left to move; tap Claw to toggle continuous attacks.':'WASD to move, mouse/J to attack.'):(this.game.isTouch?'左侧滑动控制移动，右下猫爪可开启持续攻击。':'WASD 移动，鼠标或 J 键攻击。')}</span>
+            <span>${english?(this.game.keyless?'Drag left to move; tap Claw to toggle continuous attacks.':'WASD to move, mouse/J to attack.'):(this.game.keyless?'左侧滑动控制移动，右下猫爪可开启持续攻击。':'WASD 移动，鼠标或 J 键攻击。')}</span>
           </button>
         </div>
         <p class="capture-mode-note">${firstCapture
@@ -3334,8 +3349,8 @@ const UI = {
         +'</b><span>'+this.game.skillIcon(skillUnlock.skill)+' '+skillUnlock.skill.name
         +' · '+(english?'A new move for future battles':skillUnlock.skill.desc)+'</span><small>'
         +(skillUnlock.skill.ultCost
-          ?(english?'Elemental ultimate unlocked — use R when the meter is full!':'元素必杀已解锁！能量满后按 R 释放。')
-          :(english?'A new E skill is ready. Open skill loadout to customize.':'新技能已可在 E 位使用；可打开技能搭配自由调整。'))
+          ?(this.game?.keyless?(english?'Elemental ultimate unlocked — tap the cyclone when the meter is full!':'元素必杀已解锁！能量满后点旋风释放。'):(english?'Elemental ultimate unlocked — use R when the meter is full!':'元素必杀已解锁！能量满后按 R 释放。'))
+          :(this.game?.keyless?(english?'A new skill is ready on the second skill button.':'新技能已放进第二个技能按钮。'):(english?'A new E skill is ready. Open skill loadout to customize.':'新技能已可在 E 位使用；可打开技能搭配自由调整。')))
         +'</small></div>':''}
       ${masteryReward?'<div class="golden-paw-unlock"><strong>🏅 '+(english?'GOLDEN PAW UNLOCKED!':'金爪徽章解锁！')+'</strong><p>'+medalMessage+'</p><small>'
         +(english?'Medals':'已获徽章')+' '+mastery.medals+'/'+mastery.total+' · '

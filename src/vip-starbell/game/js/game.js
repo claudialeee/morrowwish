@@ -23,6 +23,8 @@ class Game {
     this.mouse = { x: 0, y: 0, active: false, idle: 0, down: false };
     this.keys = {};
     this.isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    // VIP: labels only. A touch device or a phone-width window never names keyboard keys (director 08:30Z).
+    this.keyless = this.isTouch || (window.innerWidth || 1e4) <= 600;
     // virtual joystick (battle movement on touch): {active, ox,oy, dx,dy}
     this.joystick = { active: false, ox: 0, oy: 0, dx: 0, dy: 0, id: null };
     this.touchAutoFire=false; // manual phone players can focus on moving and skill timing
@@ -1166,7 +1168,7 @@ class Game {
   battleSkillInfo(slot, fighter=this.battle?.me()){
     const en=window.MorrowwishI18n?.get?.()!=='zh';
     const translate=text=>en?(window.CatBondI18n?.translate?.(text)||text):text;
-    const tap=this.isTouch;
+    const tap=this.keyless;
     const defs={
       basic: {skill:fighter?.basicSkill,icon:'🧶',
         fallback:en?'Fluff Attack':'毛球出击',
@@ -1396,7 +1398,7 @@ class Game {
     const english=window.MorrowwishI18n?.get?.()!=='zh';
     const dodge=document.getElementById('mv-dodge');
     const hint=dodge?.querySelector('.mv-k');
-    const dodgeKey=this.isTouch?(english?'Tap':'点按'):(english?'Space':'空格键');
+    const dodgeKey=this.keyless?(english?'Tap':'点按'):(english?'Space':'空格键');
     if(hint&&hint.textContent!==dodgeKey)hint.textContent=dodgeKey;
     const dodgeTip=this.isTouch
       ?(english?'Tap to dodge attacks (brief invincibility)':'点击闪避攻击（短暂无敌）')
@@ -1470,7 +1472,7 @@ class Game {
         :'第一次战斗 · '+(step+1)+'/'+stages.length;
       let [heading,desc,phone,computer]=stages[step];
       if(this.battle?.forgeState&&step===0){heading=en?'Shadow beast · protect the team':'剪影兽 · 保护队伍';desc=en?'This is a story boss, not a cat to capture. Watch core heat and pressure; use Ember and Pip’s vent support to expose the core for six seconds. Dodge the marked attacks in all three phases.':'这是剧情守卫战，不是猫咪捕捉战。观察炉心温度和压力，使用烬婆与小栗的泄压支援使炉心暴露六秒，躲避三个阶段的攻击预警。';}
-      const deviceInfo=phone?'<div class="battle-device-guide">'+
+      const deviceInfo=phone&&this.keyless?'<div class="battle-device-guide"><div class="battle-device-item preferred"><p>'+phone+'</p></div></div>':phone?'<div class="battle-device-guide">'+
         '<div class="battle-device-item '+(this.isTouch?'preferred':'')+'"><strong>'+(en?'Phone / touch':'手机 / 触屏')+'</strong><p>'+phone+'</p></div>'+
         '<div class="battle-device-item '+(!this.isTouch?'preferred':'')+'"><strong>'+(en?'Computer / keyboard':'电脑 / 键鼠')+'</strong><p>'+computer+'</p></div></div>':'';
       host.innerHTML='<div class="battle-tutorial-progress" aria-hidden="true">'+
