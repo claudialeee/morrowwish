@@ -227,7 +227,7 @@ const SCENES={
  shuttle:{place:"dock",time:"20:00",act:2,clue:"b3",
   lines:s=>[[N,L("八点，四十位客人飘了进来。网红琪琪在直播。","Eight sharp: forty guests float in. Kiki the influencer is streaming.")],
    [N,L("白发老太太稳稳落地，冲海尔喊：「泰迪！」","A white-haired woman lands neatly and calls to Hale: “Teddy!”")]]
-   .concat(s.f.override?[]:[[N,L("穹顶的百叶窗已经自己升起来了，地球又回来了。","The Dome's shutters have lifted by themselves. Earth is back.")]]),
+   .concat(s.f.override?[]:[[N,L("穹顶的百叶窗，已经自己升起来了。","The Dome's shutters have lifted by themselves. Earth is back.")]]),
   next:"gala"},
  gala:{place:"lobbyNight",time:"20:15",act:3,clue:"b4",coach:L("晚宴放在哪儿？","Where do you hold the gala?"),
   lines:s=>(s.f.sorry?[["juno",L("和好了？那么，晚宴放哪？","Made up? Right, so where's the gala?")]]:[[N,L("贝尔太太顺手按开墙上一块暗板，看了眼开关。","Mrs. Bell presses a blank wall panel and eyes the switch behind it.")],["juno",L("我是舞台总监朱诺。九点开席，晚宴放哪？","I'm Juno, stage director. Dinner's at nine: where do we hold it?")]]
@@ -250,7 +250,7 @@ const SCENES={
     res:[[N,L("你放了录音。客人们安静下来，一个个走下楼梯。","You play the tape. The guests go quiet, then head for the stairs.")],["crane",L("……感人。","…Touching.")]]}],
   next:"nine"},
  nine:{place:"ballroom",time:"21:00",act:3,
-  lines:s=>[[N,L("九点整。岩层上方传来闷闷的噼啪声，宴会厅的灯晃了晃。","Nine sharp. A muffled pattering through the rock; the ballroom lights flicker.")]]
+  lines:s=>[[N,L("九点整，岩层上方闷闷噼啪响，宴会厅的灯晃了晃。","Nine sharp. A muffled pattering through the rock; the ballroom lights flicker.")]]
     .concat(s.f.stream?[[N,L("天花板上，艾拉的直播里，地球正缓缓升起。然后，几百道流星划过地球。","On the ceiling, in Ella's stream, Earth is rising. Then hundreds of shooting stars cross it.")],
       [N,L("全场安静了三秒，然后欢呼起来。","The room goes silent for three seconds, then erupts in cheers.")],["kiki",L("这是我拍过最好的视频。","This is the best thing I've ever filmed.")]]:
      [["kiki",L("外面怎么了？我什么都拍不到！","What's happening out there? I can't film anything!")]])

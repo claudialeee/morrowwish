@@ -313,7 +313,8 @@ function onClick(e){
  if(!b||!root?.contains(b))return;
  const k=b.dataset.lf,v=b.dataset.v;
  // A tap while new lines are still fading in only finishes the fade.
- if(view==="play"&&Date.now()<fadeEnd&&newEls.some(el=>el.isConnected)){fadeEnd=0;newEls.forEach(el=>{el.style.transition="none";el.classList.remove("is-pre");void el.offsetWidth;el.style.transition=""});return}
+ // (Choices, looks and places are exempt: their own guard below already ignores a tap that comes too soon.)
+ if(view==="play"&&!["pick","look","visit","hop"].includes(k)&&Date.now()<fadeEnd&&newEls.some(el=>el.isConnected)){fadeEnd=0;newEls.forEach(el=>{el.style.transition="none";el.classList.remove("is-pre");void el.offsetWidth;el.style.transition=""});return}
  if(k==="start"){s=fresh();saveData.run=null;view="play";enter(s.at);render();settle();return}
  if(k==="resume"){s=saveData.run;view="play";render();return}
  if(k==="skip"){skip();render();settle();return}
