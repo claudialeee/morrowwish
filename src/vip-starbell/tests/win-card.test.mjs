@@ -64,4 +64,10 @@ check('starbell-5: a wild cat in a region carries the regional kit but is no gua
  const S={...hero(2,5),vipRpg:{v:1,firstWin:1}};globalThis.State.S=S;const c=W.planCard(S,{regionalCombat:{region:'harbor'}},{level:2,xp:0});
  assert.equal(c.memory,null);assert.equal(c.cliff,null);assert.deepEqual(c.goal,[...W.GOAL.any]);
 });
+check('starbell-5 r7: the card opens on Victory, folds extras into Details, keeps the did line on the face and reads the visible main-quest button; only the first coached guardian fight gets the scripted lunge',()=>{
+ const rd=f=>fs.readFileSync(fileURLToPath(new URL(f,import.meta.url)),'utf8');const src=rd('../game/js/rpg/win-card.mjs'),rc=rd('../game/js/resonance/regional-combat.mjs'),bt=rd('../game/js/battle.js');
+ assert.match(src,/"details","rc-more"/);assert.match(src,/\["胜利！","Victory! "\]/);assert.match(src,/if\(card\.did\)box\.append/);assert.match(src,/\[data-next-scene\]\[data-quest-kind="main"\]/);assert.match(src,/if\(!goalEl\.isConnected\)/);
+ assert.match(rc,/const guidedFirst=b=>!!\(b\._guidedGuardian&&b\._firstSafe\)/);assert.match(rc,/lungeFight=b\.libraryEncounter\?\.bossId==="bellhouse"\|\|\(guidedFirst\(b\)/);assert.ok(!/b\._guidedGuardian\?\.4/.test(rc));
+ assert.match(bt,/this\._guidedGuardian&&this\._firstSafe&&!this\._postLungeDone/);
+});
 console.log(`VIP Starbell win card: ${n} checks passed (growth, memory, forced talent pick, cliffhanger, goal; chapter card).`);

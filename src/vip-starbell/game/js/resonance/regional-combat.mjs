@@ -428,7 +428,7 @@ function install(){
    if(L.t>0)return true;
    let hit=false;for(const f of living(b)){if(L.safe.has(f)||Math.hypot(f.x-L.tx,f.y-L.ty)>LUNGE.radius)continue;hit=true;b.hurtMe(f.maxhp*(guidedFirst(b)?.4:LUNGE.hit),f.x,f.y,f);}
    b.vfx.ring(L.tx,L.ty,{r0:16,vr:160,life:.45,color:hit?"#ff5a5a":"#9fe3a8",width:5});
-   b.vfx.text(L.tx,L.ty-60,hit?tr(["被扑中了！下次发光时先闪避","Hit! Dodge the next glow"]):tr(["躲开了！快反击","Dodged! Counter now"]),hit?"#ff8a8a":"#9fe3a8",18);
+   b.vfx.text(L.tx,L.ty-60,hit?(guidedFirst(b)?tr(["被扑中了！","Hit!"]):tr(["被扑中了！下次发光时先闪避","Hit! Dodge the next glow"])):tr(["躲开了！快反击","Dodged! Counter now"]),hit?"#ff8a8a":"#9fe3a8",18);
    e.pose=null;if(!hit){e.staggerT=Math.max(e.staggerT||0,LUNGE.stagger);}L.phase="idle";L.next=LUNGE.period;if(guidedFirst(b)){b._postLungeDone=true;b.vfx.text(e.x,e.y-70,hit?tr(["它累了，现在打倒它！","It is tired. Finish it!"]):tr(["好闪避！打倒它！","Nice dodge! Finish it!"]),"#fff1b8",20);}return true;}
   return false;
  }
