@@ -351,7 +351,7 @@ function laserPhase(l,t){if(!(l.off>0)||!(l.on>0))return{fire:true,left:0,lit:FA
 // A beam that can hurt: firing for at least GRACE s.
 const hot=(l,t)=>{const p=laserPhase(l,t);return p.fire&&p.lit>=GRACE-1e-9;};
 function rectGap(cx,cy,x0,y0,x1,y1){const dx=Math.max(x0-cx,0,cx-x1),dy=Math.max(y0-cy,0,cy-y1);return Math.hypot(dx,dy);}
-// The shield takes one hit per charge (a pickup gives 1; the assist starts with 2).
+// The shield takes one hit per charge (a pickup gives 1; the assist starts with 2, or 3 from the 3rd death in a row).
 function hurt(S,cause,ev){if(S.invuln>0)return;if(S.shield){S.shield--;S.invuln=INVULN;if(ev)ev.push("saved");return;}S.dead=cause;if(ev)ev.push("die");}
 // The zone of a (sorted by x, widest maxW) that holds world x v, or null.
 function zoneAt(a,maxW,v){for(let i=lower(a,v-maxW);i<a.length;i++){const z=a[i];if(z.x>v)break;if(v<=z.x+z.w)return z;}return null;}
@@ -426,8 +426,8 @@ const starsOf=(S,W)=>S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,!
 // resumeNext: the next init() of that level starts from it.
 let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[],cpSave=null,resumeNext=false,closeAt=-9;
 // Assist: fails counts deaths in a row on one level (id; daily and checkpoint runs do not count); from the 2nd, the
-// next try starts with a 2-hit shield (the no-shield star is given up) and pulsing beams, if the level has any, stay dark
-// 15% longer. A clear resets it; a daily run never gets it.
+// next try starts with a 2-hit shield (3-hit from the 3rd death; the no-shield star is given up), pulsing beams stay dark 15% longer and
+// always-on beams are 40% shorter. A clear resets it; a daily run never gets it.
 let fails={id:"",n:0};
 // Best-run ghost of a level: the step numbers of the taps of its fastest clear, kept in FDVIP.profile().levels.ghost
 // ({L01:{k:[steps],t:time}}, at most GHOST_TAPS taps). A run replays them through its own copy of the pure sim, one
@@ -534,8 +534,11 @@ return{init(l){
  if(resumeNext&&cpSave&&cpSave.idx===idx){S=clone(cpSave.S);S.cp=1;say("CHECKPOINT","检查点");}
  // No ghost on a checkpoint run (it would start out of step).
  else if(!all[idx].daily&&fails.id===all[idx].id&&fails.n>=2){let slow=0;for(const b of W.lasers)if(b.off>0&&b.on>0){b.off*=1.15;slow=1;}
-  S.shield=2;S.shieldTouched=true;S.assist=1;
-  if(slow)say("ASSIST · 2-HIT SHIELD · SLOWER BEAMS","辅助 · 双层护盾 · 光束变慢",2.2);else say("ASSIST · 2-HIT SHIELD","辅助 · 双层护盾",2.2);}
+  // Always-on beams (rail gates) are 40% shorter, kept centred, so a late or early flip has more room.
+  else{const w=Math.min(b.w,Math.max(20,b.w*.6));b.x+=(b.w-w)/2;b.w=w;}
+  W.lasers.sort(byX);W.maxW.lasers=W.lasers.reduce((m,o)=>Math.max(m,o.w),0);
+  S.shield=Math.min(3,fails.n);S.shieldTouched=true;S.assist=1;
+  if(slow)say("ASSIST · "+S.shield+"-HIT SHIELD · SHORTER, SLOWER BEAMS","辅助 · "+S.shield+" 层护盾 · 光束变短变慢",2.2);else say("ASSIST · "+S.shield+"-HIT SHIELD · SHORTER BEAMS","辅助 · "+S.shield+" 层护盾 · 光束变短",2.2);}
  else{gBest=ghostFor();GH=gBest?fresh(W):null;
   if(gBest)say("RACE YOUR BEST GHOST · "+tText(gBest.t)+"s","挑战最佳纪录残影 · "+tText(gBest.t)+" 秒");}
  resumeNext=false;
