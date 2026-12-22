@@ -83,7 +83,11 @@ function install(){
  window.SunlitGarden?.registerNarrativeAdapter?.(gardenAdapter);
  window.CatBondResonanceNPC=Object.freeze({residents:api.residents,profile:api.npcProfile,talk,drawResident,gardenAdapter});
  /* starbell-8 line 0: the warning line opens on its own when the garden is entered before the first fight (no hunt for the stranger). */
- const autoWarn=()=>setTimeout(()=>{const v=api.view();if(!window.State.S?.vipRpg?.firstWin&&v.current?.id==="prologue:P-05"&&!v.openingMet&&window.__game?.scene==="yard"&&!window.__game?.worldDialogueOpen?.())openingEncounter(api);},450);
- window.addEventListener("cat-bond-garden-entered",autoWarn);
+ /* It waits for the bell intro card (「点它摇一下」) to close, so a tap meant for the bell never lands on the warning. One poll at a time. */
+ let warnTimer=0;
+ const autoWarn=(tries=0)=>{if(warnTimer)return;warnTimer=setTimeout(()=>{warnTimer=0;const v=api.view(),g=window.__game;if(window.State.S?.vipRpg?.firstWin||v.current?.id!=="prologue:P-05"||v.openingMet||g?.scene!=="yard")return;
+  const intro=document.getElementById("cb-player-first-intro"),busy=(intro&&!intro.hidden&&intro.getClientRects().length>0)||g?.worldDialogueOpen?.()||document.querySelector("#panel.open,[aria-modal=\"true\"]");
+  if(busy){if(tries<150)autoWarn(tries+1);return;}openingEncounter(api);},450);};
+ window.addEventListener("cat-bond-garden-entered",()=>autoWarn());
 }
 if(document.readyState==="complete")install();else document.addEventListener("DOMContentLoaded",install,{once:true});
