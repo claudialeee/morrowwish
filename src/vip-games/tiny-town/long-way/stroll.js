@@ -514,10 +514,9 @@ var LongWayStrollApi = (function () {
     }
     return best;
   }
-  // tt-7: on the choice clock a slow savour costs 10 minutes more than the old ring (lw-choice-bot: at +20 always-slow still
-  // hit the stake on 77% of days, so the slow way dominated; at +30 it hits 35% and only a mix of ways reaches the goal)
-  var CHOICE_PAD = 30;
-  function needOf(m) { return Math.round((m.stay || 10) * SAVOUR_MUL + (CHOICE ? CHOICE_PAD : SAVOUR_PAD)); }
+  // tt-7b (director 17:25Z): on the choice clock slow costs 30-45 minutes in all, as approved (the +30 trial is rejected)
+  var SLOW_MIN = 30, SLOW_MAX = 45;
+  function needOf(m) { var n = Math.round((m.stay || 10) * SAVOUR_MUL + SAVOUR_PAD); return CHOICE ? Math.max(SLOW_MIN, Math.min(SLOW_MAX, n)) : n; }
   function catchMoment(S, P, m, out, scale) {
     var first = P.moments[m.id] == null;
     var startT = S.savour && S.savour.startT != null ? S.savour.startT : S.t;
@@ -731,10 +730,10 @@ var LongWayStrollApi = (function () {
       if (S.lastCatchT === S.t) S.lastCatchT = sv.startT;
       if (grade === 'best') { S.points += BEST_PTS; S.bests = (S.bests || 0) + 1; emit(S, out, { kind: 'best', id: m.id, points: BEST_PTS, saved: 0 }); }
     } else if (k === 'snap') {
-      if (S.lastCatchT != null && sv.startT - S.lastCatchT <= COMBO_GAP) S.lastCatchT = S.t; // the chain is held, not grown
+      if (S.lastCatchT != null && sv.startT - S.lastCatchT <= COMBO_GAP) S.lastCatchT = sv.startT; // the chain is held (its 90 minutes restart from this moment's start), not grown
       markCaught(S, P, m, Math.max(1, Math.round(SNAP_PTS * scale)), out, 'snap');
     } else {
-      S.combo = 1; S.lastSense = m.sense; S.lastCatchT = S.t;
+      S.combo = 1; S.lastSense = m.sense; S.lastCatchT = sv.startT;
       markCaught(S, P, m, Math.max(1, Math.round(SHARE_PTS * scale)) + (grade === 'best' ? BEST_PTS : 0), out, 'share');
       questTick(S, P, m, out);
     }
@@ -1112,7 +1111,7 @@ var LongWayStrollApi = (function () {
   }
 
   return {
-    REAL_MS_PER_MIN: REAL_MS_PER_MIN, WALK_RATE: WALK_RATE, BEST_PTS: BEST_PTS, GOAL_PTS: GOAL_PTS, goalFor: goalFor, setChoiceClock: setChoiceClock, choices: choices, pick: pick, commit: commit, SNAP_MIN: SNAP_MIN, SHARE_MIN: SHARE_MIN, savourBest: savourBest, savourFinish: savourFinish, savourEarly: savourEarly, EARLY_MIN: EARLY_MIN, savourSlip: savourSlip, daySenseFor: daySenseFor, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
+    REAL_MS_PER_MIN: REAL_MS_PER_MIN, WALK_RATE: WALK_RATE, BEST_PTS: BEST_PTS, GOAL_PTS: GOAL_PTS, goalFor: goalFor, setChoiceClock: setChoiceClock, choices: choices, pick: pick, commit: commit, SNAP_MIN: SNAP_MIN, SHARE_MIN: SHARE_MIN, SLOW_MIN: SLOW_MIN, SLOW_MAX: SLOW_MAX, savourBest: savourBest, savourFinish: savourFinish, savourEarly: savourEarly, EARLY_MIN: EARLY_MIN, savourSlip: savourSlip, daySenseFor: daySenseFor, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
     SAVOUR_MUL: SAVOUR_MUL, SAVOUR_PAD: SAVOUR_PAD, LANTERN_MIN: LANTERN_MIN, LANTERN_BONUS: LANTERN_BONUS, COMBO_GAP: COMBO_GAP, COMBO_PTS_MAX: COMBO_PTS_MAX, INVITE_STAY: INVITE_STAY,
     outSavours: outSavours, FOCUS_AWAY: FOCUS_AWAY, SEEN_R: SEEN_R, SIGHT_R: SIGHT_R, TOMORROW_MAX: TOMORROW_MAX, LANTERN_MIN_SAVOURS: LANTERN_MIN_SAVOURS, LATE_END: LATE_END, LATE_END_LANTERN: LATE_END_LANTERN,
     newGame: newGame, newDay: newDay, setDir: setDir, goTo: goTo, setGaze: setGaze, tick: tick, drift: drift,
