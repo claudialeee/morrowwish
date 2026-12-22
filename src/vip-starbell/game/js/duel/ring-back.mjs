@@ -505,7 +505,7 @@ function injectCss(){
  if(cssDone||typeof document==="undefined")return;cssDone=true;
  if(document.querySelector("link[data-sb-duel-css]"))return;
  const l=document.createElement("link");l.rel="stylesheet";l.dataset.sbDuelCss="1";
- l.href=new URL("../../css/ring-back.css?v=vip-duel-17",import.meta.url).href;document.head.appendChild(l);
+ l.href=new URL("../../css/ring-back.css?v=vip-duel-18",import.meta.url).href;document.head.appendChild(l);
 }
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 
@@ -732,7 +732,8 @@ export function startDuel(opts={}){
   // (mercy counts the losses before this one: the saved ones plus Retries here).
   const skipOk=!(Number(opts.skipAfter)>0)||mercy+1>=Number(opts.skipAfter);
   if(!res.win&&Array.isArray(opts.skip)&&skipOk){const sb=el("button","sbd-btn sbd-skip",tr(opts.skip));sb.type="button";sb.addEventListener("click",()=>finish({...res,skipped:true}));row.appendChild(sb);}
-  const cb=el("button","sbd-btn sbd-continue",tr(T.cont));cb.type="button";cb.addEventListener("click",()=>finish(res));row.appendChild(cb);
+  // opts.loseContinue false (the opening): a loss offers only Retry and Skip, since Continue would ring the same duel again.
+ const cb=el("button","sbd-btn sbd-continue",tr(T.cont));cb.type="button";cb.addEventListener("click",()=>finish(res));if(res.win||opts.loseContinue!==false)row.appendChild(cb);
   endCard.append(h,st,...(goalNote?[goalNote]:[]),...(gentle?[gentle]:[]),row);endCard.classList.add("show");root.classList.add("ended");
   setStatus("", "");
   (res.win?cb:row.firstChild).focus?.({preventScroll:true});

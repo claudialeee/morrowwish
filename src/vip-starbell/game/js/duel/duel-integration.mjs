@@ -8,7 +8,7 @@
 // No art: text, borders and layout only.
 
 export const CLASSIC_KEY="sb-vip-classic";
-export const ENGINE_URL="./ring-back.mjs?v=vip-duel-17";
+export const ENGINE_URL="./ring-back.mjs?v=vip-duel-18";
 // The opening hook (appeal §1): an unnamed bell, a voice that asks to be answered, and one note too many at the end.
 export const OPENING_FOE=Object.freeze({name:["某处的铃声","A bell somewhere"]});
 export const OPENING_SKIP=Object.freeze(["跳过，直接看故事","Skip to the story"]);
@@ -493,11 +493,11 @@ async function openingDuel(win,intro,deps){
  line.remove();
  if(!engine||!intro.isConnected||win.State?.S!==owner)return show();
  let ended=false,mercy=0;
- const run=()=>{ended=false;try{engine.startDuel({host:deps.host(),foe:{...OPENING_FOE},tier:0,region:"opening",loadout:[],pin:{who:[...OPENING_VOICE],line:[...OPENING_LINE],reply:[...OPENING_REPLY]},skip:[...OPENING_SKIP],coda:[...OPENING_CODA],mercy,easy:true,coach:true,howto:mercy?null:OPENING_HOWTO,onEnd:(res={})=>{
+ const run=()=>{ended=false;try{engine.startDuel({host:deps.host(),foe:{...OPENING_FOE},tier:0,region:"opening",loadout:[],pin:{who:[...OPENING_VOICE],line:[...OPENING_LINE],reply:[...OPENING_REPLY]},skip:[...OPENING_SKIP],coda:[...OPENING_CODA],mercy,easy:true,coach:true,loseContinue:false,howto:mercy?null:OPENING_HOWTO,onEnd:(res={})=>{
   if(ended)return;ended=true;
   if(win.State?.S!==owner){deps.guard?.(false);return;}
   if(res.win){recordDuel(owner,{kind:"opening",key:"opening",region:"opening",tier:0},true,res.bells);try{win.State.save?.();}catch{}show();return;}
-  // A loss offers Retry (engine, same duel), Continue (rings the opening again) and Skip to the story.
+  // A loss offers Retry (engine, same duel) and Skip to the story (loseContinue false: no Continue).
   if(res.skipped){show();return;}
   mercy=Math.min(9,(Number(res.mercy)|0)+1);win.setTimeout(run,300);
  }});}catch(e){console.error("Ring Back opening duel failed; showing the story cards",e);show();}};
