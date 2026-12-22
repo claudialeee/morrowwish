@@ -243,12 +243,14 @@ function addPop(x,y,text,bad,wide,queued){if(!wide&&run&&run.noRefill&&growPop&&
  const hw=e.offsetWidth/2+8;e.style.left=cap(x,Math.min(W/2,hw),Math.max(W/2,W-hw))+'px';setTimeout(()=>e.remove(),900);}
 const mult=()=>Math.min(5,1+Math.floor(run.streak/3));
 function breakCombo(){run.streak=0;run.combo=0;}
+let dropTold=false;
 function drop(x,y){
  if(state!=='playing'||!run||run.ended)return;
  if(vetoed('drop',x,y))return;
  if(growSnap){const s=growSnap(x,y);if(s){x=s.x;y=s.y;}}
  if(run.stock<=0){run.dryAt=run.t;addPop(x,y,L().emptyPop,true);sfx('aq_empty');return;}
  run.stock--;if(run.stock<=0)run.dryAt=run.t;run.pellets.push({x,y:Math.max(y,12),vx:0,vy:20,type:choice,r:5});
+ if(run.mode!=='grow'&&!dropTold){dropTold=true;addPop(x,Math.max(top()+10,y-18),L().fallsHere);}// first-play audit: where food falls is said once
  sfx('aq_drop',choice);metric('feed_drop',{food:choice});
 }
 function feed(f,p){
@@ -269,7 +271,7 @@ function feed(f,p){
 function waste(p){
  // Feast food is a gift: what no fish catches dissolves on the sand without clouding the water or breaking the combo.
  if(p.feast)return;
- const r=run;r.wasted++;r.sludge.push(0);breakCombo();addPop(p.x,sandY()-18,L().miss,true);sfx('aq_sludge');if(gMud)gMud(r);
+ const r=run;r.wasted++;r.sludge.push(0);const had=(r.combo|0)>1;breakCombo();addPop(p.x,sandY()-18,r.wasted===1?tr(L().missFirst,{c:had?L().missCombo:''}):L().miss,true);// first-play audit: the first miss says its cause and costsfx('aq_sludge');if(gMud)gMud(r);
  for(let i=0;i<7;i++)r.sparks.push({x:p.x,y:p.y,vx:rand(-38,38),vy:rand(-25,15),life:rand(.3,.65),r:rand(2,5),color:'#a5c3b3'});
  fireHooks('waste',p);
 }
@@ -748,6 +750,7 @@ const gBoardUi=(n,grey)=>{const b=G_BOARD[n];if(!b)return null;const l=L(),pick=
    h('span',{class:'g-card-prize'},tr(l.gBoardPrize,{s:c.reward})))));};
 // the bet line rides in the pinned Play bar, so it is in view whenever Play is (probe8: under the bar it was hidden)
 const gBetUi=n=>{const bet=gBoardBet(n);return bet?h('p',{class:'small g-board-bet'+(bet.short?' short':'')},bet.text):null;};
+Object.assign(T.en,{fallsHere:'Food falls from where you tap',missFirst:'Missed: no fish caught it{c} · water −7% for a while',missCombo:' · combo broken'});Object.assign(T.zh,{fallsHere:'鱼食从你点的地方落下',missFirst:'没喂到：没有鱼接住{c} · 水 −7%（一会儿就清）',missCombo:' · 连击断了'});
 Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gLead:'Every feed grows a fish: fry, young, adult, rare. Food is short: grow the fish marked →, keep the rest from sulking, then Show.',gHint:'Feed the fish closest to Adult first.',gHintLevel:'Tap a bubble to feed its fish.',
  gNext:'Next: Day {d} · {p}',gWants:'{v} would like {o}.',gFoodDay:'Food today: {n} scoops, no refills.',gFoodLow:'Food is nearly gone: feed the fish marked → first.',gPlay:'Play Day {d}',gStarsTotal:'{n} / 36 stars',gAlbumBtn:'Album',gClassic:'Classic journey',gGrowBtn:'Grow & Show',
  gLockPrev:'Clear Day {d} first.',gLockAlbum:'Needs {n} album entries ({h}/{n}).',gLocked:'Locked',
@@ -1158,6 +1161,8 @@ hook('hud',r=>{const st=gTutStep(r),play=state==='playing'||state==='paused';
  document.querySelectorAll('.food').forEach(b=>{const i=Number(b.dataset.food);b.disabled=st!==3||i!==1;});
  if(st===3)document.querySelector('.food[data-food="1"]')?.classList.add('tut-hi');document.body.classList.toggle('tut-food',st===3);
  $('stock').textContent='';$('tradeBtn').hidden=true;showBtn.hidden=st!==4;if(st===4)showBtn.classList.add('tut-hi');});
+hook('hud',r=>{if(!r||r.mode==='grow'||state!=='playing')return;const f=!(r.fed>0)&&r.fish.find(x=>x.hunger>=0&&x.sulk<=0);
+ document.querySelectorAll('.food.first-ring').forEach(b=>{if(!f||Number(b.dataset.food)!==f.type)b.classList.remove('first-ring','tut-hi');});if(f)document.querySelector(`.food[data-food="${f.type}"]`)?.classList.add('first-ring','tut-hi');});
 hook('hud',r=>{if(!gTutStep(r)){$('coach').classList.remove('tut');document.body.classList.remove('tut-food');}});
 // B2 (frozen line 3): Days 1-2 cannot be lost by idling; from Day 3 the hold covers only the reading time before the day's first tap (director 13:4xZ). After G_IDLE_S s with no tap in the tank the clock and the hunger
 // hold (no sulk can come) and the coach re-prompts; the next tap lets the day run again.
