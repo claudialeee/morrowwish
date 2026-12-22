@@ -247,7 +247,9 @@ function render(){
    const cue=root.querySelector("[data-lf-cue]");if(cue){cue.textContent=U("clock");cue.classList.add("is-on")}
    const left=Math.max(0,clock.end-Date.now());
    if(bar){bar.style.transitionDuration="0s";bar.style.width=(100*left/(secs*1000))+"%";requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transitionDuration=(left/1000)+"s";bar.style.width="0%"}))}
-   clearTimeout(timer);stopTicks();timer=setTimeout(()=>{if(s&&s.at===at&&!s.res){pick(sc.timeout??-1,true);render()}},left);
+   clearTimeout(timer);stopTicks();timer=setTimeout(()=>{if(s&&s.at===at&&!s.res){
+    // Rule H1: the time's-up line shows at once, the same as a tapped choice's result (not one Continue later).
+    const n0=beatsOn(sc)?beatsOf(allLines(sc)).length:0;pick(sc.timeout??-1,true);if(beatsOn(sc)&&scene()===sc)s.beat=Math.min(n0,beatsOf(allLines(sc)).length-1);render()}},left);
    for(const k of [3000,2000,1000])if(left>k)ticks.push(setTimeout(()=>{if(s&&s.at===at&&!s.res)fx("tick")},left-k))};
   const last=[...root.querySelectorAll('[data-lf="pick"]')].pop();
   if(clock&&clock.at===at)go();else if(last&&window.IntersectionObserver){watch?.disconnect();watch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){watch.disconnect();go()}},{threshold:1});watch.observe(last)}else go();
