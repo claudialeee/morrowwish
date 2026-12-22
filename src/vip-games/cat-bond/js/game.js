@@ -1811,7 +1811,10 @@ class Game {
     this._meFar.since=far?(this._meFar.since??b.t):null;
     b._meFarOutline=manual&&far&&b.t-this._meFar.since>2.5;
     if(manual&&b.duoReady?.())return zh?'💞 合击已就绪：点右上角「双猫合击！」':'💞 Duo ready: tap 「Duo attack!」 at the top right';
-    if(manual&&b.canUltimate?.())return zh?'💥 必杀已就绪：点「必杀技」':'💥 Ultimate ready: tap Ultimate';
+    // The Ultimate's cost is said before it is used (director rev 120): it scares the wild cat, and a cat it turns
+    // Shy gives no S.
+    if(manual&&b.canUltimate?.())return b.masteryChallenge?(zh?'💥 必杀已就绪：点「必杀技」':'💥 Ultimate ready: tap Ultimate')
+      :(zh?'💥 必杀已就绪：快，但会吓到它 · 拿不到 S':'💥 Ultimate ready: fast, but scares it · no S');
     // Out of range (scorer A at 94a31cc6: held attack did nothing for 15 s and nothing said so): when no hit has
     // landed for 3.5 s and the nearest wild cat is far, the goal is to walk closer.
     const hpNow=(b.enemies||[]).reduce((a,e)=>a+(e.alive?Math.max(0,e.hp):0),0);

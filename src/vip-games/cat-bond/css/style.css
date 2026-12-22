@@ -5216,3 +5216,7 @@ html[lang^="zh"] #battle-ui .move.is-new::after{content:'新'}
 /* day5 P1: the second card's stake line and the pulsing sure-Treat chip. */
 #cb-befriend .cbb-stake{color:#c2363f}
 #cb-befriend .cbb-row button.is-pulse{border-color:#f0a46c;animation:cbb-lit 1s ease-in-out infinite}
+
+/* day5b: the fish chip names the trade once; the scared-cat line on the befriend card */
+#battle-fish .bf-tip{position:absolute;left:0;top:calc(100% + 4px);white-space:nowrap;padding:3px 8px;border-radius:10px;background:#fffaf0f5;border:1.5px solid #e3cbb8;font:800 12px system-ui,sans-serif;color:#4a3c52;box-shadow:0 2px 6px #3b28461f}
+.cbb-coach.cbb-scared{color:#8a4b2e}

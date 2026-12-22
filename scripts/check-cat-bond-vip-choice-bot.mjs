@@ -79,7 +79,7 @@ function run(policy, seed, scale) {
   S.fish = 5; S.catchCount = 0;
   const team = [{ level: 1, xp: 0 }, { level: 1, xp: 0 }];
   let sCount = 0, seconds = 0, dryBy7 = false, caught = 0, returning = null, runaways = 0;
-  const picks = { read: 0, sure: 0, train: 0 }, moods = new Set();
+  const picks = { read: 0, sure: 0, train: 0 }, moods = new Set(); let fights = 0, ultFinish = 0;
   for (let i = 0; i < 12; i++) {
     // A runaway comes back on the next visit as the same breed (director, day5 P1 condition 2).
     const enc = caught + 1, sp = returning || pool[Math.floor(r() * pool.length)], wildLv = 1 + Math.floor(caught / 2);
@@ -104,6 +104,7 @@ function run(policy, seed, scale) {
     // A dodge on purpose means waiting for a lunge and timing it: +4 s, lands half the time.
     if (steer) { T += 4; dodged = r() < 0.5; dodgeFrac = 0.6; } else dodged = r() < 0.4;
     const ultTimes = [...Array(ults)].map((_, k) => T * (k + 1) / (ults + 0.2));
+    fights++; if (ults > 0) ultFinish++;   // the last Ultimate lands in the final 17% of the fight: an Ultimate finish
     const dodgeAt = dodged ? T * dodgeFrac : -1;
     let hp = 100; const rate = Math.max(1, 100 - 36 * ults) / T;
     for (let t = 0.5; t <= T; t += 0.5) {
@@ -160,7 +161,7 @@ function run(policy, seed, scale) {
   }
   const teamLevel = team[0].level + team[1].level;
   // Score (director, day5 R2, fixed before running): 2×befriends + 2×S + team level − minutes.
-  return { score: 2 * caught + 2 * sCount + teamLevel - seconds / 60, caught, sCount, teamLevel, minutes: seconds / 60, picks, moods: moods.size, dryBy7, runaways };
+  return { ultFinish: ultFinish / Math.max(1, fights), score: 2 * caught + 2 * sCount + teamLevel - seconds / 60, caught, sCount, teamLevel, minutes: seconds / 60, picks, moods: moods.size, dryBy7, runaways };
 }
 function evaluate(scale, label) {
   console.log('--- fight times ×' + scale + ' (' + label + ')');
@@ -186,6 +187,9 @@ function evaluate(scale, label) {
   check(pk.read / tot >= 0.15, `${label}: (c) mixed picks free read ≥ 15% (${(100 * pk.read / tot).toFixed(1)}%)`);
   check(pk.train / tot >= 0.15, `${label}: (c) mixed picks 培养 ≥ 15% (${(100 * pk.train / tot).toFixed(1)}%)`);
   check(pk.sure / tot >= 0.10, `${label}: (c) mixed picks sure Treat ≥ 10% (${(100 * pk.sure / tot).toFixed(1)}%)`);
+  if (scale === 1) check(agg['always-ult-then-soothe'].score <= mixed * 0.9, `${label}: (a) always-ult-then-soothe ≥ 10% below mixed (${agg['always-ult-then-soothe'].score.toFixed(2)} vs ${mixed.toFixed(2)}, ${(100 * (agg['always-ult-then-soothe'].score / mixed - 1)).toFixed(1)}%)`);
+  const uf = agg.mixed.rs.reduce((a, x) => a + x.ultFinish, 0) / agg.mixed.rs.length;
+  check(uf >= 0.10, `${label}: mixed finishes with the Ultimate in ≥ 10% of fights (${(100 * uf).toFixed(0)}%)`);
   check(agg.mixed.usedSure >= 0.6, `${label}: (c) sure Treat used in ≥ 60% of mixed runs (${(100 * agg.mixed.usedSure).toFixed(0)}%)`);
   return agg;
 }

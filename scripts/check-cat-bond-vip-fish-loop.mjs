@@ -267,6 +267,50 @@ for (const lang of ['zh', 'en']) {
   const w = fs.readFileSync(root + 'world.js', 'utf8');
   check(/this\.bushes\.filter\(safe\)\.length\?this\.bushes\.filter\(safe\)/.test(w), 'a runaway returns at the nearest free bush');
 }
+// Director rev 120 (day5b): a cat your Ultimate turned Shy can be Soothed, with no S and no read fish; a naturally Shy
+// cat keeps the full S. The card says it before the pick; the Ultimate-ready line says the cost before it is used.
+for (const lang of ['zh', 'en']) {
+  const zh = lang === 'zh';
+  const data3 = fs.readFileSync(root + 'data.js', 'utf8');
+  const ids3 = [...data3.matchAll(/\{ id: '([a-z_0-9]+)'/g)].map(m => m[1]);
+  {
+    const env = load(lang, { catchCount: 3, element: 'fire' }); const B = env.window.CBBefriend;
+    const id1 = ids3.find(i => B.nerveOf({ id: i }) === 1);
+    const b = new env.CaptureBattle(); b.wild = { id: id1 }; b.enemies = [{ alive: true, hp: 100, maxhp: 100 }];
+    b.game = { toasts: [], toast(m) { this.toasts.push(String(m)); }, refreshHUD() {} }; b.t = 1; b.update(1 / 60);
+    b.ultimate(); b.enemies[0].hp = 0; b.startCaptureSeq(); if (b.befriendPick) b.befriendPick.openedAt = -1e9;
+    const html = cardHtml(env);
+    check(b.vipMood.mood === 'shy' && (zh ? /被必杀吓到了 · 安抚能收服，但拿不到 S/ : /Scared by your Ultimate · Soothe befriends it, but no S/).test(html), lang + ': an Ultimate-scared cat: the card says no S before the pick');
+    B.choose(b, 'soothe');
+    const out = new env.Game().gradeBattle(Object.assign(b, { testGrade: 'S' }));
+    check(!!b.befriendResult && b.befriendResult.readFish === 0 && out.grade === 'A' && out.bonusFish === 0, lang + ': Soothe befriends the scared cat: no read fish, no S (' + out.grade + ', fish ' + out.bonusFish + ')');
+  }
+  {
+    const env = load(lang, { catchCount: 3, element: 'water' }); const B = env.window.CBBefriend;
+    const b = openCard(env, {}); // a water cat starts Shy on its own
+    const html = cardHtml(env);
+    check(b.vipMood.mood === 'shy' && !/被必杀吓到了|Scared by your Ultimate/.test(html), lang + ': a naturally Shy cat: no scared line');
+    B.choose(b, 'soothe');
+    const out = new env.Game().gradeBattle(Object.assign(b, { testGrade: 'S' }));
+    check(b.befriendResult?.readFish === 2 && out.grade === 'S', lang + ': a naturally Shy cat keeps the full S and read fish for a right Soothe (' + out.grade + ', ' + b.befriendResult?.readFish + ')');
+    check((zh ? /读对了，不花鱼/ : /Read right: no fish spent/).test(html), lang + ': the foot says 「读对了，不花鱼」 / "Read right: no fish spent"');
+  }
+  {
+    const env = load(lang, { catchCount: 3, fish: 5, element: 'grass' });
+    const b = new env.CaptureBattle(); b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.t = 1;
+    b.game = { toasts: [], toast(m) { this.toasts.push(String(m)); }, refreshHUD() {} }; b.update(1 / 60);
+    b.vipMood.mood = 'hungry'; b.perfectDodges = 1; b.t = 5; b.update(1 / 60);
+    b.openNow = true; b.update(1 / 60);
+    const html = cardHtml(env);
+    check(b.vipMood.mood === 'playful' && (zh ? /心情刚变了 · 看不准就 🐠1 一定成功/ : /Mood just changed · not sure\? 🐠1 is sure/).test(html), lang + ': a first card right after a mood change offers the sure Treat');
+    check(/data-approach="treat"[^>]*class="[^"]*is-pulse/.test(html) && !/再错一次它就跑了|Miss again and it runs/.test(html), lang + ': the sure chip pulses, and the first card makes no runaway threat');
+  }
+}
+{
+  const v = fs.readFileSync(root + 'vip-befriend.js', 'utf8'), g = fs.readFileSync(root + 'game.js', 'utf8');
+  check(/小鱼干：读对 \+2 · 买保险 −1/.test(v) && /Fish: read right \+2 · sure pick −1/.test(v) && /cbFishTipSeen/.test(v), 'the fish chip names the trade the first time it shows');
+  check(/必杀已就绪：快，但会吓到它 · 拿不到 S/.test(g) && /Ultimate ready: fast, but scares it · no S/.test(g), 'the Ultimate-ready line says the cost before it is used');
+}
 // 7. No hint names its answer.
 {
   const answerWords = { play: /玩|逗|play/i, soothe: /安抚|抚摸|轻抚|sooth/i, treat: /鱼|喂|fish|treat|feed/i };

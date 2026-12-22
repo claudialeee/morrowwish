@@ -59,6 +59,8 @@ function setMood(b,mood,why){
  // Once the pick has resolved the mood no longer matters (director at 72dbbc75: 心情变了：想玩 fired right after 收服成功！).
  const m=b.vipMood;if(!m||m.mood===mood||b.befriendResult||b.done)return;
  m.mood=mood;m.changedAt=b.t;m.changes++;m.why=why;m.flash=1.2;
+ // Shy from your own Ultimate is a scared cat: Soothe still befriends it, but no S and no read fish (director, rev 120).
+ m.ultShy=mood==='shy'&&why==='ult';
  const M=MOODS[mood];
  // Always said in words (director at cf7fcaeb5: the bubble went 饿了 → 想玩 with no word); the battle
  // notice filter keeps 心情变了 / Mood changed, and it stays up long enough to read.
@@ -143,14 +145,16 @@ function choose(b,id,timeout=false){
  }
  if(timeout||right||(second&&!stake)||sure||ask){
   document.querySelectorAll?.('#toasts .toast')?.forEach?.(t=>{if(/心情变了|Mood changed/.test(t.textContent))t.remove();});
-  const isRight=!timeout&&right&&!second;
-  // Fish comes in only from reading (cb-8 line 3): a right free read +2 (an S adds +1 at grading).
-  const readFish=isRight&&!A?.cost?2:0;
-  b.befriendResult={approach:timeout?null:id,mood:m.mood,start:m.start,right:isRight,sure,askAlong:ask,readFish,
+  const isRight=!timeout&&right&&!second,scared=m.mood==='shy'&&!!m.ultShy;
+  // Fish comes in only from reading (cb-8 line 3): a right free read +2 (an S adds +1 at grading). A cat your
+  // Ultimate scared pays no read fish and no S (director, rev 120).
+  const readFish=isRight&&!A?.cost&&!scared?2:0;
+  b.befriendResult={approach:timeout?null:id,mood:m.mood,start:m.start,right:isRight,sure,askAlong:ask,readFish,scared,
    timeout,firstTry:!second,changes:m.changes,tries:(b._befriendTries||[]).length+1};
   if(readFish&&!b.masteryChallenge)fishPop(b,readFish);
   const E=en();
-  b.game?.toast?.((isRight?(E?'Perfect! It trusts you completely.':'完美！它完全信任你了。')+(readFish&&!b.masteryChallenge?(E?' · +2 fish for the read':' · 读对了：+2 小鱼干'):'')
+  b.game?.toast?.((isRight&&scared?(E?'It comes along, still scared of your Ultimate: no S this time.':'它跟你走了，但还被必杀吓着：这次拿不到 S。')
+   :isRight?(E?'Perfect! It trusts you completely.':'完美！它完全信任你了。')+(readFish&&!b.masteryChallenge?(E?' · +2 fish for the read':' · 读对了：+2 小鱼干'):'')
    :sure?(E?'Sure thing: it comes along. No S for a paid pick.':'一定成功：它跟你走了。花鱼干交的朋友没有 S。')
    :ask?(E?'It agrees to come along: free, but no S and no coins.':'它答应跟你走了：免费，但没有 S，也没有金币。')
    :(E?'It comes along, a little unsure.':'它跟你走了，还有点犹豫。'))+paid);
@@ -194,6 +198,8 @@ const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries
  const lessonLine={hungry:['它饿了：喂小鱼干',"It's hungry: give a fish"],playful:['它想玩：逗它玩','It wants to play: Play'],
   shy:['它害羞：安抚它','It is shy: Soothe it']}[m.mood];
  const stake=p.second&&stakes(b);
+ const scaredNow=!b.masteryChallenge&&m.mood==='shy'&&!!m.ultShy&&!stake;
+ const justChanged=!b.masteryChallenge&&!p.second&&!lesson&&mode==='sure'&&m.changes>0&&b.t-(m.changedAt||0)<8;
  const hint=lesson?(E?lessonLine[1]:lessonLine[0])
   :stake?(E?M.hintEn:M.hintZh)
   :p.second?(E?M.hintEn+'. Any approach works now.':M.hintZh+'。现在任何方式都可以。'):(E?M.hintEn:M.hintZh);
@@ -201,6 +207,10 @@ const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries
  // The stake is said before the choice (director, day5 P1 condition 1).
  const coach=stake?'<p class="cbb-coach cbb-stake">'+(mode==='none'?(E?'Miss again and it runs · no fish: read its mood':'再错一次它就跑了 · 小鱼干不够：读准心情')
    :(E?'Miss again and it runs · 🐠1 is sure':'再错一次它就跑了 · 🐠1 一定成功'))+'</p>'
+  :scaredNow?'<p class="cbb-coach cbb-scared">'+(E?'Scared by your Ultimate · Soothe befriends it, but no S':'被必杀吓到了 · 安抚能收服，但拿不到 S')+'</p>'
+  // Right after a mood change the sure Treat is said and pulses (director day5b item 1; en 033/050: Shy after an
+  // Ultimate). On a first card a miss does not run, so the stake words stay on the second card.
+  :justChanged?'<p class="cbb-coach cbb-stake">'+(E?'Mood just changed · not sure? 🐠1 is sure':'心情刚变了 · 看不准就 🐠1 一定成功')+'</p>'
   :!b.masteryChallenge&&!p.second&&catches()===2&&fishNow()>=1
   ?'<p class="cbb-coach">'+(E?'Not sure? 🐠1 always works':'看不准？花 🐠1 一定成功')+'</p>':'';
  const chip=a=>{
@@ -215,14 +225,15 @@ const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries
  box.innerHTML='<div class="cbb-card"><div class="cbb-mood" style="--mood:'+M.color+'">'+ic('mood-'+m.mood)+
   '<b>'+(E?'Mood: ':'心情：')+(E?M.en:M.zh)+'</b></div><p class="cbb-title">'+(E?'Its spirit is calm. How will you befriend it?':'它的斗志平静下来了。你要怎样和它交朋友？')+
   '</p><p class="cbb-hint'+(lesson?' cbb-lesson':'')+'">'+hint+'</p>'+coach+'<div class="cbb-row">'+APPROACHES.map(a=>{
-   const off=(tried.includes(a.id)&&a.id!==M.approach)||(a.cost&&mode==='none'),cls=lit?(a.id===lit?'is-lit':'is-dim'):(a.cost&&stake&&mode!=='none'?'is-pulse':'');
+   const off=(tried.includes(a.id)&&a.id!==M.approach)||(a.cost&&mode==='none'),cls=lit?(a.id===lit?'is-lit':'is-dim'):(a.cost&&(stake||justChanged)&&mode!=='none'?'is-pulse':'');
    return '<button type="button" data-approach="'+a.id+'"'+(cls?' class="'+cls+'"':'')+(off?' disabled':'')+'>'+ic(a.icon)+'<span>'+label(a)+
     '</span><small class="cbb-price">'+chip(a)+'</small></button>';}).join('')+
   '</div><p class="cbb-foot">'+
   (b.masteryChallenge?(E?'Rematch: the right read is needed for S. No coins or bond here.':'重赛：选对才能拿 S，不发金币和默契。')
    :stake?(E?'Last try: the right read or 🐠1 befriends it, no S. A miss sends it back to the grass; it returns next visit.':'最后一次：读对或花 🐠1 都能交上朋友（没有 S）。再错它会躲回草丛，下次还会出现。')
    :p.second?(E?'Second try: it joins you, but the read bonus and S grade are gone.':'第二次机会：它会跟你走，但没有读心奖励，也拿不到 S。')
-   :(E?'Right free read: +15 bond, +12 coins, +2 fish, and S is possible.':'免费读对了：默契 +15、金币 +12、小鱼干 +2，还可以拿 S。'))+
+   :scaredNow?(E?'Read right: no fish spent. It is scared, so no read fish and no S this time.':'读对了，不花鱼。它被吓到了，这次没有读心小鱼干，也拿不到 S。')
+   :(E?'Read right: no fish spent. +15 bond, +12 coins, +2 fish, and S is possible.':'读对了，不花鱼：默契 +15、金币 +12、小鱼干 +2，还可以拿 S。'))+
   // Nothing picks for the player (stranger at 449c9f1f), and the card says so (director, day4 addendum).
   '<br><span class="cbb-untimed">'+(E?'No time limit: take your time.':'不限时，慢慢选。')+'</span></p></div>';
  (document.getElementById('stage')||document.body).appendChild(box);
@@ -247,6 +258,12 @@ function fishChip(b){
  let chip=document.getElementById('battle-fish');
  if(!chip){chip=document.createElement('div');chip.id='battle-fish';chip.setAttribute('role','status');
   chip.innerHTML='<span class="bf-ico" aria-hidden="true">🐠</span><b class="bf-n"></b>';bar.appendChild(chip);}
+ // The first time the chip shows, it names the fish trade in plain words (director day5b item 1).
+ const S=window.State?.S;
+ if(S&&!S.cbFishTipSeen&&!b.masteryChallenge){S.cbFishTipSeen=true;window.State.save?.();
+  const tip=document.createElement('span');tip.className='bf-tip';
+  tip.textContent=en()?'Fish: read right +2 · sure pick −1':'小鱼干：读对 +2 · 买保险 −1';chip.appendChild(tip);
+  setTimeout(()=>tip.remove(),6000);}
  const n=fishNow()+(b.befriendResult&&!b.masteryChallenge?b.befriendResult.readFish||0:0),E=en();
  if(chip.dataset.n!==String(n)||chip.dataset.lang!==String(E)){chip.dataset.n=String(n);chip.dataset.lang=String(E);
   chip.querySelector('.bf-n').textContent=String(n);chip.setAttribute('aria-label',(E?'Fish: ':'小鱼干：')+n);}
@@ -330,7 +347,7 @@ if(G){
  const grade=G.gradeBattle;
  G.gradeBattle=function(b){
   const out=grade.call(this,b),res=b?.befriendResult||null;out.befriend=res;
-  if(out.grade==='S'&&!res?.right){out.grade='A';out.bonusCoins=24;out.befriendCapped=true;}
+  if(out.grade==='S'&&(!res?.right||res?.scared)){out.grade='A';out.bonusCoins=24;out.befriendCapped=true;}
   if(res&&b.masteryChallenge)res.practice=true;
   // Befriend fish comes only from reading (cb-8 line 3): the grade table's fish column goes. A right free read
   // +2, an S +1 more; a sure Treat and ask-along +0, and ask-along pays no coins either.
