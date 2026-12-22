@@ -474,9 +474,9 @@ autoK=r.k;win=null;fork=null;teachWait=false;rewound=true;GH=null;arcD=null;arcT
  // The invulnerability and the snapshot pruning use the rescue snapshot's own time (r.s.t), not the shifted S.t (R19-2/3).
  if(r.k<0||crashN>=3){S.af=1;S.invuln=Math.max(S.invuln,D.t-r.s.t+.6);}
  while(snaps.length&&snaps[snaps.length-1].t>r.s.t+1e-9)snaps.pop();
- guideOn=false;helpUntil=S.t+3;if(W.lv.rule&&!W.lv.daily){if(!goldGone())lostG=false;if(!timeGone())lostT=false;if(!airGone())lostA=false;}if(W.lv.step&&PX+S.dist<W.lv.step.x)stepSaid=false;
+ guideOn=false;helpUntil=S.t+3;if(W.lv.rule&&!W.lv.daily){if(!goldGone())lostG=false;if(!timeGone())lostT=false;if(!airGone())lostA=false;}
  if(W.lv.rule&&!W.lv.daily&&(r.k<0||crashN>=3)){say("PASS-THROUGH: 1 STAR MAX THIS LEVEL","穿过去：这一关最多 1 星",1.8);toast.wn=1;}else if(W.lv.rule&&!W.lv.daily&&!S.af&&r.k>0){say("TAP TO FLIP · OR AUTO FLIP: -2★","点一下翻转 · 不然自动翻转：-2★",1.6);toast.wn=1;}
- else say("REWOUND · TAP TO FLIP","倒回来了 · 点击翻转",1.6);}
+ else{say("REWOUND · TAP TO FLIP","倒回来了 · 点击翻转",1.6);toast.rw=1;}}
 const doomed=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,false,null);if(T.dead)return true;if(T.cleared)return false;}return false;};
 const flipSafe=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,i===0,null);if(T.dead)return false;if(T.cleared)return true;}return true;};
 // rescue(D): from the newest snapshot at least 0.3 s before the crashed state D (8 at most), the fewest no-tap steps k
@@ -761,9 +761,10 @@ tick(dt){
   if(!lostG&&!cueUp()&&goldGone()){lostG=true;say("GOLD STAR LOST · NOT ENOUGH GOLD LEFT","金星那颗星没了 · 前面的金星不够了",2.2);toast.lq=1;}
   if(!lostT&&!cueUp()&&timeGone()){lostT=true;say("TIME STAR LOST · TOO FAR BEHIND","用时那颗星没了 · 追不上了",2.2);toast.lq=1;}
   if(!lostA&&!cueUp()&&airGone()){lostA=true;say("MID-AIR STAR MISSED · NO ★3 THIS RUN","空中星没接到 · 这次没有三星",2.2);toast.lq=1;}}
- // Rule J3: a level's speed step says itself where it starts.
- if(S&&!ended&&!crash&&W.lv.step&&!stepSaid&&!stepOff&&PX+S.dist>=W.lv.step.x){stepSaid=true;say("SPEED +15%","加速 15%",1.8);toast.wn=1;}
- if(S&&!ended&&!crash&&stepOff&&!offSaid){offSaid=true;say("SPEED BACK TO NORMAL · 3 HITS","恢复原速 · 撞了 3 次",1.8);toast.wn=1;}
+ // Rule J3: a level's speed step says itself once a run, where it starts; its notices wait for a cue or the rewind line (round 25).
+ const spQ=!cueUp()&&!(toast&&toast.life>1e-6&&toast.rw);
+ if(S&&!ended&&!crash&&spQ&&W.lv.step&&!stepSaid&&!stepOff&&PX+S.dist>=W.lv.step.x){stepSaid=true;say("SPEED +15%","加速 15%",1.8);toast.wn=1;}
+ if(S&&!ended&&!crash&&spQ&&stepOff&&!offSaid){offSaid=true;say("SPEED BACK TO NORMAL · 3 HITS","恢复原速 · 撞了 3 次",1.8);toast.wn=1;}
  if(toast){toast.life-=dt;while(toast&&toast.life<=1e-6)toast=toast.then||null;}
  status();
 },

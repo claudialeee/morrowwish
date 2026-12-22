@@ -371,10 +371,10 @@ function resultRows(){
   // Director 17:35Z: a teaching fork passed with no tap is named on the fix line.
   const ms=(r.missed||[]).length&&(!r.got[1]||!r.got[2])?L(" · fork "+r.missed.join(", ")+": no tap, next time tap before the white line"," · 岔口 "+r.missed.join("、")+"：没有点，下次在白线前点一下"):"";
   if(r.helped){if(ms)out.push(ms.slice(3));}
-  else if(!r.got[1]&&!r.got[2]&&!tMet)out.push(L((G-r.starsGot)+" gold short and "+runSecs(tm-T)+"s slow: pick a side at each fork","还差 "+(G-r.starsGot)+" 颗金星、慢 "+runSecs(tm-T)+" 秒：每个岔口选一边")+ms);
+  else if(!r.got[1]&&!r.got[2]&&!tMet)out.push(L((G-r.starsGot)+" gold short and "+runSecs(tm-T)+"s slow: pick a side at each fork","还差 "+(G-r.starsGot)+" 颗金星、慢 "+runSecs(tm-T)+" 秒：每个岔口选一边")+(r.air===false?L(" · missed the mid-air star"," · 没接到空中星"):"")+ms);
   else if(!r.got[1])out.push(L((G-r.starsGot)+" gold short: take the +1 GOLD side","还差 "+(G-r.starsGot)+" 颗金星：走「+1 金星」那边")+(!r.got[2]&&r.air===false?L(" · missed the mid-air star"," · 没接到空中星"):"")+ms);
   else if(!r.got[2]&&tMet&&r.air===false)out.push(L("Missed the mid-air star: tap, then tap again at NOW","没接到空中星：点一下，等「就是现在」再点")+ms);
-  else if(!r.got[2]){const n2=Math.max(1,Math.ceil((tm-T)/1.2-1e-9));out.push(L(runSecs(tm-T)+"s short: take "+n2+" more boost"+(n2>1?"s":""),"差 "+runSecs(tm-T)+" 秒：再走 "+n2+" 次加速道")+ms);}
+  else if(!r.got[2]){const n2=Math.max(1,Math.ceil((tm-T)/1.2-1e-9));out.push(L(runSecs(tm-T)+"s short: take "+n2+" more boost"+(n2>1?"s":""),"差 "+runSecs(tm-T)+" 秒：再走 "+n2+" 次加速道")+(r.air===false?L(" · missed the mid-air star"," · 没接到空中星"):"")+ms);}
   // Rule J4: the first result card says what gets harder next (L02's speed step is in its data).
   if(r.index===0&&r.cleared){const nx=levels()[1];if(nx&&nx.step)out.push(L("Next: level 2 speeds up 15% mid-way","下一关：中途加速 15%"));}
   return lead(out,hint);}
