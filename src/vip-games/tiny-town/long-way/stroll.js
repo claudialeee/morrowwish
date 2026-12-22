@@ -36,9 +36,11 @@ var LongWayStrollApi = (function () {
   var LANTERN_MIN_SAVOURS = 2;
   // GAMEPLAY-PLAN (c), director B1: day 1 cannot be lost. Time waits while you walk until you have savoured WAIT_N
   // moments (the first ones wait for you), and the lanterns stay lit until you are home (no late end on day 1).
-  var WAIT_N = 3;
-  function day1(S) { return !!S && S.dayIndex === 0; }
-  function walkWaits(S) { return day1(S) && (S.caught || []).length < WAIT_N; }
+  // Director build note B3: the race home starts on day 3, so days 1-2 keep the lanterns lit until you are home; day 2
+  // still waits for your first 2 moments while you walk (WAIT_BY_DAY), then the clock runs as usual.
+  var WAIT_N = 3, WAIT_BY_DAY = [3, 2];
+  function day1(S) { return !!S && S.dayIndex <= 1; }
+  function walkWaits(S) { return !!S && (S.caught || []).length < (WAIT_BY_DAY[S.dayIndex] || 0); }
   var INVITE_STAY = 20, DAY_POSTCARD_MIN = 5;
   // Appeal (progression): something opens every two days. Day 3 (dayIndex 2) Bo offers his old rowboat (the Outer Isles
   // from day 4), the Hills Beyond open on day 5 and River Bend on day 7. The map piece and the mill's boat still open them early.

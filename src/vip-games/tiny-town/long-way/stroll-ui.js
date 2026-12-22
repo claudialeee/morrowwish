@@ -925,7 +925,7 @@ function phoneBeat(){if(!S||!P||S.ended||modal)return;const v=vw();if(!v.pos)ret
   if(ph.v!==2){ph.v=2;if(v.t>=PHONE_DUE&&ph.nine==null){ph.nine=true;persist();return}}
   if(v.t>=PHONE_DUE&&!ph.nine){ph.nine=true;S.phoneK=Math.floor(v.t/120);toast(t('phone9'),'hint',true);phoneBuzz();persist();return}
   const k=Math.floor(v.t/120);if(v.t>=PHONE_DUE&&S.phoneK!==k&&(S.phoneN||0)<3){if(S.phoneK!=null){S.phoneN=(S.phoneN||0)+1;toast(t('phoneAgain'),'hint',true);phoneBuzz()}S.phoneK=k}}
-function duskBeat(now){if(S&&S.dayIndex===0)return; // day 1: the lanterns wait, no race
+function duskBeat(now){if(S&&S.dayIndex<=1)return; // days 1-2: the lanterns wait, no race
   const v=vw(),ss=(S.ctx||{}).sunset||1170,out=ss+(ST.LANTERN_MIN||90),pos=v.pos,away=!isHome();
   // warn by distance only: as soon as the walk home (plus DUSK_MARGIN) would use up the time before the lanterns go out
   if(!S.duskWarned&&away&&pos&&v.t<out&&v.t>=ss-240){const hw=homeWalk(v);
