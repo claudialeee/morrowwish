@@ -1,0 +1,94 @@
+/* VIP Pawsibly act.js: tap to move (GAMEPLAY-PLAN.md, director change 4). Tap a floor spot: the path and its ring show
+   before the cat moves, the cat walks there by itself and stops (a stopped cat is acting innocent). A tap within 36 CSS px of
+   the cat's centre, or the Freeze button, stops a walking cat at once, even with 8 px of finger jitter. A pointer that moves
+   more than 12 px is a drag (the old control). Path cells inside the owner's cone now, or after their next turn, are risky
+   (drawn pink). Headless vm run with a fake DOM; the board is 840x588 CSS px (1 tile = 84 px). */
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const FILE=process.env.PAWSIBLY_ACT_FILE||'src/vip-games/pawsibly-innocent/act.js';
+const source=fs.readFileSync(FILE,'utf8');
+const SAVE='pawsibly-innocent-save-v1';
+function boot({seed={act:{tut:1}},lang='en'}={}){
+ const nop=()=>{},nodes=new Map(),listeners={},saved={};
+ if(seed)saved[SAVE]=JSON.stringify(seed);
+ const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){return o[k]??nop}});
+ const rect={left:0,top:0,width:840,height:588};
+ function element(id){const attrs={};return{id,style:{setProperty:nop},classList:{add:nop,remove:nop,toggle:nop,contains:()=>false},hidden:false,disabled:false,textContent:'',appendChild:nop,replaceChildren(...k){this.textContent=k.map(n=>n.textContent).join('')},
+  setAttribute:(k,v)=>attrs[k]=String(v),getAttribute:k=>attrs[k]??null,attrs,querySelectorAll:()=>[],focus:nop,setPointerCapture:nop,
+  addEventListener(type,cb){listeners[id+':'+type]=cb},getContext:()=>ctx,width:840,height:588,getBoundingClientRect:()=>rect}}
+ const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element(id));return nodes.get(id)},createElement:element,createTextNode:t=>({textContent:t}),querySelector:()=>null,querySelectorAll:()=>[],documentElement:element('html')};
+ const window={MorrowwishI18n:{get:()=>lang},arcadeMetric:nop,innerWidth:0,innerHeight:0,addEventListener(n,h){listeners[n]=h}};
+ let frames=0;
+ vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:{language:'en-US'},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
+  localStorage:{getItem:k=>saved[k]??null,setItem:(k,v)=>saved[k]=v,removeItem:k=>delete saved[k]},
+  requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:()=>1,clearTimeout:nop},{timeout:2500});
+ const test=window.__PAWSIBLY_TEST__;test.cfg.windup=0;
+ const ev=(x,y)=>({pointerId:1,pointerType:'touch',clientX:x,clientY:y,preventDefault:nop});
+ const down=(x,y)=>listeners['board:pointerdown'](ev(x,y)),move=(x,y)=>listeners['board:pointermove'](ev(x,y)),up=(x,y)=>listeners['board:pointerup'](ev(x,y));
+ // A tap at world point (wx,wy), with optional finger jitter (dx,dy) in px between down and up.
+ const tap=(wx,wy,dx=0,dy=0)=>{const x=wx*84,y=wy*84;down(x,y);if(dx||dy)move(x+dx,y+dy);up(x+dx,y+dy)};
+ return {test,s:()=>test.getState(),nodes,listeners,down,move,up,tap,el:id=>document.getElementById(id)};
+}
+function pin(g,ox,oy,deg){const o=g.s().owner;o.x=ox;o.y=oy;o.mode='dwell';o.t=1e9;o.base=deg*Math.PI/180;o.ang=o.base;o.phase=0;o.path=[]}
+function place(g,x,y){const c=g.s().cat;c.x=x;c.y=y;c.vx=0;c.vy=0}
+const results=[];
+function check(name,fn){try{fn();results.push(['ok',name])}catch(e){results.push(['FAIL',name,(process.env.FULL?e.stack:e.message.split('\n')[0])])}}
+
+check('tap a floor spot: the path and ring show first, then the cat walks there and stops by itself',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,2.5);
+ g.tap(1.5,5.5);const w=g.test.walk();assert.ok(w&&w.dest,'a destination ring right after the tap');assert.ok(w.path.length>=2,'a path is shown');
+ assert.equal(s.started,true,'a tap starts the room');
+ g.test.step(1/60);assert.ok(Math.hypot(s.cat.x-1.5,s.cat.y-2.5)<1e-6,'the cat waits one beat while the path shows');
+ g.test.step(3);assert.ok(Math.hypot(s.cat.x-1.5,s.cat.y-5.5)<.12,'the cat reached the spot: '+s.cat.x.toFixed(2)+','+s.cat.y.toFixed(2));
+ assert.equal(g.test.walk(),null,'the walk is over');assert.equal(g.test.innocent(),true,'a stopped cat is acting innocent');
+ const x=s.cat.x,y=s.cat.y;g.test.step(1);assert.ok(s.cat.x===x&&s.cat.y===y,'and it stays put');
+});
+
+check('the path goes round counters and sofas, and round a fish that is not the destination',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,4.5);
+ const fish=s.fish.find(f=>Math.floor(f.x)===2&&Math.floor(f.y)===4);assert.ok(fish,'the Kitchen fish at (2,4)');
+ g.tap(3.5,4.5);g.test.step(4);assert.equal(fish.taken,false,'walking past does not take the fish');
+ assert.ok(Math.hypot(s.cat.x-3.5,s.cat.y-4.5)<.12,'and the cat still got there');
+ g.tap(2.5,4.5);g.test.step(2);assert.equal(fish.taken,true,'tapping the fish takes it');
+});
+
+check('a tap within 36 px of a walking cat freezes it at once, with 8 px of jitter; Freeze does too',()=>{
+ for(const [dx,dy,jx,jy] of [[0,0,8,0],[30,-18,-6,6],[0,35,0,-8]]){
+  const g=boot(),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,2.5);g.tap(1.5,6.5);g.test.step(.4);
+  assert.ok(g.test.walk(),'walking');const cx=s.cat.x*84,cy=s.cat.y*84;
+  g.down(cx+dx,cy+dy);assert.equal(g.test.walk(),null,'frozen on the touch itself ('+dx+','+dy+')');
+  g.move(cx+dx+jx,cy+dy+jy);g.up(cx+dx+jx,cy+dy+jy);assert.equal(g.test.walk(),null,'the jitter and the lift are not a new walk');
+  const x=s.cat.x,y=s.cat.y;g.test.step(.5);assert.ok(Math.hypot(s.cat.x-x,s.cat.y-y)<1e-9,'the cat stays frozen');assert.equal(g.test.innocent(),true);
+ }
+ const g=boot(),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,2.5);g.tap(1.5,6.5);g.test.step(.4);
+ const cx=s.cat.x*84,cy=s.cat.y*84;g.tap((cx+70)/84,cy/84);assert.ok(g.test.walk(),'a tap 70 px away is a new walk, not a freeze');
+ g.test.step(.2);const fb=g.el('freezeBtn');assert.equal(fb.disabled,false,'Freeze is live while the cat walks');fb.onclick();
+ assert.equal(g.test.walk(),null,'Freeze stops the walk');g.test.step(.1);assert.equal(fb.disabled,true,'and greys out once stopped');
+});
+
+check('a pointer that moves more than 12 px is a drag; letting go stops the cat',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,4.5);
+ g.down(4*84,4.5*84);g.move(4*84+20,4.5*84);assert.ok(g.test.input.state().drag,'a 20 px move becomes a drag');
+ g.test.step(.5);assert.ok(s.cat.x>2,'the cat follows the finger');g.up(4*84+20,4.5*84);
+ assert.equal(g.test.walk(),null,'a drag leaves no walk behind');const x=s.cat.x;g.test.step(.4);assert.equal(s.cat.x,x,'let go: the cat sits');
+});
+
+check('a tap on a counter vase walks up to it and knocks it off',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,4.5);
+ const it=s.items.find(i=>i.shelf&&Math.floor(i.x)===3&&Math.floor(i.y)===3);assert.ok(it,'the shelf vase at (3,3)');
+ g.tap(3.5,3.4);g.test.step(3);assert.notEqual(it.state,'shelf','the vase was knocked');assert.equal(g.test.walk(),null,'and the walk ended');
+});
+
+check('path cells in the owner cone now, or after the next turn, are risky (pink)',()=>{
+ const g=boot(),s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);
+ g.tap(5.5,6.5);const w=g.test.walk();assert.ok(w.risky.length===w.path.length,'one flag per path cell');
+ const at=x=>w.risky[w.path.findIndex(p=>Math.floor(p.x)===x)];
+ assert.equal(at(5),true,'a cell 3 tiles in front of the owner is risky');assert.equal(at(2),false,'a cell 6 tiles away is not');
+ const g2=boot();place(g2,1.5,6.5);pin(g2,8.5,6.5,0);g2.tap(5.5,6.5);const w2=g2.test.walk();assert.ok(w2.risky.every(r=>!r),'an owner facing away, on a long dwell: nothing risky');
+});
+
+const bad=results.filter(r=>r[0]!=='ok');
+for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
+if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tap checks failed`);process.exit(1)}
+console.log(`\nAll ${results.length} Pawsibly tap-to-move checks passed`);

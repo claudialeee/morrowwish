@@ -10,10 +10,12 @@ const SAVE='pawsibly-innocent-save-v1';
 const ALLOWED=new Set(['game_start','cat_fish','cat_vase','cat_caught','cat_level_won','game_complete','game_over','game_retry']);
 // Most checks test the base rules (rooms 3+) on the Kitchen board: rules:'base' undoes the Kitchen and Laundry easing
 // (Day 1 rooms 1-2, pinned by its own check). rules:'room' keeps the room's own tuning.
-const BASE_RULES={riseSit:15,evidenceMul:2,grace:.6,stars:[2400,3600,5000]};
+const BASE_RULES={riseSit:15,evidenceMul:2,grace:.6,stars:[2400,3600,5000],noFail:false};
 // windup:false (the default) turns the 0.25 s cone wind-up off, so rule checks time from the sighting itself; the
 // wind-up has its own check (windup:true).
-function boot({windup=false,rules='base',seed=null,lang='en',width=0,height=0,rect={left:0,top:0,width:840,height:588},storedLang='en',navLang='en-US'}={}){
+// tutorial:false (the default) marks the guided first minute as done (test-pawsibly-vip-tutorial.mjs covers it), so room 1
+// plays as the plain Kitchen these checks were written for.
+function boot({tutorial=false,windup=false,rules='base',seed=null,lang='en',width=0,height=0,rect={left:0,top:0,width:840,height:588},storedLang='en',navLang='en-US'}={}){
  const nop=()=>{},nodes=new Map(),listeners={},saved={},metrics=[],timers=[];
  if(seed)saved[SAVE]=JSON.stringify(seed);if(storedLang)saved['morrowwish.language']=storedLang;
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){return o[k]??nop}});
@@ -27,7 +29,7 @@ function boot({windup=false,rules='base',seed=null,lang='en',width=0,height=0,re
  vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:{language:navLang},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
   localStorage:{getItem:key=>saved[key]??null,setItem:(key,value)=>saved[key]=value,removeItem:key=>delete saved[key]},
   requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:(fn,ms)=>timers.push({fn,ms}),clearTimeout:nop},{timeout:2500});
- const test=window.__PAWSIBLY_TEST__;if(rules==='base'&&test.stage<=1)Object.assign(test.cfg,BASE_RULES);if(!windup)test.cfg.windup=0;
+ const test=window.__PAWSIBLY_TEST__;if(!tutorial)test.skipTutorial();if(rules==='base'&&test.stage<=1)Object.assign(test.cfg,BASE_RULES);if(!windup)test.cfg.windup=0;
  return {test,s:()=>test.getState(),nodes,listeners,saved,metrics,i18n,timers,el:id=>document.getElementById(id),
   setLang:l=>{current=l;listeners['morrowwish-language-change']({detail:{lang:l}})}};
 }

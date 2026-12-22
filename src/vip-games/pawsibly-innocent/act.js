@@ -42,9 +42,9 @@ const fur=[["#f5b46d","#ce8952","#fff1cc",0],["#f5eeec","#c5a8a6","#fff",3],["#5
 // still in the daily room's pool. dog = a patrol loop of tile centres, straight wall-free legs, per layout (the daily room
 // can put the dog in any layout). Faces are degrees (0 = +x, 90 = +y).
 const LAYOUTS=[
- {room:1,twist:"",placeEn:"kitchen",placeZh:"厨房",easy:{riseSit:0,evidenceMul:1,grace:.9},chores:[{x:7,y:1,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:90},{x:7,y:5,dwell:2,face:180},{x:4,y:4,dwell:2.5,face:180},{x:1,y:1,dwell:2,face:90}],
+ {room:1,twist:"",placeEn:"kitchen",placeZh:"厨房",easy:{riseSit:0,evidenceMul:1,grace:.9,noFail:true,stars:[1500,2100,2700]},chores:[{x:7,y:1,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:90},{x:7,y:5,dwell:2,face:180},{x:4,y:4,dwell:2.5,face:180},{x:1,y:1,dwell:2,face:90}],
   shelf:[[3,3],[4,3],[6,4],[2,1]],floor:[[8,0],[4,6]],more:[[0,6],[9,0],[5,3],[0,4]],d2:"dark",dog:[[4,5],[8,5]]},
- {room:2,twist:"vacuum",d2:"basket",placeEn:"laundry",placeZh:"洗衣房",easy:{riseSit:8,evidenceMul:1,grace:.9,stars:[1800,3000,4400]},chores:[{x:6,y:5,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:180},{x:6,y:0,dwell:2.5,face:180},{x:1,y:2,dwell:2,face:90},{x:2,y:5,dwell:2,face:0}],
+ {room:2,twist:"vacuum",d2:"basket",placeEn:"laundry",placeZh:"洗衣房",easy:{riseSit:8,evidenceMul:1,grace:.9,noFail:true,stars:[1800,3000,4400]},chores:[{x:6,y:5,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:180},{x:6,y:0,dwell:2.5,face:180},{x:1,y:2,dwell:2,face:90},{x:2,y:5,dwell:2,face:0}],
   shelf:[[2,3],[4,3],[4,1],[7,4]],floor:[[9,0],[0,4]],more:[[0,0],[9,3],[6,6],[2,2]],dog:[[2,5],[6,5]]},
  {room:3,twist:"nap",placeEn:"bedroom",placeZh:"卧室",intro:"evidence",nap0:3.5,chores:[{x:8,y:2,dwell:2,face:180},{x:7,y:6,dwell:2,face:180},{x:1,y:5,dwell:2,face:270},{x:4,y:0,dwell:2,face:0},{x:5,y:2,dwell:8,face:270,nap:true}],
   shelf:[[5,1],[2,2],[5,3],[6,3]],floor:[[0,0],[9,4]],more:[[0,6],[9,0],[0,3],[8,6]],d2:"dog",dog:[[5,5],[8,5]]},
@@ -90,32 +90,42 @@ STAGES.push(dailyStage(DAILY));
 const stageId=i=>STAGES[i].daily?"daily-"+STAGES[i].daily:(STAGES[i].day===2?"day2-room-":"room-")+STAGES[i].room;
 let STAGE=0,ROOM=1,CHORES=STAGES[0].chores,SHELF=STAGES[0].shelf,FLOOR_ITEMS=STAGES[0].floor,LEVEL=2;
 // Tuning (all of it wants a real playtest; see the report).
-const CFG={speed:2.8,catR:.32,ownerSpeed:2,hurry:3,rearm:.5,track:4,cone:70,range:3.6,sweep:30,sweepPeriod:2.4,grace:.6,sitHold:.3,windup:.25,riseSit:15,riseMove:45,drain:6.5,
+const CFG={speed:2.8,catR:.32,ownerSpeed:2,hurry:3,rearm:.5,track:4,cone:70,range:3.6,sweep:30,sweepPeriod:2.4,grace:.6,sitHold:.3,windup:.6,riseSit:15,riseMove:45,drain:6.5,
  time:90,flap:1.5,look:2,lookSweep:70,comboMax:5,decoyMul:2,knock:100,fish:150,stars:[2400,3600,5000],near:.75,gravity:9,coach:8,need:3,search:25,doubt:1.2,wary:.2,waryMax:2,evidence:1.3,evidenceMul:2,flapCalm:40,
  timeBonus:10,star3Susp:25,guardMul:3,darkRange:2.6,lampEvery:9,lampOn:4,lampFirst:7,glanceEvery:4,glanceFor:1.3,lift:44,vacSpeed:1.1,vacR:.62,hum:2.2,bumpCool:1.5,creakCool:1.2,wakeNear:1.1,
- dogSpeed:1.2,dogRun:3.4,dogNose:1.3,dogSniffNose:2.1,dogSniff:3.5,dogCool:3,dogR:.42};
+ dogSpeed:1.2,dogRun:3.4,dogNose:1.3,dogSniffNose:2.1,dogSniff:3.5,dogCool:3,dogR:.42,
+ // Tap to move (GAMEPLAY-PLAN.md): the path shows for `preview` s before the cat sets off; a press within freezePx CSS px of a
+ // walking cat freezes it; a press that moves more than dragPx is a drag. noFail: rooms 1-2 (see closeCall). tutLook: the
+ // tutorial owner looks at the crash this long, so the lure fish can be reached.
+ preview:.12,freezePx:36,dragPx:12,noFail:false,tutLook:6};
 const BASE_CFG={...CFG};
 const STEP=1/60,DEG=Math.PI/180;
 const TX={
-en:{coach:"Drag to sneak · Let go to act innocent",goal:"{n} fish + {pts} points open the cat flap",
+en:{coach:"Tap to walk · Stop to act innocent",tut_walk:"Tap the glowing spot",tut_next:"Now tap the next glowing spot",tut_freeze:"Owner turning! Tap the cat to freeze",tut_fish:"Tap the fish to steal it",tut_knock:"Tap the vase to knock it",tut_lure:"They went to look. Grab that fish!",phew:"Phew! Stopped = innocent",
+ goalLine:"Fish {n}/{need} · then the cat flap",goalPtsLine:"Knock things over: {n} more points",goalFlapLine:"Tap the cat flap to escape",starLine:"Unseen = ★★★",star3Lost:"Seen: star 3 lost",closeAgain:"Close call! Stop when seen",tipClose:"★3 was lost to a close call: stop the moment the owner shows !",freeze:"Freeze",replayTut:"Replay the tutorial",goalBoth:"Fish {n}/{need} · points {p}/{pts} · then the cat flap",goalChip:"Fish {n}/{need} · {p}/{pts} pts",suspNote1:"Suspicion bar: full = star 3 lost",suspNote3:"Suspicion bar: full = caught",open:"in the open",
+ recapEscape0:"Slipped out the cat flap at {t}: {base} × 1.5. Time bonus: take and break everything first.",
+goal:"{n} fish + {pts} points open the cat flap",
  hint_vacuum:"The vacuum's hum hides a crash next to it. Don't bump it!",hint_nap:"The owner is napping. A crash, or brushing past, wakes them.",
  hint_creak:"Creaky boards (~) are heard every time. Find a silent route.",d2_dark:"Lights out: the owner sees only close by, until the lamp clicks on.",d2_basket:"Arms full: the laundry basket blocks half the owner's view.",d2_lastseen:"Last seen: the owner comes back to check wherever they last saw you.",d2_glance:"Over the shoulder: at each stop the owner glances back.",d2n_dark:"Lights out",d2n_basket:"Arms full",d2n_lastseen:"Last seen",d2n_glance:"Over the shoulder",d2_dog:"A dog on patrol: it ignores a cat sitting still, but barks at one moving near it, and the owner comes to look.",d2n_dog:"Dog on patrol",woof:"Woof!",dogTag:"DOG",
- hint_door:"A vase sits on the locked door's frame: knock it down and the door swings open, but the crash is heard.",doorOpen:"The door swung open!",door2:"locked door",lampOn:"Lamp on!",daily:"Daily room",innocent:"innocent",holdStill:"Hold still…",letGo:"Let go!",inTheAct:"Caught in the act!",evidence:"Right next to the mess!",decoy:"Decoy! ×2",cat0:"Marmalade",cat1:"Mochi",cat2:"Shadow",cat3:"Peaches",cat4:"Blueberry",trait0:"all-rounder",trait1:"sits fast: 0.15 s still clears a sighting",trait2:"quiet: silent creaks, harder to see",trait3:"keeps the combo: a sighting halves it",trait4:"quick paws: 15% faster",catLocked:"{n} more badges",catNew:"New cat: {name} ({trait}). Pick it in the menu.",catNext:"Next cat: {name}, {n} more badges to go.",catNext1:"Next cat: {name}, 1 more badge to go!",catsAll:"All five cats are yours.",dailyOpen:"Today's daily room is open.",dailyLocked:"Clear Day 2's last room to open a new room every day.",dailyAgain:"A new daily room comes tomorrow.",dailyGo:"Daily room",cats:"Cat",guardGot:"Guarded fish! ×6",guardLocked:"Guarded: lure the owner off with a crash first",lureHint:"They went to check the crash. Grab a fish now: ×2!",badge_unseen:"Unseen",badge_decoy:"Decoy",badge_sweep:"Clean sweep",badgeNew:"new",badgeCount:"{n}/3 badges",badgesAll:"All three badges. Try for 3 stars!",next_unseen:"Next badge: escape without being seen once.",next_decoy:"Next badge: crash something, then take a fish while they check it.",next_sweep:"Next badge: take every fish, break everything, then escape.",intro_evidence:"New: sitting next to something you just broke looks twice as guilty.",score:"Score",suspicion:"Suspicion",time:"Time",
+ hint_door:"A vase sits on the locked door's frame: knock it down and the door swings open, but the crash is heard.",doorOpen:"The door swung open!",door2:"locked door",lampOn:"Lamp on!",daily:"Daily room",innocent:"innocent",holdStill:"Hold still…",letGo:"Stop!",inTheAct:"Caught in the act!",evidence:"Right next to the mess!",decoy:"Decoy! ×2",cat0:"Marmalade",cat1:"Mochi",cat2:"Shadow",cat3:"Peaches",cat4:"Blueberry",trait0:"all-rounder",trait1:"sits fast: 0.15 s still clears a sighting",trait2:"quiet: silent creaks, harder to see",trait3:"keeps the combo: a sighting halves it",trait4:"quick paws: 15% faster",catLocked:"{n} more badges",catNew:"New cat: {name} ({trait}). Pick it in the menu.",catNext:"Next cat: {name}, {n} more badges to go.",catNext1:"Next cat: {name}, 1 more badge to go!",catsAll:"All five cats are yours.",dailyOpen:"Today's daily room is open.",dailyLocked:"Clear Day 2's last room to open a new room every day.",dailyAgain:"A new daily room comes tomorrow.",dailyGo:"Daily room",cats:"Cat",guardGot:"Guarded fish! ×6",guardLocked:"Guarded: lure the owner off with a crash first",lureHint:"They went to check the crash. Grab a fish now: ×2!",badge_unseen:"Unseen",badge_decoy:"Decoy",badge_sweep:"Clean sweep",badgeNew:"new",badgeCount:"{n}/3 badges",badgesAll:"All three badges. Try for 3 stars!",next_unseen:"Next badge: escape without being seen once.",next_decoy:"Next badge: crash something, then take a fish while they check it.",next_sweep:"Next badge: take every fish, break everything, then escape.",intro_evidence:"New: sitting next to something you just broke looks twice as guilty.",score:"Score",suspicion:"Suspicion",time:"Time",
  menu:"Menu",resume:"Resume",restart:"Restart room",classic:"Classic version",retry:"Retry",back:"← Morrow Wish",soundOn:"Sound: On",soundOff:"Sound: Off",
- rule1:"Drag, or use the arrow keys, to sneak.",rule2:"Seen? Let go within 0.6 s and keep still, or you're caught in the act.",rule3:"Steal the fish (3, more from room 3) and make enough mischief for a star, then leave by the cat flap (×1.5) once the owner is calm. Take and break everything for a time bonus. The 3rd star also needs suspicion kept under 25%.",
- titleEscape:"Clean getaway!",titleSlip:"Out the cat flap!",flapLocked:"{need} fish open the cat flap",flapWatched:"Too suspicious: the flap stays shut",flapScore:"Not enough mischief: {n} more points",goalFish:"Fish {n}/{need}",goalPts:"Need {n}",goalOpen:"Flap open",goalAria:"Cat flap: {t}",goalAriaPts:"Cat flap: {n} more points needed",titleCaught:"Caught red-pawed!",titleTime:"The owner is back",flap:"×1.5",tipMoving:"Tip: let go the moment the cone reaches you. Still moving {g} s after being seen is out.",tipSitting:"Tip: sitting in view still adds suspicion. Hide in the box, or wait out of the cone.",tipEvidence:"Tip: don't freeze next to something you just broke. Knock it, then slip away.",tipTime:"Tip: the clock starts at your first move. Leave by the flap before it runs out.",tipStar3:"★★★: {pts} points and suspicion kept under {lim}% (this run peaked at {n}%).",day:"Day {n}",next:"Next room",locked:"Locked",wake:"The owner woke up!",bump:"Bump! The vacuum",hummed:"The vacuum covered that",creak:"CREAK!",
- board:"{room}. Drag to move the cat; let go to act innocent.",stars:"{n} of 3 stars",
+ rule1:"Tap a spot and the cat walks there. Tap the cat, or Freeze, to stop at once. Dragging and the arrow keys work too.",rule2:"The owner shows ! for a moment before they see you. Seen while walking? Stop within 0.6 s, or you're caught in the act.",rule3:"Steal the fish (3, more from room 3) and make enough mischief for a star, then leave by the cat flap (×1.5) once the owner is calm. Take and break everything for a time bonus. The 3rd star also needs suspicion kept under 25%.",
+ titleEscape:"Clean getaway!",titleSlip:"Out the cat flap!",flapLocked:"{need} fish open the cat flap",flapWatched:"Too suspicious: the flap stays shut",flapScore:"Not enough mischief: {n} more points",goalFish:"Fish {n}/{need}",goalPts:"Need {n}",goalOpen:"Flap open",goalAria:"Cat flap: {t}",goalAriaPts:"Cat flap: {n} more points needed",titleCaught:"Caught red-pawed!",titleTime:"The owner is back",flap:"×1.5",tipMoving:"Tip: stop the moment the owner shows !. Still moving {g} s after being seen is out.",tipSitting:"Tip: sitting in view still adds suspicion. Hide in the box, or wait out of the cone.",tipEvidence:"Tip: don't freeze next to something you just broke. Knock it, then slip away.",tipTime:"Tip: the clock starts at your first move. Leave by the flap before it runs out.",tipStar3:"★★★: {pts} points and suspicion kept under {lim}% (this run peaked at {n}%).",day:"Day {n}",next:"Next room",locked:"Locked",wake:"The owner woke up!",bump:"Bump! The vacuum",hummed:"The vacuum covered that",creak:"CREAK!",
+ board:"{room}. Tap a spot to walk the cat there; tap the cat to stop and act innocent.",stars:"{n} of 3 stars",
  recapCaught:"Spotted {place} at {t} {state}",recapEscape:"Slipped out the cat flap at {t}: ({base} + {bonus} time bonus) × 1.5",recapTime:"Out of time: the owner is back. {broken} broken, {fish} fish taken. Leave by the flap before the clock runs out.",
  moving:"while moving",sitting:"while sitting still",middle:"in the middle of the {room}",nextTo:"next to the {n}",
  brokenVase:"broken vase",vase:"vase",fishN:"fish",box:"box",sofa:"sofa",counter:"counter",door:"cat flap"},
-zh:{coach:"拖动潜行 · 松手装无辜",goal:"{n} 条鱼 + {pts} 分打开猫门",
+zh:{coach:"点地板走过去 · 停下就是装无辜",tut_walk:"点发光的地方",tut_next:"再点下一个发光的地方",tut_freeze:"主人回头了！点小猫定住",tut_fish:"点小鱼，偷走它",tut_knock:"点花瓶，把它碰倒",tut_lure:"主人去查看了，快偷鱼！",phew:"好险！停下就是装无辜",
+ goalLine:"鱼 {n}/{need} · 然后去猫门",goalPtsLine:"再碰倒点东西：还差 {n} 分",goalFlapLine:"点猫门溜走",starLine:"别被看见 = ★★★",star3Lost:"被看见 · 第三颗星没了",closeAgain:"好险！被看见就停下",tipClose:"第三颗星因为被看见没了：主人头上一出现！就马上停下。",freeze:"定住",replayTut:"重玩教学",goalBoth:"鱼 {n}/{need} · 分 {p}/{pts} · 然后去猫门",goalChip:"鱼 {n}/{need} · 分 {p}/{pts}",suspNote1:"怀疑值：满了丢一星",suspNote3:"怀疑值：满了就被抓",open:"在空地上",
+ recapEscape0:"{t} 从猫门溜走：{base} × 1.5。时间奖励要先偷光、打碎所有东西。",
+goal:"{n} 条鱼 + {pts} 分打开猫门",
  hint_vacuum:"扫地机的嗡嗡声能盖住旁边的摔碎声。别撞到它！",hint_nap:"主人在打盹。东西摔碎或从身边擦过都会吵醒主人。",
  hint_creak:"嘎吱地板（~）每次踩到都会被听见。找条安静路线。",d2_dark:"熄灯：主人只看得见近处，直到台灯啪地亮起。",d2_basket:"抱满衣服：洗衣篮挡住了主人一半的视线。",d2_lastseen:"旧地重查：主人会回到最后看见你的地方查一查。",d2_glance:"回头看：主人每到一处都会回头张望。",d2n_dark:"熄灯",d2n_basket:"抱满衣服",d2n_lastseen:"旧地重查",d2n_glance:"回头看",d2_dog:"狗狗在巡逻：猫坐着不动它不理，在它旁边一动它就汪汪叫，主人会过来查看。",d2n_dog:"狗狗巡逻",woof:"汪！",dogTag:"狗狗",
- hint_door:"上锁的门框上放着花瓶：把它碰下来门就开了，但响声会被听见。",doorOpen:"门开了！",door2:"上锁的门",lampOn:"台灯亮了！",daily:"每日房间",innocent:"无辜",holdStill:"别动…",letGo:"快松手！",inTheAct:"当场被抓！",evidence:"就在案发现场旁边！",decoy:"声东击西！×2",cat0:"橘子糖",cat1:"糯米",cat2:"小黑",cat3:"蜜桃",cat4:"蓝莓",trait0:"全能型",trait1:"坐得快：被看见时只需静止 0.15 秒",trait2:"轻手轻脚：地板不响，更难被看见",trait3:"连击不断：被看见时连击只减半",trait4:"跑得快：快 15%",catLocked:"还差 {n} 枚徽章",catNew:"新猫咪：{name}（{trait}）。在菜单里选它。",catNext:"下一只猫：{name}，还差 {n} 枚徽章。",catNext1:"下一只猫：{name}，只差 1 枚徽章！",catsAll:"五只猫咪都是你的了。",dailyOpen:"今天的每日房间开着。",dailyLocked:"通关第 2 天最后一间，每天都有新房间。",dailyAgain:"明天会有新的每日房间。",dailyGo:"每日房间",cats:"猫咪",guardGot:"看守的鱼！×6",guardLocked:"有人看着：先弄出响声把主人引开",lureHint:"主人去看动静了，快偷鱼：双倍分！",badge_unseen:"隐身",badge_decoy:"声东击西",badge_sweep:"一扫而空",badgeNew:"新",badgeCount:"徽章 {n}/3",badgesAll:"三枚徽章都拿到了，再冲三星！",next_unseen:"下一枚徽章：一次都不被看见就溜走。",next_decoy:"下一枚徽章：打碎东西引开主人，趁机偷鱼。",next_sweep:"下一枚徽章：偷光所有鱼、打碎所有东西再溜走。",intro_evidence:"新规则：在刚打碎的东西旁边装乖，可疑度涨两倍快。",score:"得分",suspicion:"怀疑",time:"时间",
+ hint_door:"上锁的门框上放着花瓶：把它碰下来门就开了，但响声会被听见。",doorOpen:"门开了！",door2:"上锁的门",lampOn:"台灯亮了！",daily:"每日房间",innocent:"无辜",holdStill:"别动…",letGo:"快停下！",inTheAct:"当场被抓！",evidence:"就在案发现场旁边！",decoy:"声东击西！×2",cat0:"橘子糖",cat1:"糯米",cat2:"小黑",cat3:"蜜桃",cat4:"蓝莓",trait0:"全能型",trait1:"坐得快：被看见时只需静止 0.15 秒",trait2:"轻手轻脚：地板不响，更难被看见",trait3:"连击不断：被看见时连击只减半",trait4:"跑得快：快 15%",catLocked:"还差 {n} 枚徽章",catNew:"新猫咪：{name}（{trait}）。在菜单里选它。",catNext:"下一只猫：{name}，还差 {n} 枚徽章。",catNext1:"下一只猫：{name}，只差 1 枚徽章！",catsAll:"五只猫咪都是你的了。",dailyOpen:"今天的每日房间开着。",dailyLocked:"通关第 2 天最后一间，每天都有新房间。",dailyAgain:"明天会有新的每日房间。",dailyGo:"每日房间",cats:"猫咪",guardGot:"看守的鱼！×6",guardLocked:"有人看着：先弄出响声把主人引开",lureHint:"主人去看动静了，快偷鱼：双倍分！",badge_unseen:"隐身",badge_decoy:"声东击西",badge_sweep:"一扫而空",badgeNew:"新",badgeCount:"徽章 {n}/3",badgesAll:"三枚徽章都拿到了，再冲三星！",next_unseen:"下一枚徽章：一次都不被看见就溜走。",next_decoy:"下一枚徽章：打碎东西引开主人，趁机偷鱼。",next_sweep:"下一枚徽章：偷光所有鱼、打碎所有东西再溜走。",intro_evidence:"新规则：在刚打碎的东西旁边装乖，可疑度涨两倍快。",score:"得分",suspicion:"怀疑",time:"时间",
  menu:"菜单",resume:"继续",restart:"重新开始",classic:"经典版",retry:"再来一次",back:"← Morrow Wish 首页",soundOn:"音效：开",soundOff:"音效：关",
- rule1:"拖动或用方向键潜行。",rule2:"被看见？0.6 秒内松手并保持不动，否则当场被抓。",rule3:"偷鱼（前两关 3 条，之后更多）、捣乱到够一颗星，等主人不起疑时从猫门离开（×1.5）。全部偷光、打碎还有时间奖励。第三颗星还要求怀疑值始终低于 25%。",
- titleEscape:"完美开溜！",titleSlip:"从猫门溜走！",flapLocked:"偷到 {need} 条鱼才能开猫门",flapWatched:"太可疑了，猫门不开",flapScore:"捣乱还不够：还差 {n} 分",goalFish:"鱼 {n}/{need}",goalPts:"差 {n} 分",goalOpen:"猫门开了",goalAria:"猫门：{t}",goalAriaPts:"猫门：还差 {n} 分",titleCaught:"被抓个正着！",titleTime:"主人回来了",flap:"×1.5",tipMoving:"提示：视野一扫到你就松手。被看见后 {g} 秒还在走动就出局。",tipSitting:"提示：在视野里坐着也会慢慢加怀疑。躲进纸箱，或在视野外等一等。",tipEvidence:"提示：别在刚打碎的东西旁边装乖。扒下去就赶紧溜。",tipTime:"提示：第一次移动时开始计时。在倒计时结束前从猫门离开。",tipStar3:"★★★：{pts} 分，且怀疑值始终低于 {lim}%（这次最高 {n}%）。",day:"第 {n} 天",next:"下一个房间",locked:"未解锁",wake:"主人醒了！",bump:"砰！撞到扫地机",hummed:"扫地机的声音盖过去了",creak:"嘎吱！",
- board:"{room}。拖动让小猫移动，松手装无辜。",stars:"{n} / 3 星",
+ rule1:"点地板，小猫就走过去；点小猫或“定住”马上停下。也可以拖动或用方向键。",rule2:"主人看见你之前，头上会先冒出！。走动时被看见？0.6 秒内停下，否则当场被抓。",rule3:"偷鱼（前两关 3 条，之后更多）、捣乱到够一颗星，等主人不起疑时从猫门离开（×1.5）。全部偷光、打碎还有时间奖励。第三颗星还要求怀疑值始终低于 25%。",
+ titleEscape:"完美开溜！",titleSlip:"从猫门溜走！",flapLocked:"偷到 {need} 条鱼才能开猫门",flapWatched:"太可疑了，猫门不开",flapScore:"捣乱还不够：还差 {n} 分",goalFish:"鱼 {n}/{need}",goalPts:"差 {n} 分",goalOpen:"猫门开了",goalAria:"猫门：{t}",goalAriaPts:"猫门：还差 {n} 分",titleCaught:"被抓个正着！",titleTime:"主人回来了",flap:"×1.5",tipMoving:"提示：主人头上一出现！就停下。被看见后 {g} 秒还在走动就出局。",tipSitting:"提示：在视野里坐着也会慢慢加怀疑。躲进纸箱，或在视野外等一等。",tipEvidence:"提示：别在刚打碎的东西旁边装乖。扒下去就赶紧溜。",tipTime:"提示：第一次移动时开始计时。在倒计时结束前从猫门离开。",tipStar3:"★★★：{pts} 分，且怀疑值始终低于 {lim}%（这次最高 {n}%）。",day:"第 {n} 天",next:"下一个房间",locked:"未解锁",wake:"主人醒了！",bump:"砰！撞到扫地机",hummed:"扫地机的声音盖过去了",creak:"嘎吱！",
+ board:"{room}。点地板让小猫走过去，点小猫停下装无辜。",stars:"{n} / 3 星",
  recapCaught:"{t} {place}被看见（{state}）",recapEscape:"{t} 从猫门溜走：（{base} + 时间奖励 {bonus}）× 1.5",recapTime:"时间到，主人回来了。打碎 {broken} 件，偷走 {fish} 条鱼。要在倒计时结束前从猫门离开。",
  moving:"正在走动",sitting:"正在装乖",middle:"在{room}中间",nextTo:"在{n}旁",
  brokenVase:"打碎的花瓶",vase:"花瓶",fishN:"小鱼",box:"纸箱",sofa:"沙发",counter:"台面",door:"猫门"}
@@ -314,7 +324,7 @@ const ROOM_MOTIF={lounge:"☀",kitchen:"♡",laundry:"☁",bedroom:"☾",library
 let fx=[];
 function throwStars(p,color){for(let i=0;i<9;i++)fx.push({x:(p.x+.5)*T,y:(p.y+.5)*T,dx:(Math.random()-.5)*4,dy:-Math.random()*3-1,life:30,col:color});}
 // ---- state ---------------------------------------------------------------------------------------------------------------
-const input={drag:null,keys:new Set()};
+const input={drag:null,keys:new Set(),path:null,dest:null,wait:0,stuck:0};
 const KEYDIR={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],a:[-1,0],d:[1,0],w:[0,-1],s:[0,1],A:[-1,0],D:[1,0],W:[0,-1],S:[0,1]};
 // The queued fish spot farthest from p (the next fish of a wave comes out across the room).
 function farthest(pool,p){let k=0;pool.forEach((f,i)=>{if(Math.hypot(f.x-p.x,f.y-p.y)>Math.hypot(pool[k].x-p.x,pool[k].y-p.y))k=i});return k}
@@ -336,10 +346,12 @@ function fresh(){
   dog:st.day===2&&st.d2==="dog"&&st.dog?(()=>{const pts=st.dog.map(([x,y])=>({x:x+.5,y:y+.5}));return {x:pts[0].x,y:pts[0].y,leg:0,pts,mode:"patrol",path:[],t:0,barkT:-9,ang:0}})():null,barks:0,
   creaks:(st.creak||[]).map(([x,y])=>({x,y,t:-9})),onCreak:null,d2:st.day===2?st.d2||"":"",night:st.day===2&&st.d2==="dark",lamp:false,lampClock:0,lightTurns:0,cat:{...cat,vx:0,vy:0},start:{...cat},owner:o,items,fish,queue,boxes,door,
   susp:0,seen:false,pending:null,unseenT:9,jumped:false,bang:-9,combo:1,clean:true,score:0,time:0,started:false,done:false,result:null,
-  noises:[],pops:[],spot:null,doubt:0,sightings:0,strikes:0,sitT:0,eye:0,decoys:0,peak:0,readySaid:false,guard:guardSpot(),guardSaid:-9,evidenceSaid:false,searched:false,broken:0,got:0,walked:0,stepT:0,innocentSince:0,wasInnocent:true,events:[]};
+  noises:[],pops:[],spot:null,doubt:0,sightings:0,strikes:0,sitT:0,eye:0,decoys:0,peak:0,readySaid:false,guard:guardSpot(),guardSaid:-9,evidenceSaid:false,searched:false,broken:0,got:0,walked:0,stepT:0,innocentSince:0,wasInnocent:true,events:[],
+  tut:STAGE===0&&st.day===1&&!actSave().tut?{i:0,t:0,wait:false,turned:false,away:false,after:0,flash:0,nudges:0,nudgeT:9,item:null,done:false}:null,star3Lost:false,closeCalls:0,closeSaid:-9,note:null,vacSaid:false,suspSaid:false,arrowT:-9};
  o.path=bfs(tileOf(o),CHORES[0]);
  if(st.nap0){o.stop=CHORES.findIndex(c=>c.nap);o.mode="nap";o.t=st.nap0;o.path=[];o.ang=CHORES[o.stop].face*DEG}
- input.drag=null;input.keys.clear();fx=[];
+ if(s.tut){o.mode="hold";o.base=0;o.ang=0;o.path=[]}
+ input.drag=null;input.keys.clear();stopWalk();fx=[];
  return s;
 }
 // The guarded fish (Q3 appeal, choices): one per room, on the owner's longest chore stop. It can be taken only while the
@@ -369,17 +381,79 @@ const sightRange=()=>s.d2==="dark"&&!s.lamp?CFG.darkRange:CFG.range;
 function rayLen(a){const o=s.owner,R=sightRange();let d=0;while(d<R){d=Math.min(R,d+.06);if(solid(Math.floor(o.x+Math.cos(a)*d),Math.floor(o.y+Math.sin(a)*d)))return d}return R}
 function sees(){const o=s.owner,p=s.cat;if(o.mode==="nap"||hidden(p))return false;const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy);if(d<CFG.near)return true;if(d>sightRange())return false;
  const da=angDiff(Math.atan2(dy,dx),o.ang);if(Math.abs(da)>CFG.cone/2*DEG||(s.d2==="basket"&&da>0))return false;return clearLine(o.x,o.y,p.x,p.y)}
-const innocent=()=>!input.drag&&![...input.keys].some(k=>KEYDIR[k]);
+const walking=()=>!!input.path&&input.wait<=0;
+const innocent=()=>!input.drag&&!walking()&&![...input.keys].some(k=>KEYDIR[k]);
 // ---- input ---------------------------------------------------------------------------------------------------------------
 function begin(){if(s.started||s.done)return;s.started=true;metric("game_start",{level:LEVEL})}
 const act={
- drag(x,y,lx=x,ly=y){if(s.done||menuOpen)return;const cx=v=>Math.max(0,Math.min(W,v)),cy=v=>Math.max(0,Math.min(H,v));input.drag={x:cx(x),y:cy(y),lx:cx(lx),ly:cy(ly)};begin()},
+ drag(x,y,lx=x,ly=y){if(s.done||menuOpen)return;const cx=v=>Math.max(0,Math.min(W,v)),cy=v=>Math.max(0,Math.min(H,v));stopWalk();input.drag={x:cx(x),y:cy(y),lx:cx(lx),ly:cy(ly)};begin()},
  release(){input.drag=null},
- key(k,down){if(k===" "||k==="Space"||k==="Spacebar"){if(down){input.drag=null;input.keys.clear()}return}
-  if(!KEYDIR[k])return;if(down){if(s.done||menuOpen)return;input.keys.add(k);begin()}else input.keys.delete(k)}
+ tap(x,y){return tapTo(x,y)},
+ freeze(){return freezeCat()},
+ state:()=>({drag:input.drag,path:input.path,dest:input.dest,wait:input.wait}),
+ key(k,down){if(k===" "||k==="Space"||k==="Spacebar"){if(down){input.drag=null;input.keys.clear();stopWalk()}return}
+  if(!KEYDIR[k])return;if(down){if(s.done||menuOpen)return;stopWalk();input.keys.add(k);begin()}else input.keys.delete(k)}
 };
+// ---- tap to move (GAMEPLAY-PLAN.md; director change 4) ---------------------------------------------------------------------
+// A tap routes the cat along tiles it can walk (not counters, sofas or a locked door). The route keeps off tiles holding a
+// fish or a floor vase unless that tile is the destination, so walking somewhere never takes or breaks something by accident.
+// A tap on a counter or sofa vase walks to its nearest free side, then pushes into it (the bump knocks it off).
+function stopWalk(){input.path=null;input.dest=null;input.wait=0;input.stuck=0}
+function catPath(from,to,avoid){const k=(x,y)=>y*W+x,goal=k(to.x,to.y),prev=new Map([[k(from.x,from.y),-1]]),q=[from];
+ while(q.length){const p=q.shift();if(k(p.x,p.y)===goal)break;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n={x:p.x+dx,y:p.y+dy},nk=k(n.x,n.y);if(solid(n.x,n.y)||prev.has(nk)||(avoid&&nk!==goal&&avoid.has(nk)))continue;prev.set(nk,k(p.x,p.y));q.push(n)}}
+ if(!prev.has(goal))return null;const path=[];let cur=goal;while(cur!==-1){path.unshift({x:cur%W+.5,y:Math.floor(cur/W)+.5});cur=prev.get(cur)}path.shift();return path}
+function keepOff(){const k=new Set(),add=(x,y)=>k.add(Math.floor(y)*W+Math.floor(x));for(const f of s.fish)if(!f.taken)add(f.x,f.y);if(s.guard&&!s.guard.taken)add(s.guard.x,s.guard.y);
+ for(const it of s.items)if(it.state==="shelf"&&!it.shelf)add(it.x,it.y);return k}
+const routeTo=(from,to)=>catPath(from,to,keepOff())||catPath(from,to,null);
+function planTo(wx,wy){const t={x:Math.floor(wx),y:Math.floor(wy)};if(t.x<0||t.y<0||t.x>=W||t.y>=H)return null;const from=tileOf(s.cat);
+ if(!solid(t.x,t.y)){const path=routeTo(from,t);if(!path)return null;if(!path.length&&Math.hypot(s.cat.x-t.x-.5,s.cat.y-t.y-.5)<.25)return null;
+  return {path:path.length?path:[{x:t.x+.5,y:t.y+.5}],dest:{x:t.x+.5,y:t.y+.5}}}
+ let best=null;for(const [a,b] of [[0,1],[0,-1],[1,0],[-1,0]]){const n={x:t.x+a,y:t.y+b};if(n.x<0||n.y<0||n.x>=W||n.y>=H||solid(n.x,n.y))continue;const p=routeTo(from,n);if(p&&(!best||p.length<best.p.length))best={n,p}}
+ if(!best)return null;const vase=s.items.some(i=>i.state==="shelf"&&i.shelf&&Math.floor(i.x)===t.x&&Math.floor(i.y)===t.y),path=[...best.p];
+ if(!path.length)path.push({x:best.n.x+.5,y:best.n.y+.5});if(vase)path.push({x:t.x+.5,y:t.y+.5,poke:true});return {path,dest:vase?{x:t.x+.5,y:t.y+.5}:{x:best.n.x+.5,y:best.n.y+.5}}}
+// The path shows its cost before the cat moves (director change 3): a cell the owner's cone covers now (with the sweep at a
+// stop), or will cover from the next stop on the route (its facing plus the dwell sweep), is risky and drawn pink.
+function inView(px,py,ox,oy,ang,half){const dx=px-ox,dy=py-oy,d=Math.hypot(dx,dy);if(d>sightRange())return false;if(d>1e-6&&Math.abs(angDiff(Math.atan2(dy,dx),ang))>half)return false;return clearLine(ox,oy,px,py)}
+function riskOf(path){const o=s.owner;if(!path||o.mode==="nap")return (path||[]).map(()=>false);const half=CFG.cone/2*DEG,sw=(o.mode==="look"?CFG.lookSweep:o.mode==="dwell"?CFG.sweep:0)*DEG,nx=routeView().next,st=nx&&CHORES.find(c=>c.x===nx.x&&c.y===nx.y);
+ return path.map(p=>inView(p.x,p.y,o.x,o.y,o.ang,half+sw)||!!st&&inView(p.x,p.y,st.x+.5,st.y+.5,st.face*DEG,half+CFG.sweep*DEG))}
+// Only the glowing target reacts during the tutorial; a tap elsewhere pulses the ring (nudge) and does nothing else.
+function tapTo(x,y){if(!s||s.done||menuOpen)return false;const t=tutOn()?TUT[s.tut.i]:null;
+ if(t&&(s.tut.wait||t.k==="freeze"&&s.tut.turned||Math.floor(x)!==t.at[0]||Math.floor(y)!==t.at[1])){s.tut.nudges++;s.tut.nudgeT=0;audio("wait");return false}
+ const plan=planTo(x,y);if(!plan)return false;input.drag=null;input.path=plan.path;input.dest=plan.dest;input.wait=CFG.preview;input.stuck=0;begin();return true}
+function freezeCat(){if(!s||s.done||!input.path&&!input.drag)return false;stopWalk();input.drag=null;audio("hide");return true}
+// Follows the tapped path: the next waypoint until it is reached; a poke into a counter ends when the cat stops moving.
+function stepPath(dt){const P=input.path;if(!P)return;if(input.wait>0){input.wait-=dt;return}
+ while(P.length){const p=P[0];if(p.poke)break;if(Math.hypot(p.x-s.cat.x,p.y-s.cat.y)<(P.length>1?.2:.06))P.shift();else break}if(!P.length)stopWalk()}
+// ---- the guided first minute (room 1 on a fresh save; GAMEPLAY-PLAN.md section b) ------------------------------------------
+// Walk, freeze, steal, knock, lure: one glowing target each (Kitchen tiles), one prompt at a time. The clock is frozen, the
+// owner holds still facing away until a step needs them, and only the step's own fish or vase can be taken or knocked.
+const TUT=[{k:"walk",at:[1,4]},{k:"freeze",at:[4,2]},{k:"fish",at:[2,4]},{k:"knock",at:[3,3]},{k:"lure",at:[6,5]}];
+const tutOn=()=>!!s&&!!s.tut&&!s.tut.done;
+const tutTarget=()=>tutOn()?{x:TUT[s.tut.i].at[0],y:TUT[s.tut.i].at[1]}:null;
+const tutLets=(p,k)=>!tutOn()||TUT[s.tut.i].k===k&&Math.floor(p.x)===TUT[s.tut.i].at[0]&&Math.floor(p.y)===TUT[s.tut.i].at[1];
+// The owner sees nothing during the tutorial, except in the freeze step once the cat has frozen (the taught sighting).
+const tutBlind=()=>tutOn()&&!(TUT[s.tut.i].k==="freeze"&&s.tut.turned&&!s.tut.wait);
+function tutNext(){const T0=s.tut,t=TUT[T0.i];throwStars({x:t.at[0],y:t.at[1]},"#ffd89e");audio("bonus");T0.i++;T0.t=0;T0.wait=false;
+ if(T0.i>=TUT.length){T0.done=true;actSave().tut=1;saveGame();s.events.push({type:"tutorialDone",t:s.time})}}
+// Returns true while the world holds (the freeze step waiting for the player's tap).
+function tutStep(dt){const T0=s.tut;if(!tutOn())return false;T0.t+=dt;T0.nudgeT+=dt;const t=TUT[T0.i],o=s.owner,at={x:t.at[0]+.5,y:t.at[1]+.5},onIt=Math.hypot(s.cat.x-at.x,s.cat.y-at.y)<.25;
+ if(t.k==="walk"){if(onIt&&innocent())tutNext();return false}
+ if(t.k==="freeze"){
+  if(!T0.turned){if(!innocent()&&Math.hypot(s.cat.x-o.x,s.cat.y-o.y)<3.3||onIt&&innocent()){T0.turned=true;T0.wait=!innocent();T0.flash=0;o.base=Math.atan2(s.cat.y-o.y,s.cat.x-o.x);audio("huh")}}
+  if(T0.wait){T0.flash+=dt;const turn=angDiff(o.base,o.ang),max=5*dt;o.ang+=Math.max(-max,Math.min(max,turn));s.cat.vx=0;s.cat.vy=0;if(!innocent())return true;T0.wait=false}
+  if(T0.turned){T0.after+=dt;if(!T0.away&&(s.sightings>0&&s.pending===null&&s.doubt>=CFG.doubt||T0.after>4)){T0.away=true;o.base=0}
+   if(T0.away&&!s.seen&&!s.eye&&s.pending===null){addPop(s.cat.x,s.cat.y-.8,tr("phew"),"#2c7753");tutNext()}}
+  return false}
+ if(t.k==="fish"||t.k==="lure"){const f=s.fish.find(f=>Math.floor(f.x)===t.at[0]&&Math.floor(f.y)===t.at[1]);if(!f||f.taken)tutNext();return false}
+ if(t.k==="knock"){if(!T0.item)T0.item=s.items.find(i=>Math.floor(i.x)===t.at[0]&&Math.floor(i.y)===t.at[1])||{state:"gone"};if(T0.item.state!=="shelf")tutNext();return false}
+ return false}
+// Rooms 1-2 cannot be lost (B2): a close call (caught in the act, or full suspicion) stops the cat, drops suspicion to 50 and
+// takes star 3 for this run, saying so once (director change 1); the run goes on.
+function closeCall(){s.pending=null;s.susp=Math.min(s.susp,50);stopWalk();const first=!s.star3Lost;s.star3Lost=true;s.closeCalls++;
+ if(s.time-s.closeSaid>1.5){s.closeSaid=s.time;addPop(s.cat.x,s.cat.y-.6,tr(first?"star3Lost":"closeAgain"),"#ae3e60")}s.events.push({type:"closeCall",t:s.time})}
 // ---- simulation ----------------------------------------------------------------------------------------------------------
 function wantVel(){let dx=0,dy=0;
+ if(walking()){const p=input.path[0];dx=p.x-s.cat.x;dy=p.y-s.cat.y;const d=Math.hypot(dx,dy);if(d<1e-6)return [0,0];const sp=CFG.speed*(input.path.length===1&&!p.poke?Math.min(1,d/.35):1);return [dx/d*sp,dy/d*sp]}
  // Touch: the target is lifted above the finger while the cat is far (so the finger does not cover it) and slides down to
  // the finger as the cat comes within 2 tiles, so holding on a fish or the flap brings the cat right onto it.
  if(input.drag){const g=input.drag,k=Math.max(0,Math.min(1,(Math.hypot(g.x-s.cat.x,g.y-s.cat.y)-.6)/1.4)),tx=g.x+(g.lx-g.x)*k,ty=g.y+(g.ly-g.y)*k;dx=tx-s.cat.x;dy=ty-s.cat.y;const d=Math.hypot(dx,dy);if(d<.06)return [0,0];const sp=CFG.speed*Math.min(1,d/.35);return [dx/d*sp,dy/d*sp]}
@@ -390,7 +464,10 @@ function collide(p,r){const hits=[];for(let it=0;it<3;it++){const x0=Math.floor(
   if(d>=r)continue;if(!hits.some(h=>h.x===tx&&h.y===ty))hits.push({x:tx,y:ty});
   if(d<1e-6){const l=p.x-tx,rr=tx+1-p.x,u=p.y-ty,b=ty+1-p.y,m=Math.min(l,rr,u,b);if(m===l)p.x=tx-r;else if(m===rr)p.x=tx+1+r;else if(m===u)p.y=ty-r;else p.y=ty+1+r}
   else{p.x+=dx/d*(r-d);p.y+=dy/d*(r-d)}}}return hits}
-function addPop(x,y,text,col="#805875"){s.pops.push({x,y,text,col,t:0})}
+// Pops never stack on each other or sit on a fish (change 11): a new pop moves up past any live pop or untaken fish near it.
+function addPop(x,y,text,col="#805875"){let yy=y;for(let k=0;k<6;k++){const hit=s.pops.some(p=>p.t<.9&&Math.abs(p.x-x)<1.6&&Math.abs(p.y-p.t*.36-yy)<.55)||s.fish.some(f=>!f.taken&&Math.abs(f.x-x)<.7&&Math.abs(f.y-yy-.36)<.5);if(!hit)break;yy-=.55}s.pops.push({x,y:yy,text,col,t:0})}
+// A hint line (in the coach row under the board, never on the room) for 4 s.
+function note(k,v){s.note={k,v,t:s.time}}
 function action(){if(s.clean)s.combo=Math.min(CFG.comboMax,s.combo+1);s.clean=true}
 function landingFor(it,dx,dy){const t=tileOf(it),ok=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&ownerPass(x,y);
  const far={x:Math.floor(it.x+dx*.95),y:Math.floor(it.y+dy*.95)};if((far.x!==t.x||far.y!==t.y)&&ok(far.x,far.y))return {x:far.x+.5,y:far.y+.5};
@@ -409,7 +486,7 @@ function shatter(it){it.state="broken";it.x=it.land.x;it.y=it.land.y;it.z=0;it.r
 // The path to a noise: to its tile, or else to the nearest open tile beside it.
 function reach(from,x,y){const to=tileOf({x,y});let path=bfs(from,to);
  if(!path.length){let best=null;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const p=bfs(from,{x:to.x+a,y:to.y+b});if(p.length&&(!best||p.length<best.length))best=p}path=best||[]}return path}
-function noise(x,y){s.noises.push({x,y,t:0});if(!actSave().lureHint){actSave().lureHint=1;saveGame();addPop(s.cat.x,s.cat.y-1.1,tr("lureHint"),"#2c7753")}const o=s.owner,path=reach(tileOf(o),x,y);
+function noise(x,y){s.noises.push({x,y,t:0});if(!actSave().lureHint){actSave().lureHint=1;saveGame();note("lureHint")}const o=s.owner,path=reach(tileOf(o),x,y);
  if(o.mode==="nap")wake();o.mode="investigate";o.noise={x,y};o.lure=true;o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)];audio("heard");s.events.push({type:"noise",t:s.time,x,y});dogHear(x,y)}
 // The dog (Day 2 Bedroom; the daily room may pick it), a second pet that plays differently from the owner. It walks a short
 // patrol loop the cat can't pass. It has no view cone and doesn't care about a cat sitting still, but a cat MOVING within
@@ -462,6 +539,7 @@ function stepOwner(dt){const o=s.owner;
  // Seen sitting, they stop and stare for CFG.doubt seconds per sighting (the doubt), then shrug and go back to the chore.
  o.watch=s.seen&&(!innocent()||s.doubt<CFG.doubt);if(o.watch){if(innocent())s.doubt+=dt;const turn=angDiff(Math.atan2(s.cat.y-o.y,s.cat.x-o.x),o.ang),max=CFG.track*dt;o.ang+=Math.max(-max,Math.min(max,turn));return}
  o.phase+=dt;
+ if(o.mode==="hold"){const turn=angDiff(o.base,o.ang),max=5*dt;o.ang+=Math.max(-max,Math.min(max,turn));return}
  // Napping: no sight; wakes when the nap is over, at a crash (noise), or when the cat brushes past moving.
  if(o.mode==="nap"){o.t-=dt;const near=Math.hypot(s.cat.x-o.x,s.cat.y-o.y)<CFG.wakeNear&&!innocent();
   if(o.t<=0||near){if(near)wake();else o.stop=(o.stop+1)%CHORES.length;o.mode=near?"look":"walk";o.t=CFG.look;o.base=near?Math.atan2(s.cat.y-o.y,s.cat.x-o.x):o.ang;o.ang=near?o.base:o.ang;o.phase=0;
@@ -471,7 +549,7 @@ function stepOwner(dt){const o=s.owner;
    if(d<1e-4){o.path.shift();continue}const want=Math.atan2(dy,dx),turn=angDiff(want,o.ang),max=7*dt;o.ang+=Math.max(-max,Math.min(max,turn));
    const m=Math.min(d,left);o.x+=dx/d*m;o.y+=dy/d*m;left-=m;if(m>=d)o.path.shift()}
   if(!o.path.length){if(o.mode==="walk"){const st=CHORES[o.stop];o.mode=st.nap?"nap":"dwell";o.t=st.dwell;o.base=st.face*DEG;o.phase=0}
-   else{o.mode="look";o.t=CFG.look;o.base=o.ang;o.phase=0}}
+   else{o.mode="look";o.t=tutOn()||s.tut&&s.tut.done&&s.time<1?CFG.tutLook:CFG.look;o.base=o.ang;o.phase=0}}
  }else if(o.mode==="dwell"||o.mode==="look"){
   const amp=(o.mode==="look"?CFG.lookSweep:CFG.sweep)*DEG,back=s.d2==="glance"&&o.mode==="dwell"&&o.phase%CFG.glanceEvery>CFG.glanceEvery-CFG.glanceFor,want=back?o.base+Math.PI:o.base+amp*Math.sin(o.phase*2*Math.PI/(o.mode==="look"?CFG.look:CFG.sweepPeriod)),turn=angDiff(want,o.ang),max=5*dt;
   o.ang+=Math.max(-max,Math.min(max,turn));o.t-=dt;
@@ -487,39 +565,43 @@ function spotted(){s.sightings++;s.doubt=0;s.searched=false;s.evidenceSaid=false
 function update(dt){if(!s||s.done)return;
  for(const n of s.noises)n.t+=dt;s.noises=s.noises.filter(n=>n.t<1);for(const p of s.pops)p.t+=dt;s.pops=s.pops.filter(p=>p.t<1.1);
  if(!s.started)return;
- s.time+=dt;
+ stepPath(dt);if(tutStep(dt))return;
+ if(!tutOn())s.time+=dt;
  const sit=innocent();
  if(sit){s.cat.vx=0;s.cat.vy=0}else{const [tx,ty]=wantVel(),k=Math.min(1,dt*12);s.cat.vx+=(tx-s.cat.vx)*k;s.cat.vy+=(ty-s.cat.vy)*k}
  const px=s.cat.x,py=s.cat.y;s.cat.x+=s.cat.vx*dt;s.cat.y+=s.cat.vy*dt;const hits=collide(s.cat,CFG.catR);
- const moved=Math.hypot(s.cat.x-px,s.cat.y-py);s.walked+=moved;s.stepT+=dt;if(moved>.01&&s.stepT>.3){s.stepT=0;audio("step")}
+ const moved=Math.hypot(s.cat.x-px,s.cat.y-py);if(walking()){input.stuck=moved<CFG.speed*dt*.15?input.stuck+dt:0;if(input.stuck>.3)stopWalk()}s.walked+=moved;s.stepT+=dt;if(moved>.01&&s.stepT>.3){s.stepT=0;audio("step")}
  // Mischief: bump a shelf item (its counter or sofa tile) or walk into a floor item; touch a fish.
- for(const it of s.items){if(it.state!=="shelf")continue;const t=tileOf(it);
+ for(const it of s.items){if(it.state!=="shelf"||!tutLets(it,"knock"))continue;const t=tileOf(it);
   if(it.shelf?hits.some(h=>h.x===t.x&&h.y===t.y):Math.hypot(it.x-s.cat.x,it.y-s.cat.y)<CFG.catR+.3)knock(it)}
- for(const f of s.fish){if(f.taken||Math.hypot(f.x-s.cat.x,f.y-s.cat.y)>=CFG.catR+.3)continue;f.taken=true;const dec=decoyOn(),pts=CFG.fish*s.combo*(dec?CFG.decoyMul:1);s.score+=pts;s.got++;action();
+ for(const f of s.fish){if(f.taken||Math.hypot(f.x-s.cat.x,f.y-s.cat.y)>=CFG.catR+.3||!tutLets(f,TUT[s.tut?.i]?.k==="lure"?"lure":"fish"))continue;f.taken=true;const dec=decoyOn(),pts=CFG.fish*s.combo*(dec?CFG.decoyMul:1);s.score+=pts;s.got++;action();
   if(dec){s.decoys++;addPop(f.x,f.y-.6,tr("decoy"),"#2c7753");audio("bonus");s.events.push({type:"decoy",t:s.time})}addPop(f.x,f.y,"+"+pts);audio("fish");throwStars({x:f.x-.5,y:f.y-.5},"#ffd89e");metric("cat_fish",{level:LEVEL,score:s.score});s.events.push({type:"fish",t:s.time,points:pts});
   if(s.queue.length&&s.fish.filter(q=>!q.taken).length<CFG.out){const n=s.queue.splice(farthest(s.queue,s.cat),1)[0];s.fish.push(n);throwStars({x:n.x-.5,y:n.y-.5},"#ffd89e");s.events.push({type:"fishOut",t:s.time})}}
- {const g=s.guard;if(g&&!g.taken&&Math.hypot(g.x-s.cat.x,g.y-s.cat.y)<CFG.catR+.3){if(decoyOn()){g.taken=true;const pts=CFG.fish*CFG.guardMul*CFG.decoyMul*s.combo;s.score+=pts;s.got++;s.decoys++;action();
+ {const g=s.guard;if(g&&!g.taken&&!tutOn()&&Math.hypot(g.x-s.cat.x,g.y-s.cat.y)<CFG.catR+.3){if(decoyOn()){g.taken=true;const pts=CFG.fish*CFG.guardMul*CFG.decoyMul*s.combo;s.score+=pts;s.got++;s.decoys++;action();
    addPop(g.x,g.y-.6,tr("guardGot"),"#2c7753");addPop(g.x,g.y,"+"+pts);audio("fish");audio("bonus");throwStars({x:g.x-.5,y:g.y-.5},"#ffd89e");metric("cat_fish",{level:LEVEL,score:s.score});s.events.push({type:"guard",t:s.time,points:pts})}
-  else if(s.time-s.guardSaid>4){s.guardSaid=s.time;addPop(g.x,g.y-.6,tr("guardLocked"),"#923b60");s.events.push({type:"guardLocked",t:s.time})}}}
- stepItems(dt);stepVacuum(dt);stepDog(dt);stepCreaks();stepLamp(dt);stepOwner(dt);if(!s.readySaid&&s.got>=CFG.need&&!shortBy()){s.readySaid=true;audio("ready")}
+  else if(s.time-s.guardSaid>4){s.guardSaid=s.time;note("guardLocked");s.arrowT=s.time;s.events.push({type:"guardLocked",t:s.time})}}}
+ stepItems(dt);stepVacuum(dt);if(s.vacuum&&!s.vacSaid&&Math.hypot(s.cat.x-s.vacuum.x,s.cat.y-s.vacuum.y)<2.2){s.vacSaid=true;note("hint_vacuum")}stepDog(dt);stepCreaks();stepLamp(dt);stepOwner(dt);if(!s.readySaid&&s.got>=CFG.need&&!shortBy()){s.readySaid=true;audio("ready")}
  // Suspicion: only while seen. A sighting (seen again after 0.5 s out of view) resets the combo and gives 0.4 s to act
  // innocent; still not innocent then, even if already out of the cone, costs a one-time +30. Seen and innocent rises
  // slowly; seen and moving (after that 0.4 s) rises fast; unseen drains.
  // Wind-up (Q2): the cone must stay on the cat for CFG.windup (0.25 s) before it is a sighting, so a cone that flicks over
  // the cat for a frame or two cannot catch it unseen-by-the-player; the cone deepens and a "?" shows over the cat meanwhile.
  // Walking into the owner (CFG.near) is still seen at once.
- const raw=sees(),near=raw&&Math.hypot(s.cat.x-s.owner.x,s.cat.y-s.owner.y)<CFG.near;s.eye=raw?s.eye+dt:0;
- const seen=near||raw&&s.eye>=CFG.windup-1e-9;if(seen&&!s.seen&&s.unseenT>CFG.rearm)spotted();
+ // Director change 2 (the honest tell): the wind-up is the tell, 0.6 s with "!" over the owner, and it applies to every
+ // sighting, walking into the owner too; a freeze at any frame of it is safe. Nothing is seen during the tutorial except
+ // the taught sighting (tutBlind).
+ const raw=!tutBlind()&&sees();s.eye=raw?s.eye+dt:0;
+ const seen=raw&&s.eye>=CFG.windup-1e-9;if(seen&&!s.seen&&s.unseenT>CFG.rearm)spotted();
  if(!seen&&s.seen&&s.susp>=CFG.search&&s.lastSeen&&!s.searched){s.searched=true;search(s.lastSeen.x,s.lastSeen.y)}if(seen)s.lastSeen={x:s.cat.x,y:s.cat.y};s.unseenT=seen?0:s.unseenT+dt;s.seen=seen;
  // A sighting clears only after the cat has sat still for CFG.sitHold (0.3 s): a quick lift-and-go "flick" does not count
  // (Q1 supervisor round 2). Moving once the grace is over, before that, is a strike; sitting past the grace is fine.
- if(s.pending!==null){s.pending+=dt;s.sitT=sit?s.sitT+dt:0;if(s.sitT>=CFG.sitHold-1e-9){s.pending=null;audio("closecall")}else if(!sit&&s.pending>=CFG.grace-1e-9){s.pending=null;s.jumped=true;s.strikes++;addPop(s.cat.x,s.cat.y-.6,tr("inTheAct"),"#ae3e60");audio("huh");s.events.push({type:"inTheAct",t:s.time});
+ if(s.pending!==null){s.pending+=dt;s.sitT=sit?s.sitT+dt:0;if(s.sitT>=CFG.sitHold-1e-9){s.pending=null;audio("closecall")}else if(!sit&&s.pending>=CFG.grace-1e-9){s.pending=null;s.jumped=true;s.strikes++;if(!CFG.noFail)addPop(s.cat.x,s.cat.y-.6,tr("inTheAct"),"#ae3e60");audio("huh");s.events.push({type:"inTheAct",t:s.time});
    // Caught in the act ends the run. The grace is 0.6 s (was 0.4): at 0.4 a freeze-on-sight player reacting in 0.38-0.45 s
    // (human reaction plus display and touch lag) was struck out almost every run. One strike (was two): with two,
    // lift-and-go and sit-on-the-flap lines escaped after one strike (Q1 supervisor round 2), and freeze-on-sight bots take
    // no strike at reaction 0.45-0.55 s, so one costs careful play nothing. (Q2: the two-strike warning, the "barely" title
    // and the trust-again flap message could never show, so they and their code are gone.)
-   s.susp=100;finish("caught");return}}
+   if(CFG.noFail)closeCall();else{s.susp=100;finish("caught");return}}}
  // Sitting innocently next to a broken (or falling) item is not very convincing: suspicion rises CFG.evidenceMul times faster.
  // Sitting seen: suspicion rises during the doubt (CFG.evidenceMul times faster next to a broken item), then the owner
  // believes the cat until the next sighting. The evidence line shows only while that faster rise applies.
@@ -527,12 +609,13 @@ function update(dt){if(!s||s.done)return;
   const doubting=s.doubt<CFG.doubt;if(doubting)s.susp+=CFG.riseSit*wary*(ev?CFG.evidenceMul:1)*dt;if(ev&&CFG.evidenceMul>1&&doubting&&!s.evidenceSaid){s.evidenceSaid=true;addPop(s.cat.x,s.cat.y-.6,tr("evidence"),"#ae3e60");s.events.push({type:"evidence",t:s.time})}if(!s.wasInnocent)audio("meow")}else if(s.pending===null)s.susp+=CFG.riseMove*dt}
  else s.susp=Math.max(0,s.susp-CFG.drain*dt);
  s.wasInnocent=sit;if(seen&&s.spot)s.spot.moving=!sit;
- if(s.susp>=100){s.susp=100;finish("caught");return}
+ if(s.susp>=100){if(CFG.noFail)closeCall();else{s.susp=100;finish("caught");return}}
  const ct=tileOf(s.cat);if(ct.x===s.door.x&&ct.y===s.door.y){// Calm: low suspicion, out of sight, and no sighting still in its grace (a cat spotted moving cannot dash through the
    // flap before the owner reacts; sitting still clears it). After a strike, the owner must believe the cat once more
    // (seen sitting through a doubt) before the flap opens: a caught-in-the-act cat cannot just wait out the suspicion.
-   const calm=s.susp<CFG.flapCalm&&!seen&&s.pending===null,short=shortBy();if(s.got>=CFG.need&&!short&&calm){finish("escape");return}if(!s.lockedSaid){s.lockedSaid=true;addPop(s.door.x+.5,s.door.y-.1,tr(s.got<CFG.need?"flapLocked":short?"flapScore":"flapWatched",{n:short,need:CFG.need}),"#923b60")}}else s.lockedSaid=false;
- s.peak=Math.max(s.peak,s.susp);if(s.time>=CFG.time){s.time=CFG.time;finish("time")}
+   const calm=s.susp<CFG.flapCalm&&!seen&&s.pending===null,short=shortBy();if(s.got>=CFG.need&&!short&&calm){finish("escape");return}if(!s.lockedSaid){s.lockedSaid=true;note(s.got<CFG.need?"flapLocked":short?"flapScore":"flapWatched",{n:short,need:CFG.need})}}else s.lockedSaid=false;
+ if(s.susp>.5&&!s.suspSaid){s.suspSaid=true;note(CFG.noFail?"suspNote1":"suspNote3")}
+ s.peak=Math.max(s.peak,s.susp);if(s.time>=CFG.time){s.time=CFG.time;if(!CFG.noFail)finish("time")}
 }
 const clock=t=>{const n=Math.max(0,Math.floor(t));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")};
 // Three challenge badges per room (replay pull, Q3): never seen; at least one decoy fish; everything taken and broken.
@@ -547,8 +630,8 @@ function badgeLine(r){const cat=catLine(r)+"\n"+dailyLine();if(r.kind!=="escape"
  const next=BADGES.find(b=>!all.includes(b));return got+"\n"+(next?tr("next_"+next):tr("badgesAll"))+"\n"+cat}
 function starsFor(score){return CFG.stars.filter(v=>score>=v).length}
 function recapText(r){if(!r)return "";
- if(r.kind==="caught"){const st=STAGES[STAGE],place=r.place?tr("nextTo",{n:tr(r.place)}):tr("middle",{room:lang==="zh"?st.placeZh:st.placeEn});return tr("recapCaught",{place,t:clock(r.t),state:tr(r.moving?"moving":"sitting")})}
- if(r.kind==="escape")return tr("recapEscape",{t:clock(r.t),base:r.base,bonus:r.bonus||0});return tr("recapTime",{t:clock(r.t),broken:r.broken,fish:r.fish})}
+ if(r.kind==="caught"){const st=STAGES[STAGE],place=r.place?tr("nextTo",{n:tr(r.place)}):tr("open");return tr("recapCaught",{place,t:clock(r.t),state:tr(r.moving?"moving":"sitting")})}
+ if(r.kind==="escape")return tr(r.bonus?"recapEscape":"recapEscape0",{t:clock(r.t),base:r.base,bonus:r.bonus||0});return tr("recapTime",{t:clock(r.t),broken:r.broken,fish:r.fish})}
 // Escape: score x the flap's 1.5; a full sweep (every fish taken and every item broken) first adds CFG.timeBonus per whole
 // second left. Caught, or out of time (the owner is back): no stars.
 const swept=()=>s.fish.every(f=>f.taken)&&!s.queue.length&&(!s.guard||s.guard.taken)&&s.items.every(i=>i.state==="broken");
@@ -557,9 +640,9 @@ const swept=()=>s.fish.every(f=>f.taken)&&!s.queue.length&&(!s.guard||s.guard.ta
 const clearBase=()=>Math.ceil(CFG.stars[0]/CFG.flap),timeBonusNow=()=>swept()?CFG.timeBonus*Math.max(0,Math.floor(CFG.time-s.time)):0,
  shortBy=()=>Math.max(0,clearBase()-s.score-timeBonusNow());
 function finish(kind){s.done=true;input.drag=null;input.keys.clear();const base=s.score,bonus=kind==="escape"?timeBonusNow():0,
- final=kind==="escape"?Math.round((base+bonus)*CFG.flap):base,stars=kind==="escape"?Math.min(starsFor(final),s.peak<CFG.star3Susp?3:2):0;
+ final=kind==="escape"?Math.round((base+bonus)*CFG.flap):base,stars=kind==="escape"?Math.min(starsFor(final),s.peak<CFG.star3Susp&&!s.star3Lost?3:2):0;
  const spot=s.spot||{t:s.time,place:landmark(s.cat),moving:false};
- s.result={kind,base,score:final,stars,peak:Math.round(s.peak),sightings:s.sightings,strikes:s.strikes,evidence:nearEvidence(),bonus,recap:kind==="caught"?{kind,t:spot.t,place:spot.place,moving:spot.moving}:{kind,t:s.time,base,bonus,broken:s.broken,fish:s.got}};
+ s.result={kind,base,score:final,stars,star3Lost:!!s.star3Lost,peak:Math.round(s.peak),sightings:s.sightings,strikes:s.strikes,evidence:nearEvidence(),bonus,recap:kind==="caught"?{kind,t:spot.t,place:spot.place,moving:spot.moving}:{kind,t:s.time,base,bonus,broken:s.broken,fish:s.got}};
  const a=actSave(),id=stageId(STAGE),prev=a.best[id];if(kind==="escape")a.unlocked=Math.max(unlocked(),Math.min(STAGES.length-1,STAGE+1));s.result.best=Math.max(final,Number(prev?.score)||0);
   const had=Array.isArray(prev?.badges)?prev.badges.filter(b=>BADGES.includes(b)):[],won=kind==="escape"?BADGES.filter(b=>b==="unseen"?!s.sightings:b==="decoy"?s.decoys>0:swept()):[];
   const catsBefore=catsOpen();s.result.badges=won;s.result.newBadges=won.filter(b=>!had.includes(b));s.result.allBadges=BADGES.filter(b=>had.includes(b)||won.includes(b));
@@ -570,7 +653,7 @@ function finish(kind){s.done=true;input.drag=null;input.keys.clear();const base=
  metric(kind==="escape"?"game_complete":"game_over",{level:LEVEL,score:final,stars,bonus,steps:Math.round(s.walked),duration});
  showResult()}
 // ---- drawing -------------------------------------------------------------------------------------------------------------
-function cone(){const o=s.owner,n=28,half=CFG.cone/2*DEG,k=windupK();ctx.fillStyle=k>0?"rgba(213,108,170,"+(.4+.3*k).toFixed(3)+")":"#d56caa67";ctx.beginPath();ctx.moveTo(o.x*T,o.y*T);
+function cone(){const o=s.owner,n=28,half=CFG.cone/2*DEG,k=tutOn()&&s.tut.wait?.5+.5*Math.sin(s.tut.flash*14):windupK();ctx.fillStyle=k>0?"rgba(213,108,170,"+(.4+.3*k).toFixed(3)+")":"#d56caa67";ctx.beginPath();ctx.moveTo(o.x*T,o.y*T);
  const span=s.d2==="basket"?half:2*half;for(let i=0;i<=n;i++){const a=o.ang-half+span*i/n,d=rayLen(a);ctx.lineTo((o.x+Math.cos(a)*d)*T,(o.y+Math.sin(a)*d)*T)}ctx.closePath();ctx.fill()}
 function frame(time){
  // Background, floor tiles, sofas, wall band, border and door: classic drawFrame's own calls.
@@ -585,11 +668,15 @@ function frame(time){
  const open=s.got>=CFG.need&&!shortBy();
  if(open){round(s.door.x*T+10,s.door.y*T+14,64,66,20,"#8fba9c");round(s.door.x*T+16,s.door.y*T+20,52,54,15,"#e0f5db")}else{round(s.door.x*T+10,s.door.y*T+14,64,66,20,"#d997aa");round(s.door.x*T+16,s.door.y*T+20,52,54,15,"#ffcbda")}
  label("⌂",...off(s.door.x*T+42,s.door.y*T+42,0,16),"bold 42px system-ui",open?"#326a48":"#9a426c");
- label(open?tr("flap"):s.got<CFG.need?s.got+"/"+CFG.need:"−"+shortBy(),...off(s.door.x*T+42,s.door.y*T+42,0,33),"bold 14px system-ui",open?"#2c7753":"#923b60");
+ if(open)label(tr("flap"),...off(s.door.x*T+42,s.door.y*T+42,0,33),"bold 14px system-ui","#2c7753");
  // The chore route readout: every stop as a small dot, the next stop larger, and a dashed line from the owner along the path.
  const o=s.owner,rv=routeView();for(const p of rv.stops)shape((p.x+.5)*T,(p.y+.5)*T,rv.r.stop,"#c07fa899");
  if(rv.line.length>1){ctx.save();ctx.setLineDash([6,8]);ctx.strokeStyle="#c07fa877";ctx.lineWidth=rv.r.line;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(rv.line[0].x*T,rv.line[0].y*T);for(const p of rv.line.slice(1))ctx.lineTo(p.x*T,p.y*T);ctx.stroke();ctx.restore()}
  if(rv.next)shape((rv.next.x+.5)*T,(rv.next.y+.5)*T,rv.r.next,"#c07fa8cc");
+ // The tapped walk: a dotted path and a pulsing destination ring, gold where it is out of sight and pink where the owner's
+ // cone covers it now or after their next turn (change 3).
+ if(input.path&&input.path.length&&!s.done){const risk=riskOf(input.path),r=Math.max(5,4*dotK);input.path.forEach((p,i)=>{if(!p.poke)shape(p.x*T,p.y*T,r,risk[i]?"#e0567add":"#eea23add")});
+  const d=input.dest;if(d){const pl=1+.1*Math.sin(time*.012);ctx.save();ctx.strokeStyle=risk[risk.length-1]?"#e0567a":"#eea23a";ctx.lineWidth=Math.max(4,3*dotK);ctx.beginPath();ctx.arc(d.x*T,d.y*T,T*.36*pl,0,Math.PI*2);ctx.stroke();ctx.restore()}}
  for(const p of s.boxes)boxDraw(p.x*T+42,p.y*T+42);
  // The locked door, with a dotted line to the vase on its frame that opens it; open, it shows as a thin panel swung aside.
  if(s.gate){const g=s.gate,px=g.x*T,py=g.y*T;if(!g.open){doorDraw(px+T/2,py+T/2);const k=g.key;if(k.state==="shelf"){ctx.save();ctx.setLineDash([3,7]);ctx.strokeStyle="#ba8143aa";ctx.lineWidth=3;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(k.x*T,k.y*T);ctx.lineTo(px+T/2,py+T/2);ctx.stroke();ctx.restore()}}
@@ -602,11 +689,12 @@ function frame(time){
  for(const n of s.noises){ctx.save();ctx.globalAlpha=Math.max(0,1-n.t);ctx.strokeStyle="#af6bcb88";ctx.lineWidth=4;ctx.beginPath();ctx.arc(n.x*T,n.y*T,8+n.t*2.2*T,0,Math.PI*2);ctx.stroke();ctx.restore()}
  for(const it of s.items){const px=it.x*T,py=it.y*T;
   if(it.state==="broken")vaseDraw(px,py,true,time);
-  else if(it.state==="shelf")vaseDraw(px,py-(it.shelf?8:0),false,time);
+  else if(it.state==="shelf"){ctx.save();ctx.strokeStyle="#e09a3acc";ctx.lineWidth=Math.max(2.5,2*dotK);ctx.setLineDash([5,5]);ctx.beginPath();ctx.ellipse(px,py+(it.shelf?10:18),24,8,0,0,Math.PI*2);ctx.stroke();ctx.restore();vaseDraw(px,py-(it.shelf?8:0),false,time)}
   else{const [ax,ay]=off(px,py,0,-it.z*T);ctx.save();ctx.translate(ax,ay);ctx.rotate(it.rot);vaseDraw(0,0,false,time);ctx.restore()}}
  for(const f of s.fish)if(!f.taken)fishDraw(f.x*T,f.y*T-2,time);if(s.guard&&!s.guard.taken)fishDraw(s.guard.x*T,s.guard.y*T-2,time);
  const hx=o.x*T,hy=o.y*T;if(MIR)humanDraw(Math.max(57,Math.min(804,hx+10)),hy,time);else humanDraw(hx,Math.max(57,Math.min(552,hy+10)),time);if(s.vacuum)vacuumTagDraw(s.vacuum.x*T,s.vacuum.y*T);if(s.dog)petTagDraw(s.dog.x*T,s.dog.y*T,tr("dogTag"),"#8a5a3c");
- if(s.guard&&!s.guard.taken)boardLabel("×"+CFG.guardMul*CFG.decoyMul,...off(s.guard.x*T,s.guard.y*T,0,-30),"bold 15px Nunito, system-ui",decoyOn()?"#2c7753":"#923b60");
+ if(s.guard&&!s.guard.taken){boardLabel("×"+CFG.guardMul*CFG.decoyMul,...off(s.guard.x*T,s.guard.y*T,10,-30),"bold 15px Nunito, system-ui",decoyOn()?"#2c7753":"#923b60");
+  scr(...off(s.guard.x*T,s.guard.y*T,-16,-35),(sx,sy)=>{ellipse(sx,sy,10,6,"#fff");ctx.strokeStyle=decoyOn()?"#2c7753":"#923b60";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(sx,sy,10,6,0,0,Math.PI*2);ctx.stroke();shape(sx,sy,3.2,decoyOn()?"#2c7753":"#923b60");if(decoyOn())stroke(sx-11,sy+7,sx+11,sy-7,"#2c7753",2.5)})}
  if(o.mode==="nap")boardLabel("Z z z",...off(hx,hy,0,-41+Math.sin(time*.004)*3),"bold 18px Nunito, system-ui","#816d9e");
  if(o.mode==="investigate"||o.mode==="look")boardLabel("?",...off(hx,hy,25,-33),"bold 26px Fredoka,system-ui","#9b66b8");
  const ca=s.cat,sit=innocent()||s.done,catX=ca.x*T,catY=ca.y*T,hop=!sit&&Math.hypot(ca.vx,ca.vy)>.3&&!reduceMotion?Math.abs(Math.sin(time*.018))*6:0,ct=sit?0:time;
@@ -614,8 +702,14 @@ function frame(time){
  if(MIR)catDraw(Math.max(lo,Math.min(804,catX+d)),catY,ct);else catDraw(catX,Math.max(lo,Math.min(552,catY+d)),ct);
  if(hidden(ca)){const t=tileOf(ca);scr((t.x+.5)*T,(t.y+.5)*T,(sx,sy)=>{round(sx-27,sy+3,54,27,5,"#e2b380");label("♡",sx,sy+25,"19px system-ui","#c18395")})}}
  if(!s.done&&s.seen&&!sit||(!s.done&&s.time-s.bang<.5))boardLabel("!",...off(catX,catY,0,-62),"bold 38px Fredoka,system-ui","#e76e7a");
- if(windupK()>0)boardLabel("?",...off(catX,catY,0,-62),"bold 34px Fredoka,system-ui","#9b66b8");
+ if(!s.done&&(windupK()>0||tutOn()&&s.tut.wait))boardLabel("!",...off(hx,hy,0,-64),"bold 40px Fredoka,system-ui","#e76e7a");
+ // "Crash first" (change 9): an arrow from the cat to the nearest vase still standing, for 3 s.
+ if(!s.done&&s.time-s.arrowT<3){let best=null,bd=1e9;for(const it of s.items)if(it.state==="shelf"){const d=Math.hypot(it.x-ca.x,it.y-ca.y);if(d<bd){bd=d;best=it}}
+  if(best&&bd>.6){const ax=ca.x*T,ay=ca.y*T,bx=best.x*T,by=best.y*T,d=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/d,uy=(by-ay)/d,ex=bx-ux*34,ey=by-uy*34;stroke(ax+ux*30,ay+uy*30,ex,ey,"#e09a3a",6);ctx.fillStyle="#e09a3a";ctx.beginPath();ctx.moveTo(ex+ux*14,ey+uy*14);ctx.lineTo(ex-uy*11,ey+ux*11);ctx.lineTo(ex+uy*11,ey-ux*11);ctx.closePath();ctx.fill()}}
  {const k=catTag(sit);if(k)scr(catX,catY,(sx,sy,w,h)=>guideTagAt(sx,sy,w,h,tr(k),-96,k==="innocent"?"#674962":"#c4475a"))}
+ if(tutOn()&&!s.done){const t=TUT[s.tut.i],w=s.tut.wait,cx=(w?ca.x:t.at[0]+.5)*T,cy=(w?ca.y:t.at[1]+.5)*T,R=T*.62,pl=1+.12*Math.sin(time*.01)+(s.tut.nudgeT<.4?.3*(1-s.tut.nudgeT/.4):0);
+  ctx.save();ctx.fillStyle=w?"#3b2a4026":"#3b2a4052";ctx.beginPath();ctx.rect(0,0,840,588);ctx.moveTo(cx+R,cy);ctx.arc(cx,cy,R,0,Math.PI*2,true);if(w){ctx.moveTo(o.x*T+R,o.y*T);ctx.arc(o.x*T,o.y*T,R,0,Math.PI*2,true)}ctx.fill("evenodd");
+  ctx.strokeStyle="#ffcf4d";ctx.lineWidth=6;ctx.shadowColor="#ffcf4d";ctx.shadowBlur=14;ctx.beginPath();ctx.arc(cx,cy,R*.8*pl,0,Math.PI*2);ctx.stroke();ctx.restore()}
  for(const p of s.pops)boardLabel(p.text,...off(p.x*T,p.y*T,0,-30-p.t*30),"bold 22px Fredoka,Nunito,system-ui",p.col);
  for(let i=fx.length-1;i>=0;i--){const p=fx[i];shape(p.x,p.y,Math.max(1,p.life/8),p.col);p.x+=MIR?p.dy:p.dx;p.y+=MIR?p.dx:p.dy;p.dy+=.07;p.life--;if(p.life<0)fx.splice(i,1)}
 }
@@ -624,7 +718,10 @@ function draw(time){if(!s)return;fit();ctx.save();try{if(TR){ctx.transform(0,1,1
 let menuOpen=false,hudCache={};
 function setText(id,v){if(hudCache[id]===v)return;hudCache[id]=v;const el=$(id);if(el)el.textContent=v}
 // The exit condition, always in the HUD: fish until 3, then the points still missing, then "Flap open" (green).
-function goalText(){const short=shortBy();return s.got<CFG.need?tr("goalFish",{n:s.got,need:CFG.need}):short?tr("goalPts",{n:short}):tr("goalOpen")}
+// Change 8: one goal with both counts from the start, never swapping its wording. Points count the time bonus a sweep would add.
+const ptsNow=()=>Math.min(clearBase(),s.score+timeBonusNow());
+function goalText(){return tr("goalChip",{n:Math.min(s.got,CFG.need),need:CFG.need,p:ptsNow(),pts:clearBase()})}
+function goalLine(){return tr("goalBoth",{n:Math.min(s.got,CFG.need),need:CFG.need,p:ptsNow(),pts:clearBase()})}
 // The tag over the cat. While a sighting is pending it says what clears it: "Let go!" while moving, then "Hold still…" for the
 // sitHold seconds the cat must stay put; once cleared (and still watched) it reads "innocent".
 // 0 when the cone is off the cat or the sighting is on; 0-1 while the cone winds up on the cat.
@@ -635,12 +732,20 @@ function hud(){if(!s)return;setText("hudScore",String(s.score));{const g=goalTex
  const hot=s.seen?"1":"0";if(hudCache.hot!==hot){hudCache.hot=hot;$("susp")?.classList?.toggle?.("seen",s.seen)}
  // Coach, until the first move only (then it fades, so it never covers the room in play): the goal, and the controls
  // in the first room, or the room's twist (Day 2: the warier owner) elsewhere.
+ {const fb=$("freezeBtn");if(fb){const on=!!(input.path||input.drag)&&!s.done,glow=tutOn()&&s.tut.wait;if(hudCache.fz!==on){hudCache.fz=on;fb.disabled=!on}if(hudCache.fzg!==glow){hudCache.fzg=glow;fb.classList?.toggle?.("glow",glow)}}}
  const coach=$("coach");if(coach){const txt=s.done?"":coachText();if(txt)setText("coach",txt);const off=!txt;if(hudCache.coachOff!==off){hudCache.coachOff=off;coach.classList?.toggle?.("off",off);coach.setAttribute?.("aria-hidden",String(off))}}}
-function coachText(){if(s.started)return "";const st=STAGES[STAGE];return tr("goal",{n:CFG.need,pts:clearBase()})+"\n"+(st.day===2?dayTag(STAGE)+" · "+tr("d2_"+st.d2)+(st.door2?"\n"+tr("hint_door"):""):tr(st.twist?"hint_"+st.twist:"coach"))+(st.day===1&&st.intro?"\n"+tr("intro_"+st.intro):"")}
+// The coach row under the board (never over the room): the tutorial prompt, else a 4 s hint, else the room's opening line
+// before the first move, else the goal line; rooms 1-2 add the star rule (change 1).
+function coachText(){const st=STAGES[STAGE];
+ if(tutOn()){const t=TUT[s.tut.i];return tr(t.k!=="freeze"?"tut_"+t.k:s.tut.wait?"tut_freeze":s.tut.turned?"holdStill":"tut_next")}
+ const star=CFG.noFail?"\n"+tr(s.star3Lost?"star3Lost":"starLine"):"";
+ if(s.note&&s.time-s.note.t<4)return tr(s.note.k,s.note.v||{})+star;
+ if(!s.started&&!s.tut)return (st.day===2?dayTag(STAGE)+" · "+tr("d2_"+st.d2)+(st.door2?"\n"+tr("hint_door"):""):tr(st.twist&&st.twist!=="vacuum"?"hint_"+st.twist:"coach"))+(st.day===1&&st.intro?"\n"+tr("intro_"+st.intro):"")+"\n"+goalLine();
+ return goalLine()+star}
 function translateUI(){hudCache={};document.documentElement.lang=lang==="zh"?"zh-CN":"en";
  const set=(id,k)=>{const el=$(id);if(el)el.textContent=tr(k)};
  set("menuButtonLabel","menu");set("menuResume","resume");set("menuRestart","restart");set("menuClassic","classic");set("resultClassic","classic");
- set("retryResult","retry");set("back","back");set("rule1","rule1");set("rule2","rule2");set("rule3","rule3");set("catsTitle","cats");{const el=$("roomTag");if(el)el.textContent=stageName(STAGE)}set("hudScoreLabel","score");set("suspLabel","suspicion");set("hudTimeLabel","time");
+ set("retryResult","retry");set("back","back");set("rule1","rule1");set("rule2","rule2");set("rule3","rule3");set("catsTitle","cats");{const el=$("roomTag");if(el)el.textContent=stageName(STAGE)}set("hudScoreLabel","score");set("freezeLabel","freeze");set("menuTutorial","replayTut");$("freezeBtn")?.setAttribute?.("aria-label",tr("freeze"));set("suspLabel","suspicion");set("hudTimeLabel","time");
  $("board")?.setAttribute?.("aria-label",tr("board",{room:roomName(STAGE)}));renderRooms();renderCats();set("nextResult","next");$("susp")?.setAttribute?.("aria-label",tr("suspicion"));
  const snd=$("sound");if(snd)snd.textContent=tr(window.MorrowwishAudio?.isEnabled?.()===false?"soundOff":"soundOn");
  if(s?.result)fillResult()}
@@ -661,7 +766,7 @@ function fillResult(){const r=s.result;
  setText("resultRecap",recapText(r.recap));{const bl=$("resultBadges"),t=badgeLine(r);if(bl){bl.hidden=!t;const esc=r.kind==="escape",[items,...nexts]=t?t.split("\n"):[""],next=nexts.join("\n");if(!bl.replaceChildren||!document.createTextNode)setText("resultBadges",t);
   else bl.replaceChildren(...(!t?[]:!esc?[document.createTextNode(t)]:[...items.split("   ").flatMap((x,i)=>{const e=document.createElement("span");e.className="act-badge "+(x.startsWith("✓")?"got":"todo");e.textContent=x;return i?[document.createTextNode("   "),e]:[e]}),document.createTextNode("\n"+next)]))}}
  // A caught or out-of-time run gets one tip for next time.
- const tip=r.kind==="time"?"tipTime":r.kind==="escape"?(r.stars<3?"tipStar3":""):r.recap.moving||r.strikes?"tipMoving":r.evidence&&CFG.evidenceMul>1?"tipEvidence":"tipSitting";
+ const tip=r.kind==="time"?"tipTime":r.kind==="escape"?(r.star3Lost?"tipClose":r.stars<3?"tipStar3":""):r.recap.moving||r.strikes?"tipMoving":r.evidence&&CFG.evidenceMul>1?"tipEvidence":"tipSitting";
  const th=$("resultHint");if(th){th.hidden=!tip;setText("resultHint",tip?tr(tip,{g:CFG.grace,pts:CFG.stars[2],n:r.peak,lim:CFG.star3Susp}):"")}
  const nx=$("nextResult");if(nx)nx.hidden=!(r.kind==="escape"&&STAGE+1<STAGES.length);
  const dy=$("dailyResult");if(dy){dy.hidden=!(unlocked()>=DAILY_AT()&&!STAGES[STAGE].daily&&!(nx&&!nx.hidden&&STAGE+1===DAILY_AT()));dy.textContent=tr("dailyGo")}}
@@ -673,6 +778,8 @@ $("retryResult")&&($("retryResult").onclick=restart);
 $("nextResult")&&($("nextResult").onclick=()=>goStage(STAGE+1));$("dailyResult")&&($("dailyResult").onclick=()=>goStage(DAILY_AT()));
 $("menuRestart")&&($("menuRestart").onclick=restart);
 $("menuResume")&&($("menuResume").onclick=()=>setMenu(false));
+$("freezeBtn")&&($("freezeBtn").onclick=()=>{freezeCat()});
+$("menuTutorial")&&($("menuTutorial").onclick=()=>{actSave().tut=0;saveGame();goStage(0)});
 $("menuButton")&&($("menuButton").onclick=()=>setMenu(!menuOpen));
 $("sound")&&($("sound").onclick=()=>{window.MorrowwishAudio?.toggle?.();$("sound").textContent=tr(window.MorrowwishAudio?.isEnabled?.()?"soundOn":"soundOff")});
 // On touch the lifted target sits CFG.lift CSS px above the finger (less near the board's bottom edge); worldAt returns the
@@ -680,14 +787,18 @@ $("sound")&&($("sound").onclick=()=>{window.MorrowwishAudio?.toggle?.();$("sound
 function worldAt(e){const r=c.getBoundingClientRect(),lift=e.pointerType==="touch"?CFG.lift*Math.max(0,Math.min(1,(r.top+r.height-e.clientY)/(CFG.lift*1.5))):0;
  const fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height,ly=(e.clientY-lift-r.top)/r.height;
  return TR?{x:fy*840/T,y:fx*588/T,lx:ly*840/T,ly:fx*588/T}:{x:fx*840/T,y:fy*588/T,lx:fx*840/T,ly:ly*588/T}}
+// Tap to move: a press that moves less than CFG.dragPx CSS px before it lifts is a tap (route the cat there); one that moves
+// more is a drag (the earlier control, the cat follows the finger). A press within CFG.freezePx of the cat's centre is about
+// the cat: it freezes a walking cat at once and never starts a walk.
 let pointer=null;
-c.addEventListener?.("pointerdown",e=>{if(menuOpen||s.done)return;pointer=e.pointerId;try{c.setPointerCapture?.(e.pointerId)}catch{}const p=worldAt(e);act.drag(p.x,p.y,p.lx,p.ly);e.preventDefault?.()});
-c.addEventListener?.("pointermove",e=>{if(pointer!==e.pointerId||!input.drag)return;const p=worldAt(e);act.drag(p.x,p.y,p.lx,p.ly)});
-const up=e=>{if(pointer!==e.pointerId)return;pointer=null;act.release()};
+function nearCat(e){const r=c.getBoundingClientRect(),k=(Number(r.width)||SW())/SW(),cx=r.left+(TR?s.cat.y:s.cat.x)*T*k,cy=r.top+(TR?s.cat.x:s.cat.y)*T*k;return Math.hypot(e.clientX-cx,e.clientY-cy)<=CFG.freezePx}
+c.addEventListener?.("pointerdown",e=>{if(menuOpen||s.done)return;try{c.setPointerCapture?.(e.pointerId)}catch{}const onCat=nearCat(e);if(onCat)freezeCat();pointer={id:e.pointerId,x:e.clientX,y:e.clientY,p:worldAt(e),drag:false,onCat};e.preventDefault?.()});
+c.addEventListener?.("pointermove",e=>{const P=pointer;if(!P||P.id!==e.pointerId)return;if(!P.drag&&Math.hypot(e.clientX-P.x,e.clientY-P.y)>CFG.dragPx)P.drag=true;if(P.drag){const p=worldAt(e);act.drag(p.x,p.y,p.lx,p.ly)}});
+const up=e=>{const P=pointer;if(!P||P.id!==e.pointerId)return;pointer=null;if(P.drag)act.release();else if(!P.onCat&&e.type!=="pointercancel"&&e.type!=="lostpointercapture")act.tap(P.p.x,P.p.y)};
 c.addEventListener?.("pointerup",up);c.addEventListener?.("pointercancel",up);c.addEventListener?.("lostpointercapture",up);
 window.addEventListener?.("keydown",e=>{if(e.key==="Escape"){setMenu(!menuOpen);return}if(KEYDIR[e.key]||e.key===" "){if(e.target?.closest?.("button,a,input"))return;e.preventDefault?.();if(KEYDIR[e.key]&&!keyBoard){keyBoard=true}act.key(e.key,true)}});
 window.addEventListener?.("keyup",e=>{if(KEYDIR[e.key])act.key(e.key,false);if(e.key.length===1)for(const k of [e.key.toLowerCase(),e.key.toUpperCase()])input.keys.delete(k)});
-window.addEventListener?.("blur",()=>{input.drag=null;input.keys.clear()});
+window.addEventListener?.("blur",()=>{input.drag=null;input.keys.clear();pointer=null});
 window.addEventListener?.("morrowwish-language-change",e=>{lang=(e?.detail?.lang||window.MorrowwishI18n?.get?.())==="zh"?"zh":"en";translateUI()});
 // ---- loop ----------------------------------------------------------------------------------------------------------------
 let acc=0,lastT=null;
@@ -696,7 +807,9 @@ function tick(now){if(lastT===null)lastT=now;const dt=Math.min(.1,Math.max(0,(no
  if(!paused()){acc+=dt;while(acc>=STEP){update(STEP);acc-=STEP}}else acc=0;draw(now);hud();requestAnimationFrame(tick)}
 fresh();translateUI();
 // Deterministic test seam: step(dt) advances in fixed 1/60 s steps, exactly like the live loop.
-window.__PAWSIBLY_TEST__={getState:()=>s,step(dt){const n=Math.round(dt/STEP);for(let i=0;i<n;i++)update(STEP);hud();return s},catTag:()=>catTag(innocent()||!!(s&&s.done)),windupK:()=>windupK(),input:act,rooms:ROOMS,
+window.__PAWSIBLY_TEST__={walk:()=>input.path?{path:input.path.map(p=>({x:p.x,y:p.y})),dest:input.dest&&{...input.dest},wait:input.wait,risky:riskOf(input.path)}:null,innocent:()=>innocent(),shortBy:()=>shortBy(),coach:()=>coachText(),
+ tutorial:()=>s.tut?{step:s.tut.done?"done":TUT[s.tut.i].k,i:s.tut.i,done:s.tut.done,wait:s.tut.wait,turned:s.tut.turned,target:tutTarget(),nudges:s.tut.nudges}:null,skipTutorial(){actSave().tut=1;saveGame();fresh();return s},
+ getState:()=>s,step(dt){const n=Math.round(dt/STEP);for(let i=0;i<n;i++)update(STEP);hud();return s},catTag:()=>catTag(innocent()||!!(s&&s.done)),windupK:()=>windupK(),input:act,rooms:ROOMS,
  get room(){return ROOM},get chores(){return CHORES},get stage(){return STAGE},stages:STAGES,goStage,unlocked,cfg:CFG,strings:TX,reset:()=>{fresh();return s},sees,recap:()=>recapText(s.result?.recap),noise,bark:()=>bark(),dogNose:()=>dogNose(),path:(a,b)=>bfs(a,b),draw:t=>draw(t),route:()=>routeView(),cues:()=>paw.cues(),dailyStage,
  audio:{state:()=>paw.state(),count:()=>({...paw.count}),render:type=>paw.render(type)}};
 requestAnimationFrame(tick);

@@ -1,0 +1,133 @@
+/* VIP Pawsibly act.js: the guided first minute and the opening difficulty (GAMEPLAY-PLAN.md; director changes 1, 2, 5, 6).
+   - Room 1 on a fresh save is the tutorial: walk, freeze, steal, knock, lure, each on one glowing target, one prompt of 8
+     words or fewer at a time; a tap elsewhere does nothing; the clock is frozen; the freeze step waits and cannot fail.
+   - Rooms 1-2 cannot end in a fail: a close call (caught in the act, or full suspicion) costs star 3, never the run; the
+     clock running out ends nothing. A sloppy bot (late taps, 30% wrong taps) clears both, 12 of 12. Room 3 can be lost.
+   - The honest tell: the owner's cone counts only after a tell of at least 0.6 s; a freeze at its first or its last frame
+     is safe, and no sighting ever starts without 0.6 s of tell before it. Headless vm run with a fake DOM (1 tile = 84 px). */
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const FILE=process.env.PAWSIBLY_ACT_FILE||'src/vip-games/pawsibly-innocent/act.js';
+const source=fs.readFileSync(FILE,'utf8');
+const SAVE='pawsibly-innocent-save-v1';
+function boot({seed=null,lang='en'}={}){
+ const nop=()=>{},nodes=new Map(),listeners={},saved={};
+ if(seed)saved[SAVE]=JSON.stringify(seed);
+ const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){return o[k]??nop}});
+ const rect={left:0,top:0,width:840,height:588};
+ function element(id){const attrs={};return{id,style:{setProperty:nop},classList:{add:nop,remove:nop,toggle:nop,contains:()=>false},hidden:false,disabled:false,textContent:'',appendChild:nop,replaceChildren(...k){this.textContent=k.map(n=>n.textContent).join('')},
+  setAttribute:(k,v)=>attrs[k]=String(v),getAttribute:k=>attrs[k]??null,attrs,querySelectorAll:()=>[],focus:nop,setPointerCapture:nop,
+  addEventListener(type,cb){listeners[id+':'+type]=cb},getContext:()=>ctx,width:840,height:588,getBoundingClientRect:()=>rect}}
+ const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element(id));return nodes.get(id)},createElement:element,createTextNode:t=>({textContent:t}),querySelector:()=>null,querySelectorAll:()=>[],documentElement:element('html')};
+ const window={MorrowwishI18n:{get:()=>lang},arcadeMetric:nop,innerWidth:0,innerHeight:0,addEventListener(n,h){listeners[n]=h}};
+ let frames=0;
+ vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:{language:'en-US'},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
+  localStorage:{getItem:k=>saved[k]??null,setItem:(k,v)=>saved[k]=v,removeItem:k=>delete saved[k]},
+  requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:()=>1,clearTimeout:nop},{timeout:2500});
+ const test=window.__PAWSIBLY_TEST__;
+ const ev=(x,y)=>({pointerId:1,pointerType:'touch',clientX:x,clientY:y,preventDefault:nop});
+ const tap=(wx,wy)=>{const x=wx*84,y=wy*84;listeners['board:pointerdown'](ev(x,y));listeners['board:pointerup'](ev(x,y))};
+ return {test,s:()=>test.getState(),nodes,saved,tap,el:id=>document.getElementById(id),coach:()=>document.getElementById('coach').textContent};
+}
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+const words=t=>t.trim().split(/\s+/).filter(w=>/[A-Za-z]/.test(w)).length,han=t=>(t.match(/[\u4e00-\u9fff]/g)||[]).length;
+const results=[];
+function check(name,fn){try{fn();results.push(['ok',name])}catch(e){results.push(['FAIL',name,(process.env.FULL?e.stack:e.message.split('\n')[0])])}}
+// Plays the tutorial by its glowing targets: returns the prompts seen per step.
+function playTutorial(g,{wrong=null,late=0}={}){const seen=[];let guard=0;
+ while(g.test.tutorial()&&!g.test.tutorial().done&&guard++<200){const t=g.test.tutorial();g.test.step(1/60);seen.push([t.step,g.coach()]);
+  if(t.step==='freeze'&&t.wait){if(late)g.test.step(late);const c=g.s().cat;g.tap(c.x,c.y);g.test.step(.5);continue}
+  if(wrong){g.tap(wrong.x,wrong.y);g.test.step(.3);wrong=null}
+  if(late)g.test.step(late);g.tap(t.target.x+.5,t.target.y+.5);for(let i=0;i<60&&g.test.tutorial()?.step===t.step&&!g.test.tutorial()?.wait;i++)g.test.step(.1)}
+ return seen}
+
+check('a fresh save opens room 1 as the tutorial: a live board and one short prompt, no start card',()=>{
+ for(const lang of ['en','zh']){const g=boot({lang});const t=g.test.tutorial();assert.ok(t&&!t.done,lang+': tutorial on');assert.equal(t.step,'walk');
+  assert.ok(t.target,'a glowing target');const p=g.coach();assert.ok(p.length>0,'a prompt');
+  assert.ok(lang==='en'?words(p)<=8:han(p)<=12,lang+' prompt within 8 words / 12 characters: '+p);assert.ok(!/\n/.test(p),'one line')}
+});
+
+check('each verb once on its target, in order; every prompt within 8 words or 12 characters',()=>{
+ for(const lang of ['en','zh']){const g=boot({lang});const seen=playTutorial(g);const steps=[...new Set(seen.map(x=>x[0]))];
+  assert.deepEqual(steps,['walk','freeze','fish','knock','lure'],lang+' step order');
+  for(const [,p] of seen)if(p)assert.ok(lang==='en'?words(p)<=8:han(p)<=12,lang+' prompt too long: '+p);
+  const s=g.s();assert.equal(s.got,2,'two fish by the end');assert.ok(s.decoys>=1,'the lure fish scored as a decoy');assert.equal(s.done,false,'not over');
+  assert.equal(JSON.parse(g.saved[SAVE]).act.tut,1,'the tutorial is saved as done');}
+});
+
+check('only the target reacts: a wrong tap neither moves the cat nor advances the step',()=>{
+ const g=boot(),s=g.s();const x=s.cat.x,y=s.cat.y;g.tap(8.5,0.5);g.test.step(1);
+ assert.equal(g.test.tutorial().step,'walk');assert.ok(s.cat.x===x&&s.cat.y===y,'the cat did not move');assert.ok(g.test.tutorial().nudges>=1,'the ring pulses instead');
+});
+
+check('the freeze step waits for the player and cannot fail; the clock stays frozen through the tutorial',()=>{
+ const g=boot(),s=g.s();const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);
+ const t1=g.test.tutorial();assert.equal(t1.step,'freeze');g.tap(t1.target.x+.5,t1.target.y+.5);
+ for(let i=0;i<80&&!g.test.tutorial().wait;i++)g.test.step(.05);assert.equal(g.test.tutorial().wait,true,'the owner turned mid-walk and the game waits');
+ const c={...s.cat};g.test.step(20);assert.ok(Math.hypot(s.cat.x-c.x,s.cat.y-c.y)<1e-9,'the world holds while waiting');assert.equal(s.done,false,'20 s of waiting: no fail');
+ assert.equal(s.time,0,'the clock is frozen');assert.ok(/freeze|定住/i.test(g.coach()),'the prompt says freeze: '+g.coach());
+ g.tap(s.cat.x,s.cat.y);g.test.step(4);assert.equal(g.test.tutorial().step,'fish','frozen in time: on to the fish');assert.equal(s.strikes,0);assert.equal(s.susp<1,true,'no suspicion');
+});
+
+function sloppyRun(stage,seedN){const r=rng(seedN);const g=boot({seed:{act:{tut:stage===0&&seedN%2?0:1,unlocked:2}}});g.test.goStage(stage);const s=()=>g.s();
+ const rand=()=>({x:Math.floor(r()*10)+.5,y:Math.floor(r()*7)+.5});let wait=0;
+ if(g.test.tutorial()&&!g.test.tutorial().done)playTutorial(g,{wrong:rand(),late:.6+r()*.6});
+ for(let i=0;i<6000&&!s().done;i++){g.test.step(1/20);
+  if(g.test.windupK()>0||s().pending!==null){if(r()<.7){g.test.step(.6+r()*.6);const c=s().cat;g.tap(c.x,c.y)}else{const p=rand();g.tap(p.x,p.y)}continue}
+  if(wait-->0)continue;wait=Math.floor(8+r()*16);
+  if(r()<.3){const p=rand();g.tap(p.x,p.y);continue}
+  const st=s();const fish=st.fish.filter(f=>!f.taken);const short=g.test.shortBy();
+  if(st.got<g.test.cfg.need&&fish.length){const f=fish[Math.floor(r()*fish.length)];g.tap(f.x,f.y)}
+  else if(short>0){const it=st.items.filter(i=>i.state==='shelf');if(it.length){const k=it[Math.floor(r()*it.length)];g.tap(k.x,k.y)}else{const f=fish[0];if(f)g.tap(f.x,f.y)}}
+  else g.tap(st.door.x+.5,st.door.y+.5)}
+ return s()}
+
+check('rooms 1-2 cannot end in a fail: the sloppy bot (late taps, 30% wrong) clears each 12 of 12',()=>{
+ for(const stage of [0,1]){const kinds=[];let closes=0;for(let n=1;n<=12;n++){const st=sloppyRun(stage,n*97+stage);kinds.push(st.result?.kind||'running');closes+=st.events.filter(e=>e.type==='closeCall').length}
+  assert.deepEqual(kinds,Array(12).fill('escape'),'stage '+stage+': '+kinds.join(','));}
+});
+
+check('a close call in rooms 1-2 takes star 3 at once, says so, and the run goes on; the clock ends nothing',()=>{
+ const g=boot({seed:{act:{tut:1}}}),s=g.s();const o=s.owner;o.x=4.5;o.y=6.5;o.mode='dwell';o.t=1e9;o.base=Math.PI;o.ang=Math.PI;o.path=[];
+ s.cat.x=2.5;s.cat.y=6.5;g.test.input.drag(0.6,6.5);for(let i=0;i<240&&!s.events.some(e=>e.type==='closeCall');i++)g.test.step(1/60);
+ assert.ok(s.events.some(e=>e.type==='closeCall'),'a close call');assert.ok(s.pops.some(p=>/star 3 lost/.test(p.text)),'pop: Seen: star 3 lost');
+ g.test.step(2);g.test.input.release();assert.equal(s.done,false,'not caught');assert.equal(s.star3Lost,true,'star 3 is gone');
+ s.time=g.test.cfg.time-0.05;g.test.step(1);assert.equal(s.done,false,'the clock running out ends nothing in room 1');
+ assert.ok(/Seen: star 3 lost/.test(g.coach()),'the lost star stays on screen: '+JSON.stringify(g.coach()));
+ const g2=boot({seed:{act:{tut:1}}});g2.tap(1.5,4.5);g2.test.step(.5);assert.ok(/Unseen = ★★★/.test(g2.coach()),'before any close call the star rule shows: '+JSON.stringify(g2.coach()));
+});
+
+check('room 3 is the first room that can be lost',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(2);const s=g.s();const o=s.owner;o.x=4.5;o.y=6.5;o.mode='dwell';o.t=1e9;o.base=Math.PI;o.ang=Math.PI;o.path=[];
+ s.cat.x=2.5;s.cat.y=6.5;g.test.input.drag(0.6,6.5);g.test.step(4);assert.equal(s.result?.kind,'caught','room 3 still catches a cat that never stops');
+});
+
+// The honest tell (director change 2): set up a cat walking along a row the owner then turns to.
+function tellSetup(){const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(2);const s=g.s();const o=s.owner;
+ o.x=6.5;o.y=6.5;o.mode='dwell';o.t=1e9;o.base=0;o.ang=0;o.path=[];o.phase=0;s.cat.x=1.5;s.cat.y=6.5;g.tap(4.5,6.5);g.test.step(.3);
+ o.base=Math.PI;o.ang=Math.PI;return {g,s}}
+check('the owner cone counts only after a tell of at least 0.6 s, shown as ! over the owner',()=>{
+ const {g,s}=tellSetup();let f=0;while(g.test.windupK()===0&&!s.seen&&f++<200)g.test.step(1/60);assert.equal(s.seen,false,'the tell comes first');
+ let frames=0;while(!s.seen&&frames<200){assert.ok(g.test.windupK()>0,'the tell shows on every frame before the cone counts');g.test.step(1/60);frames++}
+ assert.ok(frames+1>=36,'no sighting before 0.6 s of tell: '+(frames+1)+' frames (counting the first tell frame)');assert.ok(g.test.cfg.windup>=.6);
+});
+check('a freeze at the first frame and at the last frame of the tell is safe',()=>{
+ for(const at of ['first','last']){const {g,s}=tellSetup();let f=0;
+  while(g.test.windupK()===0&&f++<60)g.test.step(1/60);assert.ok(g.test.windupK()>0,'the tell started');
+  if(at==='last')while(g.test.windupK()>0&&g.test.windupK()<1-1/36&&!s.seen)g.test.step(1/60);
+  assert.equal(s.seen,false,at+': still in the tell');const c=s.cat;g.tap(c.x,c.y);g.test.step(4);
+  assert.equal(s.done,false,at+': not caught');assert.equal(s.strikes,0,at+': no strike')}
+});
+check('random play in room 3: 0 sightings start without 0.6 s of tell before them',()=>{
+ const r=rng(7);let sightings=0;
+ for(let run=0;run<6;run++){const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(2);let raw=0,prevSeen=false;
+  for(let i=0;i<60*60&&!g.s().done;i++){if(i%20===0){g.tap(Math.floor(r()*10)+.5,Math.floor(r()*7)+.5)}g.test.step(1/60);const s=g.s();
+   raw=g.test.windupK()>0||s.seen?raw+1:0;if(s.seen&&!prevSeen){sightings++;assert.ok(raw>=36,'a sighting after only '+raw+' frames of tell')}prevSeen=s.seen}}
+ assert.ok(sightings>0,'the random runs were seen at least once');
+});
+
+const bad=results.filter(r=>r[0]!=='ok');
+for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
+if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tutorial checks failed`);process.exit(1)}
+console.log(`\nAll ${results.length} Pawsibly tutorial and opening checks passed`);
