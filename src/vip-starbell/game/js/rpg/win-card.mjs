@@ -136,7 +136,7 @@ export function showWinCard(doc,card,onDone){
    b.append(el(doc,"b",null,tr(t.name)+" · "+tr(t.path.name)),el(doc,"span","rc-small",tr(t.text)));
    b.onclick=()=>{chosen=id;for(const x of row.children)x.setAttribute("aria-pressed",String(x===b));go.disabled=false;go.focus();};row.append(b);}
   box.append(row);go.disabled=true;go.dataset.talent="1";pickTalent=()=>chosen&&pick(chosen);}
- if(card.cliff)box.append(el(doc,"div","rc-line",tr(card.cliff)));
+ if(card.payoff)box.append(el(doc,"div","rc-line rc-payoff",tr(card.payoff)));if(card.cliff)box.append(el(doc,"div","rc-line",tr(card.cliff)));
  // The goal names the live main-quest step when the map shows one, so card and quest pill agree.
  const liveGoal=()=>((doc.querySelector('[data-next-scene][data-quest-kind="main"]')||doc.querySelector(".rw-next"))?.textContent||"").replace(/^\s*(主线下一步：|Main quest next: )/,"").replace(/\s*›\s*$/,"").trim();/* v31 card1: read the visible main-quest button first; .rw-next can be stale behind it */
  const goalText=()=>tr(["下一步：","Next: "])+(liveGoal()||tr(card.goal).replace(/^下一步：|^Next: /,""));
@@ -188,7 +188,7 @@ function install(win){
   const card=planCard(S,b,before);if(pending0?.result)card.result=pending0.result;
   // starbell-4: Gran's request (with its contradiction) follows the guided win; wild fights 2-3 report its progress.
   if(card.first&&regionOf(b)==="harbor")card.cliff=[...GRAN.cliff];/* one next target: the goal stays the main quest */
-  if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2&&b._vipSlot2Shown)card.did=SLOT2.did(b._vipSlot2);card.side=n>=2?[...GRAN.done]:GRAN.goal(n);}/* the tassel is a side line; Next stays the main quest */if(card.first){rpg(S).firstWin=1;save();}else if(!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* review r5 #12: a veteran save skips Gran's starter fights */
+  if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2&&b._vipSlot2Shown)card.did=SLOT2.did(b._vipSlot2);if(n>=2)card.payoff=[...GRAN.done];else card.side=GRAN.goal(n);}/* starbell-6: the tassel payoff is the story beat, on the face *//* the tassel is a side line; Next stays the main quest */if(card.first){rpg(S).firstWin=1;save();}else if(!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* review r5 #12: a veteran save skips Gran's starter fights */
   card.unlock=nextUnlock(S);
   try{const rc=card.cliff||card.side||card.goal;if(rc)win.localStorage?.setItem(RECAP_KEY,JSON.stringify([rc[0],rc[1]]));}catch{}
   if(card.first){try{const t=win.StarbellBellTalents?.state?.(S),lv=hero(S)?.level|0;if(t&&lv>(t.seen|0))t.seen=lv;}catch{}} /* the old picker also waits for the next level */showWinCard(doc,card);};
