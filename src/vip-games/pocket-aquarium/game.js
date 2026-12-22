@@ -247,9 +247,9 @@ let dropTold=false;
 function drop(x,y){
  if(state!=='playing'||!run||run.ended)return;
  if(vetoed('drop',x,y))return;
- if(growSnap){const s=growSnap(x,y);if(s){x=s.x;y=s.y;}}
+ let snap=null;if(growSnap){const s=growSnap(x,y);if(s){x=s.x;y=s.y;snap=s;}}
  if(run.stock<=0){run.dryAt=run.t;addPop(x,y,L().emptyPop,true);sfx('aq_empty');return;}
- run.stock--;if(run.stock<=0)run.dryAt=run.t;run.pellets.push({x,y:Math.max(y,12),vx:0,vy:20,type:choice,r:5});
+ run.stock--;if(run.stock<=0)run.dryAt=run.t;run.pellets.push({x,y:Math.max(y,12),vx:0,vy:20,type:choice,r:5,...(snap&&snap.stray?{toStray:snap.stray}:{})});
  if(run.mode!=='grow'&&!dropTold){dropTold=true;addPop(x,Math.max(top()+10,y-18),L().fallsHere);}// first-play audit: where food falls is said once
  sfx('aq_drop',choice);metric('feed_drop',{food:choice});
 }
@@ -849,7 +849,7 @@ function growData(){
  const daily=g.daily&&typeof g.daily.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(g.daily.date)?{date:g.daily.date}:null;
  const carry=Number.isFinite(g.carry)&&g.carry>0?Math.min(G_CARRY_MAX,Math.floor(g.carry)):0;// line 5: scoops Day 3 carried to Day 4
  const fry=g.fry&&Number.isFinite(g.fry.day)&&Number.isFinite(g.fry.k)&&g.fry.k>0?{day:Math.floor(g.fry.day),k:Math.min(G_HOME,Math.floor(g.fry.k))}:null;
- const home=Array.isArray(g.home)?g.home.filter(x=>typeof x==='string'&&/^[0-2]-[1-3]$/.test(x)).slice(0,G_HOME):[],ups=Array.isArray(g.ups)?[...new Set(g.ups.filter(x=>G_UPS.some(u=>u.id===x)))]:[];
+ const home=Array.isArray(g.home)?g.home.filter(x=>typeof x==='string'&&/^[0-2]-[1-3]$/.test(x)).slice(0,G_HOME):[],ups=Array.isArray(g.ups)?[...new Set(g.ups.filter(x=>G_UPS.some(u=>u.id===x)))].slice(0,1):[];
  return save.x.grow={days,album,best,...(carry?{carry}:{}),...(fry?{fry}:{}),...(home.length?{home}:{}),...(ups.length?{ups}:{}),...(g.tried?{tried:true}:{}),...(g.freeHelp?{freeHelp:true}:{}),...(daily?{daily}:{})};
 }
 const gPlace=i=>Math.floor(i/3);
@@ -976,28 +976,28 @@ growSnap=(x,y)=>{const r=run;if(!r||!r.noRefill||!r.cfg.order?.fish?.length||!r.
  if(e.swapOffer||g&&g.armed)return null;let best=null,bd=Infinity,bub=false;
  for(const f of r.fish){if(f.hunger<0||f.sulk>0)continue;const db=gBubD(f,x,y),df=Math.hypot(x-f.x,y-f.y);
   if(db<=28&&db<bd){bd=db;best=f;bub=true;}else if(df<=f.size+30&&df<bd&&!(gTutStep(r)===3)){bd=df;best=f;bub=false;}}
- for(const f of r.fish){if(!f.stray)continue;const df=Math.hypot(x-f.x,y-f.y);if(df<=f.size+30&&df<bd)return {x:f.x,y:Math.max(12,f.y-f.size*.5)};}
+ for(const f of r.fish){if(!f.stray)continue;const df=Math.hypot(x-f.x,y-f.y);if(df<=f.size+30&&df<bd)return {x:f.x,y:Math.max(12,f.y-f.size*.5),stray:f};}/* 21:20Z change 1: nearer wins, a tie goes to the order fish */
  if(!best)return null;if(best.type!==choice&&!(gTutStep(r)===3)){choose(best.type);if(!r.ext.autoTold){r.ext.autoTold=true;addPop(best.x,Math.max(top()+10,best.y-best.size-46),L().gAutoPop);}}
  return {x:cap(best.x+cap((best.vx||0)*.3,-24,24),12,W-12),y:Math.max(12,best.y-10)};};
 // aquarium-8c (director 21:08Z, option a): Day 2 has one fish that ordered nothing (f.stray, the shared green fry art). It is never
 // hungry (no bubble, no sulk, no countdown), swims the normal paths, and eats any pellet that lands on it: a wasted scoop under
-// both cards, said at once. Its tag says so the first 8 s of the day, then stays short.
+// both cards, said at once. Only a pellet a tap snapped to it is eaten (director 21:20Z change 1): one passing by is not. Its tag says so the first 8 s of the day, then stays short.
 const G_STRAY_TOLD=8;
 Object.assign(T.en,{gStrayTag:'No order: don\u2019t feed it',gStrayShort:'no order',gStrayFed:'Wrong fish: it ordered nothing (\u22121 scoop)'});
 Object.assign(T.zh,{gStrayTag:'它没点单，别喂它',gStrayShort:'没点单',gStrayFed:'喂错了：它没点单（\u22121 勺）'});
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.ext.growDays;if(!e||r.ended)return;
  for(const f of r.fish){if(!f.stray)continue;if(e.strayTold==null)e.strayTold=r.t+G_STRAY_TOLD;f.hunger=-1;f.content=99;f.sulk=0;f.warned=true;
-  for(let i=r.pellets.length-1;i>=0;i--){const p=r.pellets[i];if(p.feast||Math.hypot(f.x-p.x,f.y-p.y)>=f.size*.85+7)continue;
+  for(let i=r.pellets.length-1;i>=0;i--){const p=r.pellets[i];if(p.feast||p.toStray!==f||Math.hypot(f.x-p.x,f.y-p.y)>=f.size*.85+20)continue;/* 21:20Z change 1: only a tap that snapped to it costs */
    r.pellets.splice(i,1);e.strayFed=(e.strayFed||0)+1;f.eatFlash=.28;breakCombo();
    addPop(f.x,f.y-f.size-12,L().gStrayFed,true);sfx('aq_warn');hud();}}});
 // line 6 UI. Keep/sell and the upgrade are sheets on the result card with 44 px buttons; each says its effect before the tap (H3),
 // and what it did after (H1). The food they add shows on the day's map line and in the day's scoop total (H2).
-Object.assign(T.en,{gKeepHead:'Tonight: keep or sell? · home tank {n}/{m}',gSellBtn:'Sell +{n} shells',gKeepBtn:'Keep · food +{k} scoops tomorrow (takes a home slot)',gHomeFull:'Home tank full',
- gSold:'sold +{n} shells · {t} shells now',gKept:'kept · food +{k} scoops tomorrow',gUpHead:'Pick one upgrade (it lasts) · you have {t} shells',
+Object.assign(T.en,{gKeepHead:'Tonight: keep or sell? · home tank {n}/{m}',gSellBtn:'Sell +{n} shells',gKeepBtn:'Keep · food +{k} scoops tomorrow only · its home slot stays taken',gHomeFull:'Home tank full',
+ gSold:'sold +{n} shells · {t} shells now',gKept:'kept · food +{k} scoops tomorrow',gUpHead:'Only one upgrade, ever (it lasts) · you have {t} shells',
  gUp:{feeder:'Auto-feeder · food +{f} scoops every day · {c} shells',filter:'Filter · water clouds half as fast · food ±0 scoops · {c} shells'},gUpName:{feeder:'Auto-feeder',filter:'Filter'},
  gUpOwned:'{u}: yours',gUpBought:'Bought {u}: −{c} shells · {t} left',gUpShort:'{n} shells short',gExtraFood:'Today +{k} scoops: {why}',gFryWhy:'kept fish +{n}',gFeederWhy:'auto-feeder +{n}'});
-Object.assign(T.zh,{gKeepHead:'今晚：留下还是卖掉？· 家里鱼缸 {n}/{m}',gSellBtn:'卖掉 +{n} 贝壳',gKeepBtn:'留下 · 明天鱼食 +{k} 勺（占 1 个鱼缸位）',gHomeFull:'家里鱼缸满了',
- gSold:'已卖 +{n} 贝壳 · 现有 {t} 贝壳',gKept:'已留下 · 明天鱼食 +{k} 勺',gUpHead:'选一个升级（一直有效）· 你有 {t} 贝壳',
+Object.assign(T.zh,{gKeepHead:'今晚：留下还是卖掉？· 家里鱼缸 {n}/{m}',gSellBtn:'卖掉 +{n} 贝壳',gKeepBtn:'留下 · 只有明天鱼食 +{k} 勺 · 鱼缸位一直占着',gHomeFull:'家里鱼缸满了',
+ gSold:'已卖 +{n} 贝壳 · 现有 {t} 贝壳',gKept:'已留下 · 明天鱼食 +{k} 勺',gUpHead:'只能选一个升级（一直有效）· 你有 {t} 贝壳',
  gUp:{feeder:'自动投食器 · 每天鱼食 +{f} 勺 · {c} 贝壳',filter:'过滤器 · 水变浑慢一半 · 鱼食 ±0 勺 · {c} 贝壳'},gUpName:{feeder:'自动投食器',filter:'过滤器'},
  gUpOwned:'{u}：已拥有',gUpBought:'已买{u}：−{c} 贝壳 · 剩 {t}',gUpShort:'还差 {n} 贝壳',gExtraFood:'今天多 {k} 勺：{why}',gFryWhy:'留下的鱼 +{n}',gFeederWhy:'自动投食器 +{n}'});
 const gExtraFor=i=>{const g=growData(),fry=g.fry&&g.fry.day===i?g.fry.k*G_FRY_FOOD:0,feed=i>G_UP_FROM&&(g.ups||[]).includes('feeder')?G_UPS[0].food:0;return {fry,feed,k:fry+feed};};
@@ -1180,7 +1180,7 @@ growEnd=(r,reason)=>{
  g.days[r.index]=Math.max(g.days[r.index],st);
  if(st>0&&g.fry&&g.fry.day===r.index)delete g.fry;
  let keep=null;if(r.index>=G_KEEP_FROM&&st>0&&!r.cfg.tut){const ro=growRoles(r);keep=r.fish.map((f,k)=>({f,k})).filter(({f,k})=>ro[k].kind!=='ready'&&ro[k].kind!=='need'&&!f.stray&&(f.stage|0)>=1).slice(0,3).map(({f})=>({type:f.type,stage:f.stage|0,price:G_SELL[f.stage|0],done:null}));if(!keep.length)keep=null;}
- const up=r.index>=G_UP_FROM&&st>0&&!r.cfg.tut&&G_UPS.some(u=>!(g.ups||[]).includes(u.id))?{picked:null}:null;
+ const up=r.index>=G_UP_FROM&&st>0&&!r.cfg.tut&&!(g.ups||[]).length?{picked:null}:null;// one upgrade ever (21:20Z change 4)
  let carry=null;if(r.index===2&&st>0){const left=Math.max(0,Math.floor(r.stock)),k=Math.min(G_CARRY_MAX,Math.floor(left/2));g.carry=k;carry={left,k};}
  const bst=gBestRecord(r,g,st);
  const fresh=[];for(const f of r.fish)if(f.stage>=2)for(const sg of f.stage>=3?[2,3]:[2]){const k=f.type+'-'+sg+'-'+r.cfg.place;if(!g.album.includes(k)){g.album.push(k);fresh.push(k);}}
