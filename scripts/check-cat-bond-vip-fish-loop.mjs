@@ -33,7 +33,9 @@ function load(lang, { fish = 5, catchCount = 3, element = 'grass' } = {}) {
   CaptureBattle.prototype.update = function () { if (this.openNow) { this.openNow = false; this.startCaptureSeq(); } };
   CaptureBattle.prototype.startCaptureSeq = function () {};
   CaptureBattle.prototype.draw = function () {};
-  CaptureBattle.prototype.ultimate = function () { return true; };
+  // The real Ultimate deals its damage through resolveHit with the Ultimate skill (ultCost > 0).
+  CaptureBattle.prototype.resolveHit = function () { return { dealt: 1 }; };
+  CaptureBattle.prototype.ultimate = function () { this.resolveHit?.(this.enemies?.[0], 'me', { ultCost: 100 }); return true; };
   CaptureBattle.prototype.dodge = function () { const f = this.me?.(); if (!f || f.dodgeCd > 0) return false; f.dodgeCd = 1.2; return true; };
   CaptureBattle.prototype.finish = function () {};
   function Game() {}
@@ -444,6 +446,38 @@ for (const lang of ['zh', 'en']) {
   const ui = fs.readFileSync(root + 'ui.js', 'utf8'), gm = fs.readFileSync(root + 'game.js', 'utf8');
   check(/重赛的代价：用必杀收尾会吓到它，🙈 满了就拿不到 S/.test(ui) && /Rematch cost: finishing with the Ultimate scares it; when 🙈 is full, no S/.test(ui), 'day5c 3: the rematch prompt names the Ultimate cost (zh+en)');
   check(!/if\(b\.masteryChallenge\|\|!m\|\|m\.pinned\)return zh\?'💥 必杀已就绪：点「必杀技」'/.test(gm), 'day5c 3: the Ult-ready line in a rematch states the cost (not the plain line)');
+}
+
+// ---- day5d (director 21:44Z; supervisor FAIL at 7219bf566): red first on 7219bf566 ----
+for (const lang of ['zh', 'en']) {
+  const env = load(lang, { catchCount: 3 }); const B = env.window.CBBefriend;
+  const mk = () => { const b = new env.CaptureBattle(); b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 100, maxhp: 100, x: 300, y: 300, r: 20 }];
+    b.game = { toasts: [], toast(m) { this.toasts.push(String(m)); } }; b.t = 1; b.update(1 / 60); b.vipMood.mood = 'playful'; b.vipMood.nerve = 1; b.vipMood.shyPips = 0; return b; };
+  // 1a. A mid-fight Ultimate, then a held-attack hit empties the spirit 0.3 s later: the KO is not the Ultimate's, no pip.
+  { const b = mk(); b.ultimate(); b.t = 1.2; b.update(1 / 60); b.resolveHit(b.enemies[0], 'me', { power: 1 }); b.enemies[0].hp = 0; b.t = 1.3; b.startCaptureSeq();
+    check((b.vipMood.shyPips || 0) === 0 && b.vipMood.mood === 'playful', lang + ': day5d 1: a held-attack KO 0.3 s after a mid-fight Ultimate fills no pip (' + (b.vipMood.shyPips || 0) + ')'); }
+  // 1b. A slow Ultimate payload (2 s after the cast) whose hit empties the spirit: the KO is the Ultimate's, 1 pip.
+  { const b = mk(); b.ultimate(); for (let t = 1.1; t < 3; t += 0.1) { b.t = t; b.update(0.1); }
+    b.resolveHit(b.enemies[0], 'me', { ultCost: 100 }); b.enemies[0].hp = 0; b.t = 3.1; b.startCaptureSeq();
+    check(b.vipMood.shyPips === 1 && b.vipMood.mood === 'shy', lang + ': day5d 1: a slow Ultimate payload that lands the KO fills the pip (' + b.vipMood.shyPips + ')'); }
+  // 3. The swipe-dodge window is the whole 「！」 cue: swipe wind-up 0 < swipeCd < 0.7 within 170 px, or a telegraph.
+  const dodgeAt = (e) => { const b = new env.CaptureBattle(); const me = { x: 200, y: 300, r: 20, dodgeCd: 0, alive: true };
+    b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 100, maxhp: 100, r: 20, ...e }]; b.t = 1; b.me = () => me; b.team = [me];
+    b.game = { toast() {} }; b.update(1 / 60); b.vipMood.mood = 'hungry'; b.dodge(); b.t = 1.2; b.update(1 / 60); return b.vipMood.mood; };
+  check(dodgeAt({ x: 350, y: 300, swipeCd: 0.6 }) === 'playful', lang + ': day5d 3: dodging at the 「！」 from 150 px (swipeCd .6) counts');
+  check(dodgeAt({ x: 600, y: 300, swipeCd: 2, telegraph: 0.5 }) === 'playful', lang + ': day5d 3: dodging a telegraphed lunge (「！」 shown) counts');
+  check(dodgeAt({ x: 230, y: 300, swipeCd: 0 }) === 'hungry', lang + ': day5d 3: a dodge next to a cat with no 「！」 (swipeCd 0) does not count');
+  check(dodgeAt({ x: 380, y: 300, swipeCd: 0.6 }) === 'hungry', lang + ': day5d 3: no 「！」 beyond 170 px, no count');
+}
+// 2. The coach dodge-step slow never pauses the step-skip timer, and it is capped (fight 1 cannot stretch).
+{
+  const bsrc = fs.readFileSync(root + 'battle.js', 'utf8');
+  check(!/c\._stepT=Math\.max\(0,\(c\._stepT\|\|0\)-1\/60\)/.test(bsrc) && /_coachSlowT/.test(bsrc), 'day5d 2: the coach slow keeps the step-skip timer running and has a cap');
+}
+// Amber: the skill / idle lines never hide a 🎯 goal: they keep the goal words in the same line.
+{
+  const g = fs.readFileSync(root + 'game.js', 'utf8');
+  check(/✨ 点亮起的「'\+name\+'」打空斗志/.test(g) && /👊 按住右边空白处攻击，打空斗志/.test(g) && /isDefaultGoal/.test(g), 'day5d amber: the skill and idle lines replace only the plain goal line and keep 「打空斗志」');
 }
 console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP fish-loop checks passed');
 process.exit(failed ? 1 : 0);

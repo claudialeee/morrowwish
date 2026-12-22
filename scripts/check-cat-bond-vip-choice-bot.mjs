@@ -42,7 +42,10 @@ const env = (() => {
   CaptureBattle.prototype.update = function () {};
   CaptureBattle.prototype.startCaptureSeq = function () {};
   CaptureBattle.prototype.draw = function () {};
-  CaptureBattle.prototype.ultimate = function () { return true; };
+  // Real pip timing (director day5d): the pip reads the KO source. Every landed hit goes through resolveHit; the
+  // Ultimate's carries the Ultimate skill (ultCost > 0).
+  CaptureBattle.prototype.resolveHit = function () { return { dealt: 1 }; };
+  CaptureBattle.prototype.ultimate = function () { this.resolveHit?.(this.enemies?.[0], 'me', { ultCost: 100 }); return true; };
   CaptureBattle.prototype.finish = function () {};
   function Game() {}
   Game.prototype.gradeBattle = function (b) { const g = b.baseGrade; return { grade: g, bonusCoins: { S: 42, A: 24 }[g], bonusFish: { S: 2, A: 1 }[g] }; };
@@ -114,7 +117,7 @@ function run(policy, seed, scale) {
     const dodgeAt = dodged ? T * dodgeFrac : -1;
     let hp = 100; const rate = Math.max(1, 100 - 36 * ults) / T;
     for (let t = 0.5; t <= T; t += 0.5) {
-      b.t = t; hp -= rate * 0.5;
+      b.t = t; hp -= rate * 0.5; b.resolveHit(b.enemies[0], 'me', { power: 1 });   // the fight's own hits
       // A mid-fight Ultimate takes 36% spirit and fills no pip.
       if (ultTimes.some(u => u > t - 0.5 && u <= t)) { b.ultimate(); hp -= 36; }
       if (dodgeAt > t - 0.5 && dodgeAt <= t) b.perfectDodges = (b.perfectDodges || 0) + 1;

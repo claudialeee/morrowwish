@@ -354,7 +354,7 @@ class CaptureBattle {
       { key: 'attack', hl: 'mv-basic',
         zh: touch ? '👊 按住右边空白处，一直攻击' : '👊 按住鼠标左键，一直攻击',
         en: touch ? '👊 Hold the right side to attack' : '👊 Hold left-click to attack',
-        done: b => (b._coachHits || 0) >= 1 },
+        done: b => (b.team || []).length > 1 ? (b._coachAttacked || 0) >= 3 : (b._coachHits || 0) >= 1 },
       // The first 「！」: the world runs at 25% with Dodge lit until the first dodge (director rev 153 change 1).
       { key: 'dodge', hl: 'mv-dodge',
         zh: touch ? '🌀 看到「！」点闪避' : '🌀 看到「！」按空格闪避',
@@ -4821,7 +4821,8 @@ class CaptureBattle {
       this._coachSlow=false;
       if(st&&st.key==='dodge'&&!this._coachDodged&&!this.autoMode){const me=this.me?.();
         this._coachSlow=!!me&&(this.enemies||[]).some(e=>e.alive&&!e.frozen&&(e.telegraph>0||(e.swipeCd!=null&&e.swipeCd>0&&e.swipeCd<.7&&Math.hypot(e.x-me.x,e.y-me.y)<170)));
-        if(this._coachSlow){dt*=0.25;c._stepT=Math.max(0,(c._stepT||0)-1/60);}}}
+        // Capped at 3 s of fight time (about 4.7 s real), and the step-skip timer keeps running (director day5d 2).
+        if(this._coachSlow&&(c._coachSlowT||0)<3){c._coachSlowT=(c._coachSlowT||0)+dt;dt*=0.25;}else this._coachSlow=false;}}
     // HITSTOP: a true near-freeze of the SIMULATION (actors/projectiles/AI) on a solid
     // hit — the classic "weight" beat. Crucially the VFX layer keeps running at real
     // time (this._vfxDt below) so impact sparks SNAP outward *during* the freeze (the

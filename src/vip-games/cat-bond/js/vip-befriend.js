@@ -88,11 +88,8 @@ P.update=function(dt){
  m.flash=Math.max(0,m.flash-dt);
  const {hp,max}=totals(this);
  m.history.push([this.t,hp]);while(m.history.length&&this.t-m.history[0][0]>2)m.history.shift();
- // One 🙈 per FINISHING Ultimate, and nothing else (director 18:28Z option (a), rev 148 item 5: a Duo, a heavy combo or
- // a mid-fight Ultimate leaves it). The pip counts when the card opens (startCaptureSeq); an Ultimate whose cut-in
- // ended more than 1 s before without emptying the spirit did not finish the fight.
- if(this._vipUltPending&&!this.ultCinematic){if(this._vipUltEndAt==null)this._vipUltEndAt=this.t;
-  else if(this.t-this._vipUltEndAt>1){this._vipUltPending=false;this._vipUltEndAt=null;}}
+ // One 🙈 only when the Ultimate's own hit ends the fight (director 19:55Z / 21:44Z day5d 1: the KO source, not a time
+ // window): resolveHit below records whether the last landed hit on a wild cat was the Ultimate's; startCaptureSeq reads it.
  // Ult-Shy is sticky for the encounter (rev 148 item 4), so 「拿不到 S」 comes true: a dodge or a combo does not undo it.
  if((this.perfectDodges||0)>m.dodges){m.dodges=this.perfectDodges;if(!m.ultShy)setMood(this,'playful','dodge');}
  if((this.combo||0)>=8&&!m.combo8){m.combo8=true;if(!m.ultShy)setMood(this,'playful','combo');}
@@ -101,21 +98,23 @@ P.update=function(dt){
  // a poverty trap the choice bot found). Hungry is each breed's own starting mood; the fight steers to Playful / Shy.
  return r;
 };
-const ultimate=P.ultimate;
-P.ultimate=function(...a){const r=ultimate?ultimate.apply(this,a):false;
- if(r!==false&&this.vipMood&&!this.vipMood.pinned&&!this.done){this._vipUltPending=true;this._vipUltEndAt=null;}return r;};
+const resolveHit=P.resolveHit;
+P.resolveHit=function(target,side,skill,...a){const r=resolveHit?resolveHit.call(this,target,side,skill,...a):undefined;
+ if(side==='me'&&target&&(this.enemies||[]).includes(target)&&!(r&&r.dealt===0))this._lastHitUlt=!!(skill&&skill.ultCost>0);
+ return r;};
 // The 「！」 contact swipe never spawns a projectile, so battle.js's perfect dodge (a wild shot within 40 px) misses it.
 // Dodging a swipe that is about to land counts as the close dodge the steer line names (director rev 148 item 6).
 const dodge=P.dodge;
 P.dodge=function(f,...a){const me=this.me?.(),who=f||me,before=this.perfectDodges||0;
- const threat=who&&who===me&&(this.enemies||[]).some(e=>e.alive&&!e.frozen&&e.swipeCd!=null&&e.swipeCd<.45&&
-  Math.hypot(e.x-who.x,e.y-who.y)<(e.r||20)+(who.r||20)+8+40);
+ // Exactly the 「！」 cue's condition (battle.js draw): a telegraph, or a swipe wind-up 0 < swipeCd < 0.7 within 170 px.
+ const threat=who&&who===me&&(this.enemies||[]).some(e=>e.alive&&!e.frozen&&(e.telegraph>0||
+  (e.swipeCd!=null&&e.swipeCd>0&&e.swipeCd<.7&&Math.hypot(e.x-who.x,e.y-who.y)<170)));
  const r=dodge?dodge.call(this,f,...a):false;
  const m=this.vipMood;
  if(r!==false&&threat&&(this.perfectDodges||0)===before&&m&&!m.pinned&&!m.ultShy&&!this.befriendPick)setMood(this,'playful','dodge');
  return r;};
 function ultPip(b){
- b._vipUltPending=false;b._vipUltEndAt=null;const m=b.vipMood;if(!m||m.pinned||m.mood==='shy')return;
+ b._lastHitUlt=false;const m=b.vipMood;if(!m||m.pinned||m.mood==='shy'||b.done)return;
  m.shyPips=Math.min(m.nerve,(m.shyPips||0)+1);m.pipFlash=1;
  if(m.shyPips>=m.nerve)setMood(b,'shy','ult');
  else b.game?.toast?.(en()?'🙈 It flinched at the Ultimate ('+m.shyPips+'/'+m.nerve+'): fill every 🙈 and it turns Shy':'🙈 必杀吓到它了（'+m.shyPips+'/'+m.nerve+'）：🙈 填满就会害羞');
@@ -124,7 +123,7 @@ const startCapture=P.startCaptureSeq;
 P.startCaptureSeq=function(){
  this.vipInitMood();
  // An Ultimate that empties the spirit counts before the card reads the mood.
- if(this._vipUltPending&&!this.befriendResult)ultPip(this);
+ if(this._lastHitUlt&&!this.befriendResult)ultPip(this);
  if(this.befriendResult)return startCapture.call(this);
  openPick(this);
 };

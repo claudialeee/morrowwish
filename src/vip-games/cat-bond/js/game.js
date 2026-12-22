@@ -1824,15 +1824,19 @@ class Game {
     if(/^💞/.test(base)){b._goalHl='duo-burst';return base;}
     if(/^💥/.test(base)){b._goalHl='ult-btn';return base;}
     if(/^🏃/.test(base)){b._goalHl=this.isTouch?'battle-touch-joystick':null;return base;}
+    // Only the plain goal line yields, and the replacement keeps the goal words (director day5d amber): retry, one-more,
+    // counter and almost-empty lines always stay.
+    const isDefaultGoal=/^🎯 (打空斗志，再按心情|Empty its spirit, then pick)/.test(base);
+    if(!isDefaultGoal)return base;
     const prefs=State.S.battlePrefs||(State.S.battlePrefs={});
     if(b._coachUsedSkill&&!prefs.skillUsed){prefs.skillUsed=true;State.save();}
     if(!prefs.skillUsed&&me?.cd){const slot=me.cd.q<=0?'q':me.cd.e<=0?'e':null;
       if(slot){const name=this.battleSkillInfo(slot,me)?.name||'';b._goalHl='mv-'+slot;
-        return zh?'✨ 点亮起的「'+name+'」':'✨ Tap the lit 「'+name+'」';}}
+        return zh?'✨ 点亮起的「'+name+'」打空斗志':'✨ Tap the lit 「'+name+'」 to empty its spirit';}}
     // Idle 6 s (no move, no hit): name the next verb on its lit button.
     const sig=me?Math.round(me.x/8)+','+Math.round(me.y/8)+','+(b._coachAttacked||0):'';
     if(!this._idle||this._idle.b!==b||this._idle.sig!==sig)this._idle={b,sig,t:b.t};
-    if(b.t-this._idle.t>6){b._goalHl='mv-basic';return zh?'👊 按住右边空白处攻击':'👊 Hold the right side to attack';}
+    if(b.t-this._idle.t>6){b._goalHl='mv-basic';return zh?'👊 按住右边空白处攻击，打空斗志':'👊 Hold the right side to empty its spirit';}
     return base;
   }
   _battleGoalLineInner(b){
@@ -2297,11 +2301,6 @@ class Game {
         wrap.replaceChildren();return;}}
     // One toast at a time everywhere, and a repeat of the one on screen is dropped (stranger at 0546cf38: stacked hints).
     if(!battle){if(wrap.lastElementChild?.textContent===message)return;wrap.replaceChildren();}
-    // In the yard the one toast sits under the yard banner, never on it (director rev 157; first-play audit at 4827075b8
-    // en320 037: 「A wild cat is peeking…」 over 「Your duo is ready…」).
-    if(!battle){const fq=document.getElementById('first-quest'),host=wrap.offsetParent?.getBoundingClientRect?.();
-      const r=fq&&!fq.hidden&&fq.getClientRects().length?fq.getBoundingClientRect():null;
-      wrap.style.top=r&&host?Math.round(r.bottom-host.top+6)+'px':'';}else wrap.style.top='';
     // Never on top of the guide banner (stranger at fe2be84e: the two stacked at the top): sit just below it.
     if(!battle)for(const k of ['top','left','right','transform','width','max-height'])wrap.style.removeProperty(k);
     el.textContent=message;wrap.appendChild(el);
