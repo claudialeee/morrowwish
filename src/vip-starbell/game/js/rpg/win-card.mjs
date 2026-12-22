@@ -5,7 +5,7 @@
 //  4. the cliffhanger / next question and a 30-60 s goal, with one Continue.
 // After Windchime's last scene (harbor:H-05) a chapter card shows the twist, Skye joining and the six-bell strip.
 // Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
-import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-28";
+import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-29";
 
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
 const tr=p=>zh()?p[0]:p[1];
@@ -25,21 +25,21 @@ export const CHAPTER=Object.freeze({
  title:["风铃镇 · 第一座古铃醒了","Windchime · the first ancient bell wakes"],
  twist:[["檐灯","Alder"],["这铃舌……是星铃碎掉的那一半。能带着它走出来的，只有守铃者。","This tongue… it's the broken half of the Star Bell. Only a Bellkeeper could walk out carrying it."]],
  ding:["叮——门外也响了一声。","Ding. Something outside rang too."],
- skye:[["栖蓝","Skye"],["暮铃姐姐，你的铃坠刚才也响了？……我也去！路我来画。","Luna, did your pendant just ring too? …I'm coming! I'll draw the way."]],
+ skye:[["栖蓝","Skye"],["暮铃姐姐，你的铃坠刚才也响了？","Luna, did your pendant just ring too?"]],
  luna:[["暮铃","Luna"],["……风吹的吧。","…Probably the wind."]],
- // The region-1 choice echoes in Skye's join line (one line per pick).
- echo:{draw:["你陪我画过一回，我记住了：左转三次，看见风铃就到。","You drew it with me once. I remember: three lefts, then the chimes."],
-  go:["这回不让你们等我啦——我画得比你们走得快！大概。","This time you won't wait for me. I'll draw faster than you walk! Probably."]},
+ // The region-1 choice echoes in Skye's chapter line (one line per pick). She joins in H-05's own dialogue, not here.
+ echo:{draw:["你陪我画的那一遍，我记住了：左转三次，看见风铃就到。","The time you drew it with me, I remembered: three lefts, then the chimes."],
+  go:["你信我，我就一步都没绕——下回也一样！","You trusted me, and I didn't take one wrong turn. Next time too!"]},
  question:["下一座古铃在眠根林。暮铃的铃坠，为什么会回答你的铃？","The next bell is in Rootsleep. Why does Luna's pendant answer your bell?"],
  lands:[["风铃镇","Windchime"],["眠根林","Rootsleep"],["千灯城","Lantern City"],["月镜书库","Moonmirror"],["云脊群岛","Skyspine"],["星坠原","Starfall"]]});
 
-// Skye, after the bell-room fight: hurt and refusing (the companion appears before she joins at the chapter end).
+// Skye, after the bell-room fight and before she draws Gran's way home (H-05): she doubts herself; the pick echoes at the chapter end.
 export const SKYE=Object.freeze({
  who:["栖蓝","Skye"],
- hurt:["（爪子擦破了，地图也被风吹进了水里）我不去了——每次带路都绕圈，大家都笑我。","(Her paw is scraped and her map blew into the water.) I'm not coming. I always lead us in circles, and everyone laughs."],
+ hurt:["（栖蓝攥着画笔不肯落笔）阿婆回家的路……我画不好的。每次带路都绕圈，大家都笑我。","(Skye grips her pencil and won't start.) Gran's way home… I'll get it wrong. I always lead us in circles, and everyone laughs."],
  ask:["你要怎么做？","What do you do?"],
- picks:[{id:"draw",label:["陪栖蓝把地图重画一遍","Redraw the map with Skye"]},{id:"go",label:["先往前走，回头再来找她","Keep going; come back for her later"]}],
- after:{draw:["栖蓝：……好吧。就画一遍。","Skye: …Fine. Just once."],go:["栖蓝：……嗯。你们先走吧。","Skye: …Okay. You go ahead."]}});
+ picks:[{id:"draw",label:["陪栖蓝一起画","Draw it with Skye"]},{id:"go",label:["相信她，让她自己画","Trust her to draw it alone"]}],
+ after:{draw:["栖蓝：……好。你在旁边看着，我就不会绕。","Skye: …Okay. With you watching, I won't go in circles."],go:["栖蓝：……你真信我？那我自己来。你别笑。","Skye: …You really trust me? Then I'll do it. Don't laugh."]}});
 const hero=S=>S?.cats?.find(c=>c?.protagonist)||null;
 const xpNext=l=>globalThis.State?.xpToNext?.(l)||(20+l*l*8);
 export function growthOf(S,before){const h=hero(S);if(!h)return null;const level=h.level|0||1,xp=h.xp|0,next=xpNext(level);

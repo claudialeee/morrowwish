@@ -526,7 +526,7 @@ export const campaign = {
       "id": "harbor:H-05",
       "chapter": "harbor",
       "title": {
-        "zh": "小铃往北颤",
+        "zh": "小铃指向北方",
         "en": "The bell trembles north"
       },
       "previous": "harbor:H-04",
@@ -548,7 +548,7 @@ export const campaign = {
         {
           "speaker": "jiedeng",
           "text": {
-            "zh": "你的小铃在往北颤——眠根林的古铃在叫它。潮音洞里，还有东西在学铃声。",
+            "zh": "你的小铃一直朝北轻轻颤动——眠根林的古铃在叫它。潮音洞里，还有东西在学铃声。",
             "en": "Your little bell is trembling north. The ancient bell in Rootsleep Forest is calling it. And something in the Tide Cave is copying bells."
           }
         },
