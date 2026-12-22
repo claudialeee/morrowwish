@@ -3320,7 +3320,8 @@ const UI = {
       ${(firstAdventure||wildSp.rarity==='SSR')?'</details>':''}
       ${skillUnlock?'<div class="skill-reveal-card"><b>✨ '+(english?'NEW SKILL UNLOCKED':'新技能觉醒！')
         +'</b><span>'+this.game.skillIcon(skillUnlock.skill)+' '+skillUnlock.skill.name
-        +' · '+(english?'A new move for future battles':skillUnlock.skill.desc)+'</span><small>'
+        // Some skill descs are just the name (scorer A/C: 「炽焰冲 · 炽焰冲」 on the result card).
+        +' · '+(english?'A new move for future battles':(String(skillUnlock.skill.desc||'').replace(skillUnlock.skill.name,'').replace(/^[\s·:：,，]+/,'')||'新招式，下一场就能用'))+'</span><small>'
         +(skillUnlock.skill.ultCost
           ?(this.phoneControls()
             ?(english?'Elemental ultimate unlocked — tap Ultimate when the meter is full!':'元素必杀已解锁！能量满后点必杀技释放。')

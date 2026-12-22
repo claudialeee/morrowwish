@@ -7671,7 +7671,16 @@ class CaptureBattle {
     // cat's label kept covering my own cat), so neither the name nor your cat disappears.
     if(this._enemyTagQueue?.length){
       const mine=(this.team||[]).filter(t=>t.alive);
-      for(const a of this._enemyTagQueue){const [x,y]=a;
+      // Never under the party cards or the Duo panel (scorer A/C at 4c118f80, en #36/#37/#44): the card is pushed
+      // below any HUD box it would slide under. Battle world coords are the canvas's CSS pixels.
+      if(!this._tagHud||this.t-this._tagHud.t>.3){
+        const cr=ctx.canvas?.getBoundingClientRect?.(),boxes=[];
+        if(cr)for(const id of ['battle-squad-rail','duo-burst']){const el=document.getElementById(id);
+          if(el&&!el.hidden&&el.offsetParent){const r=el.getBoundingClientRect();if(r.width&&r.height)boxes.push([r.left-cr.left,r.top-cr.top,r.right-cr.left,r.bottom-cr.top]);}}
+        this._tagHud={t:this.t,boxes};}
+      for(const a of this._enemyTagQueue){let [x,y]=a;
+        for(const [l,t,r,b] of this._tagHud.boxes)if(x+56>l&&x-56<r&&y-23<b&&y+29>t)y=b+27;
+        a[1]=y;
         const under=mine.some(t=>Math.abs(t.x-x)<60&&t.y-48<y+29&&t.y+10>y-23);
         ctx.save();if(under)ctx.globalAlpha*=.5;this.hpTag(ctx,...a);ctx.restore();}
       this._enemyTagQueue.length=0;}
