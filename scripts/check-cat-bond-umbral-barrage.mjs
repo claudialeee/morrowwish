@@ -49,8 +49,16 @@ function run(w){
  const farthest=Math.max(...farImpacts.map(x=>Math.hypot(x.x-a.x,x.y-a.y)));
  check(farImpacts.length===3,'far-cursor cast lands three shells');
  check(farthest<=sk.reach+1e-8,'max range cap at impact. If this fails it is a GAME REGRESSION, not a stale check: '+
-  'in-flight tracking in battle.js tickUmbralLobs (added in 38e7ecd05) moves the landing spot to the raw target with no reach cap or arena clamp; '+
-  'farthest impact '+farthest.toFixed(1)+' px vs reach '+sk.reach+' px. Fixing it needs a public game change that jxianhua decides on');
+  'in-flight tracking in battle.js tickUmbralLobs (added in 38e7ecd05) must re-apply the reach cap from the launch origin and the arena clamp after each step; '+
+  'farthest impact '+farthest.toFixed(1)+' px vs reach '+sk.reach+' px');
+ // A cursor over the HUD strip (inside reach) must not pull shells out of the arena while they fly.
+ reset();b.game.mouse={x:300,y:10};cast();for(let i=0;i<120;i++)b.tickUmbralLobs(1/60);
+ check(b.skillStrokes.length===3&&b.skillStrokes.every(x=>x.x>=46&&x.x<=b.W-46&&x.y>=b.topMargin&&x.y<=b.H-b.bottomMargin),
+  'impacts stay inside the arena when the cursor is over the HUD: '+JSON.stringify(b.skillStrokes.map(x=>[+x.x.toFixed(1),+x.y.toFixed(1)])));
+ // Owner accuracy fix (38e7ecd05) kept: a target walking inside reach during the salvo is still hit by all three shells.
+ reset();b.game.mouse=null;const tgtSk={...sk,_cast:{mouse:null,target:e}};b.castUmbralBarrage(a,0,tgtSk,10,'#b89cff');
+ for(let i=0;i<120;i++){e.y=150+Math.min(120,i*5);b.tickUmbralLobs(1/60);}
+ check(hits.filter(x=>x[0]===e).length===3,'in-reach moving target still tracked: '+hits.filter(x=>x[0]===e).length+'/3 shells hit');
  return {tests,count:tests.length};
 }
 console.log(JSON.stringify(run(w),null,2));

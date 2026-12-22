@@ -3236,6 +3236,8 @@ class CaptureBattle {
     const l=Math.hypot(ox,oy)||1, k=Math.min(1,reach/l); ox*=k; oy*=k;
     b.tx=clamp(f.x+ox,BATTLE_MARGIN.side,this.W-BATTLE_MARGIN.side);
     b.ty=clamp(f.y+oy,this.topMargin,this.H-this.bottomMargin);
+    // Launch origin: in-flight tracking re-applies the reach cap from here.
+    b.ox=f.x;b.oy=f.y;
     const angle=Math.atan2(b.ty-f.y,b.tx-f.x);
     b.sx=f.x+Math.cos(angle)*16;b.sy=f.y+Math.sin(angle)*16;
     b.height=66+Math.min(42,Math.hypot(b.tx-b.sx,b.ty-b.sy)*.13);
@@ -3273,6 +3275,12 @@ class CaptureBattle {
         const k=Math.min(1,step*trackRate);
         b.tx += (tgt.x - b.tx) * k;
         b.ty += (tgt.y - b.ty) * k;
+        // Tracking may follow the target, but never past the skill's reach from the
+        // launch origin or off the battle arena, the same bounds launchUmbralLob uses.
+        const rx=b.tx-b.ox, ry=b.ty-b.oy, rd=Math.hypot(rx,ry), cap=b._reach||340;
+        if(rd>cap){b.tx=b.ox+rx*cap/rd;b.ty=b.oy+ry*cap/rd;}
+        b.tx=clamp(b.tx,BATTLE_MARGIN.side,this.W-BATTLE_MARGIN.side);
+        b.ty=clamp(b.ty,this.topMargin,this.H-this.bottomMargin);
       }
       if(b.age+1e-8<b.flight){keep.push(b);continue;}
       this.impactUmbralLob(b);
