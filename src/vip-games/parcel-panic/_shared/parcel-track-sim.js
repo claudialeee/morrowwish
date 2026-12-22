@@ -178,7 +178,8 @@ TRACK.createSim=({map,seed})=>{
   locked:id=>map.lock&&s.locks[id]>s.t?s.locks[id]-s.t:0,
   // Call the next parcel now instead of waiting for its slot (at most one per RUSH_GAP s). The time saved scores
   // RUSH_PTS a second; the cost: more parcels on the belt at once, and the belt runs SURGE faster for SURGE_T s.
-  rush(){if(s.phase!=="play"||s.spawned>=n)return 0;const at=Math.max(s.t,lastSpawn+RUSH_GAP),early=nextAt-at;
+  // Refused during the cooldown (RUSH_GAP after the last drop): a call never pays for a box that cannot drop yet.
+  rush(){if(s.phase!=="play"||s.spawned>=n||lastSpawn+RUSH_GAP>s.t+EPS)return 0;const at=s.t,early=nextAt-at;
    if(early<0.25)return 0;nextAt=at;s.rushes++;s.early+=early;s.surges.push(s.t+SURGE_T);const pts=Math.round(early*RUSH_PTS);s.score+=pts;s.earlyPts+=pts;
    plan[s.spawned].called=true;
    emit({type:"rush",early,points:pts});return pts;},
@@ -196,7 +197,9 @@ TRACK.createSim=({map,seed})=>{
   route:id=>N[id]?nextOf(g,id,s.switches):null,
   // The next n parcels still to enter the belt (a mystery parcel keeps its colour hidden).
   // What NEXT NOW would pay right now (0 when it would be refused): the board previews it before the first call.
-  callValue(){if(s.phase!=="play"||s.spawned>=n)return 0;const at=Math.max(s.t,lastSpawn+RUSH_GAP),early=nextAt-at;return early<0.25?0:Math.round(early*RUSH_PTS);},
+  callValue(){if(s.phase!=="play"||s.spawned>=n||lastSpawn+RUSH_GAP>s.t+EPS)return 0;const early=nextAt-s.t;return early<0.25?0:Math.round(early*RUSH_PTS);},
+  // Seconds of NEXT NOW cooldown left (0 when a call is open), for the button's ring timer; RUSH_GAP is the full ring.
+  callIn(){return s.phase!=="play"||s.spawned>=n?0:Math.max(0,lastSpawn+RUSH_GAP-s.t);},callGap:RUSH_GAP,
   toCome(){return Math.max(0,n-s.spawned);}, // boxes still to drop, forgiven repeats included
   upcoming(n){return plan.slice(s.spawned,s.spawned+(n|0)).map(q=>({colour:q.kind==="mystery"?null:q.colour,kind:q.kind,spawn:q.spawn}));},
   on(fn){fns.push(fn);return()=>{const i=fns.indexOf(fn);if(i>=0)fns.splice(i,1);};},

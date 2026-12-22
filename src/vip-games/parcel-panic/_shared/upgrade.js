@@ -89,13 +89,13 @@ window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive
  requestAnimationFrame(()=>{if(!overPanel)return;ov.scrollTop=0;overPanel.scrollTop=0;const hb=document.querySelector(".mw-mini-frame-hud")?.getBoundingClientRect(),
   floor=hb&&hb.top<=8&&hb.bottom<innerHeight/2?hb.bottom:0,top=overPanel.getBoundingClientRect().top;if(top<floor+4||top>innerHeight*.6)window.scrollBy(0,top-floor-12);});
 replayLabel();replay.onclick=()=>{event("instant_replay");start();};burst(cv.width/2,cv.height*.32,w?"#a4ffde":"#ff8cac",30);vibrate(w?20:40);if(!window.MorrowwishAudio)tone(w?710:230);};
-// Result-card click guard: only a press that began within 400 ms of the card opening is dropped (it was meant for the
-// board). The old guard set pointer-events:none on the whole overlay for 650 ms and restored it with a timer, so a
-// click in that window fell through to the board and a throttled timer could leave the card unclickable for longer.
-let cardDownAt=0;
-over.addEventListener("pointerdown",()=>{cardDownAt=performance.now();},true);
+// Result-card click guard: only a click whose press began before the card opened is dropped (it was meant for the
+// board). Keyed on event order, not on a clock: a 400 ms window dropped the first NEXT DAY tap whenever the page
+// clock had not moved 400 ms since the card opened (a frozen test clock, a stalled tab).
+let pressOnCard=false;
+window.addEventListener("pointerdown",()=>{pressOnCard=!extras.hidden;},true);
 over.addEventListener("click",e=>{if(extras.hidden||!e.detail||!e.target?.closest?.("button,a"))return;
- if(cardDownAt-overAt<400){e.preventDefault();e.stopImmediatePropagation();}},true);
+ if(!pressOnCard){e.preventDefault();e.stopImmediatePropagation();}},true);
 // A key pressed while the last parcel lands must not skip the result card.
 window.addEventListener("keydown",e=>{if(!running&&!extras.hidden&&(e.key===" "||e.key==="Enter")&&e.target?.tagName!=="BUTTON"){e.preventDefault();if(performance.now()-overAt>700)replay.click();}});
 if(!first)localStorage.setItem("lab-first-"+id,dt);else if(first!==dt){const days=Math.round((Date.parse(dt)-Date.parse(first))/86400000);if(days===1&&!localStorage.getItem("lab-day1-"+id)){localStorage.setItem("lab-day1-"+id,"yes");event("day1_return");}event("return_visit");}
