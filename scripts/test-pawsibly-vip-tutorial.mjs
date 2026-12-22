@@ -210,15 +210,26 @@ check('rooms 1-2: a freeze at the first or the last tell frame keeps star 3; bei
   else{assert.equal(s.star3Lost,false,st+' '+at+' tell frame freeze keeps star 3');}}
  const g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(1);assert.equal(g.test.cfg.noFail,true,'room 2 uses the same rule');
 });
-check('suspicion passing the 3-star line says so at once, and the result tip names suspicion, not movement',()=>{
- const g=boot({seed:{act:{tut:1}}}),s=g.s(),c=g.test.cfg;g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);s.susp=c.star3Susp+1;g.test.step(1/60);
+check('room 3+: suspicion passing the 3-star line says so at once, and the result tip names suspicion, not movement',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(2);const s=g.s(),c=g.test.cfg;g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);s.susp=c.star3Susp+1;g.test.step(1/60);
  assert.equal(s.star3Lost,true);assert.equal(s.star3Why,'susp');assert.ok(s.pops.some(p=>p.text===g.test.strings.en.star3Susp),'pop: Too suspicious');
- for(const f of s.fish)f.taken=true;s.got=s.fish.length;s.score=5000;s.susp=0;s.cat.x=s.door.x+.5;s.cat.y=s.door.y+.5;for(let i=0;i<120&&!s.done;i++)g.test.step(1/60);
+ for(const f of s.fish)f.taken=true;s.got=Math.max(s.fish.length,c.need);s.score=5000;s.susp=0;s.owner.mode='nap';s.owner.t=1e9;s.cat.x=s.door.x+.5;s.cat.y=s.door.y+.5;for(let i=0;i<120&&!s.done;i++)g.test.step(1/60);
  assert.equal(s.result.kind,'escape');assert.equal(s.result.stars,2);assert.equal(s.result.star3Why,'susp');
 });
 check('the goal line shows a check once the points are met, never a clamped number under a larger score',()=>{
  for(const lang of ['en','zh']){const g=boot({lang,seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);s.score=99999;g.test.step(1/60);
   assert.match(g.coach(),lang==='en'?/points ✓/:/分 ✓/);assert.doesNotMatch(g.coach(),/(\d+)\/\1/)}
+});
+
+check('rooms 1-2: a frozen cat re-sighted again and again keeps star 3 (no peak rule there); full suspicion costs it and says suspicion everywhere',()=>{
+ for(const st of [0,1]){const g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(st);const s=g.s(),c=g.test.cfg;g.tap(s.cat.x+1,s.cat.y);g.test.step(.5);
+  s.susp=60;s.peak=60;g.test.step(1/60);assert.equal(s.star3Lost,false,st+': a 60% peak alone costs nothing in rooms 1-2');
+  for(const f of s.fish)f.taken=true;s.got=s.fish.length;s.score=99999;s.susp=0;s.cat.x=s.door.x+.5;s.cat.y=s.door.y+.5;for(let i=0;i<120&&!s.done;i++)g.test.step(1/60);
+  assert.equal(s.result.kind,'escape');assert.equal(s.result.stars,3,st+': 3 stars despite the peak')}
+ const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.5);s.susp=150;g.test.step(1/60);
+ assert.equal(s.star3Why,'susp');g.test.step(6.5);assert.match(g.coach(),/Too suspicious: star 3 lost/,'the coach row names suspicion, as the pop did');
+ for(const f of s.fish)f.taken=true;s.got=s.fish.length;s.score=99999;s.susp=0;s.cat.x=s.door.x+.5;s.cat.y=s.door.y+.5;for(let i=0;i<120&&!s.done;i++)g.test.step(1/60);
+ assert.equal(s.result.stars,2);assert.match(g.el('resultHint').textContent,/suspicion filled up/);
 });
 
 const bad=results.filter(r=>r[0]!=='ok');
