@@ -611,9 +611,11 @@ return{init(l){
 },
 tick(dt){
  if(!S||ended)return;bgT+=dt;
+ // The guide prompt comes up to 30 steps (0.5 s) before a crash, at the first step a flip is safe, so a player who
+ // taps on the prompt (slowed to 20%) clears; at 12 steps it came at the last safe step, and a tap a step late crashed.
  if(guided){
   if(guideOn){if(pending>0){guideOn=false;toast=null;}}
-  else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,12)&&flipSafe(S,W,60)){
+  else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,30)&&flipSafe(S,W,60)){
    const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;
    say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);}
   if(guideOn)dt*=.2;}
