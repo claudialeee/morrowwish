@@ -1092,7 +1092,7 @@ hook('hud',r=>{const st=gTutStep(r),play=state==='playing'||state==='paused';
  if(st===3)document.querySelector('.food[data-food="1"]')?.classList.add('tut-hi');
  $('stock').textContent='';$('tradeBtn').hidden=true;showBtn.hidden=st!==4;if(st===4)showBtn.classList.add('tut-hi');});
 hook('hud',r=>{if(!gTutStep(r))$('coach').classList.remove('tut');});
-// B2 (frozen line 3): Days 1-2 cannot be lost by idling. After G_IDLE_S s with no tap in the tank the clock and the hunger
+// B2 (frozen line 3): Days 1-2 cannot be lost by idling; from Day 3 the hold covers only the reading time before the day's first tap (director 13:4xZ). After G_IDLE_S s with no tap in the tank the clock and the hunger
 // hold (no sulk can come) and the coach re-prompts; the next tap lets the day run again.
 const G_IDLE_S=6;Object.assign(T.en,{gIdle:'Clock paused: tap a bubble to feed'});Object.assign(T.zh,{gIdle:'时钟停了：点气泡喂鱼'});
 hook('drop',()=>{const r=run;if(r&&r.mode==='grow')r.ext.lastIn=r.t;});
@@ -1111,11 +1111,11 @@ Object.assign(T.en,{gStarRule:'+shells fish wakes once the order is ready: grow 
 const gClock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow'||r.cfg.bonus!=='grow'||e.twistMsg)return;e.twistMsg=e.starRule=tr(L().gStarRule,{t:String(Math.round(r.cfg.time*.5))});e.twistUntil=6;});
 const gIdleOn=!(DEBUG&&q.get('pa_idle')==='0');// pa_idle=0: tests that wait out a clock
-hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.index<=1&&!r.cfg.tut&&!r.ended&&r.ext.growDays;if(!e||e.shown||!gIdleOn)return;
- const idle=r.t-(r.ext.lastIn??0)>G_IDLE_S;if(idle!==!!e.idle){e.idle=idle;hud();}if(!idle)return;
+hook('update',(dt,r)=>{const e=r.mode==='grow'&&(r.index<=1||r.ext.lastIn==null)&&!r.cfg.tut&&!r.ended&&r.ext.growDays;if(!e||e.shown||!gIdleOn)return;
+ const idle=r.t-(r.ext.lastIn??0)>G_IDLE_S||(r.index>1&&r.ext.lastIn==null);/* from Day 3 the clock starts at the first tap */if(idle!==!!e.idle){e.idle=idle;hud();}if(!idle)return;
  if(isFinite(r.time))r.time=Math.min(r.cfg.time,r.time+dt);
  for(const f of r.fish)if(f.hunger>=0)f.hunger=Math.min(f.hunger,f.sp.peck+f.sp.starve*r.patience*.5);});
-hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!e.idle||state!=='playing')return;const c=$('coach'),m=gOrderState(r).filled?tr(L().gShowHowNo,{v:gVisitor(r.cfg)[0]}):L().gIdle;if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');});
+hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!e.idle||state!=='playing'||(r.ext.lastIn==null&&e.twistUntil>r.t))return;const c=$('coach'),m=gOrderState(r).filled?tr(L().gShowHowNo,{v:gVisitor(r.cfg)[0]}):L().gIdle;if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');});
 // each bubble points at its own fish: a "▼" in the fish's food colour under the bubble (a text glyph, like the keyboard "+")
 hook('draw',c=>{const r=run;if(!r||r.mode!=='grow'||state!=='playing')return;c.save();c.font='900 13px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='top';c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#073b45';
  for(const f of r.fish){if(f.wait>0)continue;const y=f.y-f.size-4;c.fillStyle=palette[f.type];c.strokeText('▼',f.x,y);c.fillText('▼',f.x,y);}c.restore();});
@@ -1134,9 +1134,9 @@ hook('update',(dt,r)=>{if(r.mode!=='grow'||r.cfg.bonus!=='grow'||r.cfg.tut||r.en
 const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(){
  const l=L(),r=result,cfg=r.cfg,v=gVisitor(cfg),last=r.index>=GROW_DAYS_N-1,lock=last?'':gLock(r.index+1),canNext=r.stars>0&&!last&&!lock;
  const title=r.reason==='water'?l.failWater:r.reason==='hearts'?l.failHearts:r.c1?l.gFilled:l.gNotFilled;
- const lines=cfg.order.fish.map((o,i)=>[gLineText(o),r.order.got[i]>=o.n]);
- if(cfg.order.water)lines.push([tr(l.gWater,{w:cfg.order.water}),!!r.order.waterOk]);
- lines.push([l.gStar2,r.waterNow>=70]);let cleanAt=-1;if(r.swapped||r.broke){lines.push([l.gStar3,false]);cleanAt=lines.length-1;}if(cfg.bonus)lines.push([l.gBonus[cfg.bonus],r.bonusOk]);
+ // one row per star (director 13:4xZ: 2 done rows on a 1-star card read wrong): ★ the order, ★ water 70%, ★ a clean clear
+ const ord=cfg.order.fish.map(o=>gLineText(o));if(cfg.order.water)ord.push(tr(l.gWater,{w:cfg.order.water}));
+ const lines=[['★ '+ord.join(' · '),!!r.c1,1],['★ '+l.gStar2,!!r.c2,1],['★ '+l.gStar3,!!r.c3,1]];let cleanAt=!r.c3&&(r.swapped||r.broke)?2:-1;if(cfg.bonus)lines.push([l.gBonus[cfg.bonus],r.bonusOk]);
  const acts=[];if(canNext)acts.push(h('button',{class:'play',type:'button',id:'growNext',on:()=>startGrow(r.index+1)},l.btnNext));
  const tutR=!!cfg.tut&&canNext;// the guided Day 1 card: stars, Mina's line, the album entry and one button
  if(!tutR)acts.push(h('button',{class:canNext?'ghost':'play',type:'button',id:'growRetry',on:()=>startGrow(r.index)},l.btnRetry),h('button',{class:'ghost',type:'button',id:'growToMap',on:()=>show(growMapScreen)},l.btnMap));
@@ -1148,8 +1148,8 @@ const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(
   !tutR&&r.stars===3&&r.bestLeft>=0?h('p',{class:'small g-best'},(r.newBest?l.gNewBest+' ':'')+tr(r.scoop?l.gBestScoop:l.gBest,{n:r.bestLeft,s:G_HELP[0].food})):null,
   h('div',{class:'actions'},...acts),
   !tutR&&canNext&&gFreeFor(r.index+1)?gHelpUi(r.index+1):null,
-  tutR?null:h('ul',{class:'checks'},...lines.map(([t,met],i)=>{const cap=!met&&i===cleanAt,ok=met;// the water and bonus rows after a swap or a broken promise
-   return h('li',{class:ok?'done':cap?'capped':''},h('span',{class:'mark'},ok?l.done:cap?(r.swapped?l.gCapped:l.gCappedPromise):l.notYet),h('span',{},t));})),
+  tutR?null:h('ul',{class:'checks'},...lines.map(([t,met,star],i)=>{const cap=!met&&i===cleanAt,ok=met;// the water and bonus rows after a swap or a broken promise
+   return h('li',{class:(ok?'done':cap?'capped':'')+(star?' star':'')},h('span',{class:'mark'},ok?l.done:cap?(r.swapped?l.gCapped:l.gCappedPromise):l.notYet),h('span',{},t));})),
   r.dailyWon?h('p',{class:'small g-daily'},tr(l.gDailyWon,{n:G_DAILY_SHELLS})):null,
   r.tipWon?h('p',{class:'small g-tip'},l.gTipWon):null,
   r.fresh.length?h('p',{class:'small g-new'},tr(l.gNew,{e:r.fresh.map(gEntryName).join(l.gComma)})):null,

@@ -541,6 +541,18 @@ try{
    await p3.waitForTimeout(9500);const bi=r3.findIndex(x=>x.kind==="bonus"),hb=(await p3.evaluate(()=>window.__PA_DEBUG__.peek())).fish[bi].hunger;
    check("grow days: the +shells fish is hungry about 8 s after the order is ready (not at half time)",hb>=0,String(hb));
    check("grow days: the +shells tag carries no \"hungry at\" time (it wakes 8 s after Ready)",/\+shells 0\/2/.test(tags)&&!/after order|hungry at/.test(tags)&&!errors.length&&!e3.length,tags);});
+  await sec("aquarium-6",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3,3]),query:"&pa_idle=1"});keep(ctx);page.setDefaultTimeout(4000);
+   // director 13:4xZ: a first-timer reading the Day 3 coach line for ~20 s lost the day (water 97 -> 1%); until the first tap the clock, hunger and clouding hold
+   await page.click("#overlay .gday[data-i='2']");await page.waitForTimeout(300);const t0=await page.evaluate(()=>window.__PA_DEBUG__.peek().time);
+   await page.waitForTimeout(11000);const p=await page.evaluate(()=>window.__PA_DEBUG__.peek()),c=await page.textContent("#coach");
+   check("grow days: on Day 3 a player who has not tapped yet (reading) keeps the clock, no sulk, clear water after 11 s",p.time>=t0-1&&p.sulks===0&&p.water>=95&&/Clock paused/.test(c),JSON.stringify({t0,t:p.time,s:p.sulks,w:p.water,c}));
+   // the Day 2 card: its rows are the 3 stars, so the number of done rows is the star count
+   const {ctx:c2,page:q}=await newPage({save:GS([3,3]),query:"&pa_idle=1"});keep(c2);await q.click("#overlay .gday[data-i='1']");await q.waitForTimeout(300);
+   for(let k=0;k<60&&!(await q.locator("#showBtn").isVisible());k++){await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex((x,j)=>x.kind==='need'&&p.fish[j].sulk<=0);if(i>=0){g.hungry(i);g.feedFish(i);}});await q.waitForTimeout(300);}
+   await GD(q,"setRun",{water:40});await q.waitForTimeout(100);await q.click("#showBtn");await q.waitForTimeout(1500);
+   const card=await q.evaluate(()=>({stars:document.querySelector("#overlay .stars")?.textContent||"",rows:[...document.querySelectorAll("#overlay .checks li")].map(li=>li.className+":"+li.textContent)}));
+   const n=Number((card.stars.match(/(\d)\s*\/\s*3/)||[])[1]),starRows=card.rows.filter(x=>/\bstar\b/.test(x.split(":")[0]));
+   check("grow days: the result card has one row per star and the done rows equal the stars (Day 2, water 40%: 1 star, 1 done row)",n===1&&starRows.length===3&&starRows.filter(x=>/\bdone\b/.test(x.split(":")[0])).length===n&&!errors.length,JSON.stringify(card));});
   await sec("daily tide",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3])});keep(ctx);page.setDefaultTimeout(4000);
    const m0=await page.locator("#overlay .g-daily").textContent().catch(()=>"");
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await fillDay1(page);await GD(page,"setRun",{water:95,sulks:0});await page.waitForTimeout(200);await ringBell(page);
