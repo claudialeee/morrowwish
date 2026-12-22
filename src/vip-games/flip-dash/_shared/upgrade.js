@@ -33,7 +33,7 @@ const prevAdd=window.add;window.add=function(n){prevAdd(n);document.getElementBy
 // A short window (a 1000x700 tab or a portal iframe) can leave the board's lower part below the fold: a run scrolls the frame into view.
 function boardInView(){const fr=document.querySelector(".mw-mini-arcade-frame")||document.getElementById("game");const r=fr&&fr.getBoundingClientRect();
  if(r&&(r.bottom>innerHeight+1||r.top<0))try{fr.scrollIntoView({block:r.height>innerHeight?"start":"end"});}catch{}}
-function enter(){attempts++;boardInView();window.__MWMiniActive=true;document.documentElement.classList.add("fd-running");runAt=performance.now();particles=[];flash=0;shake=0;combo=0;extras.hidden=true;goBtn.style.display="";localStorage.setItem("lab-seen-"+id,"1");event("run_start",{attempt:attempts});}
+function enter(){attempts++;setTimeout(boardInView,40);window.__MWMiniActive=true;document.documentElement.classList.add("fd-running");runAt=performance.now();particles=[];flash=0;shake=0;combo=0;extras.hidden=true;goBtn.style.display="";localStorage.setItem("lab-seen-"+id,"1");event("run_start",{attempt:attempts});}
 window.start=function(){if(window.__MWMiniActive)event("run_abandoned",{reason:"restart"});previousStart();enter();};goBtn.onclick=start;
 function best(){const old=+(localStorage.getItem(dailyKey)||0),curr=Math.floor(score);if(curr>old)localStorage.setItem(dailyKey,String(curr));document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),old,curr);if(curr>old)event("daily_best",{score:curr});}
 window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;document.documentElement.classList.remove("fd-running");const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";
@@ -424,7 +424,7 @@ function step(S,W,dt,flip,ev){
 }
 // Stars of a run: all stars, no shield touched, time limit; earned only by clearing. A run resumed from a checkpoint
 // never earns the time star.
-const starsOf=(S,W)=>S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,!S.cp&&S.t<=W.limit+1e-9?1:0]:[0,0,0];
+const starsOf=(S,W)=>S.cleared&&W.lv&&W.lv.easy?[1,1,1]:S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,!S.cp&&S.t<=W.limit+1e-9?1:0]:[0,0,0];
 // cpSave: the boss checkpoint of the level last played ({idx, S: a clone of the state just after the halfway gate});
 // resumeNext: the next init() of that level starts from it.
 let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[],cpSave=null,resumeNext=false,closeAt=-9;
@@ -435,6 +435,10 @@ let fails={id:"",n:0};
 // midCp: from the 3rd death in a row on a non-boss level, the run stores a checkpoint at half the level (FROM
 // CHECKPOINT, as on a boss level; a checkpoint run never earns the time star).
 let midCp=false;
+// Guided level (lv.guide, level 1): near each guide point the world slows to 20% until the player taps, but only when
+// (lv.safe: the rewind alone, level 2) the runner is on the rail the next wall closes (side "f" / "c") or, for an air guide, in mid-air; a hit rewinds the
+// run about 1 s instead of ending it, so level 1 cannot be lost. guideOn also pulses the runner's ring.
+let guided=false,guideI=0,guideOn=false,snaps=[];
 // Best-run ghost of a level: the step numbers of the taps of its fastest clear, kept in FDVIP.profile().levels.ghost
 // ({L01:{k:[steps],t:time}}, at most GHOST_TAPS taps). A run replays them through its own copy of the pure sim, one
 // step() per run step (GH), and shows it with the public ghost.js look. No saved clear yet: no ghost.
@@ -533,7 +537,7 @@ return{init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
- W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;
+ W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideI=0;guideOn=false;snaps=[];
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
@@ -551,9 +555,9 @@ return{init(l){
   else{const w=Math.min(b.w,Math.max(20,b.w*.6));b.x+=(b.w-w)/2;b.w=w;if(b.y0<=90)b.y1=Math.min(b.y1,b.y0+26);else if(b.y1>=446)b.y0=Math.max(b.y0,b.y1-26);}
   W.lasers.sort(byX);W.maxW.lasers=W.lasers.reduce((m,o)=>Math.max(m,o.w),0);}
  if(resumeNext&&cpSave&&cpSave.idx===idx){S=clone(cpSave.S);S.cp=1;
-  if(assist){S.shield=Math.max(S.shield,Math.min(3,fails.n));S.shieldTouched=true;S.assist=1;}say("CHECKPOINT","检查点");}
+  if(assist){S.shield=Math.max(S.shield,Math.min(3,fails.n));S.assist=1;}say("CHECKPOINT","检查点");}
  // No ghost on a checkpoint run (it would start out of step).
- else if(assist){S.shield=Math.min(3,fails.n);S.shieldTouched=true;S.assist=1;
+ else if(assist){S.shield=Math.min(3,fails.n);S.assist=1;
   if(slow)say("ASSIST · SHIELD x"+S.shield+" · GATES HALF OPEN · SLOWER BEAMS","辅助 · 护盾 x"+S.shield+" · 光门半开 · 光束变慢",2.4);else say("ASSIST · SHIELD x"+S.shield+" · GATES HALF OPEN","辅助 · 护盾 x"+S.shield+" · 光门半开",2.4);}
  else{gBest=ghostFor();GH=gBest?fresh(W):null;
   if(gBest)say("RACE YOUR BEST GHOST · "+tText(gBest.t)+"s","挑战最佳纪录残影 · "+tText(gBest.t)+" 秒");}
@@ -561,12 +565,22 @@ return{init(l){
  status();
 },
 tick(dt){
- if(!S||ended)return;acc+=dt;
+ if(!S||ended)return;
+ if(guided){const g=W.lv.guide&&W.lv.guide[guideI];
+  if(g&&S.dist>=g.x-PX-(g.lead||260)){
+   const onF=S.y>=FLOOR-1,onC=S.y<=CEIL+1,on=g.air?!onF&&!onC:g.side==="c"?onC:onF;
+   if(!guideOn&&on){guideOn=true;say(g.en,g.cn,9);}
+   if(guideOn&&pending>0){guideOn=false;toast=null;guideI++;}
+   else if(!guideOn&&S.dist>g.x-PX)guideI++;}
+  if(guideOn)dt*=.2;}
+ acc+=dt;
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
  while(acc>=STEP-1e-9&&!ended){acc-=STEP;const f=pending>0;if(f){pending--;taps.push(steps);}ev.length=0;step(S,W,STEP,f,ev);
   // The ghost takes the same step, tapping where its saved run tapped.
   if(GH){const g=gi<gBest.k.length&&gBest.k[gi]===steps;if(g)gi++;step(GH,W,STEP,g,null);}
   steps++;effects(ev);
+  if(guided){if(steps%20===0){snaps.push(clone(S));if(snaps.length>4)snaps.shift();}
+   if(S.dead&&snaps.length){S=clone(snaps[0]);snaps.length=0;guideOn=false;say("BONK! TRY AGAIN · TAP TO FLIP","撞到了！再试 · 点击翻转",1.6);continue;}}
   if(midCp&&!S.cp&&!S.dead&&!S.cleared&&!(cpSave&&cpSave.idx===idx)&&S.dist>=W.length*.5){cpSave={idx,S:clone(S)};say("CHECKPOINT","检查点",1.1);}
   if(S.dead||S.cleared)end();}
  // A notice that ends hands over to the one it cut into; one with no time left is skipped, never drawn at alpha 0.
@@ -645,7 +659,7 @@ draw(){
  const [px,pyS]=P?[mapX(S.y),750]:[PX,S.y];
  if(P){glow(px,pyS,73,sk.glowP);circ(px,pyS,22,sk.body);circ(px+8,pyS-5,5,sk.eye);for(let i=0;i<3;i++)circ(px-28-i*15,pyS+(i%2?5:-5),4.5-i,sk.trail);}
  else{glow(PX,pyS,78,sk.glow);circ(PX,pyS,22,sk.body);circ(PX+7,pyS-6,5,sk.eye);for(let i=0;i<4;i++)circ(PX-45-i*14,pyS+(i%2?5:-5),5-i,sk.trail);}
- if(S.shield||S.invuln>0){c.lineWidth=3;c.strokeStyle="#bff2ffcc";c.beginPath();c.arc(px,pyS,31,0,TAU);c.stroke();}
+ if(S.shield||S.invuln>0||guideOn){c.lineWidth=guideOn?3+3*Math.abs(Math.sin(sec*7)):3;c.strokeStyle="#bff2ffcc";c.beginPath();c.arc(px,pyS,31,0,TAU);c.stroke();}
  // The public status line, in its public slot.
  const stLine=sec<6?L("TAP TO FLIP GRAVITY","点击翻转重力"):L("KEEP MOVING","继续前进");
  if(P)txt(270,46,stLine,19,"#f2eaff");
@@ -855,8 +869,8 @@ mode=G[id]();mode.init(1);document.getElementById("best").textContent=localStora
 // The how-to-play text follows the mode (start card and the "?" card); lang.js translates it through MORROW_ZH_STORIES.
 // Kept to about two lines on a 320 px phone, so PLAY LEVEL under the view switch is on the first screen; the start
 // card lists the three star goals of the chosen level right below.
-const FD_HOW_LEVELS="Tap or press Space to flip gravity; tap again in the air to turn back. Reach the finish.";
-const FD_HOW_LEVELS_ZH="点击或按空格键翻转重力，空中再点一下折返，跑到终点。";
+const FD_HOW_LEVELS="Tap to flip gravity. Reach the finish.";
+const FD_HOW_LEVELS_ZH="点击翻转重力，跑到终点。";
 if(id==="flip-dash"){const modes={classic:mode,levels:G["flip-dash-levels"]()},classicDash=window.__flipDash,howClassic=document.body.dataset.instructions;let modeName="classic",classicRun=null;
  const zhStories=window.MORROW_ZH_STORIES||(window.MORROW_ZH_STORIES={});zhStories[FD_HOW_LEVELS]=FD_HOW_LEVELS_ZH;
  window.__fdMode=name=>{name=name==="levels"?"levels":"classic";if(running)return modeName;const was=modeName;

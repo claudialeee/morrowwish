@@ -4,8 +4,12 @@
 // Per level: speed px/s, timeLimit s (star 3), length = finish x. Tune a level on its header line, objects one per line.
 // Laser cycle: off s of warning then on s of firing, offset by phase s (off 0 = always on). Boss n = lasers after it.
 window.FD_LEVELS=[
- {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:28.9,length:9000,boss:false,objects:[
-  {t:"text",x:495,y:250,en:"TAP TO FLIP GRAVITY",cn:"点一下，翻转重力"},
+ {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:28.9,length:9000,boss:false,easy:true,
+  // Guided (upgrade.js): slow-mo at each point until a tap; a hit rewinds instead of ending the run.
+  guide:[{x:900,side:"f",en:"TAP TO FLIP",cn:"点一下 · 翻转"},{x:2145,side:"c",en:"TAP · DODGE THE WALL",cn:"点一下 · 躲开墙"},
+   {x:2625,side:"f",en:"TAP · DODGE THE WALL",cn:"点一下 · 躲开墙"},{x:4005,air:true,lead:300,en:"TAP AGAIN IN THE AIR",cn:"空中再点一下"}],
+  objects:[
+  {t:"star",x:900,y:126},
   {t:"star",x:1485,y:126},
   {t:"wall",x:1485,from:"floor",n:1},
   {t:"wall",x:2145,from:"ceil",n:1},
@@ -23,12 +27,10 @@ window.FD_LEVELS=[
   {t:"wall",x:7185,from:"ceil",n:1},
   {t:"star",x:8040,y:268},
   {t:"star",x:8100,y:262},
-  
-  
   {t:"star",x:8160,y:268},
   {t:"wall",x:8700,from:"floor",n:1}
  ]},
- {id:"L02",name:{en:"Pinch Point",cn:"夹缝"},speed:310,timeLimit:34.9,length:11780,boss:false,objects:[
+ {id:"L02",name:{en:"Pinch Point",cn:"夹缝"},speed:310,timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
   {t:"text",x:535,y:250,en:"HIGH GAP, LOW GAP: CHOOSE YOUR ARC",cn:"高缝低缝：选好弧线"},
   {t:"star",x:1403,y:126},
   {t:"block",x:1403,y:436},
@@ -68,7 +70,7 @@ window.FD_LEVELS=[
   {t:"block",x:10950,y:100},
   {t:"wall",x:11350,from:"floor",n:1}
  ]},
- {id:"L03",name:{en:"Hang Time",cn:"悬空"},speed:320,timeLimit:34.8,length:12160,boss:false,objects:[
+ {id:"L03",name:{en:"Hang Time",cn:"悬空"},speed:320,timeLimit:34.8,length:12160,boss:false,easy:true,objects:[
   {t:"text",x:545,y:250,en:"BLOCKS FLOAT NOW · HANG IN THE MIDDLE",cn:"方块会悬空 · 学会在中间停留"},
   {t:"block",x:1441,y:268},
   {t:"star",x:1441,y:126},

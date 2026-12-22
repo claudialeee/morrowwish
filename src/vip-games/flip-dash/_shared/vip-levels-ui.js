@@ -163,7 +163,7 @@ function paintReplay(){const r=document.getElementById("lab-again");if(!r)return
 // Results: best per star across tries; stars count only on a run that reaches the finish.
 F.on("level-end",d=>{
  if(!isObj(d))return;
- if(UI)UI.more=false;
+ if(UI)UI.more=false;document.documentElement.classList.remove("fd-share-open");
  // A clear card holds its buttons for 0.5 s, so a Space press still held from the run cannot skip it.
  if(d.cleared===true){const hold=[document.getElementById("lab-again"),document.getElementById("fd-checkpoint")];for(const b of hold)if(b)b.disabled=true;
   setTimeout(()=>{for(const b of hold)if(b)b.disabled=false;},500);}
@@ -245,6 +245,8 @@ function paintGrid(o){
    +(open?L(countOf(bs)+" of 3 stars",countOf(bs)+"/3 星")+(tp.length?L(", ","，")+tp.join(" · "):""):L("locked","未解锁")));});
 }
 function goals(i){const v=levels()[i]||{};
+ // Early levels (easy): any clear earns all three stars, so the three lines say so.
+ if(v.easy===true){const g=L("REACH THE FINISH","到达终点");return[g,g,g];}
  return[L("COLLECT ALL "+starsIn(v)+" STARS","收集全部 "+starsIn(v)+" 颗星星"),L("NEVER TOUCH A SHIELD","不碰护盾"),
   L("FINISH WITHIN "+secs(v.timeLimit)+" S","在 "+secs(v.timeLimit)+" 秒内到达终点")];}
 // DAILY LEVEL entry at the top of a level map: one button (with today's daily star and the streak) and one info line.
@@ -296,7 +298,13 @@ function build(){
   const tw=el("div","lab-buttons");tw.setAttribute("style",WRAP);u.mapBtn=btn("lab-secondary","flex:1 1 40%");u.mapBtn.onclick=()=>{u.open=!u.open;render();};
   // MORE folds away star rules, totals, the view switch, share and feedback; the card shows the result, its buttons and one hint.
   u.moreBtn=btn("lab-secondary","flex:1 1 40%");u.moreBtn.id="fd-more";u.moreBtn.onclick=()=>{u.more=!u.more;render();};u.more=false;
-  tw.append(u.mapBtn,u.moreBtn);u.rs.append(tw);u.rsMore=el("div");u.rs.append(u.rsMore);
+  // SHARE: only after a personal best (new best stars or a new best time), small and secondary; it opens the share grid.
+  u.shareBtn=btn("lab-secondary","flex:0 1 auto;min-width:44px");u.shareBtn.id="fd-share";u.shareBtn.hidden=true;
+  u.shareBtn.onclick=()=>{const rt=document.documentElement;if(rt.classList.contains("fd-share-open"))rt.classList.remove("fd-share-open");else rt.classList.add("fd-share-open");};
+  tw.append(u.mapBtn,u.moreBtn,u.shareBtn);
+  // A tap on the board behind a death card (outside the card) retries: it presses the card's primary button.
+  const ov=document.getElementById("overlay");if(ov)ov.addEventListener("click",e=>{if(e.target!==ov||F.running()||!resultShown()||!last||last.cleared||shownView()!=="levels")return;
+   const cp=document.getElementById("fd-checkpoint"),r=document.getElementById("lab-again"),b=cp&&!cp.hidden?cp:r;if(b&&!b.disabled)b.click();});u.rs.append(tw);u.rsMore=el("div");u.rs.append(u.rsMore);
   u.map=el("div");u.dlR=makeDaily(u.map);u.gridR=makeGrid(u.map);u.mapInfo=el("div");u.map.append(u.mapInfo);
   const pw=el("div","lab-buttons");pw.setAttribute("style",WRAP);u.playBtn=btn("lab-primary","flex:1 1 40%");
   u.playBtn.onclick=()=>{if(F.running()||!ready())return;want=pick();replayView="";window.start&&window.start();};
@@ -378,11 +386,17 @@ function render(){
  // The how-to line is the card's own text above (F4): the map head is the star total only.
  rows(u.stHead,[L("LEVELS · ★ ","关卡 · ★ ")+total()+"/"+maxStars()]);
  paintDaily(u.dl);paintDaily(u.dlR);
+ // A new player (level 1 not cleared yet) sees one button: PLAY LEVEL 1. The view switch, the daily level, the map and the
+ // card's START GAME come back once level 1 is cleared (index.html hides #fd-levels and #play-btn under html.fd-new).
+ const fresh=ok&&shownView()==="levels"&&!resultShown()&&!F.running()&&!bestOf(idOf(0))[3],rt=document.documentElement;
+ if(rt.classList.contains("fd-new")!==fresh){if(fresh)rt.classList.add("fd-new");else rt.classList.remove("fd-new");}
+ u.sw.wrap.hidden=fresh;if(fresh)u.dl.w.hidden=true;
  if(ok){paintGrid(u.grid);rows(u.stInfo,startRows());}
  rows(u.skHead,skins().length?[L("RUNNER COLOURS","跑者配色")]:[]);paintSkins(u.sk);
  const rr=resultRows(),cut=Math.min(2,rr.length);rows(u.rsRows,rr.slice(0,cut));rows(u.rsMore,u.more?rr.slice(cut):[]);
  setText(u.moreBtn,u.more?L("LESS ▴","收起 ▴"):L("MORE ▾","更多 ▾"));u.moreBtn.setAttribute("aria-expanded",u.more?"true":"false");
  u.moreBtn.hidden=rr.length<=cut&&!u.more;
+ u.shareBtn.hidden=!(shownView()==="levels"&&last&&resultShown()&&(last.newBest||last.ghostNew));setText(u.shareBtn,L("SHARE ↗","分享 ↗"));
  const fold=shownView()==="levels"&&!u.more,root=document.documentElement;if(root.classList.contains("fd-fold")!==fold){if(fold)root.classList.add("fd-fold");else root.classList.remove("fd-fold");}
  setText(u.mapBtn,u.open?L("HIDE LEVEL MAP","收起关卡地图"):L("LEVEL MAP","关卡地图"));
  u.mapBtn.setAttribute("aria-expanded",u.open?"true":"false");
