@@ -30,6 +30,7 @@ class Game {
     this.resize();
     const refit=()=>{if(this.battle&&typeof requestAnimationFrame==='function')requestAnimationFrame(()=>this.fitSkillNames());};
     window.addEventListener('resize', () => {this.resize();if(this.battle)this.syncBattleControlHelp?.();refit();});
+    document.fonts?.ready?.then?.(refit);document.fonts?.addEventListener?.('loadingdone',refit);
     window.addEventListener('orientationchange', () => setTimeout(() => {this.resize();refit();}, 100));
     window.addEventListener('morrowwish-language-change',()=>{
       if(this.scene==='battle'){
@@ -1099,17 +1100,19 @@ class Game {
   // Phone skill names never break inside a word ("Ultimat / e"): CSS keeps words whole, and a name
   // still wider or taller than its button steps its font down (not below 7px) until it fits.
   fitSkillNames(){
-    if(!this.isTouch||typeof document==='undefined'||!document.querySelectorAll)return;
+    // Not gated on touch (jxianhua, three builds: "Ultimat/e" still broke; a narrow window without touch skipped this).
+    if(typeof document==='undefined'||!document.querySelectorAll)return;
     const over=n=>n.scrollWidth>n.clientWidth+0.5||n.scrollHeight>n.clientHeight+1;
     for(const n of document.querySelectorAll('#battle-ui .move-bar .move .mv-name')){
-      n.style.removeProperty('font-size');n.style.removeProperty('overflow-wrap');
+      for(const k of ['font-size','overflow-wrap','white-space','word-break'])n.style.removeProperty(k);
       if(!n.clientWidth)continue;
       // Only the phone layouts wrap names; the desktop/tablet one-line ellipsis is left alone.
       const cs=getComputedStyle(n);if(cs.whiteSpace==='nowrap')continue;
+      // One word ("Ultimate", "Dodge") stays on one line and only ever shrinks; it is never split.
+      const oneWord=/^[A-Za-z'’-]+$/.test(n.textContent.trim());
+      if(oneWord){n.style.setProperty('white-space','nowrap','important');n.style.setProperty('word-break','keep-all','important');}
       let size=parseFloat(cs.fontSize)||9.5;
-      for(let i=0;i<12&&size>7&&over(n);i++){size=Math.max(7,size-0.5);n.style.setProperty('font-size',size+'px','important');}
-      // A word still too wide at the floor may break rather than vanish past the edge.
-      if(over(n))n.style.setProperty('overflow-wrap','anywhere','important');
+      for(let i=0;i<16&&size>6.5&&over(n);i++){size=Math.max(6.5,size-0.5);n.style.setProperty('font-size',size+'px','important');}
     }
   }
   updateSkillLabels(){
@@ -1685,10 +1688,14 @@ class Game {
     if(coachCard){
       const coach=b.coach,step=coach?.steps?.[coach.i];
       const showcase=!!b._firstDuoShowcase&&!b.duoUses&&b.duoReady();
-      coachCard.hidden=(!step&&!showcase)||this.battleHelpOpen;
-      if(step||showcase){
+      // After the practice lines, the same card keeps the ONE next goal on screen for the rest of the fight
+      // (GAMEPLAY-PLAN addendum, day4: criterion 2 returned because the player did not always know what to do next).
+      const goal=!step&&!showcase?this.battleGoalLine(b):'';
+      coachCard.hidden=(!step&&!showcase&&!goal)||this.battleHelpOpen;
+      coachCard.classList.toggle('is-goal',!!goal);
+      if(step||showcase||goal){
         const chinese=window.MorrowwishI18n?.get?.()==='zh';
-        const message=showcase
+        const message=goal||showcase
           ?(chinese?(b.autoMode?'💞 合击已就绪！小猫即将释放，也可点击合击。':this.isTouch?'💞 合击已就绪！点右侧「双猫合击」。':'💞 合击已就绪！按 F 或点击合击。')
             :(b.autoMode?'💞 Duo ready! Your cats will cast, or tap Duo.':this.isTouch?'💞 Duo ready! Tap Duo on the right.':'💞 Duo ready! Press F or click Duo.'))
           :(chinese?'操作练习 ':'Practice ')+(coach.i+1)+'/'+coach.steps.length+' · '+(chinese?step.zh:step.en);
@@ -1728,6 +1735,20 @@ class Game {
       const label=el.querySelector('.bench-health');if(label)label.textContent=hp+'%';
       el.classList.toggle('cooling',Date.now()<(b.reserveSwapReadyAt||0));
     });
+  }
+
+  // The one next goal during a fight, in priority order. Empty while a card, the capture or a cinematic owns the screen.
+  battleGoalLine(b){
+    if(!b||b.done||b.befriendPick||b.captureSeq||b.ultCinematic||b.duoCinematic||this.battleGuide)return '';
+    const zh=window.MorrowwishI18n?.get?.()==='zh',M=window.CBBefriend?.MOODS?.[b.vipMood?.mood];
+    const mood=M?(zh?M.zh:M.en):'';
+    const manual=!b.autoMode;
+    if(manual&&b.duoReady?.())return zh?'💞 合击已就绪：点「双猫合击」':'💞 Duo ready: tap Duo';
+    if(manual&&b.canUltimate?.())return zh?'💥 必杀已就绪：点「必杀技」':'💥 Ultimate ready: tap Ultimate';
+    const retry=(b._befriendTries||[]).length>0;
+    if(retry)return zh?'🎯 再打空斗志，这次按心情选'+(mood?'（现在：'+mood+'）':''):'🎯 Empty its spirit again, then pick by mood'+(mood?' (now: '+mood+')':'');
+    if(b.captureReady)return zh?'🎯 斗志快空了！再打几下就能收服':'🎯 Spirit almost empty! A few more hits';
+    return zh?'🎯 打空斗志，再按心情选收服方式'+(mood?'（现在：'+mood+'）':''):'🎯 Empty its spirit, then pick by its mood'+(mood?' (now: '+mood+')':'');
   }
 
   // show/clear a cooldown overlay on a move button
@@ -2099,8 +2120,8 @@ class Game {
       // Ordinary attack/skill/chain messages have their own animations and
       // counters. Repeating each name as a toast hid the cats and hit points.
       const routine=/技能[:：]|[Ss]kill[:：]|毛球散射|疾扑冲刺|连击|[Cc]ombo|连携|[Cc]hain|效果一般|效果拔群|Skill activated/i.test(message);
-      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下|心情变了|Mood changed/.test(message);
-      this._battleToastLong=/心情变了|Mood changed/.test(message);
+      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下|心情变了|Mood changed|不太对|Not quite/.test(message);
+      this._battleToastLong=/心情变了|Mood changed|不太对|Not quite/.test(message);
       if(routine&&!important)return;
       const now=performance.now();
       if(!important&&now-(this._lastCombatNoticeAt||0)<950)return;

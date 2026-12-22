@@ -101,7 +101,8 @@ function choose(b,id,timeout=false){
    e.x=Math.max(60,Math.min(W-60,e.x+dx/d*56));e.y=Math.max(top,Math.min(bottom,e.y+dy/d*36));}
  }
  b.captureReady=false;b._lastDropped=null;
- b.game?.toast?.(en()?'Not quite! It hops away. Look at its mood and try again.':'不太对！它跳开了。看看它的心情再试一次。');
+ // What the miss cost, said at once (GAMEPLAY-PLAN addendum day4): the read bonus and the S, plus the next step.
+ b.game?.toast?.(en()?'Not quite! It hops away: the read bonus and S are gone. Empty its spirit again, then pick by mood.':'不太对！它跳开了：读心奖励和 S 评价没了。再打空斗志，按心情重选。');
  window.arcadeMetric?.('vip_befriend_choice',{mood:m.mood,approach:id,right:false});
 }
 // The pick is the player's moment (stranger at 449c9f1f: under Auto it resolved itself before a tap): the fight stays
@@ -126,7 +127,9 @@ function renderPick(b){
   '</div><p class="cbb-foot">'+
   (b.masteryChallenge?(E?'Rematch: the right read is needed for S. No coins or bond here.':'重赛：选对才能拿 S，不发金币和默契。')
    :p.second?(E?'Second try: it joins you, but the read bonus and S grade are gone.':'第二次机会：它会跟你走，但没有读心奖励，也拿不到 S。')
-   :(E?'Right choice: +15 bond, +12 coins and an S grade is possible.':'选对了：默契 +15、金币 +12，并且可以拿到 S 评价。'))+'</p></div>';
+   :(E?'Right choice: +15 bond, +12 coins and an S grade is possible.':'选对了：默契 +15、金币 +12，并且可以拿到 S 评价。'))+
+  // Nothing picks for the player (stranger at 449c9f1f), and the card says so (director, day4 addendum).
+  '<br><span class="cbb-untimed">'+(E?'No time limit: take your time.':'不限时，慢慢选。')+'</span></p></div>';
  (document.getElementById('stage')||document.body).appendChild(box);
  // One tap always counts (stranger at fe2be84e: Soothe needed two taps because a tap inside the input
  // guard was dropped). A click needs a fresh press on the button itself, so a fight hold released over the

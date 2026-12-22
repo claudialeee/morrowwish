@@ -348,7 +348,8 @@ class CaptureBattle {
         zh: touch ? '🌀 野猫扑过来时，点「闪避」躲开一次' : '🌀 野猫扑过来时，按空格键「闪避」躲开一次',
         en: touch ? '🌀 When the wild cat lunges, tap "Dodge" once to slip away' : '🌀 When the wild cat lunges, press Space to "Dodge" once',
         done: b => b._coachDodged },
-      { key: 'finish', hl: null,
+      // The verb here is attack, so Attack pulses like the stick and Dodge did (director, day4 addendum).
+      { key: 'finish', hl: 'mv-basic',
         zh: '🎉 就是这样！继续攻击，打空野猫的斗志就能收服它。',
         en: '🎉 That\'s it! Keep attacking: empty its spirit to tame it.',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },

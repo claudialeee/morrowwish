@@ -5168,3 +5168,7 @@ h2 .cb-ico-named{width:1.1em;height:1.1em}
 #panel .best-team-note{margin:6px 0 0;font:800 12px/1.35 system-ui,sans-serif;color:#3f7a52;text-align:center}
 @keyframes cbBestFlash{0%{background:#fff1b8;box-shadow:0 0 0 3px #f3d36b88}100%{background:transparent;box-shadow:none}}
 #panel .best-team-flash{animation:cbBestFlash 1.2s ease;border-radius:8px}
+/* VIP day4 (jxianhua, NOT FIXED across three builds): a skill name never splits inside a word, in any layout. */
+#stage #battle-ui .move-bar .move .mv-name{overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important}
+/* VIP day4: after the practice lines the coach card carries the fight's one next goal, lighter so it never reads as a modal. */
+#stage #battle-ui #battle-coach-card.is-goal{padding:5px 8px;font-size:11px;line-height:1.3;background:#fff7e4d9;border-color:#c9d8c2;box-shadow:0 3px 9px #263c3233}
