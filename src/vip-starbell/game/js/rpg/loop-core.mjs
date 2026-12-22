@@ -9,6 +9,8 @@ export const BANK_MAX=4;
 export const keepOf=ult=>Math.max(0,Math.min(BANK_MAX,Math.floor((+ult||0)/PICK.per)));
 export const CARRY_FLOOR=.4;
 export const BENCH=Object.freeze({rest:.3});
+// Director 18:58Z: wild fight 3 is the first fight that can be lost and must feel it (mixed play dips below 60% HP).
+export const W3=Object.freeze({dmg:1.8,lunge:.32});
 // The HP a cat enters wild fight 3 with: carried fraction, then the bench option, never below 40% (audit line 5).
 export function enterHp(carry,option){const c=Number.isFinite(+carry)?Math.max(0,Math.min(1,+carry)):1;const v=option==="heal"?1:option==="rest"?Math.min(1,c+BENCH.rest):c;return Math.max(CARRY_FLOOR,v);}
 export const TXT=Object.freeze({
@@ -83,6 +85,7 @@ function install(win){
  const G=win.Game?.prototype,start=G?.startBattle;
  if(G&&start&&!G.__sbLoopCoreStart){G.__sbLoopCoreStart=true;G.startBattle=function(...a){const r=start.apply(this,a);const b=this.battle,g=this;
   win.queueMicrotask(()=>win.queueMicrotask(()=>{if(g.battle!==b||!b||b.done||b._vipWild!==3)return;const R=rpg(S()||{});
+   b._vipW3=W3;for(const e of b.enemies||[])e.dmg*=W3.dmg;
    for(const f of b.team||[]){if(!f?.cat)continue;const hp=b._vipGentle?Math.max(.7,enterHp(R.carry?.[f.cat.uid],R.bench)):enterHp(R.carry?.[f.cat.uid],R.bench);f.hp=Math.max(1,Math.round(f.maxhp*hp));}}));
   return r;};}
  // The win card names the trade in one line above Continue (audit line 4; Chimes counted by the same N as the ring).
