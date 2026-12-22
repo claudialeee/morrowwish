@@ -54,3 +54,5 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 #stage .sg-discovery-choice button,.cb-forge-result-card button{min-height:44px} /* #stage: beats rpg-fullbleed.css:170 (40px), which loads earlier */
 /* the guardian/encounter result pair (Retry encounter · Continue exploring), regional-combat.mjs:590 and ui.js */
 #stage .cb-result-actions .btn,#library-retry-encounter,#library-battle-ok,#sky-retry-encounter,#battle-recovery-ok{min-height:44px!important}
+/* 44 px: the Moonmirror puzzle's 「需要帮助？」 hint toggle (rpg-portrait.css:562 / rpg-fullbleed.css:329 set 36px) */
+#stage .rw-mirror-direct .rw-mirror-assist summary{min-height:44px!important;box-sizing:border-box}
