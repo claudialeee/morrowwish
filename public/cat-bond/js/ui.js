@@ -304,7 +304,7 @@ const UI = {
     if (tab === 'yard') { this.closeAll(); }
     else if (tab === 'cats') {
       const tour=this.game?.firstAdventureTour?.();
-      this.openCatHub(tour&&!tour.done&&!tour.skipped&&tour.step===1?'duo':'solo');
+      this.openCatHub(tour&&!tour.done&&!tour.skipped&&tour.step===2?'duo':'solo');
     }
     else if (tab === 'work') this.openWorkshop();
     else if (tab === 'dex') this.openDex();

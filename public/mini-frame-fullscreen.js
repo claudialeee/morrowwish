@@ -61,6 +61,8 @@
       });
     });
   }
+  // Inline SVG icons: the U+26F6 glyph is missing from many fonts and drew an empty box.
+  const fsSvg=d=>'<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="'+d+'"/></svg>',FS_ENTER=fsSvg('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'),FS_EXIT=fsSvg('M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5');
   function update(){
     if(!frame)return;
     const on=active();
@@ -69,7 +71,7 @@
     fitArcadeCanvas();
     if(button){
       const label=on?(zh()?'退出全屏':'Exit fullscreen'):(zh()?'全屏游戏':'Fullscreen game');
-      button.textContent=(on?'↙ ':'⛶ ')+label;
+      if(button.dataset.icon!==(on?'exit':'enter')+label){button.dataset.icon=(on?'exit':'enter')+label;button.innerHTML=on?FS_EXIT:FS_ENTER;button.append(label);}
       button.setAttribute('aria-label',label);
       button.setAttribute('aria-pressed',String(on));
       button.title=label;

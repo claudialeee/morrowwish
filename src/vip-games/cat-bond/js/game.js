@@ -379,7 +379,7 @@ class Game {
   completeFirstAdventureStep(kind){
     const tour=this.firstAdventureTour();
     if(!tour||tour.done||tour.skipped)return false;
-    const kinds=['pet','duo','map','workshop','play'];
+    const kinds=['pet','battle','duo','workshop','map'];
     const step=Math.max(0,Math.min(5,Number(tour.step)||0));
     if(kinds[step]!==kind)return false;
     tour.step=step+1;
@@ -401,6 +401,7 @@ class Game {
   replayFirstAdventureTour(){
     if((State.S.catchCount||0)<1)return;
     State.S.firstAdventureTour={step:0,done:false,skipped:false};
+    if(State.S.battlePrefs)State.S.battlePrefs.buttonGuideSeen=false;
     State.save();
     if(this.scene!=='yard'){
       this.scene='yard';this.battle=null;this.showYardChrome();
@@ -419,10 +420,17 @@ class Game {
         else window.UI?.openCatHub?.('solo');
         break;
       }
-      case 1: window.UI?.openCatHub?.('duo');break;
-      case 2: this.openWorldMap();break;
+      case 1: {
+        // No wild cat yet: search the grass. One is hiding: open its fight, as tapping the bush does
+        // (not while placing a building, where a yard tap moves the ghost instead).
+        const hide=this.yard?.hide;
+        if(hide&&!hide.found&&!this.yard.placement)this.yardTap(hide.spot.x,hide.spot.y);
+        else document.getElementById('fab-seek')?.click();
+        break;
+      }
+      case 2: window.UI?.openCatHub?.('duo');break;
       case 3: window.UI?.onTab?.('work');break;
-      case 4: window.UI?.openTease?.();break;
+      case 4: this.openWorldMap();break;
       case 5: this.finishFirstAdventureTour();break;
     }
   }
@@ -472,51 +480,54 @@ class Game {
     }
     if(duoPreviewReady){
       hint.classList.remove('is-tour');
-      const label=english
-        ?'💞 Your duo is ready! Tap the glowing bush to fight together. Press F or tap Duo when the battle begins.'
-        :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后按 F 或点双猫合击！';
+      // Phones have no F key: touch players get tap wording only.
+      const label=this.isTouch
+        ?(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Tap Duo when the battle begins.'
+          :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后点双猫合击！')
+        :(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Press F or tap Duo when the battle begins.'
+          :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后按 F 或点双猫合击！');
       if(hint.textContent!==label)hint.textContent=label;
       hint.dataset.guideKey='first-duo-hunt';
       highlight(null);
       return;
     }
+    // One short spoken line per step, each pointing at the real control it names.
+    const portal=!!window.CatBondPlatform?.externalPortal;
+    const hiding=!!this.yard?.hide;
     const steps=[
-      {icon:'🐾',zhTitle:'认识新伙伴',enTitle:'Meet your new friend',
-        zhText:'收服成功！点击庭院里的小猫，摸摸它，亲密度会提高。',
-        enText:'You caught a cat! Tap a kitten in the yard to pet it and grow closer.',
+      {icon:'🐾',zhTitle:'摸摸新伙伴',enTitle:'Pet your new friend',
+        zhText:'点一下庭院里的小猫，摸摸它，你们会越来越亲。',
+        enText:'Tap a kitten in the yard to pet it. You grow closer every time.',
         zhAction:'摸摸小猫',enAction:'Pet a kitten'},
-      {icon:'💞',zhTitle:'发现双猫默契',enTitle:'Discover cat duos',
-        zhText:'下方「猫咪」→「双猫」可以查看搭档、默契和合击技能。',
-        enText:'Open Cats → Cat Duos below to see your pair, trust and duo moves.',
-        zhAction:'查看双猫',enAction:'See cat duos',target:'[data-tab="cats"]'},
-      {icon:'🗺️',zhTitle:'探索五张地图',enTitle:'Explore five regions',
-        zhText:window.CatBondPlatform?.externalPortal
-          ?'点击底部的「地图」，探索新地区，寻找野猫、宝藏和故事。'
-          :'右侧「地图」可以去新地区，遇见不同野猫、宝藏和故事。',
-        enText:window.CatBondPlatform?.externalPortal
-          ?'Use Map in the bottom controls to explore new regions, cats, treasures and stories.'
-          :'Use Map on the right to discover new cats, treasures and places.',
+      {icon:'🌿',zhTitle:'找野猫打一场',enTitle:'Find a wild cat',
+        zhText:hiding?'草丛在发光，点一下发光的草丛就开打！'
+          :(portal?'点底部的草丛按钮找野猫，打赢就能交个新朋友。':'点右边的草丛按钮找野猫，打赢就能交个新朋友。'),
+        enText:hiding?'A bush is glowing. Tap the glowing bush to start the fight!'
+          :(portal?'Tap the grass button at the bottom to find a wild cat. Win to make a new friend.'
+            :'Tap the grass button on the right to find a wild cat. Win to make a new friend.'),
+        zhAction:hiding?'去点草丛':'找野猫',enAction:hiding?'Tap the bush':'Find a wild cat',
+        target:hiding?null:'#fab-seek'},
+      {icon:'💞',zhTitle:'双猫合击',enTitle:'Duo attack',
+        zhText:'带两只猫一起上场，「双猫合击」攒满了就点它，两只猫一起放大招。',
+        enText:'Take two cats into a fight. When Duo fills up, tap it for a team move.',
+        zhAction:'看看搭档',enAction:'See your duo',target:'[data-tab="cats"]'},
+      {icon:'🧶',zhTitle:'派猫去工坊',enTitle:'Send cats to work',
+        zhText:'点下面的「工坊」，派猫咪去干活，能赚金币和小鱼。',
+        enText:'Tap Workshop below and send cats to work for coins and fish.',
+        zhAction:'去工坊',enAction:'Open workshop',target:'[data-tab="work"]'},
+      {icon:'🗺️',zhTitle:'去地图逛逛',enTitle:'Explore the map',
+        zhText:portal?'点底部的「地图」，去别的地方，能遇到更多猫。':'点右边的「地图」，去别的地方，能遇到更多猫。',
+        enText:portal?'Tap Map at the bottom to visit new places and meet more cats.'
+          :'Tap Map on the right to visit new places and meet more cats.',
         zhAction:'打开地图',enAction:'Open map',target:'#fab-map'},
-      {icon:'🧶',zhTitle:'派猫咪去工坊',enTitle:'Let cats earn resources',
-        zhText:'返回庭院后，点下方「工坊」。派猫咪工作赚金币和小鱼。',
-        enText:'Back in the yard, open Workshop below to earn coins and fish.',
-        zhAction:'前往工坊',enAction:'Open workshop',target:'[data-tab="work"]'},
-      {icon:'🪶',zhTitle:'还有逗猫与建造',enTitle:'Play and decorate',
-        zhText:window.CatBondPlatform?.externalPortal
-          ?'底部的羽毛按钮可以逗猫，建造按钮可以布置庭院。先玩一次逗猫吧！'
-          :'右侧羽毛可以逗猫；建造按钮能自由布置庭院。先玩一次逗猫吧！',
-        enText:window.CatBondPlatform?.externalPortal
-          ?'Use the Feather and Build buttons along the bottom to play and decorate the yard.'
-          :'The feather starts a cat game; Build lets you decorate the yard. Try playing!',
-        zhAction:'试试逗猫',enAction:'Play with cats',target:'#fab-play'},
-      {icon:'🌟',zhTitle:'现在自由冒险吧！',enTitle:'Your adventure begins!',
-        zhText:'你已经认识主要玩法！继续收服猫、解锁技能、提升双猫默契，也可以随时重看指引。',
-        enText:'You know the essentials! Catch cats, grow your duo, unlock skills and revisit this guide anytime.',
-        zhAction:'开始自由冒险',enAction:'Explore freely'}
+      {icon:'🌟',zhTitle:'会玩啦！',enTitle:'You are all set!',
+        zhText:'想再看一遍，就点上方的「? 玩法」。',
+        enText:'Want to see this again? Tap "? Guide" at the top.',
+        zhAction:'自由玩吧',enAction:'Play freely'}
     ];
     const step=Math.max(0,Math.min(5,Number(tour.step)||0));
     const data=steps[step];
-    const key=(english?'en':'zh')+'-'+step;
+    const key=(english?'en':'zh')+'-'+step+(step===1&&hiding?'-bush':'');
     hint.classList.add('is-tour');
     if(hint.dataset.guideKey!==key){
       // All labels are fixed literals, never player-controlled HTML.
@@ -596,7 +607,7 @@ class Game {
       if (!panelOpen) WorldMap.update(dt);
     }
     else if (this.scene === 'battle' && this.battle) {
-      if(this.battleHelpOpen)return; // Pause while the player reads controls.
+      if(this.battleHelpOpen||this.battleGuide)return; // Pause while the player reads controls.
       this.battle.update(dt);
       this.updateBattleUI();
       if (this.battle.done) this.endBattle();
@@ -999,11 +1010,26 @@ class Game {
     this.syncBattleControlHelp();
     // The first-ever encounter begins paused with a short guided tour.
     // No damage, movement, or timer runs until the player starts or skips.
-    if(!this.battle.autoMode&&this.battle.coach)this.showFirstManualTutorial();
-    else if(this.battle.autoMode&&!State.S.battlePrefs?.tutorialSeen&&(State.S.catchCount||0)===0){
-      this.battleTutorial={step:0,auto:true};
-      this.setBattleHelpVisible(true);
-    }
+    const firstBattleHelp=()=>{
+      if(this.scene!=='battle'||!this.battle)return;
+      if(!this.battle.autoMode&&this.battle.coach)this.showFirstManualTutorial();
+      else if(this.battle.autoMode&&!State.S.battlePrefs?.tutorialSeen&&(State.S.catchCount||0)===0){
+        this.battleTutorial={step:0,auto:true};
+        this.setBattleHelpVisible(true);
+      }
+    };
+    // Battle button guide: a fresh profile's very first fight (catchCount 0) walks through every
+    // battle button before the coach card, and so does the adventure guide's battle step. It is
+    // marked seen only once the player finishes or skips it, so a tab lost mid-guide shows it again;
+    // replaying the adventure guide arms it again.
+    const tourBattle=!opts.masteryChallenge&&this.completeFirstAdventureStep('battle');
+    const prefs=State.S.battlePrefs||(State.S.battlePrefs={});
+    if(!opts.masteryChallenge&&!prefs.buttonGuideSeen&&(tourBattle||(State.S.catchCount||0)===0)){
+      this.showBattleButtonGuide(()=>{
+        State.S.battlePrefs={...(State.S.battlePrefs||{}),buttonGuideSeen:true};State.save();
+        firstBattleHelp();
+      });
+    }else firstBattleHelp();
   }
 
   // The *actual equipped* skill for the currently controlled cat. Used by
@@ -1263,6 +1289,77 @@ class Game {
     }
     this.syncTouchBattleUI();
     this.renderBattleHelp();
+  }
+
+  // Battle button guide: a paused tap-through that points at each real battle control
+  // with one short line, shown in the fight that the adventure guide's battle step starts.
+  showBattleButtonGuide(onDone){
+    const host=document.getElementById('battle-ui');
+    if(!host||!this.battle){onDone?.();return;}
+    const shown=el=>!!el&&!el.hidden&&el.getClientRects().length>0;
+    const touch=!!this.isTouch;
+    const duoBtn=document.getElementById('duo-burst');
+    const list=[
+      {target:'#mv-basic',zh:touch?'左边滑动走位，右边按住就会一直攻击。':'W A S D 走位，按住鼠标左键（或 J）攻击。',
+        en:touch?'Slide on the left to move. Hold the right side to keep attacking.':'WASD to move. Hold left-click (or J) to attack.'},
+      {target:'#mv-q,#mv-e',zh:touch?'技能一、技能二：点一下就放，用完等它转好再用。':'技能一、技能二：按 Q、E 放技能，用完等它转好再用。',
+        en:touch?'Skill 1 and Skill 2: tap to cast, then wait for them to recharge.':'Skill 1 and Skill 2: press Q or E, then wait for them to recharge.'},
+      {target:'#mv-dodge',zh:touch?'闪避：野猫要打你时点它，躲开这一下。':'闪避：野猫要打你时按空格，躲开这一下。',
+        en:touch?'Dodge: tap it when an attack is coming to slip away.':'Dodge: press Space when an attack is coming to slip away.'},
+      {target:'#ult-btn',zh:touch?'必杀：能量条满了再点，这招最猛。':'必杀：能量条满了按 R，这招最猛。',
+        en:touch?'Ultimate: tap it when the meter is full. It hits hardest.':'Ultimate: press R when the meter is full. It hits hardest.'},
+      shown(duoBtn)
+        ?{target:'#duo-burst',zh:touch?'双猫合击：两只猫都在场，攒满了点它一起放大招。':'双猫合击：两只猫都在场，攒满了按 F 一起放大招。',
+          en:touch?'Duo: with two cats on the field, tap it when full for a team move.':'Duo: with two cats on the field, press F when full for a team move.'}
+        :{target:'#battle-squad-rail',zh:'这是你的队伍。带两只猫上场，会多出「双猫合击」，攒满就点。',
+          en:'This is your team. Bring two cats and a Duo button appears. Tap it when full.'},
+      {target:'#mv-lock',touchOnly:true,zh:'锁定：点它换一个要打的野猫。',en:'Lock: tap it to switch which wild cat you aim at.'},
+      {target:'#btn-auto',zh:'自动战斗：打开后猫咪自己打，随时能关掉。',en:'Auto: turn it on and your cats fight by themselves. Turn it off anytime.'},
+      {target:'#btn-flee',zh:'撤退：打不过就点它，回庭院歇一歇。',en:'Retreat: tap it to leave the fight and go back to the yard.'},
+      {target:'#battle-help-toggle',zh:'忘了怎么打？点「?」随时再看说明。',en:'Forgot something? Tap ? to see the controls again.'}
+    ].filter(step=>(!step.touchOnly||touch)&&shown(document.querySelector(step.target.split(',')[0])));
+    if(!list.length){onDone?.();return;}
+    let card=document.getElementById('battle-guide');
+    if(!card){card=document.createElement('div');card.id='battle-guide';host.appendChild(card);}
+    card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','battle-guide-text');
+    let lit=[];
+    const light=selector=>{
+      lit.forEach(el=>el.classList.remove('cb-guide-target'));
+      lit=selector?[...document.querySelectorAll(selector)]:[];
+      lit.forEach(el=>el.classList.add('cb-guide-target'));
+    };
+    const finish=()=>{
+      light(null);card.remove();this.battleGuide=null;
+      window.removeEventListener('morrowwish-language-change',render);
+      onDone?.();
+    };
+    const render=()=>{
+      if(!this.battleGuide)return;
+      if(this.scene!=='battle'){finish();return;}
+      const en=window.MorrowwishI18n?.get?.()!=='zh';
+      const i=this.battleGuide.i,step=list[i],last=i===list.length-1;
+      // All labels are fixed literals, never player-controlled HTML.
+      card.innerHTML='<div class="battle-guide-box"><div class="battle-guide-head"><span>'+
+        (en?'BATTLE GUIDE ':'战斗指引 ')+(i+1)+'/'+list.length+'</span>'+
+        '<button type="button" class="battle-guide-skip">'+(en?'Skip ×':'跳过 ×')+'</button></div>'+
+        '<p id="battle-guide-text">'+(en?step.en:step.zh)+'</p>'+
+        '<button type="button" class="btn gold battle-guide-next">'+
+        (last?(en?'Start fighting!':'开打！'):(en?'Next':'下一个'))+' <span aria-hidden="true">›</span></button></div>';
+      card.querySelector('.battle-guide-next').onclick=()=>{if(last)finish();else{this.battleGuide.i++;render();}};
+      card.querySelector('.battle-guide-skip').onclick=finish;
+      light(step.target);
+      card.querySelector('.battle-guide-next').focus({preventScroll:true});
+      // One guide at a time: the first-fight drill card waits until this walkthrough ends.
+      const coachCard=document.getElementById('battle-coach-card');
+      if(coachCard)coachCard.hidden=true;
+      // Keep the card clear of the control it names: below a control in the top half, above otherwise.
+      const area=host.getBoundingClientRect(),spot=lit[0]?.getBoundingClientRect();
+      card.style.paddingTop=spot&&spot.top+spot.height/2<area.top+area.height/2
+        ?Math.round(Math.min(spot.bottom-area.top+14,area.height*.55))+'px':'';
+    };
+    this.battleGuide={i:0,finish};
+    window.addEventListener('morrowwish-language-change',render);
+    render();
   }
 
   showFirstManualTutorial(){
@@ -1609,6 +1706,8 @@ class Game {
     if (!b) return;
     window.MorrowwishMusic?.switchScene?.('yard');                 // already ended (loop may call this once on finish)
     const win = b.result === 'win';
+    // Battle 1 is over (won or lost): Auto is unlocked from now on.
+    if(!State.S.battlePrefs?.firstBattleDone)State.S.battlePrefs={...(State.S.battlePrefs||{}),firstBattleDone:true};
     if(b._firstDuoShowcase&&b.duoUses>0){
       State.S.firstDuoShowcasePending=false;
       metric('bond_first_duo_showcased',{uses:b.duoUses});

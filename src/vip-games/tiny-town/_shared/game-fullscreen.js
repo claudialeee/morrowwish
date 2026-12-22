@@ -41,6 +41,8 @@
     root.style.setProperty('--mw-cb-left',Math.round(view?.offsetLeft||0)+'px');
     root.style.setProperty('--mw-cb-top',Math.round(view?.offsetTop||0)+'px');
   }
+  // Inline SVG icons: the U+26F6 glyph is missing from many fonts and drew an empty box.
+  const fsSvg=d=>'<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="'+d+'"/></svg>',FS_ENTER=fsSvg('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'),FS_EXIT=fsSvg('M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5');
   function update(){
     if(route==='cat-bond')syncCatBondViewport();
     const on=active();
@@ -49,9 +51,7 @@
     if(button){
       const chinese=zh();
       const label=on?(chinese?'退出全屏':'Exit fullscreen'):(chinese?'游戏全屏':'Game fullscreen');
-      // game-craft V4/P4: an inline SVG icon (four corners out, or in), so it draws on every browser without a symbol font
-      const k=on?'in':'out';
-      if(button.dataset.icon!==k){button.dataset.icon=k;button.innerHTML='<svg class="mw-fs-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="'+(on?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')+'"/></svg>'}
+      if(button.dataset.icon!==(on?'exit':'enter')){button.dataset.icon=on?'exit':'enter';button.innerHTML=on?FS_EXIT:FS_ENTER;}
       button.setAttribute('aria-label',label);
       button.setAttribute('aria-pressed',String(on));
       button.title=label;
