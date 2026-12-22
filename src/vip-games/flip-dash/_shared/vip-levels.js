@@ -323,7 +323,7 @@ window.FD_LEVELS=[
   {t:"star",x:13640,y:410}
  ]},
  {id:"L08",name:{en:"Strobe Lanes",cn:"频闪轨道"},speed:370,timeLimit:39.3,length:15540,boss:false,airTwice:true,objects:[
-  {t:"text",x:595,y:250,en:"BEAMS TAKE TURNS · BE ON THE DARK SIDE",cn:"光束轮流开火 · 待在没光的一边"},
+  {t:"text",x:595,y:250,en:"THIN BEAMS FIRST · THEN THEY TAKE TURNS",cn:"先过细光束 · 后面光束轮流开火"},
   {t:"laser",x:1631,w:34,y0:84,y1:110,on:0,off:0,phase:0},
   {t:"laser",x:1631,w:34,y0:426,y1:452,on:0,off:0,phase:0},
   {t:"star",x:1631,y:268},

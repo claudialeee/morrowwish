@@ -424,8 +424,9 @@ const starsOf=(S,W)=>S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,!
 // cpSave: the boss checkpoint of the level last played ({idx, S: a clone of the state just after the halfway gate});
 // resumeNext: the next init() of that level starts from it.
 let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[],cpSave=null,resumeNext=false,closeAt=-9;
-// Assist: fails counts deaths before halfway in a row on one level (id); from the 2nd, the next try starts with a
-// shield (the no-shield star is given up) and pulsing beams stay dark 15% longer. A clear resets it.
+// Assist: fails counts deaths before halfway in a row on one level (id; daily and checkpoint runs do not count); from
+// the 2nd, the next try starts with a shield (the no-shield star is given up) and pulsing beams, if the level has any,
+// stay dark 15% longer. A clear or a death past halfway resets it; a daily run never gets it.
 let fails={id:"",n:0};
 // Best-run ghost of a level: the step numbers of the taps of its fastest clear, kept in FDVIP.profile().levels.ghost
 // ({L01:{k:[steps],t:time}}, at most GHOST_TAPS taps). A run replays them through its own copy of the pure sim, one
@@ -475,8 +476,8 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="boss"){flash=Math.max(flash,.5);tone(660);const tn=tauntOf();if(tn)say(tn[1][0],tn[1][1],2.2);else say("LASER BOSS","激光首领");}
   else if(e==="gate")tone(880);
   // Rule zones: one notice on entering (a notice it cuts into comes back after it).
-  else if(e==="lock")say("LOCKED · NO FLIPS","锁定 · 不能翻转",1.4,toast);
-  else if(e==="beat")say("THE BEAT FLIPS YOU · COUNTER IT","节拍会翻转你 · 跟上它",2,toast);
+  else if(e==="lock"){tone(330);say("LOCKED · NO FLIPS","锁定 · 不能翻转",1.4,toast);}
+  else if(e==="beat"){tone(1180);say("THE BEAT FLIPS YOU · COUNTER IT","节拍会翻转你 · 跟上它",2,toast);}
   // Close call (from step()): a short tone and notice, at most once per 2 s of run time; a notice it cuts into (a
   // taunt, CHECKPOINT) comes back after it with the time it had left.
   else if(e==="close"){if(S.t-closeAt>=2){closeAt=S.t;tone(940);say("CLOSE!","好险！",.8,toast);}}
@@ -495,7 +496,7 @@ function end(){if(ended)return;ended=true;const tShow=+tText(S.t),stars=starsOf(
  if(S.cleared&&!S.cp&&!S.assist&&!W.lv.daily&&W.lv.id&&taps.length<=GHOST_TAPS&&(!gBest||S.t<gBest.t-.005)){const g=ghostStore(true);
   if(g){g[W.lv.id]={k:taps.slice(),t:Math.round(S.t*10000)/10000};ghostNew=true;hub()?.save?.();}}
  const ghostBest=ghostNew?tShow:gBest?+tText(gBest.t):null;
- if(S.cleared)fails={id:"",n:0};else if(!S.cp&&pct<50)fails=fails.id===W.lv.id?{id:fails.id,n:fails.n+1}:{id:W.lv.id,n:1};
+ if(!S.cp&&!W.lv.daily){if(S.cleared||pct>=50)fails={id:"",n:0};else fails=fails.id===W.lv.id?{id:fails.id,n:fails.n+1}:{id:W.lv.id,n:1};}
  emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,time:tShow,stars,ghostNew,ghostBest,
    checkpoint:!!S.cp,canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
  if(S.cleared){combo=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
@@ -529,8 +530,9 @@ return{init(l){
  // that run's first step (a level shown behind a card is not a run), so the card's button still works meanwhile.
  if(resumeNext&&cpSave&&cpSave.idx===idx){S=clone(cpSave.S);S.cp=1;say("CHECKPOINT","检查点");}
  // No ghost on a checkpoint run (it would start out of step).
- else if(fails.id===all[idx].id&&fails.n>=2){for(const b of W.lasers)if(b.off>0&&b.on>0)b.off*=1.15;S.shield=1;S.shieldTouched=true;S.assist=1;
-  say("ASSIST · SHIELD ON · SLOWER BEAMS","辅助 · 自带护盾 · 光束变慢",2.2);}
+ else if(!all[idx].daily&&fails.id===all[idx].id&&fails.n>=2){let slow=0;for(const b of W.lasers)if(b.off>0&&b.on>0){b.off*=1.15;slow=1;}
+  S.shield=1;S.shieldTouched=true;S.assist=1;
+  if(slow)say("ASSIST · SHIELD ON · SLOWER BEAMS","辅助 · 自带护盾 · 光束变慢",2.2);else say("ASSIST · SHIELD ON","辅助 · 自带护盾",2.2);}
  else{gBest=ghostFor();GH=gBest?fresh(W):null;
   if(gBest)say("RACE YOUR BEST GHOST · "+tText(gBest.t)+"s","挑战最佳纪录残影 · "+tText(gBest.t)+" 秒");}
  resumeNext=false;

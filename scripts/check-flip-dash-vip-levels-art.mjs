@@ -55,7 +55,7 @@ export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart
  fa fieldArt drawImage
  locks beats every zoneAt turn RX0 k0 k1
  rail
- fails assist`;
+ fails assist slow`;
 
 // Reviewed text styles (size + colour): the #304 / Dash styles already in the classic VIP, plus the teaching line
 // "20#e0faff" (GRAVITY-SPEC.md). A new style fails and is printed for review.
