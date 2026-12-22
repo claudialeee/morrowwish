@@ -98,9 +98,15 @@ P.update=function(dt){
  // a poverty trap the choice bot found). Hungry is each breed's own starting mood; the fight steers to Playful / Shy.
  return r;
 };
+// Supervisor 22:4xZ item 1: most cats have no Ultimate skill; their Claw Cyclone hurts through hurtEnemy directly,
+// so the KO source is also read there: a hit inside the Ultimate cast counts as an Ultimate hit, any other as not.
+const ultimate=P.ultimate,hurtEnemy=P.hurtEnemy;
+if(ultimate)P.ultimate=function(...a){this._inUltCast=true;try{return ultimate.apply(this,a);}finally{this._inUltCast=false;}};
+if(hurtEnemy)P.hurtEnemy=function(e,dmg,...a){const before=e?.hp;const r=hurtEnemy.call(this,e,dmg,...a);
+ if(e&&(this.enemies||[]).includes(e)&&e.hp<before)this._lastHitUlt=!!this._inUltCast;return r;};
 const resolveHit=P.resolveHit;
 P.resolveHit=function(target,side,skill,...a){const r=resolveHit?resolveHit.call(this,target,side,skill,...a):undefined;
- if(side==='me'&&target&&(this.enemies||[]).includes(target)&&!(r&&r.dealt===0))this._lastHitUlt=!!(skill&&skill.ultCost>0);
+ if(side==='me'&&target&&(this.enemies||[]).includes(target)&&!(r&&r.dealt===0))this._lastHitUlt=!!(skill&&skill.ultCost>0)||!!this._inUltCast;
  return r;};
 // The 「！」 contact swipe never spawns a projectile, so battle.js's perfect dodge (a wild shot within 40 px) misses it.
 // Dodging a swipe that is about to land counts as the close dodge the steer line names (director rev 148 item 6).
@@ -229,7 +235,8 @@ const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries
   ?'<p class="cbb-coach">'+(E?'Not sure? 🐠1 always works':'看不准？花 🐠1 一定成功')+'</p>':'';
  const chip=a=>{
   if(!a.cost)return coarse?(E?'free':'免费'):(E?'free · key ':'免费 · 按键 ')+a.key;
-  if(mode==='read')return E?'🐠1 · S possible':'🐠1 · 可拿 S';
+  // Supervisor item 5: no S word on the Treat alone, or the chip names the answer on a Hungry card.
+  if(mode==='read')return '🐠1';
   if(mode==='sure')return E?'🐠1 · Always works · no S':'🐠1 · 一定成功 · 无 S';
   if(mode==='ask')return E?'free · no S, no coins':'免费 · 无 S、无金币';
   if(mode==='none')return E?'🐠1 · not enough fish':'🐠1 · 小鱼干不够';
@@ -250,7 +257,8 @@ const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries
    :scaredNow?(E?'Read right: no fish spent. It is scared, so no read fish and no S this time.':'读对了，不花鱼。它被吓到了，这次没有读心小鱼干，也拿不到 S。')
    // Rule H2 (rev 148 item 1): on a Hungry card the right read IS the 🐠1 Treat, so the free-read foot would lie.
    // Rule J2: the fight-1 foot never names the answer; the lit bubble is the source (director 22:07Z cond. 1).
-   :lesson?(E?'Right read: +15 bond, +12 coins, and S is possible.':'选对了：默契 +15、金币 +12，还可以拿 S。')
+   :lesson?(b._ultKO?(E?'Right read: +15 bond, +12 coins. The Ultimate finished it, so no S.':'选对了：默契 +15、金币 +12。用必杀收尾了，这次没有 S。')
+    :(E?'Right read: +15 bond, +12 coins, and S is possible.':'选对了：默契 +15、金币 +12，还可以拿 S。'))
    :m.mood==='hungry'?(E?'Hungry: the right read is a 🐠1 Treat (an S gives that fish back). +15 bond, +12 coins.':'饿了：喂 🐠1 才算读对（拿到 S 会补回 1 条）。默契 +15、金币 +12。')
    :(E?'Read right: no fish spent. +15 bond, +12 coins, +2 fish, and S is possible.':'读对了，不花鱼：默契 +15、金币 +12、小鱼干 +2，还可以拿 S。'))+
   // Nothing picks for the player (stranger at 449c9f1f), and the card says so (director, day4 addendum).
@@ -412,8 +420,11 @@ function resultLine(perf,E){
    '交友：'+M.zh+'的猫 × '+how+'。'+M.zh+'的猫想要「'+APPROACHES.find(a=>a.id===M.approach).zh+'」；选对才能拿 S');
  // Rule J2/J4 (director 22:03Z/22:07Z): fight 1 says why an Ultimate KO lost the S, and what gets harder next.
  const ko=perf.ultKO&&r.right&&r.firstTry!==false?(E?' · Ultimate finish: no S':' · 用必杀收尾：没有 S'):'';
- const next=r.lesson&&!r.practice?'<small class="grade-explain cbb-next">'+(E?'Later: moods change; miss twice and it runs':'之后：心情会变，连错两次它就跑')+'</small>':'';
- return '<small class="grade-explain cbb-result'+(r.right?' right':'')+'">'+text+ko+'</small>'+next;
+ return '<small class="grade-explain cbb-result'+(r.right?' right':'')+'">'+text+ko+'</small>';
 }
-window.CBBefriend={MOODS,APPROACHES,temperament,startMood,nerveOf,PICK_SECONDS,choose,resultLine,treatMode,treatPrice};
+// Rule J4: printed by ui.js above the collapsed first-capture details, so it is always visible.
+function nextLine(perf,E){const r=perf?.befriend;if(!r||!r.lesson||r.practice)return '';
+ return '<p class="center cbb-next">'+(E?'Later: moods change; miss twice and it runs':'之后：心情会变，连错两次它就跑')+'</p>';
+}
+window.CBBefriend={MOODS,APPROACHES,temperament,startMood,nerveOf,PICK_SECONDS,choose,resultLine,nextLine,treatMode,treatPrice};
 })();

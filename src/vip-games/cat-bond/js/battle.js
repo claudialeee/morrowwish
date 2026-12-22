@@ -369,7 +369,8 @@ class CaptureBattle {
           const p = b._cue2 || 0;
           if (p === 0 && !cue) b._cue2 = 1;
           else if (p === 1 && cue) { b._cue2 = 2; b._stepCueAt = b.t; }
-          return p === 2 && !cue; } },
+          // Failsafe (PA 22:44Z): the step lifts after 10 s on screen even if no fresh cue comes.
+          return (p === 2 && !cue) || (b.coach?._stepT || 0) > 10; } },
       { key: 'finish', hl: null,
         zh: '🎉 打空斗志，就能交朋友',
         en: '🎉 Empty its spirit to befriend it',
@@ -419,7 +420,11 @@ class CaptureBattle {
     c._stepT = (c._stepStarted === c.i) ? (c._stepT || 0) + dt : 0;
     c._stepStarted = c.i;
     if (step.key !== 'finish' && c._stepT > (c.short ? 25 : 12)) { c.i++; c._stepStarted = -1; return; }
-    if (step.key === 'finish' && !c._finishStamped) { this._coachFinishAt = this.t; c._finishStamped = true; }
+    if (step.key === 'finish' && !c._finishStamped) { this._coachFinishAt = this.t; c._finishStamped = true;
+      // Failsafe (b2-sloppy zh on 837618426: 3/6 second fights never ended): the befriend card can open inside the 2.6 s
+      // finish line, so the tutorial counts as seen when the finish line starts, never only after it ends.
+      if (window.State && State.S) { State.S.tutorialDone = true;
+        State.S.battlePrefs = { ...(State.S.battlePrefs || {}), manualTutorialSeen: true, tutorialSeen: true }; State.save?.(); } }
     // show the coaching line + highlight the relevant control
     const en = window.MorrowwishI18n?.get?.() !== 'zh';
     this.hint = en ? step.en : step.zh;
@@ -4006,7 +4011,8 @@ class CaptureBattle {
   dodge(f) {
     f = f || this.me(); if (f.dodgeCd > 0) return false;
     if(f===this.me())window.MorrowwishAudio?.effect?.('combat_dodge');
-    if (f === this.me()) this._coachDodged = true;         // coach: step 4
+    // Supervisor item 3: the coach's dodge counts only at a 「！」 (the same warnCue), so an early tap cannot skip the slowed lesson.
+    if (f === this.me() && (!this.coach?.short || (this.enemies || []).some(e => this.warnCue(e, f)))) this._coachDodged = true;         // coach: step 4
     // Owner 2026-11-27: _obs.dodges was READ at battle.js:5642 (forcedFloor
     // smash-teach gate: hp>=0.85 && noDodges) but NEVER incremented, so the
     // gate permanently thought the player had not dodged — breaking the entire
@@ -6521,7 +6527,8 @@ class CaptureBattle {
     if (!isDot && !fromDuo && e.maxhp) scaled = this.applyAttributeDefense(scaled, e);
     // Let the player finish movement/attack/skill/dodge practice before
     // an allied AI cat can accidentally end the only guided encounter.
-    const lessonPending=this.coach&&this.coach.steps[this.coach.i]?.key!=='finish';
+    // Supervisor item 2: the J3 full-speed step does not hold the wild cat at 1 spirit.
+    const lessonPending=this.coach&&!['finish','dodge2'].includes(this.coach.steps[this.coach.i]?.key);
     e.hp = Math.max(lessonPending?1:0, e.hp - scaled);
     // CAST-INTERRUPT accumulator: damage dealt while an enemy is winding up a heavy
     // counts toward cancelling it (checked in the AI telegraph tick).

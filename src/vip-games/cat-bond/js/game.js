@@ -1858,7 +1858,9 @@ class Game {
     // Rule H2 (playbook rev 4): the warning comes true when the player does the warned thing, so it says whether THIS
     // Ultimate fills the last 🙈 (then no S) or only one more.
     if(manual&&b.canUltimate?.()){const m=b.vipMood;
-      if(!m||m.pinned)return zh?'💥 必杀已就绪：点「必杀技」':'💥 Ultimate ready: tap Ultimate';
+      // Supervisor item 6: fight 1's S line says no Ultimate, so its ready line says the cost (rule J2).
+      if(m&&m.pinned)return zh?'💥 必杀已就绪：用它收尾就没有 S':'💥 Ultimate ready: finishing with it costs the S';
+      if(!m)return zh?'💥 必杀已就绪：点「必杀技」':'💥 Ultimate ready: tap Ultimate';
       if(m.mood==='shy')return zh?'💥 必杀已就绪：它已经害羞了，再用也不会更糟':'💥 Ultimate ready: it is already Shy, another one changes nothing';
       const left=m.nerve-(m.shyPips||0);
       // Only a FINISHING Ultimate fills a pip (rev 148 item 5), so the line says "收尾".

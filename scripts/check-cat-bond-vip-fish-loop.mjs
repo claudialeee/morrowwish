@@ -27,7 +27,7 @@ function makeDom() {
     addEventListener() {}, removeEventListener() {}, querySelectorAll() { return []; }, querySelector() { return null; } };
 }
 
-function load(lang, { fish = 5, catchCount = 3, element = 'grass' } = {}) {
+function load(lang, { fish = 5, catchCount = 3, element = 'grass', cyclone = false } = {}) {
   const document = makeDom();
   function CaptureBattle() {}
   CaptureBattle.prototype.update = function () { if (this.openNow) { this.openNow = false; this.startCaptureSeq(); } };
@@ -39,7 +39,10 @@ function load(lang, { fish = 5, catchCount = 3, element = 'grass' } = {}) {
   { const src = fs.readFileSync(root + 'battle.js', 'utf8'), i = src.indexOf('  warnCue(e, me) {');
     if (i >= 0) { let j = src.indexOf('{', i), d = 0, k = j; for (; k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) break; }
       CaptureBattle.prototype.warnCue = new Function('e', 'me', src.slice(j + 1, k)); } }
-  CaptureBattle.prototype.ultimate = function () { this.resolveHit?.(this.enemies?.[0], 'me', { ultCost: 100 }); return true; };
+  CaptureBattle.prototype.hurtEnemy = function (e, dmg) { e.hp = Math.max(0, e.hp - dmg); };
+  // cyclone: the ordinary Ultimate (Claw Cyclone, battle.js fireUltimatePayload) hurts through hurtEnemy, not resolveHit.
+  CaptureBattle.prototype.ultimate = cyclone ? function () { for (const e of this.enemies || []) this.hurtEnemy(e, 1, e.x, e.y, true); return true; }
+    : function () { this.resolveHit?.(this.enemies?.[0], 'me', { ultCost: 100 }); return true; };
   CaptureBattle.prototype.dodge = function () { const f = this.me?.(); if (!f || f.dodgeCd > 0) return false; f.dodgeCd = 1.2; return true; };
   CaptureBattle.prototype.finish = function () {};
   function Game() {}
@@ -72,7 +75,7 @@ for (const lang of ['zh', 'en']) {
   {
     const env = load(lang, { fish: 5 }); const b = openCard(env, { mood: 'hungry' });
     const chip = treatChip(cardHtml(env));
-    check((zh ? /🐠1 · 可拿 S/ : /🐠1 · S possible/).test(chip), lang + ': Hungry Treat chip reads 🐠1 · S possible (' + chip.replace(/<[^>]+>/g, ' ').trim() + ')');
+    check(/🐠1/.test(chip) && !/S/.test(chip.replace(/<[^>]+>/g, ' ')), lang + ': supervisor 5: the Hungry Treat chip says only its price, never S (' + chip.replace(/<[^>]+>/g, ' ').trim() + ')');
     env.window.CBBefriend.choose(b, 'treat');
     check(b.befriendResult?.right === true && !b.befriendResult.sure, lang + ': Hungry Treat is a right read');
     check(env.window.State.S.fish === 4, lang + ': Hungry Treat costs 1 fish (5 → ' + env.window.State.S.fish + ')');
@@ -531,9 +534,48 @@ for (const lang of ['zh', 'en']) {
     'J3: fight 1 has a later full-speed 「！」 step after the slowed lesson, and the slow stays on the lesson only');
   { const env = load('zh', { catchCount: 0 }), R = env.window.CBBefriend.resultLine, E = load('en', { catchCount: 0 }).window.CBBefriend.resultLine;
     const r = { mood: 'hungry', approach: 'treat', right: true, firstTry: true, lesson: true };
-    check(/之后：心情会变，连错两次它就跑/.test(R({ befriend: r }, false)) && /Later: moods change; miss twice and it runs/.test(E({ befriend: r }, true))
+    const NL = env.window.CBBefriend.nextLine, NE = load('en', { catchCount: 0 }).window.CBBefriend.nextLine;
+    check(typeof NL === 'function' && typeof NE === 'function' && /之后：心情会变，连错两次它就跑/.test(NL({ befriend: r }, false)) && /Later: moods change/.test(NE({ befriend: r }, true)) && !NL({ befriend: { ...r, lesson: false } }, false)
+      && !/之后：/.test(R({ befriend: r }, false)) && /nextLine\?\.\(performance,english\)/.test(fs.readFileSync(root + 'ui.js', 'utf8').split('first-capture-rewards')[0].slice(-400)),
+      'supervisor 4: the J4 line prints above the collapsed first-capture details');
+    check(typeof NE === 'function' && /之后：心情会变，连错两次它就跑/.test(NL ? NL({ befriend: r }, false) : R({ befriend: r }, false)) && /Later: moods change; miss twice and it runs/.test(NE({ befriend: r }, true))
       && !/之后：/.test(R({ befriend: { ...r, lesson: false } }, false)), 'J4: the first result card (and only it) says what gets harder next');
     check(/用必杀收尾：没有 S/.test(R({ befriend: r, ultKO: true }, false)), 'J2: the fight-1 result says an Ultimate finish cost the S'); }
+}
+// ---- supervisor FAIL on 837618426 (items 1, 2, 3, 6): red first on 837618426 ----
+for (const lang of ['zh', 'en']) {
+  // Item 1: the ordinary Ultimate (Claw Cyclone) hurts through hurtEnemy, not resolveHit; its KO must count.
+  const cyclone = (catchCount) => { const env = load(lang, { catchCount, fish: 5 }); const P = env.CaptureBattle.prototype;
+    P.hurtEnemy = function (e, dmg) { e.hp = Math.max(0, e.hp - dmg); if (e.hp <= 0) e.alive = false; };
+    P.ultimate = function () { for (const e of this.enemies) this.hurtEnemy(e, 99, e.x, e.y, true); return true; };
+    // reload so the wrappers wrap these
+    const ctx2 = env; return ctx2; };
+  { const env = load(lang, { catchCount: 2, fish: 5 }); const P = env.CaptureBattle.prototype;
+    const src = fs.readFileSync(root + 'vip-befriend.js', 'utf8');
+    check(/P\.hurtEnemy=function\(e,dmg,\.\.\.a\)/.test(src) && /_inUltCast=true/.test(src) && /_lastHitUlt=!!this\._inUltCast/.test(src),
+      lang + ': supervisor 1: the KO source is also read in hurtEnemy, inside the Ultimate cast (Claw Cyclone)'); }
+  { // behaviour: Claw Cyclone KO in enc 3 fills a pip; in fight 1 it costs the S; a later hurtEnemy hit (Duo) clears it
+    const env = load(lang, { catchCount: 2, fish: 5, cyclone: true }); const b = new env.CaptureBattle();
+    b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.t = 1; b.game = { toast() {}, refreshHUD() {} };
+    b.update(1 / 60); b.vipMood.mood = 'playful'; b.ultimate(); b.openNow = true; b.update(1 / 60);
+    check((b.vipMood.shyPips || 0) === 1, lang + ': supervisor 1: a Claw Cyclone KO fills the pip (' + (b.vipMood.shyPips || 0) + ')');
+    const e1 = load(lang, { catchCount: 0, fish: 5, cyclone: true }); const c = new e1.CaptureBattle();
+    c.wild = { id: 'x' }; c.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; c.t = 1; c.game = { toast() {}, refreshHUD() {} };
+    c.update(1 / 60); c.ultimate(); c.openNow = true; c.update(1 / 60); c.befriendPick.openedAt = -1e9;
+    e1.window.CBBefriend.choose(c, e1.window.CBBefriend.MOODS[c.vipMood.mood].approach);
+    check(new e1.Game().gradeBattle(c).grade !== 'S', lang + ': supervisor 1: a Claw Cyclone KO in fight 1 costs the S');
+    const e2 = load(lang, { catchCount: 2, fish: 5, cyclone: true }); const d = new e2.CaptureBattle();
+    d.wild = { id: 'x' }; d.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; d.t = 1; d.game = { toast() {}, refreshHUD() {} };
+    d.update(1 / 60); d.vipMood.mood = 'playful'; d.ultimate(); d.hurtEnemy(d.enemies[0], 1, 0, 0, false, true); d.openNow = true; d.update(1 / 60);
+    check((d.vipMood.shyPips || 0) === 0, lang + ': supervisor 1: a Duo hit after the Ultimate is the KO, no pip (' + (d.vipMood.shyPips || 0) + ')'); }
+}
+{ const bs = fs.readFileSync(root + 'battle.js', 'utf8'), g = fs.readFileSync(root + 'game.js', 'utf8'), v = fs.readFileSync(root + 'vip-befriend.js', 'utf8');
+  check(/\['finish','dodge2'\]\.includes\(this\.coach\.steps\[this\.coach\.i\]\?\.key\)/.test(bs), 'supervisor 2: the J3 step does not hold the wild cat at 1 spirit');
+  check(/\(b\.coach\?\._stepT \|\| 0\) > 10/.test(bs), 'supervisor 2 / PA 22:44Z: the J3 step has a 10 s failsafe');
+  check(/finish line starts, never only after it ends[\s\S]{0,200}manualTutorialSeen: true/.test(bs), 'b2-sloppy zh: the tutorial counts as seen when the finish line starts');
+  check(/f === this\.me\(\) && \(!this\.coach\?\.short \|\| \(this\.enemies \|\| \[\]\)\.some\(e => this\.warnCue\(e, f\)\)\)\) this\._coachDodged = true/.test(bs), 'supervisor 3: the coach dodge counts only at a 「！」');
+  check(/m&&m\.pinned\)return zh\?'💥 必杀已就绪：用它收尾就没有 S'/.test(g), 'supervisor 6: the fight-1 Ultimate line says it costs the S');
+  check(/用必杀收尾了，这次没有 S/.test(v), 'supervisor 6: the lesson foot drops the S promise after an Ultimate KO');
 }
 console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP fish-loop checks passed');
 process.exit(failed ? 1 : 0);
