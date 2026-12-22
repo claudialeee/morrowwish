@@ -695,7 +695,11 @@ const G_DAYS=[
  {visitor:4,fish:[fy(0,1),fy(0,1),fy(0),fy(2,1),fy(1,1),fy(1)],order:{fish:ord([3,0,2],[1,2,3])},time:70,calm:1.45,patience:1.6,settle:16,trades:3,bonus:'nosulk',current:18,food:28,twist:{kind:'extra',at:40,line:[1,1,2],food:2}},// food 31 (29 ran coached play dry), patience 1.6, settle 16, current 18
  {visitor:5,fish:[fy(0,1),fy(2,1),fy(1,1),fy(1),fy(0),fy(2),fy(1,1)],order:{fish:ord([1,0,3],[1,2,3],[2,1,2]),water:65},time:75,calm:1.5,patience:1.6,settle:16,trades:3,bonus:'nosulk',current:22,food:31,finale:true}];// Day 12 bonus no-sulk: water 90 gave a never-feed-spares bot 3 stars against coached 2 (95% vs 84%)
 // water 65, food 34 (39 left coached play 9-11 spare), patience 1.6, settle 16; finale: a high-tide wave with 15 s left
-growDay=i=>{const d=G_DAYS[i],place=Math.floor(i/3),pr=placeRules(place);
+// Guided first Day 1 (GAMEPLAY-PLAN b/c): one orange Young (3 bites to Adult) and one green, order 1 adult orange, the clock frozen,
+// no sulks and no clouding; the player feeds, grows, picks a food and Shows once each. Replays (Day 1 cleared) use G_DAYS[0].
+const G_TUT={visitor:0,fish:[fy(0,1,2),fy(1,1)],order:{fish:ord([1,0,2])},time:70,calm:1.4,trades:0,bonus:'nosulk',food:30,tut:true};
+const gTutOn=()=>!(DEBUG&&q.get('pa_tut')==='0')&&!(growData().days[0]>0);
+growDay=i=>{const d=i===0&&gTutOn()?G_TUT:G_DAYS[i],place=Math.floor(i/3),pr=placeRules(place);
  return {...d,place,fish:d.fish.map(f=>({...f})),order:{fish:d.order.fish.map(o=>({...o})),water:d.order.water||0},
   goal:d.order.fish.reduce((n,o)=>n+o.n,0),current:place===1?d.current||pr.current:d.current||0,shy:pr.shy,waves:pr.waves};};
 if(DEBUG&&q.get('pa_grow')==='fixture'&&growFixture)growDay=growFixture;// test tank for the grow core checks
@@ -861,7 +865,7 @@ hook('update',(dt,r)=>{const e=r.ext.growDays;if(!e||r.ended)return;
  else{e.outAt=null;e.swapOffer=false;}
  // Late pressure: in the last 20 s, or once the order can be shown, full fish get hungry half again as fast; on the finale (cfg.finale) a last high-tide
  // wave makes every fish hungry with 15 s left. Both are told on the coach line and with a tank-wide pop.
- if(!e.shown&&r.cfg.order?.fish?.length){const l=L();
+ if(!e.shown&&!r.cfg.tut&&r.cfg.order?.fish?.length){const l=L();
   const ready=e.filledLeft>=0&&(!r.cfg.twist||e.twisted);// the order can be shown: from here on a good player feels the clock
   // ...and the visitor is on the way: at most 20 s left once the order is ready (Show now, or grow the bonus before the bell)
   if(ready&&!e.coming){e.coming=true;if(r.time>20){r.time=20;e.twistMsg=tr(l.gComing,{v:gVisitor(r.cfg)[0]});e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);}}
@@ -880,7 +884,7 @@ hook('update',(dt,r)=>{const e=r.ext.growDays;if(!e||r.ended)return;
 // sulks before Show it swims off (it leaves the tank), the promise breaks and the day earns 1 star at most, so neglect
 // costs something you can see from the first day. Told on the coach line at the start and with a pop where it leaves.
 const G_PROMISE_FROM=0,G_PROMISE_FOOD=4;
-hook('newRun',r=>{const e=r.ext.growDays;if(!e||!r.noRefill||r.index<G_PROMISE_FROM||r.mode!=='grow')return;let b=-1;
+hook('newRun',r=>{const e=r.ext.growDays;if(!e||!r.noRefill||r.index<G_PROMISE_FROM||r.mode!=='grow'||r.cfg.tut)return;let b=-1;
  growRoles(r).forEach((ro,i)=>{if(ro.kind==='spare'&&(b<0||(r.fish[i].growth|0)<(r.fish[b].growth|0)))b=i;});if(b<0)return;
  r.fish[b].promise=true;e.promise=true;r.stock+=G_PROMISE_FOOD;r.stockMax+=G_PROMISE_FOOD;
  // the first place (Days 1-3): the ♥ fish starts fed, so a new player meets the stake after learning to aim, not in the first 25 s
@@ -995,6 +999,32 @@ growEnd=(r,reason)=>{
  sfx(st>0?'aq_clear':'aq_fail',st);
  hud();show(growResultScreen);overlay.querySelector('h2')?.focus({preventScroll:true});
 };
+// ---------- guided first Day 1 (tutorial) ----------
+// Steps: 1 feed (tap the bubble), 2 grow (two more bites to Adult), 3 pick (green food, then tap), 4 show. One short coach line per
+// step; only the control the step needs is live and outlined (.tut-hi); the clock is frozen and nothing can be lost.
+Object.assign(T.en,{tut:{1:'Tap the orange bubble to feed',2:'Again! Watch it grow',3:'Pick green food, then tap',4:'Order done! Tap Show',pick:'Green food first'}});
+Object.assign(T.zh,{tut:{1:'点橙色气泡，喂它',2:'再喂，看它长大',3:'先选绿色鱼食，再点它',4:'订单完成！点展示',pick:'先选绿色鱼食'}});
+const gTutStep=r=>r&&r.mode==='grow'&&r.cfg.tut&&r.ext.tut?r.ext.tut.step:0;
+hook('newRun',r=>{if(r.mode!=='grow'||!r.cfg.tut)return;r.coachStep=0;r.ext.tut={step:1,o:0,g:1,g0:r.fish[0].growth|0,gg:r.fish[1].growth|0,wait:0,pickAt:-9};});
+hook('update',(dt,r)=>{const t=r.mode==='grow'&&r.cfg.tut&&r.ext.tut;if(!t||r.ended)return;
+ if(!r.ext.growDays?.shown)r.time=r.cfg.time;r.water=100;r.sulks=0;const o=r.fish[t.o],g=r.fish[t.g];if(!o||!g)return;
+ if(t.step<=2&&(o.growth|0)>t.g0&&t.step===1){t.step=2;hud();}
+ if(t.step<=2&&o.stage>=2){t.step=3;t.wait=r.t+.8;hud();}
+ if(t.step===3&&(g.growth|0)>t.gg){t.step=4;hud();}
+ const target=t.step<=2?o:t.step===3?g:null;
+ for(const f of r.fish){f.sulk=0;if(f!==target){f.hunger=-1;f.content=Math.max(f.content,5);continue;}
+  // the target shows its bubble again shortly after each bite, and never gets urgent or sulks
+  if(f.hunger<0){if(t.wait==null)t.wait=r.t+.6;else if(r.t>=t.wait){f.content=0;f.hunger=0;f.warned=false;t.wait=null;}}else{f.hunger=Math.min(f.hunger,.5);t.wait=null;}}});
+// step 3: a tank tap with the wrong food only nudges toward the green button (the bubble tap does not pick the food here)
+hook('drop',()=>{const r=run;if(gTutStep(r)===3&&choice!==1){r.ext.tut.pickAt=r.t;hud();return false;}});
+hook('hud',r=>{const st=gTutStep(r),play=state==='playing'||state==='paused';
+ document.querySelectorAll('.tut-hi').forEach(b=>b.classList.remove('tut-hi'));
+ if(!st||!play)return;const l=L(),c=$('coach'),m=st===3&&r.t-r.ext.tut.pickAt<1.5?l.tut.pick:l.tut[st];
+ if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');c.classList.add('tut');
+ document.querySelectorAll('.food').forEach(b=>{const i=Number(b.dataset.food);b.disabled=st!==3||i!==1;});
+ if(st===3)document.querySelector('.food[data-food="1"]')?.classList.add('tut-hi');
+ $('stock').textContent='';$('tradeBtn').hidden=true;showBtn.hidden=st!==4;if(st===4)showBtn.classList.add('tut-hi');});
+hook('hud',r=>{if(!gTutStep(r))$('coach').classList.remove('tut');});
 const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(){
  const l=L(),r=result,cfg=r.cfg,v=gVisitor(cfg),last=r.index>=GROW_DAYS_N-1,lock=last?'':gLock(r.index+1),canNext=r.stars>0&&!last&&!lock;
  const title=r.reason==='water'?l.failWater:r.reason==='hearts'?l.failHearts:r.c1?l.gFilled:l.gNotFilled;
@@ -1002,16 +1032,17 @@ const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(
  if(cfg.order.water)lines.push([tr(l.gWater,{w:cfg.order.water}),r.order.waterOk&&r.reason==='time']);
  lines.push([l.gStar2,r.c2],[l.gBonus[cfg.bonus],r.c3]);
  const acts=[];if(canNext)acts.push(h('button',{class:'play',type:'button',id:'growNext',on:()=>startGrow(r.index+1)},l.btnNext));
- acts.push(h('button',{class:canNext?'ghost':'play',type:'button',id:'growRetry',on:()=>startGrow(r.index)},l.btnRetry),h('button',{class:'ghost',type:'button',id:'growToMap',on:()=>show(growMapScreen)},l.btnMap));
+ const tutR=!!cfg.tut&&canNext;// the guided Day 1 card: stars, Mina's line, the album entry and one button
+ if(!tutR)acts.push(h('button',{class:canNext?'ghost':'play',type:'button',id:'growRetry',on:()=>startGrow(r.index)},l.btnRetry),h('button',{class:'ghost',type:'button',id:'growToMap',on:()=>show(growMapScreen)},l.btnMap));
  overlay.replaceChildren(h('div',{class:'card g-result'},
   h('div',{class:'kicker'},l.gTitle+' · '+tr(l.day,{d:r.index+1})+' · '+l.places[cfg.place]),h('h2',{tabindex:'-1'},title),
   h('p',{class:'g-react'},gReact(cfg,r.index,r.stars>0)),
   h('div',{class:'stars'},tr(l.gStarsOf,{n:r.stars})),
   r.why?h('p',{class:'small g-why'},r.why):null,
-  r.stars===3&&r.bestLeft>=0?h('p',{class:'small g-best'},(r.newBest?l.gNewBest+' ':'')+tr(r.scoop?l.gBestScoop:l.gBest,{n:r.bestLeft,s:G_HELP[0].food})):null,
+  !tutR&&r.stars===3&&r.bestLeft>=0?h('p',{class:'small g-best'},(r.newBest?l.gNewBest+' ':'')+tr(r.scoop?l.gBestScoop:l.gBest,{n:r.bestLeft,s:G_HELP[0].food})):null,
   h('div',{class:'actions'},...acts),
-  canNext&&gFreeFor(r.index+1)?gHelpUi(r.index+1):null,
-  h('ul',{class:'checks'},...lines.map(([t,ok],i)=>{const cap=!ok&&(r.swapped||r.broke)&&r.c1&&i>=lines.length-2;// the water and bonus rows after a swap or a broken promise
+  !tutR&&canNext&&gFreeFor(r.index+1)?gHelpUi(r.index+1):null,
+  tutR?null:h('ul',{class:'checks'},...lines.map(([t,ok],i)=>{const cap=!ok&&(r.swapped||r.broke)&&r.c1&&i>=lines.length-2;// the water and bonus rows after a swap or a broken promise
    return h('li',{class:ok?'done':cap?'capped':''},h('span',{class:'mark'},ok?l.done:cap?(r.swapped?l.gCapped:l.gCappedPromise):l.notYet),h('span',{},t));})),
   r.fresh.length?h('p',{class:'small g-new'},tr(l.gNew,{e:r.fresh.map(gEntryName).join(l.gComma)})):null,
   r.stars>0&&lock?h('p',{class:'small'},tr(l.gNextLock,{d:r.index+2,r:lock})):null,
@@ -1039,13 +1070,13 @@ h('h2',{},l.gTitle),fresh?null:h('p',{class:'g-lead'},l.gLead),
   cfg.twist?h('p',{class:'small g-twist'},gTwistText(cfg)):null,
   h('div',{class:'actions'},h('button',{class:'play',id:'growStart',type:'button',on:()=>startGrow(n)},tr(l.gPlay,{d:n+1}))),
   gHelpUi(n),
-  h('div',{class:'map'},...[0,1,2,3].map(p=>{const gate=G_GATE[p],short=g.album.length<gate;return h('div',{class:'place'},h('h3',{},l.places[p]),
+  fresh?null:h('div',{class:'map'},...[0,1,2,3].map(p=>{const gate=G_GATE[p],short=g.album.length<gate;return h('div',{class:'place'},h('h3',{},l.places[p]),
    ...[0,1,2].map(j=>{const i=p*3+j,why=gLock(i,g);return h('button',{class:'day gday'+(i===n?' next':''),type:'button','data-i':i,disabled:!!why,title:why||null,
     'aria-label':tr(l.day,{d:i+1})+' · '+g.days[i]+'/3'+(g.best[i]>=0?' · '+tr(l.gBest,{n:g.best[i]}):'')+(why?' · '+why:''),on:()=>{if(!gLock(i))startGrow(i);}},h('span',{},tr(l.day,{d:i+1})),h('span',{class:'ds'},why?l.gLocked:g.days[i]+'/3'));}),
    short?h('p',{class:'g-lock'},tr(l.gLockAlbum,{n:gate,h:g.album.length})):null);})),
   gBestLine(g),
-  firstLock>=0?h('p',{class:'small g-lock-note'},tr(l.day,{d:firstLock+1})+': '+gLock(firstLock,g)):null,
-  h('p',{class:'small'},tr(l.gStarsTotal,{n:total})+' · '+tr(l.gAlbumCount,{n:g.album.length})+' · '+tr(l.shellsHave,{n:save.shells})),
+  !fresh&&firstLock>=0?h('p',{class:'small g-lock-note'},tr(l.day,{d:firstLock+1})+': '+gLock(firstLock,g)):null,
+  fresh?null:h('p',{class:'small'},tr(l.gStarsTotal,{n:total})+' · '+tr(l.gAlbumCount,{n:g.album.length})+' · '+tr(l.shellsHave,{n:save.shells})),
   h('div',{class:'modes'},h('button',{class:'ghost',type:'button',id:'growAlbumBtn',on:()=>show(growAlbumScreen)},l.gAlbumBtn),
    h('button',{class:'ghost',type:'button',id:'classicBtn',on:()=>show(menuScreen)},l.gClassic))));
 }};

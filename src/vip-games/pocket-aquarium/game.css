@@ -176,3 +176,10 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
 body.grow-ui.pre-play .food{opacity:.4;pointer-events:none}
 #growStart{min-height:64px;font-size:22px;padding:16px 40px}
 .g-map .g-first{font-size:15px}
+/* guided Day 1: the one live control is outlined and pulses; the coach line is large */
+.tut-hi{outline:3px solid var(--gold);outline-offset:2px;animation:tutPulse 1.1s ease-in-out infinite}
+@keyframes tutPulse{50%{outline-offset:6px}}
+#coach.tut{font-size:17px;font-weight:900}
+@media (prefers-reduced-motion:reduce){.tut-hi{animation:none}}
+.food:disabled{opacity:.4}
+#showBtn.tut-hi{background:var(--gold);color:#16433f;border-color:transparent;font-size:18px;font-weight:950;min-height:52px;padding:0 22px}
