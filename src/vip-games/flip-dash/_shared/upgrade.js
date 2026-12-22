@@ -498,7 +498,7 @@ let ownN=0,ownX=-1,nowN=0,nowX=-1,l2=null,l2st=[],win=null,teachN=0,teachOK=fals
 // The forks (railed boosts, 1-based in order) this run passed taking neither side: its rail not touched (forkTap)
 // and none of the gold on the other lane just after it taken (director 19:01Z item 3: the side taken, not a tap).
 const missedForks=()=>{const m=[];let j=0;for(const b of W.boosts){if(!b.rail)continue;const lane=b.rail==="f"?CEIL:FLOOR;let gold=false;
-  W.stars.forEach((q,i)=>{if(q.x>=b.x-10&&q.x<=b.x+b.w+250&&Math.abs(q.y-lane)<60&&S.sg[i])gold=true;});if(!forkTap[j]&&!gold)m.push(j+1);j++;}return m;};  // fork: the teaching fork now on (lv.teach)  // l2: where the TAP AGAIN label was last drawn [x,y,half width]; l2st: open stars on screen then  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
+  for(let i=0;i<W.stars.length;i++){const q=W.stars[i];if(q.x>=b.x-10&&q.x<=b.x+b.w+250&&Math.abs(q.y-lane)<60&&S.sg[i])gold=true;}if(!forkTap[j]&&!gold)m.push(j+1);j++;}return m;};  // fork: the teaching fork now on (lv.teach)  // l2: where the TAP AGAIN label was last drawn [x,y,half width]; l2st: open stars on screen then  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
 const tapWin=S0=>{const base=clone(S0);for(let i=0;i<120;i++)step(base,W,STEP,false,null);let a=-1,b=-1,ya=0;
  for(let k=1;k<90;k++){const T=clone(S0);let dead=false;for(let i=0;i<k;i++){step(T,W,STEP,false,null);if(T.dead){dead=true;break;}}if(dead)break;
   const x=PX+T.dist,y0=T.y;step(T,W,STEP,true,null);for(let i=k;i<120;i++)step(T,W,STEP,false,null);
@@ -718,7 +718,7 @@ tick(dt){
   if(arcJob){const r=arcRun(arcJob,2);if(r!==null)arcJob=null;if(r&&r.x1>RXn+10){arcD=r.d;arcEnd=r.end;arcX1=r.x1;arcT=r.t;}}}
  // The replay point: the last snapshot 0.5 s or more before the first tap, but past any earlier teaching fork's zone.
  // H1 (playbook C6): the gold or time star announces itself the moment it can no longer be earned this run.
- if(S&&!ended&&!crash&&W.lv.rule&&!W.lv.daily&&!S.af){const RXh=PX+S.dist;let left=0;W.stars.forEach((q,i)=>{if(!S.sg[i]&&q.x>RXh-STAR_R)left++;});
+ if(S&&!ended&&!crash&&W.lv.rule&&!W.lv.daily&&!S.af){const RXh=PX+S.dist;let left=0;for(let i=0;i<W.stars.length;i++)if(!S.sg[i]&&W.stars[i].x>RXh-STAR_R)left++;
   if(!lostG&&S.got<W.lv.rule.gold&&S.got+left<W.lv.rule.gold){lostG=true;say("GOLD STAR LOST · NOT ENOUGH GOLD LEFT","金星那颗星没了 · 前面的金星不够了",2.2);}
   if(!lostT&&S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9){lostT=true;say("TIME STAR LOST · TOO FAR BEHIND","用时那颗星没了 · 追不上了",2.2);}}
  if(teachRep!==null&&S&&!ended&&!crash){let ya=0,r=null;if(Array.isArray(W.lv.teach))for(const q of W.lv.teach)if(q.x+q.w<teachRep.x)ya=Math.max(ya,q.x+q.w+20);
@@ -854,7 +854,7 @@ draw(){
  if(RU){const G=W.lv.rule.gold,gOk=S.got>=G&&!S.af,pace=sec-W.limit*frac,pOk=pace<=0;
   // Director 19:01Z item 4: the HUD explains itself (金星 6 (目标 4) ★ · 比三星慢 1.7 秒).
   txt(P?118:850,P?46:36,L("GOLD "+S.got+" (GOAL "+G+")","金星 "+S.got+" (目标 "+G+")")+(gOk?" ★":""),20,gOk?"#bff2ff":"#ffce65");
-  txt(P?440:660,P?46:36,pOk?L(tText(-pace)+"s AHEAD OF ★3","比三星快 "+tText(-pace)+" 秒"):L(tText(pace)+"s BEHIND ★3","比三星慢 "+tText(pace)+" 秒"),P?16:18,pOk?(P?"#e0faff":"#bff2ff"):"#ffb6c8");}
+  txt(P?440:850,P?46:62,pOk?L(tText(-pace)+"s AHEAD OF ★3","比三星快 "+tText(-pace)+" 秒"):L(tText(pace)+"s BEHIND ★3","比三星慢 "+tText(pace)+" 秒"),P?16:18,pOk?(P?"#e0faff":"#bff2ff"):"#ffb6c8");}
  else{txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
  // Crashes this run (guided levels), beside the pickup count, so a crash shows on the HUD until the end.
  txt(P?466:730,P?46:36,tStr,P?16:18,over?"#ffb6c8":"#f2eaff");}
