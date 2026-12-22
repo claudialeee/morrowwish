@@ -353,9 +353,10 @@ class CaptureBattle {
         if (this._coachDodged && !c._chargeLanded) { c._chargeLanded = true; const ox = g.x, oy = g.y; g.x += (me.x - g.x) * .6; g.y += (me.y - g.y) * .6; this.vfx.slash?.(g.x, g.y, Math.atan2(g.y - oy, g.x - ox), '#ff6b8a', 80, .6); this.vfx.text(me.x, me.y - 50, en ? 'Dodged!' : '躲开了！', '#bff3c8', 22); }
       }
     }
+    if (this._coachNeedRelease && !this.game.mouse?.down) this._coachNeedRelease = false;
     // advance when the player completes the step
     if(step.done(this)){
-      if(step.key==='move')this._coachAttacked=0;
+      if(step.key==='move'){this._coachAttacked=0;this._coachNeedRelease=!!this.game.mouse?.down;}/* starbell-8 item 4: one hold never finishes two lessons */
       if(step.key==='attack')this._coachUsedSkill=false;
       if(step.key==='skill')this._coachDodged=false;
       c.i++;
@@ -1940,6 +1941,8 @@ class CaptureBattle {
     if (K['a'] || K['arrowleft']) mx -= 1;
     if (K['d'] || K['arrowright']) mx += 1;
     if (joy && joy.active && Math.hypot(joy.dx,joy.dy) > 0.10) { mx += joy.dx; my += joy.dy; }
+    // starbell-8 item 4 (stranger F ad7f921e zh 4): in the guided move lesson a press on the stick ring with no drag still walks the cat toward the beast.
+    else if (joy && joy.active && f === this.me() && this._guidedGuardian && this.coach?.steps[this.coach.i]?.key === 'move') { const g = this.nearestEnemy?.(f.x, f.y); if (g) { const dx = g.x - f.x, dy = g.y - f.y, d = Math.hypot(dx, dy) || 1; if (d > 60) { mx += dx / d; my += dy / d; } } }
     // VIP director 10:14Z: the guided move step also walks to a clicked spot or a tapped key.
     if ((mx || my) && f === this.me()) this._walkTo = null;   // any held key or stick input replaces a walk target
     if (this._walkTo && (!this.coach || this.coach.steps[this.coach.i]?.key !== 'move')) this._walkTo = null;   // only on the move step
@@ -2017,7 +2020,7 @@ class CaptureBattle {
     if (this._debug) this._dbgFiringCat = f;   // debug-log: who is actually firing this basic
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me() && this._obs) this._obs.fires++;    // aggression signal
-    if (f === this.me()) this._coachAttacked = (this._coachAttacked || 0) + 1;   // coach: step 2
+    if (f === this.me() && !this._coachNeedRelease) this._coachAttacked = (this._coachAttacked || 0) + 1;   // coach: step 2 (starbell-8 item 4: not from the hold that finished step 1)
     // CHOSEN BASIC SKILL: if the player slotted a low-power attack as their basic
     // (incl. 烈焰猫爪), fire THAT as the left-click attack instead of the toy toss.
     // It keeps a short, basic-like cadence (floored CD) and still marks itself isBasic

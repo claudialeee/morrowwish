@@ -1,4 +1,4 @@
-// VIP Starbell starbell-8a: director 16:07Z items 1-3 (stranger F ad7f921e). Item 1's label pin is a behaviour check on the real layout code.
+// VIP Starbell starbell-8: director 16:07Z items 1-3 (8a) and 4-10 (stranger F ad7f921e). Item 1's label pin is a behaviour check on the real layout code.
 // SB7_ROOT may point at another checkout's src/vip-starbell/game (red-first run against a2dd44470).
 import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=process.env.SB7_ROOT||path.join(path.dirname(fileURLToPath(import.meta.url)),'../game');
@@ -26,4 +26,16 @@ await check('item 3: an exit-sign tap gives a pressed state at once and changes 
  assert.match(sg,/const EXIT_TAP_MS=(\d+);/);assert.ok(+sg.match(/const EXIT_TAP_MS=(\d+);/)[1]<=300);
  assert.match(sg,/function walkGardenExit\(\)\{const p=gardenExit\(\);if\(!p\)return false;const r=game\.yardWalkTo\(p\.x,p\.y,crossGardenExit\);if\(r\)exitTapFx\(\);return r;\}/);
  assert.match(css,/\.sg-chapter-exit\.sg-exit-tapped\{animation:sbExitTap/);});
+const bj=src('js/battle.js'),wl=src('js/rpg/wild-loop.mjs');
+await check('item 4: a press on the stick ring walks the cat in the move lesson, and one hold never finishes two lessons',()=>{
+ assert.match(bj,/else if \(joy && joy\.active && f === this\.me\(\) && this\._guidedGuardian && this\.coach\?\.steps\[this\.coach\.i\]\?\.key === 'move'\)/);
+ assert.match(bj,/if\(step\.key==='move'\)\{this\._coachAttacked=0;this\._coachNeedRelease=!!this\.game\.mouse\?\.down;\}/);
+ assert.match(bj,/if \(f === this\.me\(\) && !this\._coachNeedRelease\) this\._coachAttacked =/);
+ assert.match(bj,/if \(this\._coachNeedRelease && !this\.game\.mouse\?\.down\) this\._coachNeedRelease = false;/);});
+await check('item 5: the new slot-2 button (守护) gets a one-line lesson in its first fight, until tapped or the fight ends',()=>{
+ assert.match(wl,/newSkillLesson\(b,b\._vipSlot2\);/);assert.match(wl,/lesson:n=>\["新按钮「"\+n\+"」：点一下试试它","New button "\+n\+": tap it once to try it"\]/);
+ assert.match(wl,/r=fin\.call\(this,w,\.\.\.rest\);this\._vipLessonDone\?\.\(\);/);assert.match(css,/#sb-new-skill\{position:absolute/);});
+await check('item 6: the first 听铃 / 回响! is explained in one line, once per save',()=>{
+ assert.match(rc,/const ECHO_TELL=\["星铃：守卫铃响第一声时显示「听铃」，变成「回响！」时点它回应"/);
+ assert.match(rc,/if\(\(state==="armed"\|\|state==="now"\)&&!b\._echoTold\)\{b\._echoTold=true;const R=window\.State\?\.S\?\.vipRpg;if\(R&&!R\.echoTold\)/);});
 if(failed){console.log(failed+' failed');process.exit(1);}console.log('starbell8: '+n+' passed');

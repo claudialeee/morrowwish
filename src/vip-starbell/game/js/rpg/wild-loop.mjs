@@ -10,7 +10,7 @@ export const GRAN=Object.freeze({
  goal:n=>["在广场赢野猫战，帮阿婆拿回铃穗（"+n+"/2）","Win wild-cat fights in the square to get Gran's tassel back ("+n+"/2)"],
  done:["铃穗拿回来了！阿婆把它系回门铃上：「这个我记得……是我自己编的。」","You got the tassel back! Gran ties it to her doorbell: \"This I remember… I braided it myself.\""]
 });
-export const SLOT2=Object.freeze({toast:n=>["新技能槽：技能二「"+n+"」已解锁！","Second skill slot unlocked: "+n+"!"],did:n=>["这一战你多了一招：技能二「"+n+"」。","This fight gave you a second skill: "+n+"."]});
+export const SLOT2=Object.freeze({lesson:n=>["新按钮「"+n+"」：点一下试试它","New button "+n+": tap it once to try it"],toast:n=>["新技能槽：技能二「"+n+"」已解锁！","Second skill slot unlocked: "+n+"!"],did:n=>["这一战你多了一招：技能二「"+n+"」。","This fight gave you a second skill: "+n+"."]});
 export const RISK=Object.freeze(["这一场会输的：它发光后会扑过来，先闪避再反击。","This one can be lost: when it glows it lunges. Dodge, then counter."]);
 export const LOSS=Object.freeze({
  tip:["试试这样：它发光的那一下先点「闪避」，躲开再连按攻击。","Try this: the moment it glows, tap Dodge first, then attack while it recovers."],
@@ -54,14 +54,18 @@ function install(win){
    // Once fight 2 has opened slot 2, every later fight keeps it until the cat learns its own.
    if(rpg(s).slot2&&me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk)me.eSkill=sk;}
    const n=region==="harbor"?loopIndex(s):0;b._vipWild=n;
-   if(n===2){b._vipNoLose=true;if(me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk){me.eSkill=sk;b._vipSlot2=name(sk);if(me===lead){b._vipSlot2Shown=true;g.toast?.({zh:SLOT2.toast(b._vipSlot2)[0],en:SLOT2.toast(b._vipSlot2)[1]});}}}}
+   if(n===2){b._vipNoLose=true;if(me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk){me.eSkill=sk;b._vipSlot2=name(sk);if(me===lead){b._vipSlot2Shown=true;g.toast?.({zh:SLOT2.toast(b._vipSlot2)[0],en:SLOT2.toast(b._vipSlot2)[1]});newSkillLesson(b,b._vipSlot2);}}}}
    if(n===3)g.toast?.({zh:RISK[0],en:RISK[1]});
    if(gentle)for(const e of b.enemies||[]){e.maxhp=Math.max(1,Math.round(e.maxhp*GENTLE.hp));e.hp=Math.min(e.hp,e.maxhp);e.dmg*=GENTLE.dmg;}
    b._vipGentle=gentle;g.updateSkillLabels?.();
   });
   return r;};
+ /* starbell-8 item 5 (stranger F ad7f921e, B4): the new slot-2 button gets a one-line lesson on its first fight, until it is tapped. */
+ const newSkillLesson=(b,n)=>{doc.getElementById("sb-new-skill")?.remove();const ui=doc.getElementById("battle-ui"),btn=doc.getElementById("mv-e");if(!ui||!btn)return;
+  const d=doc.createElement("div");d.id="sb-new-skill";d.setAttribute("role","status");d.textContent=tr(SLOT2.lesson(n));ui.append(d);btn.classList.add("sb-new-pulse");
+  const done=()=>{d.remove();btn.classList.remove("sb-new-pulse");btn.removeEventListener("pointerdown",done);};btn.addEventListener("pointerdown",done);b._vipLessonDone=done;};
  const fin=BP.finish;
- BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);const s=S();
+ BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);this._vipLessonDone?.();const s=S();
   if(first&&s&&this._vipWild&&isWild(this)){if(w){const R=rpg(s);R.wild=Math.min(2,(R.wild|0)+1);if(this._vipSlot2)R.slot2=1;save();}else if(this._vipWild===3&&!this._voluntaryFlee)lossPending={at:win.performance.now()};}
   return r;};
  // The game's own loss panel gets what to try, what is kept, and a one-tap gentler retry of the same wild cat.

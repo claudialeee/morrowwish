@@ -363,6 +363,7 @@ function install(){
   echoHit(b,r,false,tapped?["暮铃：……就是这样。小铃会替你回应守卫的铃声。","Luna: …That's it. Your little bell answers the guardian's chime for you."]:["暮铃：听见第二声铃响了吗？那一刻敲响星铃，就能抵消攻击。","Luna: Hear the second chime? Ring the Starbell right then to cancel the attack."],!tapped);
  }
  function teachTick(b){if(performance.now()-b.regionalCombat.cast.echo.teach>TEACH_MS)teachDone(b,false);paintEcho(b);}
+ const ECHO_TELL=["星铃：守卫铃响第一声时显示「听铃」，变成「回响！」时点它回应","Starbell: the guardian's first chime shows Listen; tap it when it turns to Ring!"];
  const echoCopy={idle:["星铃","Starbell"],armed:["听铃","Listen"],now:["回响！","Ring!"],teach:["回响！","Ring back!"],cracked:["裂铃","Cracked"],decoy:["假铃","Fake"],spent:["星铃","Starbell"],hit:["回响","Echo"],perfect:["完美","Perfect"],miss:["失准","Missed"],early:["太早","Too early"],late:["太晚","Too late"]};
  function mountEcho(b){
   document.getElementById("cb-echo-bell")?.remove();const host=document.getElementById("battle-ui"),r=b.regionalCombat;if(!host||!r)return;
@@ -382,6 +383,8 @@ function install(){
   const key=state+"|"+(state==="armed"?p.toFixed(2):"")+"|"+ding+"|"+cinematicActive(b)+"|"+(window.MorrowwishI18n?.get?.()||"");
   if(r._echoPaint===key)return;r._echoPaint=key;
   btn.dataset.state=state;btn.dataset.cinematic=String(cinematicActive(b));btn.style.setProperty("--echo-ring",String(state==="armed"?2.3-1.3*p:1));
+  /* starbell-8 item 6 (stranger F ad7f921e zh 5): the first 听铃 / 回响! gets one plain line, once per save. */
+  if((state==="armed"||state==="now")&&!b._echoTold){b._echoTold=true;const R=window.State?.S?.vipRpg;if(R&&!R.echoTold){R.echoTold=1;try{window.State.save?.();}catch{}b.game?.toast?.({zh:ECHO_TELL[0],en:ECHO_TELL[1]});}}
   btn.querySelector(".cb-echo-name").textContent=tr(echoCopy[state]||echoCopy.idle);
   btn.querySelector(".cb-echo-ding").textContent=ding?tr(["叮","Ding"]):"";
   btn.setAttribute("aria-label",tr(b.game?.keyless?["星铃回响：守卫第二声铃响时点击","Starbell echo: tap on the guardian's second chime"]:["星铃回响：守卫第二声铃响时按 G 键","Starbell echo: press G on the guardian's second chime"]));

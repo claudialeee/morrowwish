@@ -144,3 +144,7 @@ html #battle-ui #sb-lunge-call b{font-size:14px!important}html #battle-ui #sb-lu
 /* starbell-8 item 3: the exit sign's pressed state. */
 .sg-chapter-exit.sg-exit-tapped{animation:sbExitTap .32s ease-out;outline:3px solid #ffd36b;outline-offset:2px}
 @keyframes sbExitTap{0%{transform:scale(.92)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+/* starbell-8 item 5: the one-line lesson for the new slot-2 button sits just above the skill row. */
+#sb-new-skill{position:absolute;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 250px);z-index:11;max-width:calc(100% - 16px);background:#fffbe8f2;border:2px solid #d9a441;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:800;color:#5c3a16;pointer-events:none}
+#battle-ui:not(.on) #sb-new-skill{display:none}
+html #battle-ui .move-bar #mv-e.sb-new-pulse{animation:coachPulse .6s ease-in-out infinite;outline:3px solid #ffd36b!important;outline-offset:1px}
