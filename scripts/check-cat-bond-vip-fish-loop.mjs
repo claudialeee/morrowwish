@@ -235,6 +235,20 @@ for (const lang of ['zh', 'en']) {
   const bt = fs.readFileSync(root + 'battle.js', 'utf8');
   check(/for\(let k=0,box;k<6&&\(box=hits\(x,y\)\);k\+\+\)/.test(bt), 'the wild card placement repeats until it clears every HUD box');
 }
+// Supervisor at b081f4322: the runaway has its own result card (no combat tips), one toast, no retry flag; the stake
+// card at 0 fish does not offer the 🐠1 Treat; the own-cat outline is updated before the Duo/Ultimate lines return.
+{
+  const g = fs.readFileSync(root + 'game.js', 'utf8'), u = fs.readFileSync(root + 'ui.js', 'utf8'), v = fs.readFileSync(root + 'vip-befriend.js', 'utf8');
+  const rec = u.slice(u.indexOf('openBattleRecoveryResult(recovery,battle){'), u.indexOf('openBattleRecoveryResult(recovery,battle){') + 1400);
+  check(/if\(battle\?\.vipRunaway\)\{[\s\S]*?它躲回草丛了[\s\S]*?还是它[\s\S]*?return;/.test(rec) && /It hid in the grass[\s\S]*?it will be there/.test(rec), 'the runaway result card says it hid and comes back (zh/en)');
+  check(!/它躲回草丛了/.test(v), 'the runaway toast is said once (game.js), not again in vip-befriend.js');
+  check(/if\(!b\.vipRunaway\)this\._lastBattleLost = true/.test(g), 'a runaway is not a combat loss: the next fight is not a retry');
+  check(/mode==='none'\?\(E\?'Miss again and it runs · no fish: read its mood':'再错一次它就跑了 · 小鱼干不够：读准心情'\)/.test(v), 'the stake card at 0 fish says read its mood, not 🐠1');
+  const gl = g.slice(g.indexOf('  battleGoalLine(b){'), g.indexOf('  battleGoalLine(b){') + 2200);
+  check(gl.indexOf('b._meFarOutline=manual') > 0 && gl.indexOf('b._meFarOutline=manual') < gl.indexOf('b.duoReady?.()'), 'the own-cat outline is updated before the Duo-ready line returns');
+  const w = fs.readFileSync(root + 'world.js', 'utf8');
+  check(/this\.bushes\.filter\(safe\)\.length\?this\.bushes\.filter\(safe\)/.test(w), 'a runaway returns at the nearest free bush');
+}
 // 7. No hint names its answer.
 {
   const answerWords = { play: /玩|逗|play/i, soothe: /安抚|抚摸|轻抚|sooth/i, treat: /鱼|喂|fish|treat|feed/i };

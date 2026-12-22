@@ -129,8 +129,7 @@ function choose(b,id,timeout=false){
  closePick(b);
  if(stake&&!timeout&&!right&&!sure){
   // Second miss: it runs off into the grass. Costs time, not the cat: it comes back at the same bush next visit.
-  b.vipRunaway=true;
-  const E=en();b.game?.toast?.(E?'🌿 It hid in the grass · come back and it will be there':'🌿 它躲回草丛了 · 下次再来，还是它');
+  b.vipRunaway=true;   // game.js endBattle says it once (toast + the runaway result card)
   window.arcadeMetric?.('vip_befriend_choice',{mood:m.mood,approach:id,right:false});
   b.finish?.(false);return;
  }
@@ -192,7 +191,8 @@ const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries
   :p.second?(E?M.hintEn+'. Any approach works now.':M.hintZh+'。现在任何方式都可以。'):(E?M.hintEn:M.hintZh);
  // Encounter 3 brings in the price (cb-8 line 6): one coach line, only when the player can pay it.
  // The stake is said before the choice (director, day5 P1 condition 1).
- const coach=stake?'<p class="cbb-coach cbb-stake">'+(E?'Miss again and it runs · 🐠1 is sure':'再错一次它就跑了 · 🐠1 一定成功')+'</p>'
+ const coach=stake?'<p class="cbb-coach cbb-stake">'+(mode==='none'?(E?'Miss again and it runs · no fish: read its mood':'再错一次它就跑了 · 小鱼干不够：读准心情')
+   :(E?'Miss again and it runs · 🐠1 is sure':'再错一次它就跑了 · 🐠1 一定成功'))+'</p>'
   :!b.masteryChallenge&&!p.second&&catches()===2&&fishNow()>=1
   ?'<p class="cbb-coach">'+(E?'Not sure? 🐠1 always works':'看不准？花 🐠1 一定成功')+'</p>':'';
  const chip=a=>{

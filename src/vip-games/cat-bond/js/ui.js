@@ -3222,6 +3222,16 @@ const UI = {
   },
   openBattleRecoveryResult(recovery,battle){
     const en=this.isEnglish(),exploring=this.game?.scene==='map';
+    // Day5 P1 runaway: a second misread, not a lost fight. Say what happened and that it comes back; no combat tips.
+    if(battle?.vipRunaway){
+      this.panel('<span class="card-close">×</span><h2 class="center">'+(en?'🌿 It hid in the grass':'🌿 它躲回草丛了')+'</h2>'+
+        '<p class="sub center">'+(en?'Two wrong reads in a row, so it ran off. Come back to the same bush: it will be there, same cat, and you can read its mood again (or spend 🐠1 for a sure Treat).'
+          :'连着读错两次心情，它就跑了。回到同一片草丛，还是它，可以再读一次心情（或花 🐠1 一定成功）。')+'</p>'+
+        '<div class="btn-row" style="justify-content:center"><button type="button" class="btn gold" id="battle-recovery-ok">'+
+        (en?(exploring?'Continue exploring':'Back to yard'):(exploring?'继续探索':'回庭院'))+'</button></div>');
+      document.getElementById('battle-recovery-ok').onclick=()=>this.closeAll();
+      return;
+    }
     this.panel('<span class="card-close">×</span><h2 class="center">'+
       (en?'The wild cat got away':'野生猫猫跑掉了')+'</h2>'+
       this.battleRecoveryMarkup(recovery)+

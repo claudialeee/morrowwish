@@ -694,7 +694,8 @@ class YardScene {
     // same nerve): a runaway costs time, never the cat (director, day5 P1 condition 2).
     const back=!first&&State.S.vipRunaway&&GameData.speciesById?.(State.S.vipRunaway.id);
     if(back){sp=back;const rs=State.S.vipRunaway.spot;State.S.vipRunaway=null;
-      if(rs)spot=this.bushes.slice().sort((a,b)=>Math.hypot(a.x-rs.x,a.y-rs.y)-Math.hypot(b.x-rs.x,b.y-rs.y))[0]||spot;}
+      // The nearest bush that is free now, so a cat standing on the old bush does not send it to a random one.
+      if(rs)spot=(this.bushes.filter(safe).length?this.bushes.filter(safe):this.bushes).slice().sort((a,b)=>Math.hypot(a.x-rs.x,a.y-rs.y)-Math.hypot(b.x-rs.x,b.y-rs.y))[0]||spot;}
     const pool=available.length?available:this.bushes;
     spot=spot&&safe(spot)?spot:(first?pool[Math.floor(pool.length/2)]:pool[Math.floor(Math.random()*pool.length)]);
     const roster=State.S.cats||[];

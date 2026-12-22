@@ -1799,23 +1799,24 @@ class Game {
 
   // The one next goal during a fight, in priority order. Empty while a card, the capture or a cinematic owns the screen.
   battleGoalLine(b){
-    if(!b||b.done||b.befriendPick||b.captureSeq||b.ultCinematic||b.duoCinematic||this.battleGuide)return '';
+    if(!b||b.done||b.befriendPick||b.captureSeq||b.ultCinematic||b.duoCinematic||this.battleGuide){if(b)b._meFarOutline=false;return '';}
     const zh=window.MorrowwishI18n?.get?.()==='zh',M=window.CBBefriend?.MOODS?.[b.vipMood?.mood];
     const mood=M?(zh?M.zh:M.en):'';
     const manual=!b.autoMode;
+    const me=b.me?.(),near=me&&b.nearestEnemy?.(me.x,me.y),far=near&&Math.hypot(near.x-me.x,near.y-me.y)>200;
+    // YOUR cat's reach, even while the partner's hits land (director 16:31Z, day5 item 4; scorer A at 817b7664 en 035:
+    // Mochi stood far off while Bean hit, and nothing said so). Far for 2.5 s → the line, and battle draws an outline.
+    // Updated before the Duo/Ultimate lines return, so the outline never sticks (supervisor at b081f4322).
+    if(!this._meFar||this._meFar.b!==b)this._meFar={b,since:null};
+    this._meFar.since=far?(this._meFar.since??b.t):null;
+    b._meFarOutline=manual&&far&&b.t-this._meFar.since>2.5;
     if(manual&&b.duoReady?.())return zh?'💞 合击已就绪：点右上角「双猫合击！」':'💞 Duo ready: tap 「Duo attack!」 at the top right';
     if(manual&&b.canUltimate?.())return zh?'💥 必杀已就绪：点「必杀技」':'💥 Ultimate ready: tap Ultimate';
     // Out of range (scorer A at 94a31cc6: held attack did nothing for 15 s and nothing said so): when no hit has
     // landed for 3.5 s and the nearest wild cat is far, the goal is to walk closer.
     const hpNow=(b.enemies||[]).reduce((a,e)=>a+(e.alive?Math.max(0,e.hp):0),0);
     if(!this._goalHp||this._goalHp.b!==b||Math.abs(this._goalHp.hp-hpNow)>.01)this._goalHp={b,hp:hpNow,t:b.t};
-    const me=b.me?.(),near=me&&b.nearestEnemy?.(me.x,me.y),far=near&&Math.hypot(near.x-me.x,near.y-me.y)>200;
     if(manual&&far&&b.t-this._goalHp.t>3.5)return zh?'🏃 太远了，靠近野猫一点再打':'🏃 Too far: walk closer to the wild cat';
-    // YOUR cat's reach, even while the partner's hits land (director 16:31Z, day5 item 4; scorer A at 817b7664 en 035:
-    // Mochi stood far off while Bean hit, and nothing said so). Far for 2.5 s → the line, and battle draws an outline.
-    if(!this._meFar||this._meFar.b!==b)this._meFar={b,since:null};
-    this._meFar.since=far?(this._meFar.since??b.t):null;
-    b._meFarOutline=manual&&far&&b.t-this._meFar.since>2.5;
     if(b._meFarOutline)return zh?'🏃 '+State.catName(me.cat)+' 离太远，打不到：'+(this.isTouch?'拖左边摇杆':'用 WASD')+'走近野猫'
       :'🏃 '+State.catName(me.cat)+' is too far to hit: '+(this.isTouch?'drag the left stick':'use WASD')+' toward the wild cat';
     const retry=(b._befriendTries||[]).length>0;
@@ -2045,7 +2046,8 @@ class Game {
       window.MorrowwishAudio?.effect?.('end_fail');
       metric('game_over', { level: (State.S.catchCount || 0) + 1, rarity: b.wild.rarity,
         region:b._analyticsRegion });
-      this._lastBattleLost = true;   // a subsequent battle counts as a retry
+      // A runaway is a misread, not a combat loss: the next fight is not a retry (supervisor at b081f4322).
+      if(!b.vipRunaway)this._lastBattleLost = true;   // a subsequent battle counts as a retry
       if(b.vipRunaway){
         // Day5 P1: it hid in the grass and comes back on the next visit (world.js startHideAndSeek).
         State.S.vipRunaway={id:b.wild.id,spot:this.yard?.hide?.spot||this._lastBushSpot||null};
