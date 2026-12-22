@@ -430,7 +430,10 @@ function step(S,W,dt,flip,ev){
 // Guided levels (1-2, never daily): stars come from play. The clear earns star 1; all pickups star 2; a run with no
 // crash (so no rewind and no auto flip, S.rw) star 3. A rewound run earns star 1 only, so auto-flip help never
 // clears the level for the player. Other easy levels: any clear earns all three.
-const starsOf=(S,W)=>S.cleared&&W.lv&&!W.lv.daily&&(Array.isArray(W.lv.guide)||W.lv.safe===true)?(S.rw?[1,0,0]:[1,S.got===W.stars.length?1:0,1])
+// fd-8 levels (lv.rule, L01-L04, never daily): star 1 the clear, star 2 gold >= rule.gold, star 3 time <= timeLimit
+// (no checkpoint). A run the game helped (an auto flip or a crash pass-through, S.af) earns star 1 only.
+const starsOf=(S,W)=>S.cleared&&W.lv&&!W.lv.daily&&W.lv.rule?(S.af?[1,0,0]:[1,S.got>=W.lv.rule.gold?1:0,!S.cp&&S.t<=W.limit+1e-9?1:0])
+ :S.cleared&&W.lv&&!W.lv.daily&&(Array.isArray(W.lv.guide)||W.lv.safe===true)?(S.rw?[1,0,0]:[1,S.got===W.stars.length?1:0,1])
  :S.cleared&&W.lv&&W.lv.easy?[1,1,1]:S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,!S.cp&&S.t<=W.limit+1e-9?1:0]:[0,0,0];
 // cpSave: the boss checkpoint of the level last played ({idx, S: a clone of the state just after the halfway gate});
 // resumeNext: the next init() of that level starts from it.
@@ -456,8 +459,8 @@ let crash=null,crashes=[],wallXs=[],lastStars=0;
 // crashShow: wall seconds the crash flash stays up (the 0.5 s freeze and 1 s of the rewound run), so it is seen.
 let crashShow=0,crashY=0;
 // The rewind after a crash's 0.5 s freeze: back to the rescue snapshot (see rescue), with the rescue flip queued.
-function rewind(){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;autoK=r.k;win=null;rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
- if(r.k<0||crashN>=3)S.invuln=Math.max(S.invuln,D.t-S.t+.6);
+function rewind(){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;if(D.af)S.af=1;autoK=r.k;win=null;rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
+ if(r.k<0||crashN>=3){S.af=1;S.invuln=Math.max(S.invuln,D.t-S.t+.6);}
  while(snaps.length&&snaps[snaps.length-1].t>S.t+1e-9)snaps.pop();
  guideOn=false;helpUntil=S.t+3;say("REWOUND · TAP TO FLIP","倒回来了 · 点击翻转",1.6);}
 const doomed=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,false,null);if(T.dead)return true;if(T.cleared)return false;}return false;};
@@ -584,7 +587,7 @@ function end(){if(ended)return;ended=true;crashShow=0;const tShow=+tText(S.t),st
   if(g){g[W.lv.id]={k:taps.slice(),t:Math.round(S.t*10000)/10000};ghostNew=true;hub()?.save?.();}}
  const ghostBest=ghostNew?tShow:gBest?+tText(gBest.t):null;
  if(!S.cp&&!W.lv.daily){if(S.cleared)fails={id:"",n:0};else fails=fails.id===W.lv.id?{id:fails.id,n:fails.n+1}:{id:W.lv.id,n:1};}
- emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,time:tShow,stars,ghostNew,ghostBest,
+ emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,helped:!!S.af,time:tShow,stars,ghostNew,ghostBest,
    railBoost:!!S.rb,fork:W.boosts.some(b=>b.rail),checkpoint:!!S.cp,assist:!!S.assist,rewound,crashes:crashes.slice(),canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
  if(S.cleared){combo=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
   finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars),"第 "+(idx+1)+" 关通过 · "+stars3(stars)),next);}
@@ -662,7 +665,7 @@ tick(dt){
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
  while(acc>=STEP-1e-9&&!ended){acc-=STEP;let f=pending>0;const o1=f;if(f){ownN++;ownX=PX+S.dist;}
   // After a rewind: the rescue flip, k steps on, unless the player taps first.
-  if(autoK>=0){if(f)autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}else autoK--;}
+  if(autoK>=0){if(f)autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;S.af=1;say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}else autoK--;}
   if(f){if(pending>0)pending--;taps.push(steps);if(arcD&&PX+S.dist<arcX1-40||arcJob){arcD=null;arcT=null;arcJob=null;arcSeen=-1;}}ev.length=0;
   // L01 mid-air tap: an own tap inside the window is a success; outside it a miss. An own first tap at the path's first
   // tap point opens a new window.

@@ -131,10 +131,11 @@ function search(W,goal,BEAM,restrict=false){
     // Even boosted all the way, could it still make the time limit?
     if(S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9){why['too slow']=(why['too slow']||0)+1;continue;}
    }
-   if(S.cleared){if(goal==='clear'||S.got===total&&!S.shieldTouched&&S.t<=W.limit+1e-9)return{S,path,steps,peak};continue;}
+   // fd-8 levels (lv.rule): all 3 stars = the clear, gold >= rule.gold and the time limit (a shield costs no star there).
+   if(S.cleared){if(goal==='clear'||(W.lv&&W.lv.rule?S.got>=W.lv.rule.gold:S.got===total&&!S.shieldTouched)&&S.t<=W.limit+1e-9)return{S,path,steps,peak};continue;}
    far=Math.max(far,S.dist);
    const key=(restrict?Math.round(S.y)+'|'+Math.round(S.vy/10)+'|'+af+'|':Math.round(S.y/3)+'|'+Math.round(S.vy/40)+'|')+S.dir+'|'+S.g+S.gp+'|'+Math.round(S.dist/4)+'|'+Math.ceil(S.boostT*10)+'|'+S.shield+'|'+(S.invuln>0?1:0)+'|'+S.got+'|'+(cd>=GAP?'r':Math.floor(cd/6));
-   const score=(goal==='three'?S.got*1e6:S.shield*400)+S.dist-S.flips*3+jitter(key)*1e3;
+   const score=(goal==='three'?(W.lv&&W.lv.rule?Math.min(S.got,W.lv.rule.gold):S.got)*1e6:S.shield*400)+S.dist-S.flips*3+jitter(key)*1e3;
    const old=next.get(key);if(!old||score>old.score)next.set(key,{S,cd,path,sp,score,af});
   }
   ticks+=D;if(next.size)for(const k in why)delete why[k];front=[...next.values()];peak=Math.max(peak,front.length);

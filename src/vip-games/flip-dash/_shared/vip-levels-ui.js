@@ -192,7 +192,7 @@ F.on("level-end",d=>{
  F.save();
  const newSkins=[];skinList().forEach((x,k)=>{if(x.open&&!openBefore[k])newSkins.push(x.k);});
  last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
-  starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,rewound:rw,crashes:Array.isArray(d.crashes)?d.crashes.slice(-20):[],
+  starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,helped:d.helped===true,rewound:rw,crashes:Array.isArray(d.crashes)?d.crashes.slice(-20):[],
   newBest:countOf(after)>countOf(before)||(after[3]&&!before[3]),totalBefore,total:total(),
   nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,assisted:d.assist===true,canResume:!cleared&&!!d.canResume,fork:d.fork===true,railBoost:d.railBoost===true,
   ghostNew:cleared&&d.ghostNew===true,ghostBest:Number.isFinite(d.ghostBest)?d.ghostBest:null};
@@ -263,6 +263,8 @@ function paintGrid(o){
    +(open?L(countOf(bs)+" of 3 stars",countOf(bs)+"/3 星")+(tp.length?L(", ","，")+tp.join(" · "):""):L("locked","未解锁")));});
 }
 function goals(i){const v=levels()[i]||{};
+ // fd-8 levels (rule): the clear, gold >= G, time <= T.
+ if(!v.daily&&v.rule)return[L("CLEAR","过关"),L("GOLD "+v.rule.gold+"+","金星 ≥"+v.rule.gold),L("TIME "+secs(v.timeLimit)+"s","用时 ≤"+secs(v.timeLimit)+" 秒")];
  // Guided levels (1-2): the clear, every pickup, and a run with no crash (a crash rewinds and auto-flips).
  if(!v.daily&&(Array.isArray(v.guide)||v.safe===true))return[L("REACH THE FINISH","到达终点"),L("PICK UP ALL "+starsIn(v)+" ★","拾取全部 "+starsIn(v)+" 颗 ★"),
   L("NO CRASH (NO AUTO FLIP)","不撞（不用自动翻转）")];
@@ -356,6 +358,16 @@ function resultRows(){
   out.push(L("DAILY AGAIN plays it once more; a new daily level comes each UTC day.","点「再玩每日关卡」再来一次；每个 UTC 日换一个新关卡。"));
   return lead(out,hint);}
  out.push((r.cleared?L("LEVEL "+n+" CLEARED · ","第 "+n+" 关通过 · "):L("LEVEL "+n+" NOT CLEARED · ","第 "+n+" 关未通过 · "))+nameOf(r.index));
+ // fd-8 levels: one checklist row, each goal with its number, then one line that says how to earn a missing star.
+ const lvF=levels()[r.index]||{};
+ if(!lvF.daily&&lvF.rule&&r.cleared){const G=lvF.rule.gold,T=+lvF.timeLimit,tm=+r.time,ok=x=>x?" ✓":" ✗";
+  out.push(L("CLEAR","过关")+ok(r.got[0])+" · "+L("GOLD "+r.starsGot+"/"+G,"金星 "+r.starsGot+"/"+G)+ok(r.got[1])+" · "+
+   L("TIME "+runSecs(tm)+"/"+secs(T)+"s","用时 "+runSecs(tm)+"/"+secs(T)+" 秒")+ok(r.got[2]));
+  if(r.helped)H(L("The game flipped for you: star 1 only. Tap yourself for stars 2 and 3.","这次是游戏帮你翻转的：只得 1 颗星。自己点，才能拿第 2、3 颗星。"));
+  else if(!r.got[1]&&!r.got[2])H(L((G-r.starsGot)+" gold short and "+runSecs(tm-T)+"s slow: pick a side at each fork","还差 "+(G-r.starsGot)+" 颗金星、慢 "+runSecs(tm-T)+" 秒：每个岔口选一边"));
+  else if(!r.got[1])H(L((G-r.starsGot)+" gold short: take the +1 GOLD side","还差 "+(G-r.starsGot)+" 颗金星：走「+1 金星」那边"));
+  else if(!r.got[2]){const n2=Math.max(1,Math.ceil((tm-T)/1.2-1e-9));H(L(runSecs(tm-T)+"s short: take "+n2+" more boost","差 "+runSecs(tm-T)+" 秒：再走 "+n2+" 次加速道"));}
+  return lead(out,hint);}
  const lvR=levels()[r.index]||{},gdR=!lvR.daily&&(Array.isArray(lvR.guide)||lvR.safe===true),easy=lvR.easy===true&&!gdR,
   cnt=" ("+r.starsGot+"/"+r.starsTotal+L(" ★ PICKED UP"," 颗 ★ 已拾取")+")";
  // The pickup count sits on the star row it earns: star 1 (collect all) on normal levels, star 2 on guided levels.
