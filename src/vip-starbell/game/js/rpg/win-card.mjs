@@ -114,7 +114,7 @@ export function showSkyeCard(doc,onPick){
  for(const p of SKYE.picks){const b=el(doc,"button","rc-pick");b.type="button";b.setAttribute("aria-pressed","false");b.append(el(doc,"b",null,tr(p.label)));
   b.onclick=()=>{chosen=p.id;for(const x of row.children)x.setAttribute("aria-pressed",String(x===b));go.disabled=false;go.focus();};row.append(b);}
  go.onclick=()=>{if(!chosen)return;onPick?.(chosen);box.replaceChildren(el(doc,"div","rc-line",tr(SKYE.after[chosen])));const ok=el(doc,"button","rc-go",tr(["继续","Continue"]));ok.type="button";ok.onclick=close;box.append(ok);ok.focus({preventScroll:true});};
- box.append(row,go);return {close};
+ box.append(row,go);row.firstChild?.focus({preventScroll:true});return {close};
 }
 export function showChapterCard(doc,lit=1,onDone,pick=null){
  const {box,close}=shell(doc,onDone);const C=CHAPTER;
@@ -127,7 +127,7 @@ export function showChapterCard(doc,lit=1,onDone,pick=null){
 
 function install(win){
  const doc=win.document,BP=win.Battle?.CaptureBattle?.prototype;if(!BP||BP.__rpgCard)return;BP.__rpgCard=true;
- let pending=null;const save=()=>{try{win.State?.save?.();}catch{}};
+ let pending=null;const panel=doc.getElementById("panel");const save=()=>{try{win.State?.save?.();}catch{}};
  const rpg=S=>{if(!S.vipRpg||typeof S.vipRpg!=="object")S.vipRpg={v:1};return S.vipRpg;};
  // The level before the fight's XP lands (rewards are paid after finish).
  const start=win.Game?.prototype?.startBattle;
@@ -136,14 +136,13 @@ function install(win){
  BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);
   if(w&&first&&!this.guardianTrial&&!this.libraryEncounter?.trial){pending={b:this,before:win.__game?.__rpgBefore||null,at:win.performance.now(),saw:false};}return r;};
  // Review r2 B1: only a win whose own result panel opened within 4 s gets a card, and never over a live fight.
- const show=()=>{const S=win.State?.S,g=win.__game;if(!pending||!S)return;const {b,before}=pending;pending=null;
+ const show=()=>{win.__sbRpgCardPending=false;const S=win.State?.S,g=win.__game;if(!pending||!S)return;if(panel?.classList.contains("open"))return;/* a follow-up panel: wait for it to close */const {b,before}=pending;pending=null;
   if(g?.scene==="battle"||(g?.battle&&g.battle!==b&&!g.battle.done))return;
   const card=planCard(S,b,before);rpg(S).firstWin=1;save();showWinCard(doc,card);};
  // The game's own win panel comes first; the card follows the moment it closes.
- const panel=doc.getElementById("panel");
  if(panel)new win.MutationObserver(()=>{if(!pending)return;const open=panel.classList.contains("open");
   if(open&&!pending.saw){if(win.performance.now()-pending.at<4000)pending.saw=true;else pending=null;return;}
-  if(!open&&pending.saw&&pending.b.done)win.setTimeout(show,250);}).observe(panel,{attributes:true,attributeFilter:["class"]});
+  if(!open&&pending.saw&&pending.b.done){win.__sbRpgCardPending=true;win.setTimeout(show,250);}}).observe(panel,{attributes:true,attributeFilter:["class"]});
  // Review r2 B3: a scene card shows only when that scene was just completed in play, never at boot, slot load or on an old save.
  const last=new WeakMap();
  win.addEventListener("cat-bond-resonance-changed",()=>{const S=win.State?.S;if(!S)return;const done=S.resonance?.completed||[],prev=last.get(S);last.set(S,new Set(done));

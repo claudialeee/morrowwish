@@ -58,4 +58,4 @@
 /* Short phones (320x640): the guardian result card scrolls; keep Continue / Retry in reach at its foot. */
 #panel>.card .cb-result-actions{position:sticky;bottom:0;z-index:1;background:inherit;margin-bottom:0;padding:8px 0 4px}
 /* VIP (director 08:30Z): at phone width the Starbell echo button stays fully on screen and names no key. */
-@media(max-width:600px){#battle-ui .cb-echo-bell{right:max(10px,env(safe-area-inset-right));left:auto;width:56px;height:56px}#battle-ui .cb-echo-bell .cb-echo-key{display:none}}
+@media(max-width:600px){#battle-ui .cb-echo-bell{right:max(10px,env(safe-area-inset-right))!important;left:auto!important;width:56px;height:56px}#battle-ui .cb-echo-bell .cb-echo-key{display:none}}

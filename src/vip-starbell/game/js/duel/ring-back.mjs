@@ -525,7 +525,7 @@ function injectCss(){
  if(cssDone||typeof document==="undefined")return;cssDone=true;
  if(document.querySelector("link[data-sb-duel-css]"))return;
  const l=document.createElement("link");l.rel="stylesheet";l.dataset.sbDuelCss="1";
- l.href=new URL("../../css/ring-back.css?v=vip-duel-28",import.meta.url).href;document.head.appendChild(l);
+ l.href=new URL("../../css/ring-back.css?v=vip-duel-29",import.meta.url).href;document.head.appendChild(l);
 }
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 

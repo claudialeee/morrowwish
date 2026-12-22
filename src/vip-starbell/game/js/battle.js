@@ -298,8 +298,8 @@ class CaptureBattle {
         en: touch ? 'Nice! Now hold the right side to attack the wild cat' : 'Nice! Hold left-click (or J) to attack the wild cat',
         done: b => b._coachAttacked >= 6 },
       { key: 'skill', hl: 'mv-q',
-        zh: '✨ 试试技能：点一下「技能一」(Q)',
-        en: '✨ Try a skill: tap "Skill 1" (Q)',
+        zh: touch ? '✨ 试试技能：点一下「技能一」' : '✨ 试试技能：点一下「技能一」(Q)',
+        en: touch ? '✨ Try a skill: tap "Skill 1"' : '✨ Try a skill: tap "Skill 1" (Q)',
         done: b => b._coachUsedSkill },
       { key: 'dodge', hl: 'mv-dodge',
         zh: touch ? '🌀 危险时点「闪避」躲开攻击（短暂无敌）' : '🌀 按空格键「闪避」躲开攻击（短暂无敌）',
@@ -5291,8 +5291,8 @@ class CaptureBattle {
     const english=window.MorrowwishI18n?.get?.()!=='zh';
     this.hint=this.autoMode
       ?(this._autoLastAction&&this.t-(this._autoLastAt||0)<2.5
-        ?'🤖 智能自动 · '+this._autoLastAction
-        :'🤖 智能自动 · 自动放技能、闪避、必杀 · 点击集火')
+        ?(english?'🤖 Smart auto · ':'🤖 智能自动 · ')+this._autoLastAction
+        :(english?'🤖 Smart auto · skills, dodges and ultimates on their own · tap to focus':'🤖 智能自动 · 自动放技能、闪避、必杀 · 点击集火'))
       :touch
         ?(this.captureReady
           ?(english?'Wild cat almost tamed! Keep attacking!':'野猫快被收服了！继续攻击！')

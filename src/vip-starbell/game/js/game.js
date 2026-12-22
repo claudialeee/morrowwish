@@ -24,7 +24,7 @@ class Game {
     this.keys = {};
     this.isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
     // VIP: labels only. A touch device or a phone-width window never names keyboard keys (director 08:30Z).
-    this.keyless = this.isTouch || (window.innerWidth || 1e4) <= 600;
+    Object.defineProperty(this, 'keyless', { configurable: true, get: () => this.isTouch || (window.innerWidth || 1e4) <= 600 });
     // virtual joystick (battle movement on touch): {active, ox,oy, dx,dy}
     this.joystick = { active: false, ox: 0, oy: 0, dx: 0, dy: 0, id: null };
     this.touchAutoFire=false; // manual phone players can focus on moving and skill timing
