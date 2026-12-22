@@ -185,6 +185,8 @@ F.on("level-end",d=>{
   newBest:countOf(after)>countOf(before)||(after[3]&&!before[3]),totalBefore,total:total(),
   nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,assisted:d.assist===true,canResume:!cleared&&!!d.canResume,fork:d.fork===true,railBoost:d.railBoost===true,
   ghostNew:cleared&&d.ghostNew===true,ghostBest:Number.isFinite(d.ghostBest)?d.ghostBest:null};
+ // beatBest: a level cleared before, cleared again with more stars or a new best time (a first clear is not one).
+ last.beatBest=!!before[3]&&cleared&&(countOf(after)>countOf(before)||last.ghostNew);
  replayView="";render();
  // The result card opens at its top (heading, FROM CHECKPOINT, RETRY in view): the overlay and its panel are put back
  // to the top while the card fills in, and FROM CHECKPOINT takes the focus without scrolling.
@@ -298,7 +300,7 @@ function build(){
   const tw=el("div","lab-buttons");tw.setAttribute("style",WRAP);u.mapBtn=btn("lab-secondary","flex:1 1 40%");u.mapBtn.onclick=()=>{u.open=!u.open;render();};
   // MORE folds away star rules, totals, the view switch, share and feedback; the card shows the result, its buttons and one hint.
   u.moreBtn=btn("lab-secondary","flex:1 1 40%");u.moreBtn.id="fd-more";u.moreBtn.onclick=()=>{u.more=!u.more;render();};u.more=false;
-  // SHARE: only after a personal best (new best stars or a new best time), small and secondary; it opens the share grid.
+  // SHARE: only after beating an earlier personal best (more stars or a faster clear of a level cleared before; never on a first clear), small and secondary; it opens the share grid.
   u.shareBtn=btn("lab-secondary","flex:0 1 auto;min-width:44px");u.shareBtn.id="fd-share";u.shareBtn.hidden=true;
   u.shareBtn.onclick=()=>{const rt=document.documentElement;if(rt.classList.contains("fd-share-open"))rt.classList.remove("fd-share-open");else rt.classList.add("fd-share-open");};
   tw.append(u.mapBtn,u.moreBtn,u.shareBtn);
@@ -396,7 +398,7 @@ function render(){
  const rr=resultRows(),cut=Math.min(2,rr.length);rows(u.rsRows,rr.slice(0,cut));rows(u.rsMore,u.more?rr.slice(cut):[]);
  setText(u.moreBtn,u.more?L("LESS ▴","收起 ▴"):L("MORE ▾","更多 ▾"));u.moreBtn.setAttribute("aria-expanded",u.more?"true":"false");
  u.moreBtn.hidden=rr.length<=cut&&!u.more;
- u.shareBtn.hidden=!(shownView()==="levels"&&last&&resultShown()&&(last.newBest||last.ghostNew));setText(u.shareBtn,L("SHARE ↗","分享 ↗"));
+ u.shareBtn.hidden=!(shownView()==="levels"&&last&&resultShown()&&last.beatBest===true);setText(u.shareBtn,L("SHARE ↗","分享 ↗"));
  const fold=shownView()==="levels"&&!u.more,root=document.documentElement;if(root.classList.contains("fd-fold")!==fold){if(fold)root.classList.add("fd-fold");else root.classList.remove("fd-fold");}
  setText(u.mapBtn,u.open?L("HIDE LEVEL MAP","收起关卡地图"):L("LEVEL MAP","关卡地图"));
  u.mapBtn.setAttribute("aria-expanded",u.open?"true":"false");

@@ -435,13 +435,26 @@ let fails={id:"",n:0};
 // midCp: from the 3rd death in a row on a non-boss level, the run stores a checkpoint at half the level (FROM
 // CHECKPOINT, as on a boss level; a checkpoint run never earns the time star).
 let midCp=false;
-// Guided levels (lv.guide: level 1; lv.safe: level 2). Nothing ends the run: a hit rewinds it about 1 s. When the
-// runner would crash within 0.2 s and a flip right now would save it, the world slows to 20% with a prompt until the
-// player taps; with no tap for 2.2 s the game flips for them ("LIKE THIS!"). Level 1 does this at every danger, level 2
-// in the 3 s after a rewind. Any input (or none) still clears both levels.
-let guided=false,guideOn=false,guideWait=0,helpN=0,helpUntil=-1,snaps=[];
+// Guided levels (lv.guide: level 1; lv.safe: level 2) cannot be lost. A crash rewinds the run to a moment from which
+// one flip gets the runner 0.6 s past the crash, and the game makes that flip for the player ("LIKE THIS!") unless
+// they tap first; with no such flip, or from the 3rd crash in a row at one spot (within 40 px), the rewound run passes
+// the crash point invulnerable. Level 1 also slows the world
+// to 20% with a prompt whenever the runner would crash within 0.2 s and a flip right now would save it (level 2 only
+// in the 3 s after a rewind). Any input (or none) clears both levels.
+let guided=false,guideOn=false,helpN=0,helpUntil=-1,snaps=[],autoK=-1,crashX=-1,crashN=0;
 const doomed=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,false,null);if(T.dead)return true;if(T.cleared)return false;}return false;};
 const flipSafe=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,i===0,null);if(T.dead)return false;if(T.cleared)return true;}return true;};
+// rescue(D): from the newest snapshot at least 0.3 s before the crashed state D (8 at most), the fewest no-tap steps k
+// (0-44) before one flip after which no tap clears or passes 0.6 s beyond D: {s,k}; none: {s: the oldest tried, k:-1}.
+const rescue=D=>{const goal=D.t+.6;let last=null,n=0;
+ for(let j=snaps.length-1;j>=0&&n<8;j--){const s0=snaps[j];if(s0.t>D.t-.3)continue;last=s0;n++;
+  for(let k=0;k<45;k++){const T=clone(s0);let ok=true;
+   for(let i=0;i<k;i++){step(T,W,STEP,false,null);if(T.dead){ok=false;break;}}
+   if(!ok)break;
+   step(T,W,STEP,true,null);
+   while(!T.dead&&!T.cleared&&T.t<goal)step(T,W,STEP,false,null);
+   if(!T.dead)return{s:s0,k};}}
+ return{s:last||snaps[0]||fresh(W),k:-1};};
 // bgT: real run time (slow-mo and rewinds do not hold it back); the backdrop dashes run on it.
 let bgT=0;
 // Best-run ghost of a level: the step numbers of the taps of its fastest clear, kept in FDVIP.profile().levels.ghost
@@ -542,7 +555,7 @@ return{init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
- W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;guideWait=0;helpN=0;helpUntil=-1;snaps=[];bgT=0;
+ W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
@@ -572,19 +585,26 @@ return{init(l){
 tick(dt){
  if(!S||ended)return;bgT+=dt;
  if(guided){
-  if(guideOn){guideWait+=dt;if(pending>0){guideOn=false;toast=null;}else if(guideWait>2.2){pending=1;guideOn=false;say("LIKE THIS!","像这样！",1);}}
-  else if(pending===0&&steps%3===0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,12)&&flipSafe(S,W,60)){
-   const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;guideWait=0;
+  if(guideOn){if(pending>0){guideOn=false;toast=null;}}
+  else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,12)&&flipSafe(S,W,60)){
+   const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;
    say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);}
   if(guideOn)dt*=.2;}
  acc+=dt;
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
- while(acc>=STEP-1e-9&&!ended){acc-=STEP;const f=pending>0;if(f){pending--;taps.push(steps);}ev.length=0;step(S,W,STEP,f,ev);
+ while(acc>=STEP-1e-9&&!ended){acc-=STEP;let f=pending>0;
+  // After a rewind: the rescue flip, k steps on, unless the player taps first.
+  if(autoK>=0){if(f)autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;say("LIKE THIS!","像这样！",1);}else autoK--;}
+  if(f){if(pending>0)pending--;taps.push(steps);}ev.length=0;step(S,W,STEP,f,ev);
   // The ghost takes the same step, tapping where its saved run tapped.
   if(GH){const g=gi<gBest.k.length&&gBest.k[gi]===steps;if(g)gi++;step(GH,W,STEP,g,null);}
   steps++;effects(ev);
-  if(guided){if(steps%20===0){snaps.push(clone(S));if(snaps.length>4)snaps.shift();}
-   if(S.dead&&snaps.length){S=clone(snaps[0]);snaps.length=0;guideOn=false;helpUntil=S.t+3;say("BONK! TRY AGAIN · TAP TO FLIP","撞到了！再试 · 点击翻转",1.6);continue;}}
+  // Guided: a snapshot every 10 steps (the last 30 kept; those after a rewind's point are dropped); a crash rewinds.
+  if(guided){if(steps%10===0&&!S.dead){snaps.push(clone(S));if(snaps.length>30)snaps.shift();}
+   if(S.dead){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);autoK=r.k;
+    if(r.k<0||crashN>=3)S.invuln=Math.max(S.invuln,D.t-S.t+.6);
+    while(snaps.length&&snaps[snaps.length-1].t>S.t+1e-9)snaps.pop();
+    guideOn=false;helpUntil=S.t+3;say("BONK! TRY AGAIN · TAP TO FLIP","撞到了！再试 · 点击翻转",1.6);continue;}}
   if(midCp&&!S.cp&&!S.dead&&!S.cleared&&!(cpSave&&cpSave.idx===idx)&&S.dist>=W.length*.5){cpSave={idx,S:clone(S)};say("CHECKPOINT","检查点",1.1);}
   if(S.dead||S.cleared)end();}
  // A notice that ends hands over to the one it cut into; one with no time left is skipped, never drawn at alpha 0.

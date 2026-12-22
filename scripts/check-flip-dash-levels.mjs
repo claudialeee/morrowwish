@@ -200,6 +200,21 @@ for(let i=0;i<levels.length;i++){
   ' | clear run: '+f(row.clear)+' | 3-star run: '+f(row.three)+' | '+(row.ms/1000).toFixed(1)+' s'+(row.ok?'':'  << FAIL'));
  if(row.airTwice)console.log('       airTwice proof: '+row.airTwice);
 }
+// 5. Guided levels cannot be lost (the opening: level 1 has lv.guide, level 2 lv.safe; the first possible death is
+// in level 3). Each guided level is played through the real factory by players who never tap, tap every frame, tap on a
+// fixed beat, or tap at random (seeded), at 60 and 30 frames a second: every run must clear within 120 s of play.
+if(!usingDemo){const guidedLv=lv=>!!lv&&!lv.daily&&(Array.isArray(lv.guide)||lv.safe===true);
+ for(const k of [0,1])if(levels[k]&&!guidedLv(levels[k])&&(!ONLY||levels[k].id===ONLY))fail(levels[k].id||'#'+(k+1),'level '+(k+1)+' must be guided (lv.guide or lv.safe): the first possible death is in level 3');
+ let seed=1;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+ const pols=[['never',()=>false],['every frame',()=>true],['every 7',n=>n%7===0],['every 20',n=>n%20===0],['every 45',n=>n%45===0]];
+ for(const p of [.02,.05,.1,.3])for(let r=0;r<5;r++)pols.push(['random '+p+' #'+(r+1),()=>rnd()<p]);
+ for(let i=0;i<levels.length;i++){const lv=levels[i],id=lv&&lv.id||'#'+(i+1);if(!guidedLv(lv)||ONLY&&id!==ONLY)continue;
+  let runs=0,bad=0;
+  for(const [name,pol] of pols)for(const dt of [1/60,1/30]){const sb=sandbox(levels);sb.ctx.levelStart=i;sb.game.init(1);let t=0,n=0;runs++;
+   while(sb.ctx.running&&t<120){if(pol(n))sb.game.down();sb.game.tick(dt);t+=dt;n++;}
+   const e=sb.events.find(x=>x[0]==='level-end');
+   if(!e||!e[1].cleared){bad++;fail(id,'guided level lost or stuck: a player tapping '+name+' at '+Math.round(1/dt)+' fps '+(e?'ended it ('+(sb.finishes[0]?sb.finishes[0].msg:'no finish')+')':'had not cleared after 120 s'));}}
+  console.log(' '+id.padEnd(5)+' guided: '+(runs-bad)+'/'+runs+' never-tap, mashing, fixed-beat and random-tap runs clear'+(bad?'  << FAIL':''));}}
 // The human timing rule (the solver proves a path exists; this proves a player who presses each tap a little off
 // and re-plans can still clear). Only the rule runs here; the seeded player sweep is in the timing script itself.
 if(!args.includes('--no-timing')&&!usingDemo){const {timingCheck}=await import('./check-flip-dash-level-timing.mjs');
@@ -209,4 +224,4 @@ if(!args.includes('--no-timing')&&!usingDemo){const {timingCheck}=await import('
 if(process.env.FD_PATHS)fs.writeFileSync(process.env.FD_PATHS,JSON.stringify(globalThis.__paths||{}));
 const secs=((Date.now()-T0)/1000).toFixed(1);
 if(problems.length){console.error('FLIP DASH LEVELS: FAIL ('+problems.length+' problems, '+secs+' s)\n - '+problems.join('\n - '));process.exit(1);}
-console.log('FLIP DASH LEVELS: PASS. '+rows.length+' levels: every one can be cleared and fully starred in one run, plain runs 30-60 s, gaps >= 84 px, first 3 s empty, flips >= '+MIN_GAP+' s apart'+(args.includes('--no-timing')?'':', and a re-planning player still clears each with every tap +-3 ticks (L01-L05) / +-2 ticks (L06-L15) off')+(levels.some(l=>l&&l.airTwice===true)?', airTwice gates need two airborne flips':'')+' ('+secs+' s).');
+console.log('FLIP DASH LEVELS: PASS. '+rows.length+' levels: every one can be cleared and fully starred in one run, plain runs 30-60 s, gaps >= 84 px, first 3 s empty, flips >= '+MIN_GAP+' s apart, guided levels 1-2 cannot be lost'+(args.includes('--no-timing')?'':', and a re-planning player still clears each with every tap +-3 ticks (L01-L05) / +-2 ticks (L06-L15) off')+(levels.some(l=>l&&l.airTwice===true)?', airTwice gates need two airborne flips':'')+' ('+secs+' s).');
