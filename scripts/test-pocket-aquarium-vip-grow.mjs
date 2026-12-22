@@ -590,6 +590,27 @@ try{
    for(let k=0;k<60&&!(await q4.locator("#showBtn").isVisible());k++){await q4.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex((x,j)=>x.kind==='need'&&p.fish[j].sulk<=0);if(i>=0){g.hungry(i);g.feedFish(i);}});await q4.waitForTimeout(300);}
    await GD(q4,"setRun",{water:40});await q4.waitForTimeout(100);await q4.click("#showBtn");await q4.waitForTimeout(1500);const why=await q4.locator("#overlay .g-why").textContent().catch(()=>"");
    check("grow days: the card's water line names the hunger time and its points",/hungry fish waited \d+ s · −\d+%/.test(why),why);});
+  await sec("a7 board",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3])});keep(ctx);page.setDefaultTimeout(4000);
+   // director a7 (15:26Z, split 15:36Z): the morning order board. Day 2: take 1 of 2, each card shows need, food, time and reward
+   await page.waitForSelector("#overlay .g-card");const cards=await page.$$eval("#overlay .g-card",b=>b.map(x=>x.textContent));const dis=await page.$eval("#growStart",b=>b.disabled);
+   check("grow days: the Day 2 map card shows 2 order cards (need, food against today's food, time, reward) and Start waits for a pick",cards.length===2&&cards.every(t=>/needs \d+ food · food today \d+/.test(t)&&/~\d+ s/.test(t)&&/\+\d+ shells/.test(t))&&dis===true,JSON.stringify({cards,dis}));
+   await page.click("#overlay .g-card[data-card='0']");const en=await page.$eval("#growStart",b=>!b.disabled);await page.click("#growStart");await page.waitForTimeout(400);
+   const p=await page.evaluate(()=>window.__PA_DEBUG__.peek()),goal=await page.textContent("#goalTxt");
+   check("grow days: taking the quick card plays its order only, on its own food",en&&p.stockMax===6&&p.goal===1&&/green/.test(goal)&&!/orange/.test(goal),JSON.stringify({en,sm:p.stockMax,g:p.goal,goal}));
+   for(let k=0;k<30&&!(await page.locator("#showBtn").isVisible());k++){await page.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex((x,j)=>x.kind==='need'&&p.fish[j].sulk<=0);if(i>=0){g.hungry(i);g.feedFish(i);}});await page.waitForTimeout(250);}
+   await page.click("#showBtn");await page.waitForTimeout(1500);const card=await page.textContent("#overlay");
+   check("grow days: a filled board order pays its reward on the card",/Orders paid: \+15 shells/.test(card),card.slice(0,240));
+   // Day 4: take 2 of 3 on a fixed budget (the cheapest two + 2): the big pair needs more food than the day has
+   const {ctx:c2,page:q}=await newPage({save:GS([3,3,3],["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"])});keep(c2);q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");const c4=await q.$$eval("#overlay .g-card",b=>b.map(x=>x.textContent));
+   const fd=c4.map(t=>Number((t.match(/needs (\d+) food/)||[])[1])),today=Number((c4[0].match(/food today (\d+)/)||[])[1]);
+   check("grow days: Day 4 offers 3 cards, take 2, and the two biggest need more food than the day has",c4.length===3&&/Pick 2 of 3/.test(await q.textContent("#overlay"))&&fd.slice().sort((a,b)=>b-a).slice(0,2).reduce((a,b)=>a+b,0)>today&&fd.slice().sort((a,b)=>a-b).slice(0,2).reduce((a,b)=>a+b,0)<=today,JSON.stringify({c4,fd,today}));
+   await q.click("#overlay .g-card[data-card='0']");await q.click("#overlay .g-card[data-card='1']");await q.click("#growStart");await q.waitForTimeout(400);const p4=await q.evaluate(()=>window.__PA_DEBUG__.peek());
+   check("grow days: the Day 4 picks set the order and the day's food is the fixed budget",p4.stockMax===today&&p4.goal===3,JSON.stringify({sm:p4.stockMax,g:p4.goal,today}));
+   // Day 1's result card previews tomorrow's board, greyed
+   const {ctx:c3,page:q3}=await newPage({save:GS([])});keep(c3);q3.setDefaultTimeout(4000);await q3.click("#growStart");await q3.waitForTimeout(300);
+   for(let k=0;k<30&&!(await q3.locator("#showBtn").isVisible());k++){await q3.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();const ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex((x,j)=>x.kind==='need'&&p.fish[j].sulk<=0);if(i>=0){g.hungry(i);g.feedFish(i);}});await q3.waitForTimeout(250);}
+   await q3.click("#showBtn").catch(()=>{});await q3.waitForTimeout(1500);const t3=await q3.evaluate(()=>({t:document.getElementById("overlay").textContent,n:document.querySelectorAll("#overlay .g-board.grey .g-card").length}));
+   check("grow days: Day 1's result card shows tomorrow's board greyed",/Tomorrow you pick the orders/.test(t3.t)&&t3.n===2&&!errors.length,JSON.stringify({n:t3.n,t:t3.t.slice(0,200)}));});
   await sec("daily tide",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3])});keep(ctx);page.setDefaultTimeout(4000);
    const m0=await page.locator("#overlay .g-daily").textContent().catch(()=>"");
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await fillDay1(page);await GD(page,"setRun",{water:95,sulks:0});await page.waitForTimeout(200);await ringBell(page);
