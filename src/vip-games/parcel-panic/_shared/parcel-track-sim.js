@@ -61,7 +61,7 @@ TRACK.createSim=({map,seed})=>{
  const peakAt=map.endless||P.peak===0?n:n-Math.ceil(n/4),PEAK=P.peak||1.3;
  const plan=bag.map((colour,i)=>({colour,kind:kinds[i],spawn:spawns[Math.floor(rng()*spawns.length)],gap:gapOf(i)*(0.85+0.3*rng())/(i>=peakAt?PEAK:1)}));
  const s={t:0,phase:"play",parcels:[],switches:{},trucks:{},sidings:{},returns:0,maxReturns:5,delivered:0,spawned:0,total:n,
-  score:0,streak:0,ships:0,expressOk:0,expressLate:0,wrong:0,rushes:0,early:0,surges:[],locks:{},speedMul:1,peak:false,peakAt,justs:0};
+  score:0,streak:0,ships:0,expressOk:0,expressLate:0,wrong:0,rushes:0,early:0,earlyPts:0,surges:[],locks:{},speedMul:1,peak:false,peakAt,justs:0};
  for(const id in N){const v=N[id];
   if(v.type==="switch")s.switches[id]=v.start||0;
   if(v.type==="truck")s.trucks[id]={colour:v.colour,load:0,cap:v.cap,away:0};
@@ -85,7 +85,7 @@ TRACK.createSim=({map,seed})=>{
  function arrive(p){const id=p.to,v=N[id];
   if(v.type==="scan"&&!p.revealed){p.revealed=true;emit({type:"reveal",p});}
   if(v.type==="truck"){const tr=s.trucks[id];if(tr.away>0)return false;remove(p);
-   if(p.colour!==tr.colour){s.returns++;s.wrong++;s.streak=0;emit({type:"wrong",p,truck:id});return true;}
+   if(p.colour!==tr.colour){const lost=s.streak;s.returns++;s.wrong++;s.streak=0;emit({type:"wrong",p,truck:id,streakLost:lost});return true;}
    const ex=p.kind==="express";s.delivered++;s.streak++;s.score+=10+2*Math.min(s.streak,10)+(ex?30:0);if(ex)s.expressOk++;
    emit({type:"deliver",p,truck:id,streak:s.streak,express:ex});
    if(++tr.load>=tr.cap){tr.load=0;tr.away=v.away;s.score+=FULL_PTS;emit({type:"truckOut",id,bonus:FULL_PTS});}
@@ -93,8 +93,8 @@ TRACK.createSim=({map,seed})=>{
   if(v.type==="siding"){const sd=s.sidings[id];if(sd.held.length>=sd.cap)return false;
    sd.held.push(p.id);p.from=p.to=id;p.d=p.len=0;p.waiting=true;emit({type:"park",p,id});return true;}
   // Anti-stall: a parcel kept circling a loop is lost on its fourth pass of the same switch (counts as a return).
-  if(v.type==="switch"){p.visits=p.visits||{};if((p.visits[id]=(p.visits[id]||0)+1)>3){remove(p);s.returns++;s.wrong++;s.streak=0;
-   emit({type:"wrong",p,truck:id,lost:true});return true;}}
+  if(v.type==="switch"){p.visits=p.visits||{};if((p.visits[id]=(p.visits[id]||0)+1)>3){const lost=s.streak;remove(p);s.returns++;s.wrong++;s.streak=0;
+   emit({type:"wrong",p,truck:id,lost:true,streakLost:lost});return true;}}
   return enter(p,id,nextOf(g,id,s.switches));}
  function substep(h){s.t+=h;
   for(const id in s.trucks){const tr=s.trucks[id];if(tr.away>0&&(tr.away-=h)<=0){tr.away=0;emit({type:"truckBack",id});}}
@@ -104,7 +104,7 @@ TRACK.createSim=({map,seed})=>{
   for(const p of s.parcels)if(p.kind==="express"&&s.t>p.deadline){
    p.kind="normal";p.deadline=null;s.returns++;s.expressLate++;s.streak=0;emit({type:"late",p});}
   if(s.spawned<n&&s.t>=nextAt){const q=plan[s.spawned],e=g.outs[q.spawn][0];
-   if(clear(e)){const p={id:++uid,colour:q.colour,kind:q.kind,revealed:q.kind!=="mystery",from:q.spawn,to:e.to,d:0,len:e.len,
+   if(clear(e)){const p={id:++uid,colour:q.colour,kind:q.kind,called:!!q.called,revealed:q.kind!=="mystery",from:q.spawn,to:e.to,d:0,len:e.len,
      waiting:false,deadline:q.kind==="express"?s.t+P.expressTime:null,born:s.t};
     s.parcels.push(p);if(s.spawned===peakAt&&!s.peak){s.peak=true;emit({type:"peak",left:n-peakAt});}s.spawned++;lastSpawn=s.t;const nx=plan[s.spawned];nextAt=s.t+q.gap+(nx?Math.max(0,lead[q.spawn]-lead[nx.spawn]):0);emit({type:"spawn",p});}}
   // Move the parcel nearest its node first, so the ones behind see where it went. Spacing: GAP cells along a belt, and
@@ -142,7 +142,8 @@ TRACK.createSim=({map,seed})=>{
   // Call the next parcel now instead of waiting for its slot (at most one per RUSH_GAP s). The time saved scores
   // RUSH_PTS a second; the cost: more parcels on the belt at once, and the belt runs SURGE faster for SURGE_T s.
   rush(){if(s.phase!=="play"||s.spawned>=n)return 0;const at=Math.max(s.t,lastSpawn+RUSH_GAP),early=nextAt-at;
-   if(early<0.25)return 0;nextAt=at;s.rushes++;s.early+=early;s.surges.push(s.t+SURGE_T);const pts=Math.round(early*RUSH_PTS);s.score+=pts;
+   if(early<0.25)return 0;nextAt=at;s.rushes++;s.early+=early;s.surges.push(s.t+SURGE_T);const pts=Math.round(early*RUSH_PTS);s.score+=pts;s.earlyPts+=pts;
+   plan[s.spawned].called=true;
    emit({type:"rush",early,points:pts});return pts;},
   // Ship a truck now (a tap, from day 2): it drives off with what it has and pays SHIP_PTS a box instead of the full
   // truck's FULL_PTS, so it is back sooner for the next run of its colour. Full trucks still leave by themselves.

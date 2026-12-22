@@ -18,7 +18,7 @@ const T={
   wrong:"WRONG TRUCK",lost:"LOST ON THE LOOP",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",shipped:b=>"SENT EARLY +"+b,
   hint:"← TAP THE SWITCH",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Flip each switch before a parcel reaches it",
   keys:"KEYS 1–9 SWITCHES · SPACE SIDING · ENTER NEXT PARCEL NOW",call:"TAP: NEXT NOW",callShort:"TAP: NOW",callQ:"CLICK OR ENTER: CALL IT NOW",early:p=>"EARLY +"+p,target:"TARGET",next:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},chute:["LEFT CHUTE","RIGHT CHUTE"],
-  daily:"DAILY ROUTE",overtime:"OVERTIME",just:"JUST IN TIME",peak:n=>"RUSH! LAST "+n+" PARCELS",locked:s=>"LOCKED "+s+"s",belt:"BELT",
+  daily:"DAILY ROUTE",overtime:"OVERTIME",just:"JUST IN TIME",peak:n=>"RUSH! LAST "+n+" PARCELS",locked:s=>"LOCKED "+s+"s",belt:"BELT",surge:"BELT +10%",streakLost:n=>"STREAK ×"+n+" LOST",calledSoon:"CALLED TOO SOON",
   info:(d,x,y,r,m)=>(d?"Day "+d:"Daily route")+" · delivered "+x+"/"+y+" · returns "+r+"/"+m,
   infoOT:(x,st)=>"Overtime · delivered "+x+" · "+st+"/3 stars",infoOTLive:(x,r,m)=>"Overtime · delivered "+x+" · returns "+r+"/"+m},
  zh:{colour:["青色","黄色","粉色"],letter:["青","黄","粉"],day:n=>"第 "+n+" 天",returns:"退货",score:"得分",streak:"连击",express:"加急",
@@ -26,7 +26,7 @@ const T={
   wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",shipped:b=>"提前发车 +"+b,
   hint:"← 点道岔切换方向",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"包裹到道岔之前，先切好方向",
   keys:"键盘 1–9 切换道岔 · 空格放行 · 回车提前放下一件",call:"点这里提前放",callShort:"点：提前",callQ:"点这里或按回车：现在就放",early:p=>"提前 +"+p,target:"目标",next:"下一批",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},chute:["左入口","右入口"],
-  daily:"每日线路",overtime:"加班",just:"刚刚好",peak:n=>"冲刺！最后 "+n+" 件",locked:s=>"锁住 "+s+" 秒",belt:"带速",
+  daily:"每日线路",overtime:"加班",just:"刚刚好",peak:n=>"冲刺！最后 "+n+" 件",locked:s=>"锁住 "+s+" 秒",belt:"带速",surge:"带速 +10%",streakLost:n=>"连击 ×"+n+" 断了",calledSoon:"放得太早了",
   info:(d,x,y,r,m)=>(d?"第 "+d+" 天":"每日线路")+" · 已送达 "+x+"/"+y+" · 退货 "+r+"/"+m,
   infoOT:(x,st)=>"加班 · 已送达 "+x+" 件 · "+st+"/3 星",infoOTLive:(x,r,m)=>"加班 · 已送达 "+x+" 件 · 退货 "+r+"/"+m}};
 TRACK.TEXT=T;
@@ -37,7 +37,7 @@ const BELT="#342945",BELT_EDGE="#9a7895",STRIPE="#ffffff14",STRIPE_HOT="#ffffff3
 const font=s=>"800 "+s+"px system-ui,Segoe UI,sans-serif";
 const arrowOf=(dx,dy)=>Math.abs(dx)>=Math.abs(dy)?(dx>0?"→":"←"):(dy>0?"↓":"↑");
 function createMode(api){
- let sim=null,map=null,edges=[],swIds=[],sdIds=[],spIds=[],trIds=[],pops=[],flash={},lastScore=0,infoT=0,ended=false,truckOuts=0,holds=0,mysteryOk=0,maxStreak=0;
+ let sim=null,map=null,edges=[],swIds=[],sdIds=[],spIds=[],trIds=[],pops=[],flash={},lastScore=0,infoT=0,hudAt=null,ended=false,truckOuts=0,holds=0,mysteryOk=0,maxStreak=0;
  const zh=()=>window.MorrowwishI18n?.get?.()==="zh"||String(document.documentElement.lang||"").startsWith("zh");
  const t=()=>zh()?T.zh:T.en;
  const L=o=>o==null?"":typeof o==="string"?o:zh()?o.zh:o.en;
@@ -237,12 +237,18 @@ function createMode(api){
   for(const id of sdIds)if((s.sidings[id]?.held||[]).length)return t().release;
   return !g.P?t().keys:t().flip;
  }
+ // The third star as a race you can see: a bar from 0 to the day's target. The plain part is what sorting has earned,
+ // the gold part what early calls have added, so a player sees while the day runs how far calling has taken them.
+ function goalBar(g,x,y,w){const s=sim.state;if(!map.target||map.endless||map.calm)return;
+  const T0=map.target,sc=Math.max(0,Math.floor(s.score||0)),ep=Math.min(s.earlyPts|0,sc),px=v=>Math.min(1,v/T0)*w,a=px(sc-ep),b=px(sc);
+  box(x,y,w,10,"#ffffff30",5);if(a>=10)box(x,y,a,10,g.pl.sub,5);if(b-a>=4)box(x+a,y,b-a,10,COL[1],Math.min(5,(b-a)/2));}
  function hud(g){
   const s=sim.state,pl=g.pl,head=dayLabel()+" · "+L(map.baseName||map.name)+" · "+count(s);
   // The belt's speed-up (streak, early calls, overtime) shows once it is noticeable.
   const bm=s.speedMul||1,belt=bm>=1.05?" · "+t().belt+" ×"+bm.toFixed(2):"",st=s.streak|0;
-  const sub=t().returns+" "+(s.returns|0)+"/"+(s.maxReturns||5)+" · "+t().score+" "+Math.floor(s.score||0)+(map.target?" · "+t().target+" "+map.target:"")+belt;
-  if(g.P){box(30,18,480,61,pl.head,15,pl.headEdge);fit(270,40,head,20,pl.text,456);fit(270,65,sub,17,pl.sub,456);
+  // The early-call total is live, so a player sees what their calls are worth while the day runs (scorer A, fix 1).
+  const ep=s.earlyPts|0,sub=t().returns+" "+(s.returns|0)+"/"+(s.maxReturns||5)+" · "+t().score+" "+Math.floor(s.score||0)+(map.target?"/"+map.target:"")+(ep&&!map.calm?" · "+t().early(ep):"")+(bm>=1.05?" · ×"+bm.toFixed(2):"");
+  if(g.P){box(30,18,480,61,pl.head,15,pl.headEdge);fit(270,40,head,20,pl.text,456);fit(270,65,sub,17,pl.sub,456);goalBar(g,30,84,480);
    fit(270,930,status(g),17,pl.sub,500);return;}
   // Side columns, public parcel boxes and text only. Left: the next parcels to enter, then returns, streak, express and score.
   // Right: the day header, the truck list, the sidings and the current hint.
@@ -268,7 +274,8 @@ function createMode(api){
   txt(lx,y,t().streak,15,pl.sub);txt(lx,y+28,"×"+st,26+Math.min(st,12),st>=8?COL[1]:pl.text);if(belt)fit(lx,y+58,t().belt+" ×"+bm.toFixed(2),15,pl.sub,190);y+=92;
   txt(lx,y,t().express,15,pl.sub);txt(lx,y+26,(s.expressOk|0)+" · "+t().late+" "+(s.expressLate|0),18,pl.text);y+=70;
   txt(lx,y,t().score,15,pl.sub);txt(lx,y+30,String(Math.floor(s.score||0)),30,map.target&&s.score>=map.target?COL[1]:pl.text);
-  if(map.target)fit(lx,y+60,t().target+" "+map.target,15,pl.sub,190);
+  if(map.target)fit(lx,y+60,t().target+" "+map.target+(map.calm?"":" · "+t().early(s.earlyPts|0)),15,pl.sub,190);
+  if(!map.calm){goalBar(g,lx-90,y+70,180);hudAt=[lx,y-14];}
   y=178;txt(rx,y,t().trucks,15,pl.sub);y+=32;
   for(const id of trIds){const tr=s.trucks[id]||{},ci=tr.colour!=null?tr.colour:node(id).colour;
    fit(rx,y,t().colour[ci]+" "+(tr.away>0?t().out(Math.ceil(tr.away)):(tr.load|0)+"/"+(tr.cap!=null?tr.cap:node(id).cap)),18,COL[ci]||pl.text,190);y+=30;}
@@ -306,13 +313,16 @@ function createMode(api){
     if(p.kind==="mystery")mysteryOk++;window.mwMiniDelivered=s.delivered|0;
     api.event("parcel_sorted",{input:"click",color:p.colour,delivered:s.delivered,kind:TK(p.kind),shift:Math.min(sel(),4)+1});break;}
    case"wrong":{const [x,y]=at(g,e.truck);pop(e.lost?t().lost:t().wrong,x,y-g.cell*.75,BAD);api.burst(x,y,"#f67f97",13);api.shake(8);api.vibrate?.(26);sfx("wrong");
+    // A return that breaks a streak of 3 or more says so, with a low tone; a box that was called early says that too.
+    if((e.streakLost|0)>=3||p.called){pop([p.called?t().calledSoon:"",(e.streakLost|0)>=3?t().streakLost(e.streakLost|0):""].filter(Boolean).join(" · "),x,y-g.cell*1.5,BAD);sfx("drop");}
     api.event("parcel_missed",{cause:"wrong_lane",color:p.colour,kind:TK(p.kind)});break;}
    case"late":{const q=sim.pos(p),[x,y]=q?g.toPx(q.x,q.y):[g.w/2,g.h/2];pop(t().lateP,x,y-g.cell*.6,BAD);sfx("drop");
     api.event("parcel_missed",{cause:"timeout",color:p.colour,kind:"express"});break;}
    case"truckOut":{if(!e.shipped)truckOuts++;const [x,y]=at(g,e.id);pop(e.shipped?t().shipped(e.bonus|0):t().truckOut(e.bonus!=null?e.bonus:20),x,y-g.cell*1.1,COL[s.trucks[e.id]?.colour]||g.pl.text);sfx("truck");break;}
    case"truckBack":{const [x,y]=at(g,e.id);pop(t().back,x,y-g.cell*.75,g.pl.text);break;}
    case"park":holds++;sfx("hold");break;
-   case"rush":{const [x,y]=at(g,spIds[0]||swIds[0]);pop(t().early(e.points|0),x,y+g.cell*.7,g.pl.text);sfx("tick");break;}
+   // A call pops its points and the belt surge at the score, off the belt, so it never covers a box (scorer A fix 3, C's 320 nit).
+   case"rush":{const c=at(g,spIds[0]||swIds[0]),[x,y]=g.P?[c[0]<g.w/2?g.w*.72:g.w*.28,122]:(hudAt||c);pop(t().early(e.points|0)+" · "+t().surge,x,y,COL[1],g.P?Math.round(g.pl.pop*1.1):18);sfx("tick");break;}
   }
  }
  // End of the day (once): results for the page and the badge code, then the store and finish.
@@ -355,7 +365,7 @@ function createMode(api){
    edges=sim.edges();
    const ids=Object.keys(map.nodes),ty=k=>ids.filter(id=>map.nodes[id].type===k);
    swIds=ty("switch");sdIds=ty("siding");trIds=ty("truck");spIds=(map.spawns&&map.spawns.length?map.spawns:ty("spawn")).slice();
-   pops=[];lastScore=0;infoT=0;ended=false;truckOuts=0;holds=0;mysteryOk=0;maxStreak=0;
+   pops=[];lastScore=0;infoT=0;hudAt=null;ended=false;truckOuts=0;holds=0;mysteryOk=0;maxStreak=0;
    if(sim.on)sim.on(onEvent);
    window.mwMiniDelivered=0;
    window.mwMiniStats={delivered:0,streak:0,maxStreak:0,misses:0,clean5:0,clean10:0,express:0,gifts:0,shifts:0,perfects:0,trucks:0,holds:0,mystery:0,wild:0,shiftReached:dayNo(),dayDone:0,stars:0,overtime:0,early:0};
