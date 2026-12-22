@@ -4,35 +4,54 @@
 // Per level: speed px/s, timeLimit s (star 3), length = finish x. Tune a level on its header line, objects one per line.
 // Laser cycle: off s of warning then on s of firing, offset by phase s (off 0 = always on). Boss n = lasers after it.
 window.FD_LEVELS=[
- {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:29.8,length:9000,boss:false,easy:true,
+ {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:26.9,length:9000,boss:false,easy:true,rule:{gold:4},
   // Guided (upgrade.js): the prompts shown, in order, when the world slows before a crash; a hit rewinds instead.
   guide:[{en:"TAP TO FLIP",cn:"点一下 · 翻转"},{en:"TAP · DODGE THE WALL",cn:"点一下 · 躲开墙"}],
   // Coach lines (stranger runs 4189729f): each names a thing on screen and sits about 130 px before it, so line and
   // target share the screen (review R9-1); each new thing (pink blocks, gold stars, the mid-air double tap, the boost
   // rail, a middle-lane star row) is named before it arrives.
   objects:[
+  // fd-8 (CORE-LOOP-AUDIT section 4): 2 free gold (1200, the 4005 hover) and 5 forks, each 360 px with no wall: a gold
+  // side and a rail-only boost side. Star 2 needs 4 gold, star 3 needs 2 boosts (26.9 s), so every fork is a choice.
   {t:"text",x:1070,y:250,en:"DODGE PINK BLOCKS · GRAB GOLD ★",cn:"躲开粉色方块 · 收集金色 ★"},
   {t:"star",x:1200,y:126},
   {t:"wall",x:1200,from:"floor",n:1},
   {t:"wall",x:2145,from:"ceil",n:1},
   {t:"wall",x:2625,from:"floor",n:1},
+  // F1 (taught): the runner is on the ceiling; the gold is on the floor side.
+  {t:"text",x:2900,y:250,en:"FORK: GOLD OR BOOST, PICK ONE",cn:"岔口：金星或加速，选一边"},
+  {t:"boost",x:2930,w:300,rail:"ceil"},
+  {t:"text",x:3080,y:215,en:"BOOST -1.7s",cn:"加速 -1.7 秒",mark:true},
   {t:"star",x:3105,y:410},
-  {t:"wall",x:3105,from:"ceil",n:1},
+  {t:"text",x:3105,y:320,en:"+1 GOLD",cn:"+1 金星",mark:true},
   {t:"text",x:3875,y:250,en:"MIDDLE ★: TAP, TAP AGAIN MID-AIR",cn:"中间的 ★：点一下，空中再点",arc:true},
   {t:"star",x:4005,y:250},
   {t:"wall",x:4905,from:"ceil",n:1},
   {t:"wall",x:5235,from:"floor",n:1},
-  {t:"star",x:5745,y:268},
+  // F2 (taught): the runner is on the ceiling; the boost is on the floor side.
+  {t:"boost",x:5345,w:300,rail:"floor"},
+  {t:"text",x:5495,y:320,en:"BOOST -1.7s",cn:"加速 -1.7 秒",mark:true},
+  {t:"star",x:5530,y:126},
+  {t:"text",x:5530,y:215,en:"+1 GOLD",cn:"+1 金星",mark:true},
   {t:"wall",x:6465,from:"floor",n:1},
-  {t:"text",x:6515,y:250,en:"BOOST RAIL: TOUCH IT TO SPEED UP",cn:"加速轨道：碰到就加速"},
-  {t:"boost",x:6645,w:360},
   {t:"wall",x:7185,from:"ceil",n:1},
-  {t:"text",x:7910,y:250,en:"★★★: TAP, TAP AGAIN MID-AIR",cn:"★★★：点一下，空中再点",arc:true},
-  {t:"star",x:8040,y:268},
-  {t:"star",x:8100,y:262},
-  {t:"star",x:8160,y:268},
-  // The run-out: two walls 300 px apart at the level's own speed (1 s; it was 0.43 s at boost speed, and a first-timer
-  // lost the no-crash star there). Each wall has its own label, TAP then TAP AGAIN, as the coach line says (review R13-H).
+  // F3: the mid-air pair (+2, the double tap) against a floor boost.
+  {t:"text",x:7250,y:250,en:"MID-AIR +2 OR BOOST",cn:"空中 +2 或加速",arc:true},
+  {t:"boost",x:7280,w:300,rail:"floor"},
+  {t:"text",x:7430,y:360,en:"BOOST -1.7s",cn:"加速 -1.7 秒",mark:true},
+  {t:"star",x:7400,y:268},
+  {t:"star",x:7460,y:262},
+  {t:"text",x:7430,y:200,en:"MID-AIR +2",cn:"空中 +2",mark:true},
+  // F4 and F5: free picks.
+  {t:"boost",x:7750,w:300,rail:"floor"},
+  {t:"text",x:7900,y:320,en:"BOOST -1.7s",cn:"加速 -1.7 秒",mark:true},
+  {t:"star",x:7900,y:126},
+  {t:"text",x:7900,y:215,en:"+1 GOLD",cn:"+1 金星",mark:true},
+  {t:"boost",x:8200,w:300,rail:"ceil"},
+  {t:"text",x:8350,y:215,en:"BOOST -1.7s",cn:"加速 -1.7 秒",mark:true},
+  {t:"star",x:8350,y:410},
+  {t:"text",x:8350,y:320,en:"+1 GOLD",cn:"+1 金星",mark:true},
+  // The run-out: two walls 300 px apart at the level's own speed, each with its own label (review R13-H).
   {t:"text",x:8810,y:250,en:"TWO WALLS: TAP, THEN TAP AGAIN",cn:"两面墙：点一下，再点一下"},
   {t:"wall",x:8640,from:"floor",n:1},
   {t:"text",x:8640,y:320,en:"TAP",cn:"点一下",mark:true},
