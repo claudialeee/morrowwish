@@ -5100,3 +5100,17 @@ h2 .cb-ico-named{width:1.1em;height:1.1em}
 #battle-guide .battle-guide-next{justify-self:start;min-height:38px;padding:7px 16px;font-size:13px}
 @media(max-width:360px){#battle-guide .battle-guide-box{font-size:13px;padding:9px 11px 10px}}
 @media(orientation:landscape) and (max-height:520px){#battle-ui #battle-guide{padding-top:64px}}
+
+/* Phone skill labels (touch, up to 700px wide): the keyboard key line (Q / E / R / 点按) gives its
+   row to the skill name, which may wrap onto two short lines, so 毛球出击, 疾扑冲刺 and Fluff Attack
+   show whole instead of ending in an ellipsis. The battle guide still names every button. */
+@media(max-width:700px) and (pointer:coarse){
+ #stage #battle-ui .move-bar .move .mv-k{display:none!important}
+ #stage #battle-ui .move-bar .move .mv-name{
+  white-space:normal!important;text-overflow:clip!important;max-width:100%!important;width:100%;
+  word-break:normal;overflow-wrap:anywhere;line-height:1.05!important;font-size:9.5px!important;
+  letter-spacing:-.01em;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  overflow:hidden!important;padding:0 1px!important;
+ }
+ #stage #battle-ui .move-bar .move .mv-icon{font-size:17px!important;line-height:1.05!important}
+}

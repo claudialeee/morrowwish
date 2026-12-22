@@ -451,6 +451,9 @@ function eNotification(game,cat,kind,amount){
 }
 
 // ---- Yard scene ----
+// Horizontal space a yard cat keeps from the hiding wild cat's bush (canvas px): the bush ring
+// is 49px and a cat with its name tag about 45px each side, a little less on very narrow yards.
+function hideClearance(W){return Math.max(86,Math.min(104,W*0.27));}
 class YardScene {
   constructor(game) {
     this.game = game;
@@ -705,6 +708,23 @@ class YardScene {
     for (const b of this.bushes) { const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } }
     this.startHideAndSeek(best);
   }
+  // While a wild cat hides, the yard cats step aside so none stands on the glowing bush and its
+  // "Lv · rarity" tag never sits under a yard cat's body or name tag. Sideways only; art unchanged.
+  keepClearOfHide(dt){
+    const h=this.hide;if(!h||h.found||!h.spot)return;
+    const W=this.game.W,gap=hideClearance(W);
+    for(const e of this.entities){
+      if(e._buildTarget||e._playBuildT>0)continue;
+      const dx=e.x-h.spot.x,dy=e.y-h.spot.y;
+      if(Math.abs(dx)>=gap||dy<-150||dy>120)continue;
+      let dir=dx===0?(h.spot.x<W/2?1:-1):Math.sign(dx);
+      if((dir<0&&h.spot.x-gap<24)||(dir>0&&h.spot.x+gap>W-24))dir=-dir;
+      const goal=h.spot.x+dir*gap;
+      e.x+=(goal-e.x)*Math.min(1,dt*6);
+      if(Math.sign(e.vx||0)===-dir)e.vx=0;
+      e.x=Math.max(24,Math.min(W-24,e.x));
+    }
+  }
   update(dt) {
     const mouse = this.game.mouse;
     // A cat heading to a structure steers itself first, then runs normal motion.
@@ -715,6 +735,7 @@ class YardScene {
       e.update(dt,(e._buildTarget||e._playBuildT>0)?null:mouse);
     }
     this.updateBuildingPlay(dt);
+    this.keepClearOfHide(dt);
     const duo=window.CatRelations?.chosen?.()||[];
     if(duo.length===2){
       const a=this.entities.find(e=>e.cat.uid===duo[0].uid);
