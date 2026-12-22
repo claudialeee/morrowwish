@@ -177,7 +177,8 @@ F.on("level-end",d=>{
  const got=[0,1,2].map(k=>cleared&&!!st[k]);
  const after=[before[0]||got[0],before[1]||got[1],before[2]||got[2],before[3]||cleared];
  const s=prog();s.best[id]=after;s.pick=cleared&&i+1<list.length?i+1:i;
- const tm=+d.time,timeBefore=+s.time[id]||0;if(cleared&&isFinite(tm)&&tm>0&&!(s.time[id]>0&&s.time[id]<=tm))s.time[id]=tm;
+ // A rewound clear (guided levels 1-2: a crash took the run back, erasing its crash seconds) sets no best time.
+ const tm=+d.time,timeBefore=+s.time[id]||0,rw=d.rewound===true;if(cleared&&!rw&&isFinite(tm)&&tm>0&&!(s.time[id]>0&&s.time[id]<=tm))s.time[id]=tm;
  F.save();
  const newSkins=[];skinList().forEach((x,k)=>{if(x.open&&!openBefore[k])newSkins.push(x.k);});
  last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
@@ -187,7 +188,7 @@ F.on("level-end",d=>{
   ghostNew:cleared&&d.ghostNew===true,ghostBest:Number.isFinite(d.ghostBest)?d.ghostBest:null};
  // beatBest: a level cleared before, cleared again with more stars or faster than its stored best time (a first
  // clear is not one; the ghost is not used, since assisted, checkpoint and rewound clears save none).
- last.bestTime=cleared&&timeBefore>0&&isFinite(tm)&&tm>0&&tm<timeBefore;
+ last.bestTime=cleared&&!rw&&timeBefore>0&&isFinite(tm)&&tm>0&&tm<timeBefore;
  last.beatBest=!!before[3]&&cleared&&(countOf(after)>countOf(before)||last.bestTime);
  // newBestLine: the card says NEW BEST TIME only for a time that beats the stored best, or for a first clear that set
  // the ghost (a rewound, assisted or checkpoint clear sets none).

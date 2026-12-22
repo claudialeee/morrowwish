@@ -216,7 +216,9 @@ if(!usingDemo){const guidedLv=lv=>!!lv&&!lv.daily&&(Array.isArray(lv.guide)||lv.
    if(!e||!e[1].cleared){bad++;fail(id,'guided level lost or stuck: a player tapping '+name+' at '+Math.round(1/dt)+' fps '+(e?'ended it ('+(sb.finishes[0]?sb.finishes[0].msg:'no finish')+')':'had not cleared after 120 s'));}
    // A never-tap run is always rewound; its taps no longer replay from the start, so it must not set the ghost (the
    // run has a profile to save one in).
-   else if(name==='never'&&e[1].ghostNew){bad++;fail(id,'a rewound guided run (never tapping) set the best-run ghost');}}
+   else if(name==='never'&&e[1].ghostNew){bad++;fail(id,'a rewound guided run (never tapping) set the best-run ghost');}
+   // ... and level-end says it was rewound, so the level UI keeps its (shortened) time out of the best time and SHARE.
+   else if(name==='never'&&e[1].rewound!==true){bad++;fail(id,'level-end of a rewound guided run (never tapping) does not say rewound:true');}}
   console.log(' '+id.padEnd(5)+' guided: '+(runs-bad)+'/'+runs+' never-tap, mashing, fixed-beat and random-tap runs clear'+(bad?'  << FAIL':''));}}
 // The human timing rule (the solver proves a path exists; this proves a player who presses each tap a little off
 // and re-plans can still clear). Only the rule runs here; the seeded player sweep is in the timing script itself.
