@@ -714,7 +714,7 @@ const sloppy=(opts,seed)=>{const s=R.createDuel({seed,now:0,...opts}),rng=R.make
    const n=Math.max(2,...p.notes.map(y=>y.rail+1));R.press(s,rng()<.3?(x.rail+1)%n:x.rail,t);}}
  return {win:!!s.win,secs:t/1000,lanes:[...lanes],hp:s.catHp};};
 check('sloppy bot (director B2/B3): fight 1 (tutorial, 1 -> 2 bells) and fight 2 (2 -> 3 bells) cannot be lost and are won 12/12 with no HP lost; fight 3 (3 -> 4 bells) is the first that can be lost and is won on try 1-2 in >= 11/12',()=>{
- let open=0,w1=0,w2=0;for(let k=1;k<=12;k++){const o=sloppy({tier:1,easy:true,practice:true,safe:true,maxBells:2},k); // fight 1, the tutorial (no opening duel since the 07:29Z RETURN)if(o.win&&o.hp===100&&o.lanes[0]===1&&o.lanes.every(n=>n<=2))open++;
+ let open=0,w1=0,w2=0;for(let k=1;k<=12;k++){const o=sloppy({tier:1,easy:true,practice:true,safe:true,maxBells:2},k); /* fight 1, the tutorial (no opening duel since the 07:29Z RETURN) */if(o.win&&o.hp===100&&o.lanes[0]===1&&o.lanes.every(n=>n<=2))open++;
   const a=sloppy({tier:1,easy:true,safe:true,startBells:2,maxBells:3},k);if(a.win&&a.hp===100&&a.lanes.every(n=>n===2||n===3))w1++;
   const b=sloppy({tier:1,easy:true,startBells:3,maxBells:4},k);assert.ok(b.lanes.every(n=>n===3||n===4),'fight 2 goes 3 -> 4 bells');if(b.win||sloppy({tier:1,easy:true,startBells:3,maxBells:4,mercy:1},k+100).win)w2++;}
  assert.equal(open,12,'opening '+open+'/12');assert.equal(w1,12,'fight 1 '+w1+'/12');assert.ok(w2>=11,'fight 2 '+w2+'/12');
