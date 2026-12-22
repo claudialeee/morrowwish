@@ -345,20 +345,24 @@ class CaptureBattle {
     // optional 5-part drill: move once, then dodge once (stranger at fe2be84e never moved or
     // dodged because the drill sat behind an opt-in button). No extra panel; it runs in play.
     if (this.firstBattleManual) return { short: true, i: 0, _finishStamped: false, steps: [
-      { key: 'move', hl: null,
-        zh: touch ? '👋 先拖动左下角的摇杆，让猫咪走两步' : '👋 先按 W A S D，让猫咪走两步',
-        en: touch ? '👋 First, drag the stick at the bottom left to walk your cat' : '👋 First, press W A S D to walk your cat',
+      // Guided first 60 s (director rev 153): one verb at a time, on its highlighted control, each line at most
+      // 8 words, and the next line waits for the previous verb's first success. No paused card before the fight.
+      { key: 'move', hl: touch ? 'battle-touch-joystick' : null,
+        zh: touch ? '👋 拖动左下摇杆，走两步' : '👋 按 W A S D 走两步',
+        en: touch ? '👋 Drag the stick to walk' : '👋 Press W A S D to walk',
         done: b => b._coachMoved },
+      { key: 'attack', hl: 'mv-basic',
+        zh: touch ? '👊 按住右边空白处，一直攻击' : '👊 按住鼠标左键，一直攻击',
+        en: touch ? '👊 Hold the right side to attack' : '👊 Hold left-click to attack',
+        done: b => (b._coachHits || 0) >= 1 },
+      // The first 「！」: the world runs at 25% with Dodge lit until the first dodge (director rev 153 change 1).
       { key: 'dodge', hl: 'mv-dodge',
-        zh: touch ? '🌀 野猫头上闪「！」就要扑了：点「闪避」躲开一次' : '🌀 野猫头上闪「！」就要扑了：按空格键「闪避」躲开一次',
-        en: touch ? '🌀 A "!" flashes over the wild cat before it lunges: tap "Dodge"' : '🌀 A "!" flashes over the wild cat before it lunges: press Space to "Dodge"',
+        zh: touch ? '🌀 看到「！」就点「闪避」' : '🌀 看到「！」就按空格闪避',
+        en: touch ? '🌀 See "!"? Tap Dodge' : '🌀 See "!"? Press Space',
         done: b => b._coachDodged },
-      // The verb here is attack, so Attack pulses like the stick and Dodge did (director, day4 addendum).
-      { key: 'finish', hl: 'mv-basic',
-        // Names the hold area (scorer A at b239f6ae zh #010: "had to guess that holding the empty right side was the
-        // continuous attack"). 毛球出击 is the same basic attack, one tap at a time.
-        zh: touch ? '🎉 就是这样！按住右边空白处 = 一直普通攻击（和点「毛球出击」一样）。打空斗志就能收服它。' : '🎉 就是这样！按住鼠标 = 一直普通攻击（和「毛球出击」一样）。打空斗志就能收服它。',
-        en: touch ? '🎉 That\'s it! Hold the empty right side = keep attacking (same as tapping "Fluff Attack"). Empty its spirit to tame it.' : '🎉 That\'s it! Hold the mouse = keep attacking (same as "Fluff Attack"). Empty its spirit to tame it.',
+      { key: 'finish', hl: null,
+        zh: '🎉 打空斗志，就能交朋友',
+        en: '🎉 Empty its spirit to befriend it',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ] };
     // Each step: {key, zh, en, done(battle)} — advances when done() is true.
@@ -412,7 +416,8 @@ class CaptureBattle {
     this._coachHighlight = step.hl;
     // advance when the player completes the step
     if(step.done(this)){
-      if(step.key==='move'){this._coachAttacked=0;if(c.short)this._coachDodged=false;}
+      if(step.key==='move'){this._coachAttacked=0;this._coachHits=0;if(c.short)this._coachDodged=false;}
+      if(c.short&&step.key==='attack')this._coachDodged=false;
       if(step.key==='attack')this._coachUsedSkill=false;
       if(step.key==='skill')this._coachDodged=false;
       c.i++;
@@ -3905,7 +3910,7 @@ class CaptureBattle {
     b._impactAt.set(target,elapsed);
     b._impactCount=(b._impactCount||0)+1;
     const first=last==null,color=b.col||'#cde9ff';
-    target.hitWhite=Math.max(target.hitWhite||0,first?.085:.055);
+    target.hitWhite=Math.max(target.hitWhite||0,first?.12:.09);   // every hit flashes the target (director rev 157)
     target.hitSquash=Math.max(target.hitSquash||0,first?.14:.075);
     // Draw-only micro recoil: the target never leaves the beam's collision area.
     target._recoilX=(target._recoilX||0)+Math.cos(b.aim)*(first?3:1.4);
@@ -4812,6 +4817,11 @@ class CaptureBattle {
     else this.tickUltReminder(dt);     // re-arm "press R" + failsafe auto-cast (not during the cinematic)
     // perfect-dodge bullet-time: slow the WORLD but keep input responsive
     if (this.slowmo > 0) { this.slowmo -= dt; dt *= 0.35; }
+    { const c=this.coach,st=c?.short&&c.steps[c.i];
+      this._coachSlow=false;
+      if(st&&st.key==='dodge'&&!this._coachDodged&&!this.autoMode){const me=this.me?.();
+        this._coachSlow=!!me&&(this.enemies||[]).some(e=>e.alive&&!e.frozen&&(e.telegraph>0||(e.swipeCd!=null&&e.swipeCd>0&&e.swipeCd<.7&&Math.hypot(e.x-me.x,e.y-me.y)<170)));
+        if(this._coachSlow){dt*=0.25;c._stepT=Math.max(0,(c._stepT||0)-1/60);}}}
     // HITSTOP: a true near-freeze of the SIMULATION (actors/projectiles/AI) on a solid
     // hit — the classic "weight" beat. Crucially the VFX layer keeps running at real
     // time (this._vfxDt below) so impact sparks SNAP outward *during* the freeze (the
@@ -6563,8 +6573,9 @@ class CaptureBattle {
     // Skill-aware numbers: a POISE/stagger critical produces a gold snap
     // even if hardcore damage modifiers keep its numeric damage modest.
     const critNumber=hitTier==='crit',strongNumber=hitTier==='heavy';
-    const big=critNumber?21:strongNumber?17:
-      this.combo>=15?18:this.combo>=6?15:13;
+    // Every hit number is at least 16 px (director rev 157; first-play audit at 4827075b8 #2: -4 to -8 hits were hard to see).
+    const big=critNumber?22:strongNumber?19:
+      this.combo>=15?20:this.combo>=6?18:16;
     const numberColor=critNumber?'#ffe2a2':strongNumber?'#fff0cf':
       this.combo>=15?'#ffd36b':'#fff';
     // CONTINUOUS damage (beam / DoT) ticks 8×/sec — one tiny "-2" floater per tick reads as
@@ -6639,7 +6650,7 @@ class CaptureBattle {
     }
     // priority floater so damage taken on ANY of your cats (active or ally) is never
     // dropped by the active cat's own outgoing-number spam. Slightly larger + red.
-    this.floater(f.x, f.y - 26, '-' + Math.round(dmg), '#ff5a7a', 15, true);
+    this.floater(f.x, f.y - 26, '-' + Math.round(dmg), '#ff5a7a', 16, true);
     this.gainUlt(4);
     if (f.hp <= 0) {
       if (f.bond && f.bond.reviveOnce && !f.revived) {
@@ -6662,6 +6673,7 @@ class CaptureBattle {
   resolveHit(target, side, skill, dmg, x, y, proj) {
     if (!target || !target.alive) return { blocked: false, reflected: false, dealt: 0 };
     if ((target.inv || 0) > 0 || (target.flash || 0) > 0) return { blocked: false, reflected: false, dealt: 0 };
+    if (side === 'me' && this.coach && this.enemies?.includes(target)) this._coachHits = (this._coachHits || 0) + 1;   // guided first fight: a hit landed
     if (this._debug) {
       this._dbgResolveBreakdown = {
         incoming: dmg,

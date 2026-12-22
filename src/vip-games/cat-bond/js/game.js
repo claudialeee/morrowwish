@@ -1106,12 +1106,13 @@ class Game {
     // replaying the adventure guide arms it again.
     const tourBattle=!opts.masteryChallenge&&this.completeFirstAdventureStep('battle');
     const prefs=State.S.battlePrefs||(State.S.battlePrefs={});
+    // Guided first 60 s (director rev 153; first-play audit at 4827075b8 #1: cards before the fight taught every button
+    // away from its moment): no paused card before the fight. The in-play coach teaches each verb on its lit control;
+    // the full button list stays one tap away under 「?」.
     if(!opts.masteryChallenge&&!prefs.buttonGuideSeen&&(tourBattle||(State.S.catchCount||0)===0)){
-      this.showBattleButtonGuide(()=>{
-        State.S.battlePrefs={...(State.S.battlePrefs||{}),buttonGuideSeen:true};State.save();
-        firstBattleHelp();
-      });
-    }else firstBattleHelp();
+      State.S.battlePrefs={...(State.S.battlePrefs||{}),buttonGuideSeen:true};State.save();
+    }
+    firstBattleHelp();
   }
 
   // The *actual equipped* skill for the currently controlled cat. Used by
@@ -1689,7 +1690,7 @@ class Game {
     if (hint && hint.textContent !== b.hint) hint.textContent = b.hint;
     if (hint) hint.classList.toggle('coach-hint', !!b.coach);   // highlight the coaching line
     // First-fight coach: pulse the control the tutorial is currently teaching.
-    const hl = b.coach ? b._coachHighlight : null;
+    const hl = b.coach ? b._coachHighlight : (b._goalHl || null);
     for(const id of ['mv-q','mv-e']){
       const el=document.getElementById(id);if(!el)continue;
       const active=!b.autoMode&&!!b._stalled&&!b.ultCinematic&&!b.duoCinematic;
@@ -1698,7 +1699,7 @@ class Game {
       else el.removeAttribute('data-guard-label');
     }
     if (this._coachHlPrev !== hl) {
-      for (const id of ['mv-basic','mv-q','mv-e','mv-dodge','ult-btn']) {
+      for (const id of ['mv-basic','mv-q','mv-e','mv-dodge','ult-btn','battle-touch-joystick','duo-burst']) {
         const el = document.getElementById(id); if (el) el.classList.toggle('coach-pulse', id === hl);
       }
       this._coachHlPrev = hl;
@@ -1811,7 +1812,28 @@ class Game {
       return zh?'🎯 效果一般：点上方「'+State.catName(c.cat)+'」，换它的 '+el+'系 来打':'🎯 Not very effective: tap '+State.catName(c.cat)+' at the top to switch to its '+el+' moves';}
     return zh?'🎯 效果一般：这队没有克制'+name[wildEl]+'系的猫（要 '+needStr+'系）· 继续打也能收服，只是慢':'🎯 Not very effective: no cat here beats '+name[wildEl]+' (needs '+needStr+') · keep going, it just takes longer';
   }
+  // Guided first 60 s (director rev 153): every goal line that names a control lights that control, a skill is taught
+  // the first time one is ready, and an idle player is told the next verb on its lit button (no auto-action).
   battleGoalLine(b){
+    if(b)b._goalHl=null;
+    const base=this._battleGoalLineInner(b);
+    if(!base||!b||b.autoMode)return base;
+    const zh=window.MorrowwishI18n?.get?.()==='zh',me=b.me?.();
+    if(/^💞/.test(base)){b._goalHl='duo-burst';return base;}
+    if(/^💥/.test(base)){b._goalHl='ult-btn';return base;}
+    if(/^🏃/.test(base)){b._goalHl=this.isTouch?'battle-touch-joystick':null;return base;}
+    const prefs=State.S.battlePrefs||(State.S.battlePrefs={});
+    if(b._coachUsedSkill&&!prefs.skillUsed){prefs.skillUsed=true;State.save();}
+    if(!prefs.skillUsed&&me?.cd){const slot=me.cd.q<=0?'q':me.cd.e<=0?'e':null;
+      if(slot){const name=this.battleSkillInfo(slot,me)?.name||'';b._goalHl='mv-'+slot;
+        return zh?'✨ 点亮起的「'+name+'」':'✨ Tap the lit 「'+name+'」';}}
+    // Idle 6 s (no move, no hit): name the next verb on its lit button.
+    const sig=me?Math.round(me.x/8)+','+Math.round(me.y/8)+','+(b._coachAttacked||0):'';
+    if(!this._idle||this._idle.b!==b||this._idle.sig!==sig)this._idle={b,sig,t:b.t};
+    if(b.t-this._idle.t>6){b._goalHl='mv-basic';return zh?'👊 按住右边空白处攻击':'👊 Hold the right side to attack';}
+    return base;
+  }
+  _battleGoalLineInner(b){
     if(!b||b.done||b.befriendPick||b.captureSeq||b.ultCinematic||b.duoCinematic||this.battleGuide){if(b)b._meFarOutline=false;return '';}
     const zh=window.MorrowwishI18n?.get?.()==='zh',M=window.CBBefriend?.MOODS?.[b.vipMood?.mood];
     const mood=M?(zh?M.zh:M.en):'';

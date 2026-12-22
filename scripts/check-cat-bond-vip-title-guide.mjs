@@ -103,12 +103,12 @@ iconCtx.window = iconCtx;
 vm.runInContext(read(VIP + 'js/vip-icon-art.js'), iconCtx, { filename: 'vip-icon-art.js' });
 vm.runInContext(read(VIP + 'js/vip-icons.js'), iconCtx, { filename: 'vip-icons.js' });
 assert.equal(control.firstChild.className, 'cb-ico-run', 'the VIP icon swapper ran on a control line');
+// Director rev 157 (blank boxes on jxianhua's phone; audit at 4827075b8: 3 of 4 title emoji missing): every title chip
+// draws its icon, and its text still equals public (the glyph sits inside the drawn icon). Red on e089343a8.
 lineEls.forEach((s, i) => {
-  assert.equal(s.childNodes.length, 1, `line ${i + 1} keeps a single child`);
-  assert.equal(s.firstChild.nodeType, 3, `line ${i + 1} starts with a text node, not a drawn icon`);
   assert.equal(s.textContent, publicLines[i], `line ${i + 1} text equals public`);
-  const pubEmoji = [...publicLines[i]].slice(0, 2).join('').trim();
-  assert.ok(s.firstChild.nodeValue.startsWith(pubEmoji), `line ${i + 1} starts with public's emoji ${pubEmoji}`);
+  assert.equal(s.firstChild.className, 'cb-ico-run', `line ${i + 1} is a drawn-icon run, not a bare emoji glyph`);
+  assert.ok(s.firstChild.childNodes.some?.(n => n.className === 'cb-ico') ?? JSON.stringify(s.firstChild).includes('cb-ico'), `line ${i + 1} draws its icon`);
 });
 
 // ---- 2. first-battle guide ----
@@ -144,29 +144,14 @@ function run(save, opts = {}, { finishGuide = true } = {}) {
 // A fresh profile: no capture yet, no adventure guide yet.
 const fresh = { catchCount: 0, petCount: 0, battlePrefs: { autoBattle: false }, cats: [] };
 let r = run(fresh);
-assert.deepEqual(r.calls, ['guide', 'coach'], 'fresh profile: first battle opens the battle guide, then the coach card');
-assert.equal(fresh.battlePrefs.buttonGuideSeen, true, 'the guide is recorded as seen in the save once finished');
-// A guide that never finished (tab lost mid-guide) is not recorded as seen and holds the coach card back.
-const dropped = { catchCount: 0, petCount: 0, battlePrefs: { autoBattle: false }, cats: [] };
-r = run(dropped, {}, { finishGuide: false });
-assert.deepEqual(r.calls, ['guide'], 'an unfinished guide holds the coach card back');
-assert.notEqual(dropped.battlePrefs.buttonGuideSeen, true, 'an unfinished guide is not recorded as seen');
-r = run(fresh);
-assert.ok(!r.calls.includes('guide'), 'the guide shows once per save');
-// Adventure guide battle step on a save that never saw it (an older save).
+// Guided first 60 s (director rev 153; first-play audit at 4827075b8 #1): no paused card before any fight; the in-play
+// coach teaches each verb at its moment on its lit control. Red on e089343a8 (which opened the 3-card guide first).
+assert.deepEqual(r.calls, ['coach'], 'fresh profile: the first battle opens no paused guide card, only the in-play coach');
+assert.equal(fresh.battlePrefs.buttonGuideSeen, true, 'the old guide flag is recorded so it never opens later');
 const older = { catchCount: 1, petCount: 1, battlePrefs: { autoBattle: false }, cats: [] };
 r = run(older);
-assert.ok(r.calls.includes('guide'), 'adventure guide battle step opens the battle guide');
+assert.ok(!r.calls.includes('guide'), 'the adventure guide battle step opens no paused guide card either');
 assert.equal(older.firstAdventureTour.step, 2, 'the battle step still advances the adventure guide');
-// Replaying the adventure guide arms the battle guide again.
-const replay = { catchCount: 2, petCount: 3, battlePrefs: { autoBattle: false, buttonGuideSeen: true }, cats: [],
-  firstAdventureTour: { step: 1, done: false, skipped: false } };
-r = run(replay);
-assert.ok(!r.calls.includes('guide'), 'a seen guide does not repeat at the battle step');
-replay.firstAdventureTour = { step: 0, done: true, skipped: false };
-Game.prototype.replayFirstAdventureTour.call(new Proxy(Object.assign(Object.create(Game.prototype), { scene: 'yard', refreshFirstQuest() {} }),
-  { get(t, k) { return k in t ? t[k] : deepNop; } }));
-assert.equal(replay.battlePrefs.buttonGuideSeen, false, 'replaying the adventure guide arms the battle guide');
 // A medal rematch never opens it.
 const rematch = { catchCount: 0, petCount: 0, battlePrefs: { autoBattle: false }, cats: [] };
 r = run(rematch, { masteryChallenge: true });

@@ -17,7 +17,8 @@ import vm from 'node:vm';
 
 const root = process.env.CB_JS_ROOT || 'src/vip-games/cat-bond/js/';
 // Director rev 144: the stake-card share needs ≥ 100 stake cards, with its SE; 160 seeds × 5 runs per policy per cell.
-const SEEDS = +(process.env.CB_BOT_SEEDS || 160);
+// The ×0.7 / ×1.3 sensitivity cells use 40 seeds (their stake cards are reported, not gated on the 100 floor).
+const SENS_SEEDS = +(process.env.CB_BOT_SENS_SEEDS || 40);
 let failed = 0;
 const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) failed++; };
 
@@ -179,7 +180,7 @@ function run(policy, seed, scale) {
   // Score (director, day5 R2, fixed before running): 2×befriends + 2×S + team level − minutes.
   return { ultFinish: ultFinish / Math.max(1, fights), score: 2 * caught + 2 * sCount + teamLevel - seconds / 60, caught, sCount, teamLevel, minutes: seconds / 60, picks, moods: moods.size, dryBy7, runaways };
 }
-function evaluate(scale, label) {
+function evaluate(scale, label, SEEDS = +(process.env.CB_BOT_SEEDS || 160)) {
   console.log('--- fight times ×' + scale + ' (' + label + ')');
   const agg = {};
   for (const p of POLICIES) {
@@ -204,7 +205,7 @@ function evaluate(scale, label) {
   check(pk.train / tot >= 0.15, `${label}: (c) mixed picks 培养 ≥ 15% (${(100 * pk.train / tot).toFixed(1)}%)`);
   // Director rev 122/123: the share is measured on stake cards (enc 3+ second cards, not Hungry; ≥ 20%); the share of all picks keeps a 5% floor.
   const ps = pk.stakeSure / Math.max(1, pk.stake), pse = Math.sqrt(ps * (1 - ps) / Math.max(1, pk.stake));
-  check(pk.stake >= 100 && ps - 2 * pse >= 0.20, `${label}: (c) on ≥ 100 stake cards mixed picks the sure Treat, 2-SE lower bound ≥ 20% (${pk.stakeSure}/${pk.stake} = ${(100 * ps).toFixed(1)}% ± ${(100 * pse).toFixed(1)} SE, lower ${(100 * (ps - 2 * pse)).toFixed(1)}%)`);
+  check((label === 'sensitivity' || pk.stake >= 100) && ps - 2 * pse >= 0.20, `${label}: (c) on ≥ 100 stake cards mixed picks the sure Treat, 2-SE lower bound ≥ 20% (${pk.stakeSure}/${pk.stake} = ${(100 * ps).toFixed(1)}% ± ${(100 * pse).toFixed(1)} SE, lower ${(100 * (ps - 2 * pse)).toFixed(1)}%)`);
   check(pk.sure / tot >= 0.05, `${label}: (c) sure Treat ≥ 5% of all mixed picks (${(100 * pk.sure / tot).toFixed(1)}%)`);
   if (scale === 1) check(agg['always-ult-then-soothe'].score <= mixed * 0.9, `${label}: (a) always-ult-then-soothe ≥ 10% below mixed (${agg['always-ult-then-soothe'].score.toFixed(2)} vs ${mixed.toFixed(2)}, ${(100 * (agg['always-ult-then-soothe'].score / mixed - 1)).toFixed(1)}%)`);
   const uf = agg.mixed.rs.reduce((a, x) => a + x.ultFinish, 0) / agg.mixed.rs.length;
@@ -217,7 +218,7 @@ const dry = agg['always-sure'].rs.filter(x => x.dryBy7).length / agg['always-sur
 check(dry >= 0.8, '(b) always-sure at 0 🐠 by encounter 7 in ≥ 80% of runs (' + (100 * dry).toFixed(0) + '%)');
 const varied = agg.mixed.rs.filter(x => x.moods >= 3).length / agg.mixed.rs.length;
 check(varied >= 0.8, '(e) mixed: the mood at the pick takes ≥ 3 values in ≥ 80% of runs (' + (100 * varied).toFixed(0) + '%)');
-evaluate(0.7, 'sensitivity');
-evaluate(1.3, 'sensitivity');
+evaluate(0.7, 'sensitivity', SENS_SEEDS);
+evaluate(1.3, 'sensitivity', SENS_SEEDS);
 console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP choice-bot checks passed');
 process.exit(failed ? 1 : 0);

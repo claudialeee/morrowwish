@@ -269,7 +269,7 @@ for (const lang of ['zh', 'en']) {
   check(!/它躲回草丛了/.test(v), 'the runaway toast is said once (game.js), not again in vip-befriend.js');
   check(/if\(!b\.vipRunaway\)this\._lastBattleLost = true/.test(g), 'a runaway is not a combat loss: the next fight is not a retry');
   check(/mode==='none'\?\(E\?'Miss again and it runs · no fish: read its mood':'再错一次它就跑了 · 小鱼干不够：读准心情'\)/.test(v), 'the stake card at 0 fish says read its mood, not 🐠1');
-  const gl = g.slice(g.indexOf('  battleGoalLine(b){'), g.indexOf('  battleGoalLine(b){') + 2200);
+  const gl = g.slice(g.indexOf('  _battleGoalLineInner(b){'), g.indexOf('  _battleGoalLineInner(b){') + 2200);
   check(gl.indexOf('b._meFarOutline=manual') > 0 && gl.indexOf('b._meFarOutline=manual') < gl.indexOf('b.duoReady?.()'), 'the own-cat outline is updated before the Duo-ready line returns');
   const w = fs.readFileSync(root + 'world.js', 'utf8');
   check(/this\.bushes\.filter\(safe\)\.length\?this\.bushes\.filter\(safe\)/.test(w), 'a runaway returns at the nearest free bush');

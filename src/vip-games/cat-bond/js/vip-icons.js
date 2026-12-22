@@ -29,8 +29,9 @@ const SKIP=new Set(['SCRIPT','STYLE','TEXTAREA','INPUT','OPTION','SELECT','TITLE
 function skip(node){
  for(let el=node.parentNode;el&&el.nodeType===1;el=el.parentNode){
   if(SKIP.has(el.nodeName)||el.classList?.contains('cb-ico')||el.classList?.contains('cb-ico-run')||el.isContentEditable)return true;
-  // The title page's four gameplay lines keep the free edition's own emoji, exactly as public/cat-bond shows them.
-  if(el.classList?.contains('intro-features'))return true;
+  // The title page's four gameplay lines now draw their icons too (director rev 157: jxianhua saw blank boxes on a
+  // phone, and the first-play audit at 4827075b8 shows 3 of 4 emoji missing at 320 en). The text stays equal to
+  // public/cat-bond: the glyph is kept inside the drawn icon for textContent and screen readers.
  }
  return false;
 }

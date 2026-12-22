@@ -265,6 +265,14 @@ canvas { display: block; width: 100%; height: 100%; }
   box-shadow: 0 0 0 3px #ffd36b, 0 0 18px 4px rgba(255,200,90,0.75); z-index: 5;
 }
 @keyframes coachPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+/* Guided first 60 s (director rev 153): the stick and the Duo button light up the same way when a line names them.
+   The stick is positioned by transform, so it glows instead of scaling. */
+#battle-touch-joystick.coach-pulse, #duo-burst.coach-pulse {
+  animation: coachGlow 0.9s ease-in-out infinite; z-index: 5;
+  box-shadow: 0 0 0 3px #ffd36b, 0 0 18px 4px rgba(255,200,90,0.75); border-radius: 999px;
+}
+#duo-burst.coach-pulse { border-radius: 14px; }
+@keyframes coachGlow { 0%,100% { box-shadow: 0 0 0 3px #ffd36b, 0 0 10px 2px rgba(255,200,90,.55); } 50% { box-shadow: 0 0 0 5px #ffd36b, 0 0 24px 8px rgba(255,200,90,.9); } }
 
 /* team slots top-left */
 #team-slots { position: absolute; top: 56px; left: 14px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
