@@ -406,3 +406,10 @@ html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-togg
 html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{display:block;width:20px;height:20px;flex:0 0 auto;color:#2f5d5a}
 /* 320: the HUD stays on one row of buttons */
 @media (max-width:360px){.nz-hud-btns .lw-btn{min-width:44px;padding:0 4px;font-size:13px}.nz-hud-info{gap:0 6px}}
+/* tt-4: the name of the place you stand on stays readable above the walker */
+.nz-tile.here .nm{position:relative;z-index:7;background:rgba(255,253,248,.94);border-radius:6px;padding:0 3px}
+.nz-countdown{margin:4px 0 8px;font-weight:700;color:#5b4a1a}
+/* tt-4: the errand row wraps inside 390; the same-sense warning stands out; Classic/Sunday look like controls */
+@media (max-width:799px),(pointer:coarse){.nz-hud .nz-quest{flex:1 1 100%;order:10;white-space:normal;overflow:visible;text-overflow:clip;min-width:0}}
+.nz-same{color:#a2421d;font-weight:800}
+.arcade-return .lw-alt-links a{border:1px solid var(--line);border-radius:999px;padding:3px 9px;background:var(--panel,#fffdf8);margin-left:4px}

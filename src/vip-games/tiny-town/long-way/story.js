@@ -678,6 +678,7 @@ var LongWayStoryApi = (function () {
   }
 
   return { chapter: chapter, morning: morning, evening: evening, title: title, outcome: outcome, all: all,
+    questTitle: function (q) { var x = q && QTEXT[q.id]; return x && x.title ? { en: x.title.en, zh: x.title.zh } : null; }, // tt-4: evening countdown
     questLine: questLine, goal: goal, residentProgress: residentProgress,
     quests: function () { return questDefs().map(function (q) { return { id: q.id, person: q.person, from: q.from, due: q.due, places: q.places.slice() }; }); },
     PEOPLE_IDS: Object.keys(PEOPLE) };
