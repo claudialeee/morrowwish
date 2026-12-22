@@ -724,8 +724,8 @@ Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'�
   ['阿涛','渡船船长','阿涛咧嘴笑：“乘客们要围着看了！”','阿涛压了压帽檐：“我下趟船再来。”'],
   ['林姐','咖啡馆老板','林姐眉开眼笑：“放在店里窗边正合适。”','林姐笑着说：“窗边的位置给你留着。”'],
   ['艾薇','港口画家','艾薇拿起画笔：“大家别动哦！”','艾薇合上画本：“那改天吧。”']]});
-Object.assign(T.en,{gCappedPromise:'Sulked',gPromisePop:'Promise broken!',gPromiseNow:'A friend is promised the ♥ fish. Feed it when it shouts Hungry! If it sulks: 1 star at most.',gPromiseBroke:'The ♥ fish sulked: the promise is broken, 1 star at most today.',gWhyPromise:'The ♥ fish promised to a friend sulked: 1 star at most. Feed it when it shouts Hungry!',gCapped:'Swap',gBestScoop:'Best: {n} food left (the scoop\'s {s} not counted)',gWhySpareSulk:'Bonus missed: {k} sulks (at most 1). Feed a hungry spare before it sulks.',gWhySwap:'Rescued with a food swap: 1 star at most. Save food for the fish marked → to earn more.',gSwapNow:'Out of food! A passer-by will swap {n} food for a spare fish (1 star at most): tap a spare.',gSwapTag:'Swap: +{n} food?',gSwapDone:'Swapped: +{n} food. Feed the fish marked →.',gSwapPop:'+{n} food'});
-Object.assign(T.zh,{gCappedPromise:'闹过脾气',gPromisePop:'约好的鱼闹脾气了！',gPromiseNow:'♥ 鱼答应送给朋友了：它喊饿就喂。它闹脾气的话，今天最多 1 星。',gPromiseBroke:'♥ 鱼闹了脾气：约定落空，今天最多 1 星。',gWhyPromise:'答应送朋友的 ♥ 鱼闹了脾气：最多 1 星。它喊饿时就喂。',gCapped:'已换鱼',gBestScoop:'最好成绩：剩 {n} 颗鱼食（多一勺的 {s} 颗不算）',gWhySpareSulk:'奖励星没拿到：闹了 {k} 次脾气（最多 1 次）。备用的鱼饿了，在它闹脾气前喂。',gWhySwap:'靠换鱼食救了场：最多 1 星。把鱼食留给标着 → 的鱼，才能拿更多星。',gSwapNow:'鱼食用完了！路过的人愿意拿 {n} 颗鱼食换一条备用鱼（最多 1 星）：点一条备用鱼。',gSwapTag:'换 {n} 颗鱼食？',gSwapDone:'换好了：鱼食 +{n}。先喂标着 → 的鱼。',gSwapPop:'鱼食 +{n}'});
+Object.assign(T.en,{gCappedPromise:'Sulked',gPromisePop:'Swam off!',gPromiseNow:'A friend is promised the ♥ fish. Feed it when it shouts Hungry! If it sulks: 1 star at most.',gPromiseBroke:'The ♥ fish sulked and swam off: the promise is broken, 1 star at most today.',gWhyPromise:'The ♥ fish promised to a friend sulked and swam off: 1 star at most. Feed it when it shouts Hungry!',gCapped:'Swap',gBestScoop:'Best: {n} food left (the scoop\'s {s} not counted)',gWhySpareSulk:'Bonus missed: {k} sulks (at most 1). Feed a hungry spare before it sulks.',gWhySwap:'Rescued with a food swap: 1 star at most. Save food for the fish marked → to earn more.',gSwapNow:'Out of food! A passer-by will swap {n} food for a spare fish (1 star at most): tap a spare.',gSwapTag:'Swap: +{n} food?',gSwapDone:'Swapped: +{n} food. Feed the fish marked →.',gSwapPop:'+{n} food'});
+Object.assign(T.zh,{gCappedPromise:'闹过脾气',gPromisePop:'游走了！',gPromiseNow:'♥ 鱼答应送给朋友了：它喊饿就喂。它闹脾气的话，今天最多 1 星。',gPromiseBroke:'♥ 鱼闹脾气游走了：约定落空，今天最多 1 星。',gWhyPromise:'答应送朋友的 ♥ 鱼闹脾气游走了：最多 1 星。它喊饿时就喂。',gCapped:'已换鱼',gBestScoop:'最好成绩：剩 {n} 颗鱼食（多一勺的 {s} 颗不算）',gWhySpareSulk:'奖励星没拿到：闹了 {k} 次脾气（最多 1 次）。备用的鱼饿了，在它闹脾气前喂。',gWhySwap:'靠换鱼食救了场：最多 1 星。把鱼食留给标着 → 的鱼，才能拿更多星。',gSwapNow:'鱼食用完了！路过的人愿意拿 {n} 颗鱼食换一条备用鱼（最多 1 星）：点一条备用鱼。',gSwapTag:'换 {n} 颗鱼食？',gSwapDone:'换好了：鱼食 +{n}。先喂标着 → 的鱼。',gSwapPop:'鱼食 +{n}'});
 Object.assign(T.en,{gRush:'Last 20 s: the fish get hungry faster!',gRushPop:'Hungry rush!',gFinale:'High tide! Every fish is hungry at once!',gFinalePop:'High tide!'});
 Object.assign(T.zh,{gRush:'最后 20 秒：鱼饿得更快了！',gRushPop:'饿得更快了！',gFinale:'大潮来了！所有鱼一下子都饿了！',gFinalePop:'大潮！'});
 Object.assign(T.en,{gBudget:'needs {k} · {s} spare',gBudgetShort:'needs {k} · short {n}',gBudgetN:'{s} spare',gBudgetShortN:'short {n}'});
@@ -861,17 +861,20 @@ hook('update',(dt,r)=>{const e=r.ext.growDays;if(!e||r.ended)return;
    e.twistMsg=tr(l.gTwistNow.extra,{v,o:gLineText(line),n:tw.food});}
   else{r.stock+=tw.food;r.stockMax+=tw.food;e.twistMsg=tr(l.gTwistNow.delivery,{n:tw.food});}
   e.twistUntil=r.t+6;r.intro=Math.max(r.intro||0,6);addPop(W/2,top()-30,tw.kind==='extra'?l.gTwistPop.extra:l.gTwistPop.delivery,false,true);sfx('aq_join');hud();}});
-// The promise (Day 6 on): a friend is promised the least grown spare (tagged ♥, +G_PROMISE_FOOD food). If it sulks before
-// Show the promise breaks and the day earns 1 star at most, so never feeding spares costs stars every late day, not only
-// the bonus. Told on the coach line at the start and with a pop when it breaks.
-const G_PROMISE_FROM=5,G_PROMISE_FOOD=4;
+// The promise (every day from Day 1): a friend is promised the least grown spare (tagged ♥, +G_PROMISE_FOOD food). If it
+// sulks before Show it swims off (it leaves the tank), the promise breaks and the day earns 1 star at most, so neglect
+// costs something you can see from the first day. Told on the coach line at the start and with a pop where it leaves.
+const G_PROMISE_FROM=0,G_PROMISE_FOOD=4;
 hook('newRun',r=>{const e=r.ext.growDays;if(!e||!r.noRefill||r.index<G_PROMISE_FROM||r.mode!=='grow')return;let b=-1;
  growRoles(r).forEach((ro,i)=>{if(ro.kind==='spare'&&(b<0||(r.fish[i].growth|0)<(r.fish[b].growth|0)))b=i;});if(b<0)return;
- r.fish[b].promise=true;e.promise=true;r.stock+=G_PROMISE_FOOD;r.stockMax+=G_PROMISE_FOOD;e.twistMsg=L().gPromiseNow;e.twistUntil=7;});
-hook('update',(dt,r)=>{const e=r.ext.growDays;if(e&&e.promise&&!e.promiseTold){e.promiseTold=true;r.intro=Math.max(r.intro||0,7);}});
+ r.fish[b].promise=true;e.promise=true;r.stock+=G_PROMISE_FOOD;r.stockMax+=G_PROMISE_FOOD;});
+hook('update',(dt,r)=>{const e=r.ext.growDays;if(e&&e.promise&&!e.promiseTold){e.promiseTold=true;r.intro=Math.max(r.intro||0,7);}
+ // the broken promise's fish leaves the tank (after the fish loop, so no fish is skipped this frame)
+ if(e&&e.leaving){const f=e.leaving,k=r.fish.indexOf(f);e.leaving=null;if(k>=0){addPop(f.x,Math.max(top()+10,f.y-f.size-12),L().gPromisePop,true,true);r.fish.splice(k,1);hud();}}});
 hook('sulk',f=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!f.promise||e.broke||e.shown||f.sleepy)return;const l=L();
- e.broke=true;f.promise=false;e.twistMsg=l.gPromiseBroke;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);
- addPop(W/2,top()-30,l.gPromisePop,true,true);sfx('aq_warn');hud();});
+ const k=r.fish.indexOf(f),spare=k>=0&&growRoles(r)[k].kind==='promise';// an order fish (a twist line took it) stays
+ e.broke=true;f.promise=false;if(spare)e.leaving=f;e.twistMsg=l.gPromiseBroke;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);
+ if(!spare)addPop(W/2,top()-30,l.gPromisePop,true,true);sfx('aq_warn');hud();});
 // The out-of-food swap: while it is offered, a tap on a spare (or bonus) fish gives it to the passer-by for food.
 const G_SWAP_FOOD=2,gSwappable=r=>growRoles(r).map((ro,i)=>ro.kind==='spare'||ro.kind==='bonus'||ro.kind==='promise'?i:-1).filter(i=>i>=0);
 hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!e.swapOffer||r.stock>0)return;
@@ -898,7 +901,7 @@ hook('hud',r=>{
  // The live budget: bites the order still needs against the food left, so every spare feed is a visible spend (short form at 360 px and below).
  if(o.fish.length&&!s.filled){let need=0;growRoles(r).forEach((ro,i)=>{if(ro.kind==='need')need+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));});
   const sp=r.stock-need,nar=innerWidth<=360,t=$('stock').textContent+' · '+tr(sp>=0?(nar?l.gBudgetN:l.gBudget):(nar?l.gBudgetShortN:l.gBudgetShort),{k:need,s:sp,n:-sp});if($('stock').textContent!==t)$('stock').textContent=t;}
- r.introText=()=>{const v=gVisitor(r.cfg);return e.twistMsg&&r.t<e.twistUntil?e.twistMsg:e.told?tr(L().gShowHow,{v:v[0]}):tr(L().gWants,{v:v[0],o:gOrderText(r.cfg)})+' '+tr(L().gFoodDay,{n:r.stockMax});};
+ r.introText=()=>{const v=gVisitor(r.cfg);return e.twistMsg&&r.t<e.twistUntil?e.twistMsg:e.told?tr(L().gShowHow,{v:v[0]}):tr(L().gWants,{v:v[0],o:gOrderText(r.cfg)})+' '+tr(L().gFoodDay,{n:r.stockMax})+(e.promise&&!e.broke?' '+L().gPromiseNow:'');};
  if(state==='playing'&&r.intro>0){const c=$('coach'),m=r.introText();if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');}
  // The out-of-food swap offer wins over every other coach line (a hungry-fish alert or a first-day tip would hide it).
  if(state==='playing'&&e.swapOffer){const c=$('coach'),m=tr(l.gSwapNow,{n:G_SWAP_FOOD});if(c.textContent!==m)c.textContent=m;c.classList.add('urgent');}
