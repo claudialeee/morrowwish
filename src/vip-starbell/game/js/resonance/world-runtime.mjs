@@ -671,7 +671,8 @@ function install(){
   });
  }
  function retrySkyEncounter(expectedSpecies,owner){const b=current();if(State.S!==owner||game.scene!=="map"||game.battle||mode!=="region"||b.world().location!=="sky"||wildRegion!=="sky"||explorer?.puzzle||explorer?.survey()?.remote||wild?.species?.id!==expectedSpecies)return false;visitWild("sky");return true;}
- function visitWild(region){if(wild?.species)go(wild.point,()=>encounter?.(wild.species,region));}
+ /* director 19:30Z fix 3 (F 2508df3a zh-s034, en s035-s038): 「野猫·可挑战」 and the quest bar open the wild prep card on the first tap; no walk, so the camera does not pan the label away */
+ function visitWild(region){if(!wild?.species||dialoguePaused()||game?.battle)return;pending=null;encounter?.(wild.species,region);}
  function visitOptionalBoss(id){const boss=REGIONAL_BOSSES[id];if(!boss||!explorer||explorer.puzzle||ceremony||explorer.survey()?.remote||!optionalBossAvailable(id,current().view(),current().world()))return;regionMenuOpen=false;go(boss.point,()=>{if(!window.CatBondRegionalArt?.prepareOptionalBoss?.(game,id))game.toast?.({zh:"暂时无法开始挑战，请检查队伍或稍后再试。",en:"Challenge unavailable. Check your party or try again."});});}
  function visitRuins(mode="legendary"){go(ruinsPoint,()=>{window.CatBondRegionalArt?.prepareRuins?.(game,mode);});}
  // While Gran's letter is held (E-02 "space") the spot answers with her line and no walk or puzzle.

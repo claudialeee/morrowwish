@@ -38,6 +38,8 @@ export const CHAPTER=Object.freeze({
 // Skye, after the bell-room fight: hurt and refusing (director 09:38Z: the card's state wins). H-05 opens on that hurt; Alder's praise turns her, and she joins once, in H-05.
 export const SKYE=Object.freeze({
  who:["栖蓝","Skye"],
+ /* director 19:30Z fix 2: the first line says who Skye is */
+ intro:["栖蓝是镇上给大家带路的小猫，刚才陪你去了旧铃房。","Skye is the little cat who guides everyone around town. She just came with you to the old bell room."],
  hurt:["（爪子擦破了，地图也被风吹进了水里）我不去了——每次带路都绕圈，大家都笑我。","(Her paw is scraped and her map blew into the water.) I'm not coming. I always lead us in circles, and everyone laughs."],
  ask:["你要怎么做？","What do you do?"],
  picks:[{id:"draw",label:["陪栖蓝把地图重画一遍","Redraw the map with Skye"]},{id:"go",label:["相信她，让她自己画阿婆回家的路","Trust her to draw Gran's way home alone"]}],
@@ -155,7 +157,7 @@ export function showWinCard(doc,card,onDone){
 // One choice, one primary button: the button stays disabled until a pick (no default pick).
 export function showSkyeCard(doc,onPick){
  const {box,close}=shell(doc);let chosen=null;
- box.append(el(doc,"div","rc-who",tr(SKYE.who)),el(doc,"div","rc-line",tr(SKYE.hurt)),el(doc,"div","rc-small",tr(SKYE.ask)));
+ box.append(el(doc,"div","rc-who",tr(SKYE.who)),el(doc,"div","rc-small rc-intro",tr(SKYE.intro)),el(doc,"div","rc-line",tr(SKYE.hurt)),el(doc,"div","rc-small",tr(SKYE.ask)));
  const row=el(doc,"div","rc-picks"),go=el(doc,"button","rc-go",tr(["就这样","That's it"]));go.type="button";go.disabled=true;
  for(const p of SKYE.picks){const b=el(doc,"button","rc-pick");b.type="button";b.setAttribute("aria-pressed","false");b.append(el(doc,"b",null,tr(p.label)));
   b.onclick=()=>{chosen=p.id;for(const x of row.children)x.setAttribute("aria-pressed",String(x===b));go.disabled=false;go.focus();};row.append(b);}
@@ -205,7 +207,8 @@ export function install(win){
  // Director RETURN 10:28Z: a guardian win folds its result into the card (no separate result panel).
  // starbell-6: Skye's choice is the main step after H-04, so the quest bar names it and its tap (re)opens it (stranger 17686126 #1).
  const skyePending=()=>{const S=win.State?.S;return !!S&&rpg(S).skye==="asked"&&!(S.resonance?.completed||[]).includes("harbor:H-05");};
- const askSkye=()=>{if(!skyePending()||doc.getElementById("sb-rpg-card"))return false;const owner=win.State.S;showSkyeCard(doc,id=>{if(win.State.S!==owner)return;const R=rpg(owner);R.skye=id;save();win.dispatchEvent(new win.CustomEvent("starbell-rpg-changed"));});return true;};
+ /* director 19:30Z fix 2: one story card at a time; Skye's choice waits until the talk on screen is closed (F 2508df3a zh-s027) */const talkOpen=()=>!!doc.querySelector(".res-dialogue[aria-modal=true],.cb-story-overlay.is-visible,.res-chapter-cinematic,.resonance-cinematic-host:not([hidden]),#panel.open")||!!win.__game?.worldDialogueOpen?.();
+ const askSkye=(tries=0)=>{if(!skyePending()||doc.getElementById("sb-rpg-card"))return false;if(talkOpen()){if((tries|0)<240)win.setTimeout(()=>askSkye((tries|0)+1),500);return false;}const owner=win.State.S;showSkyeCard(doc,id=>{if(win.State.S!==owner)return;const R=rpg(owner);R.skye=id;save();win.dispatchEvent(new win.CustomEvent("starbell-rpg-changed"));});return true;};
  win.StarbellWinCard={fold(result){if(!pending)return false;pending.result=result;win.__sbRpgCardPending=true;show();return true;},skyePending,askSkye};
  // starbell-5: a wild win's capture panel folds into the same one screen (who joined, the collection, a new skill or duo),
  // then closes itself the way its own "Back" button does; the saved lineup stays as it was.
