@@ -136,6 +136,9 @@ function fx(kind="tap"){
    [523,659,784,1046].forEach((f,i)=>tone(c,t+i*.095,f,.42,.018,"sine"));
   }else if(kind==="secret"){
    [784,1046,1318].forEach((f,i)=>tone(c,t+i*.085,f,.26,.014,"sine"));
+  }else if(kind==="tick"){
+   // A short, high click for a decision clock's last seconds.
+   tone(c,t,880,.045,.006,"sine");
   }else if(kind==="select"){
    tone(c,t,520,.065,.009,"sine");tone(c,t+.055,660,.10,.007,"sine");
   }else{

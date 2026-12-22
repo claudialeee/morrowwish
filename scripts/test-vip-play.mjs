@@ -113,18 +113,51 @@ const PLAY={
     }};
   },
   async "tiny-town"(page,touch){
-    await tap(page,page.locator("#introStart"),touch);
-    await tap(page,page.locator("#cards button").first(),touch);
-    await tap(page,page.locator("#board .tile.target").first(),touch);
+    // Public /tiny-town/ is classic; the VIP entry is Follow Your Nose (classic stays at /classic/, Sunday at /sunday/).
+    const longWay=page.locator('[data-act="start"],.lw-in-game').first();
+    await page.locator("#introStart").or(longWay).first().waitFor({state:"visible",timeout:30000});
+    if(await page.locator("#introStart").isVisible().catch(()=>false)){
+      await tap(page,page.locator("#introStart"),touch);
+      await tap(page,page.locator("#cards button").first(),touch);
+      await tap(page,page.locator("#board .tile.target").first(),touch);
+    }else if(await page.locator(".nz-gaze,.nz-world").first().isVisible().catch(()=>false)||await page.locator('script[src*="stroll-ui.js"]').count()){
+      // Follow Your Nose: start, close the morning invitation, tap the bakery tile and let the walker go.
+      const start=page.locator('[data-act="start"]').first();
+      if(await start.isVisible().catch(()=>false))await tap(page,start,touch);
+      // the invitation records the answer now (I'll try / Maybe not); older builds used a plain close
+      const close=page.locator('[data-act="inviteYes"],[data-act="closeModal"].primary,[data-act="closeModal"]').first();
+      if(await close.isVisible({timeout:3000}).catch(()=>false))await tap(page,close,touch);
+      // tap the bakery when it is on screen; at 320 the camera (whole rows, tip card up) can frame it just out of view: then walk up with the pad
+      const bakery=page.locator(".nz-tile").filter({hasText:/Bakery|面包/}).first();
+      await bakery.waitFor({state:"attached",timeout:20000});await page.waitForTimeout(1500); // let the camera glide settle
+      const vb=await page.locator(".nz-view").first().boundingBox(),bb=await bakery.boundingBox();
+      if(bb&&vb&&bb.y+bb.height/2>vb.y&&bb.y+bb.height/2<vb.y+vb.height){const at={position:{x:bb.width/2,y:bb.height/2}};await (touch?bakery.tap(at):bakery.click(at));}
+      else await tap(page,page.locator('[data-hold="up"]').first(),touch);
+      await page.waitForTimeout(1500);
+      // during play on a phone the studio toolbar (sound, language, full screen) lives in the menu
+      const sfx0=page.locator(".mw-settings-sfx").first();
+      if(!await sfx0.isVisible().catch(()=>false)){const mb=page.locator('.nz-hud [data-act="menu"]').first();if(await mb.isVisible().catch(()=>false))await tap(page,mb,touch)}
+    }else{
+      const start=page.locator('[data-act="start"]').first();
+      if(await start.isVisible().catch(()=>false))await tap(page,start,touch);
+      await tap(page,page.locator('[data-act="tile"]').filter({hasText:/Bakery|面包/}).first(),touch);
+      await tap(page,page.locator('[data-act="walk"]').first(),touch);
+      await page.locator('[data-act="more"],[data-act="walkHome"],[data-act="end"]').first().waitFor({state:"visible",timeout:20000});
+    }
     const sfx=page.locator(".mw-settings-sfx").first();await sfx.waitFor({state:"visible",timeout:15000});
     const was=await sfx.getAttribute("aria-pressed");await tap(page,sfx,touch);
     const now=await sfx.getAttribute("aria-pressed");
     return {progress:{sfx:now,was},async restored(p){
-      const b=p.locator(".mw-settings-sfx").first();await b.waitFor({state:"visible",timeout:15000});
+      const b=p.locator(".mw-settings-sfx").first();
+      // a resumed stroll opens in play, where the studio toolbar sits in the menu
+      await p.locator('.mw-settings-sfx:visible, .nz-hud [data-act="menu"]:visible').first().waitFor({state:"visible",timeout:15000});
+      if(!await b.isVisible().catch(()=>false)){const mb=p.locator('.nz-hud [data-act="menu"]').first();if(await mb.isVisible().catch(()=>false))await tap(p,mb,touch)}
+      await b.waitFor({state:"visible",timeout:15000});
       return now!==was&&await b.getAttribute("aria-pressed")===now;
     }};
   },
-  async elsewhere(page,touch){
+  async elsewhere(page,touch,mode){
+    if(mode==="vip")return playElsewhereMoon(page,touch);
     await page.locator("#home [data-world]").first().waitFor({timeout:20000});
     for(let attempt=0;attempt<3;attempt++){
       if(attempt===0)await tap(page,page.locator("#home [data-world]").first(),touch);
@@ -178,6 +211,30 @@ const PLAY={
       return !!save?.days?.[1]&&met>=2&&await p.locator(".codex > div:not(.unknown)").count()===met;}};
   }
 };
+// VIP Elsewhere opens on the Moon life: tap the ringed target or the bar's primary button, else a choice, until an ending.
+async function playElsewhereMoon(page,touch){
+  await tap(page,page.locator('#home .big-btn[data-world="moon"]').first(),touch);
+  await page.locator("#life .lf").first().waitFor({state:"visible",timeout:20000});
+  const end=page.locator("#life .lf-end");
+  for(let step=0;step<400&&!await end.count();step++){
+    const pick=await page.evaluate(n=>{const q=s=>document.querySelector(s);document.querySelectorAll("[data-vip-bot]").forEach(e=>e.removeAttribute("data-vip-bot"));
+      let el=q("#life .is-ring");if(el&&(el.tagName==="SUMMARY"||el.tagName==="DIV"))el=null;
+      el=el||q("#life .lf-bar .big-btn");
+      const ch=[...document.querySelectorAll("#life .lf-actions .lf-choice")];if(!el&&ch.length)el=ch[n%ch.length];
+      if(!el)return false;el.setAttribute("data-vip-bot","");return true},step);
+    if(pick)await tap(page,page.locator("[data-vip-bot]").first(),touch).catch(()=>{});
+    await page.waitForTimeout(120);
+  }
+  await end.first().waitFor({state:"visible",timeout:15000});
+  const raw=await page.evaluate(()=>localStorage.getItem("elsewhere_life_moon_v1"));const found=JSON.parse(raw||"{}").found||[];
+  return {key:"elsewhere_life_moon_v1",progress:{found},async restored(p){
+    // After the reload the home page lists the Moon in the album with the ending just found.
+    const home=p.locator("[data-home]").first();if(await home.isVisible().catch(()=>false))await tap(p,home,touch);
+    await p.locator("#home [data-world]").first().waitFor({timeout:20000});
+    const again=JSON.parse(await p.evaluate(()=>localStorage.getItem("elsewhere_life_moon_v1"))||"{}").found||[];
+    return found.length>0&&again.join()===found.join()&&await p.locator("#home .album-world").count()>=1;
+  }};
+}
 async function arcade(page,touch,slug){
   // Up to three rounds: a round can end with no points (Parcel Panic lanes are picked without reading colours).
   for(let round=0;round<3;round++){
@@ -216,7 +273,8 @@ try{
       for(const m of ["getItem","setItem","removeItem"]){const o=S[m];S[m]=function(k,...a){log.push((this===sessionStorage?"session:":"local:")+m+":"+k);return o.call(this,k,...a);};}});
     const page=await ctx.newPage(),errors=[],escapes=[],api=[],external=new Set();
     page.on("pageerror",e=>errors.push(String(e.message||e).slice(0,240)));
-    page.on("request",r=>{const u=new URL(r.url());if(u.origin!==origin){if(/^https?:/.test(u.protocol))external.add(u.origin);return;}
+    // blob: and data: URLs are in-page objects (e.g. music played from its stored copy), not requests that leave the game.
+    page.on("request",r=>{const u=new URL(r.url());if(u.protocol==="blob:"||u.protocol==="data:")return;if(u.origin!==origin){if(/^https?:/.test(u.protocol))external.add(u.origin);return;}
       if(u.pathname.startsWith("/api/")){api.push(u.pathname);return;}
       if(mode==="vip"&&!(u.pathname.startsWith("/vip/content/"+slug+"/")||["/vip/","/vip/status","/_vercel/insights/script.js"].includes(u.pathname)))escapes.push(u.pathname);});
     page.on("response",r=>{const u=new URL(r.url());if(u.origin===origin&&r.status()>=400&&!u.pathname.startsWith("/api/"))errors.push("HTTP "+r.status()+" "+u.pathname);});
@@ -231,7 +289,7 @@ try{
       res.htmlLang=await page.evaluate(()=>document.documentElement.lang);
       const played=await PLAY[slug](page,touch,mode);res.progress=played.progress;
       await page.waitForTimeout(600);
-      const key=(mode==="vip"?"mwvip:":"")+(played.saveKey||SAVE_KEYS[slug]);
+      const key=(mode==="vip"?"mwvip:":"")+(played.key||played.saveKey||SAVE_KEYS[slug]);
       const raw=await page.evaluate(k=>window.__mwRaw.get.call(localStorage,k),key);res.savedKey=key;res.savedBytes=raw?.length||0;
       await page.screenshot({path:path.join(out,label+".png")});
       await page.reload({waitUntil:"domcontentloaded",timeout:45000});await page.waitForTimeout(1500);
