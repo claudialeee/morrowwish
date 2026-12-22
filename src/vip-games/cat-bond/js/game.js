@@ -1706,6 +1706,8 @@ class Game {
     if (!b) return;
     window.MorrowwishMusic?.switchScene?.('yard');                 // already ended (loop may call this once on finish)
     const win = b.result === 'win';
+    // Battle 1 is over (won or lost): Auto is unlocked from now on.
+    if(!State.S.battlePrefs?.firstBattleDone)State.S.battlePrefs={...(State.S.battlePrefs||{}),firstBattleDone:true};
     if(b._firstDuoShowcase&&b.duoUses>0){
       State.S.firstDuoShowcasePending=false;
       metric('bond_first_duo_showcased',{uses:b.duoUses});

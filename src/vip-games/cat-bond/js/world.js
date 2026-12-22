@@ -451,6 +451,12 @@ function eNotification(game,cat,kind,amount){
 }
 
 // ---- Yard scene ----
+// Horizontal space a yard cat keeps from the hiding wild cat's bush (canvas px): the glow ring
+// reaches 55px and a yard cat's body about 30px, and the wild cat's level tag (90px wide) plus a
+// four-character name tag need about 92px between centres.
+function hideClearance(W){return Math.max(94,Math.min(106,W*0.28));}
+// Centre spacing that keeps two yard cats' name tags apart.
+const TAG_SPACING=78;
 class YardScene {
   constructor(game) {
     this.game = game;
@@ -705,6 +711,49 @@ class YardScene {
     for (const b of this.bushes) { const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } }
     this.startHideAndSeek(best);
   }
+  // While a wild cat hides, the yard cats step aside so none stands on the glowing bush and its
+  // "Lv · rarity" tag never sits under a yard cat's body or name tag. Sideways only; art unchanged.
+  keepClearOfHide(dt){
+    const h=this.hide;if(!h||h.found||!h.spot)return;
+    const W=this.game.W,H=this.game.H,gap=hideClearance(W);
+    // The same walls and ground band CatEntity.update clamps every cat to.
+    const lo=Math.min(56,W*.22),hi=W-lo;
+    const top=Math.min(H*.54,H-88),bottom=Math.max(top+20,H-72);
+    const movable=this.entities.filter(e=>!e._buildTarget&&!(e._playBuildT>0)&&
+      e.y-h.spot.y>=-150&&e.y-h.spot.y<=120);
+    if(!movable.length)return;
+    // Columns outside the bush zone on each side, TAG_SPACING apart, inside the walls.
+    const columns=dir=>{const out=[];for(let x=h.spot.x+dir*gap;x>=lo&&x<=hi;x+=dir*TAG_SPACING)out.push(x);
+      if(!out.length){const edge=dir>0?hi:lo;if(Math.abs(edge-h.spot.x)>=gap)out.push(edge);}return out;};
+    const cols={'-1':columns(-1),'1':columns(1)};
+    const sides={'-1':[],'1':[]};
+    for(const e of movable){
+      let dir=e.x<h.spot.x?-1:e.x>h.spot.x?1:(h.spot.x<W/2?1:-1);
+      if(!cols[dir].length)dir=-dir;
+      sides[dir].push(e);
+    }
+    // One slot per cat: rows top to bottom (34px apart, in the ground band), and inside a row the cat
+    // nearest the bush takes the nearest column. Ordering by row first keeps every cat's slot stable
+    // from frame to frame, so the layout settles instead of fighting itself.
+    for(const dir of [-1,1]){
+      const list=sides[dir],xs=cols[dir];if(!list.length||!xs.length)continue;
+      list.sort((p,q)=>p.y-q.y);
+      const rows=Math.ceil(list.length/xs.length);
+      const rowBase=Math.max(top,Math.min(list[0].y,bottom-34*(rows-1)));
+      for(let r=0;r<rows;r++){
+        const row=list.slice(r*xs.length,(r+1)*xs.length).sort((p,q)=>Math.abs(p.x-h.spot.x)-Math.abs(q.x-h.spot.x));
+        row.forEach((e,c)=>{
+          e.x+=(xs[c]-e.x)*Math.min(1,dt*6);e.x=Math.max(lo,Math.min(hi,e.x));
+          // A slotted cat holds its column: any sideways walk would drift it toward the next tag.
+          e.vx=0;e.walkVX=0;
+          if(rows>1){
+            const gy=rowBase+34*r;
+            e.y+=(gy-e.y)*Math.min(1,dt*6);e.vy=0;e.walkVY=0;
+          }
+        });
+      }
+    }
+  }
   update(dt) {
     const mouse = this.game.mouse;
     // A cat heading to a structure steers itself first, then runs normal motion.
@@ -715,6 +764,7 @@ class YardScene {
       e.update(dt,(e._buildTarget||e._playBuildT>0)?null:mouse);
     }
     this.updateBuildingPlay(dt);
+    this.keepClearOfHide(dt);
     const duo=window.CatRelations?.chosen?.()||[];
     if(duo.length===2){
       const a=this.entities.find(e=>e.cat.uid===duo[0].uid);
