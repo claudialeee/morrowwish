@@ -5,8 +5,8 @@
 //  4. the cliffhanger / next question and a 30-60 s goal, with one Continue.
 // After Windchime's last scene (harbor:H-05) a chapter card shows the twist, Skye joining and the six-bell strip.
 // Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
-import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-42";
-import {GRAN,SLOT2} from "./wild-loop.mjs?v=vip-rpg-14";
+import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-43";
+import {GRAN,SLOT2} from "./wild-loop.mjs?v=vip-rpg-15";
 
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
 const tr=p=>zh()?p[0]:p[1];
@@ -155,7 +155,8 @@ export function showSkyeCard(doc,onPick){
  const row=el(doc,"div","rc-picks"),go=el(doc,"button","rc-go",tr(["就这样","That's it"]));go.type="button";go.disabled=true;
  for(const p of SKYE.picks){const b=el(doc,"button","rc-pick");b.type="button";b.setAttribute("aria-pressed","false");b.append(el(doc,"b",null,tr(p.label)));
   b.onclick=()=>{chosen=p.id;for(const x of row.children)x.setAttribute("aria-pressed",String(x===b));go.disabled=false;go.focus();};row.append(b);}
- go.onclick=()=>{if(!chosen)return;onPick?.(chosen);box.replaceChildren(el(doc,"div","rc-line",tr(SKYE.after[chosen])));const ok=el(doc,"button","rc-go",tr(["继续","Continue"]));ok.type="button";ok.onclick=close;box.append(ok);ok.focus({preventScroll:true});};
+ /* starbell-7 (scorer B 08423fd4 crit 2 #1): one popup fewer after the first win. Skye's reply rides a toast and the card closes on the pick. */
+ go.onclick=()=>{if(!chosen)return;onPick?.(chosen);close();const t=globalThis.window?.__game?.toast;if(t)t({zh:SKYE.after[chosen][0],en:SKYE.after[chosen][1]});};
  box.append(row,go);row.firstChild?.focus({preventScroll:true});return {close};
 }
 export function showChapterCard(doc,lit=1,onDone,pick=null){

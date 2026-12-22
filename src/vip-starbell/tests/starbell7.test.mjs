@@ -1,0 +1,28 @@
+// VIP Starbell starbell-7: stranger 08423fd4 criterion-2 blockers and review B1/B2, item 2 and item 6. Source checks; no DOM.
+// SB7_ROOT may point at another checkout's src/vip-starbell/game (used for the red-first run against 08423fd4e).
+import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
+const root=process.env.SB7_ROOT||path.join(path.dirname(fileURLToPath(import.meta.url)),'../game');
+const src=f=>fs.readFileSync(path.join(root,f),'utf8');
+let n=0,failed=0;const all=!!process.env.SB7_ALL;const check=(name,fn)=>{try{fn();n++;if(all)console.log('PASS '+name);}catch(e){e.message=name+': '+e.message;if(!all)throw e;failed++;console.log('FAIL '+name);}};
+const npc=src('js/resonance/npc-world.mjs'),rc=src('js/resonance/regional-combat.mjs'),ui=src('js/ui.js'),sg=src('js/sunlit-garden.js'),ge=src('js/garden-exploration.js'),wc=src('js/rpg/win-card.mjs'),css=src('css/vip-polish.css');
+check('B2: the no-side-activity guard is Windchime-only (sky S-05 and starfall F-05 keep theirs)',()=>{
+ assert.match(npc,/v\.current\.chapter===region&&region==="harbor"\)return/);assert.doesNotMatch(npc,/region!=="garden"\)return storyPending/);});
+check('item 2: the guided lunge line goes up as soon as the lessons end and is held through the idle lead-in',()=>{
+ assert.match(rc,/guidedFirst\(b\)&&L\.phase==="idle"&&!b\._postLungeDone\)\{lungeCall\(b,true\);lungePos\(b,me\);\}/);
+ assert.match(rc,/r\.lunge\.phase==="idle"&&guidedFirst\(b\)&&!b\._postLungeDone/);
+ const lead=+(rc.match(/const GUIDED_LEAD=([\d.]+)/)||[])[1];assert.ok(lead>=2.5,'lead-in >= 2.5 s, got '+lead);});
+check('crit 2 #2: Gran\'s-tassel wild fights wear the light first-fight HUD',()=>{
+ assert.match(rc,/lightWild=region=>region==="harbor"&&!!window\.State\?\.S\?\.vipRpg\?\.firstWin&&\(window\.State\.S\.vipRpg\.wild\|0\)<2/);
+ assert.match(rc,/if\(lightWild\(region\)\)\{const ui=document\.getElementById\("battle-ui"\);if\(ui\)ui\.dataset\.sbFirst="wild";\}/);});
+check('crit 2 #1 and review N3: the light wild menu is Windchime-only after battle 1, and drops the control-mode picker',()=>{
+ assert.match(ui,/window\.WorldMap\?\.currentRegion==="harbor"&&State\.S\?\.vipRpg\?\.firstWin&&\(State\.S\?\.vipRpg\?\.wild\|0\)<2\)this\.trimWildPrep\(\)/);
+ assert.match(ui,/\.prebattle-squad,\.prebattle-control-grid'\)/);});
+check('crit 2 #1: Skye\'s reply is a toast, not a second card',()=>{assert.match(wc,/onPick\?\.\(chosen\);close\(\);const t=/);assert.doesNotMatch(wc,/box\.replaceChildren\(el\(doc,"div","rc-line",tr\(SKYE\.after/);});
+check('B1 and crit 2 #6: before the first win the garden shows no skip chip, no side labels and no guide box',()=>{
+ assert.match(sg,/if\(phase==='meet'&&window\.State\?\.S\?\.vipRpg\?\.firstWin\)add\('跳过对话/);
+ assert.match(sg,/if\(phase==='meet'&&window\.State\?\.S\?\.vipRpg\?\.firstWin\)\{const skip=row\.lastElementChild/);
+ assert.match(sg,/if\(window\.State\?\.S\?\.vipRpg\?\.firstWin\)guide\.append\(help\)/);
+ assert.match(ge,/\|\|!window\.State\?\.S\?\.vipRpg\?\.firstWin;/);});
+check('item 6: a cooling skill\'s name sits above its cooldown badge',()=>{assert.match(css,/\.move\.cooling \.mv-name\{transform:translateY\(-9px\)!important/);});
+if(failed){console.log(failed+' failed');process.exit(1);}
+console.log('VIP Starbell starbell-7: '+n+' checks passed (B1, B2, held lunge line, light wild HUD and menu, one popup fewer, cooldown names).');

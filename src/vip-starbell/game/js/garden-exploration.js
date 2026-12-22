@@ -152,7 +152,7 @@ function draw(parent,ctx,w,h,npcRects=[]){
  const ordered=[...buttons].sort(([a],[b])=>Number(b.startsWith('chart-'))-Number(a.startsWith('chart-')));
  for(const [id,b] of ordered){const def=targets[id],isChart=id.startsWith('chart-'),memory=id.startsWith('memory-'),keepsakes=memory?journeyKeepsakes(owner,v):null,show=memory?(id==='memory-map'?!!keepsakes?.map:!!keepsakes&&keepsakes.lantern!==null):id==='butterfly'?s.butterfly<3:id==='seed'?!s.seed:id==='snack'?!s.snack:id==='door'?true:id==='nameplate'?!v?.ending:id==='moonleaf'?!!v?.ending&&!!journeyKeepsakes(owner,v)?.moonleaf&&!s.moonleafTouched:id==='chart-echo'?s.chartStarted&&s.parts.includes(0)&&!s.chartEcho&&!v?.openingMet&&v?.current?.id==='prologue:P-05':id==='chart-1'?s.chartStarted&&s.parts.includes(0)&&!s.parts.includes(1):s.chartStarted&&!v?.openingMet&&v?.current?.id==='prologue:P-05'&&!s.parts.includes(0);
   /* director 17686126 crit 2 #3: before the first talk with the stranger, the garden shows only the main target (no side labels) */
-  b.hidden=!show||isChart||(v?.current?.id==='prologue:P-05'&&!v?.openingMet&&!s.chartStarted);if(b.hidden)continue;
+  b.hidden=!show||isChart||(v?.current?.id==='prologue:P-05'&&!v?.openingMet&&!s.chartStarted)||!window.State?.S?.vipRpg?.firstWin;/* starbell-7 (review B1): side labels stay hidden until the first fight is won */if(b.hidden)continue;
   b.dataset.questPrimary=String(id==='nameplate'&&v?.current?.id==='prologue:P-05'&&!v?.openingMet);
   const p=def.points[id==='butterfly'?Math.min(2,s.butterfly):0];
   const wx=memory?art.x+art.width*p[0]:left+(right-left)*p[0],wy=memory?art.y+art.height*p[1]:top+(bottom-top)*p[1],ground=window.World?.gardenGround?.(w,h);

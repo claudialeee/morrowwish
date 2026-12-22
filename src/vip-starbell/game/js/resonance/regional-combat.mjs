@@ -1,16 +1,16 @@
-import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-42";
-import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-42";
-import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-42";
+import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-43";
+import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-43";
+import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-43";
 import {drawGuardianCast,guardianColors} from "./guardian-effects.mjs?v=guardian-art-20261127";
-import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-42";
+import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-43";
 import {activateCompanionTalents} from "./companion-talents.mjs";
-import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-42";
+import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-43";
 import {canonArt,visibleBounds} from "./canon22-art.mjs";
-import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-42";
+import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-43";
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
 // Regional combat extensions: attach to actual CaptureBattle instances, never to campaign state.
 // Wild cats remain collectible; scripted Forge/Finale encounters use separate adapters.
-import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-42";
+import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-43";
 import {chime,chord,unlockEcho} from "./echo-audio.mjs?v=vip-echo-1";
 export const REGION_KITS=Object.freeze({
  harbor:{name:["风铃镇","Windchime Town"],enemy:["铃舌兽","Belltongue Beast"],npcs:["jiedeng","qilan"],element:"water",color:"#e7c775",kind:"surge",period:6.2,support:["真铃支援","True chime support"]},
@@ -413,7 +413,9 @@ function install(){
  // at the spot where you stood when the glow began. Dodge (or step out of the ring) and it misses, staggering for a counter.
  const LUNGE=Object.freeze({first:4.2,period:6.4,glow:1.0,dash:.28,radius:58,hit:.26,stagger:1.6});
  /* review r6 #1: only the first, coached guardian fight gets the scripted lunge; later regional bosses keep their own kit. */
+ const lightWild=region=>region==="harbor"&&!!window.State?.S?.vipRpg?.firstWin&&(window.State.S.vipRpg.wild|0)<2;
  const guidedFirst=b=>!!(b._guidedGuardian&&b._firstSafe);
+ const GUIDED_LEAD=2.6;/* s: lead-in before the first guided glow, with the line already up */
  /* director 17686126 #2: the decision line is held on screen, just above the player's controls, from the glow until the lunge
     resolves (the old floating text was cut to 11 characters and lasted half a second). The Dodge button pulses meanwhile. */
  function lungeCall(b,on){b._vipLungeOpen=!!on;const ui=document.getElementById("battle-ui"),old=document.getElementById("sb-lunge-call");document.getElementById("mv-dodge")?.classList.toggle("sb-lunge-pulse",!!on);if(!on){old?.remove();return;}if(old||!ui)return;
@@ -423,7 +425,9 @@ function install(){
  function lungePos(b,me){const d=document.getElementById("sb-lunge-call"),cv=b.game?.canvas,H=b.game?.H;if(!d||!cv||!H||!me)return;const r=cv.getBoundingClientRect(),u=d.parentElement.getBoundingClientRect();if(!r.height||!u.height)return;
   const y=r.top-u.top+me.y*r.height/H,h=d.offsetHeight||64,top=y>u.height*.45?y-h-80:y+50;d.style.top=Math.round(Math.max(200,Math.min(u.height-h-200,top)))+"px";d.style.bottom="auto";}
  function bellLunge(b,r,dt){
-  const e=b.liveEnemies()[0],me=b.me?.();if(!e||!me)return false;const L=r.lunge||(r.lunge={phase:"idle",next:guidedFirst(b)?1.4:LUNGE.first,told:false});
+  const e=b.liveEnemies()[0],me=b.me?.();if(!e||!me)return false;const L=r.lunge||(r.lunge={phase:"idle",next:guidedFirst(b)?GUIDED_LEAD:LUNGE.first,told:false});
+  /* starbell-7 (scorer B 08423fd4 #1): the guided lunge is named the moment the lessons end and held through the lead-in, glow and dash, so a still or mashing player sees it. */
+  if(guidedFirst(b)&&L.phase==="idle"&&!b._postLungeDone){lungeCall(b,true);lungePos(b,me);}
   if(L.phase==="idle"){if(r.cast)return false;L.next-=dt;if(L.next>0)return false;
    L.phase="glow";L.t=LUNGE.glow;L.tx=me.x;L.ty=me.y;L.ox=e.x;L.oy=e.y;L.ring=0;L.safe=new Set();e.pose="windup";
    if(!L.told){L.told=true;notice(b,"它发光了——马上扑向你站的地方！点「闪避」或走开。","It glows, then lunges where you stand! Dodge or step away.");}
@@ -441,7 +445,7 @@ function install(){
   return false;
  }
  function tick(b,dt){
-  const r=b.regionalCombat;if(document.getElementById("sb-lunge-call")&&(b.done||!(r?.lunge&&(r.lunge.phase==="glow"||r.lunge.phase==="dash"))))lungeCall(b,false);if(r)echoClock(r);if(r)paintEcho(b);if(!r||b.done||b.captureSeq||b.coachHoldsEnemies?.()||b.game.battleHelpOpen||b.duoRun||b.duoCinematic||b.ultCinematic)return;
+  const r=b.regionalCombat;if(document.getElementById("sb-lunge-call")&&(b.done||!(r?.lunge&&(r.lunge.phase==="glow"||r.lunge.phase==="dash"||(r.lunge.phase==="idle"&&guidedFirst(b)&&!b._postLungeDone)))))lungeCall(b,false);if(r)echoClock(r);if(r)paintEcho(b);if(!r||b.done||b.captureSeq||b.coachHoldsEnemies?.()||b.game.battleHelpOpen||b.duoRun||b.duoCinematic||b.ultCinematic)return;
   // starbell-5: the bell-house rematch uses its glow-then-lunge pattern all fight; the guided first fight gets one real,
   // unprompted lunge after its four lessons (scorer B afa36e3f: "a tutorial wearing a boss costume"), then it can be finished.
   const lungeFight=b.libraryEncounter?.bossId==="bellhouse"||(guidedFirst(b)&&!b.coach&&!b._postLungeDone);
@@ -506,6 +510,8 @@ function install(){
    const supportAvailable=canonical&&(snapshot?.sanctuaries?.includes(region)||received.length>0);
    const skyMethods=region==="sky"?window.CatBondResonance?.view?.()?.support?.find(x=>x.region==="sky")?.methods||[]:[];const skyMethod=skyMethods.includes("fast-courier")?"fast-courier":skyMethods.includes("escort-flight")?"escort-flight":null;
    this.battle.regionalCombat={region,kit,hazardEnabled:manifestation,next:3.7,cast:null,cycle:0,supportAvailable,supportUsed:false,skyMethod};
+   /* starbell-7 (scorer B 08423fd4 crit 2 #2): the first wild fights for Gran's tassel keep the light first-fight HUD. */
+   if(lightWild(region)){const ui=document.getElementById("battle-ui");if(ui)ui.dataset.sbFirst="wild";}
    if(manifestation&&this.battle.enemies[1]){
     const e=this.battle.enemies[1];e.regionalEnemy=region;e.combatName=["游荡回响","Wandering Echo"];e.element=kit.element;e.role=kit.kind==="gale"?"ambusher":kit.kind==="mirror"?"sharpshooter":"skirmisher";
     e.maxhp=Math.max(45,Math.round(e.maxhp*.48));e.hp=e.maxhp;e.poiseMax=Math.round(e.maxhp*.55);e.poise=e.poiseMax;e.regionalCd=2.6;e.regionalCycle=0;e.rotation=[];e.ultSkill=null;
