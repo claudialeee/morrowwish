@@ -149,10 +149,18 @@ const flipsOf=path=>{const a=[];for(let p=path;p;p=p.prev)a.push(p.tick);return 
 // every few ticks so a drawing error in any state the run reaches fails here too.
 function replay(index,flips,portrait,lang){
  const sb=sandbox(usingDemo?[]:levels,lang);sb.ctx.levelStart=index;sb.ctx.portrait=portrait;sb.game.init(1);sb.game.draw();
- let tick=0,j=0;const max=Math.ceil(80/STEP);
- while(sb.ctx.running&&tick<max){if(j<flips.length&&flips[j]===tick){sb.game.down();j++;}sb.game.tick(STEP);if(tick%5===0)sb.game.draw();tick++;}
+ // Each flip is pressed when the game itself has run that many fixed steps (game time state.t / STEP), so a stretch the
+ // game slows for a player (the L01 mid-air teaching window runs at 30%) does not move the replayed taps. With no slow
+ // stretch one tick is one step, the same as the old per-tick replay (FD_REPLAY_MODE=tick keeps that one; the
+ // neutrality log compares both, FD_REPLAY_LOG=1 prints each replay's stars).
+ const byTick=process.env.FD_REPLAY_MODE==='tick';
+ let tick=0,j=0;const max=Math.ceil(160/STEP);
+ while(sb.ctx.running&&tick<max){const done=byTick?tick:Math.round((sb.api.state?.t||0)/STEP);
+  if(j<flips.length&&flips[j]<=done){sb.game.down();j++;}sb.game.tick(STEP);if(tick%5===0)sb.game.draw();tick++;}
  sb.game.draw();
- const endEv=sb.events.find(e=>e[0]==='level-end');return {end:endEv&&endEv[1],finish:sb.finishes[0],state:sb.api.state};
+ const endEv=sb.events.find(e=>e[0]==='level-end');
+ if(process.env.FD_REPLAY_LOG)console.log('  replay',(byTick?'tick':'step'),'L'+String(index+1).padStart(2,'0'),portrait?'upright':'sideways',lang,'stars',JSON.stringify(endEv&&endEv[1]&&endEv[1].stars),'cleared',!!(endEv&&endEv[1]&&endEv[1].cleared));
+ return {end:endEv&&endEv[1],finish:sb.finishes[0],state:sb.api.state};
 }
 
 const rows=[];
