@@ -50,7 +50,7 @@ const CLUES={
  b3:{t:L("「泰迪」","“Teddy”"),d:L("贝尔太太一下飞船就叫海尔「泰迪」。海尔脸红了。","Mrs. Bell steps off the shuttle and calls Hale “Teddy”. Hale blushes."),bell:true}
 };
 const WEAK=[["crane",L("所以真有尘埃。谁能预料？我又不是天文学家。","So there was dust. Who could have known? I'm not an astronomer.")]];
-// Round 2 is Crane's bluff. Only one clue can call it: the forecast's small print if it is still unplayed, otherwise the rider.
+// Round 2 is Crane's bluff, frozen when round 1 ends. Two clues can call each version (see CALL); a call counts double.
 const HOLD={t:L("……","…"),res:[["crane",L("说不出话了？真可爱。","Lost for words? Adorable.")]]};
 // With nothing left to say, you can only hold your tongue (offered only then, so it never sits beside a real move).
 const withHold=(l,s)=>l.some(c=>!c.if||c.if(s))?l:[HOLD];
@@ -110,7 +110,7 @@ function duel(n){return {place:"lobby",time:n===3?"22:20":"22:00",act:4,timer:n=
     {t:CLUES[c].say,ev:c,do:s=>{s.used.push(c);if(n===1&&(!CLUES[c].strong||CLUES[c].r1&&!CLUES[c].lie?.(s)))s.f.shaky=true;if(CLUES[c].strong){s.hits+=CLUES[c].lie?.(s)?2:1;if(CLUES[c].lie?.(s))s.f.called=true}},
      res:CLUES[c].strong?(n===1&&!CLUES[c].lie?.(s)&&CLUES[c].r1?s=>[...val(CLUES[c].hit,s),["crane",CLUES[c].r1]]:CLUES[c].hit):(CLUES[c].rebut||WEAK)}}),
   GAMBLE].concat(n===3?[{t:L("……算了。","…Let it go."),ev:"drop",do:s=>{s.f.backed=true},go:"walks",res:[["crane",L("明智。","Wise.")]]}]:[]),s),
- next:s=>{if(s.hits>=need(s))return "caught";if(n===1)s.f.bluff=bluffOf(s);if(n===2)s.f.r3=true;return n<3?"duel"+(n+1):"walks"}}}
+ next:s=>{if(s.hits>=need(s))return "caught";if(n===1&&!s.hits)s.f.shaky=true;if(n===1)s.f.bluff=bluffOf(s);if(n===2)s.f.r3=true;return n<3?"duel"+(n+1):"walks"}}}
 
 // The search hub is a race: every look costs twenty minutes, and the second place starts later.
 const clockAt=s=>{const m=17*60+20+s.visited.length*75+s.looked.filter(i=>!s.f["free_"+s.at+i]).length*20;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
@@ -183,7 +183,7 @@ const SCENES={
    [N,L("你有时间看三样东西。","You have time to look at three things.")]],
   spots:[
    {t:L("今晚的乘客名单","Tonight's passenger list"),clue:"c2",res:s=>[[N,L("四十位客人，八点到。已入住一位：V. 克兰，九号套房——全酒店唯一没有窗的房间，在岩层下面。","Forty guests at eight. One already checked in: V. Crane, Suite 9, the only room with no window, deep in the rock.")]].concat(s.f.charm?[[N,L("「地球我早看够了。」原来不只是一句客气话。","“I've seen enough of Earth.” It wasn't just manners.")]]:[])},
-   {t:L("克兰的硬壳箱","Crane's hard case"),clue:"c3",res:[[N,L("标签写着「晚宴用」。里面是一套西装，和一副防尘面罩。","The tag says “GALA”. Inside: a suit, and a dust-visor helmet.")]]},
+   {t:L("克兰的硬壳箱","Crane's hard case"),clue:"c3",res:[[N,L("标签写着「晚宴用」。里面是一套西装，和一副防尘面罩。","The tag says “GALA”. Inside: a suit, and a dust visor.")]]},
    {t:L("码头的玻璃","The dock glass"),clue:"c7",res:[["hale",L("码头工说，下午五点听见像冰雹打铁皮的声音。","The dock crew heard something like hail on a tin roof at five.")],[N,L("玻璃上有几个针尖大的白点。","Pinprick white marks dot the glass.")]]},
    {t:L("自动售货机","The vending machine"),res:[[N,L("月球奶酪味薯片，40 元一包。你买了一包。值。","Moon-cheese crisps, 40 a bag. You buy one. Worth it.")]]}]},
  screen:{place:"lobby",time:clockAt,act:2,kind:"search",looks:3,title:L("大堂屏幕","The lobby screen"),
@@ -271,6 +271,8 @@ const SCENES={
       [N,L("她递给你一张土星的明信片：「下次，别跟窗户较劲。——M」","She hands you a postcard from Saturn: “Next time, don't fight the windows. — M.”")]]:s.f.override?
      [["bell",L("你较劲了，用钥匙把它们撬开了。可最后，你还是让每个人平安回了房间。","You did. You forced them open with the key. But in the end you got everyone safely to bed.")],
       [N,L("她递给你一张土星的明信片：「下次，别跟窗户较劲。——M」","She hands you a postcard from Saturn: “Next time, don't fight the windows. — M.”")]]:
+     s.f.dark||s.f.panic?[["bell",L("你没跟窗户较劲。可黑下来的时候，你把客人丢给了泰迪。","You didn't fight the windows. But when the dark came, you left the guests to Teddy.")],
+      [N,L("她递给你一张土星的明信片：「下次，跟客人说说话。——M」","She hands you a postcard from Saturn: “Next time, talk to your guests. — M.”")]]:
      [["bell",L("你没有。","You didn't.")],[N,L("她递给你第二把金钥匙，和一张土星的明信片：「干得好，孩子。——M」","She hands you a second golden key and a postcard from Saturn: “Well done, kid. — M.”")]])},
    {t:L("让她安静地喝完","Let her finish her drink in peace"),res:[["bell",L("好孩子。","Good kid.")]]}],
   next:"end"},
@@ -337,11 +339,11 @@ function epilogue(s,id){const out=[];
   else if(s.f.held)out.push(L("百叶窗撑住了。九点二十，它们自己升起来，客人们到底还是看见了地球。","The shutters held. At 21:20 they lifted by themselves, and the guests got their Earth after all."));
   else if(s.f.below)out.push(L("岩层下，所有人都很安全。可客人们只记得一场没看见风景的晚宴。","Everyone was safe under the rock. But the guests only remember a gala with no view."));
   else if(s.f.dark)out.push(L("客人们记得的，是在黑暗里摸着楼梯往下走。老板一句话也没说。","What the guests remember is feeling their way down the stairs in the dark. The owner never said a word."));
-  else if(s.f.venue==="dome")out.push(L("可客人们只记得一场没看见风景的晚宴，跟在衣柜里开派对差不多。","But the guests only remember a gala with no view, like a party in a wardrobe."));
   else if(s.f.left)out.push(L("点评只给了四颗星：「没有窗的晚宴。灯一灭，老板丢下一屋子客人走了。」","The review gives four stars: “A gala with no windows. When the lights went out, the owner left a room full of guests.”"));
   else if(s.f.panic)out.push(L("点评只给了四颗星：「没有窗的晚宴。灯一灭，老板愣住了，有位客人尖叫着跑了出去。」","The review gives four stars: “A gala with no windows. When the lights went out, the owner froze and a guest ran screaming.”"));
   else out.push(L("可客人们只记得一场没有窗的晚宴。琪琪在直播里叹了一晚上气。","But the guests only remember a gala with no windows. Kiki sighed on stream all night."));
-  if(ellaOn(s)&&!s.f.override)out.push(s.f.left?L("艾拉：「你去追克兰的时候，直播是我一个人撑着的。下次，留下来看星星。」","Ella: “When you ran after Crane, I kept the stream going on my own. Next time, stay for the stars.”"):
+  if(ellaOn(s)&&!s.f.override)out.push(s.f.left?(s.f.stream?L("艾拉：「你去追克兰的时候，直播是我一个人撑着的。下次，留下来看星星。」","Ella: “When you ran after Crane, I kept the stream going on my own. Next time, stay for the stars.”"):
+    L("艾拉：「你去追克兰的时候，是我在跟客人说岩层有多厚。下次，留下来。」","Ella: “When you ran after Crane, I was the one telling the guests how thick the rock is. Next time, stay.”")):
    s.f.hurt?L("艾拉：「你没跟窗户较劲。下次，也别跟我较劲。」","Ella: “You didn't fight the windows. Next time, don't fight me either.”"):
    L("艾拉：「你没跟窗户较劲。你还问了我。」","Ella: “You didn't fight the windows. And you asked me.”"));}
  if(id==="saved"&&s.f.held)out.push(L("百叶窗撑住了。九点二十，它们自己升起来，客人们到底还是看见了地球。","The shutters held. At 21:20 they lifted by themselves, and the guests got their Earth after all."));
@@ -370,6 +372,7 @@ function epilogue(s,id){const out=[];
 function postcard(s,id){const P=(zh,en,lz,le)=>({t:L(zh,en),d:L(lz,le)});
  if(id==="five")return s.f.hurt?P("一本装得下银河的相册","A Photo Album Big Enough for the Galaxy","艾拉送你一本相册，第一页是天花板上的流星。","Ella gives you an album. Page one: the shooting stars on the ceiling."):
   P("月球观星台的第一场约会","The First Date in a Lunar Observatory","艾拉约你明天再去观星台。这次没有尘埃，只有星星。","Ella asks you back to the observatory tomorrow. No dust this time, just stars.");
+ if(id==="quiet"&&!s.f.stream&&s.f.venue!=="dome"&&(s.f.left||s.f.panic))return P("月球最不正经的皇家舞会","The Moon's Most Ridiculous Royal Gala",s.f.left?"琪琪的视频里，大半是黑漆漆的宴会厅，和老板钻出门去追人的背影。播放量破了百万。":"琪琪的视频里，大半是黑漆漆的宴会厅，和灯灭后尖叫着往外跑的客人。播放量破了百万。",s.f.left?"Kiki's video is mostly a pitch-dark ballroom and the owner's back slipping out the door after someone. A million views by lunch.":"Kiki's video is mostly a pitch-dark ballroom and a guest running out screaming when the lights died. A million views by lunch.");
  if(id==="quiet"&&s.f.stream)return P("月球最不正经的皇家舞会","The Moon's Most Ridiculous Royal Gala",s.f.left?"琪琪的视频里，一半是天花板上的流星，一半是老板钻出门去追人。播放量破了百万。":s.f.panic?"琪琪的视频里，一半是天花板上的流星，一半是灯灭后尖叫着往外跑的客人。播放量破了百万。":"琪琪的视频里，一半是天花板上的流星，一半是你跟克兰在大堂里的那场对质。播放量破了百万。",s.f.left?"Kiki's video is half shooting stars on the ceiling, half the owner slipping out the door after someone. A million views by lunch.":s.f.panic?"Kiki's video is half shooting stars on the ceiling, half a guest running out screaming when the lights died. A million views by lunch.":"Kiki's video is half shooting stars on the ceiling, half your stand-off with Crane in the lobby. A million views by lunch.");
  if(id==="quiet")return s.f.venue!=="dome"?P("月球最不正经的皇家舞会","The Moon's Most Ridiculous Royal Gala","琪琪把没有窗的晚宴剪成了一支搞笑视频，播放量破了百万。","Kiki cuts the windowless gala into a comedy clip. A million views by lunch."):
   s.f.released?P("银河巡回舞会，从月球启航","The Galaxy's Traveling Gala Begins","那道裂纹成了酒店的标志。客人说这是全宇宙最惊险的舞会。","The crack becomes the hotel's logo. Guests call it the most thrilling gala in the galaxy."):

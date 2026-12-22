@@ -47,6 +47,6 @@
 @media (max-width:420px){#life{margin:4px auto 32px}.lf-art{max-height:24vh;border-radius:10px}.lf-art.is-title{max-height:30vh}.lf-line{font-size:16px}.lf-choice{font-size:15px;padding:11px 12px}}
 /* Small phones: a slim strip of the scene stays above timed choices once the art has scrolled away. */
 .lf-strip{display:none}
-.lf-art.is-dark{background:#05070f}.lf-art.is-dark img{opacity:.2}.lf-strip.is-dark{opacity:.25}
+.lf-art.is-dark{background:#05070f}.lf-art.is-dark img{opacity:.2}.lf-strip.is-dark{position:relative;background-color:#05070f}.lf-strip.is-dark::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;background:#05070f;opacity:.8}
 @media (max-width:360px){.lf-strip{display:block;height:44px;border-radius:8px;background-size:cover;background-position:center;margin:0 0 8px}}
 .lf-line.is-tease{color:#7a6a92;font-style:italic}

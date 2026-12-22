@@ -432,10 +432,11 @@ html.mw-fs-active .scene-body{justify-content:flex-start}
 @media (max-width:430px){
  html[data-mw-settings-game="elsewhere"] body #mw-game-settings button{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important}
  html[data-mw-settings-game="elsewhere"] body .top a.home-link{display:inline-flex!important;align-items:center;justify-content:center;min-width:44px!important;min-height:44px!important}
- .music-credit .music-track{line-height:44px}
+ .music-credit .music-track,.vip-credits .music-track{line-height:44px}
+ .vip-credits a{display:inline-block;min-height:44px}
  .music-credit a{display:inline-block;min-height:44px}
  html[data-mw-settings-game="elsewhere"] body .top a.brand{display:inline-flex;align-items:center;min-height:44px}
 }
 @media (max-width:360px){
- .brand-divider,.brand{display:none}
+ .brand-divider,.brand,html[data-mw-settings-game="elsewhere"] body .top a.brand{display:none}
 }

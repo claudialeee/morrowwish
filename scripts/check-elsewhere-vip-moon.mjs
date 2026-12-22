@@ -132,6 +132,14 @@ s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'timeout', 'timeout',
 if(s.ending!=='saved'||!said(/you froze and a guest ran screaming/)||said(/left a room full of guests/))fail('a blackout timeout needs its own review line on a saved night: '+s.ending);
 s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 1, 'c2','c4']);
 {const pc=JSON.stringify(LIFE.postcard(s,s.ending));if(s.ending!=='quiet'||!said(/Next time, stay for the stars/)||said(/don't fight me either/)||/windowless/.test(pc)||!/the owner slipping out the door/.test(pc))fail('follow-Crane postcard and Ella line must fit that route: '+s.ending+' '+pc)}
+// Supervisor round: no-stream follow-Crane, a silent round 1, Bell after a frozen owner, the dark strip.
+s=tour([0, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 1, 1, 'c2','c4']);
+{const pc=JSON.stringify(LIFE.postcard(s,s.ending));if(s.f.stream||!s.f.left||said(/kept the stream going/)||(s.ending==='quiet'&&(/windowless gala/.test(pc)||!/pitch-dark ballroom/.test(pc))))fail('no-stream follow-Crane: Ella and the postcard must fit: '+s.ending+' '+pc)}
+s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 0, 'timeout']);
+if(!s.f.shaky||LIFE.scenes.duel2.timer(s)!==7)fail('a silent round 1 must also shorten round 2');
+{const st={f:{dark:true},secret:true,used:[],clues:[]};const r=JSON.stringify(LIFE.scenes.bell.choices[0].res(st));if(/Well done, kid/.test(r)||!/left the guests to Teddy/.test(r))fail('Bell must not praise an owner who froze in the dark')}
+if(!/\.lf-strip\.is-dark::after\{[^}]*background:#05070f;opacity:\.8\}/.test(fs.readFileSync(dir+'life-engine.css','utf8')))fail('the dark strip needs a dark layer, not a faded strip');
+if(!/@media \(max-width:360px\)\{\n \.brand-divider,\.brand,html\[data-mw-settings-game="elsewhere"\] body \.top a\.brand\{display:none\}/.test(fs.readFileSync(dir+'dreams.css','utf8')))fail('at 360 px and below the brand must stay hidden under the 44 px settings buttons');
 // Round 3 escalates: shorter clock, threat, and a way to back down.
 if(LIFE.scenes.duel3.timer>=LIFE.scenes.duel1.timer)fail('round 3 must be faster than round 1');
 s=tour([1, 1, 'dock',3,'leave', 'screen',3,'leave', 2, 0, 'timeout','timeout','drop']);
@@ -260,7 +268,7 @@ if(!LIFE.tease||!LIFE.tease(ctx.ELSEWHERE_LIVES.moon&&core.use('moon')))fail('a 
 if(!LIFE.card?.tease||!LIFE.card?.tag)fail('the Moon card must sell the new story');
 if(!/cardOrder\(\)\.map/.test(dreams)||!/navigator\.languages/.test(dreams))fail('lives list must lead with the played stories and follow the browser language');
 const css=fs.readFileSync(dir+'dreams.css','utf8'),audio=fs.readFileSync(dir+'dream-audio.js','utf8');
-if(!/#mw-game-settings button\{width:44px!important;min-width:44px!important;height:44px!important/.test(css)||!/\.music-credit \.music-track\{line-height:44px\}/.test(css)||!/\.music-credit a\{display:inline-block;min-height:44px\}/.test(css)||/margin:-15px/.test(css))fail('phone controls must be 44 px, and credit tap boxes must not overlap');
+if(!/#mw-game-settings button\{width:44px!important;min-width:44px!important;height:44px!important/.test(css)||!/\.music-credit \.music-track,\.vip-credits \.music-track\{line-height:44px\}/.test(css)||!/\.music-credit a\{display:inline-block;min-height:44px\}/.test(css)||/margin:-15px/.test(css))fail('phone controls must be 44 px, and credit tap boxes must not overlap');
 // Polish: dark 21:05 art from the existing ballroom file, a later-night fast-forward through 17:00, a mystery headline.
 if(LIFE.scenes.flicker.place!=='blackout'||LIFE.art.blackout!=='moon-ballroom'||!LIFE.dark?.includes('blackout')||!/is-dark/.test(eng))fail('the 21:05 blackout must use the dimmed ballroom art');
 {const st={f:{skipped:true},runs:1};if(LIFE.scenes.crane.lines(st).length!==2||LIFE.scenes.dome.lines(st).length!==LIFE.scenes.dome.lines({f:{}}).length-2||LIFE.scenes.crane.choices.length!==3)fail('later nights fast-forward 16:50 and 17:00, keeping the choices')}
