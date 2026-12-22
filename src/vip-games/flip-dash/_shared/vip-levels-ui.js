@@ -337,7 +337,7 @@ function startRows(){
  const i=pick(),v=levels()[i]||{},b=bestOf(idOf(i)),g=goals(i);
  const it=Object(v.intro)===v.intro?v.intro:null;
  const out=[L("LEVEL "+(i+1)+" · ","第 "+(i+1)+" 关 · ")+nameOf(i)+(v.boss?" · "+L("LASER BOSS","激光首领关"):""),it?L(it.en,it.cn):"",
-  (b[0]?"★ ":"☆ ")+g[0],(b[1]?"★ ":"☆ ")+g[1],(b[2]?"★ ":"☆ ")+g[2],timeLine(i),
+  (b[0]?"✓ ":"✗ ")+g[0],(b[1]?"✓ ":"✗ ")+g[1],(b[2]?"✓ ":"✗ ")+g[2],timeLine(i),
   b[3]?L("CLEARED · REPLAY IT FOR THE STARS YOU MISSED","已通过 · 可重玩补齐星星"):L("NOT CLEARED YET","尚未通过"),
   L("START GAME PLAYS LEVEL "+(i+1),"点「开始游戏」进入第 "+(i+1)+" 关")];
  // Empty rows (no time line yet) are left out.

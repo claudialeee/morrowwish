@@ -488,7 +488,7 @@ let arcT=null;
 // win: the mid-air second tap window after the player's own first tap in L01, {a,b} world x of its first and last
 // working tap (tapWin). The NOW cue shows from that first tap until b; the first time (until one success or two misses)
 // the world runs at 30% meanwhile.
-let ownN=0,ownX=-1,nowN=0,nowX=-1,l2=null,l2st=[],win=null,teachN=0,teachOK=false;  // l2: where the TAP AGAIN label was last drawn [x,y,half width]; l2st: open stars on screen then  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
+let ownN=0,ownX=-1,nowN=0,nowX=-1,l2=null,l2st=[],win=null,teachN=0,teachOK=false,nowT=null;  // l2: where the TAP AGAIN label was last drawn [x,y,half width]; l2st: open stars on screen then  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
 const tapWin=S0=>{const base=clone(S0);for(let i=0;i<120;i++)step(base,W,STEP,false,null);let a=-1,b=-1;
  for(let k=1;k<90;k++){const T=clone(S0);let dead=false;for(let i=0;i<k;i++){step(T,W,STEP,false,null);if(T.dead){dead=true;break;}}if(dead)break;
   const x=PX+T.dist;step(T,W,STEP,true,null);for(let i=k;i<120;i++)step(T,W,STEP,false,null);
@@ -666,9 +666,9 @@ tick(dt){
   if(f){if(pending>0)pending--;taps.push(steps);if(arcD&&PX+S.dist<arcX1-40||arcJob){arcD=null;arcT=null;arcJob=null;arcSeen=-1;}}ev.length=0;
   // L01 mid-air tap: an own tap inside the window is a success; outside it a miss. An own first tap at the path's first
   // tap point opens a new window.
-  if(o1&&win){if(PX+S.dist>=win.a-1&&PX+S.dist<=win.b+1)teachOK=true;else teachN++;win=null;toast=null;}
+  const hadWin=!!win;if(o1&&win){if(PX+S.dist>=win.a-1&&PX+S.dist<=win.b+1)teachOK=true;else teachN++;win=null;if(toast===nowT)toast=null;}
   step(S,W,STEP,f,ev);
-  if(o1&&!win&&Array.isArray(W.lv.guide)&&arcT&&arcT[1]&&PX+S.dist>=arcX1-40&&PX+S.dist<arcT[1][0])win=tapWin(S);
+  if(o1&&!win&&!hadWin&&Array.isArray(W.lv.guide)&&arcT&&arcT[1]&&PX+S.dist>=arcX1-40&&PX+S.dist<arcT[1][0])win=tapWin(S);
   // The ghost takes the same step, tapping where its saved run tapped.
   if(GH){const g=gi<gBest.k.length&&gBest.k[gi]===steps;if(g)gi++;step(GH,W,STEP,g,null);}
   steps++;effects(ev);
@@ -683,7 +683,8 @@ tick(dt){
  // A notice that ends hands over to the one it cut into; one with no time left is skipped, never drawn at alpha 0.
  // Path hint: plan one when the runner comes near an arc line; drop it once the runner is past its stars.
  if(S&&!ended&&!crash){const RXn=PX+S.dist;if(arcD&&RXn>arcEnd){arcD=null;arcT=null;}
-  if(win){if(RXn>win.b+1){if(!teachOK)teachN++;win=null;toast=null;}else if(!win.on){win.on=1;nowN++;say("NOW · TAP AGAIN!","就是现在 · 再点！",30);}}
+  // The NOW toast is re-shown if another toast ended it; only the NOW toast itself is cleared at the window end.
+  if(win){if(RXn>win.b+1){if(!teachOK)teachN++;win=null;if(toast===nowT)toast=null;}else if(!win.on||!toast){if(!win.on)nowN++;win.on=1;say("NOW · TAP AGAIN!","就是现在 · 再点！",30);nowT=toast;}}
   if(guided&&!arcD&&!arcJob)for(const o of W.texts)if(o.arc&&o.x>arcSeen&&RXn>=o.x-420&&RXn<o.x){arcSeen=o.x;arcJob=arcStart(S,o.x);break;}
   // Two first-tap times a frame (4 steps): at 30 fps the runner takes 2 steps a frame, so the search stays ahead of it.
   // The job's path starts from where the runner was; it is shown only while its first tap is still ahead.
