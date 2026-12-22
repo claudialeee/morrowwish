@@ -4280,7 +4280,7 @@ class CaptureBattle {
   // cohort fired 0 ults). While full & manual: re-flash the ready banner every
   // few seconds, and after a longer idle auto-cast it once so they SEE the payoff.
   tickUltReminder(dt){
-    if(this.autoMode||this.ultCinematic){ this._ultReadyT=0; this._ultRemindT=0; return; }
+    if(this.autoMode||this.ultCinematic||this.coach){ this._ultReadyT=0; this._ultRemindT=0; return; }
     if(this.ult<100){ this._ultReadyT=0; this._ultRemindT=0; return; }
     this._ultReadyT=(this._ultReadyT||0)+dt;        // total idle-while-ready (drives the failsafe)
     this._ultRemindT=(this._ultRemindT||0)+dt;      // cadence counter for re-flashing the prompt
@@ -5326,12 +5326,12 @@ class CaptureBattle {
       :touch
         ?(this.captureReady
           ?(english?'Wild cat almost tamed! Keep attacking!':'野猫快被收服了！继续攻击！')
-          :this.canUltimate()
+          :this.canUltimate()&&!this.coach
             ?(english?'Ultimate ready! Tap the cyclone button':'必杀技已准备好，点击旋风按钮')
             :(english?'Slide left to move · Hold right to attack · Tap Dodge'
               :'左侧滑动移动 · 右侧按住攻击 · 点击闪避'))
         :(this.captureReady?(english?'Wild cat almost tamed! Keep attacking!':'野猫斗志快耗尽了，收服它！')
-          :(this.canUltimate()?(english?'Ultimate ready! Press R':'必杀能量已满！按 R 释放')
+          :(this.canUltimate()&&!this.coach?(english?'Ultimate ready! Press R':'必杀能量已满！按 R 释放')
             :(packN>1?(english?`Wild pack ${live.length}/${packN} · aim with the mouse · Q/E skills`:`野猫群 ${live.length}/${packN} 只 · 鼠标瞄准 · Q/E 技能`)
               :(english?'Aim with the mouse · click to claw · Q/E skills · Space to dodge':'鼠标瞄准 · 左键猫爪 · Q/E 技能 · 空格闪避'))));
 
@@ -7531,7 +7531,7 @@ class CaptureBattle {
     }
     // Ult-ready announcement banner (one-time when the meter first fills).
     // Scorer B afa36e3f #5: never say "ready" while the Ultimate button still shows a cooldown.
-    if(this._ultReadyBanner>0&&!(this.ultCd>0)){
+    if(this._ultReadyBanner>0&&!(this.ultCd>0)&&!this.coach){/* director 17686126 #3: no "Ultimate ready" before lesson 4/4 ends */
       const k=Math.min(1,this._ultReadyBanner/1.4);
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.4); ctx.textAlign='center';
