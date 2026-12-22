@@ -77,22 +77,22 @@ async function probeEncodedPaths(origin){
 // each attempt's timeout, each retry logged.
 // A file that is really missing still fails after the last attempt.
 export const RETRY_DELAYS_MS=[2000,4000,8000,12000,16000];
-export function retryingFetch({delaysMs=RETRY_DELAYS_MS,deadlineMs=60000,timeoutMs=15000,warn=console.warn}={}){
+export function retryingFetch({delaysMs=RETRY_DELAYS_MS,deadlineMs=60000,timeoutMs=15000,warn=console.warn,fetchImpl=fetch,now=Date.now,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
   return async (url,init={},label=String(url))=>{
-    const start=Date.now(),attempts=delaysMs.length+1;
+    const start=now(),attempts=delaysMs.length+1;
     for(let attempt=1;;attempt++){
       let response=null,error=null;
-      try{response=await fetch(url,{...init,signal:AbortSignal.timeout(timeoutMs)});}catch(e){error=e;}
+      try{response=await fetchImpl(url,{...init,signal:AbortSignal.timeout(timeoutMs)});}catch(e){error=e;}
       const retryable=error||response.status===404||response.status>=500;
       const delay=delaysMs[attempt-1];
       // Stop when the next attempt, at its full timeout, could end past the deadline.
-      if(!retryable||attempt>=attempts||Date.now()-start+delay+timeoutMs>deadlineMs){
+      if(!retryable||attempt>=attempts||now()-start+delay+timeoutMs>deadlineMs){
         if(error)throw error;
         return response;
       }
       await response?.body?.cancel().catch(()=>{});
       warn("VIP asset retry: "+label+" attempt "+attempt+"/"+attempts+" "+(error?"fetch error: "+error.message:"HTTP "+response.status)+"; retrying in "+delay+" ms");
-      await new Promise(resolve=>setTimeout(resolve,delay));
+      await sleep(delay);
     }
   };
 }

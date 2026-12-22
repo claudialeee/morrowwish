@@ -298,7 +298,6 @@ await import("./test-vip-isolation.mjs");
     const p=new URL(req.url,"http://x").pathname,n=(hits.get(p)||0)+1;hits.set(p,n);
     if(req.headers.cookie!=="mw_vip=t"){res.writeHead(401);return res.end();}
     if(p==="/vip/content/latepage/"&&n<=2){res.writeHead(404);return res.end();}
-    if(p==="/vip/content/slow/a.js")return setTimeout(()=>{res.writeHead(404);res.end();},60);
     if(p.endsWith("/")&&p.split("/").length===5){res.writeHead(200,{"Content-Type":"text/html"});return res.end('<script src="/'+p.split("/")[3]+'/a.js"></script><a href="sub/">s</a>');}
     const mode=p.split("/")[3];
     const status=mode==="late"?(n<=2?404:200):mode==="late5xx"?(n<=1?503:200):mode==="gone"?404:mode==="down"?503:200;
@@ -315,11 +314,19 @@ await import("./test-vip-isolation.mjs");
     const gone=await run(["gone","down"]);
     assert.deepEqual(gone.failures.sort(),["down /vip/content/down/a.js HTTP 503","down /vip/content/down/sub/ HTTP 503","gone /vip/content/gone/a.js HTTP 404","gone /vip/content/gone/sub/ HTTP 404"],"a file that is really missing still fails");
     assert.equal(hits.get("/vip/content/gone/a.js"),6,"a missing file is tried six times, no more");
-    // The deadline counts each attempt's timeout: 5 ms waits, a 50 ms timeout and a 120 ms deadline allow 2 attempts.
-    const t0=Date.now(),slow=await checkVipGameAssets({origin,cookie:"mw_vip=t",games:["slow"],retry:{delaysMs:[5,5,5,5,5],deadlineMs:120,timeoutMs:50},log:()=>{},warn:()=>{}});
-    assert.deepEqual(slow.failures,["slow /vip/content/slow/a.js fetch error: The operation was aborted due to timeout"],"a hung file still fails");
-    assert.equal(hits.get("/vip/content/slow/a.js"),2,"the deadline stops retries before a timeout could overrun it");
-    assert.ok(Date.now()-t0<1000,"the deadline bounds the run");
+    // Default schedule on a fake clock (no real waits): a fast always-404 file gets all 6 attempts after
+    // 2+4+8+12+16 s; a file that hangs to its 15 s timeout gets 3 attempts, the last ending by 60 s.
+    const {retryingFetch,RETRY_DELAYS_MS}=await import("./test-vip-live-assets.mjs");
+    const clock=(cost,answer)=>{let t=0,calls=0;const slept=[];return {slept,calls:()=>calls,f:retryingFetch({warn:()=>{},now:()=>t,sleep:async ms=>{slept.push(ms);t+=ms;},fetchImpl:async()=>{calls++;t+=cost;return answer();}}),end:()=>t};};
+    assert.deepEqual(RETRY_DELAYS_MS,[2000,4000,8000,12000,16000]);
+    const fast=clock(0,()=>new Response("",{status:404}));
+    assert.equal((await fast.f("http://x/a.js")).status,404,"a missing file still fails");
+    assert.equal(fast.calls(),6);assert.deepEqual(fast.slept,RETRY_DELAYS_MS);
+    const hung=clock(15000,()=>{throw new Error("timeout");});
+    await assert.rejects(hung.f("http://x/a.js"),/timeout/,"a hung file still fails");
+    assert.equal(hung.calls(),3);assert.ok(hung.end()<=60000,"the deadline bounds the run: "+hung.end());
+    const recovers=clock(0,(()=>{let n=0;return ()=>new Response("",{status:++n<3?404:200});})());
+    assert.equal((await recovers.f("http://x/a.js")).status,200);assert.equal(recovers.calls(),3);
   }finally{server.close();}
   console.log("VIP live smoke retry: 404/503-then-200 passes for pages and assets; always-404/503 fails after 6 attempts; the deadline counts each attempt timeout.");
 }
