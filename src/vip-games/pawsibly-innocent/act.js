@@ -659,7 +659,7 @@ const swept=()=>s.fish.every(f=>f.taken)&&!s.queue.length&&(!s.guard||s.guard.ta
 // The flap opens only for a run that clears the room: leaving now must earn at least one star. Mindless rushes (3 fish and
 // out) never reach it (Q1 supervisor), so every escape is a clear. shortBy() is how many base points are still missing.
 const clearBase=()=>Math.ceil(CFG.stars[0]/CFG.flap),timeBonusNow=()=>swept()?CFG.timeBonus*Math.max(0,Math.floor(CFG.time-s.time)):0,
- shortBy=()=>Math.max(0,clearBase()-s.score-timeBonusNow());
+ shortBy=()=>s.items.some(it=>it.state==="shelf")?Math.max(0,clearBase()-s.score-timeBonusNow()):0; // failsafe: nothing left to knock over, no points gate
 function finish(kind){if(tutOn()){s.tut.done=true;actSave().tut=1;saveGame();s.events.push({type:"tutorialDone",t:s.time})}s.done=true;input.drag=null;input.keys.clear();const base=s.score,bonus=kind==="escape"?timeBonusNow():0,
  final=kind==="escape"?Math.round((base+bonus)*CFG.flap):base,stars=kind==="escape"?(STAGE===0&&CFG.noFail?(s.star3Lost?2:3):Math.min(starsFor(final),(CFG.noFail||s.peak<CFG.star3Susp)&&!s.star3Lost?3:2)):0;
  const spot=s.spot||{t:s.time,place:landmark(s.cat),moving:false};
@@ -832,7 +832,7 @@ function fillResult(){const r=s.result;
  const tip=r.kind==="time"?"tipTime":r.kind==="escape"?(r.star3Lost?(r.star3Why==="susp"?(CFG.noFail?"tipSuspFull":"tipStar3"):"tipClose"):r.stars<3?(CFG.noFail?"tipPts3":"tipStar3"):""):r.recap.moving||r.strikes?"tipMoving":r.evidence&&CFG.evidenceMul>1?"tipEvidence":"tipSitting";
  // Director 22:24Z (references): the card lists the room's three star conditions and which were earned (replay for star 3);
  // the generic "star 3 needs" tip is then redundant and dropped; a tip naming the cause stays. Room 1 adds what comes next.
- const th=$("resultHint");if(th){const nx1=STAGE===0&&r.kind==="escape"?tr("nextRoom2"):"",gen=tip==="tipPts3"||tip==="tipStar3",tt=tip&&!gen?tr(tip,{g:CFG.grace,pts:CFG.stars[2],n:r.peak,lim:CFG.star3Susp}):"";th.hidden=false;setText("resultHint",[starRules(r),tt,nx1].filter(Boolean).join("\n"))}
+ const th=$("resultHint");if(th){const nx1=STAGE===0&&r.kind==="escape"?tr("nextRoom2"):"",gen=tip==="tipPts3"||tip==="tipStar3"||STAGE===0&&CFG.noFail&&tip==="tipClose"&&r.star3Why==="move",tt=tip&&!gen?tr(tip,{g:CFG.grace,pts:CFG.stars[2],n:r.peak,lim:CFG.star3Susp}):"";th.hidden=false;setText("resultHint",[starRules(r),tt,nx1].filter(Boolean).join("\n"))}
  const nx=$("nextResult");if(nx)nx.hidden=!(r.kind==="escape"&&STAGE+1<STAGES.length);$("retryResult")?.classList?.toggle?.("secondary",!!nx&&!nx.hidden);
  const dy=$("dailyResult");if(dy){dy.hidden=!(unlocked()>=DAILY_AT()&&!STAGES[STAGE].daily&&!(nx&&!nx.hidden&&STAGE+1===DAILY_AT()));dy.textContent=tr("dailyGo")}}
 function starRules(r){const m=k=>r.stars>=k?" ✓":" ○";if(STAGE===0&&CFG.noFail)return tr("sr1")+(r.kind==="escape"?" ✓":" ○")+" · "+tr("sr3room1")+m(3);

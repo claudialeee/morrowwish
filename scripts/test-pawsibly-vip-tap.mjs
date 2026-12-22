@@ -282,6 +282,17 @@ check('P11-1b: the pot named is the one by the route, not the nearest pot (potPi
  assert.ok(!P.some(q=>Math.hypot(q.x-near.x,q.y-near.y)<1.5),'the nearest pot is off this route');assert.equal(g.test.potLabels(),1);
 });
 
+check('F1 failsafe (PA 22:44Z): with nothing left to knock over, the points gate lifts, so room 1 always ends at the flap',()=>{
+ const g=boot(),s=g.s();s.started=true;const o=s.owner;o.mode='nap';o.t=1e9;o.path=[];for(const it of s.items)it.state='gone';s.score=0;s.got=g.test.cfg.need;
+ assert.equal(g.test.shortBy(),0,'no points gate once every pot is down');place(g,s.door.x+.5,s.door.y+.5);g.test.step(.5);assert.equal(s.result?.kind,'escape','out the flap');
+});
+check('F2 failsafe: a held walk always goes on the second tap, and an owner who keeps watching never re-holds it',()=>{
+ const g=boot(),s=g.s(),o=s.owner;place(g,0.5,6.5);o.x=5.5;o.y=3.5;o.mode='hold';o.base=o.ang=90*DEG;o.path=[];o.t=1e9;
+ g.tap(9.5,6.5);assert.equal(g.test.hold(),true,'held');for(let i=0;i<60*10;i++)g.test.step(1/60);assert.equal(g.test.hold(),true,'scenario: 10 s and the owner still watches the row');
+ g.tap(9.5,6.5);g.test.step(1);assert.equal(g.test.hold(),false,'the second tap lifts the hold');assert.ok(s.cat.x>0.9,'the cat walks: '+s.cat.x);
+ const n=s.events.filter(e=>e.type==='riskyReHold').length;for(let i=0;i<60*4&&g.test.walk();i++){g.test.step(1/60);assert.equal(g.test.hold(),false,'no re-hold after the player chose to go')}assert.equal(s.events.filter(e=>e.type==='riskyReHold').length,n);
+});
+
 const bad=results.filter(r=>r[0]!=='ok');
 for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
 if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tap checks failed`);process.exit(1)}

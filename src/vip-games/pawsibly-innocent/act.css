@@ -100,6 +100,8 @@ html:not(.pi-tall) .music-permission{left:max(10px,env(safe-area-inset-left));tr
 #gameMenu .back{min-height:44px;display:inline-flex;align-items:center}
 .act-tip{margin:6px 0 0;font-size:14px;font-weight:800;color:#8d6a86;line-height:1.35}
 .act-tip[hidden]{display:none}
+/* The result hint is one line per point: the star checklist, the tip, the next room (rule J). */
+#resultHint{white-space:pre-line}
 /* Fullscreen button without a font for its glyph: a short word (Full / Exit, 全屏 / 退出), as wide as it needs. */
 html[data-mw-fullscreen-game] .mw-fullscreen-toggle[data-short]{width:auto!important;max-width:none!important;min-width:56px!important;padding:0 10px!important;font:900 14px/1 Nunito,system-ui,sans-serif!important}
 /* Phones: the menu covers the screen, not just the board, so Classic and "← Morrow Wish" are not under an inner scroll
@@ -112,7 +114,8 @@ html[data-mw-fullscreen-game] .mw-fullscreen-toggle[data-short]{width:auto!impor
 /* Short phones (320x568, 320x640): the whole result card, title to Retry, fits without scrolling; text stays 14 px.
    Phones only (and very short landscape), not laptops (review round 10 N2). */
 @media(max-height:700px) and (max-width:600px),(max-height:480px){
- .modal{padding:10px 12px 12px}
+ .overlay{padding:4px}
+ .modal{padding:10px 12px 12px;max-height:100%}
  .modal h2{font-size:22px}
  .act-score{font-size:38px;margin:4px 0 0}
  .act-stars{font-size:22px;letter-spacing:4px}
@@ -121,4 +124,5 @@ html[data-mw-fullscreen-game] .mw-fullscreen-toggle[data-short]{width:auto!impor
  .act-tip{line-height:1.25;margin:2px 0 0}
  .act-actions{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
  .act-actions .button{padding:12px 16px}
+ .modal>:last-child{margin-bottom:0}
 }
