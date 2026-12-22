@@ -80,7 +80,7 @@ reconcile();
 function requirement(b){
  const v=number(state[b.stat]),need=Math.max(0,b.goal-v);
  switch(b.stat){
- case 'runs':return tr('完成 '+b.goal+' 局（累计 '+Math.floor(v)+' 局）','Finish '+b.goal+' runs ('+Math.floor(v)+' so far)');
+ case 'runs':return tr('玩 '+b.goal+' 局（已玩 '+Math.floor(v)+' 局）','Play '+b.goal+(b.goal===1?' run':' runs')+' ('+Math.floor(v)+' played)');
  case 'duration':return tr('单局存活 '+b.goal+' 秒','Survive '+b.goal+' seconds in one run');
  case 'delivered':return tr('单局送达 '+b.goal+' 件包裹','Deliver '+b.goal+' parcels in one run');
  case 'fed':return tr('单局成功喂食 '+b.goal+' 次','Feed '+b.goal+' fish in one run');
@@ -133,7 +133,7 @@ function showTeaser(){
 }
 function render(){
  mount();if(!card)return;
- card.hidden=false;card.replaceChildren();
+ card.hidden=false;card.replaceChildren();card.setAttribute('aria-label',tr('徽章收藏','Achievement collection'));
  const head=textNode('div','','mw-ach-head',card);
  textNode('h3',tr('徽章收藏','Achievement Collection'),'',head);
  textNode('span',count()+' / '+badges.length,'mw-ach-count',head);
