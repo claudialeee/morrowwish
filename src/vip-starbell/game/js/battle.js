@@ -239,7 +239,7 @@ class CaptureBattle {
     // the camera offset in draw() = maxShake * trauma² (squared falloff), decaying
     // ~1.8/s. shakeTrauma replaces the old shakeT-that-never-moved-the-camera.
     this.shakeTrauma = 0; this.shakeDirX = 0; this.shakeDirY = 0;
-    this.hint = this.game?.keyless ? '左侧滑动移动 · 右侧按住攻击 · 点击闪避' : '鼠标瞄准 · 左键猫爪 · 空格闪避 · 斗志清零即收服'; // VIP: no key names on touch
+    this.hint = window.MorrowwishI18n?.get?.() !== 'zh' ? (this.game?.keyless ? 'Slide left to move · Hold right to attack · Tap Dodge' : 'Aim with the mouse · click to claw · Space to dodge · empty its spirit to tame it') : (this.game?.keyless ? '左侧滑动移动 · 右侧按住攻击 · 点击闪避' : '鼠标瞄准 · 左键猫爪 · 空格闪避 · 斗志清零即收服'); // VIP: no key names on touch
     this.captureReady = false;
     this._ultAnnounced = false; this._ultReadyBanner = 0; this._captureBanner = 0;
     this._ultResultBanner = 0; this._ultResultText = ''; this._ultResultColor = '#ffd36b';
