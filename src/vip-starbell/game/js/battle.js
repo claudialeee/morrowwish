@@ -2028,7 +2028,7 @@ class CaptureBattle {
     if(!this._guidedGuardian||!e?.maxhp)return 0;
     return this.coach?e.maxhp*.15*(this.coach.steps.length-this.coach.i):(this._firstSafe&&!this._postLungeDone)?e.maxhp*.12:0;
   }
-  atGuidedFloor(){const e=this.liveEnemies?.()[0];const fl=this.guidedFloor(e);return fl>0&&e.hp<=fl+e.maxhp*.05;}
+  atGuidedFloor(){if(this.coach?.steps[this.coach.i]?.key==='attack')return false;/* review s9 r3 #1: the attack lesson's own hit is never refused */const e=this.liveEnemies?.()[0];const fl=this.guidedFloor(e);return fl>0&&e.hp<=fl+e.maxhp*.05;}
   floorCue(f){
     const now=performance.now()/1000;if(now-(this._floorCueAt||-9)<1.5)return;this._floorCueAt=now;this._floorCues=(this._floorCues||0)+1;
     const en=window.MorrowwishI18n?.get?.()!=='zh',t=this.coach?(en?'Do the lesson first':'先完成这一课'):(en?'Wait for its glow, then dodge':'等它发光，再闪避');
@@ -2049,7 +2049,8 @@ class CaptureBattle {
     // starbell-9 lane (18:30Z): a refused tap stalled lesson 2 ("hit it once") for a player who stays far, so in fight 1 an explicit
     // far tap dashes the cat in to claw range (a short glide, no contact hit) and the claw lands on a following tap; auto-fire stays quiet.
     // review s9 r2 #1: fight 1 only (_firstSafe); other guardian fights keep the old basic. r2 #7: no dash-in on the walk lesson.
-    if (f === this.me() && this._guidedGuardian && this._firstSafe && this.rangeCue(f, !!auto)) { if (!auto && this.coach?.steps[this.coach.i]?.key !== 'move') this.dashIn(f); return; }
+    // review s9 r3 #2: the cue runs in every fight; only fight 1 refuses (and dashes in).
+    if (f === this.me()) { const far = this.rangeCue(f, !!auto); if (far && this._guidedGuardian && this._firstSafe) { if (!auto && this.coach?.steps[this.coach.i]?.key !== 'move') this.dashIn(f); return; } }
     // starbell-9 lane (18:43Z, review r1 #7): in fight 1 a claw on a boss held at its lesson floor would do 0%, so it is refused and the
     // lesson is named instead (director 18:03Z line 1: no basic hit below 5%, ever).
     if (f === this.me() && this._guidedGuardian && this._firstSafe && this.atGuidedFloor()) { if (!auto) this.floorCue(f); return; }
