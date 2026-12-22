@@ -7,33 +7,34 @@ window.FD_LEVELS=[
  {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:28.9,length:9000,boss:false,easy:true,
   // Guided (upgrade.js): the prompts shown, in order, when the world slows before a crash; a hit rewinds instead.
   guide:[{en:"TAP TO FLIP",cn:"点一下 · 翻转"},{en:"TAP · DODGE THE WALL",cn:"点一下 · 躲开墙"}],
-  // Coach lines (stranger runs 4189729f): each names a thing on screen and sits just before it, and each new thing
-  // (pink blocks, gold stars, the mid-air double tap, the boost rail, a middle-lane star row) is named before it arrives.
+  // Coach lines (stranger runs 4189729f): each names a thing on screen and sits about 130 px before it, so line and
+  // target share the screen (review R9-1); each new thing (pink blocks, gold stars, the mid-air double tap, the boost
+  // rail, a middle-lane star row) is named before it arrives.
   objects:[
-  {t:"text",x:560,y:250,en:"DODGE PINK BLOCKS · GRAB GOLD ★",cn:"躲开粉色方块 · 收集金色 ★"},
+  {t:"text",x:1070,y:250,en:"DODGE PINK BLOCKS · GRAB GOLD ★",cn:"躲开粉色方块 · 收集金色 ★"},
   {t:"star",x:1200,y:126},
   {t:"wall",x:1200,from:"floor",n:1},
   {t:"wall",x:2145,from:"ceil",n:1},
   {t:"wall",x:2625,from:"floor",n:1},
   {t:"star",x:3105,y:410},
   {t:"wall",x:3105,from:"ceil",n:1},
-  {t:"text",x:3405,y:250,en:"MIDDLE ★: TAP, TAP AGAIN MID-AIR",cn:"中间的 ★：点一下，空中再点"},
+  {t:"text",x:3875,y:250,en:"MIDDLE ★: TAP, TAP AGAIN MID-AIR",cn:"中间的 ★：点一下，空中再点"},
   {t:"star",x:4005,y:250},
   {t:"wall",x:4905,from:"ceil",n:1},
   {t:"wall",x:5235,from:"floor",n:1},
   {t:"star",x:5745,y:268},
-  {t:"text",x:6100,y:250,en:"BOOST RAIL: TOUCH IT TO SPEED UP",cn:"加速轨：碰到就加速"},
   {t:"wall",x:6465,from:"floor",n:1},
+  {t:"text",x:6515,y:250,en:"BOOST RAIL: TOUCH IT TO SPEED UP",cn:"加速轨道：碰到就加速"},
   {t:"boost",x:6645,w:360},
   {t:"wall",x:7185,from:"ceil",n:1},
-  {t:"text",x:7600,y:250,en:"★★★: TAP, TAP AGAIN MID-AIR",cn:"★★★：点一下，空中再点"},
+  {t:"text",x:7910,y:250,en:"★★★: TAP, TAP AGAIN MID-AIR",cn:"★★★：点一下，空中再点"},
   {t:"star",x:8040,y:268},
   {t:"star",x:8100,y:262},
   {t:"star",x:8160,y:268},
   {t:"wall",x:8700,from:"floor",n:1}
  ]},
  {id:"L02",name:{en:"Pinch Point",cn:"夹缝"},speed:310,timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
-  {t:"text",x:535,y:250,en:"PINK BLOCK: FLIP TO THE OPEN SIDE",cn:"粉色方块：翻到空着的一边"},
+  {t:"text",x:1273,y:250,en:"PINK BLOCK: FLIP TO THE OPEN SIDE",cn:"粉色方块：翻到空着的一边"},
   {t:"star",x:1403,y:126},
   {t:"block",x:1403,y:436},
   {t:"wall",x:1700,from:"floor",n:1},
