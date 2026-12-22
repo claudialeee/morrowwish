@@ -8,6 +8,24 @@ function check(name,fn){try{fn();passed++;}catch(e){failed.push(name+': '+e.mess
 const many=(tier,from=0,count=400)=>{const out=[];for(let seed=1;seed<=count;seed++){const rng=R.makeRng(seed);for(let i=0;i<from;i++)R.generatePhrase(tier,rng,i);out.push(R.generatePhrase(tier,rng,from));}return out;};
 const kinds=p=>p.map(x=>x.kind);
 
+check('easy (the opening): a wider timing window and a slower beat; off by default.',()=>{
+ const plain=R.createDuel({tier:0,seed:3}),easy=R.createDuel({tier:0,seed:3,easy:true});
+ assert.equal(plain.easy,false);assert.equal(easy.easy,true);
+ assert.ok(Math.abs(R.beatMs(easy,0)/R.beatMs(plain,0)-R.EASY.beat)<1e-9);
+ assert.ok(R.EASY.window>1&&R.EASY.beat>1);
+});
+// The opening (easy) as a first-timer plays it: hit rate acc, each tap up to jit ms off the beat.
+const playEasy=(acc,seed,jit,mercy=0)=>{const s=R.createDuel({tier:0,seed,now:0,easy:true,mercy}),rng=R.makeRng(seed*13+3),done=new Set(),rails=new Map();let t=0;
+ while(!s.over&&t<400000){t+=8;R.tick(s,t);const p=s.phrase;if(!p)continue;if(!rails.has(p.index))rails.set(p.index,{max:Math.max(...p.notes.map(x=>x.rail)),cleared:!!s.cleared});if(p.called<p.n)continue;
+  for(let i=0;i<p.n;i++){const k=p.index+':'+i,at=R.beatTime(p,i)+(rng()*2-1)*jit;if(done.has(k)||t<at)continue;done.add(k);if(p.notes[i].kind==='note'&&rng()<acc)R.press(s,p.notes[i].rail,t);}}
+ return {win:s.win,rails:[...rails.values()]};};
+check('easy opening (GAME-CRAFT D1/D3): 2 bells until a phrase is cleared; a 70% first-timer with 180 ms slop wins on try 1 or 2.',()=>{
+ const idle=playEasy(0,4,0);assert.equal(idle.win,false);assert.ok(idle.rails.every(r=>r.max<=1),'idle: never cleared, so 2 bells throughout');
+ let widened=0;for(let k=1;k<=12;k++){const r=playEasy(1,k,0);assert.equal(r.win,true);assert.ok(r.rails.filter(x=>!x.cleared).every(x=>x.max<=1));if(r.rails.some(x=>x.cleared&&x.max>=2))widened++;}
+ assert.ok(widened>=1,'after a cleared phrase the next ones use all four bells');
+ let ok=0;for(let k=1;k<=12;k++)if(playEasy(.7,k,180).win||playEasy(.7,k+100,180,1).win)ok++;
+ assert.ok(ok>=11,'first-timer wins on try 1-2 in '+ok+'/12');
+});
 check('API surface matches the integration contract.',()=>{
  for(const k of['startDuel','isDuelOpen','generatePhrase','judge','bellsFor'])assert.equal(typeof R[k],'function',k);
  assert.equal(R.isDuelOpen(),false);
@@ -676,6 +694,38 @@ check('Demo does not use up a showKeys story edge: the keys stay for the first 2
  const z=R.createDuel({tier:2,seed:3,now:0,twist:'gap',demo:true});assert.equal(R.keysShown(z,0),false,'no edge: the demo hides keys at tier 2 as before');
  const ev=[];for(let t=0;s.index<1||s.phrase?.demo;t+=10)ev.push(...R.tick(s,t));
  assert.ok(!ev.some(e=>e.type==='edge'&&e.effect==='showKeys'),'no showKeys cue during the demo');
+});
+check('practice: the first phrase waits for each tap, a wrong bell costs no HP, and it does not open the other bells',()=>{
+ const s=R.createDuel({tier:0,seed:5,easy:true,practice:true,now:0,lead:0});
+ let ev=R.tick(s,0);const ph=ev.find(e=>e.type==='phrase');assert.ok(ph&&ph.practice&&ph.two,'phrase 0 is a 2-bell practice');
+ const p=s.phrase;ev=R.tick(s,p.respT0+60000); // a minute of waiting: nothing is missed
+ assert.equal(s.catHp,s.catMax,'waiting costs nothing');assert.ok(p.results.every(r=>r===null),'no result while waiting');
+ const want=p.notes[0].rail,wrong=want===0?1:0;
+ assert.equal(R.press(s,wrong,p.respT0+60001)[0].type,'practiceWrong');assert.equal(s.catHp,s.catMax,'a wrong bell costs no HP');
+ let t=p.respT0+60002;for(let i=0;i<p.n;i++){const e=R.press(s,p.notes[i].rail,t);assert.equal(e[0].result,'perfect');t+=5000;R.tick(s,t);}
+ assert.equal(s.cleared,false,'the practice does not count as the cleared phrase (D3)');
+ ev=R.tick(s,t+10000);const next=ev.find(e=>e.type==='phrase');assert.ok(next&&!next.practice&&next.two,'phrase 2 is timed and still 2 bells');
+});
+// Amendment 4: a sloppy player (60-230 ms late, 30% wrong bell, 15% skipped; 400-900 ms to react to a waiting bell).
+const sloppy=(opts,seed)=>{const s=R.createDuel({seed,now:0,...opts}),rng=R.makeRng(seed*31+7),done=new Set(),lanes=new Set();let t=0;
+ while(!s.over&&t<600000){t+=8;for(const e of R.tick(s,t))if(e.type==='phrase')lanes.add(e.lanes);const p=s.phrase;if(!p||p.called<p.n)continue;
+  if(p.practice){if(p.ticked>p.next&&!p.waitAt)p.waitAt=t+400+rng()*500;if(p.waitAt&&t>=p.waitAt){p.waitAt=0;const want=p.notes[p.next].rail;if(rng()<.3)R.press(s,(want+1)%2,t);R.press(s,want,t+1);}continue;}
+  for(let i=0;i<p.n;i++){const k=p.index+':'+i,at=R.beatTime(p,i)+60+rng()*170;if(done.has(k)||t<at)continue;done.add(k);const x=p.notes[i];if(x.kind!=='note'||rng()<.15)continue;
+   const n=Math.max(2,...p.notes.map(y=>y.rail+1));R.press(s,rng()<.3?(x.rail+1)%n:x.rail,t);}}
+ return {win:!!s.win,secs:t/1000,lanes:[...lanes],hp:s.catHp};};
+check('sloppy bot (director B2/B3): fight 1 (tutorial, 1 -> 2 bells) and fight 2 (2 -> 3 bells) cannot be lost and are won 12/12 with no HP lost; fight 3 (3 -> 4 bells) is the first that can be lost and is won on try 1-2 in >= 11/12',()=>{
+ let open=0,w1=0,w2=0;for(let k=1;k<=12;k++){const o=sloppy({tier:1,easy:true,practice:true,safe:true,maxBells:2},k); /* fight 1, the tutorial (no opening duel since the 07:29Z RETURN) */if(o.win&&o.hp===100&&o.lanes[0]===1&&o.lanes.every(n=>n<=2))open++;
+  const a=sloppy({tier:1,easy:true,safe:true,startBells:2,maxBells:3},k);if(a.win&&a.hp===100&&a.lanes.every(n=>n===2||n===3))w1++;
+  const b=sloppy({tier:1,easy:true,startBells:3,maxBells:4},k);assert.ok(b.lanes.every(n=>n===3||n===4),'fight 2 goes 3 -> 4 bells');if(b.win||sloppy({tier:1,easy:true,startBells:3,maxBells:4,mercy:1},k+100).win)w2++;}
+ assert.equal(open,12,'opening '+open+'/12');assert.equal(w1,12,'fight 1 '+w1+'/12');assert.ok(w2>=11,'fight 2 '+w2+'/12');
+ const idle=R.createDuel({tier:1,seed:3,now:0,easy:true,startBells:3,maxBells:4});let t=0;while(!idle.over&&t<600000){t+=8;R.tick(idle,t);}assert.equal(idle.win,false,'fight 2 is a real fight (an idle player loses)');
+});
+check('safe duel (stranger r19): a player who misses every timed note still wins, because each missed phrase is followed by a waiting one',()=>{
+ for(const o of [{tier:0,easy:true,practice:true,safe:true,maxBells:2},{tier:1,easy:true,safe:true,startBells:2,maxBells:3}]){const s=R.createDuel({seed:9,now:0,...o});let t=0,waits=0;
+  while(!s.over&&t<900000){t+=8;for(const e of R.tick(s,t))if(e.type==='phrase'&&e.practice)waits++;const p=s.phrase;if(!p||p.called<p.n)continue;
+   if(p.practice){if(p.ticked>p.next&&!p.at)p.at=t+3000;if(p.at&&t>=p.at){p.at=0;R.press(s,p.notes[p.next].rail,t);}}
+   else for(let i=0;i<p.n;i++){if(!p.results[i]&&t>=R.beatTime(p,i)+20&&!p['w'+i]){p['w'+i]=1;R.press(s,(p.notes[i].rail+1)%2,t);}}}
+  assert.equal(s.win,true,'tier '+o.tier+' ends in a win');assert.equal(s.catHp,s.catMax);assert.ok(waits>=2,'waiting phrases came back');}
 });
 if(process.env.MERCY_TABLE)console.log(JSON.stringify(globalThis.__mercyTable));
 console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
