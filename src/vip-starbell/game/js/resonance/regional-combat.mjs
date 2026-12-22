@@ -418,16 +418,20 @@ function install(){
     resolves (the old floating text was cut to 11 characters and lasted half a second). The Dodge button pulses meanwhile. */
  function lungeCall(b,on){b._vipLungeOpen=!!on;const ui=document.getElementById("battle-ui"),old=document.getElementById("sb-lunge-call");document.getElementById("mv-dodge")?.classList.toggle("sb-lunge-pulse",!!on);if(!on){old?.remove();return;}if(old||!ui)return;
   const d=document.createElement("div");d.id="sb-lunge-call";d.setAttribute("role","status");const a=document.createElement("b");a.textContent=tr(["⚠ 它要扑过来了！点「闪避」或走出金圈","⚠ It will lunge! Tap Dodge or leave the gold ring"]);const c=document.createElement("span");c.textContent=tr(["躲开：必杀充满 · 被扑中：掉血","Dodge it: Ultimate full · Get hit: lose HP"]);d.append(a,c);ui.append(d);}
+ /* self-play v44 x30-47s: a fixed spot covered the player at the arena edge. The line now sits 80 px above the player, or below
+    them when they stand high, kept clear of the HUD and the controls. */
+ function lungePos(b,me){const d=document.getElementById("sb-lunge-call"),cv=b.game?.canvas,H=b.game?.H;if(!d||!cv||!H||!me)return;const r=cv.getBoundingClientRect(),u=d.parentElement.getBoundingClientRect();if(!r.height||!u.height)return;
+  const y=r.top-u.top+me.y*r.height/H,h=d.offsetHeight||64,top=y>u.height*.45?y-h-80:y+50;d.style.top=Math.round(Math.max(200,Math.min(u.height-h-200,top)))+"px";d.style.bottom="auto";}
  function bellLunge(b,r,dt){
   const e=b.liveEnemies()[0],me=b.me?.();if(!e||!me)return false;const L=r.lunge||(r.lunge={phase:"idle",next:guidedFirst(b)?1.4:LUNGE.first,told:false});
   if(L.phase==="idle"){if(r.cast)return false;L.next-=dt;if(L.next>0)return false;
    L.phase="glow";L.t=LUNGE.glow;L.tx=me.x;L.ty=me.y;L.ox=e.x;L.oy=e.y;L.ring=0;L.safe=new Set();e.pose="windup";
    if(!L.told){L.told=true;notice(b,"它发光了——马上扑向你站的地方！点「闪避」或走开。","It glows, then lunges where you stand! Dodge or step away.");}
    b.vfx.text(e.x,e.y-58,tr(["✦ 发光了！","✦ Glowing!"]),"#ffd36b",18);if(guidedFirst(b))lungeCall(b,true);return true;}
-  if(L.phase==="glow"){L.t-=dt;L.ring-=dt;/* director 17686126 #2: a short slow-motion while the zone still tracks, so the glow reads as a decision */if(guidedFirst(b)&&L.t>LUNGE.glow*.5)b.slowmo=Math.max(b.slowmo||0,.05);/* director CHANGES 2 / supervisor r5-3: the zone follows the player until halfway through the glow, then locks, so standing still gets hit */if(guidedFirst(b)&&L.t>LUNGE.glow*.5){L.tx=me.x;L.ty=me.y;}if(L.ring<=0){L.ring=.22;if(guidedFirst(b))b.vfx.ring(L.tx,L.ty,{r0:LUNGE.radius,vr:0,life:.24,color:"#ffd36b",width:4});b.vfx.ring(e.x,e.y,{r0:30,vr:90,life:.4,color:"#ffd36b",width:4});b.vfx.ring(L.tx,L.ty,{r0:LUNGE.radius,vr:-30,life:.3,color:"#ff7a5a",width:3});}
+  if(L.phase==="glow"){L.t-=dt;L.ring-=dt;if(guidedFirst(b))lungePos(b,me);/* director 17686126 #2: a short slow-motion while the zone still tracks, so the glow reads as a decision */if(guidedFirst(b)&&L.t>LUNGE.glow*.5)b.slowmo=Math.max(b.slowmo||0,.05);/* director CHANGES 2 / supervisor r5-3: the zone follows the player until halfway through the glow, then locks, so standing still gets hit */if(guidedFirst(b)&&L.t>LUNGE.glow*.5){L.tx=me.x;L.ty=me.y;}if(L.ring<=0){L.ring=.22;if(guidedFirst(b))b.vfx.ring(L.tx,L.ty,{r0:LUNGE.radius,vr:0,life:.24,color:"#ffd36b",width:4});b.vfx.ring(e.x,e.y,{r0:30,vr:90,life:.4,color:"#ffd36b",width:4});b.vfx.ring(L.tx,L.ty,{r0:LUNGE.radius,vr:-30,life:.3,color:"#ff7a5a",width:3});}
    if(L.t<=.3)for(const f of living(b))if((f.inv||0)>0||f.dashT>0)L.safe.add(f);
    if(L.t<=0){L.phase="dash";L.t=LUNGE.dash;L.ox=e.x;L.oy=e.y;}return true;}
-  if(L.phase==="dash"){L.t-=dt;const k=1-Math.max(0,L.t)/LUNGE.dash;e.x=L.ox+(L.tx-L.ox)*k;e.y=L.oy+(L.ty-L.oy)*k;
+  if(L.phase==="dash"){L.t-=dt;if(guidedFirst(b))lungePos(b,me);const k=1-Math.max(0,L.t)/LUNGE.dash;e.x=L.ox+(L.tx-L.ox)*k;e.y=L.oy+(L.ty-L.oy)*k;
    for(const f of living(b))if((f.inv||0)>0||f.dashT>0)L.safe.add(f);
    if(L.t>0)return true;
    let hit=false;const hp0=me.hp;for(const f of living(b)){if(L.safe.has(f)||Math.hypot(f.x-L.tx,f.y-L.ty)>LUNGE.radius)continue;hit=true;b.hurtMe(f.maxhp*(guidedFirst(b)?.4:LUNGE.hit),f.x,f.y,f);}
