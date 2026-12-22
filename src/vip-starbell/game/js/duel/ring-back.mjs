@@ -256,6 +256,7 @@ export function bellsFor(stats,win,goal=null){
 // e.g. {need:1} = land at least one echo x2. have = echoes already landed in earlier verses of the same fight.
 export function goalMet(stats,goal){if(!goal||!(Number(goal.need)>0))return true;return (Number(stats?.echoes)|0)+(Number(goal.have)|0)>=Number(goal.need);}
 export const GOAL_TEXT=Object.freeze({
+ soon:Object.freeze(["第三个铃：等假音出现时，会教你怎么拿","3rd bell: you'll learn how when a fake note appears"]),
  card:Object.freeze(["第三个铃：至少敲中一次回声 ×2（有假音的句子，最后一拍再敲假音那条轨）","3rd bell: land at least one echo x2 (on a phrase with a fake, ring the fake's rail on the extra last beat)"]),
  missed:Object.freeze(["差一次回声 ×2，第三个铃没响","No echo x2 landed, so the 3rd bell stayed silent"]),
  chip:Object.freeze(["第三铃：回声×2","Bell 3: echo x2"])
@@ -509,7 +510,7 @@ function injectCss(){
  if(cssDone||typeof document==="undefined")return;cssDone=true;
  if(document.querySelector("link[data-sb-duel-css]"))return;
  const l=document.createElement("link");l.rel="stylesheet";l.dataset.sbDuelCss="1";
- l.href=new URL("../../css/ring-back.css?v=vip-duel-20",import.meta.url).href;document.head.appendChild(l);
+ l.href=new URL("../../css/ring-back.css?v=vip-duel-21",import.meta.url).href;document.head.appendChild(l);
 }
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 
@@ -748,12 +749,13 @@ export function startDuel(opts={}){
   // No card showed the ally edges (no tones owned): say them on the duel line, with a longer lead to read them.
   // Same for a guardian's twist: it is said once before the first phrase.
   const tricks=tier>=1&&foeTricks(planTier,twist,opts.rule).length?[trickLine(planTier,twist,opts.rule,zh())]:[];
+  const coachGoal=!!opts.coach&&!edgeCard&&!!(opts.goal||opts.goalCard); // the first fight names its goal chip once, in one line
   const say=(twistT||edges.length||tricks.length)&&!edgeCard&&!opts.coach?[...(twistT?[tr(twistT.text)]:[]),...tricks,...(opts.goalCard?[tr(GOAL_TEXT.card)]:[]),...edgeLines(edges,zh())].join(" · "):"";
-  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,twist,light,demo:!!opts.demo&&!demoDone,goal:opts.goal||null,easy:!!opts.easy,...(say?{lead:3600}:{})});
+  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,twist,light,demo:!!opts.demo&&!demoDone,goal:opts.goal||null,easy:!!opts.easy,...(say||coachGoal?{lead:3600}:{})});
   demoDone=true; // a Retry goes straight to the fight
   seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two","reverse");
-  dots.replaceChildren();counter.textContent="";cue.textContent="";cue.className="sbd-cue";setStatus(tr(T.ready),"");line.textContent=say||tr(T.line);line.classList.toggle("hint",!!say);
-  if(say)edgeCard=true; // once per duel: a retry starts on the usual line
+  dots.replaceChildren();counter.textContent="";cue.textContent="";cue.className="sbd-cue";setStatus(tr(T.ready),"");line.textContent=say||(coachGoal?tr(GOAL_TEXT.soon):tr(T.line));line.classList.toggle("hint",!!say);line.classList.toggle("coach",coachGoal&&!say);
+  if(say||coachGoal)edgeCard=true; // once per duel: a retry starts on the usual line
   renderChips();bars();paintLayout(s.layout);
   if(handleObj)handleObj.state=s;
  }
@@ -827,6 +829,7 @@ export function startDuel(opts={}){
   RAILS.forEach((r,i)=>{const k=el("div","sbd-howto-key");k.dataset.rail=String(i);k.append(el("span","sbd-howto-note",r.name),el("span","sbd-howto-pad",touch?tr(T.tap):r.key));keys.appendChild(k);});
   const steps=el("div","sbd-howto-steps",tr(howto.do||[]));if(!touch&&Array.isArray(howto.keys))steps.appendChild(el("div","sbd-howto-keyline",tr(howto.keys)));
   const start=el("button","sbd-btn sbd-start",tr(howto.start||SETUP_TEXT.start));start.type="button";start.addEventListener("click",startFromSetup);
+  const auto=Math.max(0,Number(howto.auto)|0);if(auto){start.classList.add("sbd-auto");start.style.setProperty("--auto",auto+"ms");later(()=>{if(setupOpen&&card?.classList.contains("sbd-howto"))startFromSetup();},auto);}
   box.append(who,keys,steps,start);card.appendChild(box);root.appendChild(card);start.focus?.({preventScroll:true});
  }
  function go(){begin();raf=requestAnimationFrame(frame);}
