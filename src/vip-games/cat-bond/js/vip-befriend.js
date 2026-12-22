@@ -39,6 +39,9 @@ P.update=function(dt){
  if(this.befriendPick){tickPick(this,dt);return;}
  const r=update.call(this,dt);
  const m=this.vipMood;if(!m||this.done)return r;
+ // The pick can open inside update(); its card already shows the mood, so this frame's combo or
+ // dodge must not flip it afterwards (director at cf7fcaeb5: card 饿了, bubble 想玩, Treat wrong).
+ if(this.befriendPick)return r;
  m.flash=Math.max(0,m.flash-dt);
  const {hp,max}=totals(this);
  m.history.push([this.t,hp]);while(m.history.length&&this.t-m.history[0][0]>2)m.history.shift();
@@ -99,11 +102,13 @@ function choose(b,id,timeout=false){
 }
 // The pick is the player's moment (stranger at 449c9f1f: under Auto it resolved itself before a tap): the fight stays
 // paused and nothing picks for the player, however long it takes.
-function tickPick(b,dt){}
+// The card always shows the live mood: if it ever differs from what is drawn, draw it again.
+function tickPick(b,dt){if(b.befriendPick&&b.befriendPick.mood!==b.vipMood?.mood)renderPick(b);}
 function renderPick(b){
  document.getElementById('cb-befriend')?.remove();
  if(b._befriendKeys)document.removeEventListener('keydown',b._befriendKeys,true);
  const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries||[];
+ p.mood=m.mood;
  const ic=n=>window.CBIcons?.html?.(n,'')||'',coarse=matchMedia('(pointer:coarse)').matches,cost=treatCost(b);
  const box=document.createElement('div');box.id='cb-befriend';box.setAttribute('role','dialog');
  box.setAttribute('aria-label',E?'How will you befriend it?':'你要怎样和它交朋友？');

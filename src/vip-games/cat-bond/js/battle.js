@@ -48,6 +48,8 @@ class CaptureBattle {
     this.W = game.W; this.H = game.H;
     this.topMargin = this.H<540&&this.W>this.H ? Math.max(58,Math.min(105,this.H*.26)) : Math.max(85,Math.min(238,this.H*.40));
     this.bottomMargin = this.H<540&&this.W>this.H ? Math.max(38,Math.min(64,this.H*.15)) : Math.max(54,Math.min(112,this.H*.16));
+    // Touch portrait: the fight stays above the joystick and buttons (stranger at cf7fcaeb5: "couldn't see my cat").
+    if(game.isTouch&&this.H>this.W)this.bottomMargin=Math.max(this.bottomMargin,Math.min(this.H*.3,200));
     this.wild = wildSpecies;
     this.rar = GameData.RARITY[wildSpecies.rarity];
     this.rarIdx = ['N', 'R', 'SR', 'SSR'].indexOf(wildSpecies.rarity);
@@ -264,6 +266,12 @@ class CaptureBattle {
     this.particles = [];
     this.floaters = [];                  // damage numbers
     this.vfx = new VFX();                // juicy skill effects
+    // Numbers that would rise into a wild cat's name/HP card pop beside it instead, on the side away
+    // from its mood bubble (stranger at cf7fcaeb5: damage numbers sat on the enemy nameplate).
+    {const text=this.vfx.text.bind(this.vfx);this.vfx.text=(x,y,str,color,size)=>{
+      const e=(this.enemies||[]).find(o=>o&&o.alive&&Math.abs(o.x-x)<60&&y>o.y-108&&y<o.y-20);
+      if(e){const bubble=e.x>(this.W||0)*.75?-1:1;x=Math.max(22,Math.min((this.W||9999)-22,e.x-bubble*78));y=Math.max(y,e.y-46);}
+      return text(x,y,str,color,size);};}
     this.t = 0;
     this.done = false; this.result = null;
     // DEBUG COMBAT LOG — opt-in per fight via the 🐛 button (shown only when ?debug=1 is in the URL,
@@ -669,6 +677,7 @@ class CaptureBattle {
     const shortLandscape=H<540&&W>H;
     this.topMargin=shortLandscape?Math.max(58,Math.min(105,H*.26)):Math.max(85,Math.min(238,H*.40));
     this.bottomMargin=shortLandscape?Math.max(38,Math.min(64,H*.15)):Math.max(54,Math.min(112,H*.16));
+    if(this.game?.isTouch&&H>W)this.bottomMargin=Math.max(this.bottomMargin,Math.min(H*.3,200));
     if(this.topMargin+this.bottomMargin>H-96)this.topMargin=Math.max(36,H-this.bottomMargin-96);
     const minX=Math.min(BATTLE_MARGIN.side,W*.15),maxX=Math.max(minX,W-minX);
     for(const f of [...this.team,...this.enemies]){
@@ -7656,6 +7665,8 @@ class CaptureBattle {
       ctx.fillStyle='#ffd36b'; ctx.shadowColor='#ff9b3c'; ctx.shadowBlur=18;
       // Says how (stranger at 0546cf38: 「收服它！」 gave no instruction; attacking is what finishes it).
       // Fits inside the screen (stranger at fe2be84e: it ran off both edges at 390 px).
+      // Its own lane with a backing, so damage numbers and the combo badge never mix into it (stranger at cf7fcaeb5).
+      this.textPill(ctx,en?'Keep attacking to tame it!':'继续攻击，收服它！',W/2,this.topMargin+70,(this.game.isTouch?26:36)*pop,Math.max(120,W-32));
       ctx.fillText(en?'Keep attacking to tame it!':'继续攻击，收服它！',W/2,this.topMargin+70,Math.max(120,W-32));
       ctx.restore();
     }
@@ -7699,12 +7710,16 @@ class CaptureBattle {
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.5); ctx.textAlign='center';
       ctx.font='900 '+((this.game.isTouch?24:34)*pop)+'px system-ui, sans-serif';
       ctx.fillStyle=this._ultResultColor; ctx.shadowColor=this._ultResultColor; ctx.shadowBlur=20;
-      ctx.fillText(this._ultResultText,W/2,this.topMargin+104);
+      // Next lane down when the capture line is up (stranger at cf7fcaeb5: 「继续攻击」 and 「喵爪旋风」 stacked).
+      const ultY=this.topMargin+(this._captureBanner>0?70+((this.game.isTouch?26:36)*1.2)+12:104);
+      this.textPill(ctx,this._ultResultText,W/2,ultY,(this.game.isTouch?24:34)*pop,W-24);
+      ctx.fillText(this._ultResultText,W/2,ultY,W-24);
       ctx.restore();
     }
     // Guard guidance is rendered on Q/E controls, not over the arena.
     // Compact combo badge instead of huge layered text across the cats.
-    if(this.combo>=2){
+    // The badge steps aside while a centre banner is up, so the two never stack.
+    if(this.combo>=2&&!(this._captureBanner>0)&&!(this._ultResultBanner>0&&!this.ultCinematic&&!this.duoCinematic)){
       ctx.save();
       // Never under an enemy's name/HP card (stranger at fe2be84e: the label covered the combo):
       // try the right, then the left, then lower down until the badge sits clear.
@@ -7775,6 +7790,13 @@ class CaptureBattle {
   // the skill name. Three acts over ~3s: wind-up → impact → afterglow.
 
 
+  // A soft backing behind a centre banner line: the arena's damage numbers stay readable around it, not through it.
+  textPill(ctx,str,x,y,size,maxW){
+    ctx.save();ctx.shadowBlur=0;ctx.globalAlpha*=.8;
+    const w=Math.min(maxW||Infinity,ctx.measureText(str).width)+24,h=size*1.3;
+    ctx.fillStyle='rgba(45,58,64,.58)';ctx.beginPath();ctx.roundRect(x-w/2,y-size*.95,w,h,h/2);ctx.fill();
+    ctx.restore();
+  }
   hpTag(ctx, x, y, frac, color, label, poise=null) {
     // Enemy health cards show a WIDER, THICKER poise meter than HP.
     // Display-only: restored warm gold poise; red while staggered/broken.

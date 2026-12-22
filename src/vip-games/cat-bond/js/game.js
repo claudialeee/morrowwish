@@ -1311,25 +1311,15 @@ class Game {
     if(!host||!this.battle){onDone?.();return;}
     const shown=el=>!!el&&!el.hidden&&el.getClientRects().length>0;
     const touch=!!this.isTouch;
-    const duoBtn=document.getElementById('duo-burst');
+    // Three cards, the controls the first fight's practice uses; the rest stays one tap away under "?"
+    // (stranger at cf7fcaeb5: "a 9-card battle guide … I wouldn't remember it all").
     const list=[
       {target:'#mv-basic',zh:touch?'左边滑动走位，右边按住就会一直攻击。':'W A S D 走位，按住鼠标左键（或 J）攻击。',
         en:touch?'Slide on the left to move. Hold the right side to keep attacking.':'WASD to move. Hold left-click (or J) to attack.'},
-      {target:'#mv-q,#mv-e',zh:touch?'技能一、技能二：点一下就放，用完等它转好再用。':'技能一、技能二：按 Q、E 放技能，用完等它转好再用。',
-        en:touch?'Skill 1 and Skill 2: tap to cast, then wait for them to recharge.':'Skill 1 and Skill 2: press Q or E, then wait for them to recharge.'},
-      {target:'#mv-dodge',zh:touch?'闪避：野猫要打你时点它，躲开这一下。':'闪避：野猫要打你时按空格，躲开这一下。',
-        en:touch?'Dodge: tap it when an attack is coming to slip away.':'Dodge: press Space when an attack is coming to slip away.'},
-      {target:'#ult-btn',zh:touch?'必杀：能量条满了再点，这招最猛。':'必杀：能量条满了按 R，这招最猛。',
-        en:touch?'Ultimate: tap it when the meter is full. It hits hardest.':'Ultimate: press R when the meter is full. It hits hardest.'},
-      shown(duoBtn)
-        ?{target:'#duo-burst',zh:touch?'双猫合击：两只猫都在场，攒满了点它一起放大招。':'双猫合击：两只猫都在场，攒满了按 F 一起放大招。',
-          en:touch?'Duo: with two cats on the field, tap it when full for a team move.':'Duo: with two cats on the field, press F when full for a team move.'}
-        :{target:'#battle-squad-rail',zh:'这是你的队伍。带两只猫上场，会多出「双猫合击」，攒满就点。',
-          en:'This is your team. Bring two cats and a Duo button appears. Tap it when full.'},
-      {target:'#mv-lock',touchOnly:true,zh:'锁定：点它换一个要打的野猫。',en:'Lock: tap it to switch which wild cat you aim at.'},
-      {target:'#btn-auto',zh:'自动战斗：打开后猫咪自己打，随时能关掉。',en:'Auto: turn it on and your cats fight by themselves. Turn it off anytime.'},
-      {target:'#btn-flee',zh:'撤退：打不过就点它，回庭院歇一歇。',en:'Retreat: tap it to leave the fight and go back to the yard.'},
-      {target:'#battle-help-toggle',zh:'忘了怎么打？点「?」随时再看说明。',en:'Forgot something? Tap ? to see the controls again.'}
+      {target:'#mv-q,#mv-e,#ult-btn',zh:touch?'技能和必杀：亮起就点一下，用完等它转好。':'技能和必杀：按 Q、E、R 放出，用完等它转好。',
+        en:touch?'Skills and Ultimate: tap one when it lights up, then wait for it to recharge.':'Skills and Ultimate: press Q, E or R, then wait for them to recharge.'},
+      {target:'#mv-dodge',zh:(touch?'闪避：野猫要打你时点它，躲开这一下。':'闪避：野猫要打你时按空格，躲开这一下。')+'其余按钮随时点「?」查看。',
+        en:(touch?'Dodge: tap it when an attack is coming to slip away.':'Dodge: press Space when an attack is coming to slip away.')+' Tap ? anytime for the other buttons.'}
     ].filter(step=>(!step.touchOnly||touch)&&shown(document.querySelector(step.target.split(',')[0])));
     if(!list.length){onDone?.();return;}
     let card=document.getElementById('battle-guide');
@@ -1637,11 +1627,12 @@ class Game {
         }else{
           const absent=[b.duo.a,b.duo.b].find(cat=>!b.team.some(f=>f.alive&&f.cat.uid===cat.uid));
           duoLabel.textContent=absent?(zh?State.catName(absent)+' 已离场':State.catName(absent)+' off field'):b.duoReady()
-            ?'💞 '+(zh?'双猫合击 · ':'Duo Ultimate · ')+b.duo.name+'！'
+            // Short and matching the hint "Tap Duo" (stranger at cf7fcaeb5: the long move name was cut to "Blossomfire…").
+            ?'💞 '+(zh?'双猫合击！':'Duo ready!')
             :'💞 '+(zh?'双猫合击 · ':'Duo Ultimate · ')+Math.floor(b.duoCharge)+'%';
           duoButton.setAttribute('aria-label',absent?(zh?State.catName(absent)+' 已退场，双猫合击暂不可用':State.catName(absent)+' is off field; duo unavailable'):
-            zh?'双猫合击，当前充能'+Math.floor(b.duoCharge)+'%，快捷键 F'
-              :'Duo ultimate, '+Math.floor(b.duoCharge)+'% charged, shortcut F');
+            zh?'双猫合击 · '+b.duo.name+'，当前充能'+Math.floor(b.duoCharge)+'%，快捷键 F'
+              :'Duo ultimate · '+b.duo.name+', '+Math.floor(b.duoCharge)+'% charged, shortcut F');
           duoButton.title=absent?(zh?State.catName(absent)+' 已退场，双猫合击暂不可用':State.catName(absent)+' is off field; duo unavailable'):(zh?'双猫合击 · 充能达到100%后释放（电脑F键）':'Duo Ultimate · Cast at 100% charge (F on desktop)');
         }
       }
@@ -1663,7 +1654,7 @@ class Game {
       if(step||showcase){
         const chinese=window.MorrowwishI18n?.get?.()==='zh';
         const message=showcase
-          ?(chinese?(b.autoMode?'💞 合击已就绪！小猫即将释放，也可点击合击。':this.isTouch?'💞 合击已就绪！点右侧合击按钮。':'💞 合击已就绪！按 F 或点击合击。')
+          ?(chinese?(b.autoMode?'💞 合击已就绪！小猫即将释放，也可点击合击。':this.isTouch?'💞 合击已就绪！点右侧「双猫合击」。':'💞 合击已就绪！按 F 或点击合击。')
             :(b.autoMode?'💞 Duo ready! Your cats will cast, or tap Duo.':this.isTouch?'💞 Duo ready! Tap Duo on the right.':'💞 Duo ready! Press F or click Duo.'))
           :(chinese?'操作练习 ':'Practice ')+(coach.i+1)+'/'+coach.steps.length+' · '+(chinese?step.zh:step.en);
         if(coachCard.textContent!==message)coachCard.textContent=message;
@@ -2016,6 +2007,24 @@ class Game {
     }
   }
 
+  // Battle notices sit below every top block (enemy bar, cat cards, Ultimate and Duo panels), centred,
+  // so they never cover a portrait or a name (stranger at cf7fcaeb5: "Found a wild cat!" over the
+  // enemy name, 「必杀 · 喵爪旋风！」 over the second card's name).
+  placeBattleToast(wrap){
+    const ui=document.getElementById('battle-ui'),base=wrap.offsetParent?.getBoundingClientRect?.();
+    if(!ui||!base)return;
+    const skip=new Set(['toasts','battle-coach-card','battle-help','battle-guide','battle-touch-joystick','cb-befriend']);
+    let low=0;
+    for(const el of ui.querySelectorAll('.battle-topbar,#battle-squad-rail,#team-slots,#duo-burst,#battle-ui > *')){
+      if(skip.has(el.id)||el.hidden||!el.getClientRects().length)continue;
+      const r=el.getBoundingClientRect();
+      if(r.height&&r.top-base.top<base.height*.3&&r.bottom-base.top<base.height*.45)low=Math.max(low,r.bottom-base.top);
+    }
+    if(!low)return;
+    const set=(k,v)=>wrap.style.setProperty(k,v,'important');
+    set('top',Math.round(low+6)+'px');set('left','50%');set('right','auto');set('transform','translateX(-50%)');
+    set('width','min(calc(100% - 24px),340px)');set('max-height','44px');
+  }
   toast(msg) {
     const wrap = document.getElementById('toasts');if(!wrap)return;
     const localized=!!msg&&typeof msg==='object'&&('zh' in msg||'en' in msg);
@@ -2057,9 +2066,11 @@ class Game {
     // One toast at a time everywhere, and a repeat of the one on screen is dropped (stranger at 0546cf38: stacked hints).
     if(!battle){if(wrap.lastElementChild?.textContent===message)return;wrap.replaceChildren();}
     // Never on top of the guide banner (stranger at fe2be84e: the two stacked at the top): sit just below it.
+    if(!battle)for(const k of ['top','left','right','transform','width','max-height'])wrap.style.removeProperty(k);
     if(!battle){const g=document.getElementById('first-quest'),r=g&&g.offsetParent&&g.textContent.trim()?g.getBoundingClientRect():null,base=wrap.offsetParent?.getBoundingClientRect?.();
       wrap.style.top=r&&base&&r.height?Math.round(r.bottom-base.top+6)+'px':'';}
     el.textContent=message;wrap.appendChild(el);
+    if(battle)this.placeBattleToast(wrap);
     setTimeout(()=>{if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},battle?850:1600);
     setTimeout(()=>el.remove(),battle?1250:2100);
   }
