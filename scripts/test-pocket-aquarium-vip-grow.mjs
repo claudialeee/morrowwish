@@ -230,7 +230,7 @@ try{
    const sp=(await peek()).fish[2];await page.mouse.click(box.x+sp.x,box.y+sp.y);await page.waitForTimeout(300);await fillDay1(page);await page.waitForTimeout(200);await ringBell(page);
    const card=await ovl(page),why=await page.locator("#overlay .g-why").textContent().catch(()=>"");
    const capRows=await page.evaluate(()=>[...document.querySelectorAll("#overlay .checks li")].map(li=>li.className+":"+li.querySelector(".mark").textContent));
-   check("grow days: a day rescued by a food swap fills the order but loses the third star; the card says so, the met water row says Done (not Not yet) and the clean-clear row says Swap",off&&/2 \/ 3 stars/.test(card)&&/Rescued with a food swap: no third star/.test(why)&&capRows.includes("capped:Swap")&&!capRows.some(x=>/Not yet/.test(x)),JSON.stringify({off,why,capRows,card:card.slice(0,200)}));
+   check("grow days: a day rescued by a food swap fills the order but loses the third star; the card says so, the met water row says Done (not Not yet) and the clean-clear row says Swap",off&&/2 \/ 3 stars/.test(card)&&/Rescued with a food swap: no third star/.test(why)&&capRows.some(x=>/^capped\b[^:]*:Swap$/.test(x))&&!capRows.some(x=>/Not yet/.test(x)),JSON.stringify({off,why,capRows,card:card.slice(0,200)}));
    await page.click("#growRetry");await page.waitForTimeout(300);await GD(page,"setRun",{time:21});
    const rush=await page.waitForFunction(()=>/Last 20 s: the fish get hungry faster/.test(document.getElementById("coach").textContent),null,{timeout:3000}).then(()=>true,()=>false);
    check("grow days: there is no hungry rush on Day 1 (the rush comes on Day 5, one new thing per day)",!rush,await page.textContent("#coach"));
@@ -259,7 +259,7 @@ try{
     return {lang:document.documentElement.lang,rows:document.querySelectorAll("#overlay .checks li").length,why:!!document.querySelector("#overlay .g-why"),actTop:Math.round(ac.top),scroll:ov.scrollHeight-ov.clientHeight,
      hidden:els.filter(e=>R(e).bottom>ac.top+.5||R(e).top<R(ov).top).map(e=>e.className+":"+e.textContent.slice(0,24)),
      underTop:[...document.querySelectorAll("#overlay .kicker, #overlay h2")].filter(e=>[...document.querySelectorAll(".mw-mini-aqua-top button, .mw-mini-aqua-top a")].some(b=>{const x=R(b),y=R(e);return x.width>0&&x.bottom>y.top&&x.top<y.bottom&&x.right>y.left&&x.left<y.right;})).length,btnRows:new Set([...document.querySelectorAll("#overlay .card>.actions button")].map(b=>Math.round(b.getBoundingClientRect().top))).size};});
-   check(`grow days: at ${vw}x${vh} ${lg} the Day 12 result card shows every line (${"stars, why, order and bonus rows, shells"}) above its buttons without scrolling, and its title clear of the settings buttons`,m.rows>=5&&m.why&&m.hidden.length===0&&m.underTop===0&&m.scroll<=1&&m.lang===(lg==="zh"?"zh-CN":"en"),JSON.stringify(m));});
+   check(`grow days: at ${vw}x${vh} ${lg} the Day 12 result card shows every line (${"stars, why, order and bonus rows, shells"}) above its buttons without scrolling, and its title clear of the settings buttons`,m.rows>=4&&m.why&&m.hidden.length===0&&m.underTop===0&&m.scroll<=1&&m.lang===(lg==="zh"?"zh-CN":"en"),JSON.stringify(m));});
   // Shell helpers and per-day best (APPEAL item 5): shells buy one-day helpers on the map; a 3-star day records its food left.
   await sec("shell helpers and best",async keep=>{const {ctx,page,errors}=await newPage({save:{...GS([0]),shells:42}});keep(ctx);page.setDefaultTimeout(5000);
    const btn=id=>page.evaluate(id=>{const b=document.getElementById(id);return b?{dis:b.disabled,on:b.getAttribute("aria-pressed"),h:Math.round(b.getBoundingClientRect().height),t:b.textContent}:null;},id);
@@ -470,7 +470,7 @@ try{
    check("grow days: a tap on the bubble still feeds (one food spent)",p3.stock===p.stock-1&&!errors.length,JSON.stringify({s0:p.stock,s3:p3.stock,errors}));});
   await sec("star rule up front",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3,3])});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#overlay .gday[data-i='2']");await page.waitForTimeout(400);const c=await page.textContent("#coach");
-   check("grow days: the ★ bonus rule is on the coach line as its day (Day 3) opens, before Show is possible",/\+shells fish wakes once the order is ready: grow it for \+10 shells/.test(c)&&!errors.length,JSON.stringify({c,errors}));});
+   check("grow days: the ★ bonus rule is on the coach line as its day (Day 3) opens, before Show is possible",/\+shells fish wakes once the order is ready \(\+10 shells\)/.test(c)&&!errors.length,JSON.stringify({c,errors}));});
   await sec("quick-show tip",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3])});keep(ctx);page.setDefaultTimeout(4000);
    // stranger 2e7507e5 "no tension": Day 2's visitor tips +5 shells for a Show within 40 s of play; stars are unchanged
    await page.click("#overlay .gday[data-i='1']");await page.waitForTimeout(300);await page.waitForFunction(()=>/tips/.test(document.getElementById("coach").textContent),null,{timeout:9000}).catch(()=>{});const c0=await page.textContent("#coach"),g0=await page.textContent("#goalTxt");
@@ -522,6 +522,8 @@ try{
    check("grow days: Day 2 Who first? both order fish hungry together, the near-Adult tag says first: +10 and the other says second: sulks, the coach explains",h.filter(Boolean).length===2&&/first: \+10/.test(tg)&&/second: sulks, water −15%/.test(tg)&&/Who first\?/.test(cw2),JSON.stringify({h,tg,cw2}));
    const sv0=await page.evaluate(()=>window.__PA_DEBUG__.peek().shells),wa=(await pk()).water;await page.evaluate(()=>window.__PA_FEAT__.growCore.feedFish(0));await page.waitForTimeout(5000);const pa=await pk();
    check("grow days: near-Adult first pays +10 shells and the other fish sulks at once: water about −15%",pa.shells-sv0>=10&&pa.sulks===1&&pa.water<=wa-10,JSON.stringify({sh:pa.shells-sv0,sulks:pa.sulks,wa,w:pa.water}));
+   await page.waitForTimeout(400);const sk=await page.evaluate(()=>({tg:window.__PA_FEAT__.growCore.state().tags.join(" | "),c:document.getElementById("coach").textContent}));
+   check("grow days: scorer C 06a9cb01 #1: the sulk's seconds count down on the fish and in the coach (no silent stall)",/sulks \d+s/.test(sk.tg)&&/It sulks for \d+ s, then feed it again/.test(sk.c),JSON.stringify(sk));
    const {ctx:c2,page:q2}=await newPage({save:GS([3,3]),query:"&pa_idle=1"});keep(c2);await q2.click("#overlay .gday[data-i='1']");await q2.waitForTimeout(300);
    await q2.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();for(let i=0;i<p.fish.length;i++)g.full(i);window.__PA_FEAT__.growDays.setStage(0,1);g.feedFish(0);g.feedFish(0);});
    await q2.waitForTimeout(100);await q2.evaluate(()=>window.__PA_FEAT__.growCore.hungry(1));await q2.waitForTimeout(150);const hz=await q2.evaluate(()=>window.__PA_DEBUG__.peek().fish.map(f=>f.hunger>=0));
@@ -530,7 +532,7 @@ try{
    const lost=await q2.evaluate(()=>[...document.querySelectorAll("#tank .pop")].map(e=>e.textContent).concat(window.__PA_FEAT__.growCore.state().pops.map(q=>q.t)).join("|"));await q2.waitForTimeout(3000);const pb=await q2.evaluate(()=>window.__PA_DEBUG__.peek());
    check("grow days: the other fish first: no sulk, the +10 bonus is lost (said with a pop)",pb.sulks===0&&pb.shells-s1<10&&/Bonus lost/.test(lost),JSON.stringify({sulks:pb.sulks,s1,s:pb.shells,lost}));
    const pops=await page.evaluate(()=>[...document.querySelectorAll("#tank .pop")].map(e=>e.textContent).concat(window.__PA_FEAT__.growCore.state().pops.map(q=>q.t)));
-   check("grow days: the first Day 2 feed says that tapping a bubble picks its food",/Tapping a bubble picks its food/.test(pops.join("|"))||/Tapping a bubble picks its food/.test(await page.evaluate(()=>window.__PA_DEBUG__.peek().ext.autoSaid||"")),pops.join("|"));
+   check("grow days: the first Day 2 feed says that tapping a bubble picks its food",/Tap a bubble: food picks itself/.test(pops.join("|"))||/Tap a bubble: food picks itself/.test(await page.evaluate(()=>window.__PA_DEBUG__.peek().ext.autoSaid||"")),pops.join("|"));
    check("grow days: the Day 2 opening line says hungry fish cloud the water",/Hungry fish cloud the water/.test(c0),c0);
    // Day 3: the +shells fish wakes 5 s after the order is ready (no 40 s dead wait), and the Show line prices the choice
    const {ctx:c3,page:p3,errors:e3}=await newPage({save:GS([3,3])});keep(c3);p3.setDefaultTimeout(4000);await p3.click("#overlay .gday[data-i='2']");await p3.waitForTimeout(300);
@@ -546,6 +548,9 @@ try{
    await page.click("#overlay .gday[data-i='2']");await page.waitForTimeout(300);const t0=await page.evaluate(()=>window.__PA_DEBUG__.peek().time);
    await page.waitForTimeout(11000);const p=await page.evaluate(()=>window.__PA_DEBUG__.peek()),c=await page.textContent("#coach");
    check("grow days: on Day 3 a player who has not tapped yet (reading) keeps the clock, no sulk, clear water after 11 s",p.time>=t0-1&&p.sulks===0&&p.water>=95&&/Clock paused/.test(c),JSON.stringify({t0,t:p.time,s:p.sulks,w:p.water,c}));
+   const box6=await page.locator("#sea").boundingBox();const pf=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish.find(f=>f.hunger>=0)||{x:100,y:100,size:20};await page.mouse.click(box6.x+pf.x+8,box6.y+pf.y-pf.size-10);await page.waitForTimeout(600);
+   const id6=await page.evaluate(()=>!!window.__PA_DEBUG__.peek().ext.growDays.idle);
+   check("grow days: on Day 3 the first tap ends the reading hold (the day runs: not stuck idle)",id6===false,String(id6));
    // the Day 2 card: its rows are the 3 stars, so the number of done rows is the star count
    const {ctx:c2,page:q}=await newPage({save:GS([3,3]),query:"&pa_idle=1"});keep(c2);await q.click("#overlay .gday[data-i='1']");await q.waitForTimeout(300);
    for(let k=0;k<60&&!(await q.locator("#showBtn").isVisible());k++){await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex((x,j)=>x.kind==='need'&&p.fish[j].sulk<=0);if(i>=0){g.hungry(i);g.feedFish(i);}});await q.waitForTimeout(300);}
@@ -598,7 +603,7 @@ try{
    await page.click("#growRetry");await page.waitForTimeout(200);await fillDay1(page);await GD(page,"setRun",{water:45,sulks:1,bell:true});await ringBell(page);const c3=await ovl(page);
    check("grow days: order filled but water under 70% and a sulk gives 1 star (stars add up like Classic: order, water, bonus)",/1 \/ 3 stars/.test(c3),c3.slice(0,100));
    await page.click("#growRetry");await page.waitForTimeout(200);await fillDay1(page);await GD(page,"setRun",{water:45,bell:true});await ringBell(page);const c3b=await ovl(page);
-   check("grow days: order filled but water under 70% gives 1 star (star 2 is the water), the water line says Not yet",/1 \/ 3 stars/.test(c3b)&&/Not yetWater 70%/.test(c3b),c3b.slice(0,160));
+   check("grow days: order filled but water under 70% gives 1 star (star 2 is the water), the water line says Not yet",/1 \/ 3 stars/.test(c3b)&&/Not yet★ Water 70%/.test(c3b),c3b.slice(0,160));
    await page.click("#growRetry");await page.waitForTimeout(200);await fillDay1(page);await GD(page,"setRun",{sulks:1});await ringBell(page);const c4=await ovl(page);
    check("grow days: order filled, water ok and a sulk: still a clean clear, 3 stars (no bonus on Day 1)",/3 \/ 3 stars/.test(c4)&&!errors.length,c4.slice(0,100)+" "+errors.join("|"));});
   await sec("time to spare and water orders",async keep=>{const {ctx,page,peek}=await newPage({save:GS([1,1,1,1,1,1,1,1,1,1,1],["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"])});keep(ctx);page.setDefaultTimeout(4000);

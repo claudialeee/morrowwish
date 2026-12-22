@@ -635,7 +635,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   for(const k of fs.map((_,k)=>k).sort((a,b)=>(roles?pri[roles[a].kind]:1)-(roles?pri[roles[b].kind]:1))){const f=fs[k],ro=roles&&roles[k];
    const role=ro?tr(l.growRole[ro.kind],{t:l.growTags[ro.target]}):'',s0=f.stage||0,nm=tr(l.growTagFmt,{s:'',n:f.growth||0,m:GROW_AT[ro&&ro.target>0?ro.target:Math.min(3,s0+1)]}).trim();
    // r4 #3: short tags on the fish that matter (order, ★, ♥, ready); a spare has none unless it is rare
-   const full=!ro?tagText(f):ro.kind==='need'?nm+role+gWhoTag(run,f):ro.kind==='bonus'?l.gBonusTag+' '+nm:ro.kind==='promise'?'♥ '+nm:s0>=3&&ro.kind!=='ready'?l.growTags[3]:'';
+   const full=!ro?tagText(f):ro.kind==='need'?nm+role+gWhoTag(run,f)+(f.sulk>0&&run.mode==='grow'?' · '+tr(l.gSulkLeft,{n:Math.ceil(f.sulk)}):''):ro.kind==='bonus'?l.gBonusTag+' '+nm:ro.kind==='promise'?'♥ '+nm:s0>=3&&ro.kind!=='ready'?l.growTags[3]:'';
    const short=full;
    lastTags[k]=full;let done=false;
    for(const t of [full,short]){if(!t)continue;const hw=c.measureText(t).width/2+4,cx=cap(f.x,hw,W-hw),side=f.size*.9+hw;
@@ -660,6 +660,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
  let gPops=[],lastPops=[],lastBub=[];
  growPop=(x,y,text,bad)=>{const fs=run.fish;let k=-1,d=70;fs.forEach((f,i)=>{const e=Math.hypot(f.x-x,f.y-f.size-y);if(e<d){d=e;k=i;}});
   if(k<0)return false;gPops=gPops.filter(q=>q.k!==k);gPops.push({k,text,bad,t0:performance.now()});return true;};
+ hook('newRun',()=>{gPops=[];});// scorer C 06a9cb01: the Day 2 'Adult!' pop was still up on Day 3's first frame
  if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{growCore:{
   start:i=>{startGrow(i||0);return true;},
   hungry:i=>{const f=run?.fish[i];if(!f)return false;f.content=0;f.hunger=0;f.sulk=0;f.warned=false;return true;},
@@ -927,8 +928,8 @@ growSnap=(x,y)=>{const r=run;if(!r||!r.noRefill||!r.cfg.order?.fish?.length||!r.
 // The out-of-food swap: while it is offered, a tap on a spare (or bonus) fish gives it to the passer-by for food.
 // the order is ready but the bonus is not: the coach says what Show now gives up (stranger 35db6edc point 3)
 const gBonusMet=r=>r.cfg.bonus==='grow'?r.fish.some(f=>f.bonusTo&&(f.stage|0)>=f.bonusTo):r.cfg.bonus==='rare'?r.fish.some(f=>f.stage>=3):true;
-const G_STAR_AFTER=8,gStarWakeAt=r=>{const e=r.ext.growDays||{};return Math.max(r.cfg.time*.5,e.filledLeft>=0?e.filledLeft-G_STAR_AFTER:-1);};
-Object.assign(T.en,{gBonusTag:'+shells',gAutoPop:'Tapping a bubble picks its food'});Object.assign(T.zh,{gBonusTag:'+贝壳',gAutoPop:'点气泡就会自动换鱼食'});
+const G_STAR_AFTER=4,gStarWakeAt=r=>{const e=r.ext.growDays||{};return Math.max(r.cfg.time*.5,e.filledLeft>=0?e.filledLeft-G_STAR_AFTER:-1);};
+Object.assign(T.en,{gBonusTag:'+shells',gAutoPop:'Tap a bubble: food picks itself'});Object.assign(T.zh,{gBonusTag:'+贝壳',gAutoPop:'点气泡就会自动换鱼食'});
 // Day 2's one new thing (stranger 2e7507e5: "no tension"): the visitor tips +5 shells if the order is shown within 40 s of play.
 // Stars are unchanged (frozen line 1); the idle hold still holds this clock, so Day 2 cannot be lost by waiting.
 const G_TIP_DAY=1,G_TIP_LAST=3,G_TIP_S=20,G_TIP_SHELLS=5;// Days 3-4: tip (Show by 20 s) or bonus (wakes 5 s after the order is ready), rarely both: a priced either/or
@@ -949,9 +950,9 @@ Object.assign(T.en,{gWakeAt:'after order'});Object.assign(T.zh,{gWakeAt:'备齐�
 // A5 (director 12:27Z): Day 2 "Who first?" and the clouded water; Day 3 keeps the pairing (busy order, see GAMEPLAY-PLAN A5).
 const G_PAIR_DAY=1,G_PAIR_LAST=2,G_PAIR_HUNGER=2.6,G_PAIR_MUD=3;// Day 3: a sulk = 3 sludge (-21% water for 25 s)
 const G_CLOUD_START=5,G_CLOUD_RATE=2,G_CLOUD_CLEAR=.3,G_WHO_SHELLS=10,G_WHO_SULK=15;// director 12:40Z: -15%, so a fast N-first player can still keep 70%
-Object.assign(T.en,{gCloudRule:'Hungry fish cloud the water: feed fast to keep 70%',gWhoRule:'Who first? Near-Adult fish first: +10 shells. The other sulks if second (water −15%).',
+Object.assign(T.en,{gCloudRule:'Hungry fish cloud the water: feed fast to keep 70%',gWhoRule:'Who first? +10 shells, or keep the water?',
  gWhoN:' · first: +10',gWhoU:' · second: sulks, water −15%',gWhoWon:'+10 shells!',gWhoLost:'Bonus lost'});
-Object.assign(T.zh,{gCloudRule:'饿着的鱼会弄浑水：快喂，保持 70%',gWhoRule:'先喂谁？快成年的先喂 +10 贝壳；另一条后喂会闹（水 −15%）。',
+Object.assign(T.zh,{gCloudRule:'饿着的鱼会弄浑水：快喂，保持 70%',gWhoRule:'先喂谁？要 +10 贝壳，还是保住水质？',
  gWhoN:' · 先喂 +10',gWhoU:' · 后喂会闹 · 水 −15%',gWhoWon:'+10 贝壳！',gWhoLost:'奖励没了'});
 const gWhoTag=(r,f)=>{const w=r&&r.ext.growDays?.who;if(!w||w.done||f.hunger<0)return '';const l=L();return f===w.n?l.gWhoN:f===w.u?l.gWhoU:'';};
 hook('fed',f=>{const r=run;if(!r||r.mode!=='grow'||r.index<G_PAIR_DAY||r.index>G_PAIR_LAST||!r.ext.growDays||r.cfg.tut)return;const e=r.ext.growDays,roles=growRoles(r),k=r.fish.indexOf(f);
@@ -981,7 +982,10 @@ hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.index>=G_PAIR_DAY&&r.index<=G_
 // Day 3 only: while the player taps, order fish get hungry faster (an idle player never sulks: line 3)
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.index===G_PAIR_LAST&&r.ext.growDays;if(!e||e.idle||e.shown||r.cfg.tut||r.ext.lastIn==null||r.t-r.ext.lastIn>=3)return;const roles=growRoles(r);
  r.fish.forEach((f,k)=>{if(roles[k].kind==='need'&&f.hunger>=0&&f.sulk<=0)f.hunger+=dt*(G_PAIR_HUNGER-1);});});
-Object.assign(T.en,{gSulkWater:'A sulk clouds the water: under 70% costs the 2nd star'});Object.assign(T.zh,{gSulkWater:'闹脾气会弄浑水：低于 70% 就少 1 颗星'});
+Object.assign(T.en,{gSulkWater:'A sulk clouds the water: under 70% costs the 2nd star',gSulkLeft:'sulks {n}s',gSulkWait:'It sulks for {n} s, then feed it again'});Object.assign(T.zh,{gSulkWater:'闹脾气会弄浑水：低于 70% 就少 1 颗星',gSulkLeft:'闹 {n} 秒',gSulkWait:'它在闹脾气：{n} 秒后再喂它'});
+// scorer C 06a9cb01 #1: a sulk with nothing else to feed reads as a stall; its seconds count down on the fish and in the coach
+const gSulkOnly=r=>{const ro=growRoles(r);let m=0,hungry=false;r.fish.forEach((f,k)=>{if(ro[k].kind!=='need')return;if(f.sulk>0)m=Math.max(m,f.sulk);else if(f.hunger>=0)hungry=true;});return hungry?0:Math.ceil(m);};
+hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.ext.growDays;if(!e||e.shown||r.cfg.tut||!r.cfg.order?.fish?.length)return;const n=gSulkOnly(r);if(n!==(e.sulkN|0)){e.sulkN=n;hud();}});
 hook('sulk',f=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||r.index>3||e.sulkTold)return;e.sulkTold=true;e.twistMsg=L().gSulkWater;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);});
 const G_SWAP_FOOD=2,gSwappable=r=>growRoles(r).map((ro,i)=>ro.kind==='spare'||ro.kind==='bonus'||ro.kind==='promise'?i:-1).filter(i=>i>=0);
 hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!e.swapOffer||r.stock>0)return;
@@ -1107,15 +1111,16 @@ hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.noRefill&&r.ext.growDays
  if(hungry.length){addPop(x,y,L().gTapPop,true);for(const f of hungry)addPop(f.x,Math.max(top()+10,f.y-f.size-30),'↓');}else addPop(x,y,L().gWaitPop,true);
  sfx('aq_empty');return false;});
 // The ★ rule is said as its day opens (before the player can Show), not only on the result card.
-Object.assign(T.en,{gStarRule:'+shells fish wakes once the order is ready: grow it for +10 shells'});Object.assign(T.zh,{gStarRule:'+贝壳鱼在订单备齐后才饿：喂大它 +10 贝壳'});
+Object.assign(T.en,{gStarRule:'+shells fish wakes once the order is ready (+10 shells)'});Object.assign(T.zh,{gStarRule:'+贝壳鱼在订单备齐后才饿：喂大它 +10 贝壳'});
 const gClock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow'||r.cfg.bonus!=='grow'||e.twistMsg)return;e.twistMsg=e.starRule=tr(L().gStarRule,{t:String(Math.round(r.cfg.time*.5))});e.twistUntil=6;});
 const gIdleOn=!(DEBUG&&q.get('pa_idle')==='0');// pa_idle=0: tests that wait out a clock
-hook('update',(dt,r)=>{const e=r.mode==='grow'&&(r.index<=1||r.ext.lastIn==null)&&!r.cfg.tut&&!r.ended&&r.ext.growDays;if(!e||e.shown||!gIdleOn)return;
- const idle=r.t-(r.ext.lastIn??0)>G_IDLE_S||(r.index>1&&r.ext.lastIn==null);/* from Day 3 the clock starts at the first tap */if(idle!==!!e.idle){e.idle=idle;hud();}if(!idle)return;
+hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.cfg.tut&&!r.ended&&r.ext.growDays;if(!e||e.shown||!gIdleOn)return;
+ const idle=r.index<=1?r.t-(r.ext.lastIn??0)>G_IDLE_S:r.ext.lastIn==null;/* from Day 3 the clock starts at the first tap */if(idle!==!!e.idle){e.idle=idle;hud();}if(!idle)return;
  if(isFinite(r.time))r.time=Math.min(r.cfg.time,r.time+dt);
  for(const f of r.fish)if(f.hunger>=0)f.hunger=Math.min(f.hunger,f.sp.peck+f.sp.starve*r.patience*.5);});
 hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!e.idle||state!=='playing'||(r.ext.lastIn==null&&e.twistUntil>r.t))return;const c=$('coach'),m=gOrderState(r).filled?tr(L().gShowHowNo,{v:gVisitor(r.cfg)[0]}):L().gIdle;if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');});
+hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!(e.sulkN>0)||state!=='playing'||(e.twistUntil>r.t&&e.twistMsg===L().gSulkWater))return;const c=$('coach'),m=tr(L().gSulkWait,{n:e.sulkN});if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');});
 // each bubble points at its own fish: a "▼" in the fish's food colour under the bubble (a text glyph, like the keyboard "+")
 hook('draw',c=>{const r=run;if(!r||r.mode!=='grow'||state!=='playing')return;c.save();c.font='900 13px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='top';c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#073b45';
  for(const f of r.fish){if(f.wait>0)continue;const y=f.y-f.size-4;c.fillStyle=palette[f.type];c.strokeText('▼',f.x,y);c.fillText('▼',f.x,y);}c.restore();});
