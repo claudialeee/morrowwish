@@ -30,8 +30,8 @@ body>.sitebar{display:none!important}
 }
 .single-screen-game .hud-icon:focus-visible,.single-screen-game .mw-fullscreen-toggle:focus-visible{outline:3px solid #a974c7;outline-offset:2px}
 .single-screen-game .mw-fullscreen-toggle{font-size:0!important}
-.single-screen-game .mw-fullscreen-toggle::before{content:'';display:inline-block;font-size:25px;line-height:1;width:1em;height:1em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E") center/contain no-repeat}
-.single-screen-game .mw-fullscreen-toggle[aria-pressed=true]::before{font-size:19px;-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'/%3E%3C/svg%3E")}
+.single-screen-game .mw-fullscreen-toggle::before{content:'⛶';font-size:25px;line-height:1}
+.single-screen-game .mw-fullscreen-toggle[aria-pressed=true]::before{content:'↙';font-size:19px}
 .single-screen-game .mw-fullscreen-toggle[aria-pressed=true]{background:#5f4771!important;color:#fff!important}
 .single-screen-game .paws-alert{top:63px;right:12px;z-index:5}
 .single-screen-game .yarn-aim-banner{top:72px;max-width:82%;z-index:6;background:#fff6ffd9}
