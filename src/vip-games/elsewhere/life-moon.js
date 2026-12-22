@@ -8,13 +8,14 @@ const L=(zh,en)=>[zh,en];
 const N=null;// narrator
 const has=(s,c)=>s.clues.includes(c);
 const PEOPLE={margot:L("玛戈（录音）","Margot (recording)"),hale:L("海尔","Hale"),crane:L("克兰","Crane"),ella:L("艾拉","Ella"),juno:L("朱诺","Juno"),bell:L("贝尔太太","Mrs. Bell"),kiki:L("琪琪","Kiki"),you:L("你","You")};
+// Round 1: Crane fights back only against the dust-type proof (small print here; dock glass and blueprint have their own rebuttals).
 // Evidence: strong ones prove Crane knew; weak ones only prove the dust was real (which everyone knows after 21:00).
 const CLUES={
  c1:{t:L("玛戈的字条","Margot's note"),d:L("「如果窗户关上了，别跟它们较劲。」","“If the windows close, don't fight them.”")},
- c2:{r1:L("喜欢黑屋子，只能说明我睡眠不好。你得证明我知道。","Liking a dark room proves I sleep badly. Prove I knew."),t:L("九号套房","Suite 9"),d:L("克兰订了全酒店唯一没有窗的房间，在岩层下面。","Crane booked the only room with no window, deep under the rock."),strong:true,
+ c2:{t:L("九号套房","Suite 9"),d:L("克兰订了全酒店唯一没有窗的房间，在岩层下面。","Crane booked the only room with no window, deep under the rock."),strong:true,
   say:L("没有窗的九号套房，是你自己挑的。","You chose Suite 9. No window. Under the rock."),
   hit:[["crane",L("我……喜欢睡得黑一点。","I… like a dark room.")],[N,L("他的手指在杯沿上停住了。","His finger stops on the rim of his glass.")]]},
- c3:{r1:L("带头盔只能说明我谨慎。你得证明我知道。","A visor proves I'm careful. Prove I knew."),t:L("防尘头盔","A dust visor"),d:L("克兰来参加晚宴，行李里却有一顶防尘头盔。","Crane came to a gala and packed a dust visor."),strong:true,
+ c3:{t:L("防尘头盔","A dust visor"),d:L("克兰来参加晚宴，行李里却有一顶防尘头盔。","Crane came to a gala and packed a dust visor."),strong:true,
   say:L("来参加晚宴，你却带了防尘头盔。","You came to a gala with a dust visor."),
   // If you charmed him at 16:50 he already told you his cover story, so the visor catches him in a lie (counts double).
   hit:s=>s.f.charm?[["crane",L("我说过了，明天要参观矿区。","As I told you: tomorrow's mine tour.")],["hale",L("明天的行程里没有矿区参观，先生。行程是我排的。","There is no mine tour tomorrow, sir. I wrote the schedule.")],[N,L("他自己编的话，他自己踩了上去。","He has just tripped over his own story.")]]:
@@ -24,7 +25,7 @@ const CLUES={
   // Whoever is still on your side pulls the satellite's own log: Ella if you kept her trust, otherwise Hale.
   hit:s=>[["crane",L("例行维护而已。","Routine maintenance.")],ellaOn(s)?["ella",L("我从天文台网络调出了你们卫星的原始数据：早上五点半，它就看见了尘埃流。","I pulled your satellite's raw feed from the observatory network. It saw the swarm at 5:30 this morning.")]:
    ["hale",L("我向月球管理局要了贵公司卫星的原始记录，先生，刚发来：早上五点半，它就看见了尘埃流。","I asked the Lunar Authority for your satellite's raw log, sir. It just arrived: it saw the swarm at 5:30 this morning.")]]},
- c6:{r1:L("附则只管知情的人。你得证明我知情。","The rider only bites if I knew. Prove I knew."),t:L("第七条和附则","Clause 7 and its rider"),d:L("开业当晚出任何安全事故，酒店归克兰矿业。附则：明知危险而隐瞒的一方，合同作废。","Any safety incident on opening night, and the hotel goes to Crane Mining. Rider: a party who hides a known danger voids the contract."),strong:true,
+ c6:{t:L("第七条和附则","Clause 7 and its rider"),d:L("开业当晚出任何安全事故，酒店归克兰矿业。附则：明知危险而隐瞒的一方，合同作废。","Any safety incident on opening night, and the hotel goes to Crane Mining. Rider: a party who hides a known danger voids the contract."),strong:true,
   say:L("第七条的附则：明知危险还隐瞒，合同作废。","Clause 7 has a rider: hide a known danger and the contract is void."),
   hit:[["crane",L("合同就是合同。","A contract is a contract.")],["hale",L("那附则也算合同，先生。","Then so is the rider, sir.")]]},
  s1:{t:L("克兰的平板","Crane's tablet"),d:L("05:30「尘埃流，21:00 经过酒店。」05:31 克兰回复：「压着。不发公告。」","05:30: “SWARM OVER HOTEL 21:00.” 05:31, Crane: “HOLD. NO PUBLIC WARNING.”"),strong:true,

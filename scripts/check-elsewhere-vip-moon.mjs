@@ -193,8 +193,8 @@ if(!s.f.panic||s.ending!=='quiet'||!said(/dust visor under his arm/)||!said(/lef
 s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'timeout', 'c2','c4']);
 if(!s.f.panic||s.ending==='five')fail('freezing at 21:05 lets a guest panic');
 // Round 1: Crane fights back against an honest strong clue.
-s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 0, 'c2','c4']);
-if(s.ending!=='five'||!said(/Prove I knew/))fail('round 1 needs Crane\'s rebuttal, and the calm route still earns five: '+s.ending);
+s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 2, 0, 'c4','c6']);
+if(s.ending!=='five'||!said(/Prove I read it/))fail('round 1 needs Crane\'s rebuttal after the small print, and the calm route still earns five: '+s.ending);
 // Clock: the catch, walk-off and Bell come after the last round that was played.
 s=tour([1, 1, 'dock',3,'leave', 'screen',3,'leave', 2, 0, 'timeout','timeout','drop']);
 if(LIFE.scenes.walks.time(s)!=='22:30')fail('walk-off after round 3 must be stamped after 22:20');
@@ -212,7 +212,8 @@ if(!JSON.stringify(LIFE.scenes.dome.lines({f:{}})).includes("Margot's voice cuts
 for(const st of [{f:{override:true},runs:0,clues:[]},{f:{},runs:0,clues:[]}])if(!JSON.stringify(LIFE.epilogue(st,'saved')).includes("don't let him put the key in your hand"))fail('every ending must answer Margot\'s sentence');
 s=tour([1, 0, 'dock',0,1,'leave','screen',1,2,'leave', 1, 'c2','c4', 0]);if(!said(/He did, and you took it/))fail('the key route must own the answer');
 // Round-1 rebuttals fit their clue; the tablet gets none of the dust line.
-s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 0, 'c2','c4']);if(!said(/Liking a dark room proves I sleep badly/)||said(/proves there was dust/))fail('round-1 rebuttal must fit Suite 9');
+s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 0, 'c2','c4']);if(said(/Prove I knew/)||said(/proves there was dust/))fail('no round-1 comeback after Suite 9 (only after dust-type clues)');
+if(/\b(c2|c3|c6|s1):\{r1:/.test(fs.readFileSync(dir+'life-moon.js','utf8')))fail('round-1 comeback must not follow Suite 9, the visor, the rider or the tablet');
 // Freezing at 21:05 is not leaving the room.
 s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'timeout', 'c2','c4']);if(said(/the owner left a room/)||!said(/the owner froze/))fail('a 21:05 timeout must not say you left');
 if(!JSON.stringify(LIFE.epilogue({f:{},runs:1,clues:['s1'],exposed:true},'quiet')).includes('evidence locker'))fail('night 2 with the tablet needs its own epilogue line');
