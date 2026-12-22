@@ -158,6 +158,8 @@ canvas { display: block; width: 100%; height: 100%; }
   padding: 24px;
 }
 .panel.open { display: flex; animation: fade 0.18s ease; }
+/* Panel cards are solid: a see-through gradient stop let the yard's buttons read through (strangers at 449c9f1f and 0546cf38). */
+#panel .card{background-color:#fbf5ef}
 /* The first capture: the cat and one Go button (stranger at 449c9f1f: a wall of settings before the first fight). */
 #panel .card.prep-first .prep-advanced,#panel .card.prep-first .prebattle-quick-select,#panel .card.prep-first .capture-mode-picker,#panel .card.prep-first .prebattle-skills{display:none!important}
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
