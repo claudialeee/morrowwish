@@ -34,6 +34,7 @@ window.FD_LEVELS=[
   {t:"boost",x:8320,w:200},
   {t:"wall",x:8700,from:"floor",n:1},
   // The run-out at boost speed: two walls 260 px apart (about 0.43 s), so the no-crash star is really at stake.
+  {t:"text",x:8810,y:250,en:"TWO WALLS: TAP, THEN TAP AGAIN",cn:"两面墙：点一下，再点一下"},
   {t:"wall",x:8960,from:"ceil",n:1}
  ]},
  {id:"L02",name:{en:"Pinch Point",cn:"夹缝"},speed:310,timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
@@ -52,7 +53,7 @@ window.FD_LEVELS=[
   {t:"wall",x:4400,from:"floor",n:1},
   {t:"star",x:4600,y:268},
   {t:"block",x:4750,y:436},
-  {t:"text",x:4900,y:330,en:"SHIELD SAVES ONE HIT · SKIP IT FOR ★",cn:"护盾能挡一次 · 不碰才拿★"},
+  {t:"text",x:4900,y:330,en:"SHIELD SAVES ONE HIT",cn:"护盾能挡一次"},
   {t:"shield",x:5150,y:126},
   {t:"boost",x:5400,w:310},
   {t:"block",x:6050,y:144},

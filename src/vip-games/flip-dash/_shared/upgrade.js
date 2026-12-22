@@ -612,10 +612,11 @@ return{init(l){
 tick(dt){
  if(!S||ended)return;bgT+=dt;
  // The guide prompt shows up to 30 steps (0.5 s) before a crash, at the first step a flip is safe, so a player who taps
- // on it clears; at 12 steps it came at the last safe step, and a tap a step late crashed.
+ // on it clears; at 12 steps it came at the last safe step, and a tap a step late crashed. A flip counts as safe for
+ // 24 steps (0.4 s), so two walls close together (the L01 run-out) get a prompt each.
  if(guided){
   if(guideOn){if(pending>0){guideOn=false;toast=null;}}
-  else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,30)&&flipSafe(S,W,60)){
+  else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,30)&&flipSafe(S,W,24)){
    const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;
    say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);}
   // Slow to 20% only in the last 12 steps (as before): a prompt alone never changes the pace of a player who taps in time.

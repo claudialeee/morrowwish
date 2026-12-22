@@ -360,7 +360,7 @@ function resultRows(){
  // time star really is missing).
  const why=[];
  if(r.fromCp&&!r.got[2])why.push(L("CHECKPOINT RUN: NO TIME STAR","从检查点继续：不计时间星"));
- if(gdR&&r.cleared&&r.rewound)why.push(L("AUTO FLIP USED: STAR 1 ONLY","用了自动翻转：只得 1 颗星"));
+ if(gdR&&r.cleared&&r.rewound)why.push(L("A CRASH REWOUND THE RUN: STAR 1 ONLY","撞了被倒回：只得 1 颗星"));
  if(why.length)H(why.join(" · "));
  // A clear that missed the time star by under 3 s: say by how much (rounded up to 0.1 s, at least 0.1) and how to gain it.
  const lim=+(levels()[r.index]||{}).timeLimit;
