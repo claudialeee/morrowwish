@@ -36,20 +36,32 @@ function install(win){
  const save=()=>{try{win.State?.save?.();}catch{}};const S=()=>win.State?.S;
  const name=sk=>{const n=sk?.name;return Array.isArray(n)?tr(n):(win.CatBondI18n?.translate?.(n)||n||"");};
  const start=G.startBattle;
+ // Story, guardian, trial, finale, ruins and mastery fights are told apart by their start options too: most callers
+ // tag the battle only after startBattle returns, so the wild setup also waits one microtask and checks again.
+ const storyOpts=o=>!!o&&!!(o.storyEncounter||o.storyBoss||o.libraryEncounter||o.masteryChallenge||o.guardianTrial||o.resonanceFinale||o.postgameRuins);
  G.startBattle=function(team,species,opts={},...rest){
-  const gentle=!!win.__sbGentleRetry;win.__sbGentleRetry=false;this.__sbLastWild=[team,species,opts];
-  const r=start.call(this,team,species,opts,...rest);const b=this.battle,s=S();if(!b||!s||!isWild(b))return r;
-  const me=b.me?.();
-  // Once fight 2 has opened slot 2, every later fight keeps it until the cat learns its own.
-  if(rpg(s).slot2&&me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk)me.eSkill=sk;}
-  const n=loopIndex(s);b._vipWild=n;
-  if(n===2){b._vipNoLose=true;if(me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk){me.eSkill=sk;b._vipSlot2=name(sk);rpg(s).slot2=1;save();this.toast?.({zh:SLOT2.toast(b._vipSlot2)[0],en:SLOT2.toast(b._vipSlot2)[1]});}}}
-  if(n===3)this.toast?.({zh:RISK[0],en:RISK[1]});
-  if(gentle)for(const e of b.enemies||[]){e.maxhp=Math.max(1,Math.round(e.maxhp*GENTLE.hp));e.hp=Math.min(e.hp,e.maxhp);e.dmg*=GENTLE.dmg;}
-  b._vipGentle=gentle;this.updateSkillLabels?.();return r;};
+  const gentle=!!win.__sbGentleRetry;win.__sbGentleRetry=false;
+  const ret=this._returnScene,theme=this._battleTheme;
+  const r=start.call(this,team,species,opts,...rest);const b=this.battle,s=S();if(!b||!s||storyOpts(opts)||!isWild(b))return r;
+  const g=this;
+  win.queueMicrotask(()=>{
+   if(g.battle!==b||b.done||!isWild(b))return;
+   // Only wild cats in Windchime (the square) count toward Gran's tassel.
+   const region=g._battleTheme?.region||theme?.region;
+   g.__sbLastWild={args:[team,species,opts],ret,theme};
+   const me=b.me?.();
+   // Once fight 2 has opened slot 2, every later fight keeps it until the cat learns its own.
+   if(rpg(s).slot2&&me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk)me.eSkill=sk;}
+   const n=region==="harbor"?loopIndex(s):0;b._vipWild=n;
+   if(n===2){b._vipNoLose=true;if(me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk){me.eSkill=sk;b._vipSlot2=name(sk);g.toast?.({zh:SLOT2.toast(b._vipSlot2)[0],en:SLOT2.toast(b._vipSlot2)[1]});}}}
+   if(n===3)g.toast?.({zh:RISK[0],en:RISK[1]});
+   if(gentle)for(const e of b.enemies||[]){e.maxhp=Math.max(1,Math.round(e.maxhp*GENTLE.hp));e.hp=Math.min(e.hp,e.maxhp);e.dmg*=GENTLE.dmg;}
+   b._vipGentle=gentle;g.updateSkillLabels?.();
+  });
+  return r;};
  const fin=BP.finish;
  BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);const s=S();
-  if(first&&s&&this._vipWild){if(w){rpg(s).wild=Math.min(2,(rpg(s).wild|0)+1);save();}else if(this._vipWild===3)lossPending={at:win.performance.now()};}
+  if(first&&s&&this._vipWild&&isWild(this)){if(w){const R=rpg(s);R.wild=Math.min(2,(R.wild|0)+1);if(this._vipSlot2)R.slot2=1;save();}else if(this._vipWild===3&&this.result!=="flee"&&!this.fled)lossPending={at:win.performance.now()};}
   return r;};
  // The game's own loss panel gets what to try, what is kept, and a one-tap gentler retry of the same wild cat.
  let lossPending=null;const panel=doc.getElementById("panel");
@@ -58,7 +70,7 @@ function install(win){
   const box=doc.createElement("div");box.className="sb-loss-help";box.style.cssText="margin:10px 0;padding:10px;border-radius:12px;background:#fff3d6;border:1px solid #d9b46a;text-align:center";
   const tip=doc.createElement("p");tip.textContent=tr(LOSS.tip);tip.style.margin="0 0 6px";const kept=doc.createElement("p");kept.className="sub";kept.textContent=tr(LOSS.kept);kept.style.margin="0 0 8px";
   const btn=doc.createElement("button");btn.type="button";btn.className="btn gold sb-gentle-retry";btn.textContent=tr(LOSS.retry);btn.style.minHeight="48px";
-  btn.onclick=()=>{const g=win.__game,last=g?.__sbLastWild;win.UI?.closeAll?.();if(!g||!last)return;win.setTimeout(()=>{if(g.battle&&!g.battle.done)return;win.__sbGentleRetry=true;g.startBattle(...last);},60);};
+  btn.onclick=()=>{const g=win.__game,last=g?.__sbLastWild;win.UI?.closeAll?.();if(!g||!last)return;win.setTimeout(()=>{if(g.battle&&!g.battle.done)return;win.__sbGentleRetry=true;g._returnScene=last.ret;g._battleTheme=last.theme;g.startBattle(...last.args);},60);};
   box.append(tip,kept,btn);const h=card.querySelector("h2");(h||card.firstChild)?h.after(box):card.prepend(box);
  }).observe(panel,{attributes:true,attributeFilter:["class"]});
 }

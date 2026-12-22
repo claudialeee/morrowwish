@@ -5,7 +5,7 @@ export const REGIONAL_BOSSES=Object.freeze({
  library:{region:"library",point:[.76,.40],scene:"library:M-02",op:"battle:mirror-guardian",name:["镜中幻灵","Mirror Wraith"],clue:["它会复制投射技能的属性与弹道。改变招式，避开镜影反击。","It copies projectile skill elements and trajectories. Change attacks and dodge the mirrored strike."],reward:[55,3,38],hp:1.02},
  starfall:{region:"starfall",point:[.84,.33],scene:"starfall:F-04",op:"battle:star-guardian",name:["星蚀幻灵","Eclipse Wraith"],clue:["前半场使用光系，生命值降至一半时转为暗系。暗系克制光相，光系克制暗相。避开星轨标记。","It starts in light and shifts to dark below half health. Dark counters light, and light counters dark. Dodge the marked orbits."],reward:[80,5,55],hp:1.16},
  // VIP RPG-CORE: the Belltongue rematch for three bells (●●●), at the bell house once the harbor melody is back.
- bellhouse:{region:"harbor",point:[.195,.50],optional:true,ending:false,name:["铃舌兽 · 争取 ●●●","Belltongue Beast · go for ●●●"],clue:["它铃响两声时，等第二声再按星铃；它发光后会扑过来，先闪避再反击。","When its bell rings twice, tap the Starbell on the second chime. When it glows it lunges: dodge, then counter."],reward:[40,2,30],hp:1.2},
+ bellhouse:{region:"harbor",point:[.34,.478],optional:true,ending:false,name:["铃舌兽","Belltongue Beast"],clue:["它铃响两声时，等第二声再按星铃；它发光后会扑过来，先闪避再反击。","When its bell rings twice, tap the Starbell on the second chime. When it glows it lunges: dodge, then counter."],reward:[40,2,30],hp:1.2},
  tidecave:{region:"harbor",point:[.66,.46],optional:true,ending:false,name:["学舌兽","Mockingtongue"],clue:["它会学你的铃声。星铃按钮显示「假铃」时别答，等下一声。","It mimics your bell. When the Starbell button says Fake, wait for the next chime."],reward:[70,4,50],hp:1.9},
  mastery:{region:"starfall",point:[.41,.58],optional:true,ending:true,name:["星轨大师试炼","Orbital Master Trial"],clue:["终局试炼：光相封锁纵向星轨，暗相封锁横向星轨。进入未标记的安全带，抓住破绽反击。","Postgame trial: light seals vertical lanes; dark seals horizontal lanes. Move into the unmarked safe lane, then counter."],reward:[150,8,90],hp:1.65}
 });
@@ -36,10 +36,10 @@ export function guardianProfile(id,field,difficulty){
  const base=reference*.65+sum*.35;
  // Solo attacks lack the two-cat reaction and focus-fire synergy; scale for
  // the actual available damage rather than simply halving a paired HP pool.
- const solo=active.length===1?({harbor:.62,tidecave:.62,forest:.55,forge:.85,sky:.70,library:.78,starfall:.72,mastery:.78}[id]):1;
+ const solo=active.length===1?({harbor:.62,bellhouse:.62,tidecave:.62,forest:.55,forge:.85,sky:.70,library:.78,starfall:.72,mastery:.78}[id]):1;
  // Chapter bosses retain their signature attacks and remain damageable throughout.
  const main=id!=="mastery",casual=main&&!hardcore;
- return {...p,hp:Math.max(65,Math.round(base*p.hp*solo*(hardcore?1.12:1)*(casual&&active.length>1?({harbor:1.12,tidecave:1.15,forest:1.40,forge:1.10,sky:1.37,library:1.40,starfall:1.40})[id]:1))),attack:p.attack*(casual?1.45:1),period:p.period*(casual?.85:1),shot:p.shot*(casual?.82:1),hazard:p.hazard*(hardcore?1.18:1)*(casual?1.3:1),pressure:casual?(active.length===1?{harbor:.09,tidecave:.09,forest:.105,forge:.115,sky:.105,library:.12,starfall:.12}:{harbor:.05,tidecave:.06,forest:.18,forge:.15,sky:.18,library:.20,starfall:.20})[id]:0,healScale:casual?.45:1,hardcore};
+ return {...p,hp:Math.max(65,Math.round(base*p.hp*solo*(hardcore?1.12:1)*(casual&&active.length>1?({harbor:1.12,bellhouse:1.12,tidecave:1.15,forest:1.40,forge:1.10,sky:1.37,library:1.40,starfall:1.40})[id]:1))),attack:p.attack*(casual?1.45:1),period:p.period*(casual?.85:1),shot:p.shot*(casual?.82:1),hazard:p.hazard*(hardcore?1.18:1)*(casual?1.3:1),pressure:casual?(active.length===1?{harbor:.09,tidecave:.09,forest:.105,forge:.115,sky:.105,library:.12,starfall:.12}:{harbor:.05,tidecave:.06,forest:.18,forge:.15,sky:.18,library:.20,starfall:.20})[id]:0,healScale:casual?.45:1,hardcore};
 }
 // Stable encounter archetypes, not additional collectible cats.
 export const bossTemplates=Object.freeze({harbor:"shell",bellhouse:"shell",tidecave:"shell",forest:"clover",forge:"cinder",sky:"fizz",library:"button",starfall:"sunlace",mastery:"aurora"});

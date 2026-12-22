@@ -761,6 +761,9 @@ class Game {
       }
       else if (this.scene === 'battle') {
         if (this.battle?.autoMode) this.battle.commandFocusAt?.(x,y);
+        // scorer B 10:46Z: on a touch-capable screen a mouse or pen drag on the left half drives the stick,
+        // as a finger does (phones send touch events and never reach here; touchstart prevents the mouse copy).
+        else if (this.isTouch && e.button === 0 && x < this.W*.5) { this.joystick={active:true,ox:x,oy:y,dx:0,dy:0,id:'mouse'}; this.syncTouchBattleUI(); }
         else this.mouse.down = true;
         e.preventDefault();
       }
@@ -787,10 +790,15 @@ class Game {
           e.preventDefault();
         }else this.maybeRevealWild(x, y);
       }
+      if (this.scene === 'battle' && this.joystick.active && this.joystick.id === 'mouse') {
+        const dx=x-this.joystick.ox,dy=y-this.joystick.oy,len=Math.hypot(dx,dy),strength=Math.max(0,Math.min(1,(len-5)/31));
+        this.joystick.dx=len?dx/len*strength:0;this.joystick.dy=len?dy/len*strength:0;this.syncTouchBattleUI();
+      }
       if (this.scene === 'battle') e.preventDefault();
     };
     const up = e => {
       this.mouse.down=false;
+      if(this.joystick.id==='mouse'){this.joystick={active:false,ox:0,oy:0,dx:0,dy:0,id:null};this.syncTouchBattleUI();}
       if(this._yardMouseDrag){const drag=this._yardMouseDrag;this._yardMouseDrag=null;if(this.yardCameraAvailable()&&!drag.moved&&e?.type==='mouseup'&&e.target===c){const p=pos(e);this.yardTap(p.x,p.y);}}
       if(this._mapMouseDrag){
         const drag=this._mapMouseDrag;this._mapMouseDrag=null;

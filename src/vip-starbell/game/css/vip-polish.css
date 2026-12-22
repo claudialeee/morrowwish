@@ -42,6 +42,7 @@ html[data-mw-fullscreen-game] body #cb-header #cb-home,html body #stage #cb-home
 html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!important;box-sizing:border-box}
 /* rpg-title.css sets the title and battle system menu to 40px with (3,1,2) selectors; these outrank them. */
 :root body #stage:has(#intro:not(.hide)) #cb-system-toggle,:root body #stage:has(#battle-ui.on) #cb-system-toggle,:root body #stage #cb-system-toggle{min-height:44px!important;min-width:44px!important}
+#battle-touch-joystick.coach-pulse{animation:coachPulse .9s ease-in-out infinite;box-shadow:0 0 0 3px #ffd36b,0 0 18px 4px rgba(255,200,90,.75);border-radius:50%} /* director (h): the stick pulses on the move step */
 /* Garden hotspots: when the garden layer is inactive (map, battle) its hidden buttons drop out of layout instead of
    sitting past the phone edge, and the facility button's art-anchored x (world.js, up to ~91% on a cropped
    portrait garden) is clamped so the whole button and its label stay on screen. Wide screens are unchanged. */
@@ -90,4 +91,3 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 #stage #battle-ui #battle-hint[hidden]{display:none!important} /* guided first fight: the coach card is the only prompt, even when the help overlay hides it */
 /* Director RETURN 10:28Z (f): garden labels read whole at phone width, not only the quest one. */
 @media (max-width:480px){#stage .sg-discovery .sg-discovery-label{white-space:normal!important;max-width:128px!important;overflow:visible!important;text-overflow:clip!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3}}
-#battle-touch-joystick.coach-pulse{animation:coachPulse .9s ease-in-out infinite;box-shadow:0 0 0 3px #ffd36b,0 0 18px 4px rgba(255,200,90,.75);border-radius:50%} /* director (h): the stick pulses on the move step */

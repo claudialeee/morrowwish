@@ -339,7 +339,7 @@ class CaptureBattle {
     this.hint = en ? step.en : step.zh;
     this._coachHighlight = step.hl;
     // VIP director F3: at the dodge step the guardian winds up a charge at the player, slowed, and waits for a dodge.
-    if (this._guidedGuardian && step.key === 'move' && this.game.mouse?.down && !this.game.isTouch) this._walkTo = { x: Math.max(BATTLE_MARGIN.side, Math.min(this.W - BATTLE_MARGIN.side, this.game.mouse.x)), y: Math.max(this.topMargin, Math.min(this.H - this.bottomMargin, this.game.mouse.y)) };
+    if (this._guidedGuardian && step.key === 'move' && this.game.mouse?.down) this._walkTo = { x: Math.max(BATTLE_MARGIN.side, Math.min(this.W - BATTLE_MARGIN.side, this.game.mouse.x)), y: Math.max(this.topMargin, Math.min(this.H - this.bottomMargin, this.game.mouse.y)) };
     if (this._guidedGuardian && step.key === 'dodge') {
       const me = this.me(), g = this.liveEnemies?.()[0];
       if (me && g) {

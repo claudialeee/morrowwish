@@ -24,10 +24,11 @@ check("Gran's request carries the contradiction (forgets home, remembers the mis
 });
 check('a loss offers a gentler retry that is really gentler',()=>{assert.ok(L.GENTLE.hp<1&&L.GENTLE.dmg<1);});
 check('the Belltongue rematch for ●●● is an optional harbor fight at the bell house, after the harbor melody',()=>{
- const d=B.REGIONAL_BOSSES.bellhouse;assert.equal(d.region,'harbor');assert.equal(d.optional,true);assert.match(d.name[0],/●●●/);
+ const d=B.REGIONAL_BOSSES.bellhouse;assert.equal(d.region,'harbor');assert.equal(d.optional,true);assert.doesNotMatch(d.name[0]+d.name[1],/●/,'the name stays a plain name (it flows into result titles)');assert.notDeepEqual(d.point,[.195,.50],'not on Jiedeng');
  assert.equal(B.optionalBossAvailable('bellhouse',{melodies:[]},{location:'harbor'}),false);
  assert.equal(B.optionalBossAvailable('bellhouse',{melodies:['harbor']},{location:'harbor'}),true);
  assert.ok(B.GUARDIAN_BALANCE.bellhouse&&B.bossTemplates.bellhouse);
+ const f=l=>({maxhp:120,cat:{level:l}});for(const field of [[f(2)],[f(2),f(3)]])for(const diff of ['casual','normal','hardcore']){const h=B.guardianProfile('bellhouse',field,diff).hp;assert.ok(Number.isFinite(h)&&h>0,diff+' '+field.length+' hp '+h);}
 });
 check('the module is loaded once, stays out of the opt-in duel build, and draws no art',()=>{
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/rpg/wild-loop.mjs',import.meta.url)),'utf8');
