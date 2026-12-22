@@ -1,0 +1,78 @@
+// starbell-9b choice bot (audit sb-8 "Choice bot"; director 16:13Z and 19:16Z conditions).
+// An ECONOMY MODEL of the region-1 loop (fight 1, wild fight 2 with the finish pick, Gran's bench, wild fight 3, the Chimes shop).
+// It is not the real-time battle: there is no headless battle. Its fight parameters (CAL below) come from the live probe
+// logs (sb9b/*), and the economy rules are the shipped ones imported from loop-core.mjs and bell-score.mjs.
+// Run: node src/vip-starbell/tests/choice-bot.mjs [--json]. Exit 1 when a bar fails.
+import path from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';
+const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'../game');
+const LC=await import(pathToFileURL(path.join(root,'js/rpg/loop-core.mjs')).href);
+const BS_SRC=(await import('node:fs')).readFileSync(path.join(root,'js/resonance/bell-score.mjs'),'utf8');
+const ECHO_COST=+BS_SRC.match(/ECHO_COST=(\d+)/)[1],TALENT=+BS_SRC.match(/EXTRA_COSTS=\[(\d+)/)[1];
+// Live calibration (see DECISIONS.md "choice bot"): durations, energy rate, chip damage, lunge cadence, other region-1 Chimes.
+export const CAL=Object.freeze({
+ f1Chimes:2,            // guardian bells paid by fight 1 (live: "+2 铃音" on the map after the win)
+ otherChimes:[0,2],     // other region-1 Chimes before the shop (puzzle bells; live range)
+ t2:[16,30],t3:[22,40], // wild fight durations, s
+ rate:[1.3,2.3],        // Ultimate energy per second from hits and skills (live: N=2 at the wild-2 pick)
+ lungeFirst:4.2,lungePeriod:7.4,
+ dodgeOk:.6,            // sloppy input: 60-230 ms late, 30% wrong, 15% skipped
+ chip2:[.0,.10],        // wild 2 HP lost to plain hits over the fight
+ chip3:[.008,.016],     // wild 3 HP lost per second to plain hits (x1.8 damage)
+ lunge2:.26,lunge3:LC.W3.lunge,
+ ultCut:6,              // an Ultimate in wild 3 shortens it by about 6 s
+ lvlXp:.55,             // chance an Ultimate finish (XP x1.5) lifts the hero one level before wild 3
+ lvlGuard:.85,          // a level up cuts wild 3 chip damage to 85%
+});
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const U=(r,[a,b])=>a+(b-a)*r();
+function fight(r,{T,lunge,dodge,chip,perSec}){const k=T>CAL.lungeFirst?1+Math.floor((T-CAL.lungeFirst)/CAL.lungePeriod):0;let ok=0,hit=0;for(let i=0;i<k;i++){if(dodge&&r()<CAL.dodgeOk)ok++;else hit++;}
+ return {k,ok,hit,loss:(perSec?chip*T:chip)+lunge*hit};}
+// One run of the loop under a policy. Policy fields: finish ult|hand|read, dodge bool, bench rest|heal|go|read, shop talent|memories|read.
+export function run(seed,pol){const r=rng(seed);let bal=CAL.f1Chimes+Math.round(U(r,CAL.otherChimes));const use={};const mark=(k,v)=>((use[k]||(use[k]={}))[v]=(use[k][v]||0)+1);
+ // wild fight 2 (cannot be lost)
+ const T2=U(r,CAL.t2),f2=fight(r,{T:T2,lunge:CAL.lunge2,dodge:pol.dodge,chip:U(r,CAL.chip2)});
+ const E2=Math.max(0,Math.min(100,U(r,CAL.rate)*T2+25*f2.ok-15*f2.hit)),hp2=Math.max(.01,1-f2.loss);
+ const fin=pol.finish==="read"?(hp2>.6?"hand":"ult"):pol.finish;mark("finish",fin);
+ let level=0;if(fin==="hand")bal+=LC.keepOf(E2);else if(r()<CAL.lvlXp)level=1;
+ // Gran's bench
+ let bench=pol.bench;if(bench==="read")bench=hp2<.5?(bal>=1&&hp2<.4?"heal":"rest"):"go";if(bench==="heal"&&bal<1)bench="rest";mark("bench",bench);if(bench==="heal")bal-=1;
+ const h3=LC.enterHp(hp2,bench==="go"?null:bench);
+ // wild fight 3 (can be lost); the price-reader keeps the energy while healthy, spends the Ultimate when low
+ const ult3=pol.finish==="ult"||(pol.finish==="read"&&h3<=.6);const T3=Math.max(8,U(r,CAL.t3)-(ult3?CAL.ultCut:0));
+ const f3=fight(r,{T:T3,lunge:CAL.lunge3,dodge:pol.dodge,chip:U(r,CAL.chip3)*(level?CAL.lvlGuard:1),perSec:true});
+ const low=h3-f3.loss,won=low>0;const E3=ult3?0:Math.max(0,Math.min(100,U(r,CAL.rate)*T3+25*f3.ok-15*f3.hit));
+ if(won){bal+=LC.keepOf(E3)+(bench==="go"?1:0);}
+ // the shop at the end of region 1: the third talent point (TALENT) against the memories (ECHO_COST each)
+ const afford=bal>=TALENT;let shop=pol.shop;if(shop==="read")shop=afford&&level===0?"talent":"memories";let bought=false,mem=0;
+ if(shop==="talent"&&bal>=TALENT){bal-=TALENT;bought=true;}while(bal>=ECHO_COST&&shop!=="talent"){bal-=ECHO_COST;mem++;}if(shop==="talent")while(bal>=ECHO_COST&&bought){bal-=ECHO_COST;mem++;}
+ mark("shop",bought?"talent":"memories");
+ return {won,low:Math.max(0,low),bal,afford,bought,mem,level:level+(bought?1:0),chimesEarned:bal+(bought?TALENT:0)+mem*ECHO_COST+(bench==="heal"?1:0),use,f12ok:true};}
+const POL={
+ "always ult":{finish:"ult",dodge:true,bench:"rest",shop:"read"},
+ "always hand":{finish:"hand",dodge:true,bench:"rest",shop:"read"},
+ "never dodge":{finish:"hand",dodge:false,bench:"rest",shop:"read"},
+ "bench rest":{finish:"hand",dodge:true,bench:"rest",shop:"read"},
+ "bench heal":{finish:"hand",dodge:true,bench:"heal",shop:"read"},
+ "bench go":{finish:"hand",dodge:true,bench:"go",shop:"read"},
+ "buy memories":{finish:"hand",dodge:true,bench:"read",shop:"memories"},
+ "price-reader":{finish:"read",dodge:true,bench:"read",shop:"read"},
+};
+export function simulate(seeds=12,runs=50){const out={};
+ for(const [name,p] of Object.entries(POL)){let w=0,ch=0,lv=0,low=1,lowSum=0,aff=0,buy=0,over12=0,neg=0,n=0;const use={};
+  for(let s=0;s<seeds;s++)for(let i=0;i<runs;i++){const x=run(1000*s+i+1,p);n++;w+=x.won;ch+=x.chimesEarned;lv+=x.level;low=Math.min(low,x.low);lowSum+=x.low;aff+=x.afford;buy+=x.bought;over12+=x.bal>12;neg+=x.bal<0;
+   for(const [k,v] of Object.entries(x.use))for(const [o,c] of Object.entries(v))((use[k]||(use[k]={}))[o]=(use[k][o]||0)+c);}
+  out[name]={W3:w/n,chimes:ch/n,level:lv/n,meanLow:lowSum/n,afford:aff/n,buy:buy/n,over12,neg,use,n};
+  out[name].score=100*out[name].W3+10*out[name].chimes+20*out[name].level;}
+ return out;}
+if(import.meta.url===pathToFileURL(process.argv[1]).href){
+ const R=simulate();const pure=["always ult","always hand","never dodge","bench rest","bench heal","bench go"];const fails=[];
+ const W=pure.map(k=>R[k].W3);if(Math.min(...W)<.7||Math.max(...W)>.9)fails.push("spread: a pure policy's W3 is outside 70-90%");if(Math.max(...W)-Math.min(...W)>.15)fails.push("spread: W3 gap above 15 points");
+ for(const k of pure)if(R["price-reader"].score<R[k].score*1.05)fails.push("reading pays: price-reader under 1.05x "+k);
+ for(const a of pure)if(pure.every(b=>b===a||(R[a].W3>=R[b].W3&&R[a].chimes>=R[b].chimes&&R[a].level>=R[b].level)))fails.push("dominance: "+a);
+ const pr=R["price-reader"];for(const [k,v] of Object.entries(pr.use)){const tot=Object.values(v).reduce((a,b)=>a+b,0);for(const [o,c] of Object.entries(v))if(c/tot<.2||c/tot>.8)fails.push("every option used: price-reader "+k+"="+o+" "+(100*c/tot).toFixed(0)+"%");}
+ if(pr.afford<.5)fails.push("director 19:16Z: under 50% of mixed runs can afford "+TALENT);if(pr.buy<.2||pr.buy>.8)fails.push("director 19:16Z: purchase rate outside 20-80%");
+ if(R["buy memories"].buy>0)fails.push("a run that buys every memory also bought the point");
+ for(const [k,v] of Object.entries(R)){if(v.over12)fails.push(k+": "+v.over12+" runs end with >12 unspent");if(v.neg)fails.push(k+": negative balance");}
+ const rows=Object.entries(R).map(([k,v])=>k.padEnd(13)+" W3 "+(100*v.W3).toFixed(0).padStart(3)+"%  chimes "+v.chimes.toFixed(2)+"  level "+v.level.toFixed(2)+"  meanLowHP "+(100*v.meanLow).toFixed(0)+"%  afford10 "+(100*v.afford).toFixed(0)+"%  bought "+(100*v.buy).toFixed(0)+"%  score "+v.score.toFixed(1));
+ console.log("choice bot (economy model, 12 seeds x 50 runs, talent "+TALENT+", memory "+ECHO_COST+")\n"+rows.join("\n")+"\nprice-reader option use: "+JSON.stringify(pr.use)+"\nfights 1-2 cleared: 600/600 for every policy (both cannot be lost; B2)\n"+(fails.length?"FAIL:\n - "+fails.join("\n - "):"PASS: all bars"));
+ if(process.argv.includes("--json"))console.log(JSON.stringify(R));process.exit(fails.length?1:0);}

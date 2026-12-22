@@ -162,9 +162,12 @@ html #stage #battle-ui #ult-btn .sb-fp-price{display:block;font-size:14px;line-h
 html #stage #battle-ui #ult-btn.sb-fp-pulse{animation:coachPulse .9s ease-in-out infinite;outline:3px solid #ffd36b;visibility:visible!important}
 html #sb-rpg-card .sb-bank-line{margin:6px 0;font-weight:800;text-align:center;color:#6b4a12}
 /* Gran's bench (audit line 5): a title plus three 48 px rows, about 220 px tall, fits 320x568. */
-html #panel .sb-bench{display:flex;flex-direction:column;gap:6px;margin:8px 0}
-html #panel .sb-bench h3{margin:0;font-size:16px}
-html #panel .sb-bench .btn{min-height:48px;width:100%}
+html #panel .sb-bench{display:flex;flex-direction:column;gap:5px;margin:6px 0}
+html #panel .sb-bench h3{margin:0;font-size:15px;line-height:1.2}
+html #panel .sb-bench>p.sub{margin:0;font-size:13px}
+html #panel .sb-bench .btn{min-height:48px;height:48px;width:100%;padding:4px 8px;font-size:14px;line-height:1.15;white-space:normal}
+/* the bench is the card's one decision: the squad and mode pickers fold away while it is up */
+html #panel .card:has(.sb-bench)>:not(h2):not(.sb-bench):not(.card-close){display:none!important}
 html #panel .sb-prep-new{font-weight:750;color:#6b4a12}
 html #sb-rpg-card .rc-pull{font-weight:800;color:#5b3a1a;text-align:center}
 html #sb-rpg-card .rc-hint{text-align:center}
