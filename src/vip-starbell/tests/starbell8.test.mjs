@@ -25,7 +25,7 @@ await check('item 2: the lunge banner shows only from wind-up to resolve, at the
  assert.match(rc,/"⚠ 它要扑来！点「闪避」","⚠ It will lunge! Tap Dodge"/);});
 await check('item 3: an exit-sign tap gives a pressed state at once and changes the scene within 0.3 s, with no hold',()=>{
  assert.match(sg,/const EXIT_TAP_MS=(\d+);/);assert.ok(+sg.match(/const EXIT_TAP_MS=(\d+);/)[1]<=300);
- assert.match(sg,/function walkGardenExit\(\)\{const p=gardenExit\(\);if\(!p\)return false;const r=game\.yardWalkTo\(p\.x,p\.y,crossGardenExit\);if\(r\)exitTapFx\(\);return r;\}/);
+ assert.match(sg,/exitMarker\.onclick=tapGardenExit;/);assert.match(sg,/function tapGardenExit\(e\)\{[\s\S]*?game\._yardArrival=null;leaveFade\(\);/);assert.doesNotMatch(sg.match(/function tapGardenExit[\s\S]*?return true;\}/)[0],/yardWalkTo/);
  assert.match(css,/\.sg-chapter-exit\.sg-exit-tapped\{animation:sbExitTap/);});
 const bj=src('js/battle.js'),wl=src('js/rpg/wild-loop.mjs');
 await check('item 4: a press on the stick ring walks the cat in the move lesson, and one hold never finishes two lessons',()=>{

@@ -36,6 +36,13 @@
   const EXIT_TAP_MS=300;let exitTapAt=-Infinity;
   function exitTapFx(){const now=performance.now();if(now-exitTapAt<1500)return;exitTapAt=now;const m=exitMarker;if(m){m.classList.remove('sg-exit-tapped');void m.offsetWidth;m.classList.add('sg-exit-tapped');}const owner=state();setTimeout(()=>{if(owner===state()&&game.scene==='yard'&&game._yardArrival?.callback===crossGardenExit&&!game.worldDialogueOpen?.()&&!document.querySelector('#panel.open')){game._yardArrival=null;leaveFade();crossGardenExit();}},EXIT_TAP_MS);}/* review 8a r1 #4: the fade waits for the guard */
   function walkGardenExit(){const p=gardenExit();if(!p)return false;const r=game.yardWalkTo(p.x,p.y,crossGardenExit);if(r)exitTapFx();return r;}
+  // starbell-8c item 3 (director 16:36Z, scorer F on ed44afc95: the tap started a walk, the camera panned the sign away and a hold was
+  // still needed): a tap on the sign itself never walks. It shows the pressed state on the same frame, fades, and changes the scene
+  // after EXIT_TAP_MS, so the camera never moves and one tap is enough.
+  let exitTapping=false;
+  function tapGardenExit(e){e?.preventDefault?.();e?.stopPropagation?.();if(exitTapping||!gardenExit()||game.worldDialogueOpen?.()||document.querySelector('#panel.open'))return false;
+    exitTapping=true;const m=exitMarker;if(m){m.classList.remove('sg-exit-tapped');void m.offsetWidth;m.classList.add('sg-exit-tapped');}game._yardArrival=null;leaveFade();const owner=state();
+    setTimeout(()=>{exitTapping=false;if(owner===state()&&game.scene==='yard'&&!game.worldDialogueOpen?.()&&!document.querySelector('#panel.open'))crossGardenExit();},EXIT_TAP_MS);return true;}
   // VIP: quest buttons ring the Starbell trail and walk the cat there, then act: through the gate to Windchime Town, or talk.
   // A manual walk and a tap on the gate or the cat still work; beside the target the press acts at once.
   let gardenCompass=null;
@@ -248,7 +255,7 @@
       root.append(b);
     }
     const actions=document.getElementById('yard-actions');if(actions&&!document.getElementById('sg-book-entry')){const book=document.createElement('button');book.id='sg-book-entry';book.type='button';book.className='fab sg-book-entry';book.onclick=()=>{if(active&&game?.scene==='yard')window.ResonanceBook?.open()};actions.prepend(book);}
-    exitMarker=document.createElement('button');exitMarker.type='button';exitMarker.className='sg-npc-talk-marker sg-chapter-exit';exitMarker.dataset.chapterExit='harbor';exitMarker.hidden=true;exitMarker.onclick=walkGardenExit;root.append(exitMarker);
+    exitMarker=document.createElement('button');exitMarker.type='button';exitMarker.className='sg-npc-talk-marker sg-chapter-exit';exitMarker.dataset.chapterExit='harbor';exitMarker.hidden=true;exitMarker.onclick=tapGardenExit;for(const ev of ['pointerdown','touchstart','mousedown'])exitMarker.addEventListener(ev,e=>e.stopPropagation(),{passive:true});root.append(exitMarker);
     guide=document.createElement('section');guide.className='sg-prologue-guide';guide.hidden=true;root.append(guide);document.getElementById('stage').append(root);renderLabels();return root;
   }
   function init(controller){
@@ -384,7 +391,7 @@
     if(!active||game?.scene!=='yard')return false;
     if(visitedState!==state()){enter();return false;}
     if(game.yard?.placement)return false;
-    const gate=gardenExit();if(gate&&Math.hypot(x-gate.x,y-gate.y)<30)return walkGardenExit();
+    const gate=gardenExit();if(gate&&Math.hypot(x-gate.x,y-gate.y)<30)return tapGardenExit();
     const hidden=game.yard?.hide;
     if(hidden&&!hidden.found&&Math.hypot(x-hidden.spot.x,y-hidden.spot.y)<58)return false;
     if(hitState===state()&&narrativeAdapter){
