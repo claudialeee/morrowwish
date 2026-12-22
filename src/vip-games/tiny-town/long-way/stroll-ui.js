@@ -336,7 +336,7 @@ function rewardText(r){
 const toastQ=[];let toastLive=0;
 function toast(text,cls,fixed,now){if(!toastRoot||!text)return;
   // now: an answer to the player's own input (a bump, a chip tap) shows at once, taking the oldest slot
-  if(now){toastQ.unshift({text,cls,fixed:!!fixed});const old=toastRoot.querySelector('.lw-toast:not(.out):not(.fixed)');if(old&&toastLive>=(innerHeight<700?1:2)){old._gone=true;old.remove();toastLive=Math.max(0,toastLive-1)}}
+  if(now){toastQ.unshift({text,cls,fixed:!!fixed,now:true});const old=toastRoot.querySelector('.lw-toast:not(.out):not(.fixed)');if(old&&toastLive>=(innerHeight<700?1:2)){old._gone=true;old.remove();toastLive=Math.max(0,toastLive-1)}}
   else toastQ.push({text,cls,fixed:!!fixed});if(toastQ.length>4)toastQ.splice(now?4:0,toastQ.length-4);pumpToasts()}
 let lineSteer='';const TOAST_MS=2200;
 // a toast in the cue-line slot keeps the steering (arrow and tiles, or the savour bar) visible on its right
@@ -360,7 +360,8 @@ function placeToasts(){
 function pumpToasts(){
   placeToasts();
   const cap=toastInline()||innerHeight<700?1:2;
-  while(toastLive<cap&&toastQ.length){
+  // an answer to input gets one slot above the cap when every live toast is a one-shot it may not push out
+  while(toastQ.length&&(toastLive<cap||(toastQ[0].now&&toastLive<cap+1))){
     const {text,cls,fixed}=toastQ.shift();toastLive++;
     const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'')+(fixed?' fixed':'');
     const tx=document.createElement('span');tx.className='nz-ttext';tx.textContent=EMOJI?text:deEmoji(text);el.appendChild(tx);
