@@ -70,3 +70,6 @@
 .lf-bar .lf-notes[open]+.lf-actions{grid-column:1/-1}
 .lf-line.is-pick:not(.is-narr){padding:6px 11px;border-left:3px solid var(--rose);border-radius:0 10px 10px 0;background:#f8eef2;font-size:16px}
 @media (max-width:600px){.lf.is-timed .lf-art{display:none}}
+/* Speaker portraits (placeholder slots): a small face beside each line, never over the scene art. */
+.lf-line.has-face:not(.is-narr){display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:start;padding-left:0;border-left:0}
+.lf-face{display:block;width:44px;height:44px;border-radius:50%}

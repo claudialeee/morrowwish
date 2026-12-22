@@ -27,12 +27,16 @@ let pairs=0;
 const lineOk=l=>Array.isArray(l)&&l.length===2&&(l[0]===null||l[0]==='clue'||l[0]==='pick'||LIFE.people[l[0]])&&(l[0]==='clue'?!!LIFE.clues[l[1]]:Array.isArray(l[1])&&l[1][0]&&l[1][1]);
 const resolve=(v,s)=>typeof v==='function'?v(s):v;
 let seen=[];
-function checkLines(s){const sc=LIFE.scenes[s.at];for(const l of (resolve(sc.lines,s)||[]).concat(s.res||[])){if(!lineOk(l))fail('bad line in '+s.at+': '+JSON.stringify(l));if(l[0]!=='clue'&&l[0]!=='pick')seen.push((l[0]||'')+': '+l[1][1])}}
+let LANG='zh',capped=0;
+// One story line per tap: every piece a tap reveals is at most 24 characters (zh, punctuation counted) or 14 words (en).
+function checkCaps(s){for(const L of ['zh','en']){LANG=L;for(const g of core.beats())for(const [who,t] of g){if(who==='clue'||typeof t!=='string')continue;capped++;
+  const z=/[\u4e00-\u9fff]/.test(t),n=z?t.replace(/\s/g,'').length:t.split(/\s+/).filter(Boolean).length;if(n>(z?24:14))fail('line over the per-tap cap in '+s.at+' ('+(z?'zh':'en')+' '+n+'): '+t)}}LANG='zh'}
+function checkLines(s){checkCaps(s);const sc=LIFE.scenes[s.at];for(const l of (resolve(sc.lines,s)||[]).concat(s.res||[])){if(!lineOk(l))fail('bad line in '+s.at+': '+JSON.stringify(l));if(l[0]!=='clue'&&l[0]!=='pick')seen.push((l[0]||'')+': '+l[1][1])}}
 // Random player: picks any available action. Returns the finished state.
 function play(rand,script=[]){
   seen=[];
   // Some runs are a second night, so Suite 9 is in the pool too.
-  const s=core.use('moon',{v:1,found:[],secret:false,runs:script.length||rand()<.7?0:1,run:null},{track:(e,d)=>events.push([e,d])});
+  const s=core.use('moon',{v:1,found:[],secret:false,runs:script.length||rand()<.7?0:1,run:null},{track:(e,d)=>events.push([e,d]),lang:()=>LANG});
   for(let step=0;step<200;step++){
     const sc=core.scene();checkLines(core.s);
     if(sc.kind==='end'){for(const l of LIFE.epilogue(core.s,core.s.ending))seen.push('epilogue: '+l[1]);return core.s}
@@ -353,6 +357,8 @@ if(!/ElsewhereLife\?\.has\(id\)/.test(dreams))fail('dreams.js must hand the moon
 for(const place of Object.values(LIFE.art))if(!fs.existsSync(dir+'life/'+place+'.svg'))fail('missing placeholder '+place);
 const prompts=fs.existsSync(dir+'life/PROMPTS.md')?fs.readFileSync(dir+'life/PROMPTS.md','utf8'):'';
 for(const place of Object.values(LIFE.art))if(!prompts.includes(place+'.svg'))fail('PROMPTS.md missing '+place);
+for(const who of ['hale','crane','ella']){const f=LIFE.portraits?.[who];if(!f||!fs.existsSync(dir+'life/'+f+'.svg')||!prompts.includes(f+'.svg'))fail('portrait slot with a prompt needed for '+who)}
+if(!/const CAP_ZH=24,CAP_EN=14;/.test(eng)||!/const beatsOn=sc=>sc\.beats!==false/.test(eng))fail('one story line per tap in every scene, capped at 24 Han characters or 14 words');
 {const gs=fs.readFileSync(dir+'_shared/game-settings.js','utf8'),dc=fs.readFileSync(dir+'dreams.css','utf8');
  if(/textContent=(on|fxOn)\?'|textContent='\u2197'|[\u266a\u266b\u25d6\u2197]/.test(gs)||!/setIcon\(btnMusic,/.test(gs)||!/setIcon\(btnSfx,/.test(gs)||!/setIcon\(btnShare,'share'\)/.test(gs)||!/<svg viewBox="0 0 24 24"/.test(gs))fail('settings icons must be inline SVG, not font glyphs');
  if(!/\.footer \.music-credit\{display:none\}/.test(dc)||!/<details class="vip-credits"><summary>/.test(dreams)||!/body\.is-life \.footer\{display:none\}/.test(dc)||!/classList\.add\("is-life"\)/.test(dreams)||!/classList\.remove\("is-life"\)/.test(dreams))fail('music credits fold shut in the footer and leave the screen while a life is played');
@@ -363,4 +369,4 @@ if(!/<a class="home-link"[^>]*><svg viewBox="0 0 24 24"/.test(page)||/elsewhere"
 if(!/if\(!s\)\{s=fresh\(\);view="play";enter\(s\.at\)\}/.test(eng))fail('a night not yet begun must open on its first scene (one tap from the lobby)');
 {const dc=fs.readFileSync(dir+'dreams.css','utf8'),i=dc.lastIndexOf('GAME-CRAFT V5');if(i<0)fail('phones need a 12 px text floor');else{const tail=dc.slice(i);for(const m of dc.slice(0,i).replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/([^{}]+)\{[^{}]*font-size:([0-9.]+)px/g))if(+m[2]<12)for(const x of m[1].replace(/^\s*@media[^{]*$/,'').split(',').map(t=>t.trim()).filter(Boolean))if(!tail.includes(x))fail('no 12 px phone floor for '+x)}}
 if(fs.readFileSync('public/elsewhere/index.html','utf8').includes('life-engine'))fail('public Elsewhere must stay untouched');
-console.log('Elsewhere VIP moon life: '+pairs+' bilingual strings, '+routes.size+' distinct routes, endings '+JSON.stringify(seenEnd));
+console.log('Elsewhere VIP moon life: '+pairs+' bilingual strings, '+capped+' tap lines within the cap, '+routes.size+' distinct routes, endings '+JSON.stringify(seenEnd));

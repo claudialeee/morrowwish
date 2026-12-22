@@ -464,3 +464,4 @@ html[data-mw-settings-game="elsewhere"] body.is-playing:not(.menu-open) #mw-game
 #toast{top:calc(70px + env(safe-area-inset-top));bottom:auto;width:max-content;font-size:16px!important}
 /* During play the slim site header stays on screen, so the one menu button and the way back are always in reach. */
 body.is-playing .top{position:sticky;top:0;z-index:20}
+body.is-playing .top{background:#fffdfa}
