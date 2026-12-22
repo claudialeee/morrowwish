@@ -444,7 +444,7 @@ class Game {
         // The player pets; the guide never pets for them (scorer A at b814fdd2 en 034: "marked Pet as done, though I
         // never petted anything"). The kitten waves and the line says where to tap.
         const kitten=this.yard?.entities?.find(e=>e?.cat);
-        if(kitten){kitten.emote?.('👋',1.6);const zh=window.MorrowwishI18n?.get?.()==='zh';
+        if(kitten){kitten.emote?.('👋',1.6);kitten._guidePet=true;const zh=window.MorrowwishI18n?.get?.()==='zh';
           this.toast(zh?'👆 点一下庭院里的'+State.catName(kitten.cat)+'，摸摸它':'👆 Tap '+State.catName(kitten.cat)+' in the yard to pet it');}
         else window.UI?.openCatHub?.('solo');
         break;
@@ -930,6 +930,7 @@ class Game {
   petCat(entity) {
     window.MorrowwishAudio?.effect?.('pet');
     this.yard.petEntity(entity);
+    for(const e of this.yard.entities||[])e._guidePet=false;
     // A reaction on the pet itself (scorer C at 4c118f80 #050/#051: "petting gave no reaction").
     entity.emote?.('💗',1.6);
     const cat = entity.cat;

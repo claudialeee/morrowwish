@@ -77,6 +77,8 @@ class CatEntity {
   update(dt, mouse) {
     this.t += dt;
     if (this.pettedGlow > 0) this.pettedGlow -= dt;
+    // Guide step 1/5 (director at b239f6ae5, zh 390: the target wandered and two taps missed): it holds still until petted.
+    if (this._guidePet) return;
     if (this.groomT > 0) this.groomT -= dt;
     if (this.pounceT > 0) this.pounceT -= dt;
     this.timer -= dt;
@@ -150,6 +152,9 @@ class CatEntity {
     return 'neutral';
   }
   draw(ctx) {
+    if (this._guidePet) { const p = .55 + .45 * Math.abs(Math.sin(this.t * 5));
+      ctx.save(); ctx.globalAlpha = p; ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(this.x, this.y - 18, 46 + 4 * p, 40 + 4 * p, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
     const sp = GameData.speciesById(this.cat.species);
     // One draw size for every resident: a y-based depth scale made a kitten near the
     // horizon up to 17% smaller than one at the front, so the same cats looked randomly
@@ -1437,6 +1442,9 @@ class YardScene {
         if (Math.hypot(px - b.x, py - b.y) < 26) { return { type: 'loot', bubble: b, idx: i }; }
       }
     }
+    // The guide's ringed cat takes any tap near it.
+    const guided = this.entities.find(e => e._guidePet);
+    if (guided && Math.hypot(px - guided.x, py - (guided.y - 18)) < 80) return { type: 'cat', entity: guided };
     // topmost cat (largest y first)
     const sorted = [...this.entities].sort((a, b) => b.y - a.y);
     for (const e of sorted) { if (e.hit(px, py)) return { type: 'cat', entity: e }; }
