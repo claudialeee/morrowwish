@@ -156,7 +156,7 @@ export function showSkyeCard(doc,onPick){
  for(const p of SKYE.picks){const b=el(doc,"button","rc-pick");b.type="button";b.setAttribute("aria-pressed","false");b.append(el(doc,"b",null,tr(p.label)));
   b.onclick=()=>{chosen=p.id;for(const x of row.children)x.setAttribute("aria-pressed",String(x===b));go.disabled=false;go.focus();};row.append(b);}
  /* starbell-7 (scorer B 08423fd4 crit 2 #1): one popup fewer after the first win. Skye's reply rides a toast and the card closes on the pick. */
- go.onclick=()=>{if(!chosen)return;onPick?.(chosen);close();const t=globalThis.window?.__game?.toast;if(t)t({zh:SKYE.after[chosen][0],en:SKYE.after[chosen][1]});};
+ go.onclick=()=>{if(!chosen)return;onPick?.(chosen);close();globalThis.window?.__game?.toast?.({zh:SKYE.after[chosen][0],en:SKYE.after[chosen][1]});/* called as a method: toast() reads this.scene */};
  box.append(row,go);row.firstChild?.focus({preventScroll:true});return {close};
 }
 export function showChapterCard(doc,lit=1,onDone,pick=null){

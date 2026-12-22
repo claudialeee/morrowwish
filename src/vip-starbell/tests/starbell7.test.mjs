@@ -17,7 +17,7 @@ check('crit 2 #2: Gran\'s-tassel wild fights wear the light first-fight HUD',()=
 check('crit 2 #1 and review N3: the light wild menu is Windchime-only after battle 1, and drops the control-mode picker',()=>{
  assert.match(ui,/window\.WorldMap\?\.currentRegion==="harbor"&&State\.S\?\.vipRpg\?\.firstWin&&\(State\.S\?\.vipRpg\?\.wild\|0\)<2\)this\.trimWildPrep\(\)/);
  assert.match(ui,/\.prebattle-squad,\.prebattle-control-grid'\)/);});
-check('crit 2 #1: Skye\'s reply is a toast, not a second card',()=>{assert.match(wc,/onPick\?\.\(chosen\);close\(\);const t=/);assert.doesNotMatch(wc,/box\.replaceChildren\(el\(doc,"div","rc-line",tr\(SKYE\.after/);});
+check('crit 2 #1: Skye\'s reply is a toast, not a second card',()=>{assert.match(wc,/onPick\?\.\(chosen\);close\(\);globalThis\.window\?\.__game\?\.toast\?\.\(\{zh:SKYE\.after/);assert.doesNotMatch(wc,/const t=globalThis\.window\?\.__game\?\.toast;/,'an unbound toast() throws on this.scene');assert.doesNotMatch(wc,/box\.replaceChildren\(el\(doc,"div","rc-line",tr\(SKYE\.after/);});
 check('B1 and crit 2 #6: before the first win the garden shows no skip chip, no side labels and no guide box',()=>{
  assert.match(sg,/if\(phase==='meet'&&window\.State\?\.S\?\.vipRpg\?\.firstWin\)add\('跳过对话/);
  assert.match(sg,/if\(phase==='meet'&&window\.State\?\.S\?\.vipRpg\?\.firstWin\)\{const skip=row\.lastElementChild/);
