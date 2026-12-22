@@ -81,7 +81,7 @@ TRACK.createSim=({map,seed})=>{
  // (result.medal), earned by calling boxes early, so a perfect day is never short of a star.
  // An endless shift always ends at the returns limit; its stars come from the parcels delivered (map.starAt).
  const stars=()=>s.phase!=="done"?0:map.endless?(map.starAt||[]).filter(v=>s.delivered>=v).length:s.wrong===0&&s.expressLate===0?3:s.returns<=(map.allow2!=null?map.allow2:1)?2:1;
- const result=()=>({mapId:map.id,done:s.phase==="done",stars:stars(),delivered:s.delivered,total:n,returns:s.returns,
+ const result=()=>({mapId:map.id,done:s.phase==="done",stars:stars(),delivered:s.delivered,total:s.total,returns:s.returns,
   expressOk:s.expressOk,expressLate:s.expressLate,score:s.score,seconds:s.t,rushes:s.rushes,early:s.early,target:map.target||0,endless:!!map.endless,
   wrong:s.wrong,medal:s.phase==="done"&&!map.endless&&!!map.target&&s.score>=map.target});
  // A parcel at the end of its edge: true when it left that edge (entered the next one, parked, or reached a truck).
@@ -90,7 +90,7 @@ TRACK.createSim=({map,seed})=>{
   if(v.type==="truck"){const tr=s.trucks[id];if(tr.away>0)return false;remove(p);
    if(p.colour!==tr.colour){const lost=s.streak;s.wrong++;s.streak=0;
     // Day 1 (map.forgive): a box at the wrong truck rides round once more from the chute and is not a return; a second miss counts.
-    if(map.forgive&&!p.again){plan.push({colour:p.colour,kind:"normal",spawn:spawns[0],gap:1.5,again:true});n++;s.total=n;
+    if(map.forgive&&!p.again){plan.push({colour:p.colour,kind:"normal",spawn:spawns[0],gap:1.5,again:true});n++; // the same box again, so s.total (the day's box count) stays
      emit({type:"wrong",p,truck:id,streakLost:lost,forgiven:true});return true;}
     s.returns++;emit({type:"wrong",p,truck:id,streakLost:lost});return true;}
    const ex=p.kind==="express";s.delivered++;s.streak++;s.score+=10+2*Math.min(s.streak,10)+(ex?30:0);if(ex)s.expressOk++;

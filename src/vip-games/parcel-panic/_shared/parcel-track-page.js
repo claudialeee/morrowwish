@@ -152,11 +152,11 @@ TRACK.renderMapList=(box,lang,pick)=>{
  box.hidden=!items.length;
 };
 
-// The result card's meta line in switch-track mode: the day's score target (needed for the third star) and whether this run met it.
+// The result card's meta line in switch-track mode: the day's score target (the Rush medal, not a star) and whether this run met it.
 TRACK.metaText=lang=>{const r=window.mwTrackResult,m=r&&mapById(r.mapId),z=zh(lang);
  if(m&&m.endless)return L(lang).otMeta;
  if(!m||!m.target)return z?"道岔调度":"SWITCH YARD";const sc=Math.floor(+r.score||0);
- return r.done&&sc>=m.target?(z?"达成目标 "+m.target+" 分":"TARGET "+m.target+" BEATEN"):(z?"三星目标 "+m.target+" 分":"3-STAR TARGET "+m.target);};
+ return r.done&&sc>=m.target?(z?"达成目标 "+m.target+" 分":"TARGET "+m.target+" BEATEN"):(z?"奖章目标 "+m.target+" 分":"MEDAL TARGET "+m.target);};
 // ---- Result card text ----
 TRACK.resultText=lang=>{
  const r=window.mwTrackResult;if(!r)return null;const t=L(lang),m=mapById(r.mapId),i=Math.max(0,maps().indexOf(m)),last=store.last&&store.last.mapId===r.mapId?store.last:null;
@@ -179,7 +179,8 @@ TRACK.resultText=lang=>{
   if(last&&last.newBest)parts.push(t.newBest(sc));else if(last&&last.bestScore>sc)parts.push(t.bestScore(last.bestScore));
   if(nx)parts.push(t.otNext(nx-(r.delivered||0),stars+1));}
  if(last&&last.otUnlocked)parts.push(t.otUnlocked);
- if(last&&last.newlyUnlocked)parts.push(t.unlocked(i+2));
+ // A newly opened day is named by the preview line above; only say it here when there was no preview.
+ if(last&&last.newlyUnlocked&&!(r.done&&m&&m.target&&!m.daily&&maps()[i+1]))parts.push(t.unlocked(i+2));
  return {kicker:ot?t.otDone:r.done?(m&&m.daily?t.dailyDone:t.done(i+1)):t.over,title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:parts.join(" · ")};
 };
 })();
