@@ -209,7 +209,9 @@ check('R7-5: on a room\'s first tap the risky line is not overwritten by the roo
  for(const st of [2,7]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();const c=s.cat;
   // The owner stands one tile off the cat (the close zone makes the tile between them risky); first tap only.
   let done=false;for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]]){const tx=Math.floor(c.x)+dx/2,ty=Math.floor(c.y)+dy/2;if(tx<0||ty<0||tx>9||ty>6)continue;pin(g,c.x+dx,c.y+dy,Math.atan2(-dy,-dx)/DEG);if(!g.test.riskOf([{x:tx+.5,y:ty+.5}])[0])continue;g.tap(tx+.5,ty+.5);if(g.test.hold()){done=true;break}}
-  assert.ok(done,'stage '+st+': a risky first tap');assert.equal(s.started,true);assert.match(g.test.coach(),/You'd be seen: tap again to go/,'stage '+st)}
+  assert.ok(done,'stage '+st+': a risky first tap');assert.equal(s.started,true);const intro=st===2?/New: sitting next to something you just broke/:/Knock the vase on the locked door/;
+  assert.match(g.test.coach(),/You'd be seen: tap again to go/,'stage '+st);assert.match(g.test.coach(),intro,'stage '+st+': the room intro shows with the hold');
+  const w=g.test.walk().dest;g.tap(w.x,w.y);assert.equal(g.test.hold(),false);g.test.step(.2);assert.match(g.test.coach(),intro,'and stays after the go');assert.doesNotMatch(g.test.coach(),/tap again to go/,'no stale risky line once walking')}
 });
 check('R7-6: a held walk goes by itself once the owner looks away, and the risky line stays while held',()=>{
  const g=boot(),s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);g.tap(5.5,6.5);assert.equal(g.test.hold(),true);g.test.step(7);assert.match(g.test.coach(),/You'd be seen/,'still said after 7 s');assert.ok(Math.hypot(s.cat.x-1.5,s.cat.y-6.5)<1e-6);
@@ -231,6 +233,19 @@ check('R7-2: in the box, "go now" only when the exits stay unseen for the next 1
   for(let i=0;i<60*60;i++){g.test.step(1/60);tags.push(g.test.catTag());const o=s.owner;seen.push(o.mode!=='nap'&&ex.some(c=>{const real=s.cat;const keep={x:real.x,y:real.y};real.x=c.x;real.y=c.y;const v=g.test.sees(true);real.x=keep.x;real.y=keep.y;return v}))}
   for(let i=0;i<tags.length-72;i++)if(tags[i]==='boxGo'){go++;if(seen.slice(i,i+36).some(Boolean))bad++}}
  assert.ok(go>100,'boxGo shown '+go);assert.ok(bad/go<.02,'go-now followed by an exit in view within 0.6 s: '+bad+' of '+go);
+});
+
+// ---- round 8 review (4336e2636) ----
+check('R8-1: a held walk never lets go by itself while the cat is seen, winding up, or a turn is coming',()=>{
+ let rel=0,bad=0,holds=0;for(let run=0;run<120;run++){const st=2+run%6,g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);g.test.cfg.windup=.6;const s=g.s();let r=run*7919%1000/1000;const rnd=()=>(r=(r*9301+49297)%233280/233280);
+  let prev=false;for(let i=0;i<60*40&&!s.done;i++){let tapped=false;if(i%150===0){g.tap(Math.floor(rnd()*10)+.5,Math.floor(rnd()*7)+.5);tapped=true;if(g.test.hold())holds++}g.test.step(1/60);const h=g.test.hold();
+   if(prev&&!h&&!tapped&&g.test.walk()){rel++;if(s.seen||s.eye>0||s.pending!==null||g.test.sees())bad++}prev=h}}
+ assert.ok(rel>=12,'auto releases '+rel+' of holds '+holds);assert.ok(bad===0,'released in sight '+bad+' of '+rel);
+});
+check('R8-3: tapping the guarded fish on a risky path still says it is guarded',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:8}}});let st=0;for(;st<g.test.stages.length;st++){g.test.goStage(st);if(g.s().guard)break}const s=g.s(),gd=s.guard;s.started=true;
+ const o=s.owner;o.mode='dwell';o.t=1e9;o.path=[];o.x=gd.x;o.y=Math.max(.5,gd.y-1);o.base=o.ang=Math.PI/2;
+ place(g,gd.x<5?9.5:0.5,gd.y);g.tap(gd.x,gd.y);assert.equal(g.test.hold(),true,'risky');assert.match(g.test.coach(),/Guarded: crash a pot first/);assert.match(g.test.coach(),/tap again to go/);
 });
 
 const bad=results.filter(r=>r[0]!=='ok');

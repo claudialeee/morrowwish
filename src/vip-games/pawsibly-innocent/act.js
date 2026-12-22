@@ -433,10 +433,10 @@ function tapTo(x,y){if(!s||s.done||menuOpen)return false;const t=tutOn()?TUT[s.t
  if(s.guard&&!s.guard.taken&&!tutOn()&&Math.floor(x)===Math.floor(s.guard.x)&&Math.floor(y)===Math.floor(s.guard.y)&&!decoyOn()&&s.time-s.guardSaid>4){s.guardSaid=s.time;s.guardSeen=true;note("guardLocked");s.arrowT=s.time}
  input.drag=null;input.path=plan.path;input.dest=plan.dest;input.tapAt={x:Math.floor(x),y:Math.floor(y)};input.wait=CFG.preview;input.stuck=0;input.hold=false;
  // R7-5: the room starts (its intro note) before the risk note, so "tap again to go" is never overwritten on a first tap.
- begin();if(!tutOn()&&riskOf(plan.path).some(Boolean)){input.hold=true;input.wait=1e9;if(!(s.note&&s.note.k==="guardLocked"&&s.note.t===s.time))note("riskyTap");s.events.push({type:"riskyHold",t:s.time})}return true}
+ begin();if(!tutOn()&&riskOf(plan.path).some(Boolean)){input.hold=true;input.wait=1e9;s.events.push({type:"riskyHold",t:s.time})}return true}
 function freezeCat(){if(!s||s.done||!input.path&&!input.drag)return false;stopWalk();input.drag=null;audio("hide");return true}
 // Follows the tapped path: the next waypoint until it is reached; a poke into a counter ends when the cat stops moving.
-function stepPath(dt){if(input.was&&(input.was.t+=dt)>.8)input.was=null;const P=input.path;if(!P)return;if(input.hold){if(riskOf(P).some(Boolean))return;input.hold=false;input.wait=CFG.preview;s.events.push({type:"riskyClear",t:s.time})}if(input.wait>0){input.wait-=dt;return}
+function stepPath(dt){if(input.was&&(input.was.t+=dt)>.8)input.was=null;const P=input.path;if(!P)return;if(input.hold){if(s.seen||s.eye>0||s.pending!==null||sees()||turnSoon()!==null||riskOf(P).some(Boolean))return;input.hold=false;input.wait=CFG.preview;s.events.push({type:"riskyClear",t:s.time})}if(input.wait>0){input.wait-=dt;return}
  while(P.length){const p=P[0];if(p.poke)break;if(Math.hypot(p.x-s.cat.x,p.y-s.cat.y)<(P.length>1?.2:.06))P.shift();else break}if(!P.length)stopWalk()}
 // ---- the guided first minute (room 1 on a fresh save; GAMEPLAY-PLAN.md section b) ------------------------------------------
 // Walk, freeze, steal, knock, lure: one glowing target each (Kitchen tiles), one prompt at a time. The clock is frozen, the
@@ -785,7 +785,8 @@ function hud(){if(!s)return;setText("hudScore",String(s.score));{const g=goalTex
  const coach=$("coach");if(coach){{const pr=tutOn();if(hudCache.pr!==pr){hudCache.pr=pr;coach.classList?.toggle?.("prompt",pr)}}const txt=s.done?"":coachText();if(txt)setText("coach",txt);const off=!txt;if(hudCache.coachOff!==off){hudCache.coachOff=off;coach.classList?.toggle?.("off",off);coach.setAttribute?.("aria-hidden",String(off))}}}
 // The coach row under the board (never over the room): the tutorial prompt, else a 4 s hint, else the room's opening line
 // before the first move, else the goal line; rooms 1-2 add the star rule (change 1).
-function coachText(){const st=STAGES[STAGE];if(input.hold&&!s.done)return tr("riskyTap");
+const HOLD_KEEP=["guardLocked","flapLocked","flapScore","flapWatched","flapSeen","intro_evidence","c_door"];
+function coachText(){const st=STAGES[STAGE];if(input.hold&&!s.done){const n=s.note;return (n&&s.time-n.t<6&&HOLD_KEEP.includes(n.k)?tr(n.k,n.v||{})+"\n":"")+tr("riskyTap")}
  if(tutOn()){const t=TUT[s.tut.i];return tr(t.k==="walk"&&input.path?"tut_going":t.k==="fish"&&s.tut.i>2?"tut_fish3":t.k!=="freeze"?"tut_"+t.k:s.tut.wait?"tut_freeze":s.tut.turned?"holdStill":"tut_next")}
  // At most one hint line (a 4 s note, or before the first move the room's twist in short), then the goal line, always;
  // rooms 1-2 add the star rule when no hint shows. It fits the row at 320x568 (change 7).

@@ -18,7 +18,7 @@ html.pi-tall .act-stage{width:min(100%,calc((100vh - 146px)*7/10));width:min(100
 .act-goal{font:900 14px/1 Nunito,system-ui,sans-serif;color:#923b60;background:#fff0f1;border:2px solid #f5d3d9;border-radius:99px;padding:6px 10px}
 .act-goal.open{color:#2c7753;background:#e8f6ec;border-color:#bfe3c9}
 .act-susp{flex:1;display:flex;align-items:center;gap:7px;min-width:40px}
-.act-susp-track{flex:1;min-width:36px;height:12px;background:#faebde;border:2px solid #f4e2d5;border-radius:99px;overflow:hidden}
+.act-susp-track{flex:1;min-width:24px;height:12px;background:#faebde;border:2px solid #f4e2d5;border-radius:99px;overflow:hidden}
 .act-susp-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffbc80,#f68b9c);border-radius:99px}
 .act-susp.seen .act-susp-track{border-color:#e76e7a}
 .act-menu-btn{border:2px solid #eee0e1;background:#fffefb;color:#806a89;border-radius:11px;height:44px;min-width:44px;padding:0 10px;font-weight:900;font-size:13px;box-shadow:0 2px 0 #ecded9}
