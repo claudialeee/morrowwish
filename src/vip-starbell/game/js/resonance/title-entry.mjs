@@ -1,8 +1,10 @@
 // Spoiler-free title handoff. Opening history assets are never played here.
 // VIP hook: two story cards (the Star Bell, then its split tongue), then the player rings once and hears two notes.
+// The cards come first and turn on their own (a tap turns them sooner); the last one hands over to the opening duel,
+// which answers the far bell (appeal B fix 1). Classic mode has no duel hook, so the cards end in the garden.
 // Their pictures are painted slots (vip-art-slots.mjs); until jxianhua adds them the cards are text only.
-import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-22";
-import {slotImage} from "./vip-art-slots.mjs?v=vip-story-22";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-23";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-story-23";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const tr=(zh,en)=>lang()==="zh"?zh:en;
 function syncHomeLink(){const a=document.getElementById('cb-home');if(!a)return;const label=tr('返回 Morrow Wish','Back to Morrow Wish');a.textContent=tr('← Morrow Wish 首页','← Morrow Wish');a.setAttribute('aria-label',label);}
@@ -22,29 +24,44 @@ function openContext(owner){
  for(const b of [play,skip]){b.type="button";b.style.cssText="display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;min-height:44px;padding:5px 10px;border:1px solid #bba780;border-radius:9px;font:inherit;font-size:14px;line-height:1.25;color:#443b2d;background:#fff3dc;max-width:100%;white-space:normal";}
  play.style.background="#536b4d";play.style.color="#fff";row.append(play,skip);
  const arts=["opening-star-bell","opening-split-tongue"].map(id=>slotImage(id,"width:min(220px,60vw);margin:4px auto 0;border-radius:10px"));
- root.append(title,...arts.filter(Boolean),body,row);
+ const fuse=document.createElement("div");fuse.setAttribute("aria-hidden","true");fuse.dataset.introFuse="1";fuse.style.cssText="height:3px;margin:8px auto 0;width:min(220px,70%);border-radius:2px;background:#cdbb9655;overflow:hidden";
+ const fuseFill=document.createElement("div");fuseFill.style.cssText="height:100%;width:0;background:#e9b96b";fuse.append(fuseFill);
+ root.append(title,...arts.filter(Boolean),body,row,fuse);
  const bell=document.createElement("img");bell.src=new URL("../../assets/npc/props/bell-sunlit.webp",import.meta.url).href;bell.alt="";bell.style.cssText="width:26px;height:28px;max-width:26px;max-height:28px;flex:none;object-fit:contain;pointer-events:none";play.prepend(bell);
  const label=document.createElement("span");play.append(label);
- let step=0,answered=false,busy=false,disposed=false,timers=[];
+ // GAMEPLAY-PLAN (b): the first screen is the playable bell (verb 1 on a glowing target, about 1 s after Play).
+ // The two lore cards (0, 1) are not shown in the first minute; their lines stay here for the story book.
+ let step=2,answered=false,busy=false,disposed=false,timers=[],autoT=0,autoAnim=null,glow=null;
+ const AUTO=[3600,3600,0,2500]; // ms a card stays before it turns by itself; 0 = waits for the player (the bell)
  const later=(fn,ms)=>timers.push((window.StarbellGamePix?.clock||window).setTimeout(()=>{if(!disposed&&owner===window.State.S)fn();},ms));
  function render(){
   const card=answered?3:step;
-  title.textContent=[tr("很久以前","Long ago"),tr("后来","And then"),tr("爪子里的小铃","The bell in my paw"),tr("有谁回应了我","Something answered")][card];
-  body.textContent=[tr("很久以前，中央星铃响一声，六地的猫就记得回家的路。","Long ago, one toll of the Star Bell reminded every cat in six lands of the way home."),tr("后来，它的铃舌碎成了两半。","Then its tongue broke in two."),tr("爪子里攥着一只小铃，铃舌亮得像一粒星星。我不记得它是谁的了。","A tiny bell in my paw, its tongue glinting like a star. I don't remember whose it is."),tr("我只摇了一下，却听见了两声。第二声，从花园另一头传来。","I rang once and heard two notes. The second came from across the garden.")][card];
-  label.textContent=[tr("后来呢？","And then?"),tr("睁开眼睛","Open your eyes"),tr("摇一下小铃","Ring the little bell"),tr("去找回铃的猫","Find who rang back")][card];
-  skip.textContent=tr("跳过介绍","Skip introduction");bell.hidden=card!==2;arts.forEach((a,i)=>{if(a)a.style.display=card===i?"block":"none";});
-  root.style.background=card<2?"#2c2635f5":"#fff8e9f5";root.style.color=title.style.color=body.style.color=card<2?"#f6ecd8":"#443b2d";}
+  title.textContent=[tr("很久以前","Long ago"),tr("后来","And then"),tr("爪子里的小铃","A bell in your paw"),""][card];
+  body.textContent=[tr("很久以前，中央星铃响一声，六地的猫就记得回家的路。","Long ago, one toll of the Star Bell reminded every cat in six lands of the way home."),tr("后来，它的铃舌碎成了两半。","Then its tongue broke in two."),"",tr("你只摇了一下，却响了两声","You rang once. It rang twice")][card];
+  label.textContent=[tr("后来呢？","And then?"),tr("睁开眼睛","Open your eyes"),tr("点它摇一下","Tap to ring"),tr("去回应它","Answer it")][card];
+  title.hidden=!title.textContent;body.hidden=!body.textContent;
+  skip.textContent=tr("跳过","Skip");skip.hidden=card===2;bell.hidden=card!==2;bell.style.width=bell.style.maxWidth=card===2?"56px":"26px";bell.style.height=bell.style.maxHeight=card===2?"60px":"28px";
+  play.style.minHeight=card===2?"88px":"44px";play.style.minWidth=card===2?"160px":"";play.style.fontSize=card===2?"18px":"14px";
+  glow?.cancel?.();glow=card===2?play.animate?.([{boxShadow:"0 0 0 0 #e9b96bcc"},{boxShadow:"0 0 0 14px #e9b96b00"}],{duration:1200,iterations:Infinity}):null;arts.forEach((a,i)=>{if(a)a.style.display=card===i?"block":"none";});
+  root.style.background=card<2?"#2c2635f5":"#fff8e9f5";root.style.color=title.style.color=body.style.color=card<2?"#f6ecd8":"#443b2d";arm(card);}
+ // Each card turns by itself after AUTO[card] ms; the thin bar under the buttons shows when.
+ function arm(card){clearTimeout(autoT);autoAnim?.cancel?.();fuseFill.style.width="0";fuse.hidden=!AUTO[card];if(busy||disposed||!AUTO[card])return;
+  const ms=AUTO[card];autoAnim=fuseFill.animate?.([{width:"0%"},{width:"100%"}],{duration:ms,fill:"forwards"})||null;
+  autoT=(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(!disposed&&owner===window.State.S&&!busy&&!root.hidden)play.onclick();},ms);timers.push(autoT);}
+ // The last card (or Skip) hands over to the opening duel when one is waiting; its end closes the cards.
+ function finish(){const duel=window.StarbellOpeningDuel;clearTimeout(autoT);autoAnim?.cancel?.();
+  if(duel?.wanted?.()&&!root.dataset.duelStarted){root.dataset.duelStarted="1";root.hidden=true;duel.run(root,dispose);return;}dispose();}
  function dispose(){if(disposed)return;disposed=true;timers.forEach(clearTimeout);root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.removeEventListener("pagehide",dispose);if(active?.dispose===dispose)active=null;}
  function pulse(x,y,colour){const p=document.createElement("div");p.setAttribute("aria-hidden","true");p.style.cssText="position:absolute;left:"+x+"%;top:"+y+"%;width:40px;height:40px;border:3px solid "+colour+";border-radius:50%;pointer-events:none;z-index:59;transform:translate(-50%,-50%)";stage.append(p);const a=p.animate?.([{opacity:1,transform:"translate(-50%,-50%) scale(.5)"},{opacity:0,transform:"translate(-50%,-50%) scale(3)"}],{duration:650});if(a)a.finished.then(()=>p.remove(),()=>p.remove());else p.remove();later(()=>p.remove(),800);}
- play.onclick=()=>{if(answered){dispose();return;}if(busy||disposed)return;
+ play.onclick=()=>{if(answered){finish();return;}if(busy||disposed)return;
   if(step<2){step++;render();play.focus();return;}
-  busy=true;play.disabled=true;
+  busy=true;play.disabled=true;clearTimeout(autoT);autoAnim?.cancel?.();glow?.cancel?.();
   // One shake, two notes: the near call, then the far answer from across the garden.
   window.MorrowwishAudio?.note?.(392,.26,.13);pulse(46,62,"#e9b96b");
   later(()=>{window.MorrowwishAudio?.note?.(523.25,.3,.12);pulse(72,46,"#a5d6d6");},700);
   later(()=>{answered=true;busy=false;play.disabled=false;render();play.focus();},1100);
  };
- skip.onclick=dispose;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();dispose();}};
+ skip.onclick=finish;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();finish();}};
  stage.append(root);active={dispose};window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();play.focus();
 }
 export async function startCanonicalOpening(game,{onWorld}={}){
