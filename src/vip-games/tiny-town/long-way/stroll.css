@@ -319,3 +319,23 @@ body.lw-modal-open .lw-toasts{display:none}
 .nz-quest.phone{color:#8a3d00;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nz-phone-alt{color:#8a3d00;font-weight:700}
 @media (max-width:799px) and (max-height:620px){.nz-quest.phone{display:none}}
+/* scorer F r3: the walker is always findable (a locator ring, drawn over every map layer, savour quarters fill it),
+   a blocked move bumps at once, edge chips can be tapped, the day-1 evening row fits one line */
+.nz-walker{z-index:6}
+.nz-walker .nz-fig{filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.nz-ring{width:calc(var(--tile)*1.12);height:calc(var(--tile)*1.12);margin:calc(var(--tile)*-.56) 0 0 calc(var(--tile)*-.56);border:3px solid #e2572b;box-shadow:0 0 0 2px rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.7);opacity:1}
+.nz-ring.on{border-width:4px;border-color:rgba(255,255,255,.85)}
+.nz-ring.on.q1{border-top-color:var(--gold)}
+.nz-ring.on.q2{border-top-color:var(--gold);border-right-color:var(--gold)}
+.nz-ring.on.q3{border-top-color:var(--gold);border-right-color:var(--gold);border-bottom-color:var(--gold)}
+.nz-ring.on.q4{border-color:var(--gold)}
+.nz-walker.bump .nz-fig{animation:nzBump .26s ease-out}
+@keyframes nzBump{0%,100%{translate:0 0}40%{translate:var(--bx,0) var(--by,0)}}
+.nz-edge{pointer-events:auto;cursor:pointer}
+.nz-quest.eve{color:#7a4a00;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nz-nopay{color:#8a3d00}
+@media (prefers-reduced-motion:reduce){.nz-walker.bump .nz-fig{animation:none}}
+
+/* game-craft V4/P4: the fullscreen button draws an SVG icon; no glyph or text label after it */
+html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-toggle::after{content:none!important}
+html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-toggle .mw-fs-icon{display:block;width:20px;height:20px;flex:0 0 auto}

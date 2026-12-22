@@ -49,7 +49,9 @@
     if(button){
       const chinese=zh();
       const label=on?(chinese?'退出全屏':'Exit fullscreen'):(chinese?'游戏全屏':'Game fullscreen');
-      button.textContent=on?'↙':'⛶';
+      // game-craft V4/P4: an inline SVG icon (four corners out, or in), so it draws on every browser without a symbol font
+      const k=on?'in':'out';
+      if(button.dataset.icon!==k){button.dataset.icon=k;button.innerHTML='<svg class="mw-fs-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="'+(on?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')+'"/></svg>'}
       button.setAttribute('aria-label',label);
       button.setAttribute('aria-pressed',String(on));
       button.title=label;

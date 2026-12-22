@@ -470,7 +470,7 @@ function type(){
  return winner;
 }
 function goal(){return S.legends.length>=1&&S.peace>=3;}
-function translate(){document.querySelectorAll('[data-en][data-zh]').forEach(el=>el.textContent=t(el.dataset.en,el.dataset.zh));document.title=t('No More Mondays: Wish Cascade','自由小镇：愿望连锁反应');}
+function translate(){document.querySelectorAll('[data-en][data-zh]').forEach(el=>el.textContent=t(el.dataset.en,el.dataset.zh));document.title=t('Gone to the Sea · Classic town','辞职去海边 · 经典小镇');}
 function render(){
  translate();if(!S)return;
  // On the first wish, keep the board and the action itself in focus.

@@ -905,3 +905,7 @@ html.mw-no-fs-glyph[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscre
 html.mw-no-fs-glyph[data-mw-settings-game="tiny-town"][lang^="zh"] .top-actions #mw-fullscreen-toggle::after{content:'全屏'}
 html.mw-no-fs-glyph[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle[aria-pressed=true]::after{content:'Exit'}
 html.mw-no-fs-glyph[data-mw-settings-game="tiny-town"][lang^="zh"] .top-actions #mw-fullscreen-toggle[aria-pressed=true]::after{content:'退出'}
+
+/* game-craft V4/P4: the fullscreen button draws an SVG icon; no glyph or text label after it */
+html[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle::after{content:none!important}
+html[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle .mw-fs-icon{display:block;width:20px;height:20px;flex:0 0 auto}

@@ -45,7 +45,7 @@ var LongWayStrollApi = (function () {
   var ZONE_HINT = {
     hills: T('Through the rail tunnel. Opens on day 5, sooner with the old map piece', '穿过铁路隧道。第5天开放，找到旧地图残片会更早'),
     river: T('Over the old bridge. It reopens on day 7', '走老石桥过河。第7天修好'),
-    islands: T('Across the sea. You need a rowboat; Bo at the pier may lend you his old one from day 3', '在海的那边。要有一条小船，栈桥边的阿波从第3天起可能把他的旧船借给你')
+    islands: T('Across the sea. You need a rowboat; Bo the boatman, at the pier, may lend you his old one from day 3', '在海的那边。要有一条小船，船夫阿波在栈桥边，从第3天起可能把他的旧船借给你')
   };
   function T(en, zh) { return { en: en, zh: zh }; }
   var EVENT_CAP = 40, JOURNAL_CAP = 400;
@@ -358,9 +358,10 @@ var LongWayStrollApi = (function () {
     if (S.events.length > EVENT_CAP) S.events.splice(0, S.events.length - EVENT_CAP);
   }
 
+  var BUMP_GRACE = 2000; // real ms a held move into a wall stops the clock
   function setDir(S, dir) {
     if (dir != null && !DIRS[dir]) dir = null;
-    if (dir !== S.dir) S.blockedKey = null;
+    if (dir !== S.dir) { S.blockedKey = null; S.bumpMs = 0; }
     S.dir = dir;
     if (dir) S.path = [];
   }
@@ -638,7 +639,7 @@ var LongWayStrollApi = (function () {
       return false;
     }
     if (S.path && S.path.length) S.path.shift();
-    S.blockedKey = null;
+    S.blockedKey = null; S.bumpMs = 0;
     if (S.savour) { emit(S, out, { kind: 'savourLost', id: S.savour.id }); S.lost[S.savour.id] = true; S.savour = null; }
     if (S.inviteStayed) inviteFinish(S, P, out); // the resident waited out the savour; walking off does not undo the meeting
     S.inviteGot = 0;
@@ -712,6 +713,13 @@ var LongWayStrollApi = (function () {
     var rem = dt / REAL_MS_PER_MIN * rate, guard = 0;
     while (rem > 1e-9 && !S.ended && guard++ < 64) {
       if (!S.step) nextStep(S, P, out);
+      // scorer F r3: a held move into a wall answers at once (the blocked event) and spends no game minutes; held on
+      // past BUMP_GRACE real ms it counts as standing there (so no one can stop the clock by leaning on a wall)
+      if (!S.step && S.dir) {
+        var left = BUMP_GRACE - (S.bumpMs || 0);
+        if (left > 0) { var use0 = Math.min(left, rem * REAL_MS_PER_MIN / rate); S.bumpMs = (S.bumpMs || 0) + use0; rem -= use0 / REAL_MS_PER_MIN * rate; if (rem <= 1e-9) break; }
+        standStill(S, P, rem, out); rem = 0; break;
+      }
       if (S.step) {
         var use = Math.min(rem, S.stepLeft);
         S.t += use; S.stepLeft -= use; rem -= use;
@@ -724,6 +732,22 @@ var LongWayStrollApi = (function () {
       }
     }
     if (!S.ended && dt > 0) cueScan(S, P, out);
+    return out;
+  }
+
+  // Day 1 (scorer F r3): let the afternoon go by. Jumps the clock to toT where you stand (no savour runs meanwhile),
+  // firing the clock events on the way; used by the "drift to dusk" card and the bakery scene. Returns the events.
+  function drift(S, P, toT) {
+    var out = [];
+    if (!S || S.ended || !(toT > S.t)) return out;
+    norm(P);
+    var from = S.t;
+    S.dir = null; S.path = []; S.gazing = false; S.savour = null; S.inviteGot = 0;
+    if (S.step) { S.step = null; S.stepLeft = 0; } // a half-taken step is dropped: you stay on your tile
+    S.t = toT;
+    emit(S, out, { kind: 'drift', from: Math.round(from * 100) / 100, to: toT });
+    clockEvents(S, P, out);
+    if (!S.ended) cueScan(S, P, out);
     return out;
   }
 
@@ -784,6 +808,9 @@ var LongWayStrollApi = (function () {
       var pi = (here.x === pl.x && here.y === pl.y) ? { len: 0, first: null } : pathInfo(S, P, pl);
       c.reachable = !!pi; c.dist = pi ? pi.len : manhattan(here, pl); c.dir = pi && pi.first ? compass(here, pi.first) : compass(here, pl);
       if (known) { c.name = clone(m.name); c.icon = m.icon; }
+      // scorer F r3: a cue that can no longer pay says why (too late for its stay, weather, home before a day out)
+      if (!c.catchable) c.why = homeLocked(S, m) ? T('Home counts after a moment out in town.', '先在镇上品味一刻，回家才算数。')
+        : (Mo.available(m, S.ctx, t, view, S.caught) || {}).reason || null;
       // appeal (choices): what else each way is worth besides the chain. tags: 'new' (never savoured), 'quest' (counts
       // toward the open quest); person: a resident who is there while the moment can be savoured (story value)
       c.tags = [];
@@ -937,7 +964,7 @@ var LongWayStrollApi = (function () {
     REAL_MS_PER_MIN: REAL_MS_PER_MIN, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
     SAVOUR_MUL: SAVOUR_MUL, SAVOUR_PAD: SAVOUR_PAD, LANTERN_MIN: LANTERN_MIN, LANTERN_BONUS: LANTERN_BONUS, COMBO_GAP: COMBO_GAP, COMBO_PTS_MAX: COMBO_PTS_MAX, INVITE_STAY: INVITE_STAY,
     outSavours: outSavours, FOCUS_AWAY: FOCUS_AWAY, SEEN_R: SEEN_R, SIGHT_R: SIGHT_R, TOMORROW_MAX: TOMORROW_MAX, LANTERN_MIN_SAVOURS: LANTERN_MIN_SAVOURS, LATE_END: LATE_END, LATE_END_LANTERN: LATE_END_LANTERN,
-    newGame: newGame, newDay: newDay, setDir: setDir, goTo: goTo, setGaze: setGaze, tick: tick,
+    newGame: newGame, newDay: newDay, setDir: setDir, goTo: goTo, setGaze: setGaze, tick: tick, drift: drift,
     cues: cues, trail: trail, endDay: endDay, openZones: openZones, fmt: fmt,
     placeAt: placeAt, isHome: isHome, canEnd: canEnd, view: view,
     /* extras */
