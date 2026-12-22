@@ -704,6 +704,7 @@ const G_DAYS=[
 // water 65, food 34 (39 left coached play 9-11 spare), patience 1.6, settle 16; finale: a high-tide wave with 15 s left
 // Guided first Day 1 (GAMEPLAY-PLAN b/c): one orange Young (3 bites to Adult) and one green, order 1 adult orange, the clock frozen,
 // no sulks and no clouding; the player feeds, grows, picks a food and Shows once each. Replays (Day 1 cleared) use G_DAYS[0].
+const G_WAIT=DEBUG&&q.get('pa_wait')?Number(q.get('pa_wait')):6;// addendum aquarium-8: Days 3-4, seconds from a feed to that order fish's next bubble (the bot sweeps it)
 const G_TRADE_FROM=8,G_RUSH_FROM=5,G_HELP_FREE_DAY=7;// 0-based: Trade from Day 9, the hungry rush from Day 6, the free helper on Day 8 (water order on Day 5)
 const G_TUT={visitor:0,fish:[fy(0,1,2),fy(1,1)],order:{fish:ord([1,0,2])},time:70,calm:1.4,trades:0,bonus:null,food:30,tut:true};
 const gTutOn=()=>!(DEBUG&&q.get('pa_tut')==='0')&&!(growData().days[0]>0);
@@ -1009,7 +1010,8 @@ hook('fed',f=>{const r=run;if(!r||r.mode!=='grow'||r.index<G_PAIR_DAY||r.index>G
   return;}
  // Day 3: the fed order fish comes back with the other one (two bubbles), so filling the order stays busy
  if(k>=0&&roles[k].kind==='bonus')f.content=Math.min(f.content,1.2);// the priced wait: its 2nd feed comes right after the 1st
- if(k>=0&&roles[k].kind==='need'){f.content=Math.min(f.content,1.5);r.fish.forEach((x,i)=>{if(i!==k&&roles[i].kind==='need'&&x.sulk<=0&&x.hunger<0)x.content=Math.min(x.content,2.5);});}});
+ if(k>=0&&roles[k].kind==='need')f.content=G_WAIT;});/* addendum aquarium-8 (19:02Z): from Day 3 a fed order fish waits G_WAIT s for its next bubble */
+hook('fed',f=>{const r=run;if(!r||r.mode!=='grow'||r.index!==3||!r.ext.growDays||r.cfg.tut)return;const roles=growRoles(r),k=r.fish.indexOf(f);if(k>=0&&roles[k].kind==='need')f.content=G_WAIT;});
 hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow'||r.cfg.tut||r.index<G_PAIR_DAY||r.index>G_PAIR_LAST)return;r.cloud=r.index===G_PAIR_DAY?G_CLOUD_START:0;r.water=100-r.cloud;
  if(r.index===G_PAIR_DAY){r.sulkMud=0;e.twistMsg=L().gCloudRule;e.twistUntil=5;e.tipLater=true;}else r.sulkMud=G_PAIR_MUD;});
 // Day 2: a sulk's water cost is held to Show (in the cloud, not a 25 s sludge)
@@ -1285,6 +1287,7 @@ h('h2',{},l.gTitle),fresh||bd?null:h('p',{class:'g-lead'},l.gLead),
 // Line 3 (from Day 3): a tap on a fish with no bubble says when its bubble comes; a second tap within 2.5 s coaxes it
 // (+1 🥄, the bubble now). Days 1-2 show the countdown only. Text and CSS only: nothing new is drawn on the canvas.
 const G_COAX_FROM=2,G_COAX_ARM=2.5;
+const gSpare=r=>{const n=r.cfg.order?.fish?.length?gLineNeed(r.cfg.order,r.fish).reduce((a,b)=>a+b,0):0;return Math.max(0,r.stock-n);};
 // seconds until a fish's bubble (Days 1-2 pull the next one in about 3x as fast); 0 = it has one, sulks, or is far off
 // aquarium-8 #1 (E e66cf41e rule H): seconds to a fish's bubble from its measured timer (f._br, scoops of content per second, set
 // every frame by the hook below after every hold), so the number is the real wait; -1 = it waits on an event (the +shells fish
@@ -1301,11 +1304,11 @@ function gPairTag(r,f,roles){const e=r&&r.ext.growDays;if(!e||!roles||r.cfg.tut|
 hook('update',(dt,r)=>{if(r.mode!=='grow'||!(dt>0))return;for(const f of r.fish){if(f.hunger>=0||f.sulk>0){f._pc=null;f._br=null;continue;}
  if(f._pc!=null&&f.content<=f._pc+1e-6){const v=(f._pc-f.content)/dt;f._br=f._br==null?v:f._br*.85+v*.15;}else f._br=null;f._pc=f.content;}});
 Object.assign(T.en,{gRescue:'Out of scoops: a neighbour brings {n}, for half the pay and ★ Clean clear',gCappedRescue:'Lost (ran out)',gScoop:'Food {n} scoops',gMinus:'−{n} scoop',gChipCard:'{c} order',gChipMix:'mixed order',gChipOrder:'order',gChipDone:'{c} ✓',gChipOf:'{c} {d}/{t}',gChipShort:'{n} scoops short',
- gOneOrder:'Food covers one order: which first?',gBubIn:'Bubble in {n} s',gBubEvent:'bubbles once the order is ready',gSulkCause:'Sulked: it waited too long · water clouds',gSulking:'sulking',gPairFirst:' · feed first',gPairThen:' · then this one',gCoaxHow:'Tap it again to coax: +1 scoop, bubble now',gCoaxed:'Coaxed! −1 scoop',gCoaxRule:'New today: a fish with no bubble? Tap it twice to coax it (+1 scoop)',
+ gOneOrder:'Food covers one order: which first?',gBubIn:'Bubble in {n} s',gPaused:'Paused · ',gChipPay:'full pay {n} s',gChipHalf:'half pay now',gCoaxTeach:'This fish bubbles in {n} s: wait {n} s, or tap it twice for 1 scoop, bubble now · {m} spare',gBubEvent:'bubbles once the order is ready',gSulkCause:'Sulked: it waited too long · water clouds',gSulking:'sulking',gPairFirst:' · feed first',gPairThen:' · then this one',gCoaxHow:'Tap it again: 1 scoop, bubble now (or wait {n} s) · {m} spare',gCoaxed:'Coaxed! −1 scoop',gCoaxRule:'New today: a fish with no bubble? Tap it twice to coax it (+1 scoop)',
  gDayBudget:'Food today {d} scoops · the order needs {f} · {n} spare for coaxing or spares',
  gTradeBoard:'You took the {a}{b}: {res}',gTradeSkip:' over the {c}',gTradePaid:'+{s} shells',gTradeMissed:'the {c} not filled, −{s} shells',gTradeCoax:'Coaxed {n}×: {t} s sooner · {n} scoops spent',gTradeWait:'You waited for every bubble: {n} scoops saved'});
 Object.assign(T.zh,{gRescue:'鱼食用完了：邻居送来 {n} 勺，订单只付一半，★干净完成 也没了',gCappedRescue:'没了（用完了）',gScoop:'鱼食 {n} 勺',gMinus:'−{n} 勺',gChipCard:'{c}单',gChipMix:'混合单',gChipOrder:'订单',gChipDone:'{c} ✓',gChipOf:'{c} {d}/{t}',gChipShort:'差 {n} 勺',
- gOneOrder:'鱼食只够一单了：先喂哪单？',gBubIn:'{n} 秒后冒泡',gBubEvent:'订单备齐后冒泡',gSulkCause:'闹脾气了：等太久了 · 水变浑',gSulking:'在闹',gPairFirst:' · 先喂',gPairThen:' · 再喂',gCoaxHow:'再点它一下：催它冒泡 · 多花 1 勺 · 马上冒泡',gCoaxed:'催好了！−1 勺',gCoaxRule:'今天新玩法：鱼没冒泡？点它两下就能催它（多花 1 勺）',
+ gOneOrder:'鱼食只够一单了：先喂哪单？',gBubIn:'{n} 秒后冒泡',gPaused:'已暂停 · ',gChipPay:'满额还剩 {n} 秒',gChipHalf:'现在只付一半',gCoaxTeach:'这条鱼 {n} 秒后冒泡：等 {n} 秒，或点它两下多花 1 勺马上冒泡 · 余 {m} 勺',gBubEvent:'订单备齐后冒泡',gSulkCause:'闹脾气了：等太久了 · 水变浑',gSulking:'在闹',gPairFirst:' · 先喂',gPairThen:' · 再喂',gCoaxHow:'等 {n} 秒，或再点它一下多花 1 勺马上冒泡 · 余 {m} 勺',gCoaxed:'催好了！−1 勺',gCoaxRule:'今天新玩法：鱼没冒泡？点它两下就能催它（多花 1 勺）',
  gDayBudget:'今天鱼食 {d} 勺 · 订单要 {f} 勺 · 余 {n} 可以催鱼或喂备用鱼',
  gTradeBoard:'你选了{a}{b}：{res}',gTradeSkip:'，没选{c}',gTradePaid:'+{s} 贝壳',gTradeMissed:'{c}没做完，少 {s} 贝壳',gTradeCoax:'催了 {n} 次：快了 {t} 秒 · 多花 {n} 勺',gTradeWait:'每个气泡都等了：省下 {n} 勺'});
 // bites each order line still needs, with the same fish-to-line pick as growRoles (highest stage first, most grown fish first)
@@ -1333,12 +1336,21 @@ hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow')return;if(gFoodS
  if(r.index===G_COAX_FROM&&!r.cfg.tut&&r.noRefill&&!e.twistMsg){e.twistMsg=L().gCoaxRule;e.twistUntil=6;}});
 hook('hud',r=>{const ch=r&&!r.ended&&(state==='playing'||state==='paused')?gChips(r):null,st=$('stock'),l=L();if(!ch){if(st.classList.contains('g-scoops'))st.textContent='';st.classList.remove('g-scoops','one-order');st.style.removeProperty('--scoop');return;}const e=r.ext.growDays;
  const open=ch.filter(c=>c.left>0),need=open.reduce((a,c)=>a+c.left,0),short=need-r.stock;
- const t=tr(l.gScoop,{n:Math.max(0,r.stock)})+' · '+ch.map(c=>c.left<=0?tr(l.gChipDone,{c:c.name}):tr(l.gChipOf,{c:c.name,d:c.tot-c.left,t:c.tot})).join(' · ')+(short>0?' · '+tr(l.gChipShort,{n:short}):'');
+ const t=tr(l.gScoop,{n:Math.max(0,r.stock)})+' · '+ch.map(c=>{if(c.left<=0)return tr(l.gChipDone,{c:c.name});const sc=c.k!=null&&G_BOARD[r.index]?.cards[c.k]?.secs,n=sc?Math.ceil(sc-(r.cfg.time-r.time)):0;/* addendum: the card's full-pay clock on its chip */return tr(l.gChipOf,{c:c.name,d:c.tot-c.left,t:c.tot})+(sc?' · '+(n>0?tr(l.gChipPay,{n}):l.gChipHalf):'');}).join(' · ')+(short>0?' · '+tr(l.gChipShort,{n:short}):'');
  if(st.textContent!==t)st.textContent=t;st.classList.add('g-scoops');st.classList.toggle('one-order',!!e.oneOrder);st.style.setProperty('--scoop',Math.round(cap(r.stock/Math.max(1,r.stockMax),0,1)*100)+'%');
  // the −1 by the count, once per scoop spent (a feed tap or a coax)
  if(e.lastStock!=null&&r.stock<e.lastStock&&state==='playing'){const m=document.createElement('span');m.className='scoop-minus';m.textContent=tr(l.gMinus,{n:e.lastStock-r.stock});st.parentElement.appendChild(m);setTimeout(()=>m.remove(),800);}
  e.lastStock=r.stock;
- if(e.coaxArm&&r.t-e.coaxArm.t<=G_COAX_ARM&&state==='playing'&&!e.swapOffer){const c=$('coach');if(c.textContent!==l.gCoaxHow)c.textContent=l.gCoaxHow;c.classList.remove('urgent');}});
+ if(e.coaxArm&&r.t-e.coaxArm.t<=G_COAX_ARM&&state==='playing'&&!e.swapOffer){const c=$('coach'),m=tr(l.gCoaxHow,{n:Math.max(1,gBubN(r,e.coaxArm.f)),m:gSpare(r)});if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');}
+ // 19:02Z change 2: the first coax is taught as a verb: the fish rings, the day pauses until a tap, and the line stays until the first coax or a waited bubble is fed
+ else if(e.coachTeach&&!e.coaxTaught&&state==='playing'&&!e.swapOffer){const f=r.fish[e.coachTeach.k],c=$('coach');if(f){const m=(e.coachTeach.go?'':l.gPaused)+tr(l.gCoaxTeach,{n:Math.max(1,gBubN(r,f)||1),m:gSpare(r)});if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');}}});
+hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.cfg.tut&&!r.ended&&r.ext.growDays;if(!e||e.shown||r.index!==G_COAX_FROM||e.coaxTaught)return;const roles=growRoles(r);
+ if(!e.coachTeach){if(r.ext.lastIn==null||r.fish.some((f,k)=>roles[k].kind==='need'&&f.hunger>=0&&f.sulk<=0)||gSpare(r)<2)return;
+  const k=r.fish.findIndex((f,k)=>roles[k].kind==='need'&&f.sulk<=0&&gBubN(r,f)>=2);if(k<0)return;e.coachTeach={k,at:r.t,tap:r.ext.lastIn,ring:0};hud();}
+ const T=e.coachTeach,f=r.fish[T.k];if(!f)return;if(!T.go&&r.ext.lastIn!==T.tap)T.go=true;
+ if(e.coaxN>0||(T.go&&roles[T.k]&&f.hunger>=0)){e.coaxTaught=true;hud();return;}
+ if(!T.go){if(isFinite(r.time))r.time=Math.min(r.cfg.time,r.time+dt);for(const x of r.fish){if(x.hunger<0&&x.sulk<=0)x.content+=dt;else if(x.hunger>=0)x.hunger=Math.max(0,x.hunger-dt);}
+  if(r.t>=T.ring){T.ring=r.t+.7;gRipple(f.x,f.y);}}});
 // the first tap on a fish with no bubble: its countdown (and, from Day 3, the coax offer); a second tap on it coaxes
 const gCoax=(r,x,y)=>{const e=r.ext.growDays,l=L();let best=null,bd=31;
  for(const f of r.fish){if(f.sulk>0||f.hunger>=0)continue;const d=Math.min(Math.hypot(x-f.x,y-f.y)-f.size,gBubD(f,x,y));if(d<bd){bd=d;best=f;}}
