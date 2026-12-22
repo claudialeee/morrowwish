@@ -1037,7 +1037,7 @@ const gTipLeft=r=>{const e=r.ext.growDays||{};return Math.max(0,Math.ceil(G_TIP_
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.ext.growDays;if(e&&e.tip&&!e.shown&&!r.ended)e.played=r.cfg.time-r.time;});
 hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow'||r.index<G_TIP_DAY||r.index>G_TIP_LAST||r.cfg.tut)return;e.tip=true;});
 // fish with a bubble up are kept apart, so a bubble never sits on another fish's nose
-hook('update',(dt,r)=>{if(r.mode!=='grow'||!r.ext.growDays)return;const fs=r.fish;for(let i=0;i<fs.length;i++)for(let j=i+1;j<fs.length;j++){const a=fs[i],b=fs[j];
+hook('update',(dt,r)=>{if(r.mode!=='grow'||!r.ext.growDays)return;const fs=r.fish;for(let i=0;i<fs.length;i++)for(let j=i+1;j<fs.length;j++){const a=fs[i],b=fs[j];if(a.stray||b.stray)continue;/* 8c (a): the stray swims the normal paths, not kept away from bubbles */
  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,need=(a.size+b.size)*1.1;if(d>=need)continue;
  const k=Math.min(120*dt,(need-d)/2),ux=dx/d,uy=dy/d;a.x=cap(a.x-ux*k,24,W-24);b.x=cap(b.x+ux*k,24,W-24);a.y=cap(a.y-uy*k,top()+40,H-40);b.y=cap(b.y+uy*k,top()+40,H-40);}});
 // Days 1-2 have no dead wait (director 10:21Z): after a feed, if no order fish is hungry, the next one is hungry within about 1.5 s.
@@ -1476,6 +1476,7 @@ growHome=()=>{if(gBootClassic){gBootClassic=false;return menuScreen;}return grow
 hook('menu',()=>h('div',{class:'modes g-back'},h('button',{class:'ghost',type:'button',id:'growBtn',on:()=>show(growMapScreen)},L().gGrowBtn)));
 if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{growDays:{
  setStage:(i,s)=>{const f=run&&run.fish[i];if(!f)return false;s=cap(s|0,0,3);f.stage=s;f.growth=GROW_AT[s];f.size=GROW_SIZE[s];hud();return true;},
+ setShells:n=>{save.shells=Math.max(0,n|0);persist();if(screen===growResultScreen)show(growResultScreen);return save.shells;},
  setRun:o=>{if(!run)return false;for(const k of ['water','sulks','hearts','time','stock'])if(typeof o[k]==='number')run[k]=o[k];if(o.bell)run.time=Math.min(run.time,.001);hud();return true;},
  bell:()=>{if(run&&!run.ended)run.time=Math.min(run.time,.001);},
  sulkNow:i=>{const f=run&&run.fish[i];if(!f)return false;f.hunger=999;f.sulk=0;f.sleepy=false;return true;},
