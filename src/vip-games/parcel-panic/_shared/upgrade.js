@@ -63,15 +63,25 @@ function enter(){
  (shortTouch||shortPortrait?document.getElementById("game"):document.querySelector(".mw-mini-arcade-frame,.game-frame"))?.scrollIntoView({block:shortTouch&&!shortPortrait?"center":"start",behavior:reduce?"auto":"smooth"});attempts++;window.__MWMiniActive=true;runAt=performance.now();particles=[];flash=0;shake=0;combo=0;extras.hidden=true;goBtn.style.display="";if(mapBox)mapBox.hidden=true;if(modeBox)modeBox.hidden=true;localStorage.setItem("lab-seen-"+id,"1");event("run_start",{attempt:attempts});}
 window.start=function(){if(window.__MWMiniActive)event("run_abandoned",{reason:"restart"});previousStart();enter();};goBtn.onclick=start;
 function best(){const old=+(localStorage.getItem(dailyKey)||0),curr=Math.floor(score);if(curr>old)localStorage.setItem(dailyKey,String(curr));document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),old,curr);if(curr>old)event("daily_best",{score:curr});}
-let lastSeconds=0;
+let lastRunSeconds=0;
+document.addEventListener("click",e=>{const h=e.target.closest?.(".overlay-panel .mw-social-heading");if(h&&h.parentElement)h.parentElement.classList.toggle("pp-share-open");});
 function paintResult(){
  const zh=language()==="zh",r=trackOn?TRACK.resultText(zh?"zh":"en"):window.MWParcelHub?.resultText?.(zh?"zh":"en");paintTrackButtons();
+ // Switch-track: the card shows the day clock the HUD showed (coach pauses excluded), not the wall time (e15c1dcc minor).
+ const tr=trackOn&&window.mwTrackResult,lastSeconds=tr&&Number.isFinite(+tr.seconds)?Math.floor(+tr.seconds):lastRunSeconds;
  extras.querySelector("#lab-meta").textContent=zh
   ?lastSeconds+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):trackOn?TRACK.metaText("zh"):"今日班表")
   :lastSeconds+"s  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):trackOn?TRACK.metaText("en"):"TODAY'S ROSTER");
  if(r){document.getElementById("overlay-kicker").textContent=r.kicker;overTitle.textContent=r.title;overDesc.textContent=r.desc;}
+ // Passed or failed colours the kicker (85dc56f6 stranger fix 1); the share buttons fold under their heading (fix 8).
+ overPanel.dataset.ppOutcome=r&&r.outcome||"";
+ // The next yard, drawn small under the card text, its new piece pulsing (the reason to play the next day).
+ document.getElementById("pp-next-yard")?.remove();const ny=trackOn&&TRACK.nextYard?.();
+ if(ny&&TRACK.drawYard){const fig=document.createElement("figure"),cv2=document.createElement("canvas"),cap=document.createElement("figcaption");fig.id="pp-next-yard";fig.className="pp-next-yard";
+  cv2.setAttribute("role","img");const nz=zh?"zh":"en";cap.textContent=(zh?"下一天的新内容：":"New next: ")+ny.teach[nz];cv2.setAttribute("aria-label",cap.textContent);
+  fig.append(cv2,cap);overDesc.after(fig);try{TRACK.drawYard(cv2,ny,nz);}catch(e){fig.remove();}}
 }
-window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";lastSeconds=seconds;lastWin=w;overAt=performance.now();
+window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";lastRunSeconds=seconds;lastWin=w;overAt=performance.now();
  // A tap meant for a dock as the run ends must not land on a result-card button: see the click guard below (no
  // pointer-events switch or timer, so a click made once the card is up always reaches its button).
  const ov=document.getElementById("overlay");ov.style.pointerEvents="";paintResult();paintGoal();
@@ -79,13 +89,13 @@ window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive
  requestAnimationFrame(()=>{if(!overPanel)return;ov.scrollTop=0;overPanel.scrollTop=0;const hb=document.querySelector(".mw-mini-frame-hud")?.getBoundingClientRect(),
   floor=hb&&hb.top<=8&&hb.bottom<innerHeight/2?hb.bottom:0,top=overPanel.getBoundingClientRect().top;if(top<floor+4||top>innerHeight*.6)window.scrollBy(0,top-floor-12);});
 replayLabel();replay.onclick=()=>{event("instant_replay");start();};burst(cv.width/2,cv.height*.32,w?"#a4ffde":"#ff8cac",30);vibrate(w?20:40);if(!window.MorrowwishAudio)tone(w?710:230);};
-// Result-card click guard: only a press that began within 400 ms of the card opening is dropped (it was meant for the
-// board). The old guard set pointer-events:none on the whole overlay for 650 ms and restored it with a timer, so a
-// click in that window fell through to the board and a throttled timer could leave the card unclickable for longer.
-let cardDownAt=0;
-over.addEventListener("pointerdown",()=>{cardDownAt=performance.now();},true);
+// Result-card click guard: only a click whose press began before the card opened is dropped (it was meant for the
+// board). Keyed on event order, not on a clock: a 400 ms window dropped the first NEXT DAY tap whenever the page
+// clock had not moved 400 ms since the card opened (a frozen test clock, a stalled tab).
+let pressOnCard=false;
+window.addEventListener("pointerdown",()=>{pressOnCard=!extras.hidden;},true);
 over.addEventListener("click",e=>{if(extras.hidden||!e.detail||!e.target?.closest?.("button,a"))return;
- if(cardDownAt-overAt<400){e.preventDefault();e.stopImmediatePropagation();}},true);
+ if(!pressOnCard){e.preventDefault();e.stopImmediatePropagation();}},true);
 // A key pressed while the last parcel lands must not skip the result card.
 window.addEventListener("keydown",e=>{if(!running&&!extras.hidden&&(e.key===" "||e.key==="Enter")&&e.target?.tagName!=="BUTTON"){e.preventDefault();if(performance.now()-overAt>700)replay.click();}});
 if(!first)localStorage.setItem("lab-first-"+id,dt);else if(first!==dt){const days=Math.round((Date.parse(dt)-Date.parse(first))/86400000);if(days===1&&!localStorage.getItem("lab-day1-"+id)){localStorage.setItem("lab-day1-"+id,"yes");event("day1_return");}event("return_visit");}
@@ -166,9 +176,10 @@ mode=G[id]();mode.init(1);document.getElementById("best").textContent=localStora
  // No countdown, falling parcels or hazards are advanced until START is clicked.
 // Ready-card extras: the map list (switch-track) and the button that switches between switch-track and classic.
 let mapBox=null,modeBox=null,modeBtn=null;
-if(trackOn){mapBox=document.createElement("div");mapBox.className="pp-track-maps";mapBox.id="pp-track-maps";overDesc.after(mapBox);}
+// START sits right under the one-line intro and the day list below it, so START DAY 1 is above the fold at 390x844.
+if(trackOn){mapBox=document.createElement("div");mapBox.className="pp-track-maps";mapBox.id="pp-track-maps";goBtn.after(mapBox);}
 if(hasTrack){modeBox=document.createElement("div");modeBtn=document.createElement("button");modeBtn.type="button";modeBtn.className="lab-secondary pp-track-mode";modeBtn.id="pp-track-mode";
- modeBox.append(modeBtn);goBtn.after(modeBox);modeBtn.onclick=()=>TRACK.setClassic(trackOn);}
+ modeBox.append(modeBtn);(mapBox||goBtn).after(modeBox);modeBtn.onclick=()=>TRACK.setClassic(trackOn);}
 // The ? card explains the mode being played.
 // The "?" card during a day: a visible close button (tap), Esc and a tap outside the card all resume the same day,
 // exactly as RESUME does (running back on, nothing reset). Without it the card could only be left by restarting.
@@ -200,7 +211,7 @@ function showTrackReady(){
  running=false;window.__MWMiniActive=false;over.hidden=false;overPanel.classList.remove("lab-completed");
  document.getElementById("overlay-kicker").textContent=r.kicker;
  overTitle.textContent=lang==="zh"?zhNames[id]:names[id];
- overDesc.textContent=r.short||r.desc;
+ overDesc.textContent=[r.why,r.short||r.desc,r.rule].filter(Boolean).join("\n");document.getElementById("pp-next-yard")?.remove();overPanel.dataset.ppOutcome="";
  TRACK.renderMapList(mapBox,lang,i=>{TRACK.selected=i;window.start();});mapBox.hidden=false;
  goBtn.textContent=r.start;goBtn.style.display="";goBtn.onclick=()=>window.start();
  modeBtn.textContent=r.classic;modeBox.hidden=false;

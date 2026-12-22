@@ -2,11 +2,14 @@
    Rules: TRACK-SPEC.md "Sim API". All randomness comes from a seeded rng of (seed + map id), and the whole run's parcels
    are drawn up front, so the same seed gives the same parcels whatever the player does. */
 (()=>{const TRACK=window.MWParcelTrack=window.MWParcelTrack||{};
-const FAST=1.7,GAP=0.9,SUB=1/60,EPS=1e-9,RUSH_GAP=1.0,RUSH_PTS=10,FULL_PTS=20,SHIP_PTS=FULL_PTS/2,IDLE=0.8;
+const FAST=1.7,GAP=0.9,SUB=1/60,EPS=1e-9,RUSH_GAP=1.0,RUSH_PTS=10,FULL_PTS=20,SHIP_PTS=FULL_PTS/2,IDLE=0.8,FF=1.6;
 // Belt speed within a day: +2% per parcel of streak (up to +24%, back to normal on a return), and +10% for 6 s after
 // each early call (calls stack). A calm map (day 1) keeps its speed. A flip lands "just in time" when a parcel is under
 // JUST s from the switch.
 const STREAK_UP=0.02,STREAK_CAP=12,SURGE=0.1,SURGE_T=6,JUST=0.3;
+// parcel-7c (C 795161c0 en #028): a box whose front touches a switch tile (ENTER cells, centre to centre) and whose way
+// still reaches its colour is committed to that way; a tap after that sets the next box.
+const ENTER=0.8;
 function rngOf(str){let h=1779033703^str.length;
  for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}
  h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);let a=(h^h>>>16)>>>0;
@@ -43,6 +46,11 @@ TRACK.paths=map=>{const g=graph(map),N=map.nodes,res={};
 
 TRACK.createSim=({map,seed})=>{
  const g=graph(map),N=map.nodes,P=map.parcels,rng=rngOf(String(seed)+"|"+map.id);
+ // canReach[node] = the truck colours a box at that node can still reach by some setting of the switches.
+ const outsOf=id=>{const v=N[id];return v.type==="switch"?v.out:v.type==="siding"?[v.out]:v.type==="truck"?[]:g.outs[id].map(e=>e.to);};
+ const canReach={};const reach=(id,seen)=>{if(canReach[id])return canReach[id];if(seen.has(id))return new Set();seen.add(id);const v=N[id],out=new Set();
+  if(v.type==="truck")out.add(v.colour);else for(const o of outsOf(id))for(const c of reach(o,seen))out.add(c);seen.delete(id);return out;};
+ for(const id in N)canReach[id]=reach(id,new Set());
  const spawns=map.spawns||Object.keys(N).filter(k=>N[k].type==="spawn"),cols=P.colours||[0,1,2];let n=P.count;
  // The run's parcels: a shuffled bag of equal colour counts; express/mystery on random slots after the first two.
  const bag=shuffle(Array.from({length:n},(_,i)=>cols[i%cols.length]),rng),kinds=Array(n).fill("normal");
@@ -52,7 +60,9 @@ TRACK.createSim=({map,seed})=>{
    tv=Object.values(N).find(v=>v.type==="truck"&&v.colour===X),cap=tv?tv.cap:3,half=n/2;
   if(half>cap){const head=shuffle([...Array(half-cap-1).fill(X),...Array(half).fill(Y)],rng);bag.splice(0,n,...head,...Array(cap+1).fill(X));}}
  // P.intro: the day's first boxes use only the first two colours, so a new truck colour arrives after the new switch.
- if(P.intro&&cols.length>2){const two=bag.filter(c=>c!==cols[2]),head=two.splice(0,P.intro),tail=shuffle([...two,...bag.filter(c=>c===cols[2])],rng);bag.splice(0,n,...head,...tail);}
+ if(P.intro&&cols.length>2){const two=bag.filter(c=>c!==cols[2]),head=two.splice(0,P.intro),tail=shuffle([...two,...bag.filter(c=>c===cols[2])],rng);
+  // The first box after the intro is the new colour, so the bay that opens then is used at once (map.closed).
+  if(map.closed){const k=tail.indexOf(cols[2]);if(k>0)tail.unshift(tail.splice(k,1)[0]);}bag.splice(0,n,...head,...tail);}
  const slots=shuffle(Array.from({length:Math.max(0,n-2)},(_,i)=>i+2),rng);let k=0;
  for(let i=Math.round(n*(P.express||0));i>0&&k<slots.length;i--)kinds[slots[k++]]="express";
  for(let i=Math.round(n*(P.mystery||0));i>0&&k<slots.length;i--)kinds[slots[k++]]="mystery";
@@ -62,8 +72,8 @@ TRACK.createSim=({map,seed})=>{
  // A day ends on a peak: the last quarter of its parcels drop 1.3x as often (P.peak=0 turns it off).
  const peakAt=map.endless||P.peak===0?n:n-Math.ceil(n/4),PEAK=P.peak||1.3;
  const plan=bag.map((colour,i)=>({colour,kind:kinds[i],spawn:spawns[Math.floor(rng()*spawns.length)],gap:gapOf(i)*(0.85+0.3*rng())/(i>=peakAt?PEAK:1)}));
- const s={t:0,phase:"play",parcels:[],switches:{},trucks:{},sidings:{},returns:0,maxReturns:5,delivered:0,spawned:0,total:n,
-  score:0,streak:0,ships:0,expressOk:0,expressLate:0,wrong:0,rushes:0,early:0,earlyPts:0,surges:[],locks:{},speedMul:1,peak:false,peakAt,justs:0};
+ const s={t:0,phase:"play",parcels:[],switches:{},trucks:{},sidings:{},returns:0,maxReturns:map.maxReturns||5,delivered:0,spawned:0,total:n,
+  score:0,streak:0,ships:0,expressOk:0,expressLate:0,wrong:0,rushes:0,early:0,earlyPts:0,surges:[],locks:{},speedMul:1,ff:1,opened:!map.closed,peak:false,peakAt,justs:0};
  for(const id in N){const v=N[id];
   if(v.type==="switch")s.switches[id]=v.start||0;
   if(v.type==="truck")s.trucks[id]={colour:v.colour,load:0,cap:v.cap,away:0};
@@ -83,6 +93,7 @@ TRACK.createSim=({map,seed})=>{
  // (result.medal), earned by calling boxes early, so a perfect day is never short of a star.
  // An endless shift always ends at the returns limit; its stars come from the parcels delivered (map.starAt).
  const stars=()=>s.phase!=="done"?0:map.endless?(map.starAt||[]).filter(v=>s.delivered>=v).length:s.wrong===0&&s.expressLate===0?3:s.returns<=(map.allow2!=null?map.allow2:1)?2:1;
+ const forgives=p=>(map.forgive||(map.forgiveTillLesson&&!s.lessonDone)||(s.forgiven|0)<(map.forgiveFirst|0))&&!p.again;
  const result=()=>({mapId:map.id,done:s.phase==="done",stars:stars(),delivered:s.delivered,total:s.total,returns:s.returns,
   expressOk:s.expressOk,expressLate:s.expressLate,score:s.score,seconds:s.t,rushes:s.rushes,early:s.early,target:map.target||0,endless:!!map.endless,
   wrong:s.wrong,medal:s.phase==="done"&&!map.endless&&!!map.target&&s.score>=map.target});
@@ -90,9 +101,11 @@ TRACK.createSim=({map,seed})=>{
  function arrive(p){const id=p.to,v=N[id];
   if(v.type==="scan"&&!p.revealed){p.revealed=true;emit({type:"reveal",p});}
   if(v.type==="truck"){const tr=s.trucks[id];if(tr.away>0)return false;remove(p);
+   if(p.colour!==tr.colour&&p.doomed){emit({type:"wrong",p,truck:id,landed:true});return true;}
    if(p.colour!==tr.colour){const lost=s.streak;s.wrong++;s.streak=0;
     // Day 1 (map.forgive): a box at the wrong truck rides round once more from the chute and is not a return; a second miss counts.
-    if(map.forgive&&!p.again){plan.push({colour:p.colour,kind:"normal",spawn:spawns[0],gap:1.5,again:true});n++; // the same box again, so s.total (the day's box count) stays
+    // Day 2 (map.forgiveFirst): the first n wrong boxes of the day ride round the same way, so a Day 1 graduate learns the new switch.
+    if(forgives(p)){s.forgiven=(s.forgiven|0)+1;plan.push({colour:p.colour,kind:"normal",spawn:spawns[0],gap:1.5,again:true});n++; // the same box again, so s.total (the day's box count) stays
      emit({type:"wrong",p,truck:id,streakLost:lost,forgiven:true});return true;}
     s.returns++;emit({type:"wrong",p,truck:id,streakLost:lost});return true;}
    const ex=p.kind==="express";s.delivered++;s.streak++;s.score+=10+2*Math.min(s.streak,10)+(ex?30:0);if(ex)s.expressOk++;
@@ -104,7 +117,10 @@ TRACK.createSim=({map,seed})=>{
   // Anti-stall: a parcel kept circling a loop is lost on its fourth pass of the same switch (counts as a return).
   if(v.type==="switch"){p.visits=p.visits||{};if((p.visits[id]=(p.visits[id]||0)+1)>3){const lost=s.streak;remove(p);s.returns++;s.wrong++;s.streak=0;
    emit({type:"wrong",p,truck:id,lost:true,streakLost:lost});return true;}}
-  return enter(p,id,nextOf(g,id,s.switches));}
+  const nx=v.type==="switch"&&p.way!=null?v.out[p.way]:nextOf(g,id,s.switches),ok=enter(p,id,nx);if(ok)delete p.way;
+  if(ok&&v.type==="switch"&&!p.doomed&&!canReach[p.to].has(p.colour)){const forgivable=forgives(p);
+   if(!forgivable){const lost=s.streak;p.doomed=true;if(p.kind==="express"){p.kind="normal";p.deadline=null;}s.returns++;s.wrong++;s.streak=0;emit({type:"wrong",p,truck:null,early:true,streakLost:lost});}}
+  return ok;}
  function substep(h){s.t+=h;
   // Once every box has dropped, away trucks come back twice as fast, so the day does not end on waiting.
   for(const id in s.trucks){const tr=s.trucks[id];if(tr.away>0&&(tr.away-=h*(s.spawned>=n?2:1))<=0){tr.away=0;emit({type:"truckBack",id});}}
@@ -116,6 +132,8 @@ TRACK.createSim=({map,seed})=>{
   // An empty belt does not wait: with nothing riding, the next box drops within IDLE s.
   if(s.spawned<n&&nextAt-s.t>IDLE&&!s.parcels.some(p=>p.from!==p.to))nextAt=s.t+IDLE;
   if(s.spawned<n&&s.t>=nextAt){const q=plan[s.spawned],e=g.outs[q.spawn][0];
+   // map.closed {at,nodes}: those switches and trucks stay shut until box number at+1 drops; then the bay opens.
+   if(!s.opened&&s.spawned>=map.closed.at){s.opened=true;emit({type:"open",nodes:map.closed.nodes.slice()});}
    if(clear(e)){const p={id:++uid,colour:q.colour,kind:q.kind,called:!!q.called,revealed:q.kind!=="mystery",from:q.spawn,to:e.to,d:0,len:e.len,
      again:!!q.again,waiting:false,deadline:q.kind==="express"?s.t+P.expressTime:null,born:s.t};
     s.parcels.push(p);if(s.spawned===peakAt&&!s.peak){s.peak=true;emit({type:"peak",left:n-peakAt});}s.spawned++;lastSpawn=s.t;const nx=plan[s.spawned];nextAt=s.t+q.gap+(nx?Math.max(0,lead[q.spawn]-lead[nx.spawn]):0);emit({type:"spawn",p});}}
@@ -125,8 +143,11 @@ TRACK.createSim=({map,seed})=>{
   // Overtime also speeds the belt by P.speedUp per parcel dropped (map.endless only).
   s.speedMul=map.calm?1:(1+STREAK_UP*Math.min(s.streak,STREAK_CAP))*(1+SURGE*s.surges.length)*(1+(P.speedUp||0)*s.spawned);
   const mv=s.parcels.filter(p=>p.from!==p.to).sort((a,b)=>(a.len-a.d)-(b.len-b.d)||a.id-b.id);
+  // Fast-forward (plan (a), "slow and mostly waiting"): when every riding box is on its last belt into a truck, nothing
+  // is left to decide, so the belt runs FF x. It is not part of speedMul, so the HUD's belt speed-up is unchanged.
+  s.ff=mv.length>0&&mv.every(p=>N[p.to].type==="truck")?FF:1;
   // A merge node may ask for more room than GAP (node.gap, in cells): parcels leave it at least that far apart.
-  for(const p of mv){const e=g.edge(p.from,p.to),step=map.speed*s.speedMul*(e.fast?FAST:1)*h,rp=p.len-p.d,ng=N[p.to].gap||GAP;let cap=p.len;
+  for(const p of mv){const e=g.edge(p.from,p.to),step=map.speed*s.speedMul*s.ff*(map.soft&&s.spawned<=map.soft.n?map.soft.mul:1)*(e.fast?FAST:1)*h,rp=p.len-p.d,ng=N[p.to].gap||GAP;let cap=p.len;
    for(const q of s.parcels){if(q===p||q.from===q.to)continue;
     if(q.from===p.from&&q.to===p.to){if(q.d>p.d||(q.d===p.d&&q.id<p.id))cap=Math.min(cap,q.d-GAP);}
     else if(q.to===p.to){const rq=q.len-q.d;if(rq<rp||(rq===rp&&q.id<p.id))cap=Math.min(cap,p.len-ng+rq);}
@@ -138,29 +159,41 @@ TRACK.createSim=({map,seed})=>{
   if(s.spawned>=n&&s.parcels.length&&s.parcels.every(p=>p.from===p.to))for(const id in s.sidings){const sd=s.sidings[id];if(!sd.held.length)continue;
    const p=s.parcels.find(q=>q.id===sd.held[0]);if(p&&enter(p,id,N[id].out)){sd.held.shift();emit({type:"release",p,id,auto:true});}}
   // Days 1-2 (map.noFail) cannot be failed: returns cost stars, never the day.
-  if(s.returns>=s.maxReturns&&!map.noFail){s.phase=map.endless?"done":"over";emit({type:s.phase,result:result()});}
+  // Day 2 (map.passAtCap, director B2): the returns cap ends the day as a 1-star pass, never a fail.
+  if(s.returns>=s.maxReturns&&!map.noFail){s.phase=map.endless||map.passAtCap?"done":"over";emit({type:s.phase,result:result()});}
   else if(s.spawned>=n&&!s.parcels.length){s.phase="done";emit({type:"done",result:result()});}}
  const sim={state:s,
   step(dt){if(s.phase!=="play"||!(dt>0))return;const k=Math.max(1,Math.ceil(dt/SUB-EPS)),h=dt/k;
    for(let i=0;i<k&&s.phase==="play";i++)substep(h);},
   // A map with lock (s) holds a switch that long after each flip; a tap in that time is refused (event "locked").
   flip(id){if(!(id in s.switches))return false;
+   if(sim.closed(id)){emit({type:"closed",id});return false;}
    if(map.lock&&s.locks[id]>s.t){emit({type:"locked",id,left:s.locks[id]-s.t});return false;}
+   // The visible lock (director 15:58Z item 3): a box on the switch tile (just through it) is past steering; the flip
+   // sets the way for the next box and says so on that tile. A box still before the switch is steered, so it is not named.
+   // A box entering the tile (its front on it) whose way still reaches its own colour is committed to that way: a tap
+   // never pulls a box off its right way. One entering on a wrong way can still be rescued (that is "just in time").
+   for(const q of s.parcels)if(q.to===id&&q.from!==q.to&&q.way==null&&q.len-q.d<ENTER&&canReach[N[id].out[s.switches[id]]]?.has(q.colour))q.way=s.switches[id];
+   const on=sim.lockedBy(id);if(on)emit({type:"lockedBox",id,pid:on.id});
    s.switches[id]^=1;if(map.lock)s.locks[id]=s.t+map.lock;
-   // Just in time: the nearest parcel riding into this switch is under JUST s away.
-   let just=false;for(const p of s.parcels)if(p.to===id&&p.from!==p.to){const e=g.edge(p.from,p.to),v=map.speed*s.speedMul*(e&&e.fast?FAST:1);
-    if(v>0&&(p.len-p.d)/v<JUST)just=true;}
+   // Just in time: a box not yet committed reaches the tile within JUST s, and the flip now sends it toward its own colour.
+   let just=false;const to=N[id].out[s.switches[id]];for(const p of s.parcels)if(p.to===id&&p.from!==p.to&&p.way==null){const e=g.edge(p.from,p.to),v=map.speed*s.speedMul*(e&&e.fast?FAST:1);
+    if(v>0&&(p.len-p.d-ENTER)/v<JUST&&canReach[to]&&canReach[to].has(p.colour))just=true;}
    if(just)s.justs++;emit({type:"flip",id,state:s.switches[id],just});return true;},
+  // The box a tap on this switch can no longer steer: one entering the tile (committed) or one just through it.
+  lockedBy:id=>s.parcels.find(q=>q.from!==q.to&&((q.to===id&&q.way!=null)||(q.from===id&&q.d<0.8)))||null,enterAt:ENTER,
+  closed:id=>!s.opened&&!!map.closed&&map.closed.nodes.includes(id),
   locked:id=>map.lock&&s.locks[id]>s.t?s.locks[id]-s.t:0,
   // Call the next parcel now instead of waiting for its slot (at most one per RUSH_GAP s). The time saved scores
   // RUSH_PTS a second; the cost: more parcels on the belt at once, and the belt runs SURGE faster for SURGE_T s.
-  rush(){if(s.phase!=="play"||s.spawned>=n)return 0;const at=Math.max(s.t,lastSpawn+RUSH_GAP),early=nextAt-at;
+  // Refused during the cooldown (RUSH_GAP after the last drop): a call never pays for a box that cannot drop yet.
+  rush(){if(s.phase!=="play"||s.spawned>=n||lastSpawn+RUSH_GAP>s.t+EPS)return 0;const at=s.t,early=nextAt-at;
    if(early<0.25)return 0;nextAt=at;s.rushes++;s.early+=early;s.surges.push(s.t+SURGE_T);const pts=Math.round(early*RUSH_PTS);s.score+=pts;s.earlyPts+=pts;
    plan[s.spawned].called=true;
    emit({type:"rush",early,points:pts});return pts;},
   // Ship a truck now (a tap, from day 2): it drives off with what it has and pays SHIP_PTS (half a full truck's bonus) instead of the full
   // truck's FULL_PTS, so it is back sooner for the next run of its colour. Full trucks still leave by themselves.
-  ship(id){const tr=s.trucks[id];if(!tr||map.calm||s.phase!=="play"||tr.away>0||!tr.load)return false;
+  ship(id){const tr=s.trucks[id];if(!tr||map.calm||map.noShip||s.phase!=="play"||tr.away>0||!tr.load)return false;
    const b=SHIP_PTS;tr.load=0;tr.away=N[id].away;s.score+=b;s.ships=(s.ships||0)+1;emit({type:"truckOut",id,bonus:b,shipped:true});return true;},
   release(id){const sd=s.sidings[id];if(!sd||!sd.held.length||s.phase!=="play")return false;
    const p=s.parcels.find(q=>q.id===sd.held[0]);if(!p||!enter(p,id,N[id].out))return false;
@@ -171,6 +204,11 @@ TRACK.createSim=({map,seed})=>{
   edges:()=>g.E.map(e=>({...e})),
   route:id=>N[id]?nextOf(g,id,s.switches):null,
   // The next n parcels still to enter the belt (a mystery parcel keeps its colour hidden).
+  // What NEXT NOW would pay right now (0 when it would be refused): the board previews it before the first call.
+  callValue(){if(s.phase!=="play"||s.spawned>=n||lastSpawn+RUSH_GAP>s.t+EPS)return 0;const early=nextAt-s.t;return early<0.25?0:Math.round(early*RUSH_PTS);},
+  // Seconds of NEXT NOW cooldown left (0 when a call is open), for the button's ring timer; RUSH_GAP is the full ring.
+  callIn(){return s.phase!=="play"||s.spawned>=n?0:Math.max(0,lastSpawn+RUSH_GAP-s.t);},callGap:RUSH_GAP,
+  toCome(){return Math.max(0,n-s.spawned);}, // boxes still to drop, forgiven repeats included
   upcoming(n){return plan.slice(s.spawned,s.spawned+(n|0)).map(q=>({colour:q.kind==="mystery"?null:q.colour,kind:q.kind,spawn:q.spawn}));},
   on(fn){fns.push(fn);return()=>{const i=fns.indexOf(fn);if(i>=0)fns.splice(i,1);};},
   result};
