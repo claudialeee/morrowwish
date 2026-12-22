@@ -327,16 +327,19 @@ await import("./test-vip-isolation.mjs");
     assert.equal(hung.calls(),3);assert.ok(hung.end()<=60000,"the deadline bounds the run: "+hung.end());
     const recovers=clock(0,(()=>{let n=0;return ()=>new Response("",{status:++n<3?404:200});})());
     assert.equal((await recovers.f("http://x/a.js")).status,200);assert.equal(recovers.calls(),3);
-    // Every non-200 is described (status, type, body, cf-ray) and, given this deployment's own URL, re-asked there.
-    const seen=[],asked=[];let k=0;
-    const diag=retryingFetch({delaysMs:[1],now:()=>0,sleep:async()=>{},warn:m=>seen.push(m),deploymentOrigin:"https://e69fcd68.morrowwish.pages.dev",
-      fetchImpl:async u=>{asked.push(String(u));return String(u).includes("e69fcd68")?new Response("ok",{status:200}):new Response("Not found",{status:404,headers:{"Content-Type":"text/plain","cf-ray":"r"+(++k)}});}});
-    assert.equal((await diag("https://morrowwish.pages.dev/vip/content/t/a.js?v=1",{headers:{Cookie:"mw_vip=t"}},"t a.js")).status,404);
-    assert.deepEqual(seen,['VIP asset retry: t a.js attempt 1/2 HTTP 404 type=text/plain cf-ray=r1 body="Not found"; same path on e69fcd68.morrowwish.pages.dev: HTTP 200; retrying in 1 ms','VIP asset final: t a.js attempt 2/2 HTTP 404 type=text/plain cf-ray=r2 body="Not found"; same path on e69fcd68.morrowwish.pages.dev: HTTP 200']);
-    assert.ok(asked.includes("https://e69fcd68.morrowwish.pages.dev/vip/content/t/a.js?v=1"));
+    // Every retryable non-200 is described (status, type, cf-ray, body prefix), the final attempt included.
+    const seen=[];let k=0;
+    const diag=retryingFetch({delaysMs:[1],now:()=>0,sleep:async()=>{},warn:m=>seen.push(m),
+      fetchImpl:async()=>new Response("Not found\n"+"x".repeat(9000),{status:404,headers:{"Content-Type":"text/plain","cf-ray":"r"+(++k)}})});
+    assert.equal((await diag("https://morrowwish.pages.dev/vip/content/t/a.js",{headers:{Cookie:"mw_vip=t"}},"t a.js")).status,404);
+    const prefix=JSON.stringify(("Not found "+"x".repeat(80)).slice(0,80));
+    assert.deepEqual(seen,["VIP asset retry: t a.js attempt 1/2 HTTP 404 type=text/plain cf-ray=r1 body="+prefix+"; retrying in 1 ms","VIP asset final: t a.js attempt 2/2 HTTP 404 type=text/plain cf-ray=r2 body="+prefix]);
     assert.ok(!seen.join().includes("mw_vip"),"the cookie is never logged");
-    const plain=[];await retryingFetch({delaysMs:[],warn:m=>plain.push(m),deploymentOrigin:"https://evil.example",fetchImpl:async()=>new Response("x",{status:404})})("https://morrowwish.pages.dev/a");
-    assert.ok(!plain.join().includes("same path"),"only a <id>.morrowwish.pages.dev URL is used for the re-check");
+    // A slow body read counts against the deadline: with 14 s to read each 404 body, attempts end at 14, 30 and 48 s,
+    // and a 4th could end past 60 s, so 3 attempts.
+    let t=0,calls=0;const slowBody=retryingFetch({now:()=>t,sleep:async ms=>{t+=ms;},warn:()=>{},fetchImpl:async()=>{calls++;return {status:404,headers:new Headers(),body:{getReader:()=>({read:async()=>{t+=14000;return {done:true};},cancel:async()=>{}})},text:async()=>{t+=14000;return "";}};}});
+    await slowBody("https://morrowwish.pages.dev/a");
+    assert.equal(calls,3);assert.equal(t,48000);assert.ok(t<=60000,"the deadline bounds the run: "+t);
   }finally{server.close();}
-  console.log("VIP live smoke retry: 404/503-then-200 passes for pages and assets; always-404/503 fails after 6 attempts; the deadline counts each attempt timeout.");
+  console.log("VIP live smoke retry: 404/503-then-200 passes for pages and assets; always-404/503 fails after 6 attempts; the deadline counts each attempt timeout and body read.");
 }

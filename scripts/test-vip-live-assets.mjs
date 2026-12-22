@@ -78,42 +78,38 @@ async function probeEncodedPaths(origin){
 // A file that is really missing still fails after the last attempt.
 export const RETRY_DELAYS_MS=[2000,4000,8000,12000,16000];
 // No response names the deployment that answered: the old and the new Worker send the same "Not found" text/plain
-// 404 with the same no-store headers. So every non-200 is logged with its status, type, body prefix and cf-ray, and,
-// when MW_PAGES_DEPLOYMENT_URL names this deployment's own URL (https://<id>.morrowwish.pages.dev, which serves only
-// that deployment), the same request is repeated there: 404 on the alias but 200 there proves the alias was stale.
+// 404 with the same no-store headers. The new Worker's 404 is a deterministic manifest lookup, so a 404 that turns
+// 200 on a retry of the same URL can only have come from another deployment. Every retryable non-200 is logged with
+// its status, type, cf-ray and an 80-character body prefix (at most 4 KB read), so the next deploy shows which.
 export async function describeResponse(response){
-  const body=(await response.text().catch(()=>"")).replace(/[^\x20-\x7e]+/g," ").trim().slice(0,80);
+  let body="";
+  try{
+    const reader=response.body?.getReader(),chunks=[];let size=0;
+    while(reader&&size<4096){const {done,value}=await reader.read();if(done)break;chunks.push(value);size+=value.length;}
+    await reader?.cancel().catch(()=>{});
+    body=Buffer.concat(chunks).toString("utf8");
+  }catch{}
+  body=body.replace(/[^\x20-\x7e]+/g," ").trim().slice(0,80);
   const h=name=>response.headers.get(name)||"-";
   return {text:"HTTP "+response.status+" type="+h("content-type")+" cf-ray="+h("cf-ray")+" body="+JSON.stringify(body),body};
 }
-export function retryingFetch({delaysMs=RETRY_DELAYS_MS,deadlineMs=60000,timeoutMs=15000,warn=console.warn,fetchImpl=fetch,now=Date.now,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),deploymentOrigin=process.env.MW_PAGES_DEPLOYMENT_URL||""}={}){
-  let compare=null;
-  try{const u=deploymentOrigin&&new URL(deploymentOrigin);if(u&&u.protocol==="https:"&&/^[0-9a-f]{8}\.morrowwish\.pages\.dev$/.test(u.hostname))compare=u.origin;}catch{}
-  const viaDeployment=async(url,init)=>{
-    if(!compare)return "";
-    const u=new URL(url);u.protocol="https:";u.host=new URL(compare).host;
-    try{const r=await fetchImpl(u,{...init,signal:AbortSignal.timeout(timeoutMs)});await r.body?.cancel().catch(()=>{});return "; same path on "+u.host+": HTTP "+r.status;}
-    catch(e){return "; same path on "+u.host+": fetch error: "+e.message;}
-  };
+export function retryingFetch({delaysMs=RETRY_DELAYS_MS,deadlineMs=60000,timeoutMs=15000,warn=console.warn,fetchImpl=fetch,now=Date.now,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
   return async (url,init={},label=String(url))=>{
     const start=now(),attempts=delaysMs.length+1;
     for(let attempt=1;;attempt++){
       let response=null,error=null;
       try{response=await fetchImpl(url,{...init,signal:AbortSignal.timeout(timeoutMs)});}catch(e){error=e;}
-      const retryable=error||response.status===404||response.status>=500;
+      if(!error&&response.status!==404&&response.status<500)return response;
+      // The body read shares the attempt's timeout signal and is done before the deadline check below.
+      const d=error?{text:"fetch error: "+error.message,body:null}:await describeResponse(response);
       const delay=delaysMs[attempt-1];
       // Stop when the next attempt, at its full timeout, could end past the deadline.
-      const last=!retryable||attempt>=attempts||now()-start+delay+timeoutMs>deadlineMs;
-      if(last&&!retryable)return response;
-      let detail="fetch error: "+error?.message,body=null;
-      if(response){const d=await describeResponse(response);detail=d.text;body=d.body;}
-      detail+=await viaDeployment(url,init);
-      if(last){
-        warn("VIP asset final: "+label+" attempt "+attempt+"/"+attempts+" "+detail);
+      if(attempt>=attempts||now()-start+delay+timeoutMs>deadlineMs){
+        warn("VIP asset final: "+label+" attempt "+attempt+"/"+attempts+" "+d.text);
         if(error)throw error;
-        return new Response(body,{status:response.status,headers:response.headers});
+        return new Response(d.body,{status:response.status,headers:response.headers});
       }
-      warn("VIP asset retry: "+label+" attempt "+attempt+"/"+attempts+" "+detail+"; retrying in "+delay+" ms");
+      warn("VIP asset retry: "+label+" attempt "+attempt+"/"+attempts+" "+d.text+"; retrying in "+delay+" ms");
       await sleep(delay);
     }
   };
