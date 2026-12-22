@@ -667,8 +667,9 @@ tick(dt){
   if(win&&win.inW&&teachN<2&&!teachOK)dt*=.3;}
  // fd-8 teaching forks: slow to 30% with the prompt from lead px (default 300) before the fork until the player taps or it passes.
  if(S&&!ended&&!crash&&Array.isArray(W.lv.teach)&&!W.lv.daily){const RXf=PX+S.dist;
-  // A tapped fork is done; one passed untapped is marked (key+"m") and prompts once more on a later try (R19-5).
-  if(fork&&(pending>0||RXf>fork.x+fork.w)){const k=W.lv.id+fork.x;forkDone.add(pending>0||forkDone.has(k+"m")?k:k+"m");fork=null;if(toast&&toast.fk)toast=null;}
+  // Director 18:35Z: a fork prompts on each try until one tap in it (either side); passed untapped it is marked
+  // (key+"m0", "m1"), and the 3rd untapped try ends it, so the zero-tap star-1 path is not nagged forever.
+  if(fork&&(pending>0||RXf>fork.x+fork.w)){const k=W.lv.id+fork.x;let n=0;while(forkDone.has(k+"m"+n))n++;forkDone.add(pending>0||n>=2?k:k+"m"+n);fork=null;if(toast&&toast.fk)toast=null;}
   if(!fork)for(const q of W.lv.teach)if(!forkDone.has(W.lv.id+q.x)&&RXf>=q.x-num(q.lead,300)&&RXf<=q.x+q.w){fork=q;say(q.en,q.cn,30);if(toast)toast.fk=1;break;}
   if(fork)dt*=.3;}
  acc+=dt;

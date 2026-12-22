@@ -6,7 +6,7 @@
 window.FD_LEVELS=[
  {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:26.9,length:9000,boss:false,easy:true,rule:{gold:4},
   // fd-8 teaching forks (upgrade.js): from x-lead (default 300) to x+w the world runs at 30% with the prompt until the
-  // player taps; a fork passed untapped prompts once more on a later try. F2 starts after the 5235 wall (R19-1).
+  // player taps; it prompts on each try until one tap in it, at most 3 untapped tries. F2 starts after the 5235 wall (R19-1).
   teach:[{x:2930,w:360,lead:270,en:"TAP · +1 GOLD",cn:"点一下 · +1 金星"},{x:5400,w:180,lead:120,en:"TAP · BOOST",cn:"点一下 · 加速"}],
   // Guided (upgrade.js): the prompts shown, in order, when the world slows before a crash; a hit rewinds instead.
   guide:[{en:"TAP TO FLIP",cn:"点一下 · 翻转"},{en:"TAP · DODGE THE WALL",cn:"点一下 · 躲开墙"}],
