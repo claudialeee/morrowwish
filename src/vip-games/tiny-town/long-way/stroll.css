@@ -440,3 +440,15 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 .nz-hint.nz-under{visibility:hidden}
 /* tt-7 daily chain goal: the goal sits inside the chain line and wraps rather than being cut */
 .nz-hud .nz-combo.goal{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
+
+/* tt-7 core loop: the priced ways sit over the act button (no reflow), each at most 2 lines and at least 44 px */
+.nz-controls{position:relative}
+.nz-controls.picking .nz-act{visibility:hidden}
+.nz-picks{position:absolute;left:0;right:0;bottom:max(4px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;z-index:6}
+.nz-picks[hidden]{display:none}
+.nz-pick{min-height:44px;width:100%;padding:4px 10px;font-size:14px;line-height:1.25;text-align:left;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nz-pick[hidden]{display:none}
+.nz-pick.dim{opacity:.45}
+.nz-pick.held{outline:3px solid #f2c14e}
+.nz-dusk{font-size:12px;opacity:.85;white-space:nowrap;margin-left:6px}
+@media (max-width:340px){.nz-pick{font-size:13px}.nz-dusk{font-size:11px}}

@@ -514,7 +514,10 @@ var LongWayStrollApi = (function () {
     }
     return best;
   }
-  function needOf(m) { return Math.round((m.stay || 10) * SAVOUR_MUL + SAVOUR_PAD); }
+  // tt-7: on the choice clock a slow savour costs 10 minutes more than the old ring (lw-choice-bot: at +20 always-slow still
+  // hit the stake on 77% of days, so the slow way dominated; at +30 it hits 35% and only a mix of ways reaches the goal)
+  var CHOICE_PAD = 30;
+  function needOf(m) { return Math.round((m.stay || 10) * SAVOUR_MUL + (CHOICE ? CHOICE_PAD : SAVOUR_PAD)); }
   function catchMoment(S, P, m, out, scale) {
     var first = P.moments[m.id] == null;
     var startT = S.savour && S.savour.startT != null ? S.savour.startT : S.t;
