@@ -137,3 +137,10 @@ html #battle-ui .move-bar .move{overflow:visible!important}html #battle-ui .move
 #battle-ui[data-sb-first=wild] .battle-tools #sb-hud-more{display:inline-flex!important;min-height:44px!important;min-width:64px!important}
 #battle-ui[data-sb-first=wild].sb-more-open #btn-auto,#battle-ui[data-sb-first=wild].sb-more-open #battle-help-toggle,#battle-ui[data-sb-first=wild].sb-more-open #btn-flee{display:inline-flex!important}
 #battle-ui[data-sb-first=wild].sb-more-open #cb-region-combat{display:flex!important}
+
+/* starbell-8 item 2 (director 16:07Z): the lunge banner sits at the top edge under the boss bar, at most 2 lines, never over the arena centre. */
+html #battle-ui #sb-lunge-call{top:calc(env(safe-area-inset-top,0px) + 96px)!important;bottom:auto!important;left:50%!important;transform:translateX(-50%)!important;max-width:calc(100% - 16px)!important;white-space:nowrap!important;padding:4px 10px!important;z-index:12!important}
+html #battle-ui #sb-lunge-call b{font-size:14px!important}html #battle-ui #sb-lunge-call span{font-size:12px!important}
+/* starbell-8 item 3: the exit sign's pressed state. */
+.sg-chapter-exit.sg-exit-tapped{animation:sbExitTap .32s ease-out;outline:3px solid #ffd36b;outline-offset:2px}
+@keyframes sbExitTap{0%{transform:scale(.92)}60%{transform:scale(1.06)}100%{transform:scale(1)}}

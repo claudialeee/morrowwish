@@ -2,7 +2,7 @@ import {finaleBattleAsset} from "./finale-art.mjs?v=phase-paired-20261127";
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=duo-clearance-20261128";
 // Real-time finale adapter for the existing CaptureBattle; narrative state remains in the active slot.
 import {campaign} from "./campaign.mjs";
-import {REGION_KITS} from "./regional-combat.mjs?v=vip-story-44";
+import {REGION_KITS} from "./regional-combat.mjs?v=vip-story-45";
 import {newReplyEdge,clearReplySource,disruptReply,advanceReply,replyProof,validReplyProof,centralEchoHealth,advanceHealthReplies} from "./canon22-finale-replies.mjs";
 export const PHASES=Object.freeze({
  "finale:B-01":"battle:inward-gates",

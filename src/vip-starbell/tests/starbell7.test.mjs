@@ -7,9 +7,7 @@ let n=0,failed=0;const all=!!process.env.SB7_ALL;const check=(name,fn)=>{try{fn(
 const npc=src('js/resonance/npc-world.mjs'),rc=src('js/resonance/regional-combat.mjs'),ui=src('js/ui.js'),sg=src('js/sunlit-garden.js'),ge=src('js/garden-exploration.js'),wc=src('js/rpg/win-card.mjs'),css=src('css/vip-polish.css');
 check('B2: the no-side-activity guard is Windchime-only (sky S-05 and starfall F-05 keep theirs)',()=>{
  assert.match(npc,/v\.current\.chapter===region&&region==="harbor"\)return/);assert.doesNotMatch(npc,/region!=="garden"\)return storyPending/);});
-check('item 2: the guided lunge line goes up as soon as the lessons end and is held through the idle lead-in',()=>{
- assert.match(rc,/guidedFirst\(b\)&&L\.phase==="idle"&&!b\._postLungeDone\)\{lungeCall\(b,true\);lungePos\(b,me\);\}/);
- assert.match(rc,/r\.lunge\.phase==="idle"&&guidedFirst\(b\)&&!b\._postLungeDone/);
+check('item 2 (superseded by starbell-8 item 2, director 16:07Z): the guided lunge line is shown from wind-up to resolve; GUIDED_LEAD stays',()=>{
  const lead=+(rc.match(/const GUIDED_LEAD=([\d.]+)/)||[])[1];assert.ok(lead>=2.5,'lead-in >= 2.5 s, got '+lead);});
 check('crit 2 #2: Gran\'s-tassel wild fights wear the light first-fight HUD',()=>{
  assert.match(rc,/lightWild=region=>region==="harbor"&&!!window\.State\?\.S\?\.vipRpg\?\.firstWin&&\(window\.State\.S\.vipRpg\.wild\|0\)<2/);

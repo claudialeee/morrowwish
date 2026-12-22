@@ -43,7 +43,8 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
   ok(/pending=\{p:\[\.\.\.p\],fn,[^}]*quick\};beginWalk\(\);if\(!explorer\.walk\(\.\.\.p\)\)pending=null;/.test(go),'the press walks there and keeps the next step for arrival');
   ok(/const QUICK_WALK_SPEED=2\.5,QUICK_WALK_MS=2500;/.test(rt),'a quest walk is brisk and capped at 2.5 s');
   // Every named case runs through go(): the next NPC, the Star Bell, the region exit.
-  ok(/action=\(\)=>visitNpc\(n\);label=tr\("主线 · 与"/.test(rt)&&/function visitNpc\(npc\)\{[^\n]*go\(npc\.point,\(\)=>\{/.test(rt),'Talk to <next NPC> walks to them, then talks');
+  ok(/action=\(\)=>visitNpc\(n\);label=tr\("主线 · 与"/.test(rt)&&/function visitNpc\(npc\)\{[^\n]*\(region==="harbor"\?talkHere:go\)\(npc\.point,\(\)=>\{/.test(rt),'Talk to <next NPC> walks to them, then talks (Windchime: at once, starbell-8 item 1)');
+  ok(/const talkHere=\(p,fn\)=>\{dropPending\(\);fn\(\);\};/.test(rt),'the Windchime talk opens with one tap and no camera walk');
   ok(/B\(tr\("前往中央星铃","Approach the Star Bell"\),\(\)=>go\(explorer\.layout\.paths\.at\(-1\),\(\)=>requestBattle\(battle,"finale"\)\)\)/.test(rt),'Approach the Star Bell walks there, then starts the duel');
   ok(/function walkChapterExit\(route\)\{\n  if\(!route\|\|pending\)return;\n  go\(route\.point,\(\)=>crossChapterExit\(route\)\);/.test(rt),'the region exit is walked to, then crossed');
   // Garden: the gate and Luna.
@@ -54,7 +55,7 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
 
 // 3. A dialogue that names the fight opens it at once.
 {
-  const {campaign}=await import(base+'campaign.mjs?v=vip-story-44');
+  const {campaign}=await import(base+'campaign.mjs?v=vip-story-45');
   const at=id=>campaign.scenes.find(s=>s.id===id);
   ok(/mist is gathering/.test(at('harbor:H-03').lines.at(-1).text.en)&&at('harbor:H-04').requires[0]==='battle:chime-beast','H-03 ends naming the mist; H-04 opens with its duel');
   const chain=rt.slice(rt.indexOf(' const chainScenes='),rt.indexOf(' // Navigate to the next authored scene'));
@@ -82,7 +83,7 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
 
 // 4. E-02 Gran's letter in the world bridge: "space" holds the repair spot, "help" pays the letter reward once.
 {
-  const {campaign}=await import(base+'campaign.mjs?v=vip-story-44');
+  const {campaign}=await import(base+'campaign.mjs?v=vip-story-45');
   const {makeEngine,GRAN_LETTER}=await import(base+'engine.mjs');
   const {developerCheckpoint}=await import(base+'developer-preview.mjs');
   const {createSlotRuntime}=await import(base+'slot-runtime.mjs');

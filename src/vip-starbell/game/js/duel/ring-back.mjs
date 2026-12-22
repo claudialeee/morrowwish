@@ -513,7 +513,7 @@ export function isSetupOpen(){return!!current?.handle?.setupOpen;}
 
 async function loadAudio(){
  if(audio)return audio;
- try{audio=await import("../resonance/echo-audio.mjs?v=vip-story-44");}catch{audio={chime(){},chord(){},unlockEcho(){}};}
+ try{audio=await import("../resonance/echo-audio.mjs?v=vip-story-45");}catch{audio={chime(){},chord(){},unlockEcho(){}};}
  return audio;
 }
 function ring(rail,{fake=false,cracked=false,volume=.8}={}){

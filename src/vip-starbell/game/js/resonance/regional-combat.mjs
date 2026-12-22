@@ -1,16 +1,16 @@
-import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-44";
-import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-44";
-import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-44";
+import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-45";
+import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-45";
+import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-45";
 import {drawGuardianCast,guardianColors} from "./guardian-effects.mjs?v=guardian-art-20261127";
-import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-44";
+import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-45";
 import {activateCompanionTalents} from "./companion-talents.mjs";
-import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-44";
+import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-45";
 import {canonArt,visibleBounds} from "./canon22-art.mjs";
-import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-44";
+import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-45";
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
 // Regional combat extensions: attach to actual CaptureBattle instances, never to campaign state.
 // Wild cats remain collectible; scripted Forge/Finale encounters use separate adapters.
-import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-44";
+import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-45";
 import {chime,chord,unlockEcho} from "./echo-audio.mjs?v=vip-echo-1";
 export const REGION_KITS=Object.freeze({
  harbor:{name:["风铃镇","Windchime Town"],enemy:["铃舌兽","Belltongue Beast"],npcs:["jiedeng","qilan"],element:"water",color:"#e7c775",kind:"surge",period:6.2,support:["真铃支援","True chime support"]},
@@ -425,15 +425,14 @@ function install(){
  /* director 17686126 #2: the decision line is held on screen, just above the player's controls, from the glow until the lunge
     resolves (the old floating text was cut to 11 characters and lasted half a second). The Dodge button pulses meanwhile. */
  function lungeCall(b,on){b._vipLungeOpen=!!on;const ui=document.getElementById("battle-ui"),old=document.getElementById("sb-lunge-call");document.getElementById("mv-dodge")?.classList.toggle("sb-lunge-pulse",!!on);if(!on){old?.remove();return;}if(old||!ui)return;
-  const d=document.createElement("div");d.id="sb-lunge-call";d.setAttribute("role","status");const a=document.createElement("b");a.textContent=tr(["⚠ 它要扑过来了！点「闪避」或走出金圈","⚠ It will lunge! Tap Dodge or leave the gold ring"]);const c=document.createElement("span");c.textContent=tr(["躲开：必杀充满 · 被扑中：掉血","Dodge it: Ultimate full · Get hit: lose HP"]);d.append(a,c);ui.append(d);}
+  const d=document.createElement("div");d.id="sb-lunge-call";d.setAttribute("role","status");const a=document.createElement("b");a.textContent=tr(["⚠ 它要扑来！点「闪避」","⚠ It will lunge! Tap Dodge"]);const c=document.createElement("span");c.textContent=tr(["躲开：必杀充满 · 被扑中：掉血","Dodge it: Ultimate full · Get hit: lose HP"]);d.append(a,c);ui.append(d);}
  /* self-play v44 x30-47s: a fixed spot covered the player at the arena edge. The line now sits 80 px above the player, or below
     them when they stand high, kept clear of the HUD and the controls. */
- function lungePos(b,me){const d=document.getElementById("sb-lunge-call"),cv=b.game?.canvas,H=b.game?.H;if(!d||!cv||!H||!me)return;const r=cv.getBoundingClientRect(),u=d.parentElement.getBoundingClientRect();if(!r.height||!u.height)return;
-  const y=r.top-u.top+me.y*r.height/H,h=d.offsetHeight||64,top=y>u.height*.45?y-h-80:y+50;d.style.top=Math.round(Math.max(200,Math.min(u.height-h-200,top)))+"px";d.style.bottom="auto";}
+ function lungePos(){/* starbell-8 item 2: fixed at the top edge under the boss bar (CSS), never over the arena centre */}
  function bellLunge(b,r,dt){
   const e=b.liveEnemies()[0],me=b.me?.();if(!e||!me)return false;const L=r.lunge||(r.lunge={phase:"idle",next:guidedFirst(b)?GUIDED_LEAD:LUNGE.first,told:false});
   /* starbell-7 (scorer B 08423fd4 #1): the guided lunge is named the moment the lessons end and held through the lead-in, glow and dash, so a still or mashing player sees it. */
-  if(guidedFirst(b)&&L.phase==="idle"&&!b._postLungeDone){lungeCall(b,true);lungePos(b,me);}
+  /* starbell-8 item 2 (director 16:07Z): the lunge banner shows only from the wind-up (glow) to the resolve, not through the idle lead-in */
   if(L.phase==="idle"){if(r.cast)return false;L.next-=dt;if(L.next>0)return false;
    L.phase="glow";L.t=LUNGE.glow;L.tx=me.x;L.ty=me.y;L.ox=e.x;L.oy=e.y;L.ring=0;L.safe=new Set();e.pose="windup";
    if(!L.told){L.told=true;notice(b,"它发光了——马上扑向你站的地方！点「闪避」或走开。","It glows, then lunges where you stand! Dodge or step away.");}
@@ -451,7 +450,7 @@ function install(){
   return false;
  }
  function tick(b,dt){
-  const r=b.regionalCombat;if(document.getElementById("sb-lunge-call")&&(b.done||!(r?.lunge&&(r.lunge.phase==="glow"||r.lunge.phase==="dash"||(r.lunge.phase==="idle"&&guidedFirst(b)&&!b._postLungeDone)))))lungeCall(b,false);if(r)echoClock(r);if(r)paintEcho(b);if(!r||b.done||b.captureSeq||b.coachHoldsEnemies?.()||b.game.battleHelpOpen||b.duoRun||b.duoCinematic||b.ultCinematic)return;
+  const r=b.regionalCombat;if(document.getElementById("sb-lunge-call")&&(b.done||!(r?.lunge&&(r.lunge.phase==="glow"||r.lunge.phase==="dash"))))lungeCall(b,false);if(r)echoClock(r);if(r)paintEcho(b);if(!r||b.done||b.captureSeq||b.coachHoldsEnemies?.()||b.game.battleHelpOpen||b.duoRun||b.duoCinematic||b.ultCinematic)return;
   // starbell-5: the bell-house rematch uses its glow-then-lunge pattern all fight; the guided first fight gets one real,
   // unprompted lunge after its four lessons (scorer B afa36e3f: "a tutorial wearing a boss costume"), then it can be finished.
   const lungeFight=b.libraryEncounter?.bossId==="bellhouse"||(guidedFirst(b)&&!b.coach&&!b._postLungeDone);

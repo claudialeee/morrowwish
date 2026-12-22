@@ -1,5 +1,5 @@
 // Developer-only sandbox: replay canonical engine to the selected chapter, never modify a public save.
-import {campaign} from "./campaign.mjs?v=vip-story-44";
+import {campaign} from "./campaign.mjs?v=vip-story-45";
 import {makeEngine} from './engine.mjs';
 import {storyPartyPatch} from './story-party.mjs';
 export function developerCheckpoint(target){
