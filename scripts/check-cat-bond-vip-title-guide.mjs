@@ -121,7 +121,7 @@ vm.runInContext(read(VIP + 'js/game.js') + '\n;globalThis.__Game=Game;', gameCtx
 const Game = gameCtx.__Game;
 // Any member the test does not model is a callable no-op whose members are no-ops too.
 const deepNop = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => '' : deepNop), apply: () => deepNop, set: () => true });
-function run(save, opts = {}) {
+function run(save, opts = {}, { finishGuide = true } = {}) {
   let saves = 0;
   gameCtx.document = deepNop; gameCtx.GameData = deepNop;
   gameCtx.State = { S: save, save: () => { saves++; }, catName: c => c?.name || '' };
@@ -131,7 +131,7 @@ function run(save, opts = {}) {
   // Only the battle-start decision and the adventure-guide bookkeeping run for real; every other method is a no-op.
   const REAL = new Set(['constructor', 'startBattle', 'completeFirstAdventureStep', 'firstAdventureTour', 'replayFirstAdventureTour']);
   for (const k of Object.getOwnPropertyNames(Game.prototype)) if (!REAL.has(k)) target[k] = deepNop;
-  target.showBattleButtonGuide = function (done) { calls.push('guide'); done?.(); };
+  target.showBattleButtonGuide = function (done) { calls.push('guide'); if (finishGuide) done?.(); };
   target.showFirstManualTutorial = function () { calls.push('coach'); };
   target.refreshFirstQuest = () => {};
   const game = new Proxy(target, {
@@ -145,7 +145,12 @@ function run(save, opts = {}) {
 const fresh = { catchCount: 0, petCount: 0, battlePrefs: { autoBattle: false }, cats: [] };
 let r = run(fresh);
 assert.deepEqual(r.calls, ['guide', 'coach'], 'fresh profile: first battle opens the battle guide, then the coach card');
-assert.equal(fresh.battlePrefs.buttonGuideSeen, true, 'the guide is recorded as seen in the save');
+assert.equal(fresh.battlePrefs.buttonGuideSeen, true, 'the guide is recorded as seen in the save once finished');
+// A guide that never finished (tab lost mid-guide) is not recorded as seen and holds the coach card back.
+const dropped = { catchCount: 0, petCount: 0, battlePrefs: { autoBattle: false }, cats: [] };
+r = run(dropped, {}, { finishGuide: false });
+assert.deepEqual(r.calls, ['guide'], 'an unfinished guide holds the coach card back');
+assert.notEqual(dropped.battlePrefs.buttonGuideSeen, true, 'an unfinished guide is not recorded as seen');
 r = run(fresh);
 assert.ok(!r.calls.includes('guide'), 'the guide shows once per save');
 // Adventure guide battle step on a save that never saw it (an older save).

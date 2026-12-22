@@ -1016,13 +1016,16 @@ class Game {
       }
     };
     // Battle button guide: a fresh profile's very first fight (catchCount 0) walks through every
-    // battle button before the coach card, and so does the adventure guide's battle step. It shows
-    // once per save; replaying the adventure guide arms it again.
+    // battle button before the coach card, and so does the adventure guide's battle step. It is
+    // marked seen only once the player finishes or skips it, so a tab lost mid-guide shows it again;
+    // replaying the adventure guide arms it again.
     const tourBattle=!opts.masteryChallenge&&this.completeFirstAdventureStep('battle');
     const prefs=State.S.battlePrefs||(State.S.battlePrefs={});
     if(!opts.masteryChallenge&&!prefs.buttonGuideSeen&&(tourBattle||(State.S.catchCount||0)===0)){
-      prefs.buttonGuideSeen=true;State.save();
-      this.showBattleButtonGuide(firstBattleHelp);
+      this.showBattleButtonGuide(()=>{
+        State.S.battlePrefs={...(State.S.battlePrefs||{}),buttonGuideSeen:true};State.save();
+        firstBattleHelp();
+      });
     }else firstBattleHelp();
   }
 
