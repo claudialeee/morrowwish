@@ -58,5 +58,6 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 #stage .rw-mirror-direct .rw-mirror-assist summary{min-height:44px!important;box-sizing:border-box}
 /* Garden map (stranger playtest): side labels no longer break mid-word ("打不开的旧/屋"); on a phone the side
    discoveries show their icon only, so the map is not a field of labels. The main-quest label always stays. */
-#stage .sg-discovery[data-quest-primary="false"] .sg-discovery-label{white-space:nowrap;max-width:112px;overflow:hidden;text-overflow:ellipsis}
+#stage .sg-discovery .sg-discovery-label{white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+#stage .sg-discovery[data-quest-primary="false"] .sg-discovery-label{max-width:112px}
 @media (max-width:480px){#stage .sg-discovery[data-quest-primary="false"] .sg-discovery-label{display:none}}
