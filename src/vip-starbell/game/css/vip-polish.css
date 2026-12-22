@@ -97,5 +97,6 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 @media (max-width:480px){#stage .sg-discovery .sg-discovery-label{white-space:normal!important;max-width:128px!important;overflow:visible!important;text-overflow:clip!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3}}
 /* Scorer B 10:46Z: the guided first fight brings in its controls one at a time; the rest wait until it is over. */
 #battle-ui[data-sb-guided] #mv-e,#battle-ui[data-sb-guided] #ult-btn,#battle-ui[data-sb-guided] #mv-lock,#battle-ui[data-sb-guided] #duo-burst,
+#battle-ui[data-sb-guided] #ult-wrap,#battle-ui[data-sb-guided] #btn-auto,#battle-ui[data-sb-guided] #battle-help-toggle,#battle-ui[data-sb-guided] #cb-region-combat,#battle-ui[data-sb-guided] #cb-echo-bell,
 #battle-ui[data-sb-guided=move] #mv-basic,#battle-ui[data-sb-guided=move] #mv-q,#battle-ui[data-sb-guided=move] #mv-dodge,
 #battle-ui[data-sb-guided=attack] #mv-q,#battle-ui[data-sb-guided=attack] #mv-dodge,#battle-ui[data-sb-guided=skill] #mv-dodge{visibility:hidden!important;pointer-events:none!important}

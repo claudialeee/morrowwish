@@ -349,7 +349,7 @@ class CaptureBattle {
         this.slowmo = Math.max(this.slowmo || 0, .2); g.pose = 'windup';
         c._warnT = (c._warnT || 0) - dt;
         if (c._warnT <= 0) { c._warnT = .45; this.vfx.ring(me.x, me.y, { r0: 64, vr: -70, life: .45, color: '#ff5a5a', width: 4 }); this.vfx.slash?.(me.x, me.y, Math.atan2(me.y - g.y, me.x - g.x), '#ff5a5a', 70, .35); }
-        if (!c._warned) { c._warned = true; this.vfx.text(me.x, me.y - 72, en ? '⚠ Charge incoming!' : '⚠ 它要冲过来了！', '#ff8a8a', 20); /* above the player, clear of the top HUD at 390 */ }
+        if (!c._warned) { c._warned = true; this.vfx.text(me.x, me.y - 72, en ? '⚠ Charge!' : '⚠ 冲过来了！', '#c81e1e', 24); /* above the player, clear of the top HUD at 390 */ }
         if (this._coachDodged && !c._chargeLanded) { c._chargeLanded = true; const ox = g.x, oy = g.y; g.x += (me.x - g.x) * .6; g.y += (me.y - g.y) * .6; this.vfx.slash?.(g.x, g.y, Math.atan2(g.y - oy, g.x - ox), '#ff6b8a', 80, .6); this.vfx.text(me.x, me.y - 50, en ? 'Dodged!' : '躲开了！', '#bff3c8', 22); }
       }
     }
