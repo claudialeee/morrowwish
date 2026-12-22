@@ -16,7 +16,7 @@ function load(lang) {
     setAttribute(k, v) { this.attrs[k] = v; }, querySelectorAll() { return []; }, querySelector() { return null; },
     remove() { this.isConnected = false; },
   });
-  const document = { body, getElementById: byId, createElement: makeEl, addEventListener() {}, removeEventListener() {} };
+  const document = { body, getElementById: byId, createElement: makeEl, addEventListener() {}, removeEventListener() {}, querySelectorAll() { return []; } };
   function CaptureBattle() {}
   CaptureBattle.prototype.update = function () {
     // The real update empties the spirit and opens the pick, on the same frame as a finishing combo and a dodge.
@@ -58,8 +58,12 @@ for (const lang of ['zh', 'en']) {
   b.update(1 / 60);
   // The approach the card suggests is the one choose() accepts.
   b.befriendPick.openedAt = -1e9;
+  const toasts = []; b.game = { toast: m => toasts.push(String(m)) };
   window.CBBefriend.choose(b, MOODS[b.vipMood.mood].approach);
   check(b.befriendResult?.right === true, lang + ': picking what the card says is right');
+  // Director at 72dbbc75: 「心情变了：想玩」 fired right after 收服成功！. Once resolved, no more mood notices.
+  b.combo = 0; b.update(1 / 60); b.combo = 10; b.perfectDodges = (b.perfectDodges || 0) + 1; b.t = 50; b.update(1 / 60);
+  check(!toasts.some(m => /心情变了|Mood changed/.test(m)), lang + ': no mood-change notice after the pick resolved (' + toasts.length + ' toasts)');
 }
 console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP befriend mood checks passed');
 process.exit(failed ? 1 : 0);

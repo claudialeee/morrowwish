@@ -78,7 +78,7 @@ function choose(b,id,timeout=false){
  const second=b.befriendPick.second;
  closePick(b);
  if(timeout||right||second){
-  document.querySelectorAll('#toasts .toast').forEach(t=>{if(/心情变了|Mood changed/.test(t.textContent))t.remove();});
+  document.querySelectorAll?.('#toasts .toast')?.forEach?.(t=>{if(/心情变了|Mood changed/.test(t.textContent))t.remove();});
   b.befriendResult={approach:timeout?null:id,mood:m.mood,start:m.start,right:!timeout&&right&&!second,
    timeout,firstTry:!second,changes:m.changes,tries:(b._befriendTries||[]).length+1};
   b.game?.toast?.(b.befriendResult.right?(en()?'Perfect! It trusts you completely.':'完美！它完全信任你了。')
