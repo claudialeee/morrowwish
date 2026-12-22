@@ -6,7 +6,7 @@ const LIVES=()=>window.ELSEWHERE_LIVES||{};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const UI={
  start:["醒来","Wake up"],resume:["继续","Continue"],restart:["从头再来","Start over"],next:["继续 →","Continue →"],
- notes:["线索","Clues"],showClue:["出示哪条线索？","Which clue do you show?"],newest:["最新线索","Newest clue"],lookBack:["刚才的话","Earlier lines"],coachClue:["线索都收在这里","Your clues live here"],you:["你","You"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（免费，不占次数）","(free: does not use a look)"],clock:["计时开始！","The clock is running!"],wait:["看到选项时才开始计时","The clock starts when you reach the choices"],
+ notes:["线索","Clues"],showClue:["出示哪条线索？","Which clue do you show?"],newest:["最新线索","Newest clue"],lookBack:["刚才的话","Earlier lines"],coachClue:["线索都收在这里","Your clues live here"],you:["你","You"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（免费，不占次数）","(free: does not use a look)"],clock:["计时开始！","The clock is running!"],wait:["读完再开始计时","The clock starts once you have read"],
  leave:["离开","Leave"],back:["回去 →","Go back →"],go:["去","Go to"],onward:["继续 →","Onward →"],
  hurry:["快选！","Quick!"],silent:["你一时说不出话。","You can't find the words."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
@@ -137,8 +137,9 @@ function notesHtml(){
  const back=past.length?'<p class="lf-meta">'+esc(U("lookBack"))+'</p><ol class="lf-log">'+past.map(([w,t])=>'<li>'+(w?'<b>'+esc(w)+'</b> ':'')+esc(t)+'</li>').join("")+'</ol>':"";
  return '<details class="lf-notes"><summary>'+esc(U("notes"))+' <b>'+list.length+'</b></summary>'+(list.length?'<ul>'+list.map(c=>'<li><b>'+esc(T(c.t))+'</b> '+esc(T(c.d))+'</li>').join("")+'</ul>':'<p>'+esc(U("none"))+'</p>')+back+'</details>'}
 function top(sc){return '<div class="lf-top"><button type="button" class="lf-home" data-home>'+esc(U("home"))+'</button><span class="lf-clock">'+esc(val(sc.time,s)||"")+'</span></div>'}
+let claimText="";
 function sceneHtml(){
- const sc=scene(),place=val(sc.place,s);
+ const sc=scene(),place=val(sc.place,s);claimText="";
  let body=(val(sc.lines,s)||[]).concat(s.entryClues||[]).map(lineHtml).join(""),act="";
  if(sc.kind==="jump"){
   if(tapped()){body+=(sc.jumpedLines?val(sc.jumpedLines,s):[[null,sc.jumped]]).map(lineHtml).join("");act=btn("next",U("next"),"big-btn")}
@@ -154,7 +155,8 @@ function sceneHtml(){
   const f=life.art?.[place];
   act=(val(sc.timer,s)?'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("wait"))+'</p><div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+(()=>{const all=choicesOf(sc),cards=all.filter(x=>x.c.card&&life.clues[x.c.card]),rest=all.filter(x=>!cards.includes(x));
    // Clue play: choices backed by a clue show as the clue itself in a small sheet, so the player matches clue to claim.
-   return (cards.length?'<div class="lf-sheet"><p class="lf-meta">'+esc(U("showClue"))+'</p><div class="lf-chips">'+cards.map(({c,i})=>btn("pick",T(life.clues[c.card].t),"lf-choice lf-chip",i)).join("")+'</div></div>':'')+
+   const cl=val(sc.claim,s);claimText=cl?T(cl[1]):"";
+   return (cards.length?'<div class="lf-sheet">'+(cl?'<p class="lf-claim"><b>'+esc(T(life.people[cl[0]]||cl[0]))+'</b>'+esc(claimText)+'</p>':'')+'<p class="lf-meta">'+esc(U("showClue"))+'</p><div class="lf-chips">'+cards.map(({c,i})=>btn("pick",T(life.clues[c.card].t),"lf-choice lf-chip",i)).join("")+'</div></div>':'')+
     rest.map(({c,i})=>btn("pick",T(c.t),"lf-choice",i)).join("")})();
  }else{
   if(s.res)body+='<div class="lf-res">'+s.res.map(lineHtml).join("")+'</div>';
@@ -172,6 +174,8 @@ function sceneHtml(){
    for(const n of names.filter(n=>t.includes(n)||n===nm))if(!lg.met.has(n)){newName=true;lg.met.add(n)}
    const k=s.at+"|"+(s.picks?.length||0)+"|"+(s.looked?.length||0)+"|"+b+"|"+t;if(!lg.seen.has(k)){lg.seen.add(k);lg.lines.push([nm,t])}}
   beatHold=b===0||newName||group.some(l=>l[0]==="clue"||l[0]==="pick");
+  const flat=t=>String(t||"").replace(/\s/g,"");
+  if(claimText&&flat(group.map(l=>l[0]==="clue"?"":T(l[1])).join("")).includes(flat(claimText)))act=act.replace(/<p class="lf-claim">.*?<\/p>/,"");
   if(first&&cur[0]==="clue"&&s.clues.length===1){coach=U("coachClue");ring=".lf-notes summary"}
   else if(b<all.length-1){if(first&&b===0&&sc.coachBeat){coach=T(sc.coachBeat);ring='[data-lf="beat"]'}}
   else if(first&&!done&&sc.coach){coach=T(val(sc.coach,s));ring=val(sc.ring,s)||".lf-actions"}}
@@ -201,7 +205,7 @@ function titleHtml(){
  return '<div class="lf lf-title">'+top({time:""})+'<div class="lf-art is-title" aria-hidden="true">'+(opts.art?.(life.id)||"")+'</div><div class="lf-body"><span class="kicker">'+esc(T(life.kicker))+'</span><h1>'+esc(T(life.title))+'</h1>'+
   (saveData.found.length?'<p class="lf-meta">'+esc(U("found",{f:saveData.found.length,t:life.endings.length}))+'</p>':'')+'</div><div class="lf-actions">'+
   (run?btn("resume",U("resume"),"big-btn")+btn("start",U("restart"),"lf-quiet"):btn("start",U("start"),"big-btn"))+'</div></div>'}
-let view="title",painted={key:"",n:0},newEls=[],fadeEnd=0,choiceGuard=0,choiceKey="";
+let artGrow={},readFor={},view="title",painted={key:"",n:0},newEls=[],fadeEnd=0,choiceGuard=0,choiceKey="";
 const FADE=300;
 function render(){
  if(!root||!life)return;clearTimeout(timer);stopTicks();watch?.disconnect();
@@ -224,7 +228,13 @@ function render(){
   const bar=root.querySelector("[data-lf-bar]"),at=s.at;
   // A re-render (language switch, notes) keeps the clock already running instead of restarting it.
   // ...and only after the new lines have finished fading in; a short cue and a tick say the clock has started.
-  const go=()=>{if(!s||s.at!==at||s.res)return;const wait=settled-Date.now();if(wait>0&&!(clock&&clock.at===at)){clearTimeout(timer);timer=setTimeout(go,wait);return}
+  // The clock counts deciding time, not reading time: it waits first for a reading pause sized to the text on screen
+  // (the same pace as the line-reading pause: 1 s plus 140 ms per zh character or 300 ms per en word).
+  // Counted: the story text, the claim and the option labels (not the cue or the sheet's heading); at most 12 s; kept across re-renders.
+  const seen=[".lf-body",".lf-claim",".lf-actions [data-lf]"].map(q=>[...root.querySelectorAll(q)].map(e=>e.textContent).join(" ")).join(" "),zhR=/[一-鿿]/.test(seen);
+  const rk=choiceKey+"|"+(s.runs||0);if(readFor.at!==at||readFor.key!==rk)readFor={at,key:rk,until:settled+Math.min(12000,1000+(zhR?140*(seen.match(/[一-鿿]/g)||[]).length:300*seen.split(/\s+/).filter(Boolean).length))};
+  const readUntil=readFor.until;
+  const go=()=>{if(!s||s.at!==at||s.res)return;const wait=readUntil-Date.now();if(wait>0&&!(clock&&clock.at===at)){clearTimeout(timer);timer=setTimeout(go,wait);return}
    if(!clock||clock.at!==at){clock={at,end:Date.now()+secs*1000};fx("tick")}
    const cue=root.querySelector("[data-lf-cue]");if(cue){cue.textContent=U("clock");cue.classList.add("is-on")}
    const left=Math.max(0,clock.end-Date.now());
@@ -247,6 +257,19 @@ function render(){
  if(art&&view==="play"&&newEls.length&&/哐|CLANG/.test(bodyT)){art.classList.add("is-flash");fx("tap");
   [["-7px",0],["7px",70],["-5px",140],["4px",210],["",280]].forEach(([x,t])=>setTimeout(()=>{art.style.transform=x?"translateX("+x+")":""},t));
   requestAnimationFrame(()=>requestAnimationFrame(()=>art.classList.remove("is-flash")))}
+ // Dust and shooting stars move once across the picture (CSS transitions only; none with reduced motion).
+ const calm=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,newT=newEls.map(el=>el.textContent).join(" ");
+ if(art&&view==="play"&&newEls.length&&!calm&&!root.querySelector(".lf-end")){const kind=/流星(?!：0)|meteors(?!: 0)|shooting stars/i.test(newT)?"star":/细细的沙沙声|噼啪|pattering(?! stopped)/i.test(newT)?"dust":"";
+  if(kind){art.insertAdjacentHTML("beforeend",kind==="star"?'<span class="lf-star" aria-hidden="true"><i></i><i></i><i></i></span>':'<span class="lf-dust" aria-hidden="true">'+"<i></i>".repeat(9)+'</span>');
+   const box=art.lastElementChild;requestAnimationFrame(()=>requestAnimationFrame(()=>box.classList.add("is-go")));setTimeout(()=>box.remove(),2600)}}
+ // A short screen lets the picture grow into the empty space above the pinned bar (phones), instead of leaving it blank.
+ const lfEl=root.querySelector(".lf.is-beats:not(.has-choices)"),pin=root.querySelector(".lf-bar");
+ if(art&&lfEl&&pin&&getComputedStyle(pin).position==="fixed"){const hd=document.querySelector(".top"),hb=hd&&getComputedStyle(hd).position==="sticky"?hd.offsetHeight:0;
+  const used=Math.max(...[...lfEl.children].filter(c=>c!==pin).map(c=>c.getBoundingClientRect().bottom))-lfEl.getBoundingClientRect().top;
+  const gap=(window.innerHeight||0)-hb-pin.offsetHeight-used-24;
+  const key=s.at+"|"+(s.runs||0)+"|"+(s.picks?.length||0)+"|"+(s.looked?.length||0)+"|"+(window.innerWidth||0);
+  if(artGrow.key!==key){const h=art.offsetHeight;artGrow={key,h:gap>40?Math.round(h+Math.max(0,Math.min(gap,art.offsetWidth*.75-h))):0}}
+  if(artGrow.h){art.style.aspectRatio="auto";art.style.maxHeight="none";art.style.height=artGrow.h+"px"}}
  if(sc&&sc.kind==="jump"&&tapped()){const y=root.querySelector(".lf-you");if(y){y.classList.add("is-up");setTimeout(()=>y.classList.remove("is-up"),900)}}
 }
 // After a tap, bring the new lines and the choices on screen, with the choices at the bottom of the screen
@@ -267,7 +290,10 @@ function settle(){
  // A ringed (hinted) option is never left below the fold.
  const rg=root.querySelector(".is-ring");if(rg){const r=rg.getBoundingClientRect(),limit=vh-(pinned?bar.offsetHeight:0)-8;if(r.bottom>limit)window.scrollTo({top:window.scrollY+r.bottom-limit,behavior:"instant"})}}
 function onClick(e){
- const b=e.target.closest?.("[data-lf]");if(!b||!root?.contains(b))return;
+ let b=e.target.closest?.("[data-lf]");
+ // A tap on the story text continues, the same as the Continue button in the bar below it.
+ if(!b&&view==="play"&&root?.contains(e.target)&&e.target.closest?.(".lf-body"))b=root.querySelector('.lf-bar [data-lf="beat"],.lf-bar [data-lf="next"]');
+ if(!b||!root?.contains(b))return;
  const k=b.dataset.lf,v=b.dataset.v;
  // A tap while new lines are still fading in only finishes the fade.
  if(view==="play"&&Date.now()<fadeEnd&&newEls.some(el=>el.isConnected)){fadeEnd=0;newEls.forEach(el=>{el.style.transition="none";el.classList.remove("is-pre");void el.offsetWidth;el.style.transition=""});return}

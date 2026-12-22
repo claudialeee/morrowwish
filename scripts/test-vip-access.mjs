@@ -343,3 +343,39 @@ await import("./test-vip-isolation.mjs");
   }finally{server.close();}
   console.log("VIP live smoke retry: 404/503-then-200 passes for pages and assets; always-404/503 fails after 6 attempts; the deadline counts each attempt timeout and body read.");
 }
+
+// Live smoke crawl of linked VIP pages: a linked page listed in VIP_EXTRA_PAGES (tiny-town/sunday/, whose
+// sunday.js nothing else references) has its own references checked like the game page's. Synthetic fixture:
+// game "g" links sub/, which references sub/a.js, sub/b.css and, on the "gone" variant, a missing file.
+{
+  const {checkVipGameAssets,VIP_EXTRA_PAGES}=await import("./test-vip-live-assets.mjs");
+  assert.ok((VIP_EXTRA_PAGES||{})["tiny-town"]?.includes("sunday/"),"tiny-town/sunday/ is crawled in production");
+  const http=await import("node:http"),hits=new Map();
+  const pages={"/vip/content/g/":'<script src="/g/main.js"></script><a href="sub/">s</a>',
+    "/vip/content/g/sub/":'<script src="/g/sub/a.js?v=1"></script><link rel="stylesheet" href="b.css"><a href="/g/">back</a>',
+    "/vip/content/gone/":'<a href="sub/">s</a>',"/vip/content/gone/sub/":'<script src="/gone/sub/missing.js"></script>'};
+  const server=http.createServer((req,res)=>{
+    const p=new URL(req.url,"http://x").pathname;hits.set(p,(hits.get(p)||0)+1);
+    if(req.headers.cookie!=="mw_vip=t"){res.writeHead(401);return res.end();}
+    if(pages[p]){res.writeHead(200,{"Content-Type":"text/html"});return res.end(pages[p]);}
+    if(p.endsWith("/missing.js")){res.writeHead(404,{"Content-Type":"text/plain"});return res.end("Not found");}
+    res.writeHead(200,{"Content-Type":p.endsWith(".css")?"text/css":"application/javascript"});res.end("ok");
+  });
+  await new Promise(r=>server.listen(0,"127.0.0.1",r));
+  try{
+    const origin="http://127.0.0.1:"+server.address().port;
+    const run=(games,extraPages)=>checkVipGameAssets({origin,cookie:"mw_vip=t",games,extraPages,retry:{delaysMs:[]},log:()=>{},warn:()=>{}});
+    const ok=await run(["g"],{g:["sub/"]});
+    assert.deepEqual(ok.failures,[]);
+    assert.equal(hits.get("/vip/content/g/sub/a.js"),1,"the extra page's script is checked");
+    assert.equal(hits.get("/vip/content/g/sub/b.css"),1,"the extra page's relative stylesheet is checked");
+    assert.equal(hits.get("/vip/content/g/sub/"),1,"the extra page is fetched once, not again as the game page's link");
+    const gone=await run(["gone"],{gone:["sub/"]});
+    assert.deepEqual(gone.failures,["gone /vip/content/gone/sub/missing.js HTTP 404"],"a file missing from an extra page fails the smoke");
+    hits.clear();
+    const outside=await run(["g"],{g:["//evil.example/","../other/"]});
+    assert.deepEqual(outside.failures,["g extra page outside the game: //evil.example/","g extra page outside the game: ../other/"]);
+    assert.ok(![...hits.keys()].some(p=>p.startsWith("/vip/content/other")),"an extra page outside the game is never fetched");
+  }finally{server.close();}
+  console.log("VIP live smoke crawls listed linked pages (tiny-town/sunday/) like a game page; a missing file there fails.");
+}

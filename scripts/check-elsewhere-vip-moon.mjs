@@ -33,6 +33,8 @@ function checkCaps(s){for(const L of ['zh','en']){LANG=L;for(const g of core.bea
   // A tap shows one group: at most 3 capped lines, 60 zh characters / 35 en words in all; a clue or a name card ends it.
   const tot=story.reduce((n,[,t])=>n+(/[\u4e00-\u9fff]/.test(t)?t.replace(/\s/g,'').length:t.split(/\s+/).filter(Boolean).length),0),zhG=story.some(([,t])=>/[\u4e00-\u9fff]/.test(t));
   if(story.length>3||tot>(zhG?60:35))fail('a tap group is over 3 lines or '+(zhG?'60 characters':'35 words')+' in '+s.at+': '+JSON.stringify(story));
+  // The rider never shows apart from what it says (stranger point: 「附则」 read as a cut-off line).
+  if(story.some(([w,t])=>w===null&&/附则|small-print rider/.test(t))&&!story.some(([,t])=>/作废|void/.test(t)))fail('the rider and its text must share one tap in '+s.at+': '+JSON.stringify(story));
   const ci=g.findIndex(l=>l[0]==='clue'),ki=g.findIndex(l=>l.card);if(ci>=0&&g.slice(ci).some(l=>l[0]!=='clue'))fail('a clue must end its group in '+s.at);if(ki>=0&&g.slice(ki+1).some(l=>l[0]!=='clue'))fail('a name card must end its group in '+s.at);
   for(const [who,t] of g){if(who==='clue'||typeof t!=='string')continue;capped++;
   const z=/[\u4e00-\u9fff]/.test(t),n=z?t.replace(/\s/g,'').length:t.split(/\s+/).filter(Boolean).length;if(n>(z?24:14))fail('line over the per-tap cap in '+s.at+' ('+(z?'zh':'en')+' '+n+'): '+t)}}}LANG='zh'}
@@ -165,7 +167,7 @@ if(LIFE.scenes.flicker.timer<12||LIFE.scenes.flicker.choices.some(c=>c.t[1].leng
 if(!/@media \(hover:hover\)\{\.lf-choice:hover/.test(fs.readFileSync(dir+'life-engine.css','utf8')))fail('choice hover only on hover-capable screens');
 // ed88ba02 stranger fixes. Phone feel: only new lines fade, taps settle the scroll, timers wait for the fade and say so.
 if(!/newEls=kids\.slice\(same\?/.test(eng)||/fade\.classList\.add\("is-pre"\)/.test(eng)||!/function settle\(\)/.test(eng)||!/render\(\);settle\(\);return/.test(eng))fail('fade only new lines and settle the scroll after a tap');
-if(!/const wait=settled-Date\.now\(\)/.test(eng)||!/data-lf-cue/.test(eng)||!/cue\.textContent=U\("clock"\);cue\.classList\.add\("is-on"\)/.test(eng)||!/wait:\["看到选项时才开始计时","The clock starts when you reach the choices"\]/.test(eng))fail('a timer starts after the fade, with a visible cue');
+if(!/readFor=\{at,key:rk,until:settled\+Math\.min\(12000,1000\+/.test(eng)||!/const wait=readUntil-Date\.now\(\)/.test(eng)||!/data-lf-cue/.test(eng)||!/cue\.textContent=U\("clock"\);cue\.classList\.add\("is-on"\)/.test(eng)||!/wait:\["读完再开始计时","The clock starts once you have read"\]/.test(eng))fail('a timer starts after the fade and a reading pause, with a visible cue');
 // Logic: no key offer once the key holds the shutters open; honest endings note; looks read right.
 {const g=JSON.stringify(LIFE.scenes.gala.lines({f:{override:true},clues:['m1']}));if(/use your key/.test(g)||!/you already did/.test(g))fail('Crane must not offer the key at 20:15 after the override')}
 if(/10 endings|10 种结局/.test(dreams)||!/Every life has several endings/.test(dreams))fail('the lobby must not promise 10 endings');
@@ -380,4 +382,16 @@ if(!/<a class="home-link"[^>]*><svg viewBox="0 0 24 24"/.test(page)||/elsewhere"
 if(!/if\(!s\)\{s=fresh\(\);view="play";enter\(s\.at\)\}/.test(eng))fail('a night not yet begun must open on its first scene (one tap from the lobby)');
 {const dc=fs.readFileSync(dir+'dreams.css','utf8'),i=dc.lastIndexOf('GAME-CRAFT V5');if(i<0)fail('phones need a 12 px text floor');else{const tail=dc.slice(i);for(const m of dc.slice(0,i).replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/([^{}]+)\{[^{}]*font-size:([0-9.]+)px/g))if(+m[2]<12)for(const x of m[1].replace(/^\s*@media[^{]*$/,'').split(',').map(t=>t.trim()).filter(Boolean))if(!tail.includes(x))fail('no 12 px phone floor for '+x)}}
 if(fs.readFileSync('public/elsewhere/index.html','utf8').includes('life-engine'))fail('public Elsewhere must stay untouched');
+// elsewhere-6: a place says its look count and that some things are only scenery; every duel round restates Crane's claim
+// above the clue sheet; a tap on the story text continues; the lobby picture is no longer reused all night; big moments move.
+{const st={visited:[],looked:[],f:{},clues:[],used:[],hits:0,picks:[],runs:0};
+ for(const id of ['dock','screen','office','suite9']){const ls=JSON.stringify(LIFE.scenes[id].lines(st));if(!/三样/.test(ls)||!/摆设/.test(ls)||!/three things/.test(ls)||!/scenery/.test(ls))fail('entering '+id+' must give the look count and say some things are only scenery')}
+ for(const n of [1,2,3]){const d=LIFE.scenes['duel'+n];if(typeof d.claim!=='function'||!Array.isArray(d.claim(st))||!LIFE.people[d.claim(st)[0]])fail('duel round '+n+' must restate Crane\'s claim above the clue sheet')}
+ if(!/class="lf-claim"/.test(eng))fail('the clue sheet shows the claim');}
+if(!/A tap on the story text continues/.test(eng)||!/closest\?\.\("\.lf-body"\)/.test(eng))fail('a tap on the story text must continue');
+{const lobby=Object.entries(LIFE.scenes).filter(([,x])=>typeof x.place==='string'&&x.place==='lobby').map(([k])=>k);
+ if(lobby.length>1)fail('the lobby picture is reused by '+lobby.join(','));
+ for(const k of ['map','screen','lobbyNight']){const f=LIFE.art[k];if(!f||!fs.existsSync(dir+'life/'+f+'.svg')||!fs.readFileSync(dir+'life/PROMPTS.md','utf8').includes('**'+f+'.svg**'))fail('new art slot '+k+' needs a placeholder and a PROMPTS.md prompt')}}
+{const css=fs.readFileSync(dir+'life-engine.css','utf8');if(!/class="lf-dust"/.test(eng)||!/class="lf-star"/.test(eng)||!/\.lf-dust/.test(css)||!/\.lf-star/.test(css)||/keyframes|gradient|shadow|filter/.test(css))fail('the slam, the dust and the shooting stars each get a small CSS-transition motion');
+ if(!/A short screen lets the picture grow/.test(eng))fail('short text must not leave the phone screen half empty');}
 console.log('Elsewhere VIP moon life: '+pairs+' bilingual strings, '+capped+' tap lines within the cap, '+routes.size+' distinct routes, endings '+JSON.stringify(seenEnd));
