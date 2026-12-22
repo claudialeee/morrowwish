@@ -5,7 +5,7 @@ const m=await import(pathToFileURL(path.join(root,'js/rpg/loop-core.mjs')).href)
 check('bank: every 25 energy is 1 Chime, at most 4',()=>{assert.equal(m.keepOf(0),0);assert.equal(m.keepOf(24),0);assert.equal(m.keepOf(25),1);assert.equal(m.keepOf(99),3);assert.equal(m.keepOf(100),4);assert.equal(m.keepOf(250),4);assert.equal(m.keepOf(-5),0);assert.equal(m.keepOf(NaN),0);});
 check('HP carry: never enters wild fight 3 below 40%; rest +30%; heal full',()=>{assert.equal(m.enterHp(0,null),.4);assert.equal(m.enterHp(.2,'go'),.4);assert.equal(m.enterHp(.55,'go'),.55);assert.equal(m.enterHp(.2,'rest'),.5);assert.equal(m.enterHp(.9,'rest'),1);assert.equal(m.enterHp(.1,'heal'),1);assert.equal(m.enterHp(undefined,null),1);});
 check('pick copy: both priced targets in zh and en; the 320 short forms',()=>{assert.deepEqual(m.TXT.ult,['必杀收尾 · 经验 ×1.5','Ultimate finish · XP ×1.5']);assert.deepEqual(m.TXT.hand(3),['手动打完 · 留下 3 铃音','Finish by hand · keep 3 Chimes']);assert.deepEqual(m.TXT.handShort(4),['留 4 铃音','Keep 4']);assert.deepEqual(m.TXT.idle,['选一个：必杀，或手动打完','Pick one: the Ultimate, or finish by hand']);});
-check('bench: three options with the audit copy',()=>{assert.deepEqual(m.TXT.rest,['歇一下 · 免费 +30% 血','Rest · +30% HP, free']);assert.deepEqual(m.TXT.heal,['摇铃疗伤 · −1 铃音 · 回满血','Ring to heal · −1 Chime · full HP']);assert.deepEqual(m.TXT.go,['直接去 · 赢了多 +1 铃音','Go now · win for +1 Chime']);});
+check('bench: three options with the audit copy',()=>{assert.deepEqual(m.TXT.rest(30),['歇一下 · 免费 +30% 血','Rest · +30% HP, free']);/* starbell-9c: Rest names its real gain */assert.deepEqual(m.TXT.heal,['摇铃疗伤 · −1 铃音 · 回满血','Ring to heal · −1 Chime · full HP']);assert.deepEqual(m.TXT.go,['直接去 · 赢了多 +3 铃音','Go now · win for +3 Chimes']);/* starbell-9c item 7 */});
 const lc=src('js/rpg/loop-core.mjs'),bj=src('js/battle.js'),gj=src('js/game.js'),html=src('index.html');
 check('wiring: the pick opens at <=12% in wild fight 2 only; idle 6 s names the pick; idle never wins',()=>{
  assert.match(lc,/if\(this\._vipWild===2&&!this\.done\)\{if\(!this\._fp\)\{const es=this\.liveEnemies\(\);if\(es\.length===1&&es\[0\]\.hp<=es\[0\]\.maxhp\*PICK\.at\+\.01\)openPick\(this\);\}/);
@@ -18,7 +18,7 @@ check('wiring: the Chimes on the ring are the Chimes banked; Ultimate finish is 
  assert.match(gj,/\* \(b\._vipXpMult \|\| 1\)\);/);assert.match(lc,/f\.choice="ult";f\.n=0;this\._vipXpMult=PICK\.xp;/);
  assert.match(html,/<script type="module" src="js\/rpg\/loop-core\.mjs\?v=vip-rpg-17"><\/script>/);});
 check('wiring: wild fight 3 banks its unspent energy, +1 for Go now; HP carries from wild fight 2',()=>{
- assert.match(lc,/else if\(loop===3\)\{bank=keepOf\(this\.ult\);if\(R\.bench==="go"\)bank\+=1;/);assert.match(lc,/R\.carry\[f\.cat\.uid\]=/);assert.match(lc,/b\._vipGentle\?Math\.max\(\.7,enterHp/);});
+ assert.match(lc,/else if\(loop===3\)\{bank=keepOf\(this\.ult\);if\(R\.bench==="go"\)bank\+=BENCH\.go;/);assert.match(lc,/R\.carry\[f\.cat\.uid\]=/);assert.match(lc,/b\._vipGentle\?Math\.max\(\.7,enterHp/);});
 const wc=src('js/rpg/win-card.mjs'),nw=src('js/resonance/npc-world.mjs'),bs=src('js/resonance/bell-score.mjs');
 check('line 4: win-card story pull after fight 1 and wild fight 2, last above Continue; the late talk ends on the goal line',()=>{
  assert.match(wc,/first:\["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗"/);assert.match(wc,/hint:\["下一场开始，留下的必杀能量会变成铃音"/);assert.match(wc,/铃穗还差 1 根 · 下一场：码头的野猫/);

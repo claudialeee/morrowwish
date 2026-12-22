@@ -8,7 +8,8 @@ export const PICK=Object.freeze({at:.12,slow:.6,idle:6,hold:.1,max:4,per:25,xp:1
 export const BANK_MAX=4;
 export const keepOf=ult=>Math.max(0,Math.min(BANK_MAX,Math.floor((+ult||0)/PICK.per)));
 export const CARRY_FLOOR=.4;
-export const BENCH=Object.freeze({rest:.3});
+/* starbell-9c item 7 (director 20:13Z): Go now pays +3 Chimes on a win (was +1), so its payoff matches its risk (choice bot: go 179.2 vs rest 179.6). */
+export const BENCH=Object.freeze({rest:.3,go:3});
 // Director 18:58Z: wild fight 3 is the first fight that can be lost and must feel it (mixed play dips below 60% HP).
 /* starbell-9b (director 19:30Z (b), pre-approved): live 390 zh at x1.8 bottomed at 69%, above the <60% bar; the choice bot puts hand, rest and heal at 84-85% W3 at x2.6 / .36 */
 export const W3=Object.freeze({dmg:2.6,lunge:.36});
@@ -26,9 +27,10 @@ export const TXT=Object.freeze({
  xp:["必杀收尾：经验 ×1.5","Ultimate finish: XP ×1.5"],
  benchTitle:["阿婆的长椅 · 下一场会输的","Gran's bench · the next fight can be lost"],
  benchHp:p=>["你的猫现在 "+p+"% 血","Your cat is at "+p+"% HP"],
- rest:["歇一下 · 免费 +30% 血","Rest · +30% HP, free"],
+ /* rule H2: Rest names the HP it really adds (capped at full HP) */
+ rest:g=>g>0?["歇一下 · 免费 +"+g+"% 血","Rest · +"+g+"% HP, free"]:["歇一下 · 免费（血已满）","Rest · free (HP already full)"],
  heal:["摇铃疗伤 · −1 铃音 · 回满血","Ring to heal · −1 Chime · full HP"],
- go:["直接去 · 赢了多 +1 铃音","Go now · win for +1 Chime"],
+ go:["直接去 · 赢了多 +"+BENCH.go+" 铃音","Go now · win for +"+BENCH.go+" Chimes"],
  noChime:["（铃音不够）","(not enough Chimes)"],
  // rule H3: each bench row names the HP it really starts wild fight 3 with, before the tap
  enter:p=>[" · 进场 "+p+"% 血"," · start at "+p+"% HP"]
@@ -80,7 +82,7 @@ function install(win){
   if(first&&s&&loop&&w&&!this._voluntaryFlee){const R=rpg(s);let bank=0,why=null;
    if(loop===2){bank=fp?.choice==="hand"?fp.n:0;why=fp?.choice||null;
     const t=(this.team||[]).filter(f=>f?.cat);R.carry={};for(const f of t)R.carry[f.cat.uid]=Math.max(0,Math.min(1,(f.alive?f.hp:0)/Math.max(1,f.maxhp)));R.bench=null;}
-   else if(loop===3){bank=keepOf(this.ult);if(R.bench==="go")bank+=1;why="bank";}
+   else if(loop===3){bank=keepOf(this.ult);if(R.bench==="go")bank+=BENCH.go;why="bank";}
    const C=chimes();let paid=0;if(bank>0&&C)paid=C.bonusChimes("loop:w"+loop,bank);
    this._vipBank={n:bank,paid,why,loop};win.__sbLastBank=this._vipBank;save();}
   return r;};
@@ -108,7 +110,7 @@ function install(win){
   const h=doc.createElement("h3");h.textContent=tr(TXT.benchTitle);const p=doc.createElement("p");p.className="sub";p.textContent=tr(TXT.benchHp(Math.round(enterHp(carry,null)*100)));box.append(h,p);
   const row=(key,label,primary,disabled)=>{const b=doc.createElement("button");b.type="button";b.className="btn "+(primary?"gold":"ghost")+" sb-bench-"+key;b.textContent=label+(disabled?" "+tr(TXT.noChime):"");b.disabled=!!disabled;
    b.onclick=()=>{if(key==="heal"&&!C?.spendChimes?.(1))return;R.bench=key;save();box.remove();go.hidden=false;go.click?.();};return b;};
-  const at=o=>tr(TXT.enter(Math.round(100*enterHp(carry,o))));box.append(row("rest",tr(TXT.rest)+at("rest"),true),row("heal",tr(TXT.heal)+at("heal"),false,bal<1),row("go",tr(TXT.go)+at(null),false));
+  const at=o=>tr(TXT.enter(Math.round(100*enterHp(carry,o))));box.append(row("rest",tr(TXT.rest(Math.round(100*(enterHp(carry,"rest")-enterHp(carry,null)))))+at("rest"),true),row("heal",tr(TXT.heal)+at("heal"),false,bal<1),row("go",tr(TXT.go)+at(null),false));
   /* starbell-9b blocker (lane 4, 58ab6e053): #bp-go sits inside a row, and the :has(.sb-bench) rule hides every direct child of the card but the bench, so a bench placed beside #bp-go was hidden with its row and wild fight 3 could not start. The bench is now a direct child of the card. */
   go.hidden=true;let slot=go;while(slot.parentElement&&slot.parentElement!==card)slot=slot.parentElement;(slot.parentElement===card?slot:go).before(box);
  }
