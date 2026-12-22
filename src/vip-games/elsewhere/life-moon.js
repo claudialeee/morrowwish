@@ -120,7 +120,7 @@ const clockAt=s=>{const m=17*60+20+s.visited.length*75+s.looked.filter(i=>!s.f["
 const SCENES={
  // The first night opens as a guided tutorial (beats:true): one short line per tap, and each verb once on a ringed target.
  wake:{place:"suite",time:"16:40",act:1,kind:"jump",beats:true,skip:{to:"crane",clue:"c1",if:s=>s.runs>0},
-  lines:[[N,L("你在月球上自己的酒店里醒来。今晚开业。","You wake up in your own hotel on the Moon. It opens tonight.")]],
+  lines:[[N,L("你在月球上自己的酒店里醒来，今晚开业。","You wake up in your own hotel on the Moon, and it opens tonight.")]],
   jump:L("起床（跳一下）","Get up (jump)"),coach:L("点一下，跳起来","Tap to jump"),ring:'[data-lf="jump"]',
   jumpedLines:[[N,L("你飘起三米，咚，撞上天花板。重力只有六分之一。","You float three metres and bonk the ceiling. Gravity: one-sixth.")]],next:"hale"},
  hale:{place:"suite",time:"16:44",act:1,beats:true,coachBeat:L("点一下，接着听","Tap to hear more"),

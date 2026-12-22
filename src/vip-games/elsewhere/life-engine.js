@@ -71,18 +71,21 @@ const tapped=()=>s.at===life.start?s.jumped:!!s.f["tap_"+s.at];
 const beatsOn=sc=>sc.beats!==false&&sc.kind!=="end",beatOn=()=>beatsOn(scene());
 const CAP_ZH=24,CAP_EN=14;
 function splitLine(l){
- if(!l||l[0]==="clue")return [l];const t=T(l[1]);if(typeof t!=="string")return [l];
- const zh=/[\u4e00-\u9fff]/.test(t),size=x=>zh?x.replace(/\s/g,"").length:x.split(/\s+/).filter(Boolean).length,cap=zh?CAP_ZH:CAP_EN;
- if(size(t)<=cap)return [l];
+ if(!l||l[0]==="clue")return [l];const t0=T(l[1]);if(typeof t0!=="string")return [l];
+ const zh=/[\u4e00-\u9fff]/.test(t0),size=x=>zh?x.replace(/\s/g,"").length:x.split(/\s+/).filter(Boolean).length,cap=zh?CAP_ZH:CAP_EN;
+ // Titles and a.m./p.m. are not sentence ends.
+ const t=zh?t0:t0.replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,"$1\u2024").replace(/\b([ap])\.m\./g,"$1\u2024m\u2024");
  const cut=(x,re)=>x.match(re)||[x];
- // Sentences first, then commas, then dashes; a piece still over the cap is cut evenly.
- const levels=zh?[/[^。！？]+[。！？」”]*|[^。！？]+$/g,/[^，；：、]+[，；：、」”]*|[^，；：、]+$/g,/[^—·]+[—·]*|[^—·]+$/g]:[/[^.!?]+[.!?…”"]*\s*|[^.!?]+$/g,/[^,;:]+[,;:]?\s*/g,/[^—]+—?\s*/g];
- let pieces=[t];for(const re of levels)pieces=pieces.flatMap(p=>size(p)<=cap?[p]:cut(p,re));
- pieces=pieces.flatMap(p=>{if(size(p)<=cap)return [p];const n=Math.ceil(size(p)/cap);
-  if(!zh){const w=p.trim().split(/\s+/),k=Math.ceil(w.length/n),o=[];for(let i=0;i<w.length;i+=k)o.push(w.slice(i,i+k).join(" ")+" ");return o}
-  const c=[...p],k=Math.ceil(c.length/n),o=[];for(let i=0;i<c.length;i+=k)o.push(c.slice(i,i+k).join(""));return o});
- const out=[];let cur="";for(const p of pieces){if(cur&&size(cur+p)>cap){out.push(cur);cur=""}cur+=p}if(cur)out.push(cur);
- return out.map(x=>[l[0],x.trim()]).filter(x=>x[1])}
+ // One sentence per tap. Only a sentence over the cap breaks, at commas, then dashes, then evenly; its pieces pack back up to the cap.
+ const sentences=cut(t,zh?/[^。！？]+[。！？」”…]*|[^。！？]+$/g:/[^.!?]+[.!?…”"]*\s*|[^.!?]+$/g);
+ const levels=zh?[/[^，；：、]+[，；：、」”]*|[^，；：、]+$/g,/[^—·]+[—·]*|[^—·]+$/g]:[/[^,;:]+[,;:]?\s*/g,/[^—]+—?\s*/g];
+ const out=[];for(const sen of sentences){if(!sen.trim())continue;if(size(sen)<=cap){out.push(sen);continue}
+  let pieces=[sen];for(const re of levels)pieces=pieces.flatMap(p=>size(p)<=cap?[p]:cut(p,re));
+  pieces=pieces.flatMap(p=>{if(size(p)<=cap)return [p];const n=Math.ceil(size(p)/cap);
+   if(!zh){const w=p.trim().split(/\s+/),k=Math.ceil(w.length/n),o=[];for(let i=0;i<w.length;i+=k)o.push(w.slice(i,i+k).join(" ")+" ");return o}
+   const c=[...p],k=Math.ceil(c.length/n),o=[];for(let i=0;i<c.length;i+=k)o.push(c.slice(i,i+k).join(""));return o});
+  let cur="";for(const p of pieces){if(cur&&size(cur+p)>cap){out.push(cur);cur=""}cur+=p}if(cur)out.push(cur)}
+ return out.map(x=>[l[0],x.replace(/\u2024/g,".").trim()]).filter(x=>x[1])}
 function beatsOf(all){const out=[];let cur=null;
  for(const l of all){if(l===null)continue;if(l[0]==="clue"&&cur){cur.push(l);continue}
   for(const piece of splitLine(l)){cur=[piece];out.push(cur)}}
@@ -104,7 +107,7 @@ function lineHtml([who,text]){
  return '<p class="lf-line'+(who?"":" is-narr")+'">'+(who?'<b>'+esc(T(life.people[who]||who))+'</b>':'')+esc(T(text))+'</p>'}
 const darkCls=place=>life.dark?.includes(place)?" is-dark":"";
 function artHtml(place,you){const f=life.art?.[place];return f?'<div class="lf-art'+darkCls(place)+'" aria-hidden="true"><img src="/elsewhere/life/'+f+'.svg" alt="" width="900" height="540">'+(you?'<span class="lf-you"></span>':'')+'</div>':""}
-let hideClues=0,closeNotes=false,beatPending=false;
+let hideClues=0,closeNotes=false,beatPending=false,beatText="",beatCoach=false;
 function notesHtml(){
  const list=s.clues.slice(0,Math.max(0,s.clues.length-hideClues)).map(c=>life.clues[c]).filter(Boolean);
  return '<details class="lf-notes"><summary>'+esc(U("notes"))+' <b>'+list.length+'</b></summary>'+(list.length?'<ul>'+list.map(c=>'<li><b>'+esc(T(c.t))+'</b> '+esc(T(c.d))+'</li>').join("")+'</ul>':'<p>'+esc(U("none"))+'</p>')+'</details>'}
@@ -133,10 +136,11 @@ function sceneHtml(){
  if(beatsOn(sc)){const all=beatsOf(allLines(sc)),b=Math.min(s.beat||0,all.length-1),group=all[b]||[[null,""]],cur=group[group.length-1];
   body=group.map(lineHtml).join("");hideClues=all.slice(b+1).flat().filter(l=>l[0]==="clue").length;
   const first=!s.runs,done=sc.kind==="jump"?tapped():sc.kind==="search"?s.looked.length>0:!!s.res;
-  if(b<all.length-1){act=btn("beat",U("next"),"big-btn");beatPending=true}
+  if(b<all.length-1){act=btn("beat",U("next"),"big-btn");beatPending=true;beatText=group.map(l=>l[0]==="clue"?"":T(l[1])||"").join(" ")}
   if(first&&cur[0]==="clue"&&s.clues.length===1){coach=U("coachClue");ring=".lf-notes summary"}
   else if(b<all.length-1){if(first&&b===0&&sc.coachBeat){coach=T(sc.coachBeat);ring='[data-lf="beat"]'}}
   else if(first&&!done&&sc.coach){coach=T(val(sc.coach,s));ring=sc.ring||".lf-actions"}}
+ beatCoach=!!coach;
  const solo=!/lf-choice/.test(act);
  return '<div class="lf'+(beatsOn(sc)?' is-beats':'')+(val(sc.timer,s)&&sc.choices&&!s.res?' is-timed':'')+'">'+top(sc)+artHtml(place,sc.kind==="jump")+'<div class="lf-body" aria-live="polite">'+body+'</div>'+
   (coach?'<p class="lf-coach" aria-live="polite">'+esc(coach)+'</p>':'')+
@@ -192,6 +196,14 @@ function render(){
   const last=[...root.querySelectorAll('[data-lf="pick"]')].pop();
   if(clock&&clock.at===at)go();else if(last&&window.IntersectionObserver){watch?.disconnect();watch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){watch.disconnect();go()}},{threshold:1});watch.observe(last)}else go();
  }
+ // The next line follows on its own after a reading pause (a tap skips ahead), so the player taps to choose, not to page.
+ // It waits while a first-night prompt is up, the notes are open or the page is hidden.
+ if(sc&&beatPending&&!beatCoach&&!opts.manual){const at=s.at,b=s.beat||0,zh=/[一-鿿]/.test(beatText),
+   wait=1000+(zh?140*beatText.replace(/\s/g,"").length:300*beatText.split(/\s+/).filter(Boolean).length);
+  const step=()=>{if(!s||!root||view!=="play"||s.at!==at||(s.beat||0)!==b)return;
+   if(document.hidden||root.querySelector(".lf-notes:not(.lf-truth)[open]")){timer=setTimeout(step,800);return}
+   s.beat=b+1;persist();render()};
+  timer=setTimeout(step,wait+FADE)}
  if(sc&&sc.kind==="jump"&&tapped()){const y=root.querySelector(".lf-you");if(y){y.classList.add("is-up");setTimeout(()=>y.classList.remove("is-up"),900)}}
 }
 // After a tap, bring the new lines and the choices on screen, with the choices at the bottom of the screen
@@ -200,7 +212,9 @@ function settle(){
  const lf=root?.querySelector(".lf"),acts=root?.querySelector(".lf-actions");if(!lf||!acts||!window.scrollTo)return;
  const vh=window.innerHeight||0;
  const body=root.querySelector(".lf-body"),whole=newEls.length&&newEls[0]===body?.firstElementChild;
- const lfTop=lf.getBoundingClientRect().top,top=(whole?lf:newEls[0]||acts).getBoundingClientRect().top,bottom=acts.getBoundingClientRect().bottom;
+ const bar=root.querySelector(".lf-bar"),pinned=bar&&getComputedStyle(bar).position==="fixed";
+ // A bar pinned to the screen bottom is always in view: aim the story text just above it instead.
+ const lfTop=lf.getBoundingClientRect().top,top=(whole?lf:newEls[0]||(pinned?body:acts)).getBoundingClientRect().top,bottom=pinned?body.getBoundingClientRect().bottom+bar.offsetHeight:acts.getBoundingClientRect().bottom;
  // Aim for the choices at the bottom of the screen: scroll down no further than the first new line, and up no further than the scene's top.
  // A sticky site header (during play) covers the top of the screen: aim below it.
  const hd=document.querySelector(".top"),hb=hd&&getComputedStyle(hd).position==="sticky"?Math.max(0,hd.getBoundingClientRect().bottom):0;

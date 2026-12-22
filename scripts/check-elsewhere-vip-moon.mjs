@@ -358,6 +358,8 @@ for(const place of Object.values(LIFE.art))if(!fs.existsSync(dir+'life/'+place+'
 const prompts=fs.existsSync(dir+'life/PROMPTS.md')?fs.readFileSync(dir+'life/PROMPTS.md','utf8'):'';
 for(const place of Object.values(LIFE.art))if(!prompts.includes(place+'.svg'))fail('PROMPTS.md missing '+place);
 for(const who of ['hale','crane','ella']){const f=LIFE.portraits?.[who];if(!f||!fs.existsSync(dir+'life/'+f+'.svg')||!prompts.includes(f+'.svg'))fail('portrait slot with a prompt needed for '+who)}
+if(!/One sentence per tap/.test(eng)||!/timer=setTimeout\(step,wait\+FADE\)/.test(eng))fail('lines must play on by themselves, one sentence per tap, so the player taps to choose and not to page');
+if(!/\.lf\.is-beats \.lf-bar\{position:fixed;left:0;right:0;bottom:0/.test(fs.readFileSync(dir+'life-engine.css','utf8')))fail('on phones the Continue bar is pinned to the screen bottom');
 if(!/const CAP_ZH=24,CAP_EN=14;/.test(eng)||!/const beatsOn=sc=>sc\.beats!==false/.test(eng))fail('one story line per tap in every scene, capped at 24 Han characters or 14 words');
 {const gs=fs.readFileSync(dir+'_shared/game-settings.js','utf8'),dc=fs.readFileSync(dir+'dreams.css','utf8');
  if(/textContent=(on|fxOn)\?'|textContent='\u2197'|[\u266a\u266b\u25d6\u2197]/.test(gs)||!/setIcon\(btnMusic,/.test(gs)||!/setIcon\(btnSfx,/.test(gs)||!/setIcon\(btnShare,'share'\)/.test(gs)||!/<svg viewBox="0 0 24 24"/.test(gs))fail('settings icons must be inline SVG, not font glyphs');

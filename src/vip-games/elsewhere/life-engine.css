@@ -55,7 +55,7 @@
 @media (max-width:360px){.lf-strip{display:block;height:44px;border-radius:8px;background-size:cover;background-position:center;margin:0 0 8px}}
 .lf-line.is-tease{color:#7a6a92;font-style:italic}
 /* Tutorial pacing and the phone bar. One line card at a time; the coach names the one ringed target. */
-.lf.is-beats .lf-body{min-height:5.2em}
+.lf.is-beats .lf-body{min-height:6.4em}
 .lf.is-beats .lf-line{font-size:19px;line-height:1.55}
 .lf-coach{margin:14px 0 0;color:var(--rose);font-size:16px;font-weight:800;line-height:1.3}
 .is-ring{outline:3px solid var(--rose);outline-offset:3px;border-radius:12px}
@@ -66,7 +66,8 @@
 .lf-bar .lf-notes[open]{grid-column:1/-1;max-height:45vh;overflow:auto}
 .lf .big-btn{transition:transform .1s,background-color .15s}
 .lf .big-btn:active{transform:scale(.97)}
-@media (max-width:600px){.lf.is-beats .lf-bar{position:sticky;bottom:0;z-index:2;padding:8px 0 calc(8px + env(safe-area-inset-bottom));background:var(--bg)}.lf-bar .big-btn{min-height:52px}}
+/* Phones: the bar is pinned to the bottom of the screen, so Continue never moves with the text length. */
+@media (max-width:600px){.lf.is-beats{padding-bottom:calc(92px + env(safe-area-inset-bottom))}.lf.is-beats .lf-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid #e6e0d8}.lf-bar .big-btn{min-height:52px}}
 .lf-bar .lf-notes[open]+.lf-actions{grid-column:1/-1}
 .lf-line.is-pick:not(.is-narr){padding:6px 11px;border-left:3px solid var(--rose);border-radius:0 10px 10px 0;background:#f8eef2;font-size:16px}
 @media (max-width:600px){.lf.is-timed .lf-art{display:none}}
