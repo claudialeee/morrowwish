@@ -59,7 +59,8 @@ export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart
  rail
  fails assist slow
  fork railBoost rb resetAssist midCp open msg room wide tw font measureText width easy guide guideOn guided helpN helpUntil doomed flipSafe safe shift snaps bgT bgS T S0 D autoK crashN crashX goal ok rescue s0 A J RXn coach RXc rw arcD arcEnd arcJob arcRun arcSeen arcStart arcX1 k2 nx pre q tx
- rewound`;
+ rewound
+ crash crashes wallXs RXd rewind`;
 
 // Reviewed text styles (size + colour): the #304 / Dash styles already in the classic VIP, plus the teaching line
 // "20#e0faff" (GRAVITY-SPEC.md). A new style fails and is printed for review.
@@ -69,7 +70,9 @@ export const LEVELS_TEXT_STYLES=['20#e0faff','17#f2eaff','18#f2eaff','19#f2eaff'
  '21#9ff8ff','18#ffd0dc','17#ffb2c4','20#bff2ff','22#bff2ff','19#ffe38a','24#9ff8ff','21#ffb6c8','17#ffe38a','16#ffe38a',
  '17#d8d2f0','16#d8d2f0','17#9ff8ff','16#9ff8ff','20#ffe38a','36#ffffff','30#ffffff','16#cfe9ff','15#ffe38a','17#ffffffcc','22#ffffffa8',
  // Levels HUD (reviewed at merge): boost label, time, boss meter, notices, star count, FINISH.
- '16#e0faff','16#f2eaff','16#ffb6c8','17#bff2ff','17#ffb6c8','18#bff2ff','18#ffb6c8','20#ffce65','22#ffce65','24#e0faff'];
+ '16#e0faff','16#f2eaff','16#ffb6c8','17#bff2ff','17#ffb6c8','18#bff2ff','18#ffb6c8','20#ffce65','22#ffce65','24#e0faff',
+ // The guided crash flash "CRASH · REWIND" at the crash spot (flip-dash-5), in the notice pink.
+ '24#ffb6c8'];
 // Text content: the classic VIP text alphabet plus "/" and the star glyphs ★☆ (stars are text).
 const TEXT=/^[A-Za-z0-9 \u4e00-\u9fff\u3001-\u3003\u300c\u300d\uff01\uff08\uff09\uff0c\uff1a\uff1f·!?+=\-:.,'()×→「」%\/★☆]+$/;
 // The colours of the reviewed #304 pieces (laser, shield, HUD bar, #304 text and bursts), which public does not draw.
