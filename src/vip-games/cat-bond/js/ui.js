@@ -2673,25 +2673,32 @@ const UI = {
     const bench=team.length>2?' · '+(en?team.length-2+' reserve':team.length-2+' 只替补'):'';
     return (en?'Starting: ':'首发：')+starters+bench;
   },
+  // Touch device whose main pointer is a finger: no keyboard keys in the wording.
+  phoneControls(){
+    if(!this.game?.isTouch)return false;
+    try{return typeof matchMedia!=='function'||matchMedia('(pointer:coarse)').matches;}catch(e){return true;}
+  },
   battlePrepSkillMarkup(team,en){
     // Same E label as the battle button: an empty slot still fires the starter pounce.
     const lead=(team||[])[0];
     let eSkill=null;
     try{if(lead&&window.Skills?.ensureLoadout){Skills.ensureLoadout(lead);eSkill=Skills.skillById?.(lead.loadout?.[2])||null;}}catch(e){}
     const eName=eSkill?(en?(window.CatBondI18n?.translate?.(eSkill.name)||eSkill.name):eSkill.name):(en?'Dash Pounce':'疾扑冲刺');
+    // Phones have no keyboard: the labels name the buttons, never Q / E / R / Space / J.
+    const touch=this.phoneControls();
     const controls=[
-      ['🧶',en?'Basic · click/J':'普攻 · 左键/J',
+      ['🧶',touch?(en?'Basic · tap':'普攻 · 点按'):(en?'Basic · click/J':'普攻 · 左键/J'),
         en?'Fluffy yarn balls build ultimate charge.':'投掷毛线球攻击，积攒必杀能量。'],
-      ['🧶',en?'Q · Skill 1':'Q · 技能一',
+      ['🧶',touch?(en?'Skill 1':'技能一'):(en?'Q · Skill 1':'Q · 技能一'),
         en?'Use the active cat’s first equipped skill.':'使用当前猫咪装备的第一个技能。'],
-      ['💨','E · '+eName,
+      ['💨',touch?eName:'E · '+eName,
         eSkill?(en?'Use the active cat’s second equipped skill.':'使用当前猫咪装备的第二个技能。')
           :(en?'A quick lunge that hits the wild cat and slips past attacks.':'快速扑向野猫造成伤害，并短暂闪过攻击。')],
       ['◎',en?'Lock target':'锁定目标',
         en?'Lock onto or switch the wild-cat target.':'锁定或切换要攻击的野猫。'],
-      ['🌀',en?'Dodge · Space':'闪避 · 空格',
+      ['🌀',touch?(en?'Dodge · tap':'闪避 · 点按'):(en?'Dodge · Space':'闪避 · 空格'),
         en?'Quickly evade a hit; briefly invulnerable.':'快速躲开攻击，获得短暂的无敌时间。'],
-      ['🌪️',en?'R · Ultimate':'R · 必杀技',
+      ['🌪️',touch?(en?'Ultimate':'必杀技'):(en?'R · Ultimate':'R · 必杀技'),
         en?'Cast when the ultimate meter is charged.':'必杀能量攒满后释放强力技能。']
     ];
     const duo=window.CatRelations?.chosen?.()||[];
@@ -2704,7 +2711,9 @@ const UI = {
   },
   battlePrepSkillCard(team,en){
     return '<details id="battle-prep-skills" class="prebattle-skills">'+
-      '<summary><span>ⓘ '+(en?'Battle buttons · Basic / Q / E / R / Dodge':'战斗按钮说明 · 普攻 / Q / E / R / 闪避')+'</span>'+
+      '<summary><span>ⓘ '+(this.phoneControls()
+        ?(en?'Battle buttons · Basic / Skills / Ultimate / Dodge':'战斗按钮说明 · 普攻 / 技能 / 必杀 / 闪避')
+        :(en?'Battle buttons · Basic / Q / E / R / Dodge':'战斗按钮说明 · 普攻 / Q / E / R / 闪避'))+'</span>'+
       '<small>'+(en?'Expand':'展开')+'</small></summary>'+
       '<div id="battle-prep-skills-body" class="prebattle-skills-body">'+
       this.battlePrepSkillMarkup(team,en)+'</div></details>';
@@ -2797,7 +2806,7 @@ const UI = {
         <legend>${en?'Control mode':'战斗方式'}</legend>
         <div class="capture-mode-options" role="radiogroup" aria-label="${en?'Battle mode':'战斗模式'}">
           <button type="button" class="capture-mode-option ${auto?'selected':''}" role="radio" data-battle-auto="true" aria-checked="${auto}"${autoLocked?' disabled aria-disabled="true"':''}>
-            <strong>${en?'🤖 Auto battle':'🤖 自动战斗'}</strong>
+            <strong>${en?'🤖 Auto battle':'🤖 自动战斗'}${autoLocked?' <small>'+(en?'Unlocks after battle 1':'首战后解锁')+'</small>':''}</strong>
             <span>${en?'Cats move, attack, use skills and dodge for you.':'猫咪自动移动、攻击、释放技能和闪避。'}</span>
           </button>
           <button type="button" class="capture-mode-option ${auto?'':'selected'}" role="radio" data-battle-auto="false" aria-checked="${!auto}">
@@ -2978,7 +2987,7 @@ const UI = {
         <legend>${english?'How would you like to fight?':'这场战斗怎么打？'}</legend>
         <div class="capture-mode-options" role="radiogroup" aria-label="${english?'Battle control':'战斗方式'}">
           <button type="button" role="radio" class="capture-mode-option ${initialAuto?'selected':''}" data-battle-auto="true" aria-checked="${initialAuto}"${autoLocked?' disabled aria-disabled="true"':''}>
-            <strong>${english?'🤖 Auto battle':'🤖 自动战斗'} <small>${firstCapture?(english?'Recommended':'推荐'):''}</small></strong>
+            <strong>${english?'🤖 Auto battle':'🤖 自动战斗'} <small>${autoLocked?(english?'Unlocks after battle 1':'首战后解锁'):firstCapture?(english?'Recommended':'推荐'):''}</small></strong>
             <span>${english?'Cats move, attack and dodge for you.':'猫咪自动移动、攻击、放技能和闪避。'}</span>
           </button>
           <button type="button" role="radio" class="capture-mode-option ${initialAuto?'':'selected'}" data-battle-auto="false" aria-checked="${!initialAuto}">
@@ -3257,8 +3266,12 @@ const UI = {
         +'</b><span>'+this.game.skillIcon(skillUnlock.skill)+' '+skillUnlock.skill.name
         +' · '+(english?'A new move for future battles':skillUnlock.skill.desc)+'</span><small>'
         +(skillUnlock.skill.ultCost
-          ?(english?'Elemental ultimate unlocked — use R when the meter is full!':'元素必杀已解锁！能量满后按 R 释放。')
-          :(english?'A new E skill is ready. Open skill loadout to customize.':'新技能已可在 E 位使用；可打开技能搭配自由调整。'))
+          ?(this.phoneControls()
+            ?(english?'Elemental ultimate unlocked — tap Ultimate when the meter is full!':'元素必杀已解锁！能量满后点必杀技释放。')
+            :(english?'Elemental ultimate unlocked — use R when the meter is full!':'元素必杀已解锁！能量满后按 R 释放。'))
+          :(this.phoneControls()
+            ?(english?'A new skill is ready. Open skill loadout to customize.':'新技能已可使用；可打开技能搭配自由调整。')
+            :(english?'A new E skill is ready. Open skill loadout to customize.':'新技能已可在 E 位使用；可打开技能搭配自由调整。')))
         +'</small></div>':''}
       ${masteryReward?'<div class="golden-paw-unlock"><strong>🏅 '+(english?'GOLDEN PAW UNLOCKED!':'金爪徽章解锁！')+'</strong><p>'+medalMessage+'</p><small>'
         +(english?'Medals':'已获徽章')+' '+mastery.medals+'/'+mastery.total+' · '
@@ -3269,7 +3282,7 @@ const UI = {
       ${firstAdventure&&!duoUnlock?'<p class="first-adventure-tip">'+(english
         ?'Your duo is ready! Bring both cats to the next hunt to build Duo energy and unleash a special team move.'
         :'双猫搭档已经准备好！下一场带上两只猫一起战斗，积攒合击能量，释放它们的专属合击。')+'</p>':''}
-      <div class="btn-row" style="justify-content:center">
+      <div class="btn-row capture-result-actions" style="justify-content:center">
         ${duoUnlock&&!firstAdventure?'<button class="btn gold" id="cr-duo">'+(english?'See duo skills':'查看双猫纽带')+'</button>':''}
         <button class="btn gold" id="cr-next">${firstAdventure
           ?(english?(exploring?'Explore with your duo':'Try your duo · Find another cat')

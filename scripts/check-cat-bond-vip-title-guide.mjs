@@ -240,6 +240,65 @@ assert.match(read(VIP + 'js/ui.js'), /isTouch&&!on&&!this\.game\.battle\.firstBa
   assert.ok(m, 'landscape phones hide the key line on every battle button');
   assert.match(m[1], /white-space:normal!important/, 'landscape skill names wrap');
   assert.match(m[1], /-webkit-line-clamp:2/, 'landscape skill names get two lines');
-  assert.match(m[1], /overflow-wrap:break-word/, 'landscape skill names keep words whole');
+  assert.match(m[1], /overflow-wrap:normal/, 'landscape skill names never break inside a word');
 }
 console.log('check-cat-bond-vip-title-guide: OK (landscape phones: no key letters, names wrap)');
+
+// ---- 6. phone wording and fit (r5 items 1-3): no key letters on touch, whole skill names ----
+{
+  const uctx = vm.createContext({ console, Math, JSON, Date, setTimeout, clearTimeout });
+  uctx.window = uctx; uctx.document = gameCtx.document; uctx.addEventListener = () => {};
+  vm.runInContext(read(VIP + 'js/ui.js') + '\n;globalThis.__UI=UI;', uctx, { filename: 'ui.js' });
+  const UI = uctx.__UI;
+  for (const en of [false, true]) {
+    for (const touch of [true, false]) {
+      const ui = Object.assign(Object.create(UI), { game: { isTouch: touch } });
+      const card = ui.battlePrepSkillCard([], en).replace(/<[^>]+>/g, ' ');
+      const keys = /(^|[\s·/(])(Q|E|R|J|Space|空格|左键\/J|click\/J)(?=[\s·/)]|$)/m;
+      assert.equal(keys.test(card), !touch, `${en ? 'en' : 'zh'} ${touch ? 'phone' : 'desktop'} prep 战斗按钮说明 ${touch ? 'names no keys' : 'keeps its keys'}: ${card.replace(/\s+/g, ' ').slice(0, 120)}`);
+    }
+  }
+  const ui = read(VIP + 'js/ui.js');
+  assert.match(ui, /<small>\$\{autoLocked\?\(english\?'Unlocks after battle 1':'首战后解锁'\):firstCapture\?/, 'locked Auto card says when it unlocks instead of Recommended');
+  assert.match(read(VIP + 'css/style.css'), /#panel \.capture-mode-option\[disabled\]\{opacity:\.55;filter:grayscale/, 'locked Auto card looks disabled');
+  assert.match(ui, /this\.phoneControls\(\)\s*\?\(english\?'A new skill is ready\./, 'result card names no E key on a phone');
+  assert.match(ui, /this\.phoneControls\(\)\s*\?\(english\?'Elemental ultimate unlocked — tap Ultimate/, 'result card names no R key on a phone');
+  assert.match(read(VIP + 'css/style.css'), /#panel>\.card\.cat-highlight-card>\.capture-result-actions\{position:sticky;bottom:-1px/, 'result card keeps its buttons on screen');
+  // Ultimate fits whole: a name whose word is wider than its button steps its font down until it fits.
+  const node = (text, box, ws = 'normal') => { let fs = 9.5, wrap = ''; return { ws, style: { removeProperty(k) { if (k === 'font-size') fs = 9.5; else wrap = ''; }, setProperty(k, v) { if (k === 'font-size') fs = parseFloat(v); else wrap = v; } }, get wrap() { return wrap; },
+    get clientWidth() { return box; }, get scrollWidth() { return Math.ceil(text.length * fs * 0.58); },
+    get clientHeight() { return 20; }, get scrollHeight() { return 20; }, get fs() { return fs; } }; };
+  const ult = node('Ultimate', 40), claw = node('炽爪', 40);
+  const fitCtx = { isTouch: true };
+  gameCtx.document = { querySelectorAll: () => [ult, claw] };
+  gameCtx.getComputedStyle = n => ({ fontSize: n.fs + 'px', whiteSpace: n.ws });
+  Game.prototype.fitSkillNames.call(fitCtx);
+  assert.ok(ult.scrollWidth <= ult.clientWidth + 0.5 && ult.fs >= 7, `Ultimate fits whole at ${ult.fs}px`);
+  assert.equal(claw.fs, 9.5, 'a name that already fits keeps its size');
+  const deskUlt = node('Ultimate', 40); gameCtx.document = { querySelectorAll: () => [deskUlt] };
+  Game.prototype.fitSkillNames.call({ isTouch: false });
+  assert.equal(deskUlt.fs, 9.5, 'desktop labels are left alone');
+  // A tablet/laptop one-line (nowrap, ellipsis) layout is left alone even on a touch device.
+  const tabUlt = node('Ultimate', 40, 'nowrap'); gameCtx.document = { querySelectorAll: () => [tabUlt] };
+  Game.prototype.fitSkillNames.call({ isTouch: true });
+  assert.equal(tabUlt.fs, 9.5, 'one-line ellipsis layouts are not shrunk');
+  // A word too wide even at the 7px floor may break instead of being clipped.
+  const huge = node('Blossomfirepawdance', 40); gameCtx.document = { querySelectorAll: () => [huge] };
+  Game.prototype.fitSkillNames.call({ isTouch: true });
+  assert.ok(huge.fs >= 7 && huge.wrap === 'anywhere', 'an over-long word at the floor breaks rather than vanishes');
+  // The <=360px rule starts at 8.6px: the steps still stop at the 7px floor, never 6.6px.
+  const narrow = node('Blossomfirepawdance', 40); narrow.style.removeProperty = k => { if (k === 'font-size') narrow.style.setProperty('font-size', '8.6px'); };
+  gameCtx.document = { querySelectorAll: () => [narrow] };
+  Game.prototype.fitSkillNames.call({ isTouch: true });
+  assert.equal(narrow.fs, 7, `8.6px start stops at the 7px floor (${narrow.fs})`);
+  // A touchscreen laptop (fine primary pointer) keeps its key hints.
+  uctx.matchMedia = () => ({ matches: false });
+  const lap = Object.assign(Object.create(UI), { game: { isTouch: true } });
+  assert.match(lap.battlePrepSkillCard([], true), /Q \/ E \/ R/, 'touch laptop prep card keeps Q / E / R');
+  delete uctx.matchMedia;
+  assert.ok(!/\.move \.mv-name\{[^}]*overflow-wrap:break-word/.test(read(VIP + 'css/style.css')), 'phone skill names never break inside a word');
+  assert.ok(!/html\.cb-cg #stage #battle-ui \.move-bar \.mv-name,[^{]*\{[^}]*overflow-wrap:anywhere/.test(read(VIP + 'css/style.css')), 'portal build keeps words whole too');
+  assert.ok(!/>\.card\.cat-highlight-card\{max-height:100%\}/.test(read(VIP + 'css/style.css')), 'no extra card cap that would cover the desktop tab bar');
+  assert.match(read(VIP + 'js/game.js'), /addEventListener\('resize', \(\) => \{[^\n]*refit\(\)/, 'skill names refit after a resize');
+}
+console.log('check-cat-bond-vip-title-guide: OK (phones: no key letters in prep/result, Ultimate whole, locked Auto looks locked)');

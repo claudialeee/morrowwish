@@ -76,6 +76,40 @@ for (const bx of [100, 142, 178, 230]) {
   }
   assert.ok(worst <= 10, `320, bush ${bx}, four wandering cats: longest overlap ${worst} frames`);
 }
+// Seek start (r5-cb-seek-390-en): the bush is low on the left and two yard cats stand together
+// well above it. Within 0.6 s their name tags are apart, instead of after they wander away.
+const start = scene(390, { x: 58, y: 695 }, [[150, 525], [160, 545]]);
+for (let i = 0; i < 18; i++) start.update(1 / 30);
+const [s1, s2] = start.entities;
+assert.ok(Math.abs(s1.x - s2.x) >= 70 || Math.abs(s1.y - s2.y) >= 30, `390 seek start: two cats above the bush have their tags apart within 0.6 s (${s1.x.toFixed(0)},${s1.y} vs ${s2.x.toFixed(0)},${s2.y})`);
+// A cat far across a wide desktop yard keeps wandering; only cats near the bush take slots.
+const far = scene(1280, { x: 640, y: 600 }, [[1200, 600], [650, 595]]);
+for (let i = 0; i < 40; i++) far.update(1 / 30);
+assert.equal(far.entities[0].x, 1200, 'a cat far from the bush is not pulled across the yard');
+assert.ok(Math.abs(far.entities[1].x - 640) >= 92, 'the cat on the bush still steps aside');
+// Four cats beside a bush in a wide yard each get a slot inside the band and hold it (no churn).
+const wide = scene(1280, { x: 640, y: 600 }, [[700, 600], [720, 610], [740, 590], [760, 605]]);
+for (let i = 0; i < 60; i++) wide.update(1 / 30);
+const snap = wide.entities.map(e => [e.x, e.y]);
+for (let i = 0; i < 60; i++) wide.update(1 / 30);
+for (const [i, e] of wide.entities.entries()) {
+  assert.ok(Math.abs(e.x - 640) <= 106 + 2 * 78 + 0.5, `wide yard: cat ${i} slotted inside the band (${e.x.toFixed(0)})`);
+  assert.ok(Math.abs(e.x - snap[i][0]) < 1 && Math.abs(e.y - snap[i][1]) < 1, `wide yard: cat ${i} holds its slot`);
+}
+// Round-3 edges: a slotted cat that keeps stepping outward holds its slot; a fractional bush x
+// still gets three columns; extra rows never push a cat below the band.
+{
+  const drift = scene(1280, { x: 640.4, y: 600 }, [[700, 600], [720, 610], [740, 590]]);
+  for (const e of drift.entities) { const clamp = e.update; e.update = function () { this.x += 0.6; clamp.call(this); }; }
+  for (let i = 0; i < 60; i++) drift.update(1 / 30);
+  const at = drift.entities.map(e => e.x);
+  for (let i = 0; i < 90; i++) drift.update(1 / 30);
+  drift.entities.forEach((e, i) => assert.ok(Math.abs(e.x - at[i]) < 3, `wide yard, outward steps: cat ${i} holds its slot (${at[i].toFixed(1)} -> ${e.x.toFixed(1)})`));
+  assert.equal(new Set(drift.entities.map(e => Math.round(e.y))).size, 3, 'fractional bush x: three columns, no extra row');
+  const low = scene(1280, { x: 640, y: 500 }, [[700, 640], [720, 644], [740, 646], [760, 648]]);
+  for (let i = 0; i < 90; i++) low.update(1 / 30);
+  for (const e of low.entities) assert.ok(e.y - 500 <= 150 + 0.5, `rows stay inside the band (dy ${(e.y - 500).toFixed(0)})`);
+}
 // A found (or absent) wild cat leaves the yard cats where they are.
 const still = scene(390, { x: 195, y: 650 }, [[195, 640]]);
 still.hide.found = true;

@@ -28,8 +28,9 @@ class Game {
     this.touchAutoFire=false; // manual phone players can focus on moving and skill timing
     this._worldTouch = null; // map: tap to walk / drag to pan
     this.resize();
-    window.addEventListener('resize', () => {this.resize();if(this.battle)this.syncBattleControlHelp?.();});
-    window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 100));
+    const refit=()=>{if(this.battle&&typeof requestAnimationFrame==='function')requestAnimationFrame(()=>this.fitSkillNames());};
+    window.addEventListener('resize', () => {this.resize();if(this.battle)this.syncBattleControlHelp?.();refit();});
+    window.addEventListener('orientationchange', () => setTimeout(() => {this.resize();refit();}, 100));
     window.addEventListener('morrowwish-language-change',()=>{
       if(this.scene==='battle'){
         this.syncBattleControlHelp();this.syncBattleModeUI();
@@ -1086,6 +1087,22 @@ class Game {
     return {name,desc,extra,key:data.key,icon:sk?this.skillIcon(sk):data.icon,skill:sk,slot};
   }
 
+  // Phone skill names never break inside a word ("Ultimat / e"): CSS keeps words whole, and a name
+  // still wider or taller than its button steps its font down (not below 7px) until it fits.
+  fitSkillNames(){
+    if(!this.isTouch||typeof document==='undefined'||!document.querySelectorAll)return;
+    const over=n=>n.scrollWidth>n.clientWidth+0.5||n.scrollHeight>n.clientHeight+1;
+    for(const n of document.querySelectorAll('#battle-ui .move-bar .move .mv-name')){
+      n.style.removeProperty('font-size');n.style.removeProperty('overflow-wrap');
+      if(!n.clientWidth)continue;
+      // Only the phone layouts wrap names; the desktop/tablet one-line ellipsis is left alone.
+      const cs=getComputedStyle(n);if(cs.whiteSpace==='nowrap')continue;
+      let size=parseFloat(cs.fontSize)||9.5;
+      for(let i=0;i<12&&size>7&&over(n);i++){size=Math.max(7,size-0.5);n.style.setProperty('font-size',size+'px','important');}
+      // A word still too wide at the floor may break rather than vanish past the edge.
+      if(over(n))n.style.setProperty('overflow-wrap','anywhere','important');
+    }
+  }
   updateSkillLabels(){
     const b=this.battle;if(!b)return;
     const ids=[['mv-basic','basic'],['mv-q','q'],['mv-e','e'],
@@ -1110,6 +1127,8 @@ class Game {
       if(newMove&&tag)tag.textContent=window.MorrowwishI18n?.get?.()==='zh'?'新':'NEW';
       if(!newMove&&tag)tag.remove();
     }
+    this.fitSkillNames();
+    if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>this.fitSkillNames());
     if(this._battleHoveredSkill)this.showBattleSkillTooltip(this._battleHoveredSkill);
     if(!document.getElementById('battle-skill-guide')?.hidden)this.refreshBattleSkillGuide();
   }

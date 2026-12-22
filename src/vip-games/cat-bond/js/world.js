@@ -725,12 +725,23 @@ class YardScene {
     // The same walls and ground band CatEntity.update clamps every cat to.
     const lo=Math.min(56,W*.22),hi=W-lo;
     const top=Math.min(H*.54,H-88),bottom=Math.max(top+20,H-72);
-    const movable=this.entities.filter(e=>!e._buildTarget&&!(e._playBuildT>0)&&
-      e.y-h.spot.y>=-150&&e.y-h.spot.y<=120);
+    // Cats near the bush take a slot. The band is wide enough that two cats standing together just
+    // above the bush separate at once, but cats elsewhere in the yard keep wandering.
+    // A cat that already holds a slot for this hide keeps it with some slack, so one outward step
+    // at the edge of the band does not drop it out and reshuffle the others.
+    const reach=gap+2*TAG_SPACING,BAND_UP=230,BAND_DOWN=150,SLACK=TAG_SPACING/2;
+    const movable=this.entities.filter(e=>{
+      if(e._buildTarget||e._playBuildT>0)return false;
+      const s=e._seekHide===h?SLACK:0,dy=e.y-h.spot.y;
+      return dy>=-BAND_UP-s&&dy<=BAND_DOWN+s&&Math.abs(e.x-h.spot.x)<=reach+s;
+    });
+    for(const e of this.entities)if(e._seekHide===h&&!movable.includes(e))e._seekHide=null;
     if(!movable.length)return;
-    // Columns outside the bush zone on each side, TAG_SPACING apart, inside the walls.
-    const columns=dir=>{const out=[];for(let x=h.spot.x+dir*gap;x>=lo&&x<=hi;x+=dir*TAG_SPACING)out.push(x);
-      if(!out.length){const edge=dir>0?hi:lo;if(Math.abs(edge-h.spot.x)>=gap)out.push(edge);}return out;};
+    // Columns outside the bush zone on each side, TAG_SPACING apart, inside the walls and inside the
+    // reach band, so a slotted cat never lands outside the band and drops out of its slot.
+    const columns=dir=>{const out=[];
+      for(let k=0;gap+k*TAG_SPACING<=reach+1e-6;k++){const x=h.spot.x+dir*(gap+k*TAG_SPACING);if(x<lo||x>hi)break;out.push(x);}
+      if(!out.length){const edge=dir>0?hi:lo,d=Math.abs(edge-h.spot.x);if(d>=gap&&d<=reach+1e-6)out.push(edge);}return out;};
     const cols={'-1':columns(-1),'1':columns(1)};
     const sides={'-1':[],'1':[]};
     for(const e of movable){
@@ -745,10 +756,12 @@ class YardScene {
       const list=sides[dir],xs=cols[dir];if(!list.length||!xs.length)continue;
       list.sort((p,q)=>p.y-q.y);
       const rows=Math.ceil(list.length/xs.length);
-      const rowBase=Math.max(top,Math.min(list[0].y,bottom-34*(rows-1)));
+      // Rows stay inside the ground band and inside the hide band, so no row pushes a cat out of it.
+      const rowBase=Math.max(top,h.spot.y-BAND_UP,Math.min(list[0].y,bottom-34*(rows-1),h.spot.y+BAND_DOWN-34*(rows-1)));
       for(let r=0;r<rows;r++){
         const row=list.slice(r*xs.length,(r+1)*xs.length).sort((p,q)=>Math.abs(p.x-h.spot.x)-Math.abs(q.x-h.spot.x));
         row.forEach((e,c)=>{
+          e._seekHide=h;
           e.x+=(xs[c]-e.x)*Math.min(1,dt*6);e.x=Math.max(lo,Math.min(hi,e.x));
           // A slotted cat holds its column: any sideways walk would drift it toward the next tag.
           e.vx=0;e.walkVX=0;
