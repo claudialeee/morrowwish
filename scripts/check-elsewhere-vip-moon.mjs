@@ -412,4 +412,5 @@ let tapsToDuel='';
  const counts=[run(()=>0),run(n=>Math.floor(n/2)),run(n=>n-1)];
  if(counts.some(n=>n<0||n>30))fail('the 22:00 duel must be within 30 taps of the lobby (first/middle/last options): '+counts.join('/'));
  tapsToDuel=counts.join('/');}
+{const css=fs.readFileSync(dir+'life-engine.css','utf8');if(!/class="lf-shut"/.test(eng)||!/class="lf-dim"/.test(eng)||!/is-pop/.test(eng)||!/\.lf-shut\.is-go i/.test(css)||!/\.lf-dim\{/.test(css)||/keyframes|gradient|shadow|filter/.test(css))fail('the slam, the blackout and a caught lie each get a CSS-transition motion');}
 console.log('Elsewhere VIP moon life: taps to the duel '+tapsToDuel+', '+pairs+' bilingual strings, '+capped+' tap lines within the cap, '+routes.size+' distinct routes, endings '+JSON.stringify(seenEnd));

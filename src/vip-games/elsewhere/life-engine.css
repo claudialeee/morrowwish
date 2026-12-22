@@ -106,3 +106,11 @@
 .lf-star i:nth-child(2){top:-6%;transition-delay:.35s}.lf-star i:nth-child(3){top:14%;transition-delay:.7s}
 .lf-star.is-go i{left:110%;top:58%;opacity:.9}
 .lf.is-beats .lf-body{cursor:pointer}.lf.is-beats .lf-art{transition:transform .07s,height .3s}
+.lf-shut,.lf-dim{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;pointer-events:none}
+.lf-shut{display:flex;flex-direction:column;transition:opacity .6s}.lf-shut.is-off{opacity:0}
+.lf-shut i{flex:1;margin-bottom:2px;background:#2b3670;transform:translateY(-110%);transition:transform .18s ease-in}
+.lf-shut i:nth-child(2){transition-delay:.04s}.lf-shut i:nth-child(3){transition-delay:.08s}.lf-shut i:nth-child(4){transition-delay:.12s}.lf-shut i:nth-child(5){transition-delay:.16s}
+.lf-shut.is-go i{transform:translateY(0)}
+.lf-dim{background:#05070f;opacity:0;transition:opacity .08s}
+.lf-line.is-fx{transform-origin:left center;transition:opacity .3s,transform .35s ease-out}.lf-line.is-fx.is-pop{transform:scale(1.25)}
+.lf-art.is-gold::after{background:#c9973b}

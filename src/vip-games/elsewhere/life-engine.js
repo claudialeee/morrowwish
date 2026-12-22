@@ -268,6 +268,17 @@ function render(){
  if(art&&view==="play"&&newEls.length&&!calm&&!root.querySelector(".lf-end")){const kind=/流星(?!：0)|meteors(?!: 0)|shooting stars/i.test(newT)?"star":/细细的沙沙声|噼啪|pattering(?! stopped)/i.test(newT)?"dust":"";
   if(kind){art.insertAdjacentHTML("beforeend",kind==="star"?'<span class="lf-star" aria-hidden="true"><i></i><i></i><i></i></span>':'<span class="lf-dust" aria-hidden="true">'+"<i></i>".repeat(9)+'</span>');
    const box=art.lastElementChild;requestAnimationFrame(()=>requestAnimationFrame(()=>box.classList.add("is-go")));setTimeout(()=>box.remove(),2600)}}
+ // Big moments, CSS transitions only (none with reduced motion): the shutters drop over the picture at the slam, the lights
+ // stutter and die at the blackout, and a caught lie in the duel pops its chip and flashes the picture gold.
+ if(art&&view==="play"&&newEls.length&&!calm&&!root.querySelector(".lf-end")){
+  if(/哐|CLANG/.test(newT)){art.insertAdjacentHTML("beforeend",'<span class="lf-shut" aria-hidden="true">'+"<i></i>".repeat(5)+'</span>');const sh=art.lastElementChild;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>sh.classList.add("is-go")));setTimeout(()=>sh.classList.add("is-off"),800);setTimeout(()=>sh.remove(),1500)}
+  const dark=/灯全灭|一片漆黑|every light goes out|goes dark/i.test(newT),wink=!dark&&/灯晃了晃|lights flicker/i.test(newT);
+  if(dark||wink){art.insertAdjacentHTML("beforeend",'<span class="lf-dim" aria-hidden="true"></span>');const dm=art.lastElementChild;
+   (dark?[[0,.9],[110,.25],[230,.95],[420,.45],[600,.92],[1500,0]]:[[0,.55],[90,0],[200,.4],[330,0]]).forEach(([t,o])=>setTimeout(()=>{dm.style.opacity=o},t));setTimeout(()=>dm.remove(),dark?1900:600)}
+  const won=newEls.filter(el=>el.classList.contains("is-fx")&&/拆穿了|当场抓住|够了！|Called it|A lie caught|That's enough/.test(el.textContent));
+  if(won.length){won.forEach(el=>el.classList.add("is-pop"));requestAnimationFrame(()=>requestAnimationFrame(()=>won.forEach(el=>el.classList.remove("is-pop"))));
+   art.classList.add("is-flash","is-gold");requestAnimationFrame(()=>requestAnimationFrame(()=>art.classList.remove("is-flash")))}}
  // A short screen lets the picture grow into the empty space above the pinned bar (phones), instead of leaving it blank.
  const lfEl=root.querySelector(".lf.is-beats:not(.has-choices)"),pin=root.querySelector(".lf-bar");
  if(art&&lfEl&&pin&&getComputedStyle(pin).position==="fixed"){const hd=document.querySelector(".top"),hb=hd&&getComputedStyle(hd).position==="sticky"?hd.offsetHeight:0;
