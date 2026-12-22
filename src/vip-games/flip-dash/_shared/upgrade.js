@@ -429,7 +429,7 @@ const starsOf=(S,W)=>S.cleared&&W.lv&&W.lv.easy?[1,1,1]:S.cleared?[S.got===W.sta
 // resumeNext: the next init() of that level starts from it.
 let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[],cpSave=null,resumeNext=false,closeAt=-9;
 // Assist: fails counts deaths in a row on one level (id; daily and checkpoint runs do not count); from the 2nd, the
-// next try starts with a 2-hit shield (3-hit from the 3rd death; the no-shield star is given up), pulsing beams stay dark 15% longer and
+// next try starts with a 2-hit shield (3-hit from the 3rd death; it does not cost the no-shield star), pulsing beams stay dark 15% longer and
 // always-on beams are 40% shorter. A clear resets it; a daily run never gets it.
 let fails={id:"",n:0};
 // midCp: from the 3rd death in a row on a non-boss level, the run stores a checkpoint at half the level (FROM
@@ -441,7 +441,8 @@ let midCp=false;
 // the crash point invulnerable. Level 1 also slows the world
 // to 20% with a prompt whenever the runner would crash within 0.2 s and a flip right now would save it (level 2 only
 // in the 3 s after a rewind). Any input (or none) clears both levels.
-let guided=false,guideOn=false,helpN=0,helpUntil=-1,snaps=[],autoK=-1,crashX=-1,crashN=0;
+// rewound: this run was rewound at least once; its taps no longer replay from the start, so it never sets the ghost.
+let guided=false,guideOn=false,helpN=0,helpUntil=-1,snaps=[],autoK=-1,crashX=-1,crashN=0,rewound=false;
 const doomed=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,false,null);if(T.dead)return true;if(T.cleared)return false;}return false;};
 const flipSafe=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,i===0,null);if(T.dead)return false;if(T.cleared)return true;}return true;};
 // rescue(D): from the newest snapshot at least 0.3 s before the crashed state D (8 at most), the fewest no-tap steps k
@@ -499,7 +500,7 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="land"){burst(HXe,y,"#76eaff",5);shake=Math.max(shake,2);}
   else if(e==="die"){burst(HXe,y,"#f67f97",20);flash=Math.max(flash,.7);shake=10;vibrate(40);}
   else if(e==="star"){combo=S.got%3;winEffect(HXe,y);}
-  else if(e==="shield"){burst(HXe,y,"#8fe3ff",16);tone(720);say("SHIELD READY · STAR 2 LOST","护盾就绪 · 失去第 2 颗星");}
+  else if(e==="shield"){burst(HXe,y,"#8fe3ff",16);tone(720);say(W.lv.easy?"SHIELD READY":"SHIELD READY · STAR 2 LOST",W.lv.easy?"护盾就绪":"护盾就绪 · 失去第 2 颗星");}
   else if(e==="saved"){flash=.8;shake=8;burst(HXe,y,"#8fe3ff",24);tone(820);vibrate(25);say("SHIELD SAVED YOU","护盾抵挡！");}
   else if(e==="boost"){tone(1040);vibrate(12);say("BOOST x2","加速 x2");}
   else if(e==="boss"){flash=Math.max(flash,.5);tone(660);const tn=tauntOf();if(tn)say(tn[1][0],tn[1][1],2.2);else say("LASER BOSS","激光首领");}
@@ -522,7 +523,7 @@ function end(){if(ended)return;ended=true;const tShow=+tText(S.t),stars=starsOf(
  // A daily (x1.1 speed) or checkpoint run never sets the ghost. A clear faster than the saved ghost (at least one step, its time being kept to 0.1 ms) or the first clear becomes
  // the level's ghost.
  let ghostNew=false;
- if(S.cleared&&!S.cp&&!S.assist&&!W.lv.daily&&W.lv.id&&taps.length<=GHOST_TAPS&&(!gBest||S.t<gBest.t-.005)){const g=ghostStore(true);
+ if(S.cleared&&!rewound&&!S.cp&&!S.assist&&!W.lv.daily&&W.lv.id&&taps.length<=GHOST_TAPS&&(!gBest||S.t<gBest.t-.005)){const g=ghostStore(true);
   if(g){g[W.lv.id]={k:taps.slice(),t:Math.round(S.t*10000)/10000};ghostNew=true;hub()?.save?.();}}
  const ghostBest=ghostNew?tShow:gBest?+tText(gBest.t):null;
  if(!S.cp&&!W.lv.daily){if(S.cleared)fails={id:"",n:0};else fails=fails.id===W.lv.id?{id:fails.id,n:fails.n+1}:{id:W.lv.id,n:1};}
@@ -555,7 +556,7 @@ return{init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
- W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;bgT=0;
+ W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
@@ -601,7 +602,7 @@ tick(dt){
   steps++;effects(ev);
   // Guided: a snapshot every 10 steps (the last 30 kept; those after a rewind's point are dropped); a crash rewinds.
   if(guided){if(steps%10===0&&!S.dead){snaps.push(clone(S));if(snaps.length>30)snaps.shift();}
-   if(S.dead){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);autoK=r.k;
+   if(S.dead){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);autoK=r.k;rewound=true;GH=null;
     if(r.k<0||crashN>=3)S.invuln=Math.max(S.invuln,D.t-S.t+.6);
     while(snaps.length&&snaps[snaps.length-1].t>S.t+1e-9)snaps.pop();
     guideOn=false;helpUntil=S.t+3;say("BONK! TRY AGAIN · TAP TO FLIP","撞到了！再试 · 点击翻转",1.6);continue;}}

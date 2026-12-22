@@ -177,7 +177,7 @@ F.on("level-end",d=>{
  const got=[0,1,2].map(k=>cleared&&!!st[k]);
  const after=[before[0]||got[0],before[1]||got[1],before[2]||got[2],before[3]||cleared];
  const s=prog();s.best[id]=after;s.pick=cleared&&i+1<list.length?i+1:i;
- const tm=+d.time;if(cleared&&isFinite(tm)&&tm>0&&!(s.time[id]>0&&s.time[id]<=tm))s.time[id]=tm;
+ const tm=+d.time,timeBefore=+s.time[id]||0;if(cleared&&isFinite(tm)&&tm>0&&!(s.time[id]>0&&s.time[id]<=tm))s.time[id]=tm;
  F.save();
  const newSkins=[];skinList().forEach((x,k)=>{if(x.open&&!openBefore[k])newSkins.push(x.k);});
  last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
@@ -185,8 +185,9 @@ F.on("level-end",d=>{
   newBest:countOf(after)>countOf(before)||(after[3]&&!before[3]),totalBefore,total:total(),
   nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,assisted:d.assist===true,canResume:!cleared&&!!d.canResume,fork:d.fork===true,railBoost:d.railBoost===true,
   ghostNew:cleared&&d.ghostNew===true,ghostBest:Number.isFinite(d.ghostBest)?d.ghostBest:null};
- // beatBest: a level cleared before, cleared again with more stars or a new best time (a first clear is not one).
- last.beatBest=!!before[3]&&cleared&&(countOf(after)>countOf(before)||last.ghostNew);
+ // beatBest: a level cleared before, cleared again with more stars or faster than its stored best time (a first
+ // clear is not one; the ghost is not used, since assisted, checkpoint and rewound clears save none).
+ last.beatBest=!!before[3]&&cleared&&(countOf(after)>countOf(before)||timeBefore>0&&isFinite(tm)&&tm>0&&tm<timeBefore);
  replayView="";render();
  // The result card opens at its top (heading, FROM CHECKPOINT, RETRY in view): the overlay and its panel are put back
  // to the top while the card fills in, and FROM CHECKPOINT takes the focus without scrolling.
@@ -338,12 +339,13 @@ function resultRows(){
   return lead(out,hint);}
  out.push((r.cleared?L("LEVEL "+n+" CLEARED · ","第 "+n+" 关通过 · "):L("LEVEL "+n+" NOT CLEARED · ","第 "+n+" 关未通过 · "))+nameOf(r.index));
  out.push((r.got[0]?"★ ":"☆ ")+g[0]+" ("+r.starsGot+"/"+r.starsTotal+")");
- out.push((r.got[1]?"★ ":"☆ ")+g[1]+(r.shieldTouched?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
+ out.push((r.got[1]?"★ ":"☆ ")+g[1]+(r.shieldTouched&&!r.got[1]?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
  out.push((r.got[2]?"★ ":"☆ ")+g[2]+(isFinite(r.time)&&r.cleared?" ("+runSecs(r.time)+L(" S)"," 秒)"):""));
- // Stars the help cost, said on the card (first, as its one hint): the assist shield counts as a shield touch,
- // and a checkpoint run never earns the time star.
- const why=[];if(r.cleared&&r.assisted)why.push(L("ASSIST SHIELD USED: NO SHIELD STAR","用了辅助护盾：不计护盾星"));
- if(r.fromCp)why.push(L("CHECKPOINT RUN: NO TIME STAR","从检查点继续：不计时间星"));
+ // Stars the help cost, said on the card (first, as its one hint): the assist shield costs no star; a checkpoint run
+ // never earns the time star, except on easy levels, where any clear earns all three (so the hint shows only when the
+ // time star really is missing).
+ const why=[];
+ if(r.fromCp&&!r.got[2])why.push(L("CHECKPOINT RUN: NO TIME STAR","从检查点继续：不计时间星"));
  if(why.length)H(why.join(" · "));
  // A clear that missed the time star by under 3 s: say by how much (rounded up to 0.1 s, at least 0.1) and how to gain it.
  const lim=+(levels()[r.index]||{}).timeLimit;
