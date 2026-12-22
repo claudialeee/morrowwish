@@ -33,8 +33,8 @@
   function crossGardenExit(){if(!gardenExit())return false;return game.openWorldMap('harbor')===true;}
   // starbell-8 item 3 (ported by hand from vip9-starbell-region1 3349e4cc2 exitTapFx): a tap on the exit sign shows a pressed state on the
   // same frame, starts the walk and the fade, and changes the scene after EXIT_TAP_MS, so no hold is ever needed.
-  const EXIT_TAP_MS=300;let exitTapAt=0;
-  function exitTapFx(){const now=performance.now();if(now-exitTapAt<1500)return;exitTapAt=now;const m=exitMarker;if(m){m.classList.remove('sg-exit-tapped');void m.offsetWidth;m.classList.add('sg-exit-tapped');}leaveFade();const owner=state();setTimeout(()=>{if(owner===state()&&game.scene==='yard'&&game._yardArrival?.callback===crossGardenExit&&!game.worldDialogueOpen?.()){game._yardArrival=null;crossGardenExit();}},EXIT_TAP_MS);}
+  const EXIT_TAP_MS=300;let exitTapAt=-Infinity;
+  function exitTapFx(){const now=performance.now();if(now-exitTapAt<1500)return;exitTapAt=now;const m=exitMarker;if(m){m.classList.remove('sg-exit-tapped');void m.offsetWidth;m.classList.add('sg-exit-tapped');}const owner=state();setTimeout(()=>{if(owner===state()&&game.scene==='yard'&&game._yardArrival?.callback===crossGardenExit&&!game.worldDialogueOpen?.()&&!document.querySelector('#panel.open')){game._yardArrival=null;leaveFade();crossGardenExit();}},EXIT_TAP_MS);}/* review 8a r1 #4: the fade waits for the guard */
   function walkGardenExit(){const p=gardenExit();if(!p)return false;const r=game.yardWalkTo(p.x,p.y,crossGardenExit);if(r)exitTapFx();return r;}
   // VIP: quest buttons ring the Starbell trail and walk the cat there, then act: through the gate to Windchime Town, or talk.
   // A manual walk and a tap on the gate or the cat still work; beside the target the press acts at once.

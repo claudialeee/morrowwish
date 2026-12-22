@@ -43,8 +43,8 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
   ok(/pending=\{p:\[\.\.\.p\],fn,[^}]*quick\};beginWalk\(\);if\(!explorer\.walk\(\.\.\.p\)\)pending=null;/.test(go),'the press walks there and keeps the next step for arrival');
   ok(/const QUICK_WALK_SPEED=2\.5,QUICK_WALK_MS=2500;/.test(rt),'a quest walk is brisk and capped at 2.5 s');
   // Every named case runs through go(): the next NPC, the Star Bell, the region exit.
-  ok(/action=\(\)=>visitNpc\(n\);label=tr\("主线 · 与"/.test(rt)&&/function visitNpc\(npc\)\{[^\n]*\(region==="harbor"\?talkHere:go\)\(npc\.point,\(\)=>\{/.test(rt),'Talk to <next NPC> walks to them, then talks (Windchime: at once, starbell-8 item 1)');
-  ok(/const talkHere=\(p,fn\)=>\{dropPending\(\);fn\(\);\};/.test(rt),'the Windchime talk opens with one tap and no camera walk');
+  ok(/action=\(\)=>visitNpc\(n\);label=tr\("主线 · 与"/.test(rt)&&/function visitNpc\(npc\)\{[^\n]*\(region==="harbor"&&!needsWalk\?talkHere:go\)\(npc\.point,\(\)=>\{/.test(rt),'Talk to <next NPC> walks to them, then talks (Windchime: at once, starbell-8 item 1)');
+  ok(/const talkHere=\(p,fn\)=>\{if\(dialoguePaused\(\)\|\|game\?\.battle\)return;dropPending\(\);fn\(\);\};/.test(rt),'the Windchime talk opens with one tap and no camera walk');
   ok(/B\(tr\("前往中央星铃","Approach the Star Bell"\),\(\)=>go\(explorer\.layout\.paths\.at\(-1\),\(\)=>requestBattle\(battle,"finale"\)\)\)/.test(rt),'Approach the Star Bell walks there, then starts the duel');
   ok(/function walkChapterExit\(route\)\{\n  if\(!route\|\|pending\)return;\n  go\(route\.point,\(\)=>crossChapterExit\(route\)\);/.test(rt),'the region exit is walked to, then crossed');
   // Garden: the gate and Luna.

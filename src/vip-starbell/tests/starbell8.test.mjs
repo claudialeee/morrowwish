@@ -16,7 +16,8 @@ await check('item 1: talk bubbles stay pinned on or just above their sprites, ev
   assert.ok(cy<=oy+1,m.t+': bubble sits below its sprite ('+Math.round(cy)+' > '+oy+')');
   assert.ok(Math.hypot(cx-ox,cy-oy)<=3*b.h,m.t+': bubble floats '+Math.round(Math.hypot(cx-ox,cy-oy))+' world px from its sprite');}});
 await check('item 1: a Windchime NPC tap (sprite or 「! 名字」 label) opens the talk in place, with no walk and no camera move',()=>{
- assert.match(wr,/const talkHere=\(p,fn\)=>\{dropPending\(\);fn\(\);\};\(region==="harbor"\?talkHere:go\)\(npc\.point,/);});
+ assert.match(wr,/const talkHere=\(p,fn\)=>\{if\(dialoguePaused\(\)\|\|game\?\.battle\)return;dropPending\(\);fn\(\);\};/);
+ assert.match(wr,/pendingInvites\(\)\.some\(n=>n\.id===npc\.id\);\(region==="harbor"&&!needsWalk\?talkHere:go\)\(npc\.point,/);});
 await check('item 2: the lunge banner shows only from wind-up to resolve, at the top edge, in at most 2 short lines',()=>{
  assert.doesNotMatch(rc,/L\.phase==="idle"&&!b\._postLungeDone\)\{lungeCall\(b,true\)/);
  assert.match(rc,/\(r\.lunge\.phase==="glow"\|\|r\.lunge\.phase==="dash"\)\)\)\)lungeCall\(b,false\)/);
