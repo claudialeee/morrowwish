@@ -34,7 +34,7 @@ check('Skye: hurt and refusing after the bell-room fight (director 09:38Z); two 
 check('review r2: a veteran (level 2+) never gets the first-win memory; stale wins and boot/slot-load events show no card; the old picker waits for the card',()=>{
  const S=hero(4,0);globalThis.State.S=S;const c=W.planCard(S,{},{level:4,xp:0});assert.equal(c.first,false);assert.equal(c.memory,null);
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/rpg/win-card.mjs',import.meta.url)),'utf8');
- assert.match(src,/pending=null;return start\.apply/,'a new fight drops a waiting card');assert.match(src,/<4000\)\{pending\.saw=true/,'only a win whose result panel opened gets a card');
+ assert.match(src,/pending=null;return start\.apply/,'a new fight drops a waiting card');assert.match(src,/<15000\)\{pending\.saw=true/,'only a win whose result panel opened gets a card');
  assert.match(src,/g\?\.scene==="battle"/,'never over a live fight');assert.match(src,/if\(!prev\)\{/,'the first event per save (boot, slot load) only records');assert.match(src,/fresh\("harbor:H-04"\)/);assert.match(src,/fresh\("harbor:H-05"\)/);
  const bt=fs.readFileSync(fileURLToPath(new URL('../game/js/resonance/bell-talents.mjs',import.meta.url)),'utf8');assert.match(bt,/#sb-rpg-card"\)/,'the old picker never opens under the card');
 });

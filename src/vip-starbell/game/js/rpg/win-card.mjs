@@ -206,7 +206,7 @@ function install(win){
   pending.result={title:txt("h2"),reward:"",lines};win.__sbRpgCardPending=true;win.setTimeout(()=>{if(panel.classList.contains("open")&&panel.contains(ok))ok.click();},0);};
  // The game's own win panel comes first; the card follows the moment it closes.
  if(panel)new win.MutationObserver(()=>{if(!pending)return;const open=panel.classList.contains("open");
-  if(open&&!pending.saw){if(win.performance.now()-pending.at<4000){pending.saw=true;foldCapture();}else pending=null;return;}
+  if(open&&!pending.saw){if(win.performance.now()-pending.at<15000){pending.saw=true;foldCapture();}else pending=null;return;}/* director 18:03Z line 4: the win card before the map every time; the 4 s window lost the card when the final slow-mo and result panel ran long (en-s027) */
   if(!open&&pending.saw&&pending.b.done){win.__sbRpgCardPending=true;win.setTimeout(show,250);}}).observe(panel,{attributes:true,attributeFilter:["class"]});
  // Review r2 B3: a scene card shows only when that scene was just completed in play, never at boot, slot load or on an old save.
  const last=new WeakMap();
