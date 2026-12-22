@@ -1,0 +1,377 @@
+/* Follow Your Nose (跟着鼻子走): flat, calm UI. No drawn art: flat colour tiles, borders, emoji and text glyphs only.
+   Shared pieces (site bar, panels, journal, modal, toasts) come from the old Long Way Round style. */
+:root{
+  --paper:#f4f0e6;--panel:#fffdf8;--panel2:#faf6ee;--line:#e4dccd;--ink:#2e3335;--sub:#6a6d69;--faint:#9a9b96;
+  --accent:#2f6f8f;--accent2:#e3eff5;--gold:#d99a14;--gold2:#fff4d6;--warn:#b5532f;--warn2:#fbe9e1;
+  --road:#cfc6ba;--path:#e3d5bb;--meadow:#cfe6bd;--sand:#f3e6b0;--forest:#5f8f5f;--hill:#b2b06f;--water:#9fc9e6;--reeds:#86c2b3;--rock:#a9a6a0;--place:#fbf3e4;
+  --mist:#e3e7ea;
+  --tile:46px;--gap:2px;--r:14px;--tap:44px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body.lw-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid #5a8fae;outline-offset:2px}
+button[disabled]{cursor:not-allowed}
+img{max-width:100%}
+
+/* site bar */
+.arcade-return{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;padding:0 max(10px,calc((100vw - 1180px)/2));background:#faf6ef;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;letter-spacing:.03em}
+.arcade-return a{display:inline-flex;align-items:center;min-height:var(--tap);min-width:var(--tap);padding:0 6px;text-decoration:none;color:#5d6a6b}
+.arcade-return .lw-alt-links{display:flex;flex-wrap:wrap;gap:0 4px;margin-left:auto}
+.arcade-return .more{opacity:.85;font-weight:600}
+
+/* app shell */
+.lw-app{max-width:1180px;margin:0 auto;padding:6px 10px 40px;position:relative}
+.lw-header{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:4px 8px;margin:0 0 6px}
+.lw-brand{min-width:0;flex:1 1 auto}
+.lw-brand h1{margin:0;font-size:clamp(16px,5vw,22px);line-height:1.2;letter-spacing:-.2px;color:#26414d}
+.lw-sub{margin:1px 0 0;color:var(--sub);font-size:12.5px}
+html[data-mw-settings-game="tiny-town"] .lw-app .top-actions{display:flex;flex:0 0 auto;flex-wrap:nowrap!important;justify-content:flex-end!important;gap:4px;min-height:0;width:auto!important}
+html[data-mw-settings-game="tiny-town"] .lw-app #mw-game-settings#mw-game-settings{flex-wrap:nowrap!important}
+html[data-mw-settings-game="tiny-town"] .lw-app #mw-game-settings#mw-game-settings button,
+html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-toggle#mw-fullscreen-toggle{min-width:var(--tap)!important;width:var(--tap)!important;min-height:var(--tap)!important;height:var(--tap)!important}
+.lw-app #mw-fullscreen-toggle{border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-toggle::after{content:'Full';font:800 11px/1 system-ui,sans-serif}
+html[data-mw-settings-game="tiny-town"][lang^="zh"] .lw-app .top-actions #mw-fullscreen-toggle::after{content:'全屏'}
+html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-toggle[aria-pressed=true]::after{content:'Exit'}
+html[data-mw-settings-game="tiny-town"][lang^="zh"] .lw-app .top-actions #mw-fullscreen-toggle[aria-pressed=true]::after{content:'退出'}
+html.mw-fs-active .lw-app{overflow-y:auto!important}
+.lw-root{min-width:0}
+.lw-loading{color:var(--sub);text-align:center;padding:40px 0}
+@media (max-width:420px){.lw-sub{display:none}}
+
+/* generic */
+.lw-panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0}
+.lw-h3{margin:12px 0 4px;font-size:12.5px;font-weight:800;letter-spacing:.04em;color:var(--sub);text-transform:uppercase}
+html[lang^="zh"] .lw-h3{letter-spacing:.08em}
+.lw-muted{color:var(--sub);font-size:13px}
+.lw-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--tap);min-width:var(--tap);padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-weight:700;font-size:14px;line-height:1.2;text-align:center;white-space:nowrap}
+.lw-btn:hover:not([disabled]){background:#f1ece2}
+.lw-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.lw-btn.primary:hover:not([disabled]){background:#285f7b}
+.lw-btn.warn{border-color:#e2b6a3;color:var(--warn)}
+.lw-btn.small{font-size:13px;padding:4px 10px}
+.lw-btn.block{width:100%}
+.lw-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lw-row.end{justify-content:flex-end}
+.lw-row.between{justify-content:space-between}
+.lw-col{display:grid;gap:8px}
+.lw-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:6px;margin:8px 0 2px}
+.lw-actions .lw-btn{padding:6px 6px}
+.lw-chips{display:flex;flex-wrap:wrap;gap:4px}
+.lw-chip{display:inline-flex;align-items:center;gap:2px;padding:1px 7px;border-radius:999px;background:#ece6da;font-size:12px;line-height:1.6;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lw-chip.gear{background:var(--accent2);color:#24536a}
+.lw-chip.new{background:var(--gold2);color:#8a5d00;font-weight:800}
+.lw-chip.rare{background:#efe7f7;color:#5b4888}
+.lw-chip.sense{background:#eef4e6;color:#3c5a2b}
+
+/* start */
+.lw-hero{position:relative;overflow:hidden;padding:18px 14px}
+.lw-hero .lw-backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.16;pointer-events:none}
+.lw-hero-in{position:relative;max-width:620px}
+.lw-hero h2{margin:0 0 6px;font-size:22px;line-height:1.25}
+.lw-hero p{margin:0 0 10px;color:#454c4b}
+.lw-how{margin:8px 0 10px;padding:0;list-style:none;display:grid;gap:4px;font-size:14px;color:#3f4746}
+.lw-hero .lw-actions{max-width:420px}
+
+/* journal */
+.lw-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.lw-bar-title{font-size:18px;font-weight:800}
+.lw-bar-btns{display:flex;gap:4px}
+.lw-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.lw-stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:4px 6px;text-align:center;min-width:0}
+.lw-stat .k{display:block;font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lw-stat .v{display:block;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.lw-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.lw-tab{min-height:var(--tap);padding:4px 2px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-weight:700;font-size:13.5px}
+.lw-tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.lw-jlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lw-jlist>li{display:grid;gap:1px;padding:7px 9px;border-radius:10px;border:1px solid var(--line);background:var(--panel2)}
+.lw-jlist>li.unk{background:transparent;border-style:dashed;color:var(--sub)}
+.lw-jlist .nm{font-weight:800}
+.lw-jlist .tx{font-size:14px}
+.lw-steps{margin:4px 0 0;padding-left:20px;font-size:13px;color:var(--sub)}
+.lw-steps li.done{color:#2c6a4a}
+.lw-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.lw-postcard{margin:6px 0 0;border-radius:12px;overflow:hidden;border:1px solid #ecd9b8;background:#fffaf0}
+.lw-postcard img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.lw-postcard figcaption{display:grid;gap:2px;padding:8px 10px}
+.lw-postcard small{font-size:10.5px;letter-spacing:.08em;color:#9a7b4c}
+
+/* modal */
+.lw-modal{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(40,44,42,.42)}
+.lw-dialog{width:min(520px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;background:var(--panel);border-radius:16px;border:1px solid var(--line);padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.lw-dialog h2{margin:0 0 6px;font-size:19px;line-height:1.3}
+.lw-dialog p{margin:0 0 10px}
+.lw-dialog .lw-row{margin-top:10px}
+/* PA 23:18 (320x568 cramped): a dialog's closing action row stays in view at the bottom while the card scrolls */
+.lw-dialog>.lw-row.end:last-child{position:sticky;bottom:-14px;z-index:1;margin:10px -14px -14px;padding:10px 14px 14px;background:inherit;border-top:1px solid var(--line);border-radius:0 0 15px 15px}
+.lw-dialog.evening{background:#fff7e9;border-color:#efd9b3}
+.lw-eyebrow{margin:0 0 2px!important;font-size:12px;font-weight:800;letter-spacing:.06em;color:#a27a3d;text-transform:uppercase}
+.lw-score{margin:0 0 8px;font-size:15px;color:#7a5200}
+.lw-score strong{font-size:30px;font-variant-numeric:tabular-nums}
+body.lw-modal-open{overflow:hidden}
+
+/* toasts (not controls; they never take taps) */
+.lw-toasts{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483200;display:grid;gap:6px;width:min(420px,calc(100vw - 24px));pointer-events:none}
+.lw-toast{padding:8px 12px;border-radius:12px;background:#24414d;color:#fff;font-weight:700;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.18);transition:opacity .35s,transform .35s}
+.lw-toast.catch{background:#8a5d00}
+.lw-toast.meet{background:#2c6a4a}
+.lw-toast.grant{background:#5b4888}
+.lw-toast.surprise{background:#2f6f8f}
+.lw-toast.warn{background:#9a4426}
+.lw-toast.out{opacity:0;transform:translateY(-6px)}
+
+@media (max-width:400px){
+  .arcade-return{font-size:11px;letter-spacing:.01em;gap:0;flex-wrap:nowrap}
+  .arcade-return a{padding:0 3px}
+  .arcade-return .lw-alt-links{flex-wrap:nowrap;gap:0}
+  body.lw-in-game .lw-brand{display:none}
+  body.lw-in-game .lw-header{justify-content:flex-end}
+}
+@media (max-width:359px){
+  .lw-app{padding:4px 6px 30px}
+  .lw-btn{font-size:13px;padding:6px 8px}
+  .lw-tab{font-size:12.5px}
+}
+
+
+/* ===== Follow Your Nose: the strolling screen ===== */
+.lw-toasts{top:64px;transition:top .2s}
+.lw-toast.catch{background:#8a5d00}.lw-toast.cue{background:#3c5a2b}.lw-toast.sunset{background:#8a4b2c}
+body.nz-in-game{overflow:hidden}
+body.nz-in-game .lw-app{padding-bottom:0}
+.nz-game{display:flex;flex-direction:column;gap:6px;min-height:0;height:calc(100dvh - 120px)}
+/* HUD */
+.nz-hud-info{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-width:0;flex:1 1 0}
+.nz-hud{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:3px 4px 3px 10px;min-width:0;flex:0 0 auto}
+.nz-hud.night{background:#eef0f6}
+.nz-clock{display:inline-flex;align-items:baseline;gap:4px;font-weight:800;font-variant-numeric:tabular-nums;color:#24414d;white-space:nowrap}
+.nz-clock-g{font-size:18px}
+.nz-clock-t{font-size:24px;min-width:2.6em}
+.nz-ff{font-size:12px;color:var(--accent)}
+.nz-day{font-weight:700;font-size:14px;white-space:nowrap}
+.nz-wx{font-size:15px;white-space:nowrap}
+.nz-wxn{font-size:13px;color:var(--sub)}
+.nz-pts{font-weight:800;color:#8a5d00;white-space:nowrap;font-variant-numeric:tabular-nums}
+.nz-combo{font-weight:800;color:#b5532f;flex:1 1 100%;order:9;min-width:0;white-space:normal;line-height:1.2;font-size:.92em;padding:0 0 2px}
+.nz-combo:empty{display:none}
+.nz-hud-btns{display:flex;gap:4px;margin-left:auto;flex:0 0 auto}
+.nz-hud-btns .lw-btn{padding:4px 8px}
+.nz-inv{gap:4px}
+.nz-inv.done{background:#e7f2ea;border-color:#b9d9c3}
+.nz-inv-t{font-size:12px;font-variant-numeric:tabular-nums}
+.nz-inv-s{display:none;font-size:13px;font-weight:700}
+/* map viewport: the camera follows the walker, nothing to drag */
+.nz-view{position:relative;flex:1 1 auto;min-height:132px;overflow:hidden;border-radius:var(--r);border:1px solid var(--line);background:var(--water);overflow:clip;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}
+.nz-world{position:absolute;left:0;top:0;will-change:transform}
+.nz-tiles,.nz-cues{position:absolute;inset:0}
+.nz-cues{pointer-events:none}
+.nz-tile{position:absolute;width:calc(var(--tile) - 2px);height:calc(var(--tile) - 2px);margin:1px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid rgba(0,0,0,.06);border-radius:7px;background:var(--meadow);overflow:hidden;line-height:1}
+.nz-tile.t-road{background:var(--road)}.nz-tile.t-path{background:var(--path)}.nz-tile.t-meadow{background:var(--meadow)}.nz-tile.t-sand{background:var(--sand)}
+.nz-tile.t-forest{background:var(--forest)}.nz-tile.t-hill{background:var(--hill)}.nz-tile.t-water{background:var(--water);border-color:transparent}.nz-tile.t-reeds{background:var(--reeds)}
+.nz-tile.t-rock{background:var(--rock)}.nz-tile.place{background:var(--place);border-color:#e2d3b9}
+.nz-tile .ic{font-size:calc(var(--tile)*.38);line-height:1}
+.nz-tile .nm{display:block;max-width:100%;max-height:2.1em;margin-top:1px;padding:0 1px;font-size:9.5px;font-weight:700;line-height:1.05;color:#4a3f2e;overflow:hidden;overflow-wrap:anywhere;text-align:center}
+html[lang^="zh"] .nz-tile .nm{font-size:10px}
+.nz-tile.fog{background:var(--mist);border-color:#d8dde1}
+.nz-tile.fog>*{opacity:.5;filter:grayscale(.6)}
+.nz-tile.fog .nm{color:#59616a}
+/* crops of the original scene art */
+.nz-art{display:block;flex:none;background-repeat:no-repeat;border-radius:5px}
+.nz-art.tr{border-radius:50%;opacity:.9}
+.nz-tile.place .nz-art.pl{border-radius:6px}
+.nz-tile.place .nz-art.sc{object-fit:cover}
+.nz-tile.closed{opacity:.45;filter:saturate(.35)}
+/* cues: a sense glyph that grows with its strength; a faint dot trail toward you */
+.nz-cue,.nz-dot,.nz-target{position:absolute;width:var(--tile);height:var(--tile);display:flex;align-items:flex-start;justify-content:flex-end;line-height:1;pointer-events:none}
+.nz-cue{padding:1px 2px 0 0;transition:font-size .4s,opacity .4s}
+.nz-cue.live{animation:nzPulse 1.6s ease-in-out infinite}
+.nz-cue.yday::after{content:'↺';position:absolute;left:3px;top:2px;font-size:11px;font-weight:800;color:#5b4888}
+.nz-dot{align-items:center;justify-content:center;font-size:calc(var(--tile)*.5);font-weight:800;color:#7a5a18}
+.nz-target{border:2px dashed var(--accent);border-radius:8px;box-sizing:border-box}
+@keyframes nzPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+/* the walker */
+.nz-walker{position:absolute;left:0;top:0;width:var(--tile);height:var(--tile);pointer-events:none;z-index:3}
+.nz-fig{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--tile)*.55);line-height:1}
+.nz-walker.moving .nz-fig{animation:nzBob .5s ease-in-out infinite}
+@keyframes nzBob{0%,100%{margin-top:0}50%{margin-top:-3px}}
+/* savour ring: four border quarters light up as it fills */
+.nz-ring{position:absolute;left:50%;top:50%;width:calc(var(--tile)*1.5);height:calc(var(--tile)*1.5);margin:calc(var(--tile)*-.75) 0 0 calc(var(--tile)*-.75);border-radius:50%;border:4px solid rgba(255,255,255,.75);transform:rotate(45deg);opacity:0;transition:opacity .2s}
+.nz-ring.on{opacity:1}
+.nz-ring.q1{border-top-color:var(--gold)}
+.nz-ring.q2{border-top-color:var(--gold);border-right-color:var(--gold)}
+.nz-ring.q3{border-top-color:var(--gold);border-right-color:var(--gold);border-bottom-color:var(--gold)}
+.nz-ring.q4{border-color:var(--gold)}
+.nz-fig .nz-art.walk{border-radius:40%}
+/* gazing: a plain text badge, no effect */
+.nz-gz{position:absolute;right:-2px;top:-4px;display:none;padding:0 4px;border-radius:8px;background:#fff;color:#24414d;font-size:12px;font-weight:800;line-height:16px;border:1px solid #cfd8dc}
+.nz-walker.gazing .nz-gz{display:block}
+/* pinned labels and edge chips (not controls: they never take taps) */
+.nz-zones,.nz-edges{position:absolute;inset:0;pointer-events:none}
+/* R3: covers the part-row left under the last whole row, so the map ends on a tile edge (layout only) */
+.nz-rowslack{position:absolute;left:0;right:0;bottom:0;background:var(--panel2);border-top:1px solid var(--line);pointer-events:auto}
+.nz-zone{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 9px;border-radius:12px;background:rgba(255,253,248,.93);border:1px solid var(--line);text-align:center;color:#3b4245;width:max-content}
+.nz-zone b{font-size:12.5px}.nz-zone small{font-size:11.5px;color:var(--sub);font-weight:600}
+.nz-edge{position:absolute;transform:translate(-50%,-50%);padding:2px 7px;border-radius:999px;background:rgba(255,253,248,.95);border:1px solid #e2d3b9;font-size:15px;font-weight:800;white-space:nowrap;color:#5d4100}
+.nz-edge.live{border-color:var(--gold)}
+/* first-visit hints sit at the bottom of the map, never over the controls */
+.nz-hint{position:absolute;left:6px;right:6px;bottom:6px;display:flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;border-radius:12px;background:var(--gold2);border:1px solid #f0dca6;z-index:4}
+.nz-hint[hidden]{display:none}
+.nz-hint p{margin:0;flex:1 1 auto;font-weight:700;color:#6b4b00;font-size:14px;line-height:1.3}
+/* cue line */
+.nz-cueline{flex:0 0 auto;display:flex;align-items:center;gap:6px;min-height:46px;padding:3px 4px 3px 10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.nz-cue-in{flex:1 1 auto;display:flex;align-items:center;gap:8px;min-width:0}
+.nz-cue-g{font-size:22px;flex:0 0 auto}
+.nz-cue-t{font-size:14px;line-height:1.3;min-width:0}
+.nz-cue-t small{color:var(--sub)}
+.nz-arrow{white-space:nowrap;color:var(--accent)}
+.nz-yday{display:inline-block;padding:0 6px;border-radius:999px;background:#efe7f7;color:#5b4888;font-size:12px;font-weight:800}
+.nz-bar{letter-spacing:1px;color:var(--gold);font-size:15px}
+.nz-end{flex:0 0 auto}
+/* controls: d-pad bottom-left, Sit and gaze bottom-right, in the thumb zone below the map */
+.nz-controls{flex:0 0 auto;display:flex;align-items:stretch;gap:8px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+.nz-dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:4px;flex:0 0 auto}
+.nz-pad{min-width:56px;min-height:56px;width:56px;height:56px;padding:0;font-size:20px;border-radius:14px;background:var(--panel2);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.nz-up{grid-column:2;grid-row:1}.nz-left{grid-column:1;grid-row:2}.nz-down{grid-column:2;grid-row:2}.nz-right{grid-column:3;grid-row:2}
+.nz-pad.held,.nz-gaze.held{background:var(--accent);border-color:var(--accent);color:#fff}
+.nz-keys{flex:1 1 auto;align-self:center;margin:0;color:var(--sub);font-size:13px;text-align:center}
+.nz-gaze{flex:1 1 auto;max-width:260px;min-height:116px;display:flex;flex-direction:column;gap:2px;white-space:normal;border-radius:16px;background:#eef4f7;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.nz-gaze .g{font-size:26px}.nz-gaze .l{font-size:15px}.nz-gaze small{font-weight:600;font-size:11.5px;color:var(--sub)}
+.nz-gaze.held small{color:#e3eff5}
+@media (max-width:799px){.nz-keys{display:none}.nz-gaze{max-width:none}}
+@media (min-width:800px){
+  .nz-controls{justify-content:space-between}
+  .nz-dpad{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px)}
+  .nz-pad{min-width:48px;min-height:48px;width:48px;height:48px}
+  .nz-gaze{min-height:100px;flex:0 0 220px}
+}
+body.nz-night .nz-world{filter:brightness(.78) saturate(.8)}
+/* title, invitation and evening */
+.nz-hero .lw-how{font-size:15px}
+.nz-inv-card{display:flex;gap:12px;align-items:flex-start}
+.nz-inv-face{flex:0 0 auto;font-size:44px;line-height:1}
+.nz-inv-text{font-size:16px}
+.nz-inv-when{font-size:14px}
+.lw-dialog.invite{background:#f7fbf6;border-color:#cfe2c8}
+.nz-eve-facts{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:2px;font-weight:700}
+.nz-how{margin:0 0 8px;padding-left:20px;display:grid;gap:6px}
+.lw-col a.lw-btn{text-decoration:none}
+@media (max-width:420px){
+  .nz-hud{gap:3px 6px;padding-left:7px}
+  .nz-hud-info{gap:0 7px}
+  .nz-clock{flex-basis:100%}
+  .nz-wxn,.nz-inv-t{display:none}
+  .nz-inv-s{display:inline}
+  .nz-clock-t{font-size:21px}
+  .nz-day{font-size:13px}
+}
+@media (max-width:359px){
+  .nz-day{font-size:12px}
+  .nz-clock-g{font-size:15px}
+  .nz-clock-t{font-size:19px;min-width:2.4em}
+  .nz-hud{gap:2px 4px;padding-left:6px}
+  .nz-hud-btns .lw-btn{padding:4px 6px}
+  .nz-cue-t{font-size:13px}
+  .nz-gaze .l{font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){.lw-toast,.lw-toasts,.nz-cue,.nz-ring{transition:none}.nz-cue.live,.nz-walker.moving .nz-fig{animation:none}}
+/* text labels stay visible on phones: emoji alone can render blank */
+@media (max-height:699px){.lw-toast{padding:5px 10px;font-size:13px}.nz-hint p{font-size:13px}}
+/* scorer F r3 (320x568: the map showed about 2 rows): on short phones the pad and gaze take less height (still >= 44 px) and the tip card is compact, so the map gets the room */
+@media (max-width:799px) and (max-height:620px){.nz-pad{min-width:52px;min-height:44px;width:52px;height:44px;font-size:18px}.nz-gaze{min-height:92px}.nz-gaze .g{font-size:20px}.nz-hint{left:4px;right:4px;bottom:4px;padding:2px 2px 2px 8px}.nz-hint p{font-size:12px;line-height:1.25}}
+body.lw-modal-open .lw-toasts{display:none}
+/* in the game the toast sits in the cue-line slot under the map, so it never covers the map's top row */
+.lw-toasts.inline{transform:translateX(-50%);gap:0}
+.lw-toasts.inline .lw-toast{min-height:var(--cueh,44px);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;font-size:14px;line-height:1.2;padding:6px 12px;border-radius:14px}
+.lw-toasts.inline .lw-toast.out{transform:none}
+.nz-noemoji .nz-cue{font-family:Georgia,'Noto Serif',serif;font-weight:800}
+.lw-toast .nz-tsteer{display:none}
+.lw-toasts.inline .lw-toast .nz-tsteer{display:block;flex:none;padding:3px 8px;border-radius:10px;background:rgba(255,255,255,.92);color:#24414d;font-size:14px;white-space:nowrap}
+.lw-toasts.inline .lw-toast .nz-tsteer[hidden]{display:none}
+.nz-tile.far{opacity:.22}
+/* place names never clip: they may run past a small tile on a light pill */
+.nz-tile.place{overflow:visible;z-index:1}
+.nz-tile.place .nm{overflow:visible;overflow-wrap:normal;word-break:normal;max-height:none;padding:0 2px;border-radius:4px;background:rgba(251,243,228,.92)}
+/* Q2: walker on a place tile sits in the top part, leaving the name visible */
+.nz-walker.onplace .nz-fig{bottom:calc(var(--nmh,15px) + 2px);align-items:center}
+/* Q2b: the place under a resting walker shows its name at the bottom edge, so tiles with or without a picture keep it readable */
+.nz-tile.place{justify-content:flex-end}
+/* PA residual: a trail dot on a place tile sits in its top-left corner, above the name */
+.nz-dot.pl{align-items:flex-start;justify-content:flex-start;padding:1px 0 0 3px}
+.nz-walker.onplace .nz-gz{top:-6px}
+/* the cue line's second choice and chain tags: text only */
+.nz-alt{color:var(--sub)}
+.nz-keep{color:var(--accent);font-size:12px;white-space:nowrap}
+.nz-same{white-space:nowrap}
+/* appeal (feel): the clock turns warm while the lanterns burn down and you are still out */
+.nz-clock.hurry .nz-clock-t{color:var(--accent);font-weight:800}
+.nz-tags{color:var(--sub);white-space:normal}
+/* appeal (hook): a way that just opened is outlined and named for a few seconds (text and an outline only) */
+.nz-newway{align-items:flex-end;justify-content:center;border-style:solid}
+.nz-newway span{font-size:10px;font-weight:800;color:var(--accent);background:rgba(251,243,228,.92);border-radius:6px;padding:0 3px;margin-bottom:2px;white-space:nowrap}
+/* appeal: the quest row in the HUD and the goal lines on the evening card (text only) */
+.nz-quest{flex:1 1 100%;order:10;min-width:0;font-size:12px;line-height:1.25;color:var(--sub);white-space:normal}
+.nz-quest:empty{display:none}
+.nz-goal{margin:2px 0 6px;line-height:1.35}
+/* the work phone row: day 1's goal reads as a goal (text only) */
+.nz-quest.phone{color:#8a3d00;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nz-phone-alt{color:#8a3d00;font-weight:700}
+@media (max-width:799px) and (max-height:620px){.nz-quest.phone{display:none}}
+/* scorer F r3: the walker is always findable (a locator ring, drawn over every map layer, savour quarters fill it),
+   a blocked move bumps at once, edge chips can be tapped, the day-1 evening row fits one line */
+.nz-walker{z-index:6}
+.nz-walker .nz-fig{filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.nz-ring{width:calc(var(--tile)*1.12);height:calc(var(--tile)*1.12);margin:calc(var(--tile)*-.56) 0 0 calc(var(--tile)*-.56);border:3px solid #e2572b;box-shadow:0 0 0 2px rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.7);opacity:1}
+.nz-ring.on{border-width:4px;border-color:rgba(255,255,255,.85)}
+.nz-ring.on.q1{border-top-color:var(--gold)}
+.nz-ring.on.q2{border-top-color:var(--gold);border-right-color:var(--gold)}
+.nz-ring.on.q3{border-top-color:var(--gold);border-right-color:var(--gold);border-bottom-color:var(--gold)}
+.nz-ring.on.q4{border-color:var(--gold)}
+.nz-walker.bump .nz-fig{animation:nzBump .26s ease-out}
+@keyframes nzBump{0%,100%{translate:0 0}40%{translate:var(--bx,0) var(--by,0)}}
+.nz-edge{pointer-events:auto;cursor:pointer}
+.nz-quest.eve{color:#7a4a00;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nz-nopay{color:#8a3d00}
+@media (prefers-reduced-motion:reduce){.nz-walker.bump .nz-fig{animation:none}}
+
+/* game-craft V4/P4: the fullscreen button draws an SVG icon; no glyph or text label after it */
+html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-toggle::after{content:none!important}
+html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-toggle .mw-fs-icon{display:block;width:20px;height:20px;flex:0 0 auto}
+/* GAMEPLAY-PLAN (e), director D1/D3: one primary action button in the thumb zone. "Go → bakery" walks you there,
+   "Hold to savour" / "Hold: let time pass" is Sit and gaze; the pad stays for desktop (arrow keys), off on phones */
+.nz-act{flex:1 1 auto;min-height:56px;padding:8px 14px;border-radius:16px;font-size:17px;font-weight:800;line-height:1.2;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;white-space:normal}
+.nz-act.held{filter:brightness(.88);transform:scale(.98)}
+.nz-act.pulse{animation:nzActP .9s ease-in-out infinite alternate}
+@keyframes nzActP{to{box-shadow:0 0 0 6px rgba(255,210,74,.75)}}
+.nz-controls .nz-gaze{display:none}
+@media (max-width:799px),(pointer:coarse){.nz-controls .nz-dpad,.nz-controls .nz-keys{display:none}.nz-act{min-height:60px}}
+/* director A3: the tutorial target glows and the rest of the map dims; the walker stays on top */
+.nz-tut{position:absolute;border-radius:12px;border:3px solid #ffd24a;box-shadow:0 0 0 3000px rgba(18,14,30,.42),0 0 18px 6px rgba(255,210,74,.9);z-index:5;pointer-events:none;animation:nzTutP 1s ease-in-out infinite alternate}
+.nz-tut[hidden]{display:none}
+@keyframes nzTutP{to{transform:scale(1.08)}}
+.nz-coach{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:7;background:#fff7d6;border:2px solid #ffd24a;border-radius:14px;padding:8px 14px;font-weight:800;font-size:16px;line-height:1.25;color:#5b4300;white-space:nowrap;max-width:94%;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.nz-coach[hidden]{display:none}
+.nz-coach::after{content:'▼';position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);color:#ffd24a;font-size:14px}
+@media (prefers-reduced-motion:reduce){.nz-tut,.nz-act.pulse{animation:none}}
+/* GAMEPLAY-PLAN (e), director A5/D2/D4: on a phone the game owns the screen. The site bar and studio toolbar fold into
+   the ☰ menu during play; the HUD is one 44 px row (clock · weather · ★ · chain · invitation · journal · ☰); every
+   tap target is at least 44x44 and every line you read in play is at least 14 px */
+.nz-edge{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.nz-menu-tools:empty{display:none}
+.nz-menu-tools .lw-top-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0}
+@media (max-width:799px),(pointer:coarse){
+  body.nz-in-game .arcade-return,body.nz-in-game .lw-header{display:none}
+  body.nz-in-game .lw-app{padding-top:4px}
+  .nz-hud{flex-wrap:wrap;min-height:44px;padding:0 0 0 8px;gap:0 6px}
+  .nz-hud-info{flex-wrap:nowrap;gap:0 8px;overflow:hidden}
+  .nz-day,.nz-wxn,.nz-inv-t,.nz-inv-s,.emo .nz-btn-t{display:none}
+  /* a closed district is named, not explained, on the map (a tap on it says when it opens): it covers less */
+  .nz-zone{padding:3px 8px;opacity:.88;pointer-events:none}.nz-zone small{display:none}.nz-zone b{font-size:14px}
+  .nz-hud-btns .lw-btn{min-width:44px;min-height:44px;padding:0 6px}
+  .nz-combo{flex:0 1 auto;order:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;padding:0}
+  .nz-quest{font-size:14px;line-height:1.3;padding:0 0 3px}
+  .nz-cueline small,.nz-cueline .nz-tags{font-size:14px}
+  .lw-toast{font-size:14px}
+}

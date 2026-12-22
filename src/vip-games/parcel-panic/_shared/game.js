@@ -21,12 +21,17 @@ function setArcadePortrait(next){
  if(portrait===next&&cv.width===w&&cv.height===h)return;
  portrait=next;cv.width=w;cv.height=h;
 }
+// Portrait phones get the upright 540x960 board in the page too, not only in fullscreen.
+function inlinePortrait(){
+ const on=!document.documentElement.classList.contains("mw-mini-fullscreen-on")&&window.innerWidth<=640&&window.innerHeight>window.innerWidth*1.2;
+ document.documentElement.classList.toggle("pp-inline-portrait",on);return on;
+}
 function syncCanvasViewport(){
  const next=document.documentElement.classList.contains("mw-mini-fullscreen-on")&&
   !!document.querySelector(".mw-mini-arcade-frame.mw-mini-portrait");
- setArcadePortrait(next);
+ setArcadePortrait(next||inlinePortrait());
 }
-window.MorrowwishArcadeViewport={setPortrait:setArcadePortrait,sync:syncCanvasViewport,
+window.MorrowwishArcadeViewport={setPortrait:p=>setArcadePortrait(p||inlinePortrait()),sync:syncCanvasViewport,
  get state(){return {portrait,width:cv.width,height:cv.height}}};
 window.addEventListener("morrowwish-mini-viewport-change",syncCanvasViewport);
 window.addEventListener("resize",syncCanvasViewport);
@@ -192,10 +197,8 @@ draw(){bg("#052a46","#086080");glow(500,140,380,"#15ffe516");for(let i=0;i<20;i+
 hud(){return "Your aquarium progress is saved in this browser";}};
 };
 function point(e){syncCanvasViewport();const a=cv.getBoundingClientRect();
- if(portrait&&GAME==="parcel-panic"){
-  const x=(e.clientX-a.left)*540/a.width,y=(e.clientY-a.top)*960/a.height;
-  return{x:clamp((x+26.7272727)*275/170,0,W),y:clamp(45+(y-120)/1.7,0,H)};
- }
+ // The sorting hub reads canvas pixels in both orientations.
+ if(GAME==="parcel-panic")return{x:clamp((e.clientX-a.left)*cv.width/a.width,0,cv.width),y:clamp((e.clientY-a.top)*cv.height/a.height,0,cv.height)};
  if(portrait&&GAME==="flip-dash"){
   const x=(e.clientX-a.left)*540/a.width,y=(e.clientY-a.top)*960/a.height;
   return{x:clamp(960-y,0,W),y:clamp(x,0,H)};
@@ -219,7 +222,7 @@ cv.addEventListener("pointerup",e=>{
  try{cv.releasePointerCapture(e.pointerId)}catch(_){}
 });
 cv.addEventListener("pointercancel",()=>{held=false;mode.up?.(-1,-1);});
-window.addEventListener("keydown",e=>{if(!running)return;if([" ","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))e.preventDefault();mode.key?.(e.key);});
+window.addEventListener("keydown",e=>{if(!running)return;if([" ","Enter","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))e.preventDefault();mode.key?.(e.key);});
 mode=(G[GAME]||G["parcel-panic"])();mode.init(1);
 document.getElementById("best").textContent=localStorage.getItem("arcade-high-"+GAME)||"0";
 document.getElementById("restart").onclick=()=>{track("restart");start();};

@@ -232,3 +232,14 @@ console.log('check-cat-bond-vip-title-guide: OK (4 title lines match public; fir
 }
 console.log('check-cat-bond-vip-title-guide: OK (battle 1 Manual with the full guide; Auto unlocks after it)');
 assert.match(read(VIP + 'js/ui.js'), /isTouch&&!on&&!this\.game\.battle\.firstBattleManual\)this\.game\.touchAutoFire=true/, 'a tap on the locked Auto button does not turn on phone auto-attack in battle 1');
+
+// ---- 5. landscape phones: no Q/E/R key line, skill names get the row (ledger residual 2) ----
+{
+  const css = read(VIP + 'css/style.css');
+  const m = css.match(/@media\(max-height:530px\) and \(pointer:coarse\) and \(orientation:landscape\)\{\s*#stage #battle-ui \.move-bar \.move \.mv-k\{display:none!important\}\s*#stage #battle-ui \.move-bar \.move \.mv-name\{([^}]*)\}/);
+  assert.ok(m, 'landscape phones hide the key line on every battle button');
+  assert.match(m[1], /white-space:normal!important/, 'landscape skill names wrap');
+  assert.match(m[1], /-webkit-line-clamp:2/, 'landscape skill names get two lines');
+  assert.match(m[1], /overflow-wrap:break-word/, 'landscape skill names keep words whole');
+}
+console.log('check-cat-bond-vip-title-guide: OK (landscape phones: no key letters, names wrap)');
