@@ -454,7 +454,7 @@ let guided=false,guideOn=false,helpN=0,helpUntil=-1,snaps=[],autoK=-1,crashX=-1,
 // for the card; wallXs: the level's wall positions in order (a wall of 2-4 blocks is one wall).
 let crash=null,crashes=[],wallXs=[],lastStars=0;
 // crashShow: wall seconds the crash flash stays up (the 0.5 s freeze and 1 s of the rewound run), so it is seen.
-let crashShow=0;
+let crashShow=0,crashY=0;
 // The rewind after a crash's 0.5 s freeze: back to the rescue snapshot (see rescue), with the rescue flip queued.
 function rewind(){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;autoK=r.k;rewound=true;GH=null;arcD=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
  if(r.k<0||crashN>=3)S.invuln=Math.max(S.invuln,D.t-S.t+.6);
@@ -535,7 +535,8 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   if(e==="flip"){burst(223,y,"#76eaff",8);shake=4;vibrate(9);tone(S.dir<0?590:465);}
   // Landing: a small puff and a light shake. Death: a burst, flash and shake at the runner (the card follows).
   else if(e==="land"){burst(HXe,y,"#76eaff",5);shake=Math.max(shake,2);}
-  // A guided crash is heard too (the classic death tone; strangers missed a silent one).
+  // A guided crash is heard too (tone 230, the classic death pitch); strangers missed a silent one. With studio audio
+  // this is a soft note (review R15-1, open: the studio fail sound needs a reviewed sandbox key).
   else if(e==="die"){burst(HXe,y,"#f67f97",20);flash=Math.max(flash,.7);shake=10;vibrate(40);if(guided)tone(230);}
   else if(e==="star"){combo=S.got%3;winEffect(HXe,y);}
   else if(e==="shield"){burst(HXe,y,"#8fe3ff",16);tone(720);say(W.lv.easy?"SHIELD READY":"SHIELD READY · STAR 2 LOST",W.lv.easy?"护盾就绪":"护盾就绪 · 失去第 2 颗星");}
@@ -558,7 +559,7 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   // game-over notes through run_end, or tone(230) without studio audio, the same calls as a CLASSIC death.
   else if(e==="die"){shake=11;flash=1;}
  }}
-function end(){if(ended)return;ended=true;const tShow=+tText(S.t),stars=starsOf(S,W),all=levels(),next=S.cleared&&idx+1<all.length,pct=Math.min(100,Math.floor(S.dist/W.length*100));
+function end(){if(ended)return;ended=true;crashShow=0;const tShow=+tText(S.t),stars=starsOf(S,W),all=levels(),next=S.cleared&&idx+1<all.length,pct=Math.min(100,Math.floor(S.dist/W.length*100));
  // A daily run keeps "Nice work!" (its card counts the daily star, not level stars): lastStars 2.
  lastStars=W.lv.daily?2:stars.reduce((a,b)=>a+(b?1:0),0);
  // A daily (x1.1 speed) or checkpoint run never sets the ghost. A clear faster than the saved ghost (at least one step, its time being kept to 0.1 ms) or the first clear becomes
@@ -655,7 +656,7 @@ tick(dt){
    // The crash stays on screen for 0.5 s (see tick), then rewinds; the card later says where it was.
    if(S.dead){const RXd=PX+S.dist;let n=0;if(S.dead!=="laser")for(let i=0;i<wallXs.length;i++)if(!n||Math.abs(wallXs[i]-RXd)<Math.abs(wallXs[n-1]-RXd))n=i+1;
     crashes.push({pct:Math.min(99,Math.floor(S.dist/W.length*100)),laser:S.dead==="laser",n,of:wallXs.length});
-    crash={t:.5,x:RXd,y:S.y};crashShow=1.5;acc=0;pending=0;guideOn=false;toast=null;break;}}
+    crash={t:.5,x:RXd,y:S.y};crashShow=1.5;crashY=S.y;acc=0;pending=0;guideOn=false;toast=null;break;}}
   if(midCp&&!S.cp&&!S.dead&&!S.cleared&&!(cpSave&&cpSave.idx===idx)&&S.dist>=W.length*.5){cpSave={idx,S:clone(S)};say("CHECKPOINT","检查点",1.1);}
   if(S.dead||S.cleared)end();}
  // A notice that ends hands over to the one it cut into; one with no time left is skipped, never drawn at alpha 0.
@@ -742,8 +743,8 @@ draw(){
  for(const [x,y,lab,z] of labels)txt(x,y,lab,z,"#e0faff");
  // A guided crash, held 0.5 s (see tick): the flash beside the runner where it hit, sideways 90 px off the rail it hit,
  // upright 70 px below the runner row (the block it hit is above it), so it never covers the runner or the block.
- // It stays 1 s into the rewound run, at the same place on screen (beside the runner).
- if(crashShow>0){const lab=L("CRASH · REWIND","撞到了！倒带"),cy0=crash?crash.y:S.y,[cx,cy]=at(PX+S.dist,cy0<268?cy0+90:cy0-90);
+ // It stays 1 s into the rewound run, at the same place on screen (the crash height, beside the runner row).
+ if(crashShow>0){const lab=L("CRASH · REWIND","撞到了！倒带"),[cx,cy]=at(PX+S.dist,crashY<268?crashY+90:crashY-90);
   if(P)txt(270,Math.min(BOT-20,cy+70),lab,24,"#ffb6c8");else txt(Math.max(130,Math.min(830,cx)),cy,lab,24,"#ffb6c8");}
  // The best-run ghost, just before the runner, with the public ghost.js look (body, eye, label) at its own track
  // place: shown while it is on the board (upright inside the lane frames) and still racing. Its label sits in the
