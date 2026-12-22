@@ -366,7 +366,7 @@ function createMode(api){
      guide={kind:"switch",id:p.to,text:gDone.flip?t().gFlip2:t().gFlip,key:"flip"};return;}}}
   // Day 2 opens like day 1: the belt waits at the first decision on each switch, the new switch on its own.
   // The switch that opens with the pink bay is always taught once, at its first pink box (e15c1dcc fix 4).
-  if(d===1){const isNew=id=>!!(map.closed&&map.closed.nodes.includes(id));for(const p of s.parcels){if(p.from===p.to||node(p.to).type!=="switch"||gDone["sw:"+p.to])continue;
+  if(d===1){const isNew=id=>!!(map.closed&&map.closed.nodes.includes(id));for(const p of s.parcels){if(p.from===p.to||node(p.to).type!=="switch"||(gDone["sw:"+p.to]|0)>=(isNew(p.to)?2:1))continue;
     if((gDone.flip2|0)>=2&&!isNew(p.to))continue;
     if(p.len-p.d<=1.05&&endColour(route(p.to))!==p.colour&&endColour(node(p.to).out[1-(s.switches[p.to]|0)])===p.colour){
      guide={kind:"switch",id:p.to,text:gDone.flip2||isNew(p.to)?t().gNewSw:t().gFlipD2,key:"flip2",sw:p.to};return;}}}
@@ -427,7 +427,7 @@ function createMode(api){
     // Plan (c): one line at the first box of the day's new rule (days 4 and 7; the lock on day 5 speaks at the first flip).
     else if(map.id==="m4"&&p.kind==="mystery"&&!gDone.myst){gDone.myst=1;say(t().gMyst,COL[1],2.8);}
     else if(map.id==="m7"&&spIds.length>1&&p.from!==spIds[0]&&!gDone.chutes){gDone.chutes=1;say(t().gChutes,COL[1],2.8);}if(!map.endless&&(s.spawned|0)>=(s.total|0)&&!gDone.lastOut){gDone.lastOut=1;say(t().lastOut,COL[1],3);}api.event("parcel_spawned",{kind:TK(p.kind),color:p.colour});break;
-   case"flip":{sfx(e.just?"perfect":"tick");api.vibrate?.(8);if(guide&&guide.kind==="switch"&&guide.id===e.id){if(guide.sw)gDone["sw:"+guide.sw]=1;guideDone(guide.key);}
+   case"flip":{sfx(e.just?"perfect":"tick");api.vibrate?.(8);if(guide&&guide.kind==="switch"&&guide.id===e.id){if(guide.sw)gDone["sw:"+guide.sw]=(gDone["sw:"+guide.sw]|0)+1;guideDone(guide.key);}
     if(e.just){flash[e.id]=.25;say(t().just,COL[1]);}break;}
    case"closed":{const cs=map.closed,tk=cs&&cs.nodes.find(id=>node(id).type==="truck");say(t().closedMsg(t().colour[node(tk)?.colour]||"",Math.max(1,(cs.at|0)-(s.spawned|0))),g.pl.text,2.2);sfx("drop");break;}
    case"open":{const tk=(e.nodes||[]).find(id=>node(id).type==="truck");say(t().opened(t().colour[node(tk)?.colour]||""),COL[1],3);sfx("shift");api.vibrate?.(20);break;}

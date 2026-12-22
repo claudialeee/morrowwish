@@ -90,6 +90,7 @@ TRACK.createSim=({map,seed})=>{
  // (result.medal), earned by calling boxes early, so a perfect day is never short of a star.
  // An endless shift always ends at the returns limit; its stars come from the parcels delivered (map.starAt).
  const stars=()=>s.phase!=="done"?0:map.endless?(map.starAt||[]).filter(v=>s.delivered>=v).length:s.wrong===0&&s.expressLate===0?3:s.returns<=(map.allow2!=null?map.allow2:1)?2:1;
+ const forgives=p=>(map.forgive||(map.forgiveTillLesson&&!s.lessonDone)||(s.forgiven|0)<(map.forgiveFirst|0))&&!p.again;
  const result=()=>({mapId:map.id,done:s.phase==="done",stars:stars(),delivered:s.delivered,total:s.total,returns:s.returns,
   expressOk:s.expressOk,expressLate:s.expressLate,score:s.score,seconds:s.t,rushes:s.rushes,early:s.early,target:map.target||0,endless:!!map.endless,
   wrong:s.wrong,medal:s.phase==="done"&&!map.endless&&!!map.target&&s.score>=map.target});
@@ -100,7 +101,8 @@ TRACK.createSim=({map,seed})=>{
    if(p.colour!==tr.colour&&p.doomed){emit({type:"wrong",p,truck:id,landed:true});return true;}
    if(p.colour!==tr.colour){const lost=s.streak;s.wrong++;s.streak=0;
     // Day 1 (map.forgive): a box at the wrong truck rides round once more from the chute and is not a return; a second miss counts.
-    if((map.forgive||(map.forgiveTillLesson&&!s.lessonDone))&&!p.again){plan.push({colour:p.colour,kind:"normal",spawn:spawns[0],gap:1.5,again:true});n++; // the same box again, so s.total (the day's box count) stays
+    // Day 2 (map.forgiveFirst): the first n wrong boxes of the day ride round the same way, so a Day 1 graduate learns the new switch.
+    if(forgives(p)){s.forgiven=(s.forgiven|0)+1;plan.push({colour:p.colour,kind:"normal",spawn:spawns[0],gap:1.5,again:true});n++; // the same box again, so s.total (the day's box count) stays
      emit({type:"wrong",p,truck:id,streakLost:lost,forgiven:true});return true;}
     s.returns++;emit({type:"wrong",p,truck:id,streakLost:lost});return true;}
    const ex=p.kind==="express";s.delivered++;s.streak++;s.score+=10+2*Math.min(s.streak,10)+(ex?30:0);if(ex)s.expressOk++;
@@ -113,7 +115,7 @@ TRACK.createSim=({map,seed})=>{
   if(v.type==="switch"){p.visits=p.visits||{};if((p.visits[id]=(p.visits[id]||0)+1)>3){const lost=s.streak;remove(p);s.returns++;s.wrong++;s.streak=0;
    emit({type:"wrong",p,truck:id,lost:true,streakLost:lost});return true;}}
   const nx=nextOf(g,id,s.switches),ok=enter(p,id,nx);
-  if(ok&&v.type==="switch"&&!p.doomed&&!canReach[p.to].has(p.colour)){const forgivable=(map.forgive||(map.forgiveTillLesson&&!s.lessonDone))&&!p.again;
+  if(ok&&v.type==="switch"&&!p.doomed&&!canReach[p.to].has(p.colour)){const forgivable=forgives(p);
    if(!forgivable){const lost=s.streak;p.doomed=true;if(p.kind==="express"){p.kind="normal";p.deadline=null;}s.returns++;s.wrong++;s.streak=0;emit({type:"wrong",p,truck:null,early:true,streakLost:lost});}}
   return ok;}
  function substep(h){s.t+=h;

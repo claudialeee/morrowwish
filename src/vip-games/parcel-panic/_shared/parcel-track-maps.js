@@ -15,13 +15,13 @@ TRACK.MAPS=[
   tip:{en:"Switches stay where you set them. The pink bay opens after 6 boxes.",zh:"道岔拨到哪边就停在哪边。6 件之后粉色车位开放。"},
   // One new piece at a time (stranger runs at edbb7f16 and 85dc56f6): one switch and two bays for the first six boxes,
   // then the second switch and the pink bay open with a pink box; the truck tap is coached later (board).
-  closed:{at:6,nodes:["S2","R2","T2"]},soft:{n:6,mul:.8},
+  closed:{at:6,nodes:["S2","R2","T2"]},soft:{n:12,mul:.8},
   grid:[7,11],speed:1.1,
   nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:3,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:3},
    S2:{x:3,y:5,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:5},
    T0:truck(1,10,0,4,5),T1:truck(3,10,1,4,5),T2:truck(5,10,2,4,5)},
   edges:[["A","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
-  parcels:{count:26,gap:3.2,first:2.4,intro:6,ramp:[[0,5],[6,4.6],[12,3.8],[18,3.2]],colours:[0,1,2],express:0,mystery:0,expressTime:17},spawns:["A"]},
+  parcels:{count:26,gap:3.2,first:2.4,intro:6,ramp:[[0,5],[6,4.8],[12,4.2],[18,3.6]],colours:[0,1,2],express:0,mystery:0,expressTime:17},spawns:["A"]},
 
  {id:"m3",target:1200,name:{en:"The Siding",zh:"暂存支线"},
   tip:{en:"Truck gone? Park a box in the siding, then tap it to release.",zh:"货车开走了？先把包裹停进暂存线，再点击放行。"},
@@ -104,7 +104,7 @@ TRACK.MAPS=[
 // who never calls early still meets a rising bar (the third star is the callers' bar).
 // Day 1 cannot be lost (a box at the wrong truck rides round again) and days 1-2 never end on returns: the first
 // possible fail is day 3.
-TRACK.MAPS.forEach((m,i)=>{m.allow2=i<4?2:i<6?1:0;m.forgive=i===0;m.noFail=i<1;if(i===1)m.maxReturns=10;
+TRACK.MAPS.forEach((m,i)=>{m.allow2=i<4?2:i<6?1:0;m.forgive=i===0;m.noFail=i<1;if(i===1){m.maxReturns=10;m.forgiveFirst=6;}
  // Day 3 cannot fail before the siding is taught: a wrong box rides round again until the siding has released a box once.
  if(i===2)m.forgiveTillLesson=true;});
 // One new piece per day (GAMEPLAY-PLAN c; express waits for day 4, so days 2-3 add one thing each). The result card
