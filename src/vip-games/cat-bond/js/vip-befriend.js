@@ -278,7 +278,8 @@ function fishChip(b){
   chip.innerHTML='<span class="bf-ico" aria-hidden="true">🐠</span><b class="bf-n"></b>';bar.appendChild(chip);}
  // The first time the chip shows, it names the fish trade in plain words (director day5b item 1).
  const S=window.State?.S;
- if(S&&!S.cbFishTipSeen&&!b.masteryChallenge){S.cbFishTipSeen=true;window.State.save?.();
+ // Not during the guided first fight (director rev 153: one line at a time); it shows in the next fight.
+ if(S&&!S.cbFishTipSeen&&!b.masteryChallenge&&!b.coach&&catches()>=1){S.cbFishTipSeen=true;window.State.save?.();
   const tip=document.createElement('span');tip.className='bf-tip';
   // Rule H2: true for every pick (a Hungry cat's Treat is a right read but costs 🐠1 and pays no +2).
   // Rule H2: no exact number here (a scared or second-try read pays 0; early Treats are free); the price is on each button.

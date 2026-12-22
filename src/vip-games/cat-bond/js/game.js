@@ -1759,6 +1759,8 @@ class Game {
         const message=goal?goal:showcase
           ?(chinese?(b.autoMode?'💞 合击已就绪！小猫即将释放，也可点击合击。':this.isTouch?'💞 合击已就绪！点右上角「双猫合击！」。':'💞 合击已就绪！按 F 或点击合击。')
             :(b.autoMode?'💞 Duo ready! Your cats will cast, or tap 「Duo attack!」.':this.isTouch?'💞 Duo ready! Tap 「Duo attack!」 at the top right.':'💞 Duo ready! Press F or click 「Duo attack!」.'))
+          // The guided first fight says one short line, nothing else (director rev 153: at most 8 words, one at a time).
+          :coach.short?(chinese?step.zh:step.en)
           :(chinese?'操作练习 ':'Practice ')+(coach.i+1)+'/'+coach.steps.length+' · '+(chinese?step.zh:step.en);
         if(coachCard.textContent!==message)coachCard.textContent=message;
         // Above the joystick, never on it: the first fight's practice line asks the player to drag it (day 2).
@@ -2295,6 +2297,11 @@ class Game {
         wrap.replaceChildren();return;}}
     // One toast at a time everywhere, and a repeat of the one on screen is dropped (stranger at 0546cf38: stacked hints).
     if(!battle){if(wrap.lastElementChild?.textContent===message)return;wrap.replaceChildren();}
+    // In the yard the one toast sits under the yard banner, never on it (director rev 157; first-play audit at 4827075b8
+    // en320 037: 「A wild cat is peeking…」 over 「Your duo is ready…」).
+    if(!battle){const fq=document.getElementById('first-quest'),host=wrap.offsetParent?.getBoundingClientRect?.();
+      const r=fq&&!fq.hidden&&fq.getClientRects().length?fq.getBoundingClientRect():null;
+      wrap.style.top=r&&host?Math.round(r.bottom-host.top+6)+'px':'';}else wrap.style.top='';
     // Never on top of the guide banner (stranger at fe2be84e: the two stacked at the top): sit just below it.
     if(!battle)for(const k of ['top','left','right','transform','width','max-height'])wrap.style.removeProperty(k);
     el.textContent=message;wrap.appendChild(el);
