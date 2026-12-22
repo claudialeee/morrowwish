@@ -146,12 +146,16 @@ await check('Stage guard: everything under the duel turns inert except the duel,
  assert.equal(D.guardStage(host,true),2);assert.equal(story.inert,true);assert.equal(garden.inert,true);assert.equal(duel.inert,false);assert.equal(bar.inert,false,'the Menu stays reachable');
  assert.equal(D.guardStage(host,false),2);assert.equal(story.inert,false);assert.equal(pre.inert,true,'an element inert before the duel stays inert');
 });
-await check('Early fights (director B2/B3): fight 1 is safe, easy, 2 -> 3 bells; fight 2 easy 3 -> 4 and can be lost; fights 1-3 have no twist or fake goal, and a guardian among them tops out at tier 2.',async()=>{
+await check('Early fights (director RETURN 07:29Z, B2/B3): no opening duel; fight 1 is the tutorial (waiting 1-bell practice, then 2 bells, safe); fight 2 safe 2 -> 3; fight 3 3 -> 4 and the first that can be lost; fight 4 tops out at tier 2; fights 1-4 have no twist or fake goal.',async()=>{
  const run=async(S,boss)=>{const eng=fakeEngine(),b=battleStub({libraryEncounter:{region:boss,bossId:boss,cleared:false},regionalCombat:{region:boss},enemies:[{hp:900,maxhp:900,alive:true,combatName:['x','x']}]});
   const game={battle:b};D.holdBattle(b);await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});await tick();return eng.calls[0];};
- const f1=await run({},'forest');assert.equal(f1.safe,true);assert.equal(f1.easy,true);assert.equal(f1.startBells,2);assert.equal(f1.maxBells,3);assert.equal(f1.twist,undefined,'no twist in fight 1');assert.ok(f1.tier<=2);assert.equal(f1.goal,undefined);assert.ok(f1.foe.hp<=160);assert.ok(!/1\/3|1 of 3/.test(JSON.stringify(f1.foe.name)),'an easy early guardian is one duel, not three');assert.ok(/forest-arena/.test(f1.art?.backdrop||''),'the region arena is behind the duel');
- const f2=await run({vipDuels:{v:1,won:{yard:1},bells:{},wild:{},clean:{},fights:1}},'forest');assert.equal(f2.safe,undefined,'fight 2 can be lost');assert.equal(f2.startBells,3);assert.equal(f2.maxBells,4);assert.equal(f2.twist,undefined);
- const f3=await run({vipDuels:{v:1,won:{yard:2},bells:{},wild:{},clean:{},fights:2}},'tidecave');assert.equal(f3.twist,undefined,'the guardian keeps only the cracked note');assert.ok(f3.tier<=2&&f3.planTier<=2);assert.equal(f3.goal,undefined);assert.equal(f3.goalCard,undefined);
+ const at=n=>({vipDuels:{v:1,won:{yard:n},bells:{},wild:{},clean:{},fights:n}});
+ const f1=await run({},'forest');assert.equal(f1.safe,true);assert.equal(f1.practice,true);assert.equal(f1.easy,true);assert.equal(f1.maxBells,2);assert.equal(f1.coach,true);assert.equal(f1.twist,undefined);assert.ok(f1.tier<=1);assert.equal(f1.goal,undefined);assert.ok(f1.foe.hp<=160);
+ assert.ok(!/1\/3|1 of 3/.test(JSON.stringify(f1.foe.name)),'an easy early guardian is one duel, not three');assert.ok(/forest-arena/.test(f1.art?.backdrop||''),'the region arena is behind the duel');
+ const f2=await run(at(1),'forest');assert.equal(f2.safe,true,'fight 2 cannot be lost either');assert.equal(f2.practice,undefined);assert.equal(f2.startBells,2);assert.equal(f2.maxBells,3);assert.equal(f2.twist,undefined);
+ const f3=await run(at(2),'forest');assert.equal(f3.safe,undefined,'fight 3 is the first that can be lost');assert.equal(f3.startBells,3);assert.equal(f3.maxBells,4);assert.equal(f3.twist,undefined);
+ const f4=await run(at(3),'tidecave');assert.equal(f4.twist,undefined,'a guardian keeps only the cracked note');assert.ok(f4.tier<=2&&f4.planTier<=2);assert.equal(f4.goal,undefined);assert.equal(f4.goalCard,undefined);
+ assert.equal(globalThis.window?.StarbellOpeningDuel,undefined,'no opening duel hook');
 });
 await check('Rising duels: a story guardian with fewer than two won duels in its region plays tier 1 -> 2 -> 3 back to back; a win needs every verse.',async()=>{
  assert.deepEqual(D.risingVerses(1),[1,2,3]);assert.deepEqual(D.risingVerses(2),[2,3]);assert.deepEqual(D.risingVerses(3),[3]);
@@ -358,7 +362,7 @@ await check('B-01 "This time, I choose": B-03 keeps chords +20% and Luna joins o
 });
 await check('Wiring: index.html loads the module after the game scripts; no static engine import; no drawn art.',()=>{
  const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');
- const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-27'),j=html.indexOf('js/resonance/integration-entry.mjs');
+ const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-28'),j=html.indexOf('js/resonance/integration-entry.mjs');
  assert.ok(i>0&&j>0&&i>j,'module tag after integration-entry');
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/duel/duel-integration.mjs',import.meta.url)),'utf8');
  assert.doesNotMatch(src,/^import\s/m,'the engine is never statically imported');

@@ -3,8 +3,8 @@
 // The cards come first and turn on their own (a tap turns them sooner); the last one hands over to the opening duel,
 // which answers the far bell (appeal B fix 1). Classic mode has no duel hook, so the cards end in the garden.
 // Their pictures are painted slots (vip-art-slots.mjs); until jxianhua adds them the cards are text only.
-import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-23";
-import {slotImage} from "./vip-art-slots.mjs?v=vip-story-23";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-24";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-story-24";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const tr=(zh,en)=>lang()==="zh"?zh:en;
 function syncHomeLink(){const a=document.getElementById('cb-home');if(!a)return;const label=tr('返回 Morrow Wish','Back to Morrow Wish');a.textContent=tr('← Morrow Wish 首页','← Morrow Wish');a.setAttribute('aria-label',label);}
@@ -33,12 +33,12 @@ function openContext(owner){
  // The two lore cards (0, 1) are not shown in the first minute; their lines stay here for the story book.
  let step=2,answered=false,busy=false,disposed=false,timers=[],autoT=0,autoAnim=null,glow=null;
  const AUTO=[3600,3600,0,2500]; // ms a card stays before it turns by itself; 0 = waits for the player (the bell)
- const later=(fn,ms)=>timers.push((window.StarbellGamePix?.clock||window).setTimeout(()=>{if(!disposed&&owner===window.State.S)fn();},ms));
+ const later=(fn,ms)=>timers.push(window.setTimeout(()=>{if(!disposed&&owner===window.State.S)fn();},ms));
  function render(){
   const card=answered?3:step;
   title.textContent=[tr("很久以前","Long ago"),tr("后来","And then"),tr("爪子里的小铃","A bell in your paw"),""][card];
   body.textContent=[tr("很久以前，中央星铃响一声，六地的猫就记得回家的路。","Long ago, one toll of the Star Bell reminded every cat in six lands of the way home."),tr("后来，它的铃舌碎成了两半。","Then its tongue broke in two."),"",tr("你只摇了一下，却响了两声","You rang once. It rang twice")][card];
-  label.textContent=[tr("后来呢？","And then?"),tr("睁开眼睛","Open your eyes"),tr("点它摇一下","Tap to ring"),tr("去回应它","Answer it")][card];
+  label.textContent=[tr("后来呢？","And then?"),tr("睁开眼睛","Open your eyes"),tr("点它摇一下","Tap to ring"),tr("去找回铃的猫","Find who rang back")][card];
   title.hidden=!title.textContent;body.hidden=!body.textContent;
   skip.textContent=tr("跳过","Skip");skip.hidden=card===2;bell.hidden=card!==2;bell.style.width=bell.style.maxWidth=card===2?"56px":"26px";bell.style.height=bell.style.maxHeight=card===2?"60px":"28px";
   play.style.minHeight=card===2?"88px":"44px";play.style.minWidth=card===2?"160px":"";play.style.fontSize=card===2?"18px":"14px";
@@ -47,7 +47,7 @@ function openContext(owner){
  // Each card turns by itself after AUTO[card] ms; the thin bar under the buttons shows when.
  function arm(card){clearTimeout(autoT);autoAnim?.cancel?.();fuseFill.style.width="0";fuse.hidden=!AUTO[card];if(busy||disposed||!AUTO[card])return;
   const ms=AUTO[card];autoAnim=fuseFill.animate?.([{width:"0%"},{width:"100%"}],{duration:ms,fill:"forwards"})||null;
-  autoT=(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(!disposed&&owner===window.State.S&&!busy&&!root.hidden)play.onclick();},ms);timers.push(autoT);}
+  autoT=window.setTimeout(()=>{if(!disposed&&owner===window.State.S&&!busy&&!root.hidden)play.onclick();},ms);timers.push(autoT);}
  // The last card (or Skip) hands over to the opening duel when one is waiting; its end closes the cards.
  function finish(){const duel=window.StarbellOpeningDuel;clearTimeout(autoT);autoAnim?.cancel?.();
   if(duel?.wanted?.()&&!root.dataset.duelStarted){root.dataset.duelStarted="1";root.hidden=true;duel.run(root,dispose);return;}dispose();}
@@ -56,8 +56,9 @@ function openContext(owner){
  play.onclick=()=>{if(answered){finish();return;}if(busy||disposed)return;
   if(step<2){step++;render();play.focus();return;}
   busy=true;play.disabled=true;clearTimeout(autoT);autoAnim?.cancel?.();glow?.cancel?.();
-  // One shake, two notes: the near call, then the far answer from across the garden.
-  window.MorrowwishAudio?.note?.(392,.26,.13);pulse(46,62,"#e9b96b");
+  // One shake, two notes: the near call, then the far answer from across the garden. The card answers at once.
+  body.hidden=false;body.textContent=tr("叮——","Ding—");play.animate?.([{transform:"scale(1)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],{duration:260});
+  window.MorrowwishAudio?.note?.(392,.26,.13);pulse(46,62,"#e9b96b");pulse(46,62,"#fff3dc");
   later(()=>{window.MorrowwishAudio?.note?.(523.25,.3,.12);pulse(72,46,"#a5d6d6");},700);
   later(()=>{answered=true;busy=false;play.disabled=false;render();play.focus();},1100);
  };

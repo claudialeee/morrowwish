@@ -8,7 +8,7 @@
 // No art: text, borders and layout only.
 
 export const CLASSIC_KEY="sb-vip-classic";
-export const ENGINE_URL="./ring-back.mjs?v=vip-duel-27";
+export const ENGINE_URL="./ring-back.mjs?v=vip-duel-28";
 // The opening hook (appeal §1): an unnamed bell, a voice that asks to be answered, and one note too many at the end.
 export const OPENING_FOE=Object.freeze({name:["某处的铃声","A bell somewhere"],hp:80}); // short: the practice plus about two phrases
 export const OPENING_SKIP=Object.freeze(["跳过，直接看故事","Skip to the story"]);
@@ -40,7 +40,7 @@ export const REGION_ART=Object.freeze({opening:"garden/sunlit-garden-portrait.we
 export const regionArt=r=>{const rel=REGION_ART[r];if(!rel)return "";try{return new URL(rel,ART_BASE).href;}catch{return "";}};
 // Amendment 3: every win card shows the memories (Echoes of Before) found so far and the next one's hint.
 let memMods=null;
-export function loadMemories(){if(!memMods)memMods=Promise.all([import("../resonance/bell-score.mjs?v=vip-story-23"),import("../resonance/vip-chimes.mjs?v=vip-story-23")]).then(([b,c])=>memMods={b,c},e=>{console.warn("memories not loaded",e);memMods=null;});return memMods;}
+export function loadMemories(){if(!memMods)memMods=Promise.all([import("../resonance/bell-score.mjs?v=vip-story-24"),import("../resonance/vip-chimes.mjs?v=vip-story-24")]).then(([b,c])=>memMods={b,c},e=>{console.warn("memories not loaded",e);memMods=null;});return memMods;}
 export function chapterOf(S,mods=memMods){const V=mods?.b?.VIGNETTES,c=mods?.c?.chimeState?.(S);if(!Array.isArray(V)||!c)return null;
  const have=new Set(Array.isArray(c.memories)?c.memories:[]),found=V.filter(v=>have.has(v.id)).length,next=V.find(v=>!have.has(v.id));
  return {found,total:V.length,...(next?{next:[...next.hint]}:{})};}
@@ -62,13 +62,18 @@ export function toggleHref(href,toClassic){const u=new URL(href);u.searchParams.
 
 // ---------- save state ----------
 // No story, guardian or wild fight won yet (the opening is not counted in won).
-// Director verdict (B2, B3): fight 1 after the opening (duel 2) cannot be lost either (no HP lost) and adds only a 3rd bell;
-// fight 2 (the first that can be lost) adds the 4th bell alone, still with the easy timing; the fake-note goal waits for
-// fight 3. A save from before the counter (wins but no d.fights) plays normally.
-// Director B3 (rev 5): each later skill shifts one fight too, so no fight gains two new things: fights 1-3 have no twist and
-// no fake-note goal; fights 1-2 stay at tier 1 (their new thing is a bell) and fight 3 tops out at tier 2 (the cracked note).
-export function earlyFight(S){if(firstFight(S))return {easy:true,safe:true,startBells:2,maxBells:3,noGoal:true,noTwist:true,capTier:1};const d=duelState(S);
- return d&&d.fights===1?{easy:true,startBells:3,maxBells:4,noGoal:true,noTwist:true,capTier:1}:d&&d.fights===2?{noGoal:true,noTwist:true,capTier:2}:null;}
+// Early fights, with no opening duel (director RETURN 07:29Z): the first story fight is the tutorial duel.
+// Fight 1: a waiting 1-bell practice, then 2 bells; cannot be lost. Fight 2: 2 -> 3 bells; cannot be lost (B2: no fail
+// before level 3). Fight 3: 3 -> 4 bells, the first that can be lost. Fight 4: tier 2 at most (the cracked note).
+// Fights 1-4 carry no twist and no fake-note goal, so no fight gains two new things (B3). A save from before the counter
+// (wins but no d.fights) plays normally.
+export function earlyFight(S){const d=duelState(S),n=firstFight(S)?0:d&&Number.isInteger(d.fights)?d.fights:99;
+ const base={noGoal:true,noTwist:true};
+ if(n===0)return {...base,easy:true,safe:true,practice:true,startBells:2,maxBells:2,capTier:1};
+ if(n===1)return {...base,easy:true,safe:true,startBells:2,maxBells:3,capTier:1};
+ if(n===2)return {...base,easy:true,startBells:3,maxBells:4,capTier:1};
+ if(n===3)return {...base,capTier:2};
+ return null;}
 export const firstFight=S=>{const d=duelState(S);return !!d&&!Object.values(d.won).some(n=>(n|0)>0)&&!Object.values(d.wild||{}).some(n=>(n|0)>0);};
 export function duelState(S){
  if(!S||typeof S!=="object")return null;
@@ -394,7 +399,7 @@ export async function runBattleDuel(game,b,deps){
    ...(canSkip(plan)?{skip:[...STORY_SKIP],skipAfter:SKIP_AFTER}:{}),
    // Until the first story or wild fight is won, the duel coaches each action once, and each trick is said the moment it first appears.
    ...(firstFight(S)?{coach:true}:{}),
-   ...(early?.maxBells?{maxBells:early.maxBells,startBells:early.startBells,...(early.easy?{easy:true}:{}),...(early.safe?{safe:true}:{})}:{}),
+   ...(early?.maxBells?{maxBells:early.maxBells,startBells:early.startBells,...(early.easy?{easy:true}:{}),...(early.safe?{safe:true}:{}),...(early.practice?{practice:true}:{})}:{}),
    onEnd:res=>{if(ended)return;
     // Skipped: the whole fight is past. Its verse progress and mercy are cleared (nothing to resume).
     if(res?.skipped&&!res.win&&canSkip(plan)){setMercy(S,mk,0);if(verses.length>1)keepVerses(S,plan.key,verses,0,[]);persist();onEnd({...res,win:false,skipped:true});return;}
@@ -507,8 +512,8 @@ function install(win){
   if(!intro||intro.dataset.sbDuelOk||intro.dataset.sbDuelPending)return;
   intro.dataset.sbDuelOk="1";
  }).observe(stage,{childList:true});
- // The intro's bell card hands over here (GAMEPLAY-PLAN b): the duel answers the far bell, and its end closes the intro.
- win.StarbellOpeningDuel=Object.freeze({wanted:()=>!duelState(win.State?.S)?.bells?.opening,run:(intro,done)=>openingDuel(win,intro,deps,done)});
+ // No opening duel (director RETURN 07:29Z, jxianhua 23:33 PST: the music duel is our addition and must not be a fresh
+ // player's first screen). The intro ends in the garden story; the first duel is the first story fight, and it is the tutorial.
 }
 async function openingDuel(win,intro,deps,done){
  const doc=win.document,owner=win.State?.S;let unwatch=()=>{};
