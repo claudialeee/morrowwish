@@ -74,26 +74,31 @@ function run(policy, seed, scale) {
   const r = rng(seed * 7919 + 17);
   S.fish = 5; S.catchCount = 0;
   const team = [{ level: 1, xp: 0 }, { level: 1, xp: 0 }];
-  let sCount = 0, seconds = 0, dryBy7 = false;
+  let sCount = 0, seconds = 0, dryBy7 = false, caught = 0, returning = null, runaways = 0;
   const picks = { read: 0, sure: 0, train: 0 }, moods = new Set();
   for (let i = 0; i < 12; i++) {
-    const enc = i + 1, sp = pool[Math.floor(r() * pool.length)], wildLv = 1 + Math.floor(i / 2);
+    // A runaway comes back on the next visit as the same breed (director, day5 P1 condition 2).
+    const enc = caught + 1, sp = returning || pool[Math.floor(r() * pool.length)], wildLv = 1 + Math.floor(caught / 2);
+    returning = null;
     const teamLv = (team[0].level + team[1].level) / 2;
     let T = fightSeconds(enc, wildLv, teamLv, scale);
     // Reading: the mood is clear in 70% of encounters (5% misread) and unclear in 30% (63% misread) → ~22% misreads.
     const clear = r() < 0.7;
-    // mixed steers only when it cannot read the cat (and pays for a sure Treat if the steer fails).
-    const steer = policy === 'steer-and-read' || (policy === 'mixed' && !clear);
+    // mixed, when it cannot read the cat: with 🐠 4+ it simply pays for a sure Treat; poorer, it steers (a dodge) and
+    // pays only if the steer fails.
+    const richSure = policy === 'mixed' && !clear && S.fish >= 4;
+    const steer = policy === 'steer-and-read' || (policy === 'mixed' && !clear && !richSure);
     const ultHeavy = policy === 'always-ult-then-soothe';
     // How the fight goes: Ultimate finishes (one per ~18 s; always-ult fires every charge and also finishes with it).
     const ults = ultHeavy ? Math.max(1, Math.floor(T / 14)) : Math.floor(T / 18) + (r() < 0.5 ? 1 : 0);
     const b = new env.CaptureBattle(); b.wild = { id: sp.id }; b.enemies = [{ alive: true, hp: 100, maxhp: 100 }]; b.game = { toast() {}, refreshHUD() {} };
-    S.catchCount = i; b.t = 0; b.update(0.5);
+    S.catchCount = caught; b.t = 0; b.update(0.5);
     const startMood = b.vipMood.mood;
     // steer-and-read dodges to set Playful itself (one perfect dodge lands 70% of the time; +3 s, a little S risk).
     // Everyone lands a perfect dodge now and then (40% of fights, at a random moment); steer-and-read does it on purpose.
     let dodged = false, dodgeFrac = r();
-    if (steer) { T += 3; dodged = r() < 0.7; dodgeFrac = 0.6; } else dodged = r() < 0.4;
+    // A dodge on purpose means waiting for a lunge and timing it: +4 s, lands half the time.
+    if (steer) { T += 4; dodged = r() < 0.5; dodgeFrac = 0.6; } else dodged = r() < 0.4;
     const ultTimes = [...Array(ults)].map((_, k) => T * (k + 1) / (ults + 0.2));
     const dodgeAt = dodged ? T * dodgeFrac : -1;
     let hp = 100; const rate = Math.max(1, 100 - 36 * ults) / T;
@@ -111,13 +116,29 @@ function run(policy, seed, scale) {
     let pick;
     if (policy === 'always-sure') pick = S.fish >= price ? 'treat' : guess;
     else if (policy === 'always-ult-then-soothe') pick = 'soothe';
-    else if (policy === 'mixed') pick = !clear && !(dodged && mood === 'playful') && mood !== 'hungry' && S.fish >= 2 ? 'treat' : guess;
+    else if (policy === 'mixed') pick = (richSure || (!clear && !(dodged && mood === 'playful'))) && mood !== 'hungry' && S.fish >= 2 ? 'treat' : guess;
     else pick = guess;
     const mode = pick === 'treat' ? B.treatMode(b) : null;
     if (mode === 'sure') picks.sure++; else picks.read++;
     env.window.CBBefriend.choose(b, pick);
     // A wrong pick: the cat hops back to 30% spirit (vip-befriend.js) — about 30% of the fight again plus the card.
-    if (!b.befriendResult) { seconds += 0.3 * T + 4; b.befriendPick = null; b.startCaptureSeq(); b.befriendPick.openedAt = -1e9; env.window.CBBefriend.choose(b, 'play'); }
+    // From encounter 3 the second card needs the right read or a sure Treat; a second miss and it runs off (P1).
+    if (!b.befriendResult) {
+      seconds += 0.3 * T + 4; b.befriendPick = null; b.startCaptureSeq(); b.befriendPick.openedAt = -1e9;
+      const left = ['play', 'soothe', 'treat'].filter(a => a !== pick), mood2 = b.vipMood.mood, right2 = B.MOODS[mood2].approach;
+      const knows = right2 !== pick && (clear || (dodged && mood2 === 'playful') ? r() < 0.95 : r() < 0.5);
+      const guess2 = knows && left.includes(right2) ? right2 : left.filter(a => a !== right2)[0] || left[0];
+      const sureOk = ['sure', 'read'].includes(B.treatMode(b));
+      let pick2 = guess2;
+      if (policy === 'always-ult-then-soothe') pick2 = left.includes('soothe') ? 'soothe' : 'play';
+      else if ((policy === 'always-sure' || policy === 'mixed') && sureOk && left.includes('treat')) pick2 = 'treat';
+      if (pick2 === 'treat' && B.treatMode(b) === 'sure') picks.sure++; else picks.read++;
+      env.window.CBBefriend.choose(b, pick2);
+    }
+    if (!b.befriendResult) { // ran off: the fight time is spent, the cat returns next visit
+      runaways++; returning = sp; seconds += T + 5; if (enc <= 7 && S.fish === 0) dryBy7 = true; continue;
+    }
+    caught++;
     const res = b.befriendResult;
     b.baseGrade = res.right && r() < (dodged ? 0.5 : 0.6) ? 'S' : 'A';
     const out = new env.Game().gradeBattle(b);
@@ -133,7 +154,7 @@ function run(policy, seed, scale) {
     if (enc <= 7 && S.fish === 0) dryBy7 = true;
   }
   const teamLevel = team[0].level + team[1].level;
-  return { score: 2 * sCount + teamLevel - seconds / 60, sCount, teamLevel, minutes: seconds / 60, picks, moods: moods.size, dryBy7 };
+  return { score: 2 * sCount + teamLevel - seconds / 60, sCount, teamLevel, minutes: seconds / 60, picks, moods: moods.size, dryBy7, runaways };
 }
 function evaluate(scale, label) {
   console.log('--- fight times ×' + scale + ' (' + label + ')');
@@ -141,9 +162,9 @@ function evaluate(scale, label) {
   for (const p of POLICIES) {
     const rs = []; for (let seed = 1; seed <= 6; seed++) for (let k = 0; k < 5; k++) rs.push(run(p, seed * 100 + k, scale));
     const avg = f => rs.reduce((a, x) => a + f(x), 0) / rs.length;
-    agg[p] = { score: avg(x => x.score), s: avg(x => x.sCount), lv: avg(x => x.teamLevel), min: avg(x => x.minutes), rs,
+    agg[p] = { score: avg(x => x.score), s: avg(x => x.sCount), lv: avg(x => x.teamLevel), min: avg(x => x.minutes), run: avg(x => x.runaways), rs,
       picks: rs.reduce((a, x) => ({ read: a.read + x.picks.read, sure: a.sure + x.picks.sure, train: a.train + x.picks.train }), { read: 0, sure: 0, train: 0 }) };
-    console.log(`  ${p.padEnd(23)} score ${agg[p].score.toFixed(2)}  S ${agg[p].s.toFixed(1)}  team Lv ${agg[p].lv.toFixed(1)}  ${agg[p].min.toFixed(1)} min  picks ${JSON.stringify(agg[p].picks)}`);
+    console.log(`  ${p.padEnd(23)} score ${agg[p].score.toFixed(2)}  S ${agg[p].s.toFixed(1)}  team Lv ${agg[p].lv.toFixed(1)}  ${agg[p].min.toFixed(1)} min  runaways ${agg[p].run.toFixed(1)}  picks ${JSON.stringify(agg[p].picks)}`);
   }
   const mixed = agg.mixed.score;
   for (const p of POLICIES.filter(p => p !== 'mixed')) check(agg[p].score <= mixed * 0.9, `${label}: (a) ${p} ≥ 10% below mixed (${agg[p].score.toFixed(2)} vs ${mixed.toFixed(2)})`);

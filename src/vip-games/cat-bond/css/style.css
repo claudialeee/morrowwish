@@ -5210,3 +5210,6 @@ body.cb-befriend-open #toasts{visibility:hidden}
 #battle-ui .move.is-new{box-shadow:0 0 0 3px #ffd36b,0 0 12px #ffb84d;position:relative}
 #battle-ui .move.is-new::after{content:'NEW';position:absolute;top:-8px;left:-6px;padding:1px 5px;border-radius:8px;background:#e8173f;color:#fff;font:900 10px system-ui,sans-serif}
 html[lang^="zh"] #battle-ui .move.is-new::after{content:'新'}
+/* day5 P1: the second card's stake line and the pulsing sure-Treat chip. */
+#cb-befriend .cbb-stake{color:#c2363f}
+#cb-befriend .cbb-row button.is-pulse{border-color:#f0a46c;animation:cbb-lit 1s ease-in-out infinite}

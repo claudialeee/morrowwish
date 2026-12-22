@@ -174,6 +174,39 @@ for (const lang of ['zh', 'en']) {
   }
   check(typeof B.startMood === 'function' && B.startMood({ id: 'x' }) === env.window.CBBefriend.temperament({ id: 'x' }), 'startMood is exposed for the prep card');
 }
+// day5 P1 (director): from encounter 3 the second card needs the right read or a sure Treat, says the stake, and a
+// second miss sends the cat back to the grass (it returns next visit). Encounters 1-2 keep the free second try.
+for (const lang of ['zh', 'en']) {
+  const zh = lang === 'zh';
+  const second = (catchCount, fish, first, then) => {
+    const env = load(lang, { catchCount, fish }); const b = openCard(env, { mood: 'playful' });
+    let finished = null; b.finish = w => { finished = w; };
+    env.window.CBBefriend.choose(b, first);
+    b.befriendPick = null; b.startCaptureSeq(); b.befriendPick.openedAt = -1e9;
+    const html = cardHtml(env);
+    env.window.CBBefriend.choose(b, then);
+    return { b, html, finished, fish: env.window.State.S.fish };
+  };
+  const s1 = second(2, 5, 'soothe', 'treat');
+  check((zh ? /再错一次它就跑了 · 🐠2 一定成功/ : /Miss again and it runs · 🐠2 is sure/).test(s1.html), lang + ': enc 3 second card says the stake');
+  check(/data-approach="treat"[^>]*class="[^"]*is-pulse/.test(s1.html), lang + ': the sure-Treat chip pulses on the second card');
+  check(s1.b.befriendResult?.sure === true && s1.fish === 3, lang + ': enc 3 second card: a sure Treat befriends for 🐠2');
+  const s2 = second(2, 5, 'soothe', 'play');
+  check(s2.b.befriendResult?.right === false && !!s2.b.befriendResult && !s2.b.vipRunaway, lang + ': enc 3 second card: the right read befriends (no S)');
+  const env = load(lang, { catchCount: 2, fish: 5 }); const b = openCard(env, { mood: 'playful' });
+  let finished = null; b.finish = w => { finished = w; };
+  env.window.CBBefriend.choose(b, 'soothe'); b.befriendPick = null; b.startCaptureSeq(); b.befriendPick.openedAt = -1e9;
+  // A second miss: Play on a cat that is now Shy.
+  b.vipMood.mood = 'shy'; env.window.CBBefriend.choose(b, 'play');
+  check(b.vipRunaway === true && finished === false && !b.befriendResult, lang + ': enc 3 second miss: the cat runs off into the grass');
+  const e2 = second(1, 5, 'soothe', 'treat');
+  check(!!e2.b.befriendResult && !e2.b.vipRunaway && e2.fish === 5, lang + ': enc 2 second try stays free and always befriends (B2)');
+}
+{
+  const w = fs.readFileSync(root + 'world.js', 'utf8'), g = fs.readFileSync(root + 'game.js', 'utf8');
+  check(/State\.S\.vipRunaway/.test(w) && /vipRunaway=\{id:b\.wild\.id/.test(g), 'a runaway comes back at the same bush next visit (world.js / game.js)');
+  check(/它躲回草丛了 · 下次再来/.test(g), 'the runaway line is shown');
+}
 // 7. No hint names its answer.
 {
   const answerWords = { play: /玩|逗|play/i, soothe: /安抚|抚摸|轻抚|sooth/i, treat: /鱼|喂|fish|treat|feed/i };

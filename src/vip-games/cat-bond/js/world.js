@@ -690,6 +690,11 @@ class YardScene {
         if(safe(candidate)&&!available.length){this.bushes.push(candidate);available.push(candidate);}
       }
     }
+    // A cat that ran off from a befriend card comes back at the same bush on the next visit, the same breed (so the
+    // same nerve): a runaway costs time, never the cat (director, day5 P1 condition 2).
+    const back=!first&&State.S.vipRunaway&&GameData.speciesById?.(State.S.vipRunaway.id);
+    if(back){sp=back;const rs=State.S.vipRunaway.spot;State.S.vipRunaway=null;
+      if(rs)spot=this.bushes.slice().sort((a,b)=>Math.hypot(a.x-rs.x,a.y-rs.y)-Math.hypot(b.x-rs.x,b.y-rs.y))[0]||spot;}
     const pool=available.length?available:this.bushes;
     spot=spot&&safe(spot)?spot:(first?pool[Math.floor(pool.length/2)]:pool[Math.floor(Math.random()*pool.length)]);
     const roster=State.S.cats||[];

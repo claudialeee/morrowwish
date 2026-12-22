@@ -931,7 +931,7 @@ class Game {
       // found the hiding wild cat → open capture prep
       const sp = {...this.yard.hide.species,
         encounterLevel:this.yard.hide.level||1,encounterRoll:this.yard.hide.encounterRoll};
-      this.yard.hide.found = true;
+      this.yard.hide.found = true;this._lastBushSpot=this.yard.hide.spot?{x:this.yard.hide.spot.x,y:this.yard.hide.spot.y}:null;
       window.MorrowwishAudio?.effect?.('discover');
       this.spawnFoundFx(this.yard.hide.spot);
       this.yard.hide = null;
@@ -2046,7 +2046,11 @@ class Game {
       metric('game_over', { level: (State.S.catchCount || 0) + 1, rarity: b.wild.rarity,
         region:b._analyticsRegion });
       this._lastBattleLost = true;   // a subsequent battle counts as a retry
-      this.toast('💨 野生猫猫跑掉了…下次再来！');
+      if(b.vipRunaway){
+        // Day5 P1: it hid in the grass and comes back on the next visit (world.js startHideAndSeek).
+        State.S.vipRunaway={id:b.wild.id,spot:this.yard?.hide?.spot||this._lastBushSpot||null};
+        this.toast(window.MorrowwishI18n?.get?.()==='zh'?'🌿 它躲回草丛了 · 下次再来，还是它':'🌿 It hid in the grass · come back and it will be there');
+      }else this.toast('💨 野生猫猫跑掉了…下次再来！');
       if (!backToMap) document.getElementById('yard-actions').classList.remove('hidden');
       State.save();   // persist the adaptive-AI profile folded in above, even on a loss
       UI.openBattleRecoveryResult?.(recovery,b);

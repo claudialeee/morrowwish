@@ -23,8 +23,13 @@ const PICK_SECONDS=8,INPUT_GUARD_MS=450;
 const fishNow=()=>window.State?.S?.fish||0;
 const catches=()=>window.State?.S?.catchCount||0;
 function treatPrice(b){return b?.vipMood?.mood==='hungry'?1:2;}
+// From encounter 3 (director, day5 P1) the second card is a real stake: it needs the right read or a sure Treat, and
+// a second miss sends the cat back into the grass. Encounters 1-2 keep the free second try (the B2 guard).
+const stakes=b=>!b?.masteryChallenge&&catches()>=2;
 function treatMode(b){
- if(b?.masteryChallenge||b?.befriendPick?.second)return 'free';
+ if(b?.masteryChallenge)return 'free';
+ if(b?.befriendPick?.second&&!stakes(b))return 'free';
+ if(b?.befriendPick?.second&&fishNow()<treatPrice(b))return 'none';
  if(fishNow()<treatPrice(b))return 'ask';
  return b?.vipMood?.mood==='hungry'?'read':'sure';
 }
@@ -116,9 +121,17 @@ function choose(b,id,timeout=false){
  let paid='';
  if(mode==='read'||mode==='sure'){const price=treatPrice(b);window.State.S.fish-=price;b.game?.refreshHUD?.();fishPop(b,-price);
   paid=en()?' · −'+price+' fish ('+window.State.S.fish+' left)':' · −'+price+' 小鱼干（还剩 '+window.State.S.fish+'）';}
- const second=b.befriendPick.second;
+ const second=b.befriendPick.second,stake=second&&stakes(b);
+ if(mode==='none')return;
  closePick(b);
- if(timeout||right||second||sure||ask){
+ if(stake&&!timeout&&!right&&!sure){
+  // Second miss: it runs off into the grass. Costs time, not the cat: it comes back at the same bush next visit.
+  b.vipRunaway=true;
+  const E=en();b.game?.toast?.(E?'🌿 It hid in the grass · come back and it will be there':'🌿 它躲回草丛了 · 下次再来，还是它');
+  window.arcadeMetric?.('vip_befriend_choice',{mood:m.mood,approach:id,right:false});
+  b.finish?.(false);return;
+ }
+ if(timeout||right||(second&&!stake)||sure||ask){
   document.querySelectorAll?.('#toasts .toast')?.forEach?.(t=>{if(/心情变了|Mood changed/.test(t.textContent))t.remove();});
   const isRight=!timeout&&right&&!second;
   // Fish comes in only from reading (cb-8 line 3): a right free read +2 (an S adds +1 at grading).
@@ -169,27 +182,33 @@ function renderPick(b){
  const lesson=firstLesson(b)&&!p.second,lit=lesson?M.approach:null;
  const lessonLine={hungry:['它饿了：喂小鱼干',"It's hungry: give a fish"],playful:['它想玩：逗它玩','It wants to play: Play'],
   shy:['它害羞：安抚它','It is shy: Soothe it']}[m.mood];
+ const stake=p.second&&stakes(b);
  const hint=lesson?(E?lessonLine[1]:lessonLine[0])
+  :stake?(E?M.hintEn:M.hintZh)
   :p.second?(E?M.hintEn+'. Any approach works now.':M.hintZh+'。现在任何方式都可以。'):(E?M.hintEn:M.hintZh);
  // Encounter 3 brings in the price (cb-8 line 6): one coach line, only when the player can pay it.
- const coach=!b.masteryChallenge&&!p.second&&catches()===2&&fishNow()>=2
+ // The stake is said before the choice (director, day5 P1 condition 1).
+ const coach=stake?'<p class="cbb-coach cbb-stake">'+(E?'Miss again and it runs · 🐠2 is sure':'再错一次它就跑了 · 🐠2 一定成功')+'</p>'
+  :!b.masteryChallenge&&!p.second&&catches()===2&&fishNow()>=2
   ?'<p class="cbb-coach">'+(E?'Not sure? 🐠2 always works':'看不准？花 🐠2 一定成功')+'</p>':'';
  const chip=a=>{
   if(!a.cost)return coarse?(E?'free':'免费'):(E?'free · key ':'免费 · 按键 ')+a.key;
   if(mode==='read')return E?'🐠1 · S possible':'🐠1 · 可拿 S';
   if(mode==='sure')return E?'🐠2 · Always works · no S':'🐠2 · 一定成功 · 无 S';
   if(mode==='ask')return E?'free · no S, no coins':'免费 · 无 S、无金币';
+  if(mode==='none')return E?'🐠2 · not enough fish':'🐠2 · 小鱼干不够';
   return E?'free':'免费';
  };
  const label=a=>a.cost&&mode==='ask'?(E?'Ask it along':'求它跟你走'):(E?a.en:a.zh);
  box.innerHTML='<div class="cbb-card"><div class="cbb-mood" style="--mood:'+M.color+'">'+ic('mood-'+m.mood)+
   '<b>'+(E?'Mood: ':'心情：')+(E?M.en:M.zh)+'</b></div><p class="cbb-title">'+(E?'Its spirit is calm. How will you befriend it?':'它的斗志平静下来了。你要怎样和它交朋友？')+
   '</p><p class="cbb-hint'+(lesson?' cbb-lesson':'')+'">'+hint+'</p>'+coach+'<div class="cbb-row">'+APPROACHES.map(a=>{
-   const off=tried.includes(a.id),cls=lit?(a.id===lit?'is-lit':'is-dim'):'';
+   const off=tried.includes(a.id)||(a.cost&&mode==='none'),cls=lit?(a.id===lit?'is-lit':'is-dim'):(a.cost&&stake&&mode!=='none'?'is-pulse':'');
    return '<button type="button" data-approach="'+a.id+'"'+(cls?' class="'+cls+'"':'')+(off?' disabled':'')+'>'+ic(a.icon)+'<span>'+label(a)+
     '</span><small class="cbb-price">'+chip(a)+'</small></button>';}).join('')+
   '</div><p class="cbb-foot">'+
   (b.masteryChallenge?(E?'Rematch: the right read is needed for S. No coins or bond here.':'重赛：选对才能拿 S，不发金币和默契。')
+   :stake?(E?'Last try: the right read or 🐠2 befriends it, no S. A miss sends it back to the grass; it returns next visit.':'最后一次：读对或花 🐠2 都能交上朋友（没有 S）。再错它会躲回草丛，下次还会出现。')
    :p.second?(E?'Second try: it joins you, but the read bonus and S grade are gone.':'第二次机会：它会跟你走，但没有读心奖励，也拿不到 S。')
    :(E?'Right free read: +15 bond, +12 coins, +2 fish, and S is possible.':'免费读对了：默契 +15、金币 +12、小鱼干 +2，还可以拿 S。'))+
   // Nothing picks for the player (stranger at 449c9f1f), and the card says so (director, day4 addendum).
