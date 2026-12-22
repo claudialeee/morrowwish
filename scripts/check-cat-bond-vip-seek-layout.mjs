@@ -36,6 +36,12 @@ for (const [name, W, spot, cats] of cases) {
     assert.ok(e.x >= 24 && e.x <= W - 24, `${name}: cat stays inside the yard`);
   }
 }
+// Two cats pushed to the same side keep their name tags apart (320px yard, bush left of mid).
+const pair = scene(320, { x: 110, y: 560 }, [[150, 470], [170, 480]]);
+for (let i = 0; i < 60; i++) pair.update(1 / 30);
+const [p1, p2] = pair.entities;
+assert.ok(Math.abs(p1.x - p2.x) >= 70 || Math.abs(p1.y - p2.y) >= 30, `320: two yard cats' tags clear each other (${p1.x.toFixed(0)} vs ${p2.x.toFixed(0)})`);
+for (const e of pair.entities) assert.ok(Math.abs(e.x - 110) >= 85, '320: both cats still clear of the bush');
 // A found (or absent) wild cat leaves the yard cats where they are.
 const still = scene(390, { x: 195, y: 650 }, [[195, 640]]);
 still.hide.found = true;

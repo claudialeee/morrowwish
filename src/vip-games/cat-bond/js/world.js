@@ -724,6 +724,20 @@ class YardScene {
       if(Math.sign(e.vx||0)===-dir)e.vx=0;
       e.x=Math.max(24,Math.min(W-24,e.x));
     }
+    // Cats moved to the same side must not stack their name tags: the one farther from the bush
+    // steps a little further out until the two tags clear each other.
+    const near=this.entities.filter(e=>!e._buildTarget&&!(e._playBuildT>0)&&Math.abs(e.y-h.spot.y)<=150);
+    for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++){
+      const a=near[i],b=near[j];
+      if(Math.abs(a.y-b.y)>=30||Math.abs(a.x-b.x)>=74)continue;
+      const out=Math.abs(a.x-h.spot.x)>=Math.abs(b.x-h.spot.x)?a:b,other=out===a?b:a;
+      let dir=Math.sign(out.x-other.x)||Math.sign(out.x-h.spot.x)||1;
+      if((dir>0&&other.x+74>W-24)||(dir<0&&other.x-74<24))dir=-dir;
+      const goal=other.x+dir*74;
+      if(Math.abs(goal-h.spot.x)<gap)continue;
+      out.x+=(goal-out.x)*Math.min(1,dt*6);
+      out.x=Math.max(24,Math.min(W-24,out.x));
+    }
   }
   update(dt) {
     const mouse = this.game.mouse;

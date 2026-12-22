@@ -5108,9 +5108,12 @@ h2 .cb-ico-named{width:1.1em;height:1.1em}
  #stage #battle-ui .move-bar .move .mv-k{display:none!important}
  #stage #battle-ui .move-bar .move .mv-name{
   white-space:normal!important;text-overflow:clip!important;max-width:100%!important;width:100%;
-  word-break:normal;overflow-wrap:anywhere;line-height:1.05!important;font-size:9.5px!important;
+  word-break:normal;overflow-wrap:break-word;line-height:1.05!important;font-size:9.5px!important;
   letter-spacing:-.01em;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;
   overflow:hidden!important;padding:0 1px!important;
  }
  #stage #battle-ui .move-bar .move .mv-icon{font-size:17px!important;line-height:1.05!important}
+}
+@media(max-width:360px) and (pointer:coarse){
+ #stage #battle-ui .move-bar .move .mv-name{font-size:8.6px!important;letter-spacing:-.02em}
 }
