@@ -110,7 +110,8 @@ TRACK.createSim=({map,seed})=>{
    if(p.colour!==tr.colour){const lost=s.streak;s.wrong++;s.streak=0;
     // Day 1 (map.forgive): a box at the wrong truck rides round once more from the chute and is not a return; a second miss counts.
     // Day 2 (map.forgiveFirst): the first n wrong boxes of the day ride round the same way, so a Day 1 graduate learns the new switch.
-    if(forgives(p)){s.forgiven=(s.forgiven|0)+1;plan.push({colour:p.colour,kind:"normal",spawn:spawns[0],gap:1.5,again:true});n++; // the same box again, so s.total (the day's box count) stays
+    if(forgives(p)){if(!p.free)s.forgiven=(s.forgiven|0)+1; // a box the coach raised late does not use up Day 2's budget
+plan.push({colour:p.colour,kind:"normal",spawn:spawns[0],gap:1.5,again:true});n++; // the same box again, so s.total (the day's box count) stays
      emit({type:"wrong",p,truck:id,streakLost:lost,forgiven:true});return true;}
     s.returns++;emit({type:"wrong",p,truck:id,streakLost:lost});return true;}
    const ex=p.kind==="express";s.delivered++;s.streak++;s.score+=10+2*Math.min(s.streak,10)+(ex?30:0);if(ex)s.expressOk++;
@@ -124,7 +125,9 @@ TRACK.createSim=({map,seed})=>{
    emit({type:"wrong",p,truck:id,lost:true,streakLost:lost});return true;}}
   if(v.type==="switch"&&p.want!=null&&s.switches[id]!==p.want){s.switches[id]=p.want;emit({type:"turn",id,state:p.want,pid:p.id});}
   const nx=nextOf(g,id,s.switches),ok=enter(p,id,nx);
-  if(ok&&v.type==="switch")s.through[id]={pid:p.id,t:s.t};
+  if(ok&&v.type==="switch"){s.through[id]={pid:p.id,t:s.t};
+   // With no box left riding in, the tile shows the way set for the next one, so the tile and the tail never disagree.
+   if(!queue(id).length&&s.switches[id]!==s.tail[id]){s.switches[id]=s.tail[id];emit({type:"turn",id,state:s.tail[id],pid:null});}}
   if(ok&&v.type==="switch"&&!p.doomed&&!canReach[p.to].has(p.colour)){const forgivable=forgives(p);
    if(!forgivable){const lost=s.streak;p.doomed=true;if(p.kind==="express"){p.kind="normal";p.deadline=null;}s.returns++;s.wrong++;s.streak=0;emit({type:"wrong",p,truck:null,early:true,streakLost:lost});}}
   return ok;}
@@ -185,8 +188,8 @@ TRACK.createSim=({map,seed})=>{
    if(late)emit({type:"lockedBox",id,pid:late});
    let state;
    if(m){m.want^=1;m.tapped=true;state=m.want;for(const p of q.slice(q.indexOf(m)+1))if(!p.tapped)p.want=state;s.tail[id]=state;}
-   else if(q.length){const last=q[q.length-1];state=s.tail[id]=last.want^1;}
-   else{state=s.tail[id]=s.switches[id]^1;s.switches[id]=state;}
+   else if(q.length)state=s.tail[id]^=1; // every queued box is locked or set: the tap sets (and re-taps undo) the next box's way
+   else{state=s.tail[id]^=1;s.switches[id]=state;}
    // Just in time: the box it steers is under JUST s from its lock.
    let just=false;if(m){const e=g.edge(m.from,m.to),v=map.speed*s.speedMul*(e&&e.fast?FAST:1);if(v>0&&(m.len-m.d-LOCK)/v<JUST)just=true;}
    if(just)s.justs++;emit({type:"flip",id,state,just,pid:m?m.id:null});return true;},
