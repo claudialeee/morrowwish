@@ -42,7 +42,9 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  const persist=r=>{if(!r.ok){panel.dataset.error=r.reason||"save-failed";line.setAttribute("aria-label",lang()==="zh"?"保存或推进失败，请重试":"Unable to save or advance. Retry.");return false}delete panel.dataset.error;line.removeAttribute("aria-label");onPersist(r.state);return true};
  function stop(){(window.StarbellGamePix?.clock||window).clearTimeout(timer);timer=0}
  const lookoutPending=v=>v.current?.id==="sky:S-04"&&(!!lookout?.pending||(v.cursor===0&&!lookout?.pose));
- function next(){const v=engine.view();if(!canAdvance()||lookoutPending(v)||!v.current||!v.lineReady||v.cursor>=v.current.lines.length)return;const l=v.current.lines[v.cursor];if(persist(engine.nextLine())){sessionHistory.push(l);render()}}
+ function nudge(){const b=root.querySelector(".res-visible-next");if(!b)return;b.classList.remove("res-nudge");void b.offsetWidth;b.classList.add("res-nudge");}
+ // Director (d): every 继续 tap answers. A tap that cannot advance yet (a line still waiting on the game) shakes the button instead of doing nothing.
+ function next(){const v=engine.view();if(!canAdvance()||lookoutPending(v)||!v.current||!v.lineReady||v.cursor>=v.current.lines.length){nudge();return;}const l=v.current.lines[v.cursor];if(persist(engine.nextLine())){sessionHistory.push(l);render()}}
  let skipping=false;
  function skip(){if(skipping||disposed)return;const start=engine.view();if(!canAdvance()||!start.current||lookoutPending(start))return;skipping=true;stop();try{for(let i=0;i<start.current.lines.length;i++){const v=engine.view();if(disposed||!canAdvance()||v.current?.id!==start.current.id||!v.lineReady||hasDialogueChoice(v)||lookoutPending(v)||v.cursor>=v.current.lines.length)break;const l=v.current.lines[v.cursor];if(!persist(engine.nextLine()))break;sessionHistory.push(l);const after=engine.view();if(after.current?.id!==v.current.id||after.cursor<=v.cursor)break;}}finally{skipping=false;render()}}
  function button(id,fn){const b=el("button");b.type="button";b.addEventListener("click",fn);tools.append(b);buttons[id]=b;return b}
