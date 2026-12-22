@@ -311,7 +311,7 @@ if(LIFE.scenes.flicker.place!=='blackout'||LIFE.art.blackout!=='moon-ballroom'||
 {const st={f:{skipped:true},runs:1};if(LIFE.scenes.crane.lines(st).length!==2||LIFE.scenes.dome.lines(st).length!==LIFE.scenes.dome.lines({f:{}}).length-2||LIFE.scenes.crane.choices.length!==3)fail('later nights fast-forward 16:50 and 17:00, keeping the choices')}
 if(/too good to end|seaside villa/.test(dreams)||!/A new life\. A new secret\./.test(dreams))fail('lives-list headline must pitch the mystery');
 if(!/kind==="tick"/.test(audio)||!/fx\("tick"\)/.test(eng)||!/function next\(\)\{\n const sc=scene\(\);fx\("tap"\)/.test(eng))fail('timers tick in the last seconds and Continue taps');
-if(!/is-timed/.test(eng)||/class="lf-strip/.test(eng))fail('timed scenes drop the picture on phones, with no duplicate strip');
+if(!/is-timed/.test(eng)||/class="lf-strip/.test(eng)||!/@media \(max-width:600px\) and \(max-height:700px\)\{\.lf\.is-timed \.lf-art\{display:none\}\}/.test(fs.readFileSync(dir+'life-engine.css','utf8')))fail('timed scenes keep a small picture on phones and drop it only on short screens, with no duplicate strip');
 if(!JSON.stringify(LIFE.scenes.tape.jumpedLines).includes('anonymous critic'))fail('the critic must be set up before Mrs. Bell reveals it');
 // The free Moon endings live on as postcards: every one of the nine free titles that is used must be a real free title.
 {const free=fs.readFileSync('public/elsewhere/route-endings.js','utf8');const used=new Set();
@@ -398,19 +398,19 @@ let tapsToDuel='';
 // elsewhere-7: a first night reaches the 22:00 duel within about 30 taps from the lobby (one tap to open the life, then one per
 // tap group, look, choice, place or Continue), whichever options the player takes. Search screens with no looks left offer the next place.
 {const val2=(v,st)=>typeof v==='function'?v(st):v;
- const run=pickIdx=>{core.use('moon',{v:1,found:[],secret:false,runs:0,run:null},{track(){},lang:()=>'zh'});let taps=1;
+ const run=(pickIdx,lg)=>{core.use('moon',{v:1,found:[],secret:false,runs:0,run:null},{track(){},lang:()=>lg});let taps=1;
   for(let step=0;step<400;step++){const st=core.s,sc=core.scene();if(st.at==='duel1')return taps;if(sc.kind==='end')return 999;
    const g=core.beats(),b=st.beat||0;if(g.length&&b<g.length-1){st.beat=b+1;taps++;continue}
    const n0=g.length,q=()=>{if(core.scene()===sc)st.beat=Math.min(n0,core.beats().length-1)};taps++;
-   if(sc.kind==='jump'){if(!st.jumped&&!st.f['tap_'+st.at]){core.jump();q()}else core.next();continue}
+   if(sc.kind==='jump'){if(!(st.at===LIFE.start?st.jumped:st.f['tap_'+st.at])){core.jump();q()}else core.next();continue}
    if(sc.kind==='hub'){const left=val2(sc.spots,st).filter(x=>!st.visited.includes(x));if(st.visited.length>=sc.max)core.next();else core.visit(left[pickIdx(left.length)]);continue}
    if(sc.kind==='search'){const open=sc.spots.map((x,i)=>i).filter(i=>!st.looked.includes(i)&&(core.lookLeft()>0||sc.spots[i].free?.(st)));
     if(open.length){core.look(open[pickIdx(open.length)]);q();continue}
     const hops=core.hops?core.hops():[];if(hops.length)core.hop(hops[pickIdx(hops.length)]);else core.next();continue}
    if(sc.choices&&!st.res){const list=core.choicesOf();core.pick(list[pickIdx(list.length)].i);q();continue}
    core.next()}return -1};
- const counts=[run(()=>0),run(n=>Math.floor(n/2)),run(n=>n-1)];
- if(counts.some(n=>n<0||n>30))fail('the 22:00 duel must be within 30 taps of the lobby (first/middle/last options): '+counts.join('/'));
+ const counts=['zh','en'].flatMap(lg=>[run(()=>0,lg),run(n=>Math.floor(n/2),lg),run(n=>n-1,lg)]);
+ if(counts.some(n=>n<0||n>30))fail('the 22:00 duel must be within 30 taps of the lobby (zh then en, first/middle/last options): '+counts.join('/'));
  tapsToDuel=counts.join('/');}
 {const css=fs.readFileSync(dir+'life-engine.css','utf8');if(!/class="lf-shut"/.test(eng)||!/class="lf-dim"/.test(eng)||!/is-pop/.test(eng)||!/\.lf-shut\.is-go i/.test(css)||!/\.lf-dim\{/.test(css)||/keyframes|gradient|shadow|filter/.test(css))fail('the slam, the blackout and a caught lie each get a CSS-transition motion');}
 console.log('Elsewhere VIP moon life: taps to the duel '+tapsToDuel+', '+pairs+' bilingual strings, '+capped+' tap lines within the cap, '+routes.size+' distinct routes, endings '+JSON.stringify(seenEnd));

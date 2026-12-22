@@ -226,8 +226,8 @@ const SCENES={
    {t:L("塑料仙人掌","The plastic cactus"),res:[[N,L("标签：「唯一在月球上养不死的东西。——玛戈」","Label: “The only thing I couldn't kill on the Moon. — M.”")]]}]},
  shuttle:{place:"dock",time:"20:00",act:2,clue:"b3",
   lines:s=>[[N,L("八点，四十位客人飘了进来。网红琪琪在直播。","Eight sharp: forty guests float in. Kiki the influencer is streaming.")],
-   [N,L("白发老太太稳稳落地：「泰迪！还留着小胡子呢。」","A white-haired woman lands neatly: “Teddy! You kept the moustache.”")]]
-   .concat(s.f.override?[]:[[N,L("穹顶的百叶窗已经自己升起来了。","The Dome's shutters have lifted by themselves. Earth is back.")]]),
+   [N,L("白发老太太稳稳落地，冲海尔喊：「泰迪！」","A white-haired woman lands neatly and calls to Hale: “Teddy!”")]]
+   .concat(s.f.override?[]:[[N,L("穹顶的百叶窗已经自己升起来了，地球又回来了。","The Dome's shutters have lifted by themselves. Earth is back.")]]),
   next:"gala"},
  gala:{place:"lobbyNight",time:"20:15",act:3,clue:"b4",coach:L("晚宴放在哪儿？","Where do you hold the gala?"),
   lines:s=>(s.f.sorry?[["juno",L("和好了？那么，晚宴放哪？","Made up? Right, so where's the gala?")]]:[[N,L("贝尔太太顺手按开墙上一块暗板，看了眼开关。","Mrs. Bell presses a blank wall panel and eyes the switch behind it.")],["juno",L("我是舞台总监朱诺。九点开席，晚宴放哪？","I'm Juno, stage director. Dinner's at nine: where do we hold it?")]]
@@ -235,7 +235,7 @@ const SCENES={
    .concat(has(s,"m1")&&!s.f.override?[["crane",L("百叶窗再卡住，就用你的钥匙。坏了什么，我来赔。","If the shutters stick, use your key. Any damage, I'll pay for it myself.")],
     [N,L("你想起录音：他那种人，要的就是百叶窗打开。","You hear the tape again: a man like that wants the shutters open.")]]:
     has(s,"m1")?[[N,L("录音说别让他把钥匙塞给你。红字说，你已经让了。","The tape said: don't take his key. The red line says you already did.")]]:
-    s.f.lobby?[]:[["crane",L("晚宴放在地球穹顶吧？香槟我请。","The gala's in the Earth Dome, surely? Champagne's on me.")]])
+    s.f.lobby||s.f.sorry?[]:[["crane",L("晚宴放在地球穹顶吧？香槟我请。","The gala's in the Earth Dome, surely? Champagne's on me.")]])
    .concat(s.f.lobby?[["juno",L("克兰跟客人都说了地球穹顶，没地球他们不下去。","Crane promised every guest the Earth Dome. Without Earth, they won't go down.")]]:[]),
   choices:[
    {t:s=>s.f.lobby?L("就按克兰说的，地球穹顶","As Crane said: the Earth Dome"):L("地球穹顶——客人就是为它来的","The Earth Dome—it's what they came for"),do:s=>{s.f.venue="dome"},
