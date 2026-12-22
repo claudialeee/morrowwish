@@ -369,13 +369,13 @@ function resultRows(){
  // time star really is missing).
  const why=[];
  if(r.fromCp&&!r.got[2])why.push(L("CHECKPOINT RUN: NO TIME STAR","从检查点继续：不计时间星"));
- // A rewound clear says where the (last) crash was: "pink block n of N" counts the level's blocks by x in order (a stack
+ // A rewound clear says where the (last) crash was: "block n/N" (one line at 390) counts the level's blocks by x in order (a stack
  // at one x is one), as the coach lines name them (director, flip-dash-4).
  if(gdR&&r.cleared&&r.rewound){const cr=r.crashes||[],k=isObj(cr[cr.length-1])?cr[cr.length-1]:null,many=cr.length>1;
-  const at=!k?null:k.laser?["A LASER AT "+k.pct+"%","撞上 "+k.pct+"% 处的激光"]:k.n>0?["PINK BLOCK "+k.n+" OF "+k.of,"撞在第 "+k.n+"/"+k.of+" 个粉色方块"]
+  const at=!k?null:k.laser?["A LASER AT "+k.pct+"%","撞上 "+k.pct+"% 处的激光"]:k.n>0?["BLOCK "+k.n+"/"+k.of,"撞在第 "+k.n+"/"+k.of+" 个粉色方块"]
    :["THE TRACK AT "+k.pct+"%","撞在 "+k.pct+"% 处"];
   why.push(!at?L("A CRASH REWOUND THE RUN: STAR 1 ONLY","撞了被倒回：只得 1 颗星")
-   :many?L(cr.length+" CRASHES, LAST: "+at[0]+": STAR 1 ONLY","撞了 "+cr.length+" 次，最后"+at[1]+"：只得 1 颗星")
+   :many?L(cr.length+" CRASHES, LAST AT "+at[0]+": STAR 1 ONLY","撞了 "+cr.length+" 次，最后"+at[1]+"：只得 1 颗星")
    :L((k.laser?"HIT ":"CRASHED INTO ")+at[0]+": STAR 1 ONLY",at[1]+"：只得 1 颗星"));}
  if(why.length)H(why.join(" · "));
  // A clear that missed the time star by under 3 s: say by how much (rounded up to 0.1 s, at least 0.1) and how to gain it.
