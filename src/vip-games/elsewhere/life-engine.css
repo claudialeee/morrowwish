@@ -60,7 +60,6 @@
 .lf.is-beats .lf-line{font-size:19px;line-height:1.55}
 .lf-coach{margin:14px 0 0;color:var(--rose);font-size:16px;font-weight:800;line-height:1.3}
 .is-ring{outline:3px solid var(--rose);outline-offset:3px;border-radius:12px}
-.lf-choice.is-use{border-color:#9c99d8;background:#efeefb;color:#2f3a6e;font-weight:700}
 .lf-bar{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:end;margin-top:16px}
 .lf-bar .lf-actions{margin-top:0}
 .lf-bar .lf-notes{margin-top:0}
@@ -88,10 +87,13 @@
 .lf-shelf p{margin:0 0 6px;font-size:14px;font-weight:800;color:#3d4c87}
 .lf-shelf li{margin:4px 0;font-size:15px;line-height:1.45}
 .lf-shelf li b{color:#3d4c87}
-.lf-shelf .lf-use{display:block;width:100%;min-height:44px;margin:0;padding:8px 10px;border:2px solid #3d4c87;border-radius:10px;background:#fbf8ff;color:#3a4558;font:inherit;font-size:15px;line-height:1.45;text-align:left;cursor:pointer}
-.lf-shelf .lf-use em{display:block;font-style:normal;font-weight:800;color:#ab647b}
 /* During choices the clue box is a small tool chip, not a fourth answer; the shelf below reads as notes. */
 .lf.has-choices>.lf-notes{display:inline-block;margin-top:18px;padding:0 14px;border-radius:999px;border-style:dashed;background:transparent}
 .lf.has-choices>.lf-notes[open]{display:block;border-radius:12px}
 .lf.has-choices>.lf-notes summary{font-size:14px;min-height:44px}
 .lf.has-choices .lf-shelf{border:0;border-top:1px solid #e1e4ee;border-radius:0;padding:10px 0 0}
+/* The duel's clue sheet: clues as a two-column grid of chips, so the screen holds them all. */
+.lf-sheet{margin:6px 0 10px}
+.lf-sheet .lf-meta{margin:0 0 8px}
+.lf-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lf-chip.lf-choice{min-height:48px;margin:0;padding:8px 10px;border:2px solid #3d4c87;border-radius:12px;font-size:15px;font-weight:800;color:#3d4c87;text-align:center}

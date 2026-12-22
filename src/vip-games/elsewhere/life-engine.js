@@ -6,7 +6,7 @@ const LIVES=()=>window.ELSEWHERE_LIVES||{};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const UI={
  start:["醒来","Wake up"],resume:["继续","Continue"],restart:["从头再来","Start over"],next:["继续 →","Continue →"],
- notes:["线索","Clues"],useIt:["点这里用上它","Tap to use it"],lookBack:["刚才的话","Earlier lines"],coachClue:["线索都收在这里","Your clues live here"],you:["你","You"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（免费，不占次数）","(free: does not use a look)"],clock:["计时开始！","The clock is running!"],wait:["看到选项时才开始计时","The clock starts when you reach the choices"],
+ notes:["线索","Clues"],showClue:["出示哪条线索？","Which clue do you show?"],newest:["最新线索","Newest clue"],lookBack:["刚才的话","Earlier lines"],coachClue:["线索都收在这里","Your clues live here"],you:["你","You"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（免费，不占次数）","(free: does not use a look)"],clock:["计时开始！","The clock is running!"],wait:["看到选项时才开始计时","The clock starts when you reach the choices"],
  leave:["离开","Leave"],back:["回去 →","Go back →"],go:["去","Go to"],onward:["继续 →","Onward →"],
  hurry:["快选！","Quick!"],silent:["你一时说不出话。","You can't find the words."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
@@ -128,11 +128,10 @@ function artHtml(place,you){const f=life.art?.[place];return f?'<div class="lf-a
 let hideClues=0,closeNotes=false,beatPending=false,beatText="",beatCoach=false,beatHold=false;
 // Every line shown this run, for the notes' "Earlier lines", and the names the player has already met.
 const runLog=new WeakMap(),logOf=()=>{let l=runLog.get(s);if(!l)runLog.set(s,l={seen:new Set(),lines:[],met:new Set()});return l};
-// The empty lower half holds the clues found so far, each with its one-line description.
-function shelfHtml(sc){if(!beatsOn(sc))return "";const ids=s.clues.slice(0,Math.max(0,s.clues.length-hideClues)).filter(c=>life.clues[c]);
- const usable=new Map((view==="play"&&!s.res&&!beatPending&&!val(sc.timer,s)?choicesOf(sc):[]).filter(x=>x.c.use).map(x=>[x.c.use,x.i]));
- return ids.length?'<div class="lf-shelf"><p>'+esc(U("notes"))+'</p><ul>'+ids.map(id=>{const c=life.clues[id],inner='<b>'+esc(T(c.t))+'</b> '+esc(T(c.d));
-  return usable.has(id)?'<li><button type="button" class="lf-use" data-lf="pick" data-v="'+usable.get(id)+'">'+inner+' <em>'+esc(U("useIt"))+'</em></button></li>':'<li>'+inner+'</li>'}).join("")+'</ul></div>':""}
+// Story screens carry no clue list (the 线索 chip holds it). On a choice screen, one line shows the newest clue.
+function shelfHtml(sc){if(!beatsOn(sc)||beatPending||view!=="play"||s.res)return "";const ids=s.clues.slice(0,Math.max(0,s.clues.length-hideClues)).filter(c=>life.clues[c]);
+ const id=ids[ids.length-1];if(!id)return "";const c=life.clues[id];
+ return '<div class="lf-shelf"><p>'+esc(U("newest"))+'</p><ul><li><b>'+esc(T(c.t))+'</b> '+esc(T(c.d))+'</li></ul></div>'}
 function notesHtml(){
  const list=s.clues.slice(0,Math.max(0,s.clues.length-hideClues)).map(c=>life.clues[c]).filter(Boolean),past=logOf().lines.slice(-30);
  const back=past.length?'<p class="lf-meta">'+esc(U("lookBack"))+'</p><ol class="lf-log">'+past.map(([w,t])=>'<li>'+(w?'<b>'+esc(w)+'</b> ':'')+esc(t)+'</li>').join("")+'</ol>':"";
@@ -153,7 +152,10 @@ function sceneHtml(){
   act=(left>0?'<p class="lf-meta">'+esc(left===1?U("look1"):U("looks",{n:left}))+'</p>':'')+sc.spots.map((sp,i)=>s.looked.includes(i)?"":(left>0||sp.free?.(s))?btn("look",T(sp.t)+(sp.free?.(s)?(lang()==="zh"?"":" ")+U("free"):""),"lf-choice",i):"").join("")+btn("next",left>0?U("leave"):U("back"),left>0?"lf-quiet":"big-btn");
  }else if(sc.choices&&!s.res){
   const f=life.art?.[place];
-  act=(val(sc.timer,s)?'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("wait"))+'</p><div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+choicesOf(sc).map(({c,i})=>btn("pick",T(c.t),"lf-choice"+(c.use?" is-use":""),i)).join("");
+  act=(val(sc.timer,s)?'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("wait"))+'</p><div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+(()=>{const all=choicesOf(sc),cards=all.filter(x=>x.c.card&&life.clues[x.c.card]),rest=all.filter(x=>!cards.includes(x));
+   // Clue play: choices backed by a clue show as the clue itself in a small sheet, so the player matches clue to claim.
+   return (cards.length?'<div class="lf-sheet"><p class="lf-meta">'+esc(U("showClue"))+'</p><div class="lf-chips">'+cards.map(({c,i})=>btn("pick",T(life.clues[c.card].t),"lf-choice lf-chip",i)).join("")+'</div></div>':'')+
+    rest.map(({c,i})=>btn("pick",T(c.t),"lf-choice",i)).join("")})();
  }else{
   if(s.res)body+='<div class="lf-res">'+s.res.map(lineHtml).join("")+'</div>';
   act=btn("next",U("next"),"big-btn");
@@ -172,7 +174,7 @@ function sceneHtml(){
   beatHold=b===0||newName||group.some(l=>l[0]==="clue"||l[0]==="pick");
   if(first&&cur[0]==="clue"&&s.clues.length===1){coach=U("coachClue");ring=".lf-notes summary"}
   else if(b<all.length-1){if(first&&b===0&&sc.coachBeat){coach=T(sc.coachBeat);ring='[data-lf="beat"]'}}
-  else if(first&&!done&&sc.coach){coach=T(val(sc.coach,s));ring=sc.ring||".lf-actions"}}
+  else if(first&&!done&&sc.coach){coach=T(val(sc.coach,s));ring=val(sc.ring,s)||".lf-actions"}}
  beatCoach=!!coach;
  const solo=!/lf-choice/.test(act);
  return '<div class="lf'+(beatsOn(sc)?' is-beats':'')+(solo?'':' has-choices')+(val(sc.timer,s)&&sc.choices&&!s.res?' is-timed':'')+'">'+top(sc)+artHtml(place,sc.kind==="jump")+'<div class="lf-body" aria-live="polite">'+body+'</div>'+
