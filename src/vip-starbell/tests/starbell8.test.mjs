@@ -38,4 +38,9 @@ await check('item 5: the new slot-2 button (守护) gets a one-line lesson in it
 await check('item 6: the first 听铃 / 回响! is explained in one line, once per save',()=>{
  assert.match(rc,/const ECHO_TELL=\["星铃：守卫铃响第一声时显示「听铃」，变成「回响！」时点它回应"/);
  assert.match(rc,/if\(\(state==="armed"\|\|state==="now"\)&&!b\._echoTold\)\{b\._echoTold=true;const R=window\.State\?\.S\?\.vipRpg;if\(R&&!R\.echoTold\)/);});
+const nw=src('js/resonance/npc-world.mjs'),bt=src('js/resonance/bell-tones.mjs');
+await check('item 7: Luna no longer points at an unmarked fish cake',()=>{assert.doesNotMatch(nw,/花园里有块鱼饼，带上吧/);assert.doesNotMatch(nw,/There's a fish cake in the garden/);});
+await check('item 8: a 你 / You tag sits on the player cat in Windchime before the first win',()=>{assert.match(wr,/if\(reg==="harbor"&&!State\.S\?\.vipRpg\?\.firstWin\)\{const yp=project\(explorer\.position,explorer\.routeSegment\),t=tr\("你","You"\)/);});
+await check('item 9: en plain words for Cache, Lantern and the out-of-tune bell',()=>{assert.match(wr,/tr\("宝藏","Treasure"\)/);assert.match(wr,/"Town bell out of tune · fix it later"/);assert.match(bt,/name:\["灯音","Lantern tone"\]/);assert.doesNotMatch(wr,/Chimes confused/);});
+await check('item 10 (B1): no wild-cat "Challenge" label in Windchime before the first win',()=>{assert.match(wr,/&&\(reg!=="harbor"\|\|State\.S\?\.vipRpg\?\.firstWin\)\)\{\/\* starbell-8 item 10/);});
 if(failed){console.log(failed+' failed');process.exit(1);}console.log('starbell8: '+n+' passed');

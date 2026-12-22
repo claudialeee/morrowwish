@@ -8,7 +8,7 @@ export const TONES=Object.freeze([
  {id:"tide",from:["harbor"],name:["潮音","Tide"],text:["完美回响时，场上两只猫各回 6% 生命。","A perfect echo heals both cats 6%."],source:["铃舌兽","the Belltongue Beast"]},
  {id:"mirror",from:["tidecave"],name:["镜音","Mirror"],text:["没答假铃、接住真铃：星铃和弦进度 +1，必杀能量 +8。","Skip a Fake chime, land the true one: +1 toward the Starbell Chord, +8 ultimate."],source:["学舌兽","Mockingtongue"]},
  {id:"root",from:["forest"],name:["根音","Root"],text:["每次回响，守卫的下一招晚 0.8 秒。","Each echo delays the guardian's next cast by 0.8 s."],source:["古根巨兽","the Ancient Root Beast"]},
- {id:"lantern",from:["forge"],name:["灯音","Lantern"],text:["回响后，接下来 3 下打守卫伤害 +25%。","After an echo, your next 3 hits on the guardian deal +25%."],source:["剪影兽","the Shadow Beast"]},
+ {id:"lantern",from:["forge"],name:["灯音","Lantern tone"],text:["回响后，接下来 3 下打守卫伤害 +25%。","After an echo, your next 3 hits on the guardian deal +25%."],source:["剪影兽","the Shadow Beast"]},
  {id:"gale",from:["sky"],name:["风音","Gale"],text:["回响后，闪避立刻可以再用。","An echo resets the dodge cooldown."],source:["裂风幻兽","the Riftwind Wyrm"]},
  {id:"star",from:["library","starfall","mastery"],name:["星音","Star"],text:["连续第 3、6、9……次回响，再打掉守卫 5% 生命。","Every 3rd echo in a row also deals 5% of the guardian's HP."],source:["镜中幻灵、星蚀幻灵或星轨大师试炼","the Mirror or Eclipse Wraith, or the Orbital Master Trial"]}
 ]);
