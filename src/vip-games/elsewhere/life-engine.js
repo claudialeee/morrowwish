@@ -89,7 +89,7 @@ function sceneHtml(){
   act=(left>0?'<p class="lf-meta">'+esc(U("looks",{n:left}))+'</p>':'')+sc.spots.map((sp,i)=>s.looked.includes(i)?"":(left>0||sp.free?.(s))?btn("look",T(sp.t),"lf-choice",i):"").join("")+btn("next",left>0?U("leave"):U("back"),left>0?"lf-quiet":"big-btn");
  }else if(sc.choices&&!s.res){
   const f=life.art?.[place];
-  act=(sc.timer&&f?'<div class="lf-strip" aria-hidden="true" style="background-image:url(/elsewhere/life/'+f+'.svg)"></div>':'')+(sc.timer?'<div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+choicesOf(sc).map(({c,i})=>btn("pick",T(c.t),"lf-choice",i)).join("");
+  act=(val(sc.timer,s)&&f?'<div class="lf-strip" aria-hidden="true" style="background-image:url(/elsewhere/life/'+f+'.svg)"></div>':'')+(val(sc.timer,s)?'<div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+choicesOf(sc).map(({c,i})=>btn("pick",T(c.t),"lf-choice",i)).join("");
  }else{
   if(s.res)body+='<div class="lf-res">'+s.res.map(lineHtml).join("")+'</div>';
   act=btn("next",U("next"),"big-btn");
@@ -124,13 +124,13 @@ function render(){
  if(notesOpen)root.querySelector(".lf-notes:not(.lf-truth)")?.setAttribute("open","");
  const fade=root.querySelector(".lf-res")||root.querySelector(".lf-body");if(fade){fade.classList.add("is-pre");requestAnimationFrame(()=>requestAnimationFrame(()=>fade.classList.remove("is-pre")))}
  const sc=view==="play"&&scene();
- if(sc&&sc.timer&&sc.choices&&!s.res){
+ if(sc&&val(sc.timer,s)&&sc.choices&&!s.res){const secs=val(sc.timer,s);
   // The clock starts only once the last choice is fully on screen, so small phones get the same time to decide as desktops.
   const bar=root.querySelector("[data-lf-bar]"),at=s.at;
   // A re-render (language switch, notes) keeps the clock already running instead of restarting it.
-  const go=()=>{if(!s||s.at!==at||s.res)return;if(!clock||clock.at!==at)clock={at,end:Date.now()+sc.timer*1000};
+  const go=()=>{if(!s||s.at!==at||s.res)return;if(!clock||clock.at!==at)clock={at,end:Date.now()+secs*1000};
    const left=Math.max(0,clock.end-Date.now());
-   if(bar){bar.style.transitionDuration="0s";bar.style.width=(100*left/(sc.timer*1000))+"%";requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transitionDuration=(left/1000)+"s";bar.style.width="0%"}))}
+   if(bar){bar.style.transitionDuration="0s";bar.style.width=(100*left/(secs*1000))+"%";requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transitionDuration=(left/1000)+"s";bar.style.width="0%"}))}
    clearTimeout(timer);stopTicks();timer=setTimeout(()=>{if(s&&s.at===at&&!s.res){pick(sc.timeout??-1,true);render()}},left);
    for(const k of [3000,2000,1000])if(left>k)ticks.push(setTimeout(()=>{if(s&&s.at===at&&!s.res)fx("tick")},left-k))};
   const last=[...root.querySelectorAll('[data-lf="pick"]')].pop();

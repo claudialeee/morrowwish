@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const dir='src/vip-games/elsewhere/';
 const fail=m=>{throw Error('Elsewhere VIP moon life: '+m)};
+const val=(v,st)=>typeof v==="function"?v(st):v;
 const events=[];
 function boot(){
   const ctx={console,setTimeout,clearTimeout,requestAnimationFrame:f=>f(),document:{addEventListener(){}},window:null};
@@ -51,9 +52,11 @@ function play(rand,script=[]){
       const forced=script.length?script.shift():null;
       // Older scripts predate the 21:05 flicker: a clue id there means "calm the room" and is kept for the duel.
       if(core.s.at==='flicker'&&typeof forced==='string'&&forced!=='timeout'){script.unshift(forced);core.pick(0);continue}
+      // Older scripts also predate the 21:00 choice in the shut Dome: a clue id there means "hold steady".
+      if(core.s.at==='hold'&&typeof forced==='string'&&forced!=='timeout'&&!list.some(x=>x.c.ev===forced)){script.unshift(forced);core.pick(0);continue}
       if(forced==='timeout'){core.pick(sc.timeout??-1,true);continue}
       if(forced!=null){const want=typeof forced==='string'?list.find(x=>x.c.ev===forced):list.find(x=>x.i===forced);if(!want)fail('scripted pick missing at '+core.s.at+' '+forced);core.pick(want.i);continue}
-      if(sc.timer&&rand()<.1){core.pick(sc.timeout??-1,true);continue}
+      if(val(sc.timer,core.s)&&rand()<.1){core.pick(sc.timeout??-1,true);continue}
       const ev=list.filter(x=>x.c.ev);const from=ev.length&&rand()<.8?ev:list;core.pick(from[Math.floor(rand()*from.length)].i);continue}
     core.next();
   }
@@ -100,6 +103,24 @@ s=tour([1, 1, 'office',0,1,'leave', 'screen',1,'leave', 2, 'gamble','c6']);
 if(!s.exposed||!said(/Every closing is logged/))fail('gamble with the blueprint should land: '+s.ending);
 s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'gamble','c4']);
 if(!s.f.flop||s.ending!=='quiet'||!said(/Talking windows/))fail('gamble without the blueprint must flop and cost the fifth star: '+s.ending);
+// A weak or answered round-1 clue gives Crane his footing: round 2 is shorter.
+s=tour([1, 1, 'dock',0,2,'leave', 'screen',1,2,'leave', 2, 0, 'c7']);
+if(!s.f.shaky||LIFE.scenes.duel2.timer(s)!==7||!said(/He has his footing back/))fail('a weak round-1 clue must shorten round 2');
+s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 0, 'c2']);
+if(s.f.shaky||LIFE.scenes.duel2.timer(s)!==12||said(/He has his footing back/))fail('an unanswered strong clue keeps round 2 at full time');
+s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 2, 0, 'c4']);
+if(!s.f.shaky||LIFE.scenes.duel2.timer(s)!==7)fail('a clue Crane answered in round 1 must shorten round 2');
+if(!/val\(sc\.timer,s\)/.test(eng))fail('the engine must accept a timer that depends on the run');
+// 21:00 in the shut Dome without the key is a decision, with a short clock.
+if(!(LIFE.scenes.hold.timer<=8)||LIFE.scenes.hold.choices.length!==3)fail('the shut Dome at 21:00 needs a short timed choice');
+s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 0, 'hold', 'c4','c6']);
+if(s.at!=='end'||!s.f.held||!said(/Can we go downstairs/)||!said(/It keeps growing/)||!said(/got their Earth after all/)||said(/party in a wardrobe/))fail('holding steady in the Dome must pay off: '+s.ending);
+s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 0, 'below', 'c4','c6']);
+if(!s.f.below||!said(/Nobody sees Earth tonight/)||!said(/no view/))fail('going below must keep everyone safe and cost the view: '+s.ending);
+s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 0, 'timeout', 'c4','c6']);
+if(!s.f.dark||!said(/never said a word|you said nothing/))fail('freezing in the dark Dome needs its own review line: '+s.ending);
+s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 0, 'key', 1, 'c4','c6','c2']);
+if(!s.f.override||!s.f.late||!said(/Nothing covers the glass now/)||!said(/two minutes of Earth/)||!said(/He did, and you took it/)||said(/for an hour/)||LIFE.scenes.crack.time(s)!=='21:02')fail('turning the key at 21:00 must lead to the crack, route-true: '+s.ending);
 // Round 3 escalates: shorter clock, threat, and a way to back down.
 if(LIFE.scenes.duel3.timer>=LIFE.scenes.duel1.timer)fail('round 3 must be faster than round 1');
 s=tour([1, 1, 'dock',3,'leave', 'screen',3,'leave', 2, 0, 'timeout','timeout','drop']);
@@ -246,7 +267,7 @@ if(!JSON.stringify(core.s.out_0).includes("seen enough of Earth"))fail('charm ca
 core.use('moon');core.jump();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();core.visit('office');core.look(0);
 if(core.lookLeft()!==3)fail('asking about Clause 7 should make the drawer a free look');
 // Setups come before payoffs: every strong clue is findable before the 22:00 confrontation, and Margot's note is in scene 2.
-const order=['wake','hale','crane','dome','plan','dock','screen','office','suite9','shuttle','gala','nine','flicker','crack','duel1'];
+const order=['wake','hale','crane','dome','plan','dock','screen','office','suite9','shuttle','gala','nine','hold','flicker','crack','duel1'];
 for(const c of ['c2','c3','c4','c6'])if(!['dock','screen','office'].some(p=>LIFE.scenes[p].spots.some(x=>x.clue===c)))fail('strong clue not findable before the reveal: '+c);
 if(LIFE.scenes.hale.clue!=='c1')fail('Margot\'s note must be given in the second scene');
 for(const id of ids)if(!order.includes(id)&&!['duel2','duel3','caught','walks','bell','end'].includes(id))fail('unexpected scene '+id);

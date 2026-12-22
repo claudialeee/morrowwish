@@ -85,7 +85,8 @@ const GAMBLE={t:L("窗户早就告诉我了，也告诉过你。","The windows t
   [["crane",L("会说话的窗户。点评人，记下来。","Talking windows. Write that down, critic.")],[N,L("你身后，有支笔沙沙地响了一下。","Somewhere behind you, a pen scratches.")]]};
 const need=s=>2+(s.f.override?1:0);
 const val=(v,s)=>typeof v==="function"?v(s):v;
-function duel(n){return {place:"lobby",time:n===3?"22:20":"22:00",act:4,timer:n===3?8:12,timeout:-1,
+// A weak clue, or one Crane answered, in round 1 gives him his footing back: round 2 runs on a shorter clock.
+function duel(n){return {place:"lobby",time:n===3?"22:20":"22:00",act:4,timer:n===3?8:n===2?s=>s.f.shaky?7:12:12,timeout:-1,
  lines:s=>{const out=[];
   if(n===1){out.push([N,L("十点。客人散了。克兰端着一杯香槟走过来。","Ten o'clock. The guests drift off. Crane strolls over with a glass of champagne.")]);
    // A crack nobody was hurt by is still something Crane will try to call an incident.
@@ -98,13 +99,13 @@ function duel(n){return {place:"lobby",time:n===3?"22:20":"22:00",act:4,timer:n=
    if(s.f.override)out.push(["crane",L("顺便一提，是你亲手用金钥匙解除了安全锁。你的经理亲眼看见的。","And it was you who unlocked the safety lock with your golden key. Your own manager watched you do it.")]);
    out.push([N,s.f.override?L("你得拿出三样他无法解释的东西。当场抓住的谎话，算两样。","You'll need three things he can't explain away. A lie caught on the spot counts as two."):
     L("你得拿出两样他无法解释的东西——或者当场抓住他一句谎话。","You'll need two things he can't explain away, or one lie caught on the spot.")])}
-  else if(n===2)out.push(["crane",BLUFF[bluffOf(s)]]);
+  else if(n===2){if(s.f.shaky)out.push([N,L("他已经缓过劲来，话说得更快了。","He has his footing back, and he's talking faster.")]);out.push(["crane",BLUFF[bluffOf(s)]])}
   else out.push(["crane",L("够了。点评人今晚就在这间屋里，我的银行午夜就能收回贷款。再多说一个字，我就让你一点一点把酒店赔进去。","Enough. The critic is in this room tonight, and my bank can call your loan at midnight. One more word and I'll take this hotel from you piece by piece.")],
    [N,L("他看了一眼表。","He checks his watch.")]);
   return out},
  choices:s=>withHold([...Object.keys(CLUES).filter(c=>CLUES[c].say&&has(s,c)&&!s.used.includes(c)).map(c=>{const call=n===2&&callOf(s,c);
    return call?{t:call.say,ev:c,do:s=>{s.used.push(c);s.hits+=2;s.f.called=true},res:call.hit}:
-    {t:CLUES[c].say,ev:c,do:s=>{s.used.push(c);if(CLUES[c].strong){s.hits+=CLUES[c].lie?.(s)?2:1;if(CLUES[c].lie?.(s))s.f.called=true}},
+    {t:CLUES[c].say,ev:c,do:s=>{s.used.push(c);if(n===1&&(!CLUES[c].strong||CLUES[c].r1&&!CLUES[c].lie?.(s)))s.f.shaky=true;if(CLUES[c].strong){s.hits+=CLUES[c].lie?.(s)?2:1;if(CLUES[c].lie?.(s))s.f.called=true}},
      res:CLUES[c].strong?(n===1&&!CLUES[c].lie?.(s)&&CLUES[c].r1?s=>[...val(CLUES[c].hit,s),["crane",CLUES[c].r1]]:CLUES[c].hit):(CLUES[c].rebut||WEAK)}}),
   GAMBLE].concat(n===3?[{t:L("……算了。","…Let it go."),ev:"drop",do:s=>{s.f.backed=true},go:"walks",res:[["crane",L("明智。","Wise.")]]}]:[]),s),
  next:s=>{if(s.hits>=need(s))return "caught";if(n===1)s.f.bluff=bluffOf(s);if(n===2)s.f.r3=true;return n<3?"duel"+(n+1):"walks"}}}
@@ -222,23 +223,19 @@ const SCENES={
    {t:L("先去向艾拉道歉","First, go apologise to Ella"),if:s=>s.f.hurt&&!s.f.sorry,do:s=>{s.f.sorry=true;s.f.ella=true},clue:"c5",go:"gala",
     res:[["ella",L("……好吧。你来看看这个。","…Fine. Come and look at this.")],[N,L("望远镜里，一小团模糊的东西在星星之间移动，比下午更近了。","In the eyepiece, a faint smudge creeps between the stars, closer than this afternoon.")]]}],
   next:"nine"},
- nine:{place:s=>s.f.venue==="dome"?"domeShut":"ballroom",time:"21:00",act:3,
-  lines:s=>{const v=s.f.venue;
-   if(v==="dome")return [[N,L("九点整。百叶窗「哐」地落下，穹顶一片漆黑。","Nine sharp. CLANG—the shutters drop and the dome goes dark.")],["kiki",L("怎么黑了？！","Why is it dark?!")],
-    [N,L("头顶传来密密的噼啪声，像碎石落在鼓面上。百叶窗一动不动。","Overhead, a dense pattering, like gravel on a drum. The shutters don't budge.")],
-    [N,L("黑暗里，你看见克兰的脸垮了一下，像刚赌输了一把。","In the dark you catch Crane's face fall, like a man who just lost a bet.")],[N,L("如果窗户关上了，别跟它们较劲。","If the windows close, don't fight them.")]];
-   return [[N,L("九点整。岩层上方传来闷闷的噼啪声，宴会厅的灯晃了晃。","Nine sharp. A muffled pattering through the rock; the ballroom lights flicker.")]]
+ nine:{place:"ballroom",time:"21:00",act:3,
+  lines:s=>[[N,L("九点整。岩层上方传来闷闷的噼啪声，宴会厅的灯晃了晃。","Nine sharp. A muffled pattering through the rock; the ballroom lights flicker.")]]
     .concat(s.f.stream?[[N,L("天花板上，艾拉的直播里，地球正缓缓升起——然后，几百道流星划过地球。","On the ceiling, in Ella's stream, Earth is rising—and then hundreds of shooting stars cross it.")],
       [N,L("全场安静了三秒，然后欢呼起来。","The room goes silent for three seconds, then erupts in cheers.")],["kiki",L("这是我拍过最好的视频。","This is the best thing I've ever filmed.")]]:
      [["kiki",L("外面怎么了？我什么都拍不到！","What's happening out there? I can't film anything!")]])
     .concat(s.f.override?[["hale",L("穹顶报警：玻璃裂了。百叶窗卡在开着的位置，关不下来。还好里面没人。","Dome alarm: the glass has cracked. The shutters are locked open. Thank goodness it's empty.")]]:[])
-    .concat([[N,L("克兰看了一眼天花板。他的酒一口没动。","Crane glances at the ceiling. He hasn't touched his drink.")]]);},
+    .concat([[N,L("克兰看了一眼天花板。他的酒一口没动。","Crane glances at the ceiling. He hasn't touched his drink.")]]),
   next:"duel1"},
- crack:{place:"dome",time:"21:00",act:3,timer:10,timeout:-1,
+ crack:{place:"dome",time:s=>s.f.late?"21:02":"21:00",act:3,timer:10,timeout:-1,
   res_timeout:s=>{s.f.released=true;s.f.bellSaved=true;return [[N,L("你僵住了。","You freeze.")],
    [N,L("贝尔太太穿过人群，按开墙上那块暗板，扳下开关。百叶窗「哐」地落下，裂纹停在半路。","Mrs. Bell crosses the room, presses the blank panel and throws the switch. The shutters CLANG down and the crack stops halfway.")],
    ["bell",L("钥匙是用来开门的，孩子。","Keys are for doors, dear.")]]},
-  lines:[[N,L("九点整。头顶噼啪作响，像有人往玻璃上撒米。","Nine sharp. Overhead, a pattering, like rice thrown on glass.")],
+  lines:s=>[s.f.late?[N,L("玻璃上再也没有遮挡。头顶噼啪作响，像有人往玻璃上撒米。","Nothing covers the glass now. Overhead, a pattering, like rice thrown on glass.")]:[N,L("九点整。头顶噼啪作响，像有人往玻璃上撒米。","Nine sharp. Overhead, a pattering, like rice thrown on glass.")],
    [N,L("一道细纹，慢慢爬过穹顶。","A hairline crack creeps across the dome.")],[N,L("克兰悄悄往出口退了一步。","Crane quietly steps toward the exit.")],
    ["bell",L("是尘埃流。孩子，钥匙。","It's a dust swarm. The key, dear.")]],
   choices:[
@@ -280,8 +277,28 @@ const SCENES={
 const ellaOn=s=>!!s.f.ella;
 const bellReady=s=>!s.f.incident&&["b1","b2","b3","b4"].filter(c=>has(s,c)).length>=3;
 // After choosing a venue, 21:00 depends on that choice and on whether the key still holds the shutters open.
-SCENES.gala.next=s=>s.f.venue==="dome"&&s.f.override?"crack":"nine";
-SCENES.nine.next=s=>s.f.venue==="dome"?"duel1":"flicker";
+SCENES.gala.next=s=>s.f.venue==="dome"?(s.f.override?"crack":"hold"):"nine";
+SCENES.nine.next="flicker";
+// 21:00 in the shut Dome, without the key: the pattering grows, a guest wants to go below, and Crane offers the key once more.
+SCENES.hold={place:"domeShut",time:"21:00",act:3,timer:8,timeout:-1,
+ lines:[[N,L("九点整。百叶窗「哐」地落下，穹顶一片漆黑。","Nine sharp. CLANG—the shutters drop and the dome goes dark.")],["kiki",L("怎么黑了？！","Why is it dark?!")],
+  [N,L("头顶传来密密的噼啪声，像碎石落在鼓面上。声音越来越密。黑暗里，有只杯子倒了。","Overhead, a dense pattering, like gravel on a drum. It keeps growing. Somewhere in the dark, a glass tips over.")],
+  [N,L("一位老先生抓住你的袖子：「我们能下楼吗？到岩层下面去？」","An old man grips your sleeve: “Can we go downstairs? Under the rock?”")],
+  ["crane",L("用钥匙。四十位客人飞来看地球，你却让他们坐在柜子里。","Use the key. Forty guests flew here for Earth and you've put them in a cupboard.")],
+  [N,L("如果窗户关上了，别跟它们较劲。","If the windows close, don't fight them.")]],
+ choices:[
+  {t:L("稳住。谁也别碰百叶窗。","Hold steady. Nobody touches the shutters."),ev:"hold",do:s=>{s.f.held=true},
+   res:[[N,L("你压稳声音，聊起了甜点。噼啪声越来越密，到了顶，又慢慢稀了。","You keep your voice level and talk about dessert. The pattering thickens, peaks, and thins.")],
+    [N,L("九点二十，百叶窗自己升了起来。地球挂在那里，最后一点尘埃在它前面闪着光。","At 21:20 the shutters lift by themselves. Earth hangs there, the last of the dust glittering across it.")],
+    ["kiki",L("好吧。这个我要发。","Okay. THAT I'm posting.")],[N,L("你看见克兰的脸垮了一下，像刚赌输了一把。","You catch Crane's face fall, like a man who just lost a bet.")]]},
+  {t:L("带所有人下到岩层下面去","Take everyone down under the rock"),ev:"below",do:s=>{s.f.below=true},
+   res:[[N,L("海尔领着客人两两下楼。没人受伤。","Hale leads the guests down the stairs, two by two. Nobody is hurt.")],
+    [N,L("甜点在五十米岩层下上桌。今晚，没人看见地球。","Dessert is served under fifty metres of rock. Nobody sees Earth tonight.")]]},
+  {t:L("照克兰说的，用金钥匙打开","Do as Crane says: open them with the key"),ev:"key",do:s=>{s.f.override=true;s.f.late=true},go:"crack",
+   res:[[N,L("你转动钥匙。百叶窗嘎嘎升起，外面是满天尘埃。","You turn the key. The shutters grind up into a sky full of dust.")],["crane",L("这就对了。风景有了。","There. Now they have their view.")]]}],
+ res_timeout:s=>{s.f.dark=true;return [[N,L("你没出声。客人们在黑暗里摸向楼梯，有人在台阶上绊了一下，海尔一把扶住了她。","You say nothing. Guests feel their way to the stairs in the dark; a woman stumbles on the steps and Hale catches her.")],
+  [N,L("九点二十，百叶窗自己升起时，穹顶里已经没人了。","When the shutters lift by themselves at 21:20, the dome is empty.")]]},
+ next:"duel1"};
 SCENES.flicker={place:"ballroom",time:"21:05",act:3,timer:8,timeout:-1,
  lines:[[N,L("岩层闷闷一震，灯全灭了。黑暗里，有人倒抽一口气。","A dull thud through the rock, and every light goes out. In the dark, someone gasps.")],
   [N,L("应急灯亮起时，你看见克兰正悄悄往门口挪。","When the emergency lights come up, you see Crane edging toward the door.")]],
@@ -312,11 +329,17 @@ function epilogue(s,id){const out=[];
   else if(s.f.stream&&s.f.panic)out.push(L("点评只给了四颗星：「流星很美。可灯一灭，老板愣住了，有位客人尖叫着跑了出去。」","The review gives four stars: “Lovely meteors. But when the lights went out, the owner froze and a guest ran screaming.”"));
   else if(s.f.stream&&!s.f.called)out.push(L("点评只给了四颗星：「流星很美。可老板没能当场揭穿那个人的谎。」","The review gives four stars: “Lovely meteors. But the owner never caught that man in his lie.”"));
   else if(s.f.stream)out.push(L("点评只给了四颗星：「流星很美。老板却跟一个骗子讲起了会说话的窗户。」","The review gives four stars: “Lovely meteors. But the owner told a liar about talking windows.”"));
-  else if(s.f.venue==="dome"&&s.f.evac)out.push(L("客人们看了一小时的地球，然后在警报声里下了楼。甜点是在岩层下吃完的。","The guests watched Earth for an hour, then went downstairs to the sound of alarms. They finished dessert under the rock."));
-  else if(s.f.venue==="dome"&&s.f.released)out.push(L("客人们看了一小时的地球，直到那道裂纹。第二天的点评写着：「风景五星，惊吓也是。」","The guests watched Earth for an hour, until the crack. Next day's review: “Five-star view. Five-star fright.”"));
+  else if(s.f.venue==="dome"&&s.f.evac)out.push(s.f.late?L("客人们隔着尘埃看了两分钟地球，然后在警报声里下了楼。甜点是在岩层下吃完的。","The guests got two minutes of Earth through the dust, then went downstairs to the sound of alarms. They finished dessert under the rock."):L("客人们看了一小时的地球，然后在警报声里下了楼。甜点是在岩层下吃完的。","The guests watched Earth for an hour, then went downstairs to the sound of alarms. They finished dessert under the rock."));
+  else if(s.f.venue==="dome"&&s.f.released)out.push(s.f.late?L("客人们隔着尘埃看了两分钟地球，然后就是那道裂纹。第二天的点评写着：「风景五星，惊吓也是。」","The guests got two minutes of Earth through the dust, then the crack. Next day's review: “Five-star view. Five-star fright.”"):L("客人们看了一小时的地球，直到那道裂纹。第二天的点评写着：「风景五星，惊吓也是。」","The guests watched Earth for an hour, until the crack. Next day's review: “Five-star view. Five-star fright.”"));
+  else if(s.f.held)out.push(L("百叶窗撑住了。九点二十，它们自己升起来，客人们到底还是看见了地球。","The shutters held. At 21:20 they lifted by themselves, and the guests got their Earth after all."));
+  else if(s.f.below)out.push(L("岩层下，所有人都很安全。可客人们只记得一场没看见风景的晚宴。","Everyone was safe under the rock. But the guests only remember a gala with no view."));
+  else if(s.f.dark)out.push(L("客人们记得的，是在黑暗里摸着楼梯往下走。老板一句话也没说。","What the guests remember is feeling their way down the stairs in the dark. The owner never said a word."));
   else if(s.f.venue==="dome")out.push(L("可客人们只记得一场没看见风景的晚宴，跟在衣柜里开派对差不多。","But the guests only remember a gala with no view, like a party in a wardrobe."));
   else out.push(L("可客人们只记得一场没有窗的晚宴。琪琪在直播里叹了一晚上气。","But the guests only remember a gala with no windows. Kiki sighed on stream all night."));
   if(ellaOn(s)&&!s.f.override)out.push(L("艾拉：「你没跟窗户较劲。下次，也别跟我较劲。」","Ella: “You didn't fight the windows. Next time, don't fight me either.”"));}
+ if(id==="saved"&&s.f.held)out.push(L("百叶窗撑住了。九点二十，它们自己升起来，客人们到底还是看见了地球。","The shutters held. At 21:20 they lifted by themselves, and the guests got their Earth after all."));
+ if(id==="saved"&&s.f.below)out.push(L("你把客人带到了岩层下面。安全，只是今晚没人看见地球。","You took the guests under the rock. Safe, though nobody saw Earth tonight."));
+ if(id==="saved"&&s.f.dark)out.push(L("在漆黑的穹顶里，你一句话也没说。是海尔把客人领下了楼。","In the dark dome you said nothing. Hale got the guests down the stairs."));
  if(id==="saved"&&s.f.called)out.push(L("你当场戳穿了他一句谎，海尔也听见了。可你动过金钥匙，光这一句谎还不够。","You caught him in a lie, and Hale heard it. But after you'd used the key, one lie wasn't enough."));
  if(id==="saved")out.push(L("没人受伤。第二天早上，克兰在早餐桌对面冲你举杯：「下个月见。」","Nobody was hurt. Next morning Crane raises his coffee across the breakfast room: “See you next month.”"),
   s.f.override?L("他还拿着那份合同，和一张穹顶裂纹的照片。他的律师说那是事故，你的律师说那是有惊无险。法庭见。","He still holds the contract, and a photo of the crack. His lawyers say incident; yours say near miss. See you in court."):L("他还拿着那份合同。","He still holds the contract."));
