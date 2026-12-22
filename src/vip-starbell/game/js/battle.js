@@ -311,7 +311,7 @@ class CaptureBattle {
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
-    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[0]={...selected[0],hl:touch?'battle-touch-joystick':null,zh:touch?'👋 欢迎！拖动左下摇杆走两步。走近它才打得到':'👋 欢迎！按 WASD／方向键，或点一下地面走过去',en:touch?'👋 Welcome! Drag the stick at bottom left to walk. Get close to hit it':'👋 Welcome! WASD, arrow keys, or click the ground to walk'};selected[1]={...selected[1],hl:touch?'mv-basic':selected[1].hl,zh:touch?'👊 点右下「毛球出击」，朝铃舌兽攻击一次':'👊 按 J 或按住鼠标，朝铃舌兽攻击一次',en:touch?'👊 Tap Fluff Attack (bottom right) to hit the Belltongue Beast':'👊 Press J or hold the mouse to hit the Belltongue Beast',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:touch?'🌀 它要冲过来了！点「闪避」躲开':'🌀 它要冲过来了！按空格「闪避」躲开',en:touch?'🌀 It is charging! Tap "Dodge"':'🌀 It is charging! Press Space to "Dodge"'};return {steps:selected,i:0,_finishStamped:false,short:true};}
+    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[0]={...selected[0],hl:touch?'battle-touch-joystick':null,zh:touch?'👋 欢迎！拖动左下摇杆走两步。走近它才打得到':'👋 欢迎！按 WASD／方向键，或点一下地面走过去。走近它才打得到',en:touch?'👋 Welcome! Drag the stick at bottom left to walk. Get close to hit it':'👋 Welcome! WASD, arrow keys, or click the ground to walk. Get close to hit it'};selected[1]={...selected[1],hl:touch?'mv-basic':selected[1].hl,zh:touch?'👊 点右下「毛球出击」，朝铃舌兽攻击一次':'👊 按 J 或按住鼠标，朝铃舌兽攻击一次',en:touch?'👊 Tap Fluff Attack (bottom right) to hit the Belltongue Beast':'👊 Press J or hold the mouse to hit the Belltongue Beast',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:touch?'🌀 它要冲过来了！点「闪避」躲开':'🌀 它要冲过来了！按空格「闪避」躲开',en:touch?'🌀 It is charging! Tap "Dodge"':'🌀 It is charging! Press Space to "Dodge"'};return {steps:selected,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
   }
 
@@ -1084,7 +1084,7 @@ class CaptureBattle {
       return false;
     const aim=this.autoAim(f,target,f.projSpeed||300);
     f._aim=aim;
-    this.fireBasic(f,aim);
+    this.fireBasic(f,aim,true);
     return true;
   }
 
@@ -1973,7 +1973,8 @@ class CaptureBattle {
     // edge-triggered actions
     const pressed = k => K[k] && !this._prevKeys[k];
     // basic attack: left mouse held OR J
-    if (m.down || K['j'] || (this.game.isTouch&&this.game.touchAutoFire)) this.fireBasic();
+    // review s9 r1 #2: phone auto-fire is not a tap, so it never raises the range cue (fight 1 still refuses the far basic, quietly).
+    if (m.down || K['j'] || (this.game.isTouch&&this.game.touchAutoFire)) this.fireBasic(undefined, undefined, !(m.down || K['j']));
     if (pressed('q')) this.skillQ();
     if (pressed('e')) this.skillE();
     if (pressed(' ')) this.dodge();
@@ -2014,21 +2015,21 @@ class CaptureBattle {
     });
   }
 
-  rangeCue(f){
+  rangeCue(f,quiet){
     const e=this.nearestEnemy?.(f.x,f.y);if(!e?.alive)return false;const reach=this.basicAttackRange(f,e),d=Math.hypot(e.x-f.x,e.y-f.y);
-    if(d<=reach)return false;const now=performance.now()/1000;if(now-(this._rangeCueAt||-9)<1.5)return true;this._rangeCueAt=now;this._rangeCues=(this._rangeCues||0)+1;
+    if(d<=reach)return false;if(quiet)return true;const now=performance.now()/1000;if(now-(this._rangeCueAt||-9)<1.5)return true;this._rangeCueAt=now;this._rangeCues=(this._rangeCues||0)+1;
     this.vfx?.ring?.(f.x,f.y,{r0:reach,vr:0,life:.9,color:'#ffd36b',width:3});
     const far=window.MorrowwishI18n?.get?.()!=='zh'?'Too far: get closer':'太远：走近一点';this.vfx?.text?.(f.x,f.y-58,far,'#fff1b8',18);
-    /* director 18:03Z line 1: the refusal is named on the attack button too */const nm=document.querySelector('#mv-basic .mv-name');if(nm){const old=nm.textContent;nm.textContent=far;clearTimeout(this._rangeBtnT);this._rangeBtnT=setTimeout(()=>{if(nm.textContent===far)nm.textContent=old;},1200);}
+    /* director 18:03Z line 1: the refusal is named on the attack button too */const nm=document.querySelector('#mv-basic .mv-name'),short=window.MorrowwishI18n?.get?.()!=='zh'?'Too far':'太远';if(nm&&nm.textContent!==short){const old=nm.textContent;nm.textContent=short;clearTimeout(this._rangeBtnT);this._rangeBtnT=setTimeout(()=>{if(nm.textContent===short)nm.textContent=old;},1200);}
     return true;
   }
 
   // actions accept an optional fighter + aim so ALLIES can use them too.
-  fireBasic(f, aim) {
+  fireBasic(f, aim, auto) {
     f = f || this.me(); if (f.cd.basic > 0) return;
     // director 18:03Z line 1 (no basic hit below 5%, ever): in fight 1 a far tap is refused, not spent on a -1 hit.
     // Outside fight 1 the cue still shows and the basic still fires.
-    if (f === this.me() && this.rangeCue(f) && this._guidedGuardian) return;
+    if (f === this.me() && this.rangeCue(f, !!auto) && this._guidedGuardian) return;
     if (this._debug) this._dbgFiringCat = f;   // debug-log: who is actually firing this basic
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me() && this._obs) this._obs.fires++;    // aggression signal

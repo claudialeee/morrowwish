@@ -439,7 +439,7 @@ function install(){
   if(L.phase==="idle"){if(r.cast)return false;L.next-=dt;if(L.next>0)return false;
    L.phase="glow";L.t=LUNGE.glow;L.tx=me.x;L.ty=me.y;L.ox=e.x;L.oy=e.y;L.ring=0;L.safe=new Set();e.pose="windup";
    if(!L.told){L.told=true;notice(b,"它发光了——马上扑向你站的地方！点「闪避」或走开。","It glows, then lunges where you stand! Dodge or step away.");}
-   b.vfx.text(e.x,e.y-58,tr(["✦ 发光了！","✦ Glowing!"]),"#ffd36b",18);if(guidedFirst(b))lungeCall(b,true);return true;}
+   b.vfx.text(e.x,e.y-58,tr(["✦ 发光了！","✦ Glowing!"]),"#ffd36b",18);if(guidedFirst(b)||b._vipWild)lungeCall(b,true);return true;}
   if(L.phase==="glow"){L.t-=dt;L.ring-=dt;if(guidedFirst(b))lungePos(b,me);/* director 17686126 #2: a short slow-motion while the zone still tracks, so the glow reads as a decision */if(guidedFirst(b)&&L.t>LUNGE.glow*.5)b.slowmo=Math.max(b.slowmo||0,.05);/* director CHANGES 2 / supervisor r5-3: the zone follows the player until halfway through the glow, then locks, so standing still gets hit */if(guidedFirst(b)&&L.t>LUNGE.glow*.5){L.tx=me.x;L.ty=me.y;}if(L.ring<=0){L.ring=.22;if(guidedFirst(b))b.vfx.ring(L.tx,L.ty,{r0:LUNGE.radius,vr:0,life:.24,color:"#ffd36b",width:4});b.vfx.ring(e.x,e.y,{r0:30,vr:90,life:.4,color:"#ffd36b",width:4});b.vfx.ring(L.tx,L.ty,{r0:LUNGE.radius,vr:-30,life:.3,color:"#ff7a5a",width:3});}
    if(L.t<=.3)for(const f of living(b))if((f.inv||0)>0||f.dashT>0)L.safe.add(f);
    if(L.t<=0){L.phase="dash";L.t=LUNGE.dash;L.ox=e.x;L.oy=e.y;}return true;}
@@ -456,7 +456,8 @@ function install(){
   const r=b.regionalCombat;if(document.getElementById("sb-lunge-call")&&(b.done||!(r?.lunge&&(r.lunge.phase==="glow"||r.lunge.phase==="dash"))))lungeCall(b,false);if(r)echoClock(r);if(r)paintEcho(b);if(!r||b.done||b.captureSeq||b.coachHoldsEnemies?.()||b.game.battleHelpOpen||b.duoRun||b.duoCinematic||b.ultCinematic)return;
   // starbell-5: the bell-house rematch uses its glow-then-lunge pattern all fight; the guided first fight gets one real,
   // unprompted lunge after its four lessons (scorer B afa36e3f: "a tutorial wearing a boss costume"), then it can be finished.
-  const lungeFight=b.libraryEncounter?.bossId==="bellhouse"||(guidedFirst(b)&&!b.coach&&!b._postLungeDone);
+  /* review s9 r1 #1: the loop fights (wild 2 and 3) get the glow-then-lunge too, so the +25 dodge / -15 hit Ultimate rule (starbell-9 line 1) and RISK's "when it glows it lunges" are real. */
+  const lungeFight=b.libraryEncounter?.bossId==="bellhouse"||(guidedFirst(b)&&!b.coach&&!b._postLungeDone)||!!b._vipWild;
   if(lungeFight&&living(b).length&&b.liveEnemies().length&&bellLunge(b,r,dt))return;
   if((r.hazardEnabled===false&&!b.postgameRuins)||!living(b).length||!b.liveEnemies().length)return;
   // A lingering arena echo exerts sustained pressure independent of the
