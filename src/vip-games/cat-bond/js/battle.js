@@ -254,6 +254,8 @@ class CaptureBattle {
     // VIP pacing (scorer A at 94a31cc6: the first solo fight took ~37 s, "felt like a grind", the closest anyone came to
     // leaving): the very first wild cat has 60% spirit, so the guided fight ends in about 20 s.
     if(this.firstBattleManual)for(const e of this.enemies||[])e.hp=e.maxhp=Math.max(1,Math.round(e.maxhp*.6));
+    // Fight 3 no longer than fight 1 (scorer A at b814fdd2, en: Almond "became a grind").
+    else if((window.State?.S?.catchCount||0)===2&&!this.masteryChallenge)for(const e of this.enemies||[])e.hp=e.maxhp=Math.max(1,Math.round(e.maxhp*.7));
     this.autoMode = !this.firstBattleManual&&!!firstPrefs.autoBattle;
     if(this.firstBattleManual)this.autoUsed=false;
     this.commandTarget = null;    // commander focus-fire locked enemy {id}
@@ -348,8 +350,8 @@ class CaptureBattle {
         en: touch ? '👋 First, drag the stick at the bottom left to walk your cat' : '👋 First, press W A S D to walk your cat',
         done: b => b._coachMoved },
       { key: 'dodge', hl: 'mv-dodge',
-        zh: touch ? '🌀 野猫扑过来时，点「闪避」躲开一次' : '🌀 野猫扑过来时，按空格键「闪避」躲开一次',
-        en: touch ? '🌀 When the wild cat lunges, tap "Dodge" once to slip away' : '🌀 When the wild cat lunges, press Space to "Dodge" once',
+        zh: touch ? '🌀 野猫头上闪「！」就要扑了：点「闪避」躲开一次' : '🌀 野猫头上闪「！」就要扑了：按空格键「闪避」躲开一次',
+        en: touch ? '🌀 A "!" flashes over the wild cat before it lunges: tap "Dodge"' : '🌀 A "!" flashes over the wild cat before it lunges: press Space to "Dodge"',
         done: b => b._coachDodged },
       // The verb here is attack, so Attack pulses like the stick and Dodge did (director, day4 addendum).
       { key: 'finish', hl: 'mv-basic',
@@ -4688,6 +4690,7 @@ class CaptureBattle {
   }
   floater(x,y,text,color,size,prio){
     [x,y]=this.clearOfEnemyCard(x,y);
+    x=Math.max(40,Math.min((this.W||390)-40,x));   // never cut at the screen edge (scorer A at b814fdd2 en #040)
     // Cap on-screen numerals. When full, drop the oldest NON-priority entry first so
     // important numbers (damage taken on YOUR cats — incl. allies) are never shifted
     // out by the active cat's own outgoing-damage spam. (Ally hits showed no number.)
@@ -6213,8 +6216,8 @@ class CaptureBattle {
     else if (elem < 1) this.vfx.text(x, y - 14, '↓', '#9aa8ba', 11);
     const effLabel = window.Skills?.effectivenessLabel?.(elem);
     if (effLabel && this.t-(e._effLabelAt||-99) > 1) {
-      e._effLabelAt = this.t;
-      this.vfx.text(e.x, e.y - 64, effLabel, elem >= 1.5 ? '#ff9f6b' : '#9aa8ba', 14);
+      e._effLabelAt = this.t;if(elem<=.5)this._weakAt=this.t;
+      this.vfx.text(Math.max(52,Math.min((this.W||390)-52,e.x)), Math.max(this.topMargin||0,e.y - 64), effLabel, elem >= 1.5 ? '#ff9f6b' : '#9aa8ba', 14);
     }
     // Owner 2026-11-26 '完全删' + supervisor punch list #4 cleanup: basic-tag tension
     // branch fully removed (was ×1+0.10/tag cap +0.30, OR ×0.7 unmarked). Debug stash
@@ -7669,16 +7672,29 @@ class CaptureBattle {
 
     // Over the fighters, but see-through where one of your cats is underneath (scorer A at 94a31cc6, zh #22: the wild
     // cat's label kept covering my own cat), so neither the name nor your cat disappears.
+    if(!this._tagHud||this.t-this._tagHud.t>.3){
+      const cr=ctx.canvas?.getBoundingClientRect?.(),boxes=[];
+      if(cr)for(const id of ['battle-squad-rail','duo-burst']){const el=document.getElementById(id);
+        if(el&&!el.hidden&&el.offsetParent){const r=el.getBoundingClientRect();if(r.width&&r.height)boxes.push([r.left-cr.left,r.top-cr.top,r.right-cr.left,r.bottom-cr.top]);}}
+      this._tagHud={t:this.t,boxes};}
+    // Your cats never hide under the party cards (scorer A at b814fdd2 zh 025: "moved blindly").
+    for(const t of this.team||[])if(t.alive)for(const [l,tp,r,bt] of this._tagHud.boxes)
+      if(t.x>l-24&&t.x<r+24&&t.y-58<bt&&t.y>tp)t.y=Math.min((this.H||800)-(this.bottomMargin||60),bt+60);
+    // Wind-up cue (scorer A at b814fdd2 en 008-009: the lunge had no warning): a pulsing ring and 「！」 while
+    // a wild cat winds up, or just before a close swipe.
+    {const me=this.me?.();
+      for(const e of this.enemies||[]){if(!e.alive||e.frozen)continue;
+        const warn=e.telegraph>0||(me&&e.swipeCd!=null&&e.swipeCd>0&&e.swipeCd<.5&&Math.hypot(e.x-me.x,e.y-me.y)<170&&!this.coachHoldsEnemies?.());
+        if(!warn)continue;const p=.55+.45*Math.abs(Math.sin(this.t*16));
+        ctx.save();ctx.globalAlpha=.85*p;ctx.strokeStyle='#ff4d6d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y-14,40+6*p,0,Math.PI*2);ctx.stroke();
+        ctx.globalAlpha=1;ctx.font='bold 26px system-ui, sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#fff';
+        ctx.strokeText('！',e.x+34,e.y-50);ctx.fillStyle='#ff3b5c';ctx.fillText('！',e.x+34,e.y-50);ctx.restore();}}
     if(this._enemyTagQueue?.length){
       const mine=(this.team||[]).filter(t=>t.alive);
       // Never under the party cards or the Duo panel (scorer A/C at 4c118f80, en #36/#37/#44): the card is pushed
       // below any HUD box it would slide under. Battle world coords are the canvas's CSS pixels.
-      if(!this._tagHud||this.t-this._tagHud.t>.3){
-        const cr=ctx.canvas?.getBoundingClientRect?.(),boxes=[];
-        if(cr)for(const id of ['battle-squad-rail','duo-burst']){const el=document.getElementById(id);
-          if(el&&!el.hidden&&el.offsetParent){const r=el.getBoundingClientRect();if(r.width&&r.height)boxes.push([r.left-cr.left,r.top-cr.top,r.right-cr.left,r.bottom-cr.top]);}}
-        this._tagHud={t:this.t,boxes};}
       for(const a of this._enemyTagQueue){let [x,y]=a;
+        {const W0=ctx.canvas.clientWidth||this.W||390;x=Math.max(58,Math.min(W0-58,x));}   // fully on screen (en #040)
         const hits=(x,y)=>this._tagHud.boxes.find(([l,t,r,b])=>x+56>l&&x-56<r&&y-23<b&&y+29>t);
         const box=hits(x,y);
         if(box){const [l,,r,b]=box,W=ctx.canvas.clientWidth||this.W||390;

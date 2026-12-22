@@ -405,8 +405,12 @@ class Game {
       duo:['双猫合击','Duo attack'],workshop:['派猫去工坊','Send cats to work'],map:['去地图逛逛','Explore the map']};
     if(ticked.length&&this.scene!=='battle'){
       const zh=window.MorrowwishI18n?.get?.()==='zh';
-      this.toast((zh?'✓ 冒险指引已完成：':'✓ Adventure guide done: ')+ticked.map(k=>names[k][zh?0:1]).join(zh?'、':', ')+
-        '');
+      // Only the step just done is claimed; steps done earlier say so (scorer A at b814fdd2: 「已经一起战斗过：跳过」).
+      const now=ticked.filter(k=>k===kind),before=ticked.filter(k=>k!==kind);
+      const why={battle:['已经和野猫打过','You already fought a wild cat'],pet:['已经摸过小猫','You already petted a cat'],
+        duo:['已经用过双猫合击','You already used a Duo attack'],workshop:['已经派过猫去工坊','You already sent a cat to work'],map:['已经去过地图','You already explored the map']};
+      this.toast([...(now.length?[(zh?'✓ 冒险指引：':'✓ Adventure guide: ')+names[kind][zh?0:1]]:[]),
+        ...before.map(k=>(zh?why[k][0]+'：跳过「'+names[k][0]+'」':why[k][1]+': skipping "'+names[k][1]+'"'))].join(zh?'；':'; '));
     }
     return current;
   }
@@ -437,8 +441,11 @@ class Game {
     if(!tour||tour.done||tour.skipped||this.scene!=='yard')return;
     switch(Math.max(0,Math.min(5,Number(tour.step)||0))){
       case 0: {
+        // The player pets; the guide never pets for them (scorer A at b814fdd2 en 034: "marked Pet as done, though I
+        // never petted anything"). The kitten waves and the line says where to tap.
         const kitten=this.yard?.entities?.find(e=>e?.cat);
-        if(kitten)this.petCat(kitten);
+        if(kitten){kitten.emote?.('👋',1.6);const zh=window.MorrowwishI18n?.get?.()==='zh';
+          this.toast(zh?'👆 点一下庭院里的'+State.catName(kitten.cat)+'，摸摸它':'👆 Tap '+State.catName(kitten.cat)+' in the yard to pet it');}
         else window.UI?.openCatHub?.('solo');
         break;
       }
@@ -518,7 +525,10 @@ class Game {
             :(english?'Click the glowing bush: both cats fight. Press F or click 「Duo attack!」 at the top right.':'点发光的草丛，两只猫一起出战，开战后按 F 或点右上角「双猫合击！」。'))+'</p>'+
           '<button type="button" class="cb-guide-action">'+(english?'Go to the bush':'去草丛')+' <span aria-hidden="true">›</span></button>';
         hint.dataset.guideKey=key;
-        hint.querySelector('.cb-guide-action').onclick=()=>{const h=this.yard?.hide;if(h&&!h.found)this.yardTap(h.spot.x,h.spot.y);};
+        // Always visibly acts (scorer A at b814fdd2 zh 031: "seemed to do nothing"): the bush tap, or the grass search.
+        hint.querySelector('.cb-guide-action').onclick=()=>{const h=this.yard?.hide;window.MorrowwishAudio?.effect?.('pet');
+          if(h&&!h.found)this.yardTap(h.spot.x,h.spot.y);
+          if(!(h&&h.found)&&!document.getElementById('panel')?.classList.contains('open')&&this.scene!=='battle')document.getElementById('fab-seek')?.click();};
       }
       void label;
       highlight(null);
@@ -1769,6 +1779,7 @@ class Game {
     if(retry)return zh?'🎯 再打空斗志，这次按心情选'+(mood?'（现在：'+mood+'）':''):'🎯 Empty its spirit again, then pick by mood'+(mood?' (now: '+mood+')':'');
     // The bar can look empty before it is (scorer C at 4c118f80 en #026: "looked empty but no befriend prompt").
     if((b.enemies||[]).some(e=>e.alive&&e.hp>0&&e.hp/e.maxhp<.12))return zh?'🎯 再打一下就能收服！':'🎯 One more hit to befriend!';
+    if(b._weakAt!=null&&b.t-b._weakAt<4)return zh?'🎯 效果一般：它的属性抗你的招，斗志掉得慢。换个技能或继续打':'🎯 Not very effective: its element resists your moves, so spirit drops slowly. Try another skill or keep hitting';
     if(b.captureReady)return zh?'🎯 斗志快空了！再打几下就能收服':'🎯 Spirit almost empty! A few more hits';
     return zh?'🎯 打空斗志，再按心情选收服方式'+(mood?'（现在：'+mood+'）':''):'🎯 Empty its spirit, then pick by its mood'+(mood?' (now: '+mood+')':'');
   }
@@ -2121,8 +2132,10 @@ class Game {
     const resultCard=panel?.classList.contains('open')&&panel.querySelector('.capture-result-actions')?panel.querySelector('.card'):null;
     if(resultCard){
       // Above the result card, never over its buttons (director RETURN on 4c118f80: zh 044 / en #39).
-      const c=resultCard.getBoundingClientRect(),h=wrap.offsetHeight||36;
-      wrap.style.top=Math.round(Math.max(60,c.top-h-6)-base.top)+'px';return;
+      // Below the buttons, in the card's empty space, clear of the title too (scorer A at b814fdd2 en 032).
+      const c=resultCard.getBoundingClientRect(),h=wrap.offsetHeight||36,act=panel.querySelector('.capture-result-actions')?.getBoundingClientRect();
+      const below=act?act.bottom+12:0;
+      wrap.style.top=Math.round((act&&below+h<=Math.min(c.bottom,window.innerHeight)-8?below:Math.max(60,c.top-h-6))-base.top)+'px';return;
     }
     if(panel?.classList.contains('open')&&panel.dataset.mandatory!=='true'&&tab?.offsetParent){
       // Just above the tab bar, never on it (scorer A at 94a31cc6: the bond-quest toast covered the bottom tabs).
