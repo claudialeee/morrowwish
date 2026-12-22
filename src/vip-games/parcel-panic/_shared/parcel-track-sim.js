@@ -142,7 +142,7 @@ TRACK.createSim=({map,seed})=>{
   // is left to decide, so the belt runs FF x. It is not part of speedMul, so the HUD's belt speed-up is unchanged.
   s.ff=mv.length>0&&mv.every(p=>N[p.to].type==="truck")?FF:1;
   // A merge node may ask for more room than GAP (node.gap, in cells): parcels leave it at least that far apart.
-  for(const p of mv){const e=g.edge(p.from,p.to),step=map.speed*s.speedMul*s.ff*(e.fast?FAST:1)*h,rp=p.len-p.d,ng=N[p.to].gap||GAP;let cap=p.len;
+  for(const p of mv){const e=g.edge(p.from,p.to),step=map.speed*s.speedMul*s.ff*(map.soft&&s.spawned<=map.soft.n?map.soft.mul:1)*(e.fast?FAST:1)*h,rp=p.len-p.d,ng=N[p.to].gap||GAP;let cap=p.len;
    for(const q of s.parcels){if(q===p||q.from===q.to)continue;
     if(q.from===p.from&&q.to===p.to){if(q.d>p.d||(q.d===p.d&&q.id<p.id))cap=Math.min(cap,q.d-GAP);}
     else if(q.to===p.to){const rq=q.len-q.d;if(rq<rp||(rq===rp&&q.id<p.id))cap=Math.min(cap,p.len-ng+rq);}

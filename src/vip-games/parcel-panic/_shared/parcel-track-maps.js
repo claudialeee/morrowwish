@@ -15,7 +15,7 @@ TRACK.MAPS=[
   tip:{en:"Switches stay where you set them. The pink bay opens after 6 boxes.",zh:"道岔拨到哪边就停在哪边。6 件之后粉色车位开放。"},
   // One new piece at a time (stranger runs at edbb7f16 and 85dc56f6): one switch and two bays for the first six boxes,
   // then the second switch and the pink bay open with a pink box; the truck tap is coached later (board).
-  closed:{at:6,nodes:["S2","R2","T2"]},
+  closed:{at:6,nodes:["S2","R2","T2"]},soft:{n:6,mul:.8},
   grid:[7,11],speed:1.1,
   nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:3,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:3},
    S2:{x:3,y:5,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:5},
