@@ -338,7 +338,7 @@ function install(){
   if(x.decoy&&delta<-early&&delta>-Infinity&&mockPhase(b)>=2)stolenNote(b,1);
   s.chain=0;s.misses++;echoFlash(b,delta<0?"early":delta>echoWindow(b)?"late":"miss");chime("c5",{rate:.71,volume:.45,cracked:true});
   if(!s.assist&&s.misses>=2){s.assist=true;}
-  if(!s.safetyUsed&&r.supportAvailable&&!r.supportUsed){s.safetyUsed=true;if(useSupport(b,["回响失准，伙伴替你挡下了！","Missed! Your allies blocked it."]))return;}
+  if(!s.safetyUsed&&r.supportAvailable&&!r.supportUsed){s.safetyUsed=true;if(useSupport(b,["回响失准，伙伴替你挡下了！","Missed! Your allies blocked it."])){/* starbell-9c (scorer F 9b en, rule H2): the shields after a miss are the allies' one-time cover, said on the cats themselves */const me=b.me?.();if(me)b.vfx.text(me.x,me.y-92,tr(["没答上 · 伙伴替你挡了这一次","Missed · allies shielded you, once"]),"#ffe2a6",15);return;}}
   notice(b,...(s.assist&&s.misses===2?["没答上！下次时机放宽一点，快躲开！","Missed! Timing eased. Dodge!"]:["回响失准！快闪避。","Echo missed! Dodge now!"]));paintHud(b);
  }
  function echoHit(b,r,perfect,line,free=false){
@@ -371,7 +371,7 @@ function install(){
  const ECHO_TELL=["星铃：守卫铃响第一声时显示「听铃」，变成「回响！」时点它回应","Starbell: the guardian's first chime shows Listen; tap it when it turns to Ring!"];
  const echoCopy={idle:["星铃","Starbell"],armed:["听铃","Listen"],now:["回响！","Ring!"],teach:["回响！","Ring back!"],cracked:["裂铃","Cracked"],decoy:["假铃","Fake"],spent:["星铃","Starbell"],hit:["回响","Echo"],perfect:["完美","Perfect"],miss:["失准","Missed"],early:["太早","Too early"],late:["太晚","Too late"]};
  function mountEcho(b){
-  document.getElementById("cb-echo-bell")?.remove();const host=document.getElementById("battle-ui"),r=b.regionalCombat;if(!host||!r)return;
+  document.getElementById("cb-echo-bell")?.remove();document.getElementById("sb-echo-tip")?.remove();/* review r1 #3 */const host=document.getElementById("battle-ui"),r=b.regionalCombat;if(!host||!r)return;
   if(r.hazardEnabled===false&&!b.postgameRuins)return;
   const btn=document.createElement("button");btn.type="button";btn.id="cb-echo-bell";btn.className="cb-echo-bell";
   btn.innerHTML='<span class="cb-echo-ring" aria-hidden="true"></span><svg class="cb-echo-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1.6 1.6 0 0 1 1.6 1.6v.5a6 6 0 0 1 4.4 5.8v3.6l1.7 2.6H4.3L6 14.5v-3.6a6 6 0 0 1 4.4-5.8v-.5A1.6 1.6 0 0 1 12 3Zm-2.3 15.2h4.6a2.3 2.3 0 0 1-4.6 0Z"/></svg><span class="cb-echo-ding" aria-hidden="true"></span><span class="cb-echo-name"></span><span class="cb-echo-key" aria-hidden="true">G</span>';
@@ -436,20 +436,22 @@ function install(){
   const d=document.createElement("div");d.id="sb-lunge-call";d.setAttribute("role","status");const a=document.createElement("b");a.textContent=tr(["⚠ 它要扑来！点「闪避」","⚠ It will lunge! Tap Dodge"]);const c=document.createElement("span");/* director 18:03Z line 7: the stake names what the meter will really do (full only in fight 1; +25 / -15 in the loop fights) *//* starbell-9c fix 5: fight 1 has no Ultimate; a dodge stuns the guardian */c.textContent=tr(guidedFirst(b)?["躲开：它会晕住 3 秒 · 被扑中：掉血","Dodge it: it is stunned for 3 s · Get hit: lose HP"]:/* rule H2: the HP a lunge takes varies with level and guard, so the warning names no HP number; the meter moves are caps */b._vipWild?["躲开：必杀最多 +25 · 被扑中：掉血，必杀最多 −15","Dodge it: up to +25 Ultimate · Get hit: lose HP and up to 15 Ultimate"]:["躲开：趁机反击 · 被扑中：掉血","Dodge it: then counter · Get hit: lose HP"]);d.append(a,c);ui.append(d);}
  /* self-play v44 x30-47s: a fixed spot covered the player at the arena edge. The line now sits 80 px above the player, or below
     them when they stand high, kept clear of the HUD and the controls. */
+ /* starbell-9c (scorer F 9b en guess 2, rule H2): once the player's dodge has made them safe, the banner says so at once instead of still asking for Dodge */
+ function lungeSafe(L,me){if(!me||!L.safe?.has(me)||L.safeShown)return;const a=document.querySelector("#sb-lunge-call b");if(!a)return;L.safeShown=true;a.textContent=tr(["✓ 躲开了！等它扑空","✓ Dodged! Let it miss"]);document.getElementById("mv-dodge")?.classList.remove("sb-lunge-pulse");}
  function lungePos(){/* starbell-8 item 2: fixed at the top edge under the boss bar (CSS), never over the arena centre */}
  function bellLunge(b,r,dt){
   const e=(r.lunge&&r.lunge.phase!=="idle"&&r.lunge.e?.alive)?r.lunge.e:b.liveEnemies()[0],me=b.me?.();if(!e||!me)return false;const L=r.lunge||(r.lunge={phase:"idle",next:guidedFirst(b)?GUIDED_LEAD:LUNGE.first,told:false});
   /* starbell-7 (scorer B 08423fd4 #1): the guided lunge is named the moment the lessons end and held through the lead-in, glow and dash, so a still or mashing player sees it. */
   /* starbell-8 item 2 (director 16:07Z): the lunge banner shows only from the wind-up (glow) to the resolve, not through the idle lead-in */
   if(L.phase==="idle"){if(r.cast)return false;L.next-=dt;if(L.next>0)return false;
-   L.phase="glow";L.e=e;L.t=LUNGE.glow;L.tx=me.x;L.ty=me.y;L.ox=e.x;L.oy=e.y;L.ring=0;L.safe=new Set();e.pose="windup";
+   L.phase="glow";L.e=e;L.t=LUNGE.glow;L.tx=me.x;L.ty=me.y;L.ox=e.x;L.oy=e.y;L.ring=0;L.safe=new Set();L.safeShown=false;e.pose="windup";
    if(!L.told){L.told=true;if(!b._vipWild)/* review s9 r2 #12: the banner alone, one prompt at a time */notice(b,"它发光了——马上扑向你站的地方！点「闪避」或走开。","It glows, then lunges where you stand! Dodge or step away.");}
    b.vfx.text(e.x,e.y-58,tr(["✦ 发光了！","✦ Glowing!"]),"#ffd36b",18);if(guidedFirst(b)||b._vipWild)lungeCall(b,true);return true;}
   if(L.phase==="glow"){L.t-=dt;L.ring-=dt;if(guidedFirst(b))lungePos(b,me);/* director 17686126 #2: a short slow-motion while the zone still tracks, so the glow reads as a decision */if(guidedFirst(b)&&L.t>LUNGE.glow*.5)b.slowmo=Math.max(b.slowmo||0,.05);/* director CHANGES 2 / supervisor r5-3: the zone follows the player until halfway through the glow, then locks, so standing still gets hit */if(guidedFirst(b)&&L.t>LUNGE.glow*.5){L.tx=me.x;L.ty=me.y;}if(L.ring<=0){L.ring=.22;if(guidedFirst(b))b.vfx.ring(L.tx,L.ty,{r0:LUNGE.radius,vr:0,life:.24,color:"#ffd36b",width:4});b.vfx.ring(e.x,e.y,{r0:30,vr:90,life:.4,color:"#ffd36b",width:4});b.vfx.ring(L.tx,L.ty,{r0:LUNGE.radius,vr:-30,life:.3,color:"#ff7a5a",width:3});}
-   if(L.t<=.3)for(const f of living(b))if((f.inv||0)>0||(f.dashT>0&&!f._dashIn))L.safe.add(f);
+   if(L.t<=.3)for(const f of living(b))if((f.inv||0)>0||(f.dashT>0&&!f._dashIn))L.safe.add(f);lungeSafe(L,me);
    if(L.t<=0){L.phase="dash";L.t=LUNGE.dash;L.ox=e.x;L.oy=e.y;}return true;}
   if(L.phase==="dash"){L.t-=dt;if(guidedFirst(b))lungePos(b,me);const k=1-Math.max(0,L.t)/LUNGE.dash;e.x=L.ox+(L.tx-L.ox)*k;e.y=L.oy+(L.ty-L.oy)*k;
-   for(const f of living(b))if((f.inv||0)>0||(f.dashT>0&&!f._dashIn))L.safe.add(f);
+   for(const f of living(b))if((f.inv||0)>0||(f.dashT>0&&!f._dashIn))L.safe.add(f);lungeSafe(L,me);
    if(L.t>0)return true;
    let hit=false;const hp0=me.hp;for(const f of living(b)){if(L.safe.has(f)||Math.hypot(f.x-L.tx,f.y-L.ty)>LUNGE.radius)continue;hit=true;b.hurtMe(f.maxhp*(guidedFirst(b)?.4:b._vipW3?.lunge||LUNGE.hit),f.x,f.y,f);}
    /* review s9 r2 #3: in the loop fights the stake is the player's own cat; an ally in the zone does not cost the player Ultimate */const meHit=!L.safe.has(me)&&Math.hypot(me.x-L.tx,me.y-L.ty)<=LUNGE.radius;if(b._vipWild)hit=meHit;
@@ -667,7 +669,7 @@ function install(){
      if(!saved)throw Error("Library outcome save rejected");
     }catch(err){root.coins=oldCoins;root.fish=oldFish;root.firstDuoShowcasePending=oldShowcase;root.resonanceExploration=oldWorld;for(const [c,old] of oldCats){for(const k of Object.keys(c))if(!(k in old))delete c[k];Object.assign(c,old);}console.error(err);}
    }
-   document.getElementById("cb-region-combat")?.remove();document.getElementById("cb-echo-bell")?.remove();document.getElementById("battle-ui")?.classList.remove("on");const duo=document.getElementById("duo-burst");if(duo)duo.hidden=true;this.setBattleHelpVisible?.(false);this.battle=null;this._returnScene=null;this.scene="map";document.body.classList.add("cb-exploring");this.refreshHUD?.();window.WorldMap?.resumeRegion?.(false);
+   document.getElementById("cb-region-combat")?.remove();document.getElementById("cb-echo-bell")?.remove();document.getElementById("sb-echo-tip")?.remove();/* review r1 #3 */document.getElementById("battle-ui")?.classList.remove("on");const duo=document.getElementById("duo-burst");if(duo)duo.hidden=true;this.setBattleHelpVisible?.(false);this.battle=null;this._returnScene=null;this.scene="map";document.body.classList.add("cb-exploring");this.refreshHUD?.();window.WorldMap?.resumeRegion?.(false);
    window.MorrowwishMusic?.switchScene?.("map");if(valid){const team=b.team||[],max=team.reduce((n,c)=>n+(Number(c.maxhp)||0),0),hp=max?100*team.reduce((n,c)=>n+(c.alive?Math.max(0,Number(c.hp)||0):0),0)/max:undefined;window.arcadeMetric?.(win&&saved?"game_complete":"game_over",{region:f.region,outcome:!saved?"save-failed":win?"win":b._voluntaryFlee?"retreat":"defeat",duration:b.t,hp});if(win&&saved){f.bells=bellRating(b,f.bossId||f.region,f.trial);if(f.bossId==="tidecave"&&!f.trial&&!f.bells.skipped){if(grantMemory("first-bell"))window.__game?.toast?.({zh:"铃谱里多了一段旧日回声：「第一只铃」",en:"A new Echo of Before in the Bell Score: The first bell"});bonusChimes("tidecave",2);}if(f.bells.count===3)chord(echoPitch[f.region]||1);window.MorrowwishAudio?.effect?.("combat_win");if(!f.optional)window.MorrowwishAudio?.note?.(523.25,.42,.15);}showLibraryResult(this,root,recovery,saved?(win?"win":b._voluntaryFlee?"retreat":"defeat"):"save-failed",f.region,f);}return;
   }
   let committed=null;
@@ -675,7 +677,7 @@ function install(){
    const duoPromise=ruins.mode==="duo"&&ruins.promised&&b.duoUses>0;
    committed=host.commitRuinsVictory({attemptId:ruins.attemptId,duoPromise,verified:true,outcome:"win",token:ruins.token});
   }
-  if(b?.regionalCombat){document.getElementById("cb-region-combat")?.remove();document.getElementById("cb-echo-bell")?.remove();}
+  if(b?.regionalCombat){document.getElementById("cb-region-combat")?.remove();document.getElementById("cb-echo-bell")?.remove();document.getElementById("sb-echo-tip")?.remove();/* review r1 #3 */}
   const result=end.call(this);
   if(ruins&&ruins.root===window.State.S){
    const outcome=b.result==="win"?(committed?.ok?"saved":"save-failed"):"defeat";

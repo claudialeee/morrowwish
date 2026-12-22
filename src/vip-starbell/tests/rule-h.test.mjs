@@ -12,5 +12,5 @@ check('H2: the lunge float shows the HP and Ultimate really moved; the warning n
  assert.match(rc,/const du=Math\.round\(\(b\.ult\|\|0\)-u0\),lost=Math\.round\(100\*Math\.max\(0,hp0-me\.hp\)\/Math\.max\(1,me\.maxhp\)\)/);
  assert.doesNotMatch(rc,/tr\(\["必杀 -15","Ultimate -15"\]\)/);assert.match(rc,/躲开：必杀最多 \+25 · 被扑中：掉血，必杀最多 −15/);});
 check('H3: every bench row names the HP it starts wild fight 3 with, before the tap',()=>{assert.deepEqual(lc.TXT.enter(55),[' · 进场 55% 血',' · start at 55% HP']);
- assert.match(src('js/rpg/loop-core.mjs'),/row\("rest",tr\(TXT\.rest\(Math\.round\(100\*\(enterHp\(carry,"rest"\)-enterHp\(carry,null\)\)\)\)\)\+at\("rest"\),true\),row\("heal",tr\(TXT\.heal\)\+at\("heal"\),false,bal<1\),row\("go",tr\(TXT\.go\)\+at\(null\),false\)/);});
+ assert.match(src('js/rpg/loop-core.mjs'),/row\("rest",tr\(TXT\.rest\(Math\.round\(100\*enterHp\(carry,"rest"\)\)-Math\.round\(100\*enterHp\(carry,null\)\),enterHp\(carry,null\)>=1\)\)\+at\("rest"\),true\),row\("heal",tr\(TXT\.heal\)\+at\("heal"\),false,bal<1\),row\("go",tr\(TXT\.go\)\+at\(null\),false\)/);});
 console.log('rule-h: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

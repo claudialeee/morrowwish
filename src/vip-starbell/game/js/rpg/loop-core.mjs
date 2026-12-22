@@ -28,7 +28,8 @@ export const TXT=Object.freeze({
  benchTitle:["阿婆的长椅 · 下一场会输的","Gran's bench · the next fight can be lost"],
  benchHp:p=>["你的猫现在 "+p+"% 血","Your cat is at "+p+"% HP"],
  /* rule H2: Rest names the HP it really adds (capped at full HP) */
- rest:g=>g>0?["歇一下 · 免费 +"+g+"% 血","Rest · +"+g+"% HP, free"]:["歇一下 · 免费（血已满）","Rest · free (HP already full)"],
+ /* review r1 #1: "full" only when HP really is full; at the 40% floor Rest adds nothing and says so */
+ rest:(g,full)=>g>0?["歇一下 · 免费 +"+g+"% 血","Rest · +"+g+"% HP, free"]:full?["歇一下 · 免费（血已满）","Rest · free (HP already full)"]:["歇一下 · 免费（这次不加血）","Rest · free (adds no HP this time)"],
  heal:["摇铃疗伤 · −1 铃音 · 回满血","Ring to heal · −1 Chime · full HP"],
  go:["直接去 · 赢了多 +"+BENCH.go+" 铃音","Go now · win for +"+BENCH.go+" Chimes"],
  noChime:["（铃音不够）","(not enough Chimes)"],
@@ -101,7 +102,9 @@ function install(win){
  const panel=doc.getElementById("panel");
  if(panel)new win.MutationObserver(()=>{if(!panel.classList.contains("open"))return;const card=panel.querySelector(".card"),go=panel.querySelector("#bp-go"),s=S();
   if(!card||!go||!s||card.dataset.sbLoop||s.resonanceExploration?.location!=="harbor")return;const n=nextLoop(s);if(!n)return;card.dataset.sbLoop=String(n);
-  if(n===2){const a=doc.createElement("p");a.className="sub sb-prep-new";a.textContent=tr(TXT.prep2);const c=doc.createElement("p");c.className="sub sb-prep-new";c.textContent=tr(TXT.prep2slot);const h=card.querySelector("h2");(h?h.after.bind(h):card.prepend.bind(card))(a,c);}
+  /* starbell-9c (review r1 #2): slot 2 opens in wild fight 3, so its note sits on that prep card, not on wild fight 2's */
+  const note=t=>{const a=doc.createElement("p");a.className="sub sb-prep-new";a.textContent=tr(t);return a;},top=(...x)=>{const h=card.querySelector("h2");(h?h.after.bind(h):card.prepend.bind(card))(...x);};
+  if(n===2)top(note(TXT.prep2));if(n===3)top(note(TXT.prep2slot));
   if(n===3&&rpg(s).carry&&!rpg(s).bench)bench(card,go,s);
  }).observe(panel,{attributes:true,attributeFilter:["class"],childList:true,subtree:true});
  function bench(card,go,s){
@@ -110,7 +113,7 @@ function install(win){
   const h=doc.createElement("h3");h.textContent=tr(TXT.benchTitle);const p=doc.createElement("p");p.className="sub";p.textContent=tr(TXT.benchHp(Math.round(enterHp(carry,null)*100)));box.append(h,p);
   const row=(key,label,primary,disabled)=>{const b=doc.createElement("button");b.type="button";b.className="btn "+(primary?"gold":"ghost")+" sb-bench-"+key;b.textContent=label+(disabled?" "+tr(TXT.noChime):"");b.disabled=!!disabled;
    b.onclick=()=>{if(key==="heal"&&!C?.spendChimes?.(1))return;R.bench=key;save();box.remove();go.hidden=false;go.click?.();};return b;};
-  const at=o=>tr(TXT.enter(Math.round(100*enterHp(carry,o))));box.append(row("rest",tr(TXT.rest(Math.round(100*(enterHp(carry,"rest")-enterHp(carry,null)))))+at("rest"),true),row("heal",tr(TXT.heal)+at("heal"),false,bal<1),row("go",tr(TXT.go)+at(null),false));
+  const at=o=>tr(TXT.enter(Math.round(100*enterHp(carry,o))));box.append(row("rest",tr(TXT.rest(Math.round(100*enterHp(carry,"rest"))-Math.round(100*enterHp(carry,null)),enterHp(carry,null)>=1))+at("rest"),true),row("heal",tr(TXT.heal)+at("heal"),false,bal<1),row("go",tr(TXT.go)+at(null),false));
   /* starbell-9b blocker (lane 4, 58ab6e053): #bp-go sits inside a row, and the :has(.sb-bench) rule hides every direct child of the card but the bench, so a bench placed beside #bp-go was hidden with its row and wild fight 3 could not start. The bench is now a direct child of the card. */
   go.hidden=true;let slot=go;while(slot.parentElement&&slot.parentElement!==card)slot=slot.parentElement;(slot.parentElement===card?slot:go).before(box);
  }

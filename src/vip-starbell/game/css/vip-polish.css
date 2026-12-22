@@ -65,6 +65,8 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 #sb-echo-tip[data-state="now"]{border-color:#c81e1e;color:#9a1414}#battle-ui:not(.on) #sb-echo-tip{display:none}
 /* scorer B 9b fix 3: the prep card and battle banners are opaque, so earlier text never shows through */
 html #panel>.card{background:#fffaf0!important;backdrop-filter:none!important}
+/* starbell-9c (scorer F 9b en guess 5): the panel opens at once, so the prep card is never seen half-faded over the map labels */
+html #panel.panel.open{animation:none!important;opacity:1!important}
 html .toast.toast-battle{background:#fffbea!important;backdrop-filter:none!important}
 /* Garden hotspots: when the garden layer is inactive (map, battle) its hidden buttons drop out of layout instead of
    sitting past the phone edge, and the facility button's art-anchored x (world.js, up to ~91% on a cropped
