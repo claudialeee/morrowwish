@@ -7677,9 +7677,12 @@ class CaptureBattle {
       if(cr)for(const id of ['battle-squad-rail','duo-burst']){const el=document.getElementById(id);
         if(el&&!el.hidden&&el.offsetParent){const r=el.getBoundingClientRect();if(r.width&&r.height)boxes.push([r.left-cr.left,r.top-cr.top,r.right-cr.left,r.bottom-cr.top]);}}
       this._tagHud={t:this.t,boxes};}
-    // Your cats never hide under the party cards (scorer A at b814fdd2 zh 025: "moved blindly").
-    for(const t of this.team||[])if(t.alive)for(const [l,tp,r,bt] of this._tagHud.boxes)
-      if(t.x>l-24&&t.x<r+24&&t.y-58<bt&&t.y>tp)t.y=Math.min((this.H||800)-(this.bottomMargin||60),bt+60);
+    // Your cat is never lost under the party cards (scorer A at b814fdd2 zh 025: "moved blindly"): a pulsing ▲ under
+    // the box points at it. Drawing only; positions are untouched so the fight plays the same.
+    {const me=this.me?.();if(me?.alive)for(const [l,tp,r,bt] of this._tagHud.boxes)
+      if(me.x>l-24&&me.x<r+24&&me.y-58<bt&&me.y>tp-40){const p=.6+.4*Math.abs(Math.sin(this.t*8));
+        ctx.save();ctx.globalAlpha=p;ctx.font='bold 22px system-ui, sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#5a3b16';
+        ctx.strokeText('▲',me.x,bt+22);ctx.fillStyle='#ffd36b';ctx.fillText('▲',me.x,bt+22);ctx.restore();break;}}
     // Wind-up cue (scorer A at b814fdd2 en 008-009: the lunge had no warning): a pulsing ring and 「！」 while
     // a wild cat winds up, or just before a close swipe.
     {const me=this.me?.();
