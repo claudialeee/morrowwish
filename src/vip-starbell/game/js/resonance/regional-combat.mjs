@@ -363,6 +363,11 @@ function install(){
   echoHit(b,r,false,tapped?["暮铃：……就是这样。小铃会替你回应守卫的铃声。","Luna: …That's it. Your little bell answers the guardian's chime for you."]:["暮铃：听见第二声铃响了吗？那一刻敲响星铃，就能抵消攻击。","Luna: Hear the second chime? Ring the Starbell right then to cancel the attack."],!tapped);
  }
  function teachTick(b){if(performance.now()-b.regionalCombat.cast.echo.teach>TEACH_MS)teachDone(b,false);paintEcho(b);}
+ const ECHO_TIP={armed:["听铃：等它变成「回响！」再点","Listen: wait for Ring!, then tap"],now:["现在点星铃！","Tap the Starbell now!"]};
+ function echoTip(b,state){const ui=document.getElementById("battle-ui");let t=document.getElementById("sb-echo-tip");const R=window.State?.S?.vipRpg;
+  if((state==="armed"||state==="now")&&!b.done&&!b._echoTipOn&&(R?.echoTips|0)<2){b._echoTipOn=true;if(R){R.echoTips=(R.echoTips|0)+1;try{window.State.save?.();}catch{}}}
+  if(!ui||b.done||!b._echoTipOn||!(state==="armed"||state==="now")){t?.remove();return;}
+  if(!t){t=document.createElement("div");t.id="sb-echo-tip";t.setAttribute("role","status");ui.append(t);}t.dataset.state=state;t.textContent=tr(ECHO_TIP[state]);}
  const ECHO_TELL=["星铃：守卫铃响第一声时显示「听铃」，变成「回响！」时点它回应","Starbell: the guardian's first chime shows Listen; tap it when it turns to Ring!"];
  const echoCopy={idle:["星铃","Starbell"],armed:["听铃","Listen"],now:["回响！","Ring!"],teach:["回响！","Ring back!"],cracked:["裂铃","Cracked"],decoy:["假铃","Fake"],spent:["星铃","Starbell"],hit:["回响","Echo"],perfect:["完美","Perfect"],miss:["失准","Missed"],early:["太早","Too early"],late:["太晚","Too late"]};
  function mountEcho(b){
@@ -384,7 +389,7 @@ function install(){
   if(r._echoPaint===key)return;r._echoPaint=key;
   btn.dataset.state=state;btn.dataset.cinematic=String(cinematicActive(b));btn.style.setProperty("--echo-ring",String(state==="armed"?2.3-1.3*p:1));
   /* starbell-8 item 6 (stranger F ad7f921e zh 5): the first 听铃 / 回响! gets one plain line, once per save. */
-  if((state==="armed"||state==="now")&&!b._echoTold){b._echoTold=true;const R=window.State?.S?.vipRpg;if(R&&!R.echoTold){R.echoTold=1;try{window.State.save?.();}catch{}b.game?.toast?.({zh:ECHO_TELL[0],en:ECHO_TELL[1]});}}
+  /* scorer B 9b fix 1 (stranger b9z 「太早」): the rule is a pointer on the bell itself while it arms, in the first two Starbell fights of a save, never a mid-fight toast */echoTip(b,state);
   btn.querySelector(".cb-echo-name").textContent=tr(echoCopy[state]||echoCopy.idle);
   btn.querySelector(".cb-echo-ding").textContent=ding?tr(["叮","Ding"]):"";
   btn.setAttribute("aria-label",tr(b.game?.keyless?["星铃回响：守卫第二声铃响时点击","Starbell echo: tap on the guardian's second chime"]:["星铃回响：守卫第二声铃响时按 G 键","Starbell echo: press G on the guardian's second chime"]));
@@ -449,8 +454,8 @@ function install(){
    let hit=false;const hp0=me.hp;for(const f of living(b)){if(L.safe.has(f)||Math.hypot(f.x-L.tx,f.y-L.ty)>LUNGE.radius)continue;hit=true;b.hurtMe(f.maxhp*(guidedFirst(b)?.4:b._vipW3?.lunge||LUNGE.hit),f.x,f.y,f);}
    /* review s9 r2 #3: in the loop fights the stake is the player's own cat; an ally in the zone does not cost the player Ultimate */const meHit=!L.safe.has(me)&&Math.hypot(me.x-L.tx,me.y-L.ty)<=LUNGE.radius;if(b._vipWild)hit=meHit;
    b.vfx.ring(L.tx,L.ty,{r0:16,vr:160,life:.45,color:hit?"#ff5a5a":"#9fe3a8",width:5});
-   b.vfx.text(L.tx,L.ty-60,hit?(guidedFirst(b)?tr(["被扑中了！","Hit!"]):tr(["被扑中了！下次发光时先闪避","Hit! Dodge the next glow"])):tr(["躲开了！快反击","Dodged! Counter now"]),hit?"#ff8a8a":"#9fe3a8",18);
-   lungeCall(b,false);e.pose=null;if(!hit){e.staggerT=Math.max(e.staggerT||0,guidedFirst(b)?3:LUNGE.stagger);}/* starbell-9 line 1: in the loop fights a clean dodge earns +25 Ultimate and a lunge hit costs 15 */if(b._vipWild){const u0=b.ult||0;if(hit)b.ult=Math.max(0,u0-15);else b.gainUlt?.(25);/* rule H2: the shown numbers are the ones really spent (HP lost, Ultimate moved after the 0/100 clamps) */const du=Math.round((b.ult||0)-u0),lost=Math.round(100*Math.max(0,hp0-me.hp)/Math.max(1,me.maxhp));if(hit){b._vipLungeHits=(b._vipLungeHits|0)+1;b._vipLungeHitPct=(b._vipLungeHitPct|0)+lost;}b.vfx.text(me.x,me.y-92,hit?tr(["−"+lost+"% 血"+(du?" · 必杀 "+du:""),"−"+lost+"% HP"+(du?" · Ultimate "+du:"")]):/* director 19:30Z fix 4: a clean dodge names itself and the real gain */du?tr(["闪避 · 必杀 +"+du,"Dodged · Ultimate +"+du]):tr(["闪避 · 必杀已满","Dodged · Ultimate already full"]),hit?"#ff8a8a":"#ffd36b",18);}L.phase="idle";L.next=LUNGE.period;if(guidedFirst(b)){b._postLungeDone=true;/* director CHANGES 1, starbell-9c fix 5: the answer carries forward. A clean dodge stuns the guardian for 3 s (+30% damage taken); a hit keeps its HP loss. Either way it is tired (30% spirit left) and the win card names the outcome. */b._vipLunge=hit?"hit":"dodge";b._vipLungeLoss=Math.max(0,Math.round(hp0-me.hp));b._vipLungePct=Math.round(100*b._vipLungeLoss/Math.max(1,me.maxhp));e.hp=Math.min(e.hp,e.maxhp*.3);if(!hit)b.vfx.text(me.x,me.y-92,tr(["它晕住了 3 秒！","Stunned for 3 s!"]),"#ffd36b",20);b.vfx.text(e.x,e.y-70,hit?tr(["它累了，现在打倒它！","It is tired. Finish it!"]):tr(["好闪避！打倒它！","Nice dodge! Finish it!"]),"#fff1b8",20);}return true;}
+   /* scorer B 9b fix 2: one float on the player per lunge; fight 1 and the loop fights name the outcome there, so nothing piles on the boss */if(!guidedFirst(b)&&!b._vipWild)b.vfx.text(L.tx,L.ty-60,hit?tr(["被扑中了！下次发光时先闪避","Hit! Dodge the next glow"]):tr(["躲开了！快反击","Dodged! Counter now"]),hit?"#ff8a8a":"#9fe3a8",18);
+   lungeCall(b,false);e.pose=null;if(!hit){e.staggerT=Math.max(e.staggerT||0,guidedFirst(b)?3:LUNGE.stagger);}/* starbell-9 line 1: in the loop fights a clean dodge earns +25 Ultimate and a lunge hit costs 15 */if(b._vipWild){const u0=b.ult||0;if(hit)b.ult=Math.max(0,u0-15);else b.gainUlt?.(25);/* rule H2: the shown numbers are the ones really spent (HP lost, Ultimate moved after the 0/100 clamps) */const du=Math.round((b.ult||0)-u0),lost=Math.round(100*Math.max(0,hp0-me.hp)/Math.max(1,me.maxhp));if(hit){b._vipLungeHits=(b._vipLungeHits|0)+1;b._vipLungeHitPct=(b._vipLungeHitPct|0)+lost;}b.vfx.text(me.x,me.y-92,hit?tr(["−"+lost+"% 血"+(du?" · 必杀 "+du:""),"−"+lost+"% HP"+(du?" · Ultimate "+du:"")]):/* director 19:30Z fix 4: a clean dodge names itself and the real gain */du?tr(["闪避 · 必杀 +"+du,"Dodged · Ultimate +"+du]):tr(["闪避 · 必杀已满","Dodged · Ultimate already full"]),hit?"#ff8a8a":"#ffd36b",18);}L.phase="idle";L.next=LUNGE.period;if(guidedFirst(b)){b._postLungeDone=true;/* director CHANGES 1, starbell-9c fix 5: the answer carries forward. A clean dodge stuns the guardian for 3 s (+30% damage taken); a hit keeps its HP loss. Either way it is tired (30% spirit left) and the win card names the outcome. */b._vipLunge=hit?"hit":"dodge";b._vipLungeLoss=Math.max(0,Math.round(hp0-me.hp));b._vipLungePct=Math.round(100*b._vipLungeLoss/Math.max(1,me.maxhp));e.hp=Math.min(e.hp,e.maxhp*.3);b.vfx.text(me.x,me.y-92,hit?tr(["被扑中了！它也累了，打倒它","Hit! It is tired too. Finish it"]):tr(["躲开了！它晕住 3 秒，快打","Dodged! Stunned for 3 s. Hit it"]),hit?"#ff8a8a":"#ffd36b",20);}return true;}
   return false;
  }
  function tick(b,dt){
@@ -460,6 +465,7 @@ function install(){
   /* review s9 r1 #1: the loop fights (wild 2 and 3) get the glow-then-lunge too, so the +25 dodge / -15 hit Ultimate rule (starbell-9 line 1) and RISK's "when it glows it lunges" are real. */
   const lungeFight=b.libraryEncounter?.bossId==="bellhouse"||(guidedFirst(b)&&!b.coach&&!b._postLungeDone)||!!b._vipWild;
   if(lungeFight&&living(b).length&&b.liveEnemies().length&&bellLunge(b,r,dt))return;
+  if(guidedFirst(b))return;/* scorer B 9b fix 1 + director fix 5: fight 1 teaches move, attack and dodge only; no guardian bell casts, so no 听铃/回响 there */
   if((r.hazardEnabled===false&&!b.postgameRuins)||!living(b).length||!b.liveEnemies().length)return;
   // A lingering arena echo exerts sustained pressure independent of the
   // automatic dodge targeting. Use ordinary damage, not an HP cap or victory gate.

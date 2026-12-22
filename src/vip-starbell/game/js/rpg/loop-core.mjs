@@ -19,7 +19,7 @@ export const TXT=Object.freeze({
  prep2:["新：收尾时二选一（必杀收尾拿经验，或手动打完留下铃音）","New: choose your finish (Ultimate for XP, or by hand to keep Chimes)"],
  prep2slot:["这一场还会解锁技能二，开战后点一下试试","This fight also opens your second skill: tap it once to try"],
  ult:["必杀收尾 · 经验 ×1.5","Ultimate finish · XP ×1.5"],
- ultShort:["必杀 · 经验×1.5","Ult · XP×1.5"],
+ /* scorer B 9b fix 2: the button already says Ultimate; the tag is only the price */ultShort:["经验×1.5","XP ×1.5"],
  hand:n=>["手动打完 · 留下 "+n+" 铃音","Finish by hand · keep "+n+" Chimes"],
  handShort:n=>["留 "+n+" 铃音","Keep "+n],
  idle:["选一个：必杀，或手动打完","Pick one: the Ultimate, or finish by hand"],

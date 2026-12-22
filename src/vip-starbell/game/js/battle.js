@@ -2015,6 +2015,8 @@ class CaptureBattle {
     });
   }
 
+  /* scorer B 9b fix 6: in fight 1 the attack reach is drawn around the cat (dashed; bright when the target is out of reach) before 「太远」 ever bites */
+  drawRangeHint(ctx){const f=this.me?.();if(!f?.alive||this.autoMode||!(this._guidedGuardian&&this._firstSafe))return;const e=this.nearestEnemy?.(f.x,f.y);if(!e?.alive)return;const r=this.basicAttackRange(f,e),far=Math.hypot(e.x-f.x,e.y-f.y)>r;ctx.save();ctx.globalAlpha=far?.6:.25;ctx.setLineDash([9,8]);ctx.strokeStyle=far?'#ffd36b':'#fff6d8';ctx.lineWidth=far?3:2;ctx.beginPath();ctx.arc(f.x,f.y,Math.max(0,r),0,Math.PI*2);ctx.stroke();ctx.restore();}
   rangeCue(f,quiet){
     const e=this.nearestEnemy?.(f.x,f.y);if(!e?.alive)return false;const reach=this.basicAttackRange(f,e),d=Math.hypot(e.x-f.x,e.y-f.y);
     if(d<=reach)return false;if(quiet)return true;const now=performance.now()/1000;if(now-(this._rangeCueAt||-9)<1.5)return true;this._rangeCueAt=now;this._rangeCues=(this._rangeCues||0)+1;
@@ -7064,6 +7066,7 @@ class CaptureBattle {
       window.CatBondWardArt?.drawFlatWall?.(ctx,wall,this.t);
     // vfx under-layer (trails, rings, muzzle)
     this.vfx.draw(ctx,'back');
+    this.drawRangeHint(ctx);
     window.CatBondSkillFX?.drawTravel(ctx,this._travelFX||[],this.t);
     this.drawSkillStrokes(ctx);
     this.drawBeams(ctx);
@@ -7620,7 +7623,7 @@ class CaptureBattle {
     // Compact combo badge instead of huge layered text across the cats.
     if(this.combo>=2){
       ctx.save();
-      const x=W-56,y=Math.max(this.topMargin+60,115);
+      /* scorer B 9b fix 2: on phones the combo badge sits above the move bar, clear of the enemy card */const x=W-56,y=this.game.isTouch?this.H-this.bottomMargin-26:Math.max(this.topMargin+60,115);
       ctx.globalAlpha=.67+.25*Math.max(0,this.comboT)/1.3;
       ctx.fillStyle='rgba(45,58,64,.54)';
       ctx.beginPath();ctx.roundRect(x-32,y-17,65,29,12);ctx.fill();

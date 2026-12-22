@@ -208,7 +208,7 @@ class VFX {
         ctx.lineTo(e.x+e.r,e.y+e.r*.3);ctx.stroke();
       } else if (e.type === 'ring') {
         ctx.globalAlpha = k; ctx.strokeStyle = e.color; ctx.lineWidth = e.width * k + 0.5;
-        ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(e.x, e.y, Math.max(0, e.r), 0, Math.PI * 2); ctx.stroke();/* scorer B 9b fix 7: shrinking rings */
       } else if (e.type === 'flash') {
         // additive white-hot contact pop (impact-frame feel); shrinks as it fades
         ctx.globalCompositeOperation = 'lighter';

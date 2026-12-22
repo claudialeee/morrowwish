@@ -60,6 +60,12 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 #sb-lunge-call b{display:block;font-size:15px;font-weight:900;color:#b31616}#sb-lunge-call span{display:block;font-size:13px;font-weight:800}
 #battle-ui:not(.on) #sb-lunge-call{display:none}
 #mv-dodge.sb-lunge-pulse{animation:coachPulse .6s ease-in-out infinite;box-shadow:0 0 0 3px #ffd36b,0 0 18px 4px rgba(255,200,90,.8)!important}
+/* scorer B 9b fix 1: the Starbell rule sits beside the bell while it arms (first two Starbell fights) */
+#sb-echo-tip{position:absolute;right:86px;bottom:var(--cb-echo-bottom,178px);z-index:11;max-width:min(230px,calc(100% - 100px));background:#fffbe8;border:2px solid #d9a441;border-radius:12px;padding:6px 10px;font:800 13px/1.35 var(--cb-font-body,sans-serif);color:#5a3a10;pointer-events:none;box-shadow:0 3px 10px rgba(60,30,0,.25)}
+#sb-echo-tip[data-state="now"]{border-color:#c81e1e;color:#9a1414}#battle-ui:not(.on) #sb-echo-tip{display:none}
+/* scorer B 9b fix 3: the prep card and battle banners are opaque, so earlier text never shows through */
+html #panel>.card{background:#fffaf0!important;backdrop-filter:none!important}
+html .toast.toast-battle{background:#fffbea!important;backdrop-filter:none!important}
 /* Garden hotspots: when the garden layer is inactive (map, battle) its hidden buttons drop out of layout instead of
    sitting past the phone edge, and the facility button's art-anchored x (world.js, up to ~91% on a cropped
    portrait garden) is clamped so the whole button and its label stay on screen. Wide screens are unchanged. */
