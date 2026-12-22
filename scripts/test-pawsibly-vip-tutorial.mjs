@@ -307,7 +307,7 @@ check('J4: room 2 is the vacuum room the room 1 card names',()=>{
 check('F3 failsafe (round 11): the freeze wait lifts after 3 taps off the cat or 25 s idle; the cat is frozen for the player and the guide goes on',()=>{
  for(const mode of ['taps','idle']){const g=boot(),s=g.s();const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);const t1=g.test.tutorial();g.tap(t1.target.x+.5,t1.target.y+.5);
   for(let i=0;i<80&&!g.test.tutorial().wait;i++)g.test.step(.05);assert.equal(g.test.tutorial().wait,true,mode+': scenario waits');
-  if(mode==='taps'){for(let k=0;k<3;k++){g.tap(9.5,0.5);g.test.step(.3)}}else g.test.step(25.2);
+  if(mode==='taps'){for(let k=0;k<2;k++){g.tap(9.5,0.5);g.test.step(.3)}assert.equal(g.test.tutorial().wait,true,'2 taps: still waits');g.tap(9.5,0.5);g.test.step(.3)}else{g.test.step(24);assert.equal(g.test.tutorial().wait,true,'24 s: still waits');g.test.step(1.2)}
   g.test.step(.1);assert.equal(g.test.tutorial().wait,false,mode+': the wait lifted');assert.ok(s.events.some(e=>e.type==='tutFreezeAuto'),mode+': auto freeze');
   g.test.step(5);assert.equal(g.test.tutorial().step,'fish',mode+': on to the fish');assert.equal(s.done,false)}
 });

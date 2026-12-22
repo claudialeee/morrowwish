@@ -294,9 +294,9 @@ check('F2 failsafe: a held walk always goes on the second tap, and an owner who 
 });
 
 check('F1b: the points lift is for the clockless rooms only; a lifted room 2 escape keeps a star, room 3 keeps its points gate',()=>{
- for(const st of [1,2]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();s.started=true;const o=s.owner;o.mode='nap';o.t=1e9;o.path=[];for(const it of s.items)it.state='gone';s.score=0;s.got=g.test.cfg.need;
-  place(g,s.door.x+.5,s.door.y+.5);g.test.step(.5);if(st===1){assert.equal(s.result?.kind,'escape','room 2 lifts');assert.ok(s.result.stars>=1,'room 2 lifted escape keeps a star')}else{assert.ok(g.test.shortBy()>0,'room 3 keeps the gate');assert.notEqual(s.result?.kind,'escape','room 3: no 0-point escape')}}
- const g=boot(),s=g.s();for(const it of s.items)it.state='gone';s.items[0].state='fall';assert.ok(g.test.shortBy()>0,'a falling pot still counts');
+ for(const st of [1,2]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();s.started=true;const o=s.owner;o.mode='nap';o.t=1e9;o.path=[];for(const it of s.items)it.state='broken';s.score=0;s.got=g.test.cfg.need;
+  place(g,s.door.x+.5,s.door.y+.5);g.test.step(.5);if(st===1){assert.equal(s.result?.kind,'escape','room 2 lifts');assert.ok(s.result.stars>=1,'room 2 lifted escape keeps a star');assert.ok(s.result.score<g.test.cfg.stars[0],'scenario: under the 1-star points');assert.match(g.el('resultHint').textContent,/^★ \d+ pts ○/,'the checklist does not tick points not reached')}else{assert.ok(g.test.shortBy()>0,'room 3 keeps the gate');assert.notEqual(s.result?.kind,'escape','room 3: no 0-point escape')}}
+ const g=boot(),s=g.s();for(const it of s.items)it.state='broken';s.items[0].state='fall';assert.ok(g.test.shortBy()>0,'a falling pot still counts');
 });
 check('R11-3: the turn line waits while a walk is held, so it never sits beside the risky line',()=>{
  let fired=0,inHold=0;for(let run=0;run<60;run++){const g=boot({seed:{act:{tut:1}}}),s=g.s();g.test.cfg.windup=.6;let r=(run*7919+1)%233280;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
