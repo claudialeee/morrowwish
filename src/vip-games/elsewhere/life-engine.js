@@ -11,7 +11,7 @@ const UI={
  hurry:["快选！","Quick!"],silent:["你一时说不出话。","You can't find the words."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
  missed:["这次你没去：%p。","This time you never went to: %p."],clues:["这次找到的线索 %f / %t","Clues found this time: %f / %t"],
- locked:["未解锁","Locked"],postcard:["第二天的明信片","Next-morning postcard"],truth:["那一夜真正发生了什么","What really happened that night"],missedClue:["（这条线索你没找到）","(a clue you missed)"],home:["← 人生列表","← All lives"]};
+ locked:["未解锁","Locked"],postcard:["第二天的明信片","Next-morning postcard"],skip:["跳过开场（这段你看过了）","Skip the opening (you've seen it)"],truth:["那一夜真正发生了什么","What really happened that night"],missedClue:["（这条线索你没找到）","(a clue you missed)"],home:["← 人生列表","← All lives"]};
 let life=null,s=null,root=null,opts={},timer=0,saveData=null,watch=null,clock=null,ticks=[];
 const stopTicks=()=>{ticks.forEach(clearTimeout);ticks=[]};
 const lang=()=>opts.lang?.()==="zh"?"zh":"en";
@@ -79,7 +79,7 @@ function sceneHtml(){
  let body=(val(sc.lines,s)||[]).concat(s.entryClues||[]).map(lineHtml).join(""),act="";
  if(sc.kind==="jump"){
   if(s.jumped){body+=lineHtml([null,sc.jumped]);act=btn("next",U("next"),"big-btn")}
-  else act=btn("jump",T(sc.jump),"big-btn");
+  else act=btn("jump",T(sc.jump),"big-btn")+(sc.skip&&sc.skip.if(s)?btn("skip",U("skip"),"lf-quiet"):"");
  }else if(sc.kind==="hub"){
   const left=val(sc.spots,s).filter(p=>!s.visited.includes(p));
   act=s.visited.length>=sc.max?btn("next",U("onward"),"big-btn"):left.map(p=>btn("visit",U("go")+" "+T(life.places[p]),"lf-choice",p)).join("");
@@ -144,6 +144,7 @@ function onClick(e){
  const k=b.dataset.lf,v=b.dataset.v;
  if(k==="start"){s=fresh();saveData.run=null;view="play";enter(s.at);render();scrollTop();return}
  if(k==="resume"){s=saveData.run;view="play";render();return}
+ if(k==="skip"){skip();render();scrollTop();return}
  if(k==="again"){s=fresh();view="play";track("life_restarted",{world:life.id});enter(s.at);render();window.scrollTo?.(0,0);return}
  if(view!=="play")return;
  if(k==="jump"){jump();render();return}
@@ -163,7 +164,9 @@ function close(){clearTimeout(timer);stopTicks();watch?.disconnect();clock=null;
 function album(id,lg){const lf=LIVES()[id];if(!lf)return null;const d=load(id),pick=v=>Array.isArray(v)?v[lg==="zh"?0:1]:v;
  return {found:lf.endings.filter(e=>d.found.includes(e.id)).length+(d.secret?1:0),total:lf.endings.length+1,
   items:lf.endings.map(e=>({t:pick(e.t),stars:e.stars,hint:pick(e.hint),got:d.found.includes(e.id)})).concat([{t:pick(lf.secret.t),hint:pick(lf.secret.hint),got:!!d.secret,secret:true}])}}
+// After a finished night, the opening (16:40-16:50) can be skipped; Margot's note still goes into the notebook.
+function skip(){const sc=scene();if(!sc.skip||!sc.skip.if(s))return;s.jumped=true;if(sc.skip.clue&&!s.clues.includes(sc.skip.clue))s.clues.push(sc.skip.clue);fx("tap");enter(sc.skip.to)}
 window.ElsewhereLife={has:id=>!!LIVES()[id],open,close,render,album,
  _:{use(id,d,o){life=LIVES()[id];saveData=d||{v:1,found:[],secret:false,runs:0,run:null};opts=o||{};s=fresh();enter(s.at);return s},
-  get s(){return s},scene,choicesOf:()=>choicesOf(scene()),pick,look,next,visit,jump,lookLeft,get save(){return saveData}}};
+  get s(){return s},scene,choicesOf:()=>choicesOf(scene()),pick,look,next,visit,jump,skip,lookLeft,get save(){return saveData}}};
 })();

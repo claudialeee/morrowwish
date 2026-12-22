@@ -433,6 +433,7 @@ html.mw-fs-active .scene-body{justify-content:flex-start}
  html[data-mw-settings-game="elsewhere"] body #mw-game-settings button{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important}
  html[data-mw-settings-game="elsewhere"] body .top a.home-link{display:inline-flex!important;align-items:center;justify-content:center;min-width:44px!important;min-height:44px!important}
  .music-credit a{display:inline-block;padding:15px 0;margin:-15px 0}
+ html[data-mw-settings-game="elsewhere"] body .top a.brand{display:inline-flex;align-items:center;min-height:44px}
 }
 @media (max-width:360px){
  .brand-divider,.brand{display:none}
