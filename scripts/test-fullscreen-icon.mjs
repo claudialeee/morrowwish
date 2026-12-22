@@ -11,11 +11,11 @@ const ENTER='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',EXIT='M9 4v5H4M20 9h-5V4M15
 const V='src/vip-games/',SB='src/vip-starbell/game/_shared/';
 const js=['public/game-fullscreen.js','public/mini-frame-fullscreen.js','public/elsewhere/fullscreen.js',
  V+'cat-bond/_shared/game-fullscreen.js',V+'tiny-town/_shared/game-fullscreen.js',
- V+'pocket-aquarium/_shared/mini-frame-fullscreen.js',V+'flip-dash/_shared/mini-frame-fullscreen.js',
+ V+'pocket-aquarium/_shared/mini-frame-fullscreen.js',V+'flip-dash/_shared/mini-frame-fullscreen.js',V+'parcel-panic/_shared/mini-frame-fullscreen.js',
  V+'elsewhere/fullscreen.js',SB+'game-fullscreen.js'];
 const css=['public/game-settings.js','public/pawsibly-innocent/single-screen.css',
  V+'cat-bond/_shared/game-settings.js',V+'tiny-town/_shared/game-settings.js',V+'pocket-aquarium/_shared/game-settings.js',
- V+'flip-dash/_shared/game-settings.js',SB+'game-settings.js',SB+'mini-frame-fullscreen.css'];
+ V+'flip-dash/_shared/game-settings.js',V+'parcel-panic/_shared/game-settings.js',V+'pawsibly-innocent/classic/single-screen.css',SB+'game-settings.js',SB+'mini-frame-fullscreen.css'];
 const fails=[];
 const code=l=>!/^\s*(\/\/|\/\*|\*)/.test(l);
 for(const f of [...js,...css]){
