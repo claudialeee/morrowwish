@@ -456,7 +456,7 @@ let crash=null,crashes=[],wallXs=[],lastStars=0;
 // crashShow: wall seconds the crash flash stays up (the 0.5 s freeze and 1 s of the rewound run), so it is seen.
 let crashShow=0,crashY=0;
 // The rewind after a crash's 0.5 s freeze: back to the rescue snapshot (see rescue), with the rescue flip queued.
-function rewind(){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;autoK=r.k;rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
+function rewind(){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;autoK=r.k;win=null;rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
  if(r.k<0||crashN>=3)S.invuln=Math.max(S.invuln,D.t-S.t+.6);
  while(snaps.length&&snaps[snaps.length-1].t>S.t+1e-9)snaps.pop();
  guideOn=false;helpUntil=S.t+3;say("REWOUND · TAP TO FLIP","倒回来了 · 点击翻转",1.6);}
@@ -485,7 +485,15 @@ let arcT=null;
 // L01 (the guide level): ownN/ownX count the player's own taps and where the last one was (the NOW cue needs one at
 // the path's first tap point); nowN/nowX: the NOW cue at the path's second tap point (when to tap again). Zero taps
 // still clears L01 at 1 star (playbook B2, director ruling 15:42Z; the levels check keeps it).
-let ownN=0,ownX=-1,nowN=0,nowX=-1,l2=null,l2st=[];  // l2: where the TAP AGAIN label was last drawn [x,y,half width]; l2st: open stars on screen then  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
+// win: the mid-air second tap window after the player's own first tap in L01, {a,b} world x of its first and last
+// working tap (tapWin). The NOW cue shows from that first tap until b; the first time (until one success or two misses)
+// the world runs at 30% meanwhile.
+let ownN=0,ownX=-1,nowN=0,nowX=-1,l2=null,l2st=[],win=null,teachN=0,teachOK=false;  // l2: where the TAP AGAIN label was last drawn [x,y,half width]; l2st: open stars on screen then  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
+const tapWin=S0=>{const base=clone(S0);for(let i=0;i<120;i++)step(base,W,STEP,false,null);let a=-1,b=-1;
+ for(let k=1;k<90;k++){const T=clone(S0);let dead=false;for(let i=0;i<k;i++){step(T,W,STEP,false,null);if(T.dead){dead=true;break;}}if(dead)break;
+  const x=PX+T.dist;step(T,W,STEP,true,null);for(let i=k;i<120;i++)step(T,W,STEP,false,null);
+  const gain=!T.dead&&T.sg.some((v,j)=>v&&!base.sg[j]);if(gain){if(a<0)a=x;b=x;}else if(a>=0)break;}
+ return a<0?null:{a,b};};
 const arcStart=(S0,tx)=>{const want=[];for(let i=0;i<W.stars.length;i++){const o=W.stars[i];if(o.x>=tx&&o.x<=tx+400&&!S0.sg[i])want.push(i);}
  return want.length?{A:clone(S0),pre:[],k1:0,want,end:W.stars[want[want.length-1]].x+60,x0:PX+S0.dist}:null;};
 // The second tap must come mid-air (the runner off both walls), so the hint teaches the double tap, not a wall ride.
@@ -522,7 +530,7 @@ function ghostFor(){const g=W.lv.daily?null:ghostStore(false),v=g&&W.lv.id?g[W.l
 function skin(){const s=hub()?.skin?.(),id=s&&s.id||s;
  return FDGRAVITY_SKINS.find(k=>k.id===id)||s&&FDGRAVITY_SKINS.find(k=>k.body===s.body&&k.eye===s.eye)||FDGRAVITY_SKINS[0];}
 const nameOf=()=>W?L(W.lv.name?.en||W.lv.id||"LEVEL",W.lv.name?.cn||W.lv.name?.en||W.lv.id||"关卡"):"";
-const stars3=a=>{const n=a.filter(Boolean).length;return "★".repeat(n)+"☆".repeat(a.length-n);};  // fill from the left (2 = ★★☆)
+const stars3=a=>{let n=0,s="";for(const v of a)if(v)n++;for(let i=0;i<a.length;i++)s+=i<n?"★":"☆";return s;};  // fill from the left (2 = ★★☆)
 // One rounded level time for every surface (canvas HUD, status line, result card, level-end, the card's meta line):
 // tenths, rounded up, so a time shown within the limit is always one that earned the time star, and over it never is.
 const tText=t=>(Math.ceil(t*10-1e-6)/10).toFixed(1);
@@ -588,7 +596,7 @@ window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get lastStars(){re
    if(k==="plats"){v.w=o.w;v.y=platY(o,S.t);}else if(k==="lasers"){Object.assign(v,{w:o.w,y0:o.y0,y1:o.y1},laserPhase(o,S.t));}
    else if(k==="boosts")v.w=o.w;else if(k==="stars")v.got=!!S.sg[i];else if(k==="shields")v.got=!!S.hg[i];else if(k==="texts")v.text=L(o.en,o.cn);view.push(v);}
   return{index:idx,id:W.lv.id,t:S.t,x:RX,y:S.y,vy:S.vy,dir:S.dir,dead:!!S.dead,cause:S.dead,cleared:S.cleared,stars:{got:S.got,total:W.stars.length},
-   shieldTouched:S.shieldTouched,shield:S.shield,invuln:S.invuln,ghost:GH&&!GH.cleared&&!GH.dead?{x:PX+GH.dist,y:GH.y}:null,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1),boost:S.boostT,again:nowN,l2,l2st,plan:arcT&&arcT[1]?[Math.round(arcT[0][0]),Math.round(arcT[1][0])]:null,
+   shieldTouched:S.shieldTouched,shield:S.shield,invuln:S.invuln,ghost:GH&&!GH.cleared&&!GH.dead?{x:PX+GH.dist,y:GH.y}:null,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1),boost:S.boostT,again:nowN,win:win?[Math.round(win.a),Math.round(win.b)]:null,slow:!!(win&&teachN<2&&!teachOK),l2,l2st,plan:arcT&&arcT[1]?[Math.round(arcT[0][0]),Math.round(arcT[1][0])]:null,
    ground:S.g,flips:S.flips,length:W.length,timeLimit:W.limit,fromCheckpoint:!!S.cp,clearance:S.clr<FAR?S.clr:null,objectsView:view};},
  skins:FDGRAVITY_SKINS,levels,demo:DEMO,
  // Boss checkpoint: hasCheckpoint() says whether the level last played holds one; resumeCheckpoint() makes the next
@@ -605,7 +613,7 @@ return{init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
- W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;arcSeen=-1;arcJob=null;bgT=0;
+ W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;arcSeen=-1;arcJob=null;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
@@ -648,13 +656,19 @@ tick(dt){
    const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;
    say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);}
   // Slow to 20% only in the last 12 steps (as before): a prompt alone never changes the pace of a player who taps in time.
-  if(guideOn&&doomed(S,W,12))dt*=.2;}
+  if(guideOn&&doomed(S,W,12))dt*=.2;
+  if(win&&teachN<2&&!teachOK)dt*=.3;}
  acc+=dt;
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
- while(acc>=STEP-1e-9&&!ended){acc-=STEP;let f=pending>0;if(f){ownN++;ownX=PX+S.dist;}
+ while(acc>=STEP-1e-9&&!ended){acc-=STEP;let f=pending>0;const o1=f;if(f){ownN++;ownX=PX+S.dist;}
   // After a rewind: the rescue flip, k steps on, unless the player taps first.
   if(autoK>=0){if(f)autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}else autoK--;}
-  if(f){if(pending>0)pending--;taps.push(steps);if(arcD&&PX+S.dist<arcX1-40||arcJob){arcD=null;arcT=null;arcJob=null;arcSeen=-1;}}ev.length=0;step(S,W,STEP,f,ev);
+  if(f){if(pending>0)pending--;taps.push(steps);if(arcD&&PX+S.dist<arcX1-40||arcJob){arcD=null;arcT=null;arcJob=null;arcSeen=-1;}}ev.length=0;
+  // L01 mid-air tap: an own tap inside the window is a success; outside it a miss. An own first tap at the path's first
+  // tap point opens a new window.
+  if(o1&&win){if(PX+S.dist>=win.a-1&&PX+S.dist<=win.b+1)teachOK=true;else teachN++;win=null;toast=null;}
+  step(S,W,STEP,f,ev);
+  if(o1&&!win&&Array.isArray(W.lv.guide)&&arcT&&arcT[1]&&PX+S.dist>=arcX1-40&&PX+S.dist<arcT[1][0])win=tapWin(S);
   // The ghost takes the same step, tapping where its saved run tapped.
   if(GH){const g=gi<gBest.k.length&&gBest.k[gi]===steps;if(g)gi++;step(GH,W,STEP,g,null);}
   steps++;effects(ev);
@@ -669,7 +683,7 @@ tick(dt){
  // A notice that ends hands over to the one it cut into; one with no time left is skipped, never drawn at alpha 0.
  // Path hint: plan one when the runner comes near an arc line; drop it once the runner is past its stars.
  if(S&&!ended&&!crash){const RXn=PX+S.dist;if(arcD&&RXn>arcEnd){arcD=null;arcT=null;}
-  const q2=arcT&&arcT[1];if(q2&&Array.isArray(W.lv.guide)&&nowX!==q2[0]&&ownX>=arcX1-40&&RXn>=q2[0]-W.speed*.25&&RXn<q2[0]){nowX=q2[0];nowN++;say("NOW · TAP AGAIN!","就是现在 · 再点！",.8);}
+  if(win){if(RXn>win.b+1){if(!teachOK)teachN++;win=null;toast=null;}else if(!win.on){win.on=1;nowN++;say("NOW · TAP AGAIN!","就是现在 · 再点！",30);}}
   if(guided&&!arcD&&!arcJob)for(const o of W.texts)if(o.arc&&o.x>arcSeen&&RXn>=o.x-420&&RXn<o.x){arcSeen=o.x;arcJob=arcStart(S,o.x);break;}
   // Two first-tap times a frame (4 steps): at 30 fps the runner takes 2 steps a frame, so the search stays ahead of it.
   // The job's path starts from where the runner was; it is shown only while its first tap is still ahead.
