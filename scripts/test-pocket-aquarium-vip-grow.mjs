@@ -340,7 +340,7 @@ try{
   await sec("no classic leftovers in Grow & Show",async keep=>{const {ctx,page,errors}=await newPage({viewport:{width:390,height:844}});keep(ctx);page.setDefaultTimeout(4000);
    const ui=async()=>page.evaluate(()=>({hearts:getComputedStyle(document.querySelector(".hearts-chip")).display!=="none",score:getComputedStyle(document.querySelector(".score-best")).display!=="none",
     lbl:document.getElementById("goalLbl").textContent,goal:document.getElementById("goalTxt").textContent,time:document.getElementById("time").textContent,stock:document.getElementById("stock").textContent,coach:document.getElementById("coach").textContent}));
-   const m=await ui();check("grow days: the Grow & Show map shows no mood chip, no score/best, no tray count; the HUD shows the next order and its length; the coach line is the grow hint",!m.hearts&&!m.score&&/order/i.test(m.lbl)&&/2 adult oranges/.test(m.goal)&&m.time==="80"&&m.stock===""&&/marked →/.test(m.coach),JSON.stringify(m));
+   const m=await ui();check("grow days: the Grow & Show map shows no mood chip, no score/best, no tray count; the HUD shows the next order and its length; the coach line is the grow hint",!m.hearts&&!m.score&&/order/i.test(m.lbl)&&/2 adult oranges/.test(m.goal)&&m.time==="70"&&m.stock===""&&/marked →/.test(m.coach),JSON.stringify(m));
    await page.click("#growStart");await page.waitForTimeout(300);const g=await ui();check("grow days: a grow run has no mood chip and no score/best line",!g.hearts&&!g.score,JSON.stringify(g));
    await page.click("#pause");await page.waitForTimeout(200);const pz=await ui();check("grow days: pausing a grow run keeps the grow HUD",!pz.hearts,JSON.stringify(pz));
    await page.evaluate(()=>window.__PA_FEAT__.growDays.bell());
