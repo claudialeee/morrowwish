@@ -204,3 +204,21 @@ html body #mw-game-settings button[class]{width:auto!important;min-width:44px!im
 .g-card.on{border-color:#ffd86b;background:#ffd86b33;box-shadow:0 0 0 2px #ffd86b inset}
 .g-board.grey .g-card{opacity:.55;cursor:default}
 @media (max-width:340px){.g-card{min-height:64px;padding:6px 10px}.g-card .g-card-need{font-size:14px}.g-card .g-card-meta{font-size:13px}}
+/* a8 core loop (director 16:53Z): the scoop count the hand spends, its bar, the order chips and the board's bet line. CSS/DOM only. */
+.under{position:relative}
+#stock.g-scoops{font-weight:900;padding-bottom:4px;background:linear-gradient(#ffd86b,#ffd86b) 0 100%/var(--scoop,100%) 3px no-repeat,linear-gradient(#ffffff33,#ffffff33) 0 100%/100% 3px no-repeat}
+#stock.g-scoops.one-order{animation:aqChipPulse .9s ease-in-out infinite alternate;color:#ffd86b}
+@keyframes aqChipPulse{from{opacity:1}to{opacity:.55}}
+.scoop-minus{position:absolute;left:8px;top:-6px;font-weight:950;font-size:14px;color:#ffc4af;pointer-events:none;animation:aqMinus .8s ease-out forwards}
+@keyframes aqMinus{from{transform:translateY(0);opacity:1}to{transform:translateY(-18px);opacity:0}}
+.g-board-food{margin:0;font-weight:950;font-size:17px;color:#ffd86b}
+.g-board-stake{margin:0;opacity:.95}
+.g-board-bet{margin:2px 0 0;font-weight:900;padding:6px 10px;border-radius:10px;background:#a8f0c033;border:1px solid #a8f0c0}
+.g-board-bet.short{background:#ff9f8a33;border-color:#ff9f8a}
+.g-card.short{border-color:#ff9f8a;border-style:dashed}
+.g-board.grey{border:2px dashed #ffffff55;border-radius:14px;padding:6px 8px}
+.g-board.grey .g-card{opacity:.45;pointer-events:none;border-style:dashed}
+.overlay .card.g-map>.actions.g-start{position:sticky;bottom:-12px;z-index:2;margin:6px -12px -12px;padding:8px 12px 12px;background:linear-gradient(#123f4800,#123f48f2 10px)}
+.g-bought{margin:2px 0 0;width:100%;text-align:center;font-weight:900;color:#a8f0c0}
+.g-trade{font-weight:900;color:#ffd86b;margin:4px 0}
+.g-day-budget{font-weight:900;color:#ffd86b}
