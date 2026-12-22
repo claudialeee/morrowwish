@@ -58,7 +58,10 @@ export function planCard(S,b,before){
  const key=first?"first":guard?"guardian":null;
  return {growth:growthOf(S,before),memory:key?[...MEMORY[key]]:null,cliff:key?[...CLIFF[key]]:null,
   talent:points(S)>0&&!first?offers(S).slice(0,2).map(t=>t.id):[], // director 09:38Z: the first win (before 回响 is taught) has no talent pick; the point waits
-goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main quest, never a different place */first,did:first?[...DID]:null,waiting:first&&points(S)>0};}
+goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main quest, never a different place */first,did:first?[...DID]:null,waiting:first&&points(S)>0,lunge:b?._vipLunge==="dodge"?[...LUNGE_DODGE]:b?._vipLunge==="hit"?[...LUNGE_HIT]:null};}
+// director CHANGES 1 (Addendum A): the card names what the lunge answer earned.
+export const LUNGE_DODGE=Object.freeze(["你躲开了它的猛扑：必杀能量直接充满","You dodged its lunge: your Ultimate filled up"]);
+export const LUNGE_HIT=Object.freeze(["你被猛扑击中：少了血，也没拿到必杀能量。下次它发光时先闪避","The lunge hit you: HP lost and no Ultimate. Dodge when it glows next time"]);
 // starbell-5: every win names the next thing to unlock and how far away it is (RPG-CORE "Next unlock: X, N to go").
 export function nextUnlock(S){
  const R=S?.vipRpg||{},done=S?.resonance?.completed||[],cats=S?.cats||[];
@@ -119,7 +122,7 @@ export function showWinCard(doc,card,onDone){
   box.append(el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));
   if(g.gains?.length)box.append(el(doc,"div","rc-small rc-gains",g.gains.map(tr).join(" · ")));
   const bar=el(doc,"div","rc-bar"),fill=el(doc,"div","rc-fill");bar.append(fill);box.append(bar);
-  if(card.did)box.append(el(doc,"div","rc-line",tr(card.did)));/* review r7 #2: what you just did stays on the face */
+  if(card.did)box.append(el(doc,"div","rc-line",tr(card.did)));if(card.lunge)box.append(el(doc,"div","rc-line rc-lunge",tr(card.lunge)));/* review r7 #2: what you just did stays on the face */
   if(card.waiting)box.append(el(doc,"div","rc-small",tr(WAITING)));
   more.append(el(doc,"div","rc-small",tr(["下一个铃纹：升到 Lv."+(g.level+1)+"，还差 "+g.left+" 经验","Next Bell Talent: reach Lv."+(g.level+1)+", "+g.left+" XP to go"])));
   if(card.unlock)more.append(el(doc,"div","rc-small rc-unlock",tr(["下一个解锁：","Next unlock: "])+tr(card.unlock)));

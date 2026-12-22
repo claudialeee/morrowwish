@@ -70,4 +70,9 @@ check('starbell-5 r7: the card opens on Victory, folds extras into Details, keep
  assert.match(rc,/const guidedFirst=b=>!!\(b\._guidedGuardian&&b\._firstSafe\)/);assert.match(rc,/lungeFight=b\.libraryEncounter\?\.bossId==="bellhouse"\|\|\(guidedFirst\(b\)/);assert.ok(!/b\._guidedGuardian\?\.4/.test(rc));
  assert.match(bt,/this\._guidedGuardian&&this\._firstSafe&&!this\._postLungeDone/);
 });
+check('Addendum A change 1: the card names what the first-fight lunge answer earned',()=>{
+ const S={...hero(2,5),vipRpg:{v:1,firstWin:1}};globalThis.State.S=S;
+ assert.deepEqual(W.planCard(S,{_vipLunge:'dodge'},{level:2,xp:0}).lunge,[...W.LUNGE_DODGE]);assert.deepEqual(W.planCard(S,{_vipLunge:'hit'},{level:2,xp:0}).lunge,[...W.LUNGE_HIT]);assert.equal(W.planCard(S,{},{level:2,xp:0}).lunge,null);
+ const rc=fs.readFileSync(fileURLToPath(new URL('../game/js/resonance/regional-combat.mjs',import.meta.url)),'utf8');assert.match(rc,/b\._vipLunge=hit\?"hit":"dodge";if\(!hit\)\{b\.gainUlt\?\.\(100\)/);
+});
 console.log(`VIP Starbell win card: ${n} checks passed (growth, memory, forced talent pick, cliffhanger, goal; chapter card).`);
