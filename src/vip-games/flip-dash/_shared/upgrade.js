@@ -775,13 +775,8 @@ draw(){
  // The path's two tap points, labelled like any lane label (cleared before the runner reaches them).
  // The teaching try: a dot where the ball will be when the window opens (the mid-column point to tap at).
  if(win&&teachN<3&&!teachOK){const [gx,gy]=at(win.a,win.ya);labels.push([gx,gy,"(·)",24,"#e0faff"]);}
- if(arcD&&arcT)for(let k=0;k<2;k++){const q=arcT[k];if(!q)continue;const lab=k?L("TAP AGAIN","到中间再点"):L("TAP","点一下"),[bx,by]=at(q[0],q[1]);
-  const hl=k===1&&Array.isArray(W.lv.guide);  // L01: the second tap is the highlighted target (pink, larger)
-  const hw=textW(lab,hl?24:16)/2;let hx=P?Math.min(Math.max(bx,121+hw),431-hw):bx;  // upright: keep the label off the cyan rails
-  // Never over a star still to take: step the label sideways past any star at its height (en-fde-038).
-  for(let j=0;j<W.stars.length;j++){if(S.sg[j])continue;const [sx,sy]=at(W.stars[j].x,W.stars[j].y);if(Math.abs(sy-by)<30&&Math.abs(sx-hx)<hw+18)hx=sx>hx?sx-hw-22:sx+hw+22;}
-  if(P)hx=Math.min(Math.max(hx,121+hw),431-hw);if(k===1){l2=[Math.round(hx),Math.round(by),Math.round(hw)];l2st=[];for(let j=0;j<W.stars.length;j++)if(!S.sg[j]){const q3=at(W.stars[j].x,W.stars[j].y);if(Math.abs(q3[1]-by)<60)l2st.push(q3.map(Math.round));}}
-  if(P?by>130&&by<NEAR:ahead(bx,lab,16))labels.push([hx,by,lab,hl?24:16,hl?"#ffb6c8":0]);}
+ // The planned path's TAP / TAP AGAIN words are not drawn on the field (director 19:01Z item 6, scorer E: they read
+ // as places to tap); the path dashes and the teaching dot stay, and the words are in the one hint row.
  if(arcD)for(const q of arcD){const x=q[0];if(x<RX+30||!on(x,40))continue;
   for(let k=0;k<2;k++){if(P){const [X,Y]=at(x,q[1]);if(Y-40>=TOP&&Y<=BOT)line(X,Y,X,Y-40,"#85e9ff35",4);}else{const sx=sxOf(x);line(sx,q[1],sx+40,q[1],"#85e9ff35",4);}}}
  // Platforms: a public rail segment (moving ones bob up and down).
@@ -820,7 +815,8 @@ draw(){
  // A guided crash, held 0.5 s (see tick): the flash beside the runner where it hit, sideways 90 px off the rail it hit,
  // upright 70 px below the runner row (the block it hit is above it), so it never covers the runner or the block.
  // It stays 1 s into the rewound run, at the same place on screen (the crash height, beside the runner row).
- if(crashShow>0){const lz=crashes.length&&crashes[crashes.length-1].laser,lab=W.lv.rule&&!W.lv.daily?(lz?L("LASER HIT · REWIND · +1.5s","被激光打中 · 倒带 · +1.5 秒"):L("HIT A BLOCK · REWIND · +1.5s","撞到方块 · 倒带 · +1.5 秒")):L("CRASH · REWIND","撞到了！倒带"),[cx,cy]=at(PX+S.dist,crashY<268?crashY+90:crashY-90);
+ // One hint line at a time (see the status line): a toast up hides it (it was shown at once, the 0.5 s hold has no toast).
+ if(crashShow>0&&!(toast&&toast.life>1e-6)){const lz=crashes.length&&crashes[crashes.length-1].laser,lab=W.lv.rule&&!W.lv.daily?(lz?L("LASER HIT · REWIND · +1.5s","被激光打中 · 倒带 · +1.5 秒"):L("HIT A BLOCK · REWIND · +1.5s","撞到方块 · 倒带 · +1.5 秒")):L("CRASH · REWIND","撞到了！倒带"),[cx,cy]=at(PX+S.dist,crashY<268?crashY+90:crashY-90);
   if(P)txt(270,Math.min(BOT-20,cy+70),lab,24,"#ffb6c8");else txt(Math.max(130,Math.min(830,cx)),cy,lab,24,"#ffb6c8");}
  // The best-run ghost, just before the runner, with the public ghost.js look (body, eye, label) at its own track
  // place: shown while it is on the board (upright inside the lane frames) and still racing. Its label sits in the
@@ -834,13 +830,16 @@ draw(){
  else{glow(PX,pyS,78,sk.glow);circ(PX,pyS,22,sk.body);circ(PX+7,pyS-6,5,sk.eye);for(let i=0;i<4;i++)circ(PX-45-i*14,pyS+(i%2?5:-5),5-i,sk.trail);}
  if(S.shield||S.invuln>0){c.lineWidth=3;c.strokeStyle="#bff2ffcc";c.beginPath();c.arc(px,pyS,31,0,TAU);c.stroke();}
  // The public status line, in its public slot.
+ // One hint line at a time (director 19:01Z item 6, scorer E zh: "stacked on top of each other"): a toast first, then
+ // the crash line (shown at once: a crash clears the toast), then the coach line; the status line only when none is up.
+ const tOn=!!(toast&&toast.life>1e-6);let coach=null;const RXc=PX+S.dist;
+ if(!tOn&&!(crashShow>0))for(const o of W.texts)if(o.coach&&RXc>=o.x-700&&RXc<=o.x+200)coach=o;
  const stLine=sec<6?L("TAP TO FLIP GRAVITY","点击翻转重力"):L("KEEP MOVING","继续前进");
- if(P)txt(270,46,stLine,19,"#f2eaff");
- else txt(480,36,stLine,20,"#e0faff");
+ if(!tOn&&!(crashShow>0)&&!coach){if(P)txt(270,46,stLine,19,"#f2eaff");
+ else txt(480,36,stLine,20,"#e0faff");}
  // Plan (e): the coach line for what is coming sits in its own row off the lanes, from 700 px before its x until 200
  // px after it (its target sits about 130 px after it): upright between the status row and the lane tops (y 70),
  // sideways under the floor rail (y 505). It is shrunk to fit (500 px upright, 900 sideways; 12 px at the least).
- let coach=null;const RXc=PX+S.dist;for(const o of W.texts)if(o.coach&&RXc>=o.x-700&&RXc<=o.x+200)coach=o;
  if(coach){const lab=L(coach.en,coach.cn);let z=P?17:20;c.font="800 "+z+"px system-ui,Segoe UI,sans-serif";
   const m=c.measureText&&c.measureText(lab),w=m&&m.width||0,room=P?500:900;if(w>room)z=Math.max(12,Math.floor(z*room/w));
   txt(P?270:480,P?70:505,lab,z,"#bff2ff");}

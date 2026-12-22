@@ -56,12 +56,11 @@ window.FD_LEVELS=[
   {t:"text",x:8260,y:215,en:"BOOST -1.2s",cn:"加速 -1.2 秒",mark:true},
   {t:"star",x:8350,y:410},
   {t:"text",x:8350,y:320,en:"+1 GOLD",cn:"+1 金星",mark:true},
-  // The run-out: two walls 300 px apart at the level's own speed, each with its own label (review R13-H).
+  // The run-out: two walls 300 px apart at the level's own speed. The words are in the one hint row only (director
+  // 19:01Z item 6: no floating TAP labels on the field; scorer E read them as places to tap).
   {t:"text",x:8810,y:250,en:"TWO WALLS: TAP, THEN TAP AGAIN",cn:"两面墙：点一下，再点一下"},
   {t:"wall",x:8640,from:"floor",n:1},
-  {t:"text",x:8640,y:320,en:"TAP",cn:"点一下",mark:true,lane:"floor"},
-  {t:"wall",x:8940,from:"ceil",n:1},
-  {t:"text",x:8940,y:215,en:"TAP AGAIN",cn:"再点一下",mark:true,lane:"ceil"}
+  {t:"wall",x:8940,from:"ceil",n:1}
  ]},
  {id:"L02",name:{en:"Pinch Point",cn:"夹缝"},speed:310,timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
   {t:"text",x:1273,y:250,en:"PINK BLOCK: FLIP TO THE OPEN SIDE",cn:"粉色方块：翻到空着的一边"},
