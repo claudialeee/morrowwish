@@ -173,12 +173,30 @@ try{
           assert.equal(await page.locator('#home').isVisible(),true,'Return to story selection must work');
           assert.equal(await dock.isVisible(),true,'Settings must remain visible after return');
         }else if(game.slug==='tiny-town'){
-          assert.equal(await page.locator('#incoming .tt-painted-newcomer svg').count(),4,'Four incoming residents need visible portraits');
-          assert.ok(await page.locator('#board .tile').count()===16,'Town map unavailable');
-          const choices=page.locator('#cards .choice');
-          assert.ok(await choices.count()>0,'No venue choices on mobile');
-          await choices.first().tap();
-          assert.ok(await page.locator('#board .tile.awPlaceable').count()>0,'No buildable tiles after tapping a venue');
+          // Wish Cascade: start from the intro, pick a wish card, then build it on a glowing plot.
+          const introStart=page.locator('#introStart');
+          assert.ok(await introStart.isVisible(),'Tiny Town start button must be visible on the phone');
+          await introStart.tap();
+          assert.equal(await page.locator('#intro').isVisible(),false,'Tapping start must close the intro');
+          const tiles=page.locator('#board .tile');
+          assert.equal(await tiles.count(),25,'Town map must render all 25 plots');
+          assert.ok(await tiles.nth(12).isVisible(),'Town map must be visible on the phone');
+          const built=page.locator('#board .tile.built');
+          assert.equal(await built.count(),0,'A new town must start with no wishes built');
+          assert.equal(await page.locator('#board .tile.target').count(),0,'No plot should glow before a wish is chosen');
+          const wishes=page.locator('#cards .wish-card');
+          assert.equal(await wishes.count(),3,'Day one must offer three wish cards');
+          for(let i=0;i<3;i++)assert.ok(await wishes.nth(i).isVisible(),'Wish card '+(i+1)+' must be visible on the phone');
+          const wish=wishes.first();
+          const wishName=(await wish.locator('.wish-copy b').textContent()).trim();
+          assert.ok(wishName.length>0,'Wish card must name its wish');
+          await wish.tap();
+          assert.equal(await wishes.first().getAttribute('aria-pressed'),'true','Tapping a wish card must select it');
+          const targets=page.locator('#board .tile.target');
+          assert.ok(await targets.count()>0,'Choosing a wish must light up buildable plots');
+          await targets.first().tap();
+          assert.equal(await built.count(),1,'Tapping a glowing plot must build the wish on the map');
+          assert.equal((await built.first().locator('.tile-name').textContent()).trim(),wishName,'The built plot must show the chosen wish');
         }
         assert.deepEqual(errs,[],'Uncaught JavaScript errors: '+errs.join(' | '));
       }catch(e){
