@@ -706,6 +706,20 @@ check('practice: the first phrase waits for each tap, a wrong bell costs no HP, 
  assert.equal(s.cleared,false,'the practice does not count as the cleared phrase (D3)');
  ev=R.tick(s,t+10000);const next=ev.find(e=>e.type==='phrase');assert.ok(next&&!next.practice&&next.two,'phrase 2 is timed and still 2 bells');
 });
+// Amendment 4: a sloppy player (60-230 ms late, 30% wrong bell, 15% skipped; 400-900 ms to react to a waiting bell).
+const sloppy=(opts,seed)=>{const s=R.createDuel({seed,now:0,...opts}),rng=R.makeRng(seed*31+7),done=new Set(),lanes=new Set();let t=0;
+ while(!s.over&&t<600000){t+=8;for(const e of R.tick(s,t))if(e.type==='phrase')lanes.add(e.lanes);const p=s.phrase;if(!p||p.called<p.n)continue;
+  if(p.practice){if(p.ticked>p.next&&!p.waitAt)p.waitAt=t+400+rng()*500;if(p.waitAt&&t>=p.waitAt){p.waitAt=0;const want=p.notes[p.next].rail;if(rng()<.3)R.press(s,(want+1)%2,t);R.press(s,want,t+1);}continue;}
+  for(let i=0;i<p.n;i++){const k=p.index+':'+i,at=R.beatTime(p,i)+60+rng()*170;if(done.has(k)||t<at)continue;done.add(k);const x=p.notes[i];if(x.kind!=='note'||rng()<.15)continue;
+   const n=Math.max(2,...p.notes.map(y=>y.rail+1));R.press(s,rng()<.3?(x.rail+1)%n:x.rail,t);}}
+ return {win:!!s.win,secs:t/1000,lanes:[...lanes],hp:s.catHp};};
+check('sloppy bot (director B2/B3): opening (1 -> 2 bells) and fight 1 (2 -> 3 bells) cannot be lost and are won 12/12 with no HP lost; fight 2 (3 -> 4 bells) is the first that can be lost and is won on try 1-2 in >= 11/12',()=>{
+ let open=0,w1=0,w2=0;for(let k=1;k<=12;k++){const o=sloppy({tier:0,easy:true,practice:true,safe:true,maxBells:2},k);if(o.win&&o.hp===100&&o.lanes[0]===1&&o.lanes.every(n=>n<=2))open++;
+  const a=sloppy({tier:1,easy:true,safe:true,startBells:2,maxBells:3},k);if(a.win&&a.hp===100&&a.lanes.every(n=>n===2||n===3))w1++;
+  const b=sloppy({tier:1,easy:true,startBells:3,maxBells:4},k);assert.ok(b.lanes.every(n=>n===3||n===4),'fight 2 goes 3 -> 4 bells');if(b.win||sloppy({tier:1,easy:true,startBells:3,maxBells:4,mercy:1},k+100).win)w2++;}
+ assert.equal(open,12,'opening '+open+'/12');assert.equal(w1,12,'fight 1 '+w1+'/12');assert.ok(w2>=11,'fight 2 '+w2+'/12');
+ const idle=R.createDuel({tier:1,seed:3,now:0,easy:true,startBells:3,maxBells:4});let t=0;while(!idle.over&&t<600000){t+=8;R.tick(idle,t);}assert.equal(idle.win,false,'fight 2 is a real fight (an idle player loses)');
+});
 if(process.env.MERCY_TABLE)console.log(JSON.stringify(globalThis.__mercyTable));
 console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
 if(failed.length){for(const f of failed)console.error(' FAIL '+f);process.exit(1);}

@@ -53,6 +53,10 @@ export function toggleHref(href,toClassic){const u=new URL(href);u.searchParams.
 
 // ---------- save state ----------
 // No story, guardian or wild fight won yet (the opening is not counted in won).
+// Director verdict (B2, B3): fight 1 after the opening (duel 2) cannot be lost either (no HP lost) and adds only a 3rd bell;
+// fight 2 (the first that can be lost) adds the 4th bell alone, still with the easy timing; the fake-note goal waits for
+// fight 3. A save from before the counter (wins but no d.fights) plays normally.
+export function earlyFight(S){if(firstFight(S))return {easy:true,safe:true,startBells:2,maxBells:3,noGoal:true};const d=duelState(S);return d&&d.fights===1?{easy:true,startBells:3,maxBells:4,noGoal:true}:null;}
 export const firstFight=S=>{const d=duelState(S);return !!d&&!Object.values(d.won).some(n=>(n|0)>0)&&!Object.values(d.wild||{}).some(n=>(n|0)>0);};
 export function duelState(S){
  if(!S||typeof S!=="object")return null;
@@ -77,6 +81,7 @@ export function recordDuel(S,plan,win,bells,stats){
  if(plan.kind==="wild"&&plan.region)d.wild[plan.region]=(d.wild[plan.region]|0)+1;
  if(stats&&typeof stats==="object"&&(stats.fakesHit|0)===0)d.clean[plan.key]=true;
  if(plan.kind!=="opening"&&plan.kind!=="finale"&&plan.region)d.won[plan.region]=(d.won[plan.region]|0)+1;
+ if(plan.kind!=="opening")d.fights=(d.fights|0)+1; // fights won after the opening (the early bell steps below)
  if(plan.kind==="guardian")d.won[plan.key]=(d.won[plan.key]|0)+1;
  d.bells[plan.key]=Math.max(d.bells[plan.key]|0,Math.max(1,clampBells(bells)));
  return d;
@@ -367,13 +372,16 @@ export async function runBattleDuel(game,b,deps){
  const startVerse=i=>{const tier=verses[i];
   const mk=plan.key+"#"+i;
   // goalCard: the goal is named on the setup card (first verse) or the opening line and the HUD chip (every verse).
-  const goal=hasGoal(plan)?{goalCard:true,...(i===verses.length-1?{goal:{...GUARDIAN_GOAL,have:echoesIn(parts)}}:{})}:{};
+  const early=earlyFight(S);
+  const goal=hasGoal(plan)&&!early?.noGoal?{goalCard:true,...(i===verses.length-1?{goal:{...GUARDIAN_GOAL,have:echoesIn(parts)}}:{})}:{};
   // Each guardian's first verse opens with one slow demo phrase of its twist (not in a Trial replay).
   const demo=plan.kind==="guardian"&&!plan.trial&&plan.twist&&i===0?{demo:true}:{};
-  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,art:{cat:artUrl("cat"),bell:artUrl("bell")},loadout:tones,setup:i===first?setup:null,...goal,...demo,planTier:Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,
+  const vf=verseFoe(plan.foe,tier,i,verses.length);
+  return engine.startDuel({host:deps.host(),foe:early?{...vf,hp:Math.min(Number(vf?.hp)||160,160)}:vf,tier,region:plan.region,art:{cat:artUrl("cat"),bell:artUrl("bell")},loadout:tones,setup:i===first?setup:null,...goal,...demo,planTier:Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,
    ...(canSkip(plan)?{skip:[...STORY_SKIP],skipAfter:SKIP_AFTER}:{}),
    // Until the first story or wild fight is won, the duel coaches each action once, and each trick is said the moment it first appears.
    ...(firstFight(S)?{coach:true}:{}),
+   ...(early?{maxBells:early.maxBells,startBells:early.startBells,...(early.easy?{easy:true}:{}),...(early.safe?{safe:true}:{})}:{}),
    onEnd:res=>{if(ended)return;
     // Skipped: the whole fight is past. Its verse progress and mercy are cleared (nothing to resume).
     if(res?.skipped&&!res.win&&canSkip(plan)){setMercy(S,mk,0);if(verses.length>1)keepVerses(S,plan.key,verses,0,[]);persist();onEnd({...res,win:false,skipped:true});return;}

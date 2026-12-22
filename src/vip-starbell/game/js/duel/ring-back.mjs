@@ -164,7 +164,7 @@ export function duelEdge(edges){
 const NEUTRAL=Object.freeze({window:1,pace:1,chordMul:1});
 const edgeFor=(s,key)=>s.edges.find(e=>Number.isFinite(Number(e.fx[key]))&&Number(e.fx[key])!==(NEUTRAL[key]??0))?.id||null;
 // easy (the opening only): a first-time player gets a wider timing window and a slower beat.
-export const EASY=Object.freeze({window:1.6,beat:1.25});
+export const EASY=Object.freeze({window:1.6,beat:1.25,foeHp:160});
 const winScale=s=>(s.rule?.window||1)*(s.edge?.window||1)*(s.easy?EASY.window:1);
 
 // Guardian rules (opts.twist, one per guardian, duel-integration GUARDIAN_TWISTS), each taken from its region's story,
@@ -271,13 +271,13 @@ export const GOAL_TEXT=Object.freeze({
 // Guardian rules: {type:"swap",pos:[a,b],layout} {type:"reflect",i,rail}. Duet: {type:"duet",i,rail,dmg}.
 // Echo note: {type:"echoBeat"} {type:"echo",ok,rail,hurt?}. Demo phrase (phrase event demo:true): {type:"demo"|"demoSkip",i,rail}.
 // opts.toneCap lifts the 3-tone cap (finale only); opts.once makes every tone fire at most once in the duel.
-export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneCap=3,once=false,mercy=0,rule=null,edges=null,twist=null,light=false,demo=false,goal=null,easy=false,practice=false,safe=false,maxBells=4}={}){
+export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneCap=3,once=false,mercy=0,rule=null,edges=null,twist=null,light=false,demo=false,goal=null,easy=false,practice=false,safe=false,maxBells=4,startBells=2}={}){
  tier=Math.max(0,Math.min(3,tier|0));const rl=duelRule(rule);if(rl.noMercy)mercy=0;
  const edgeL=edgeList(edges),edge=duelEdge(edgeL),catMax=CAT_HP+edge.catHp;
- const foeMax=Number(foeHp)>0?Number(foeHp):FOE_HP[tier];
+ const foeMax=Number(foeHp)>0?Number(foeHp):easy&&tier>=1?EASY.foeHp:FOE_HP[tier]; // the easy first fight is short (playbook B5: 20-90 s)
  const cap=toneCap==null||!Number.isFinite(Number(toneCap))?3:Math.max(0,Math.min(TONE_IDS.length,Number(toneCap)|0));
  const s={tier,rule:rl,mercy:Math.max(0,mercy|0),loadout:new Set([...new Set((loadout||[]).filter(t=>TONE_IDS.includes(t)))].slice(0,cap)),once:!!once,spent:new Set(),rng:makeRng(seed),
-  twist:twistId(twist),light:!!light&&!!twistId(twist),demo:!!demo&&!!twistId(twist)&&!light&&tier>=1,goal:goal&&Number(goal.need)>0?{need:Number(goal.need)|0,have:Number(goal.have)|0}:null,easy:!!easy,practice:!!practice,safe:!!safe,maxBells:Math.max(1,Math.min(4,maxBells|0||4)),repractice:false,cleared:false,prevNotes:null,layout:[0,1,2,3],streak:0,lanternBreak:-1,
+  twist:twistId(twist),light:!!light&&!!twistId(twist),demo:!!demo&&!!twistId(twist)&&!light&&tier>=1,goal:goal&&Number(goal.need)>0?{need:Number(goal.need)|0,have:Number(goal.have)|0}:null,easy:!!easy,practice:!!practice,safe:!!safe,maxBells:Math.max(1,Math.min(4,maxBells|0||4)),startBells:Math.max(1,Math.min(4,startBells|0||2)),repractice:false,cleared:false,prevNotes:null,layout:[0,1,2,3],streak:0,lanternBreak:-1,
   edges:edgeL,edge,forgiveLeft:edge.forgive,shieldLeft:edge.crackShield,marked:false,
   foeMax,foeHp:foeMax,catMax,catHp:catMax,index:-1,phrase:null,nextT0:now+lead,
   speedNext:false,rootNext:false,chords:0,over:false,win:null,startT:now,lastT:now,chordAt:[],
@@ -310,7 +310,7 @@ function newPhrase(s,t0){
  const practice=s.practice&&(index===0||s.repractice)&&!demo; // opts.practice: the first phrase (and, in a safe duel, the one after an untouched phrase) waits for each tap
  s.repractice=false;
  const two=s.easy?!s.cleared:s.tier===0&&index===0; // easy: 2 bells until a timed phrase is cleared (GAME-CRAFT D3)
- const lanes=practice&&index===0?1:two?2:s.maxBells; // one bell, then two, then at most maxBells
+ const lanes=practice&&index===0?1:two?Math.min(s.startBells,s.maxBells):s.maxBells; // director B3: one bell more per step (1 -> 2 in the opening, 2 -> 3 in fight 1, 3 -> 4 in fight 2)
  const gen=generatePhrase(s.tier,s.rng,two?0:index),raw=lanes<4?gen.map(x=>({...x,rail:x.rail%lanes})):gen,shaped=tw?applyTwist(raw,tw,ti,s.rng,{prev:demo?raw.map(x=>({...x})):s.prevNotes}):raw;
  const notes=applyRule(shaped,s.rule,index,s.rng),beat=beatMs(s,index)*(demo?DEMO_SLOW:1),n=notes.length;
  // (before prevNotes, mirror reflect and Luna's beats are read from the phrase) A bell goal must be reachable: until the fight has offered one echo, a real phrase without a fake gets one.
@@ -545,7 +545,7 @@ export function startDuel(opts={}){
 
  // ---- DOM
  const root=el("div","sbd");root.id="sb-duel";root.dataset.tier=String(tier);if(opts.region)root.dataset.region=opts.region;
- root.setAttribute("role","application");root.setAttribute("aria-label",foeName);root.dataset.lanes=opts.practice?"1":opts.easy?"2":String(Math.max(1,Math.min(4,Number(opts.maxBells)|0||4)));if(root.dataset.lanes==="2")root.classList.add("two"); // the first frame already shows the bells the first phrase uses
+ root.setAttribute("role","application");root.setAttribute("aria-label",foeName);root.dataset.lanes=opts.practice?"1":opts.easy?String(Math.max(1,Math.min(4,Number(opts.startBells)|0||2))):String(Math.max(1,Math.min(4,Number(opts.maxBells)|0||4)));if(root.dataset.lanes==="2")root.classList.add("two"); // the first frame already shows the bells the first phrase uses
  const top=el("div","sbd-top");
  const foeBox=el("div","sbd-foe");
  if(foe.portrait){const img=el("img","sbd-portrait");img.src=foe.portrait;img.alt="";foeBox.appendChild(img);}
@@ -791,9 +791,9 @@ export function startDuel(opts={}){
   const tricks=tier>=1&&foeTricks(planTier,twist,opts.rule).length?[trickLine(planTier,twist,opts.rule,zh())]:[];
   const coachGoal=!!opts.coach&&!edgeCard&&!!(opts.goal||opts.goalCard); // the first fight names its goal chip once, in one line
   const say=(twistT||edges.length||tricks.length)&&!edgeCard&&!opts.coach?[...(twistT?[tr(twistT.text)]:[]),...tricks,...(opts.goalCard?[tr(GOAL_TEXT.card)]:[]),...edgeLines(edges,zh())].join(" · "):"";
-  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,twist,light,demo:!!opts.demo&&!demoDone,goal:opts.goal||null,easy:!!opts.easy,practice:!!opts.practice&&!practiceDone,safe:!!opts.safe,maxBells:Number(opts.maxBells)|0||4,...(say||coachGoal?{lead:3600}:{})});
+  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,twist,light,demo:!!opts.demo&&!demoDone,goal:opts.goal||null,easy:!!opts.easy,practice:!!opts.practice&&!practiceDone,safe:!!opts.safe,maxBells:Number(opts.maxBells)|0||4,startBells:Number(opts.startBells)|0||2,...(say||coachGoal?{lead:3600}:{})});
   demoDone=true;practiceDone=true; // a Retry goes straight to the fight
-  seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two","reverse");root.dataset.lanes=s.practice?"1":s.easy?"2":String(s.maxBells);if(root.dataset.lanes==="2")root.classList.add("two");
+  seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two","reverse");root.dataset.lanes=s.practice?"1":s.easy?String(Math.min(s.startBells,s.maxBells)):String(s.maxBells);if(root.dataset.lanes==="2")root.classList.add("two");
   dots.replaceChildren();counter.textContent="";cue.textContent="";cue.className="sbd-cue";setStatus(tr(T.ready),"");line.textContent=say||(coachGoal?tr(GOAL_TEXT.soon):tr(T.line));line.classList.toggle("hint",!!say);line.classList.toggle("coach",coachGoal&&!say);
   if(say||coachGoal)edgeCard=true; // once per duel: a retry starts on the usual line
   renderChips();bars();paintLayout(s.layout);
