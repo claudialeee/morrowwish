@@ -989,7 +989,8 @@ function eveRow(v){if(!S||!P||P.dayIndex!==0||S.ended||S.drifted||v.t>=((S.ctx||
   return n>1?fmt('eveIn',{n}):n===1?t('eveIn1'):S.driftAsked?t('eveReady'):''}
 // a scene card waits until the toasts on screen have been read (openModal clears them)
 let pendingModal=null,comboT=0;
-function modalBeat(){if(!pendingModal||modal)return;if(pendingModal.s!==S||!S||S.ended){pendingModal=null;return}
+function modalBeat(){if(!pendingModal||modal||actHeld)return; // supervisor 20:20Z: a queued card never cuts a hold
+  if(pendingModal.s!==S||!S||S.ended){pendingModal=null;return}
   if(pendingModal.type==='dusk'&&!driftOk(vw())){pendingModal=null;return}
   {const v=vw();if((v.savour&&v.savour.id)||v.moving||arr(S.path).length||S.stepLeft>0)return}
   if(pendingModal.type==='bake'&&P.bake){pendingModal=null;return}
@@ -1217,7 +1218,7 @@ function onEvent(e){
     case 'invite':if(e.invite&&!S.inviteSeen){S.inviteSeen=true;
       // game-craft F4: on day 1 no second card before the first move; the invitation is a line in play (the HUD chip opens the card)
       if(P&&P.dayIndex===0){const inv=e.invite,pe=personById(inv.person)||{};toast(fmt('tInviteDay1',{p:(pe.icon||'💬')+' '+tr(pe.name),x:stripName(tr(inv.text),tr(pe.name))}),'meet',true);S.inviteCardDue=true;if(!U.hints[1])showHint(1)}
-      else pendingModal={type:'invite',s:S}}break;
+      else openModal({type:'invite',first:true})}break;
     case 'inviteDone':{const inv=e.invite||S.invite;
       if(inv&&inv.person==='baker'&&P&&!P.bake&&personById('baker')){arr(e.grants).forEach(g=>grantToast(g));renderTiles();pendingModal={type:'bake',s:S};break}toast(fmt('tInviteDone',{p:personName(inv&&inv.person)}),'meet');arr(e.grants).forEach(g=>grantToast(g));renderTiles();const h=document.querySelector('.nz-hud');if(h)updateHUD();break}
     case 'sunset':toast(t('tSunset'),'sunset');tone([784,659.25,523.25],240,true);if(!U.hints[3])showHint(3);break;
