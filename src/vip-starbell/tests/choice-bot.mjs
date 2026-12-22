@@ -12,12 +12,15 @@ const ECHO_COST=+BS_SRC.match(/ECHO_COST=(\d+)/)[1],TALENT=+BS_SRC.match(/EXTRA_
 export const CAL=Object.freeze({...{
  f1Chimes:2,            // guardian bells paid by fight 1 (live: "+2 铃音" on the map after the win)
  otherChimes:[0,1],     // other region-1 Chimes before the shop (live b1 p390 zh: 8 = 2 + 2 + 4, so 0)
- t2:[9,16],t3:[14,26],  // wild fight durations, s (live b1: wild 2 about 11 s, wild 3 pack about 20 s)
+ t2:[9,16],t3:[8,14],   // starbell-9c live recalibration at 7eb3a6ffc: bench to win card about 10-12 s (was 14-26)
+  // wild fight durations, s (live b1: wild 2 about 11 s, wild 3 pack about 20 s)
  rate:[3.5,6],          // Ultimate energy per second from hits and skills (live b1: N=2 at the wild-2 pick after ~11 s; wild 3 ended full)
- lungeFirst:4.2,lungePeriod:7.4,
+ lungeFirst:4.2,lungePeriod:6.4,lungeEff:.55, // LUNGE.period 6.4; live W3 lunge hit took 20% against W3.lunge .36 (guard and dodge-in), so x.55
+
  dodgeOk:.6,            // sloppy input: 60-230 ms late, 30% wrong, 15% skipped
  chip2:[0,.06],         // wild 2 HP lost to plain hits over the fight (live: lowest 98-100%)
- chip3:[.0033,.0067],   // wild 3 HP lost per second to plain hits at enemy damage x1.0 (live b1: 10% in ~20 s); scaled by W3.dmg below
+ chip3:[.004,.013],     // starbell-9c live: (entry - lowest) / s / W3.dmg over the mixed runs at x2.6 (was .0033-.0067)
+   // wild 3 HP lost per second to plain hits at enemy damage x1.0 (live b1: 10% in ~20 s); scaled by W3.dmg below
  lunge2:.26,
  ultCut:6,              // an Ultimate in wild 3 shortens it by about 6 s
  lvlXp:.55,             // chance an Ultimate finish (XP x1.5) lifts the hero one level before wild 3
@@ -45,7 +48,7 @@ export function run(seed,pol){const r=rng(seed);let bal=CAL.f1Chimes+Math.round(
  const h3=enterHp(hp2f,bench==="go"?null:bench);
  // wild fight 3 (can be lost); the price-reader keeps the energy while healthy, spends the Ultimate when low
  const ult3=pol.finish==="ult"||(pol.finish==="read"&&h3<=rd.U);/* wild fight 3 starts with the meter at 0 and has no passive charge (line 1), so its Ultimate exists only once hits fill it: it can cut at most ultCut s after that */const T3raw=U(r,CAL.t3),rate3=U(r,CAL.rate),tFull=100/rate3,T3=ult3&&tFull<T3raw?Math.max(tFull,T3raw-CAL.ultCut):T3raw;
- const f3=fight(r,{T:T3,lunge:LEV.lunge,dodge:pol.dodge,chip:U(r,CAL.chip3)*LEV.dmg*(level?CAL.lvlGuard:1),perSec:true});
+ const f3=fight(r,{T:T3,lunge:LEV.lunge*CAL.lungeEff,dodge:pol.dodge,chip:U(r,CAL.chip3)*LEV.dmg*(level?CAL.lvlGuard:1),perSec:true});
  const low=h3-f3.loss,won=low>0;const E3=ult3?0:Math.max(0,Math.min(100,U(r,CAL.rate)*T3+25*f3.ok-15*f3.hit));
  if(won){bal+=LC.keepOf(E3)+(bench==="go"?LEV.go:0);}
  // the shop at the end of region 1: the third talent point (TALENT) against the memories (ECHO_COST each)
