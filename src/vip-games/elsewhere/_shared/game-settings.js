@@ -167,6 +167,14 @@ function gameTapSound(event){
   o.connect(v);v.connect(fallbackFxCtx.destination);o.start(t);o.stop(t+.1);
  }catch(_){}
 }
+// Inline SVG icons: text glyphs depend on the phone fonts and can draw as empty boxes.
+const ico=d=>'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+const ICON={music:ico('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
+ musicOff:ico('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M3 3l18 18"/>'),
+ sfx:ico('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'),
+ sfxOff:ico('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>'),
+ share:ico('<path d="M7 17L17 7M9 7h8v8"/>')};
+const setIcon=(b,k)=>{if(b.dataset.icon!==k){b.dataset.icon=k;b.innerHTML=ICON[k]}};
 function sync(){
  if(!dock)return;
  const chinese=zh();
@@ -175,17 +183,17 @@ function sync(){
  btnLang.setAttribute('aria-label',btnLang.title);
  const api=musicAPI(),status=api?.status?.();
  const on=status?.musicOn??status?.enabled??fallbackEnabled;
- btnMusic.textContent=on?'♫':'♪';
+ setIcon(btnMusic,on?'music':'musicOff');
  btnMusic.setAttribute('aria-pressed',String(!!on));
  btnMusic.title=chinese?(on?'关闭音乐':'播放音乐'):(on?'Turn music off':'Play music');
  btnMusic.setAttribute('aria-label',btnMusic.title);
  const fx=fxAPI(),fs=fx?.status?.();
  const fxOn=route==='elsewhere'?(fs?.fxOn!==false):(fx?.isEnabled?.()??fs?.enabled??fallbackFxEnabled);
- btnSfx.textContent=fxOn?'◖))':'◖';
+ setIcon(btnSfx,fxOn?'sfx':'sfxOff');
  btnSfx.setAttribute('aria-pressed',String(!!fxOn));
  btnSfx.title=chinese?(fxOn?'关闭音效':'开启音效'):(fxOn?'Turn sound effects off':'Turn sound effects on');
  btnSfx.setAttribute('aria-label',btnSfx.title);
- btnShare.textContent='↗';
+ setIcon(btnShare,'share');
  btnShare.title=chinese?'分享游戏':'Share game';
  btnShare.setAttribute('aria-label',btnShare.title);
 }

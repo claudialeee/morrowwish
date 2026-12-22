@@ -27,7 +27,7 @@ main{max-width:1170px;margin:auto;padding:0 24px}
 .intro-actions{display:flex;align-items:center;gap:24px;margin:26px 0 19px;flex-wrap:wrap}
 .big-btn{background:#203e4e;color:#fff;padding:14px 22px;border:none;border-radius:14px;font-weight:750;box-shadow:0 7px 16px rgba(31,59,79,.17);transition:transform .18s,background .18s}
 .big-btn:hover{background:#365c6e;transform:translateY(-2px)}
-.soft-link{color:#586e7f;font-size:14px;font-weight:750;text-decoration:none}
+.soft-link{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:#586e7f;font-size:14px;font-weight:750;text-decoration:none}
 .intro small{font-size:11px;letter-spacing:.09em;color:#8a91a2}
 .life-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:19px;padding:12px 0 28px}
 .life-card{text-align:left;padding:0 0 15px;border:1px solid #e7e2df;border-radius:20px;overflow:hidden;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;box-shadow:0 5px 19px rgba(59,58,68,.05);transition:transform .18s,box-shadow .2s}
@@ -406,6 +406,10 @@ html.mw-fs-active .scene-body{justify-content:flex-start}
 .impact p.echo-line b{display:block;font-weight:700;margin-bottom:2px;font-size:10px;letter-spacing:.12em;color:#8a6a86}
 .echo-ahead{margin:-4px 0 10px;font-size:12px;color:#8a6a86}
 .music-credit .music-credit-title{display:block;font-weight:700;letter-spacing:.08em}
+/* The music credits live in the home screen's folded "Music credits" panel; the footer copy stays out of sight, and the footer leaves the screen while a life is being played. */
+.footer .music-credit{display:none}
+.vip-credits summary{line-height:44px}
+body.is-life .footer{display:none}
 .music-credit .music-track{display:block;line-height:1.6}
 .vip-credits{margin:18px 0 4px;font-size:12px;color:#7a6a7c}
 .vip-credits summary{cursor:pointer;font-weight:700}

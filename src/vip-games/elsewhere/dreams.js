@@ -302,7 +302,7 @@ function renderHome(){
  parkSettings();
  $("#home").hidden=false;$("#game").hidden=true;$("#ending").hidden=true;
  $("#game").replaceChildren();$("#ending").replaceChildren();
- window.ElsewhereLife?.close();const lifeEl=$("#life");if(lifeEl){lifeEl.hidden=true;lifeEl.replaceChildren()}
+ window.ElsewhereLife?.close();document.body.classList.remove("is-life");const lifeEl=$("#life");if(lifeEl){lifeEl.hidden=true;lifeEl.replaceChildren()}
  // Lives rebuilt as played stories keep their endings in their own save; the atlas counts both kinds.
  const lifeAlbum=id=>window.ElsewhereLife?.has(id)?window.ElsewhereLife.album(id,lang):null;
  // Postcards collected before a world became a played story stay in the atlas and in the count.
@@ -342,7 +342,7 @@ function openWorld(id,retry=false,push=true){
  if(push)history.pushState({world:id},"","/elsewhere/?world="+encodeURIComponent(id)+(window.MWGamePix?"&platform=gamepix&delivery=hosted&lang="+lang:(lang==="zh"?"&lang=zh":"")));
  // Lives rebuilt as played stories (the Moon first) run in their own section; the dream-life flow stays for the rest.
  const lifeEl=$("#life");
- if(lifeEl&&window.ElsewhereLife?.has(id)){state.life=true;$("#game").hidden=true;lifeEl.hidden=false;window.ElsewhereLife.open(id,lifeEl,{lang:()=>lang,track,art});closeToTop();document.title=T(meta(id).name)+" — Elsewhere";return}
+ if(lifeEl&&window.ElsewhereLife?.has(id)){state.life=true;$("#game").hidden=true;lifeEl.hidden=false;document.body.classList.add("is-life");window.ElsewhereLife.open(id,lifeEl,{lang:()=>lang,track,art});closeToTop();document.title=T(meta(id).name)+" — Elsewhere";return}
  renderStage();closeToTop();document.title=T(meta(id).name)+" — Elsewhere";
 }
 function randomWorld(){

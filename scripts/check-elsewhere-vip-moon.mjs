@@ -150,6 +150,10 @@ if(!JSON.stringify(LIFE.scenes.hold.lines({f:{},clues:['m1']})).includes('And th
 // 320 zh stranger: the 05:40 shuttle left at 05:40; one sound word for the 17:00 dust; replay starts at the top.
 {const src=fs.readFileSync(dir+'life-moon.js','utf8');if(/今早五点四十，坐货运飞船来的|He came on the 05:40|噼啪声早停了/.test(src))fail('05:40 means departure everywhere; the 17:00 dust stays a sand sound')}
 if(!/if\(k==="again"\)[^\n]*scrollIntoView\?\.\(\{block:"start",behavior:"instant"\}\)/.test(eng))fail('Live this night again starts at the top of the scene');
+// 390 en stranger: the recap follows your path, 21:05 is readable in time, no sticky hover on touch.
+{const row=LIFE.truth.find(([,c])=>c==='c5');if(typeof row[0]!=='function'||!/you asked her/.test(row[0]({f:{ella:true}})[1])||!/nobody asked her/.test(row[0]({f:{}})[1]))fail('the Ella truth row must follow whether you asked her')}
+if(LIFE.scenes.flicker.timer<12||LIFE.scenes.flicker.choices.some(c=>c.t[1].length>40))fail('21:05: short options and at least 12 s');
+if(!/@media \(hover:hover\)\{\.lf-choice:hover/.test(fs.readFileSync(dir+'life-engine.css','utf8')))fail('choice hover only on hover-capable screens');
 // ed88ba02 stranger fixes. Phone feel: only new lines fade, taps settle the scroll, timers wait for the fade and say so.
 if(!/newEls=kids\.slice\(same\?/.test(eng)||/fade\.classList\.add\("is-pre"\)/.test(eng)||!/function settle\(\)/.test(eng)||!/render\(\);settle\(\);return/.test(eng))fail('fade only new lines and settle the scroll after a tap');
 if(!/const wait=settled-Date\.now\(\)/.test(eng)||!/data-lf-cue/.test(eng)||!/cue\.textContent=U\("clock"\);cue\.classList\.add\("is-on"\)/.test(eng)||!/wait:\["看到选项时才开始计时","The clock starts when you reach the choices"\]/.test(eng))fail('a timer starts after the fade, with a visible cue');
@@ -349,5 +353,9 @@ if(!/ElsewhereLife\?\.has\(id\)/.test(dreams))fail('dreams.js must hand the moon
 for(const place of Object.values(LIFE.art))if(!fs.existsSync(dir+'life/'+place+'.svg'))fail('missing placeholder '+place);
 const prompts=fs.existsSync(dir+'life/PROMPTS.md')?fs.readFileSync(dir+'life/PROMPTS.md','utf8'):'';
 for(const place of Object.values(LIFE.art))if(!prompts.includes(place+'.svg'))fail('PROMPTS.md missing '+place);
+{const gs=fs.readFileSync(dir+'_shared/game-settings.js','utf8'),dc=fs.readFileSync(dir+'dreams.css','utf8');
+ if(/textContent=(on|fxOn)\?'|textContent='\u2197'|[\u266a\u266b\u25d6\u2197]/.test(gs)||!/setIcon\(btnMusic,/.test(gs)||!/setIcon\(btnSfx,/.test(gs)||!/setIcon\(btnShare,'share'\)/.test(gs)||!/<svg viewBox="0 0 24 24"/.test(gs))fail('settings icons must be inline SVG, not font glyphs');
+ if(!/\.footer \.music-credit\{display:none\}/.test(dc)||!/<details class="vip-credits"><summary>/.test(dreams)||!/body\.is-life \.footer\{display:none\}/.test(dc)||!/classList\.add\("is-life"\)/.test(dreams)||!/classList\.remove\("is-life"\)/.test(dreams))fail('music credits fold shut in the footer and leave the screen while a life is played');
+ if(!/\.soft-link\{display:inline-flex;align-items:center;min-height:44px/.test(dc)||!/\.vip-credits summary\{line-height:44px\}/.test(dc))fail('the lives link and the credits summary need 44 px tap targets');}
 if(fs.readFileSync('public/elsewhere/index.html','utf8').includes('life-engine'))fail('public Elsewhere must stay untouched');
 console.log('Elsewhere VIP moon life: '+pairs+' bilingual strings, '+routes.size+' distinct routes, endings '+JSON.stringify(seenEnd));
