@@ -5,7 +5,7 @@
 //  4. the cliffhanger / next question and a 30-60 s goal, with one Continue.
 // After Windchime's last scene (harbor:H-05) a chapter card shows the twist, Skye joining and the six-bell strip.
 // Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
-import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-29";
+import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-30";
 
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
 const tr=p=>zh()?p[0]:p[1];
@@ -33,13 +33,13 @@ export const CHAPTER=Object.freeze({
  question:["下一座古铃在眠根林。暮铃的铃坠，为什么会回答你的铃？","The next bell is in Rootsleep. Why does Luna's pendant answer your bell?"],
  lands:[["风铃镇","Windchime"],["眠根林","Rootsleep"],["千灯城","Lantern City"],["月镜书库","Moonmirror"],["云脊群岛","Skyspine"],["星坠原","Starfall"]]});
 
-// Skye, after the bell-room fight and before she draws Gran's way home (H-05): she doubts herself; the pick echoes at the chapter end.
+// Skye, after the bell-room fight: hurt and refusing (director 09:38Z: the card's state wins). H-05 opens on that hurt; Alder's praise turns her, and she joins once, in H-05.
 export const SKYE=Object.freeze({
  who:["栖蓝","Skye"],
- hurt:["（栖蓝攥着画笔不肯落笔）阿婆回家的路……我画不好的。每次带路都绕圈，大家都笑我。","(Skye grips her pencil and won't start.) Gran's way home… I'll get it wrong. I always lead us in circles, and everyone laughs."],
+ hurt:["（爪子擦破了，地图也被风吹进了水里）我不去了——每次带路都绕圈，大家都笑我。","(Her paw is scraped and her map blew into the water.) I'm not coming. I always lead us in circles, and everyone laughs."],
  ask:["你要怎么做？","What do you do?"],
- picks:[{id:"draw",label:["陪栖蓝一起画","Draw it with Skye"]},{id:"go",label:["相信她，让她自己画","Trust her to draw it alone"]}],
- after:{draw:["栖蓝：……好。你在旁边看着，我就不会绕。","Skye: …Okay. With you watching, I won't go in circles."],go:["栖蓝：……你真信我？那我自己来。你别笑。","Skye: …You really trust me? Then I'll do it. Don't laugh."]}});
+ picks:[{id:"draw",label:["陪栖蓝把地图重画一遍","Redraw the map with Skye"]},{id:"go",label:["相信她，让她自己画阿婆回家的路","Trust her to draw Gran's way home alone"]}],
+ after:{draw:["栖蓝：……好吧。就画一遍。","Skye: …Fine. Just once."],go:["栖蓝：……你真信我？那……我试试。你别笑。","Skye: …You really trust me? Then… I'll try. Don't laugh."]}});
 const hero=S=>S?.cats?.find(c=>c?.protagonist)||null;
 const xpNext=l=>globalThis.State?.xpToNext?.(l)||(20+l*l*8);
 export function growthOf(S,before){const h=hero(S);if(!h)return null;const level=h.level|0||1,xp=h.xp|0,next=xpNext(level);
@@ -51,7 +51,8 @@ export function planCard(S,b,before){
  const r=S?.vipRpg||{},guard=isGuardian(b),first=!r.firstWin&&guard&&(before?.level|0||1)<=1,region=regionOf(b); // supervisor 09:10Z: the first-win memory belongs to the first guardian, not a wild cat
  const key=first?"first":guard?"guardian":null;
  return {growth:growthOf(S,before),memory:key?[...MEMORY[key]]:null,cliff:key?[...CLIFF[key]]:null,
-  talent:points(S)>0?offers(S).slice(0,2).map(t=>t.id):[],goal:[...(first&&region==="harbor"?GOAL.harbor:GOAL.any)],first,did:first?[...DID]:null};}
+  talent:points(S)>0&&!first?offers(S).slice(0,2).map(t=>t.id):[], // director 09:38Z: the first win (before 回响 is taught) has no talent pick; the point waits
+goal:[...(first&&region==="harbor"?GOAL.harbor:GOAL.any)],first,did:first?[...DID]:null};}
 // VIP stranger run 09:12Z ("我打了啥？"): the first win says what the player just did.
 export const DID=Object.freeze(["你刚才：走位、出爪、放技能、闪避——赶走了铃舌兽！","You just moved, clawed, used a skill and dodged, and drove off the Belltongue Beast!"]);
 
@@ -141,7 +142,8 @@ function install(win){
  // Review r2 B1: only a win whose own result panel opened within 4 s gets a card, and never over a live fight.
  const show=()=>{win.__sbRpgCardPending=false;const S=win.State?.S,g=win.__game;if(!pending||!S)return;if(panel?.classList.contains("open"))return;/* a follow-up panel: wait for it to close */const {b,before}=pending;pending=null;
   if(g?.scene==="battle"||(g?.battle&&g.battle!==b&&!g.battle.done))return;
-  const card=planCard(S,b,before);if(card.first||(hero(S)?.level|0)>1){rpg(S).firstWin=1;save();}showWinCard(doc,card);};
+  const card=planCard(S,b,before);if(card.first||(hero(S)?.level|0)>1){rpg(S).firstWin=1;save();}
+  if(card.first){try{const t=win.StarbellBellTalents?.state?.(S),lv=hero(S)?.level|0;if(t&&lv>(t.seen|0))t.seen=lv;}catch{}} /* the old picker also waits for the next level */showWinCard(doc,card);};
  // The game's own win panel comes first; the card follows the moment it closes.
  if(panel)new win.MutationObserver(()=>{if(!pending)return;const open=panel.classList.contains("open");
   if(open&&!pending.saw){if(win.performance.now()-pending.at<4000)pending.saw=true;else pending=null;return;}

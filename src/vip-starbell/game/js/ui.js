@@ -2771,7 +2771,7 @@ const UI = {
   // VIP (director 08:30Z, ~15 lines before Start): the guided first fight shows the title, the clue and Start only.
   trimFirstPrep(en){
     if(State.S?.battlePrefs?.manualTutorialSeen)return;const card=document.querySelector('#panel .card');if(!card)return;card.classList.add('cb-first-prep');
-    for(const el of card.querySelectorAll('.capture-mode-picker,#battle-difficulty-details,.prebattle-quick-select,#bp-duo-hint,#battle-team-details,#battle-prep-skills,#bp-matchup,.prebattle-squad'))el.hidden=true;
+    for(const el of card.querySelectorAll('.capture-mode-picker,#battle-difficulty-details,.prebattle-quick-select,#bp-duo-hint,#battle-team-details,#battle-prep-skills,#bp-matchup,.prebattle-squad,#bp-cancel'))el.hidden=true; // director 09:38Z: the × still closes it
     // VIP stranger run 09:12Z: at most 2 lines: the title and the clue's first sentence.
     for(const p of card.querySelectorAll('p.sub')){if(p.dataset.guardianClue==='true'){const t=p.textContent.trim(),m=t.match(/^.*?[。.!！](\s|$)/);p.textContent=(m?m[0]:t).trim();}else p.hidden=true;}
   },

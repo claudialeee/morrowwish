@@ -534,8 +534,8 @@ export const campaign = {
         {
           "speaker": "qilan",
           "text": {
-            "zh": "阿婆到家啦！我把她回家的路画下来了：左转三次，看见风铃就到！一步都没绕！",
-            "en": "Gran's home! I drew her way back: three lefts, then look for the chimes! Not a single wrong turn!"
+            "zh": "（爪子还包着）……阿婆到家了。路是我画的：左转三次，看见风铃就到。我……没绕吧？",
+            "en": "(Her paw is still wrapped.) …Gran's home. I drew the way: three lefts, then the chimes. I… didn't go in circles, did I?"
           }
         },
         {

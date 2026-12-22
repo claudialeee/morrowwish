@@ -7,7 +7,7 @@ const hero=(level,xp)=>({cats:[{protagonist:true,level,xp}]});
 check('first win: growth, the memory line, a forced pick of 2 talents when a point waits, the cliffhanger and the Windchime goal',()=>{
  const S=hero(2,7);globalThis.State.S=S;const c=W.planCard(S,{regionalCombat:{region:'harbor'}},{level:1,xp:0});
  assert.equal(c.first,true);assert.equal(c.growth.up,true);assert.equal(c.growth.level,2);assert.equal(c.growth.left,52-7);
- assert.deepEqual(c.memory,[...W.MEMORY.first]);assert.deepEqual(c.cliff,[...W.CLIFF.first]);assert.equal(c.talent.length,2,'two talent cards');assert.deepEqual(c.goal,[...W.GOAL.harbor]);
+ assert.deepEqual(c.memory,[...W.MEMORY.first]);assert.deepEqual(c.cliff,[...W.CLIFF.first]);assert.deepEqual(c.talent,[],'no talent pick on the first win: 回响 is not taught yet (director 09:38Z)');assert.deepEqual(c.goal,[...W.GOAL.harbor]);
 });
 check('a later wild win: growth and a goal only (no memory, no cliffhanger); no talent cards without a point',()=>{
  const S={...hero(1,10),vipRpg:{v:1,firstWin:1}};globalThis.State.S=S;const c=W.planCard(S,{},{level:1,xp:0});
@@ -22,12 +22,12 @@ check('every line is bilingual; the chapter card names six lands; no innerHTML, 
  assert.equal(W.CHAPTER.lands.length,6);
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/rpg/win-card.mjs',import.meta.url)),'utf8');
  assert.doesNotMatch(src,/innerHTML|<svg|getContext\(|gradient\(/);assert.doesNotMatch(src,/duel\//);
- const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');assert.ok(html.includes('js/rpg/win-card.mjs?v=vip-rpg-7'));
+ const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');assert.ok(html.includes('js/rpg/win-card.mjs?v=vip-rpg-8'));
  assert.match(src,/get\("ringback"\)==="1"/,'the card stays out of the opt-in duel build (same check as ringBackOptIn)');
 });
-check('Skye: doubting before she draws Gran\'s way home; two picks, each echoed in her join line at the chapter end',()=>{
+check('Skye: hurt and refusing after the bell-room fight (director 09:38Z); two picks, each echoed in her join line at the chapter end',()=>{
  assert.equal(W.SKYE.picks.length,2);for(const p of W.SKYE.picks){assert.ok(W.SKYE.after[p.id]?.length===2);assert.ok(W.CHAPTER.echo[p.id]?.length===2,'echo for '+p.id);}
- assert.match(W.SKYE.hurt[0],/画不好/);assert.match(W.SKYE.hurt[1],/get it wrong/);assert.doesNotMatch(W.CHAPTER.skye[1][0],/我也去/,'she joins in H-05 itself, not twice');
+ assert.match(W.SKYE.hurt[0],/不去了/);assert.match(W.SKYE.hurt[1],/not coming/);assert.doesNotMatch(W.CHAPTER.skye[1][0],/我也去/,'she joins in H-05 itself, not twice');
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/rpg/win-card.mjs',import.meta.url)),'utf8');
  assert.match(src,/harbor:H-04/);assert.match(src,/harbor:H-05/);assert.match(src,/go\.disabled=true/,'no default pick');
 });

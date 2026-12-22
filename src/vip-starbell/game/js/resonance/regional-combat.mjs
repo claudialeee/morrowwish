@@ -1,16 +1,16 @@
-import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-29";
-import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-29";
-import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-29";
+import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-30";
+import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-30";
+import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-30";
 import {drawGuardianCast,guardianColors} from "./guardian-effects.mjs?v=guardian-art-20261127";
-import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-29";
+import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-30";
 import {activateCompanionTalents} from "./companion-talents.mjs";
-import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-29";
+import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-30";
 import {canonArt,visibleBounds} from "./canon22-art.mjs";
-import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-29";
+import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-30";
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
 // Regional combat extensions: attach to actual CaptureBattle instances, never to campaign state.
 // Wild cats remain collectible; scripted Forge/Finale encounters use separate adapters.
-import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-29";
+import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-30";
 import {chime,chord,unlockEcho} from "./echo-audio.mjs?v=vip-echo-1";
 export const REGION_KITS=Object.freeze({
  harbor:{name:["风铃镇","Windchime Town"],enemy:["铃舌兽","Belltongue Beast"],npcs:["jiedeng","qilan"],element:"water",color:"#e7c775",kind:"surge",period:6.2,support:["真铃支援","True chime support"]},
@@ -396,7 +396,7 @@ function install(){
   const count=!ko&&eligible>=2&&ratio>=.8?3:!ko||ratio>=.5?2:1;
   // A Guardian Trial keeps its own best (vipTrials) and never touches the normal guardian best.
   const tri=trial?recordTrial(id,trial,count):null,before=tri?tri.before:recordGuardian(id,count);
-  return {count,hits,eligible,ko,record:count>before&&before>0,best:Math.max(before,count),chords:s.chords||0,trial:tri};
+  return {count,hits,eligible,ko,record:count>before&&before>0,best:Math.max(before,count),chords:s.chords||0,trial:tri,guided:!!b._firstSafe};
  }
  const bellSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1.6 1.6 0 0 1 1.6 1.6v.5a6 6 0 0 1 4.4 5.8v3.6l1.7 2.6H4.3L6 14.5v-3.6a6 6 0 0 1 4.4-5.8v-.5A1.6 1.6 0 0 1 12 3Zm-2.3 15.2h4.6a2.3 2.3 0 0 1-4.6 0Z"/></svg>';
  function bellBlock(v){
@@ -589,7 +589,7 @@ function install(){
   const detail=REGIONAL_BOSSES[encounter.bossId]?(win?(encounter.optional?["挑战完成，可以继续探索。","Challenge cleared. Continue exploring."]:["道路已安全，可以继续主线。","The path is safe. Continue your journey."]):["保留任务进度。休整或更换队伍后再试。","Quest progress is preserved. Rest or change your party and retry."]):region==="forge"?(win?["影戏重新清晰了。去找烬婆。","The shadows are clear again. Find Ember."]:["将剪影兽引到灯光下，休整后再试。","Lure the beast into the light and try again."]):region==="harbor"?(win?["铃房安静下来了。去找暮铃。","The bell house is quiet. Find Luna."]:["休整后再试。","Rest and try again."]):region==="forest"?(win?["根须松动了。沿水道找到被困的猫咪。","The roots loosened. Follow the channel to the trapped cats."]:["芽禾仍稳住水道，已调查的水痕不会丢失。休整后再试。","Fern is holding the channel; the trail remains verified. Rest and retry."]):region==="starfall"?(win?["观星台已安全。现在可以验证六地的分布式航线。","The observatory is safe. Verify the six regions’ distributed routes."]:["休整或更换队伍后再试。","Rest or change your team and try again."]):win?["真实记忆已核实。壁画中的身份线索可以继续调查。","The original memory is verified. Continue investigating the identity shown in the mural."]:["猫咪和档案进度已保留。休整或更换上阵猫咪后可以再次挑战。","Your cats and archive progress are preserved. Rest or change your team before trying again."];
   ui.panel('<span class="card-close">×</span><h2 class="center">'+tr(encounter.trial?resultTitle(encounter.trial,win):title)+'</h2><p class="sub">'+tr(encounter.trial?resultDetail(win):win&&!encounter.optional?["守卫已被击退，继续完成当前主线。","The guardian is defeated. Continue the current main quest."]:win&&victoryNotes[encounter.bossId]?victoryNotes[encounter.bossId]:detail)+'</p>'+(win&&encounter.optional&&!encounter.trial?'<p class="center sub">'+tr(encounter.reward?.some(Boolean)?["首次挑战完成 · 胜利已记录","First clear · Victory recorded"]:["再赢一次！首胜奖励之前领过啦","Won again! You already claimed the first-win reward"])+'</p>':'')+(win&&encounter.reward?.some(Boolean)?'<p class="center">+'+encounter.reward[0]+' '+tr(["金币","coins"])+' · +'+encounter.reward[1]+' '+tr(["小鱼干","fish"])+' · '+encounter.reward[2]+tr([' 参战猫咪经验',' XP per participating cat'])+'</p>':'')+(ui.battleRecoveryMarkup?.(recovery)||'')+'<div class="btn-row cb-result-actions" style="justify-content:center">'+(retry?'<button type="button" class="btn gold" id="library-retry-encounter">'+tr(["再次挑战","Retry encounter"])+'</button>':'')+'<button type="button" class="btn '+(retry?'ghost':'gold')+'" id="library-battle-ok">'+tr(["继续探索","Continue exploring"])+'</button></div>');
   const ok=document.getElementById("library-battle-ok"),again=document.getElementById("library-retry-encounter");if(ok){
-   const card=ok.closest(".card");card?.classList.add("cb-guardian-result");if(card&&encounter.trial){const t=document.createElement("div");t.className="cb-trial-result";t.dataset.trial=encounter.trial;t.setAttribute("role","status");for(const line of resultLines(encounter)){const p=document.createElement("p");p.className="sub center";p.textContent=line;t.append(p);}card.querySelector("h2")?.after(t);}if(card&&encounter.bells&&outcome==="win")card.querySelector("h2")?.after(bellBlock(encounter.bells));if(card&&encounter.growth?.length&&outcome!=="save-failed"){const list=document.createElement("div");list.className="cb-guardian-growth";for(const g of encounter.growth){const p=document.createElement("p");p.className="sub";p.dataset.battleGrowth="true";p.textContent=g.name+" · "+(g.level>g.before?tr(["升级！","Level up!"])+" Lv."+g.before+" → "+g.level:"Lv."+g.level)+" · +"+g.earned+" XP · "+g.xp+"/"+g.next+" XP";list.append(p);}ok.parentElement.before(list);}
+   const card=ok.closest(".card");card?.classList.add("cb-guardian-result");if(card&&encounter.trial){const t=document.createElement("div");t.className="cb-trial-result";t.dataset.trial=encounter.trial;t.setAttribute("role","status");for(const line of resultLines(encounter)){const p=document.createElement("p");p.className="sub center";p.textContent=line;t.append(p);}card.querySelector("h2")?.after(t);}if(card&&encounter.bells&&outcome==="win"&&!encounter.bells.guided)card.querySelector("h2")?.after(bellBlock(encounter.bells));/* director 09:38Z: no 回响 score before 回响 is taught */if(card&&encounter.growth?.length&&outcome!=="save-failed"){const list=document.createElement("div");list.className="cb-guardian-growth";for(const g of encounter.growth){const p=document.createElement("p");p.className="sub";p.dataset.battleGrowth="true";p.textContent=g.name+" · "+(g.level>g.before?tr(["升级！","Level up!"])+" Lv."+g.before+" → "+g.level:"Lv."+g.level)+" · +"+g.earned+" XP · "+g.xp+"/"+g.next+" XP";list.append(p);}ok.parentElement.before(list);}
    ok.onclick=()=>ui.closeAll();
   }
   if(again)again.onclick=()=>{ui.closeAll();if(owner!==window.State.S||!prepareLibrary(game,encounter.bossId||region,encounter.optional,encounter.trial||null))game.toast({zh:"请重新前往守卫所在的位置。",en:"Return to the guardian's location to retry."});};
