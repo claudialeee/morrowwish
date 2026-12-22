@@ -30,7 +30,10 @@ window.addEventListener("morrowwish-language-change",()=>{if(!extras.hidden){ref
 if(!window.MWGamePix&&self===top){extras.querySelector("#lab-next").innerHTML='<a href="/vip/content/'+next+'/" class="lab-next"></a>';const nextLink=extras.querySelector(".lab-next"),zhNames={"parcel-panic":"包裹分拣","tiny-town":"自由小镇","pocket-aquarium":"口袋水族箱","flip-dash":"翻转冲刺"};
  const paintNext=()=>{nextLink.textContent=language()==="zh"?"下一款："+(zhNames[next]||names[next])+" →":"TRY NEXT: "+names[next].toUpperCase()+" →";};paintNext();window.addEventListener("morrowwish-language-change",paintNext);nextLink.onclick=()=>event("next_game_click");}
 const prevAdd=window.add;window.add=function(n){prevAdd(n);document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),Math.floor(score));};window.track=function(name,props){previousTrack(name,props);if(name==="restart")event("restart_button");};
-function enter(){attempts++;window.__MWMiniActive=true;document.documentElement.classList.add("fd-running");runAt=performance.now();particles=[];flash=0;shake=0;combo=0;extras.hidden=true;goBtn.style.display="";localStorage.setItem("lab-seen-"+id,"1");event("run_start",{attempt:attempts});}
+// A short window (a 1000x700 tab or a portal iframe) can leave the board's lower part below the fold: a run scrolls the frame into view.
+function boardInView(){const fr=document.querySelector(".mw-mini-arcade-frame")||document.getElementById("game");const r=fr&&fr.getBoundingClientRect();
+ if(r&&(r.bottom>innerHeight+1||r.top<0))try{fr.scrollIntoView({block:r.height>innerHeight?"start":"end"});}catch{}}
+function enter(){attempts++;boardInView();window.__MWMiniActive=true;document.documentElement.classList.add("fd-running");runAt=performance.now();particles=[];flash=0;shake=0;combo=0;extras.hidden=true;goBtn.style.display="";localStorage.setItem("lab-seen-"+id,"1");event("run_start",{attempt:attempts});}
 window.start=function(){if(window.__MWMiniActive)event("run_abandoned",{reason:"restart"});previousStart();enter();};goBtn.onclick=start;
 function best(){const old=+(localStorage.getItem(dailyKey)||0),curr=Math.floor(score);if(curr>old)localStorage.setItem(dailyKey,String(curr));document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),old,curr);if(curr>old)event("daily_best",{score:curr});}
 window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;document.documentElement.classList.remove("fd-running");const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";
@@ -537,7 +540,12 @@ return{init(l){
  // that run's first step (a level shown behind a card is not a run), so the card's button still works meanwhile.
  // The assist (see fails) changes this try's beams; a checkpoint try keeps it, its shield refilled to the assist's.
  const assist=!all[idx].daily&&fails.id===all[idx].id&&fails.n>=2;let slow=0;
- if(assist){for(const b of W.lasers)if(b.off>0&&b.on>0){b.off*=1.15;slow=1;}
+ if(assist){
+  // Each always-on gate pair (one beam on each rail at the same x) opens one half, alternating top and bottom,
+  // so a late flip still gets through on the open side. Removing beams only makes the unassisted route easier.
+  const open=[];for(const b of W.lasers)if(!(b.off>0&&b.on>0)&&b.y0<=90){const m=W.lasers.find(o=>o!==b&&!(o.off>0&&o.on>0)&&o.x===b.x&&o.y1>=446);if(m)open.push(open.length%2?m:b);}
+  W.lasers=W.lasers.filter(b=>!open.includes(b));
+  for(const b of W.lasers)if(b.off>0&&b.on>0){b.off*=1.15;slow=1;}
   // Always-on beams (rail gates) are 40% shorter, kept centred, so a late or early flip has more room,
   // and thinner toward their rail (84-110 / 426-452, still hitting a rail rider), so the gap between them is wider.
   else{const w=Math.min(b.w,Math.max(20,b.w*.6));b.x+=(b.w-w)/2;b.w=w;if(b.y0<=90)b.y1=Math.min(b.y1,b.y0+26);else if(b.y1>=446)b.y0=Math.max(b.y0,b.y1-26);}
@@ -546,7 +554,7 @@ return{init(l){
   if(assist){S.shield=Math.max(S.shield,Math.min(3,fails.n));S.shieldTouched=true;S.assist=1;}say("CHECKPOINT","检查点");}
  // No ghost on a checkpoint run (it would start out of step).
  else if(assist){S.shield=Math.min(3,fails.n);S.shieldTouched=true;S.assist=1;
-  if(slow)say("ASSIST · "+S.shield+"-HIT SHIELD · SHORTER, SLOWER BEAMS","辅助 · "+S.shield+" 层护盾 · 光束变短变慢",2.2);else say("ASSIST · "+S.shield+"-HIT SHIELD · SHORTER BEAMS","辅助 · "+S.shield+" 层护盾 · 光束变短",2.2);}
+  if(slow)say("ASSIST · SHIELD x"+S.shield+" · GATES HALF OPEN · SLOWER BEAMS","辅助 · 护盾 x"+S.shield+" · 光门半开 · 光束变慢",2.4);else say("ASSIST · SHIELD x"+S.shield+" · GATES HALF OPEN","辅助 · 护盾 x"+S.shield+" · 光门半开",2.4);}
  else{gBest=ghostFor();GH=gBest?fresh(W):null;
   if(gBest)say("RACE YOUR BEST GHOST · "+tText(gBest.t)+"s","挑战最佳纪录残影 · "+tText(gBest.t)+" 秒");}
  resumeNext=false;
@@ -653,7 +661,11 @@ draw(){
  txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
  txt(P?466:730,P?46:36,tStr,P?16:18,over?"#ffb6c8":"#f2eaff");
  if(S.ba>=0)txt(P?270:180,P?946:60,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?16:17,"#ffb6c8");
- if(toast&&toast.life>1e-6){c.globalAlpha=Math.min(1,toast.life*2);txt(P?270:800,P?858:60,L(toast.en,toast.cn),P?18:17,"#bff2ff");c.globalAlpha=1;}
+ if(toast&&toast.life>1e-6){c.globalAlpha=Math.min(1,toast.life*2);
+  // Fit the line to the board: shrink the font past 500 px (portrait) / 560 px (landscape) and keep it inside the right edge.
+  const msg=L(toast.en,toast.cn),room=P?500:560,wide=z=>{c.font="800 "+z+"px system-ui,Segoe UI,sans-serif";const m=c.measureText&&c.measureText(msg);return m&&m.width||0;};
+  let size=P?18:17;const tw=wide(size);if(tw>room)size=Math.max(11,Math.floor(size*room/tw));
+  txt(P?270:Math.min(800,940-wide(size)/2),P?858:60,msg,size,"#bff2ff");c.globalAlpha=1;}
 }
 };};
 G["parcel-panic"]=()=>{
@@ -847,12 +859,13 @@ const FD_HOW_LEVELS="Tap or press Space to flip gravity; tap again in the air to
 const FD_HOW_LEVELS_ZH="点击或按空格键翻转重力，空中再点一下折返，跑到终点。";
 if(id==="flip-dash"){const modes={classic:mode,levels:G["flip-dash-levels"]()},classicDash=window.__flipDash,howClassic=document.body.dataset.instructions;let modeName="classic",classicRun=null;
  const zhStories=window.MORROW_ZH_STORIES||(window.MORROW_ZH_STORIES={});zhStories[FD_HOW_LEVELS]=FD_HOW_LEVELS_ZH;
- window.__fdMode=name=>{name=name==="levels"?"levels":"classic";if(running)return modeName;
+ window.__fdMode=name=>{name=name==="levels"?"levels":"classic";if(running)return modeName;const was=modeName;
   if(modeName==="classic")classicRun=window.mwFlipRun;
   modeName=name;mode=modes[name];window.__flipDash=name==="classic"?classicDash:undefined;
   if(name==="levels"){window.mwFlipRun=null;mode.init(1);}else window.mwFlipRun=classicRun;
   document.body.dataset.instructions=name==="levels"?FD_HOW_LEVELS:howClassic;
-  if(!running&&extras.hidden)showReadyScreen();
+  // A switch always lands on the new mode's start card: the old mode's result card (and its footer) never carries over.
+  if(!running&&name!==was){extras.hidden=true;const st=document.getElementById("status");if(st)st.textContent=language()==="zh"?"就绪":"Ready";showReadyScreen();}else if(!running&&extras.hidden)showReadyScreen();
   return name;};
  window.__fdModeName=()=>modeName;
  // The best-run ghost is a classic run: it neither shows nor records on a level run.

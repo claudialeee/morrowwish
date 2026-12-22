@@ -163,6 +163,7 @@ function paintReplay(){const r=document.getElementById("lab-again");if(!r)return
 // Results: best per star across tries; stars count only on a run that reaches the finish.
 F.on("level-end",d=>{
  if(!isObj(d))return;
+ if(UI)UI.more=false;
  const list=levels();let i=-1;
  if(typeof d.id==="string")for(let k=0;k<list.length;k++)if(list[k]&&list[k].id===d.id){i=k;break;}
  if(i<0&&Number.isInteger(d.index)&&d.index>=0&&d.index<list.length)i=d.index;
@@ -282,13 +283,17 @@ function build(){
   u.goRow=el("div");const gw=el("div","lab-buttons");gw.setAttribute("style",WRAP);u.goBtn=btn("lab-primary","flex:1 1 100%");
   u.goBtn.onclick=()=>{if(F.running()||!ready())return;want=pick();replayView="";window.start&&window.start();};
   gw.append(u.goBtn);u.goRow.append(gw);u.vs.append(u.goRow);
+  // The daily level sits right under PLAY LEVEL, so it is one tap from the first screen.
+  u.dl=makeDaily(u.goRow);
   u.note=el("div");u.vs.append(u.note);
   u.st=F.panel("start","fd-levels",5);u.stHead=el("div");u.st.append(u.stHead);
-  u.dl=makeDaily(u.st);u.grid=makeGrid(u.st);u.stInfo=el("div");u.st.append(u.stInfo);
+  u.grid=makeGrid(u.st);u.stInfo=el("div");u.st.append(u.stInfo);
   u.skHead=el("div");u.st.append(u.skHead);u.sk=makeSkins(u.st);
   u.rs=F.panel("result","fd-levels-result",5);u.rsRows=el("div");u.rs.append(u.rsRows);
   const tw=el("div","lab-buttons");tw.setAttribute("style",WRAP);u.mapBtn=btn("lab-secondary","flex:1 1 40%");u.mapBtn.onclick=()=>{u.open=!u.open;render();};
-  tw.append(u.mapBtn);u.rs.append(tw);
+  // MORE folds away star rules, totals, the view switch, share and feedback; the card shows the result, its buttons and one hint.
+  u.moreBtn=btn("lab-secondary","flex:1 1 40%");u.moreBtn.id="fd-more";u.moreBtn.onclick=()=>{u.more=!u.more;render();};u.more=false;
+  tw.append(u.mapBtn,u.moreBtn);u.rs.append(tw);u.rsMore=el("div");u.rs.append(u.rsMore);
   u.map=el("div");u.dlR=makeDaily(u.map);u.gridR=makeGrid(u.map);u.mapInfo=el("div");u.map.append(u.mapInfo);
   const pw=el("div","lab-buttons");pw.setAttribute("style",WRAP);u.playBtn=btn("lab-primary","flex:1 1 40%");
   u.playBtn.onclick=()=>{if(F.running()||!ready())return;want=pick();replayView="";window.start&&window.start();};
@@ -308,16 +313,16 @@ function startRows(){
 }
 function resultRows(){
  const r=last;if(!r)return[L("LEVELS","关卡模式"),L("Pick a level below and play it for 3 stars.","在下方选择关卡，争取 3 颗星。")];
- const n=r.index+1,g=goals(r.index),out=[];
+ const n=r.index+1,g=goals(r.index),out=[],hint=[];const H=x=>{hint.push(x);out.push(x);};
  if(r.daily){
   out.push((r.cleared?L("DAILY LEVEL CLEARED · ","每日关卡通过 · "):L("DAILY LEVEL NOT CLEARED · ","每日关卡未通过 · "))+L("LEVEL "+n+" · ","第 "+n+" 关 · ")+nameOf(r.index));
   out.push(L("SPEED x1.1","速度 x1.1")+(isFinite(r.time)&&r.cleared?" · "+runSecs(r.time)+L(" S"," 秒"):""));
-  if(r.cleared)out.push(r.dailyFirst?L("★ DAILY STAR EARNED · streak "+r.streak,"★ 获得今日之星 · 连续 "+r.streak+" 天")
+  if(r.cleared)H(r.dailyFirst?L("★ DAILY STAR EARNED · streak "+r.streak,"★ 获得今日之星 · 连续 "+r.streak+" 天")
    :L("★ today (already earned) · streak "+r.streak,"今日 ★（已获得）· 连续 "+r.streak+" 天"));
-  else out.push(L("Reach the finish today for the daily star.","今天跑到终点即可获得今日之星。"));
+  else H(L("Reach the finish today for the daily star.","今天跑到终点即可获得今日之星。"));
   out.push(L("Daily runs leave your level stars and best times as they are.","每日关卡不影响各关的星星和最佳时间。"));
   out.push(L("DAILY AGAIN plays it once more; a new daily level comes each UTC day.","点「再玩每日关卡」再来一次；每个 UTC 日换一个新关卡。"));
-  return out;}
+  return lead(out,hint);}
  out.push((r.cleared?L("LEVEL "+n+" CLEARED · ","第 "+n+" 关通过 · "):L("LEVEL "+n+" NOT CLEARED · ","第 "+n+" 关未通过 · "))+nameOf(r.index));
  out.push((r.got[0]?"★ ":"☆ ")+g[0]+" ("+r.starsGot+"/"+r.starsTotal+")");
  out.push((r.got[1]?"★ ":"☆ ")+g[1]+(r.shieldTouched?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
@@ -333,23 +338,27 @@ function resultRows(){
  else if(r.cleared&&r.fork&&r.railBoost&&save>0)out.push(L("BOOST LANE TAKEN · ABOUT "+save.toFixed(1)+" S SAVED","走了加速道 · 约快 "+save.toFixed(1)+" 秒"));
  // Boss arc: each boss's defeat line; level 1's clear teases the first boss.
  const dl=Object(lv.defeat)===lv.defeat?lv.defeat:null;
- if(r.cleared&&dl)out.push(L(dl.en,dl.cn));
- if(r.cleared&&r.index===0)out.push(L("LEVEL 5 · THE WARDEN, A LASER BOSS, IS WAITING","第 5 关 · 激光首领守门者在等你"));
+ if(r.cleared&&dl)H(L(dl.en,dl.cn));
+ if(r.cleared&&r.index===0)H(L("LEVEL 5 · THE WARDEN, A LASER BOSS, IS WAITING","第 5 关 · 激光首领守门者在等你"));
  if(!r.cleared)out.push(L("Stars count only when you reach the finish.","到达终点才会计星。"));
  out.push(L("THIS TRY ","本次 ")+starText(r.got)+" · "+L("BEST ","最佳 ")+starText(r.after)+(r.newBest?" · "+L("NEW BEST!","新纪录！"):""));
  // The level's best-run ghost (the engine saves the fastest clear and replays it on the next try).
  if(r.ghostNew)out.push(L("NEW BEST TIME · YOUR BEST GHOST RACES YOU NEXT TRY","最佳用时新纪录 · 下次与你的最佳纪录残影比赛"));
  else if(r.ghostBest!=null)out.push(L("BEST GHOST "+runSecs(r.ghostBest)+" S · BEAT IT TO REPLACE IT","最佳纪录残影 "+runSecs(r.ghostBest)+" 秒 · 跑得更快即可替换"));
  out.push(L("TOTAL ★ ","总星数 ★ ")+r.total+"/"+maxStars());
- if(r.nextOpened)out.push(L("NEW: LEVEL "+(n+1)+" UNLOCKED","新解锁：第 "+(n+1)+" 关"));
+ if(r.nextOpened)H(L("NEW: LEVEL "+(n+1)+" UNLOCKED","新解锁：第 "+(n+1)+" 关"));
  for(const k of r.newSkins)out.push(L("NEW RUNNER COLOUR: ","新跑者配色：")+words(k.name)+L(" (pick it on the level map)","（在关卡地图中选择）"));
  if(r.cleared&&r.hasNext)out.push(L("NEXT LEVEL: tap NEXT LEVEL to play level "+(n+1)+" · "+nameOf(r.index+1),"下一关：点「下一关」进入第 "+(n+1)+" 关 · "+nameOf(r.index+1)));
  else if(r.cleared)out.push(L("ALL LEVELS CLEARED! RETRY, or open the level map to chase stars.","全部关卡已通过！再玩一次，或打开关卡地图收集星星。"));
  else out.push(L("RETRY: tap RETRY to play level "+n+" again","再试一次：点「再玩一次」重玩第 "+n+" 关"));
- if(!r.cleared&&r.canResume)out.push(L("FROM CHECKPOINT: resume at the halfway checkpoint (no time star)","从检查点继续：从半程检查点接着跑（不计时间星）"));
+ if(!r.cleared&&r.canResume)hint.unshift(L("FROM CHECKPOINT: resume at the halfway checkpoint (no time star)","从检查点继续：从半程检查点接着跑（不计时间星）"));
  if(r.cleared&&countOf(r.after)<3)out.push(L("Missing a star? Replay this level any time from the level map.","还差星星？随时可在关卡地图重玩本关。"));
- return out;
+ // The line after the result: the checkpoint, a boss line, an unlock, else this try's stars against the best.
+ hint.push(L("THIS TRY ","本次 ")+starText(r.got)+" · "+L("BEST ","最佳 ")+starText(r.after)+(r.newBest?" · "+L("NEW BEST!","新纪录！"):""));
+ return lead(out,hint);
 }
+// Folded result card: row 0 (the result) and one hint first, every other row after them (behind MORE).
+function lead(out,hint){const h=hint[0];if(!out.length||h==null)return out;const res=[out[0],h];for(let k=1;k<out.length;k++)if(out[k]!==h)res.push(out[k]);return res;}
 function render(){
  build();const u=UI;if(!u)return;
  F.setView&&F.setView(shownView());
@@ -363,7 +372,10 @@ function render(){
  paintDaily(u.dl);paintDaily(u.dlR);
  if(ok){paintGrid(u.grid);rows(u.stInfo,startRows());}
  rows(u.skHead,skins().length?[L("RUNNER COLOURS","跑者配色")]:[]);paintSkins(u.sk);
- rows(u.rsRows,resultRows());
+ const rr=resultRows(),cut=Math.min(2,rr.length);rows(u.rsRows,rr.slice(0,cut));rows(u.rsMore,u.more?rr.slice(cut):[]);
+ setText(u.moreBtn,u.more?L("LESS ▴","收起 ▴"):L("MORE ▾","更多 ▾"));u.moreBtn.setAttribute("aria-expanded",u.more?"true":"false");
+ u.moreBtn.hidden=rr.length<=cut&&!u.more;
+ const fold=shownView()==="levels"&&!u.more,root=document.documentElement;if(root.classList.contains("fd-fold")!==fold){if(fold)root.classList.add("fd-fold");else root.classList.remove("fd-fold");}
  setText(u.mapBtn,u.open?L("HIDE LEVEL MAP","收起关卡地图"):L("LEVEL MAP","关卡地图"));
  u.mapBtn.setAttribute("aria-expanded",u.open?"true":"false");
  u.map.hidden=!u.open;
