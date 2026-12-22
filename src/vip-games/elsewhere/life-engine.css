@@ -1,0 +1,75 @@
+/* Elsewhere VIP story engine (the Moon first). Flat, calm, readable; motion is CSS transitions only. Text never sits on art. */
+#life{max-width:720px;margin:10px auto 48px}
+.lf-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+.lf-home{min-height:44px;padding:0 6px 0 0;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
+.lf-home:hover{color:var(--ink)}
+.lf-clock{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:.08em;color:#3d4c87}
+.lf-art{position:relative;width:100%;aspect-ratio:900/540;max-height:34vh;overflow:hidden;border-radius:14px;background:#101b3f}
+.lf-art img,.lf-art svg{display:block;width:100%;height:100%;object-fit:cover}
+.lf-art.is-title{max-height:40vh}
+.lf-you{position:absolute;left:47%;bottom:16%;width:22px;height:34px;border-radius:11px 11px 6px 6px;background:#fff2df;transition:transform .45s ease-out}
+.lf-you.is-up{transform:translateY(-150%)}
+.lf-body{margin-top:12px;transition:opacity .3s,transform .3s}
+.lf-res{margin-top:10px;padding-top:4px;border-top:1px dashed var(--line);transition:opacity .3s,transform .3s}
+.is-pre{opacity:.85;transform:translateY(4px)}
+.lf-body>*{transition:opacity .3s,transform .3s}
+.lf-cue{margin:0 0 4px;color:#4f5b70;font-size:15px;font-weight:700;line-height:1.3;transition:color .2s}
+.lf-cue.is-on{color:var(--rose)}
+@media (max-width:600px){#life .lf:not(.lf-end){min-height:calc(100vh - 16px)}}
+.lf-body h1,.lf-body h2{margin:.25em 0 .3em;line-height:1.25;color:var(--ink)}
+.lf-body h1{font-size:clamp(22px,5vw,32px)}
+.lf-body h2{font-size:clamp(20px,4.6vw,28px)}
+.lf-line{margin:.55em 0;font-size:17px;line-height:1.6;color:var(--ink)}
+.lf-line:not(.is-narr):not(.is-clue){padding-left:11px;border-left:3px solid #cfcde6}
+.lf-line b{margin-right:.5em;color:var(--rose);font-weight:800}
+.lf-line.is-clue{padding:8px 11px;border-radius:10px;background:#efeefb;color:#2f3a6e;font-size:15px}
+.lf-line.is-clue b{color:#5b58a8}
+.lf-actions{display:grid;gap:10px;margin-top:16px}
+.lf-actions .big-btn{min-height:48px;font-size:16px;cursor:pointer}
+.lf-choice{min-height:48px;padding:12px 14px;border:1.5px solid #cfcde6;border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px;line-height:1.4;text-align:left;cursor:pointer;transition:border-color .15s,background-color .15s,transform .1s}
+@media (hover:hover){.lf-choice:hover{border-color:#7b79c8;background:#f6f5fd}}
+.lf-choice:active{transform:scale(.98)}
+.lf-quiet{min-height:44px;background:none;border:0;color:var(--muted);font:inherit;font-size:15px;text-decoration:underline;cursor:pointer}
+.lf-timer{height:6px;border-radius:3px;background:#e9e7f3;overflow:hidden}
+.lf-timer i{display:block;width:100%;height:100%;background:var(--rose);transition-property:width;transition-timing-function:linear}
+.lf-meta{margin:0;color:#4f5b70;font-size:15px;font-weight:700;line-height:1.5}
+.lf-notes{margin-top:20px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.lf-notes summary{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:800;color:#3d4c87;cursor:pointer}
+.lf-notes ul{margin:0 0 12px;padding-left:1.1em}
+.lf-notes li{margin:.45em 0;font-size:15px;line-height:1.5}
+.lf-notes p{margin:0 0 12px;color:var(--muted)}
+.lf-stars{margin:0;font-size:24px;letter-spacing:.12em;color:#c9973b}
+.lf-gallery{margin-top:16px}
+.lf-gallery ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:8px 0;padding:0;list-style:none}
+.lf-gallery li{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.lf-gallery li b{display:block;color:var(--ink)}
+.lf-gallery li span{color:#c9973b;font-size:14px}
+.lf-gallery li small{display:block;margin-top:2px;color:var(--muted);font-size:14px;line-height:1.4}
+.lf-gallery li.is-locked{border-style:dashed}
+.lf-gallery li.is-locked b{color:var(--muted)}
+.lf-gallery li.is-now{border:2px solid #7b79c8}
+@media (max-width:420px){#life{margin:4px auto 32px}.lf-art{max-height:24vh;border-radius:10px}.lf-art.is-title{max-height:30vh}.lf-line{font-size:16px}.lf-choice{font-size:15px;padding:11px 12px}}
+/* Small phones: a slim strip of the scene stays above timed choices once the art has scrolled away. */
+.lf-strip{display:none}
+.lf-art.is-dark{background:#05070f}.lf-art.is-dark img{opacity:.2}.lf-strip.is-dark{position:relative;background-color:#05070f}.lf-strip.is-dark::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;background:#05070f;opacity:.8}
+@media (max-width:360px){.lf-strip{display:block;height:44px;border-radius:8px;background-size:cover;background-position:center;margin:0 0 8px}}
+.lf-line.is-tease{color:#7a6a92;font-style:italic}
+/* Tutorial pacing and the phone bar. One line card at a time; the coach names the one ringed target. */
+.lf.is-beats .lf-body{min-height:5.2em}
+.lf.is-beats .lf-line{font-size:19px;line-height:1.55}
+.lf-coach{margin:14px 0 0;color:var(--rose);font-size:16px;font-weight:800;line-height:1.3}
+.is-ring{outline:3px solid var(--rose);outline-offset:3px;border-radius:12px}
+.lf-choice.is-use{border-color:#9c99d8;background:#efeefb;color:#2f3a6e;font-weight:700}
+.lf-bar{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:end;margin-top:16px}
+.lf-bar .lf-actions{margin-top:0}
+.lf-bar .lf-notes{margin-top:0}
+.lf-bar .lf-notes[open]{grid-column:1/-1;max-height:45vh;overflow:auto}
+.lf .big-btn{transition:transform .1s,background-color .15s}
+.lf .big-btn:active{transform:scale(.97)}
+@media (max-width:600px){.lf.is-beats .lf-bar{position:sticky;bottom:0;z-index:2;padding:8px 0 calc(8px + env(safe-area-inset-bottom));background:var(--bg)}.lf-bar .big-btn{min-height:52px}}
+.lf-bar .lf-notes[open]+.lf-actions{grid-column:1/-1}
+.lf-line.is-pick:not(.is-narr){padding:6px 11px;border-left:3px solid var(--rose);border-radius:0 10px 10px 0;background:#f8eef2;font-size:16px}
+@media (max-width:600px){.lf.is-timed .lf-art{display:none}}
+/* Speaker portraits (placeholder slots): a small face beside each line, never over the scene art. */
+.lf-line.has-face:not(.is-narr){display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:start;padding-left:0;border-left:0}
+.lf-face{display:block;width:44px;height:44px;border-radius:50%}
