@@ -2772,7 +2772,7 @@ const UI = {
   // director 17686126 crit 2 #4: the first wild-cat fights (Gran's tassel) open a light menu: title, level, control mode, Start.
   // Element counters, team setup, auto-pick, duo hint, skill notes and difficulty wait until later fights.
   trimWildPrep(){const card=document.querySelector('#panel .card');if(!card)return;card.classList.add('sb-light-prep');
-    for(const el of card.querySelectorAll('#battle-difficulty-details,.prebattle-quick-select,#bp-duo-hint,#battle-team-details,#battle-prep-skills,#bp-matchup,.prebattle-squad'))el.hidden=true;
+    for(const el of card.querySelectorAll('#battle-difficulty-details,.prebattle-quick-select,#bp-duo-hint,#battle-team-details,#battle-prep-skills,#bp-matchup,.prebattle-squad')){el.hidden=true;el.style.setProperty('display','none','important');} // self-play v42 x38-69s: CSS display on the folds beat [hidden]
   },
   trimFirstPrep(en){
     if(State.S?.battlePrefs?.manualTutorialSeen)return;const card=document.querySelector('#panel .card');if(!card)return;card.classList.add('cb-first-prep');
