@@ -729,7 +729,7 @@ const cf=(p,opt={},env=envFor())=>serve(new Request(host+p,opt),env,fixtureConte
   rejects2(d=>{d.acts[1].B.questions.push(structuredClone(d.acts[1].B.questions[0]));},'act2.B needs exactly 2 questions');
   rejects2(d=>{d.acts[2].B.questions[0].needs=[];},'act3.B.q1 needs: list the partner snippets it depends on');
   rejects2(d=>{d.acts[0].A.questions[1].needs=['一段搭档页上没有的话'];},'act1.A.q2 needs snippet not on the partner\'s cards so far: 一段搭档页上没有的话');
-  rejects2(d=>{d.acts[0].B.questions[0].needs=['右手死死攥着一只红绣鞋'];},'act1.B.q1 needs snippet is already on its own cards: 右手死死攥着一只红绣鞋');
+  rejects2(d=>{d.acts[0].B.questions[0].needs=[d.acts[0].B.card.body.slice(0,12)];},'act1.B.q1 needs snippet is already on its own cards: '+C12.acts[0].B.card.body.slice(0,12));
   rejects2(d=>{d.acts[0].A.questions[0].needs=[d.acts[2].B.card.body.slice(0,12)];},'act1.A.q1 needs snippet not on the partner\'s cards so far: '+C12.acts[2].B.card.body.slice(0,12));
   rejects2(d=>{d.acts[1].A.questions[0].options[1].correct=true;},'act2.A.q1 options needs exactly one correct');
   rejects2(d=>{d.acts[2].A.questions[1].prompt=d.acts[0].B.questions[0].prompt;},'v2: all twelve questions must be different');
@@ -1088,4 +1088,8 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
       await context.close();
     }
   }finally{await browser.close();}
+  // Covers, their text column and the recap share one width, Chinese lines meet the cover's edge (full matrix: run the script by hand).
+  const {runCoverWidthCheck}=await import('./test-casefiles-image-width.mjs');
+  const coverCases=(only.length?only:TOP12).filter(slug=>Object.hasOwn(CASEFILES_CONTENT.selected,slug));
+  if(coverCases.length)console.log('Twelve-case cover width: '+await runCoverWidthCheck({cases:coverCases,windows:'320,390,1440',zooms:'1,1.5'})+' checks passed.');
 }

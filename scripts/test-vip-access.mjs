@@ -10,6 +10,9 @@ import * as starbellStage from "./stage-starbell-production.mjs";
 import {stageStarbellVip} from "./stage-starbell-vip.mjs";
 import {execFileSync} from "node:child_process";
 import {encodedVipPaths} from "./test-vip-live-assets.mjs";
+// Throwaway repos below are seeded with `git -C <tmp> init/add/commit`; an inherited GIT_DIR or GIT_WORK_TREE
+// would redirect those commits into whatever repository it names, so this test never honours them.
+for(const k of ["GIT_DIR","GIT_WORK_TREE","GIT_INDEX_FILE","GIT_OBJECT_DIRECTORY","GIT_COMMON_DIR"])delete process.env[k];
 const {handleVipRequest}=vipAccess;
 
 // Static output isolation: Pages matches _routes.json against the raw path, but its

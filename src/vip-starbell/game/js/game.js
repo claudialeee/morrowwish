@@ -1200,8 +1200,7 @@ class Game {
     const extra=sk?(sk.ultCost>0?(en?'Ultimate · charge to 100%':'必杀技 · 蓄满能量'):
       (en?'Base cooldown ':'基础冷却 ')+(Number(sk.cd)||0).toFixed(1)+'s · '+
       (en?'affected by bond':'受亲密度影响')):data.extra;
-    const vipIcon=window.VipSkillIcons&&slot!=='dodge'&&slot!=='lock'?window.VipSkillIcons.forSkill(sk,slot):null;
-    return {name,desc,extra,key:data.key,icon:vipIcon?'':sk?this.skillIcon(sk):data.icon,vipIcon,skill:sk,slot};
+    return {name,desc,extra,key:data.key,icon:sk?this.skillIcon(sk):data.icon,skill:sk,slot};
   }
 
   updateSkillLabels(){
@@ -1215,12 +1214,11 @@ class Game {
       const name=btn.querySelector('.mv-name');
       const key=btn.querySelector('.mv-k');
       if(slot==='e'){btn.hidden=!info.skill;btn.disabled=!info.skill;}
-      if(icon&&info.vipIcon){if(icon.dataset.vipIcon!==info.vipIcon.key){icon.innerHTML=info.vipIcon.html;icon.dataset.vipIcon=info.vipIcon.key;}if(btn.dataset.element!==info.vipIcon.element)btn.dataset.element=info.vipIcon.element;}
-      else if(icon&&icon.textContent!==info.icon)icon.textContent=info.icon;
+      if(icon&&icon.textContent!==info.icon)icon.textContent=info.icon;
       if(name&&name.textContent!==info.name)name.textContent=info.name;
       if(key&&key.textContent!==info.key)key.textContent=info.key;
-      if(window.VipSkillIcons&&name&&btn.dataset.vipName!==info.name){btn.dataset.vipName=info.name;const w=[...info.name].reduce((n,ch)=>n+(ch.charCodeAt(0)>0x2e80?10.5:5.9),0);btn.classList.toggle('vip-long-name',w>46);}
-      if(window.VipSkillIcons&&key){const generic=btn.id!=='mv-basic'&&['Tap','点按','点击'].includes(info.key);if(generic!==key.hasAttribute('data-generic'))key.toggleAttribute('data-generic',generic);}
+      if(name&&btn.dataset.vipName!==info.name){btn.dataset.vipName=info.name;const w=[...info.name].reduce((n,ch)=>n+(ch.charCodeAt(0)>0x2e80?10.5:5.9),0);btn.classList.toggle('vip-long-name',w>46);}
+      if(key){const generic=btn.id!=='mv-basic'&&['Tap','点按','点击'].includes(info.key);if(generic!==key.hasAttribute('data-generic'))key.toggleAttribute('data-generic',generic);}
       const explanation=[info.name,info.desc,info.extra,info.key].filter(Boolean).join(' · ');
       btn.title=explanation;
       btn.setAttribute('aria-label',explanation);
@@ -1285,12 +1283,10 @@ class Game {
   }
 
   elemIcon(el) {
-    if(window.VipSkillIcons){const k=({fire:'flame',water:'drop',grass:'leaf',elec:'bolt',dark:'crescent',light:'sparkle'})[el]||'paw';return window.VipSkillIcons.icon(k,14).replace('class="vip-sk-ico vip-ui-ico"','class="vip-sk-ico vip-ui-ico" data-element="'+(el||'neutral')+'"');}
     return ({ fire: '🔥', water: '💧', grass: '🌿', elec: '⚡', dark: '🌑', light: '✨' })[el] || '🐾';
   }
   // distinct icon per skill id (so two fire skills don't both show 🔥)
   skillIcon(sk) {
-    if(window.VipSkillIcons){const v=window.VipSkillIcons.forSkill(sk);return '<span class="vip-sk-ico" data-element="'+v.element+'">'+v.html+'</span>';}
     const byId = {
       emberClaw: '🐾', fireballMeow: '🔥', sunflare: '☀️',
       waterLash: '🌊', bubbleVeil: '🫧', tsunamiPaw: '💧',
@@ -1473,7 +1469,7 @@ class Game {
       if(title)title.textContent=en?'Your first battle · '+(step+1)+'/'+stages.length
         :'第一次战斗 · '+(step+1)+'/'+stages.length;
       let [heading,desc,phone,computer]=stages[step];
-      if(this.battle?.forgeState&&step===0){heading=en?'Furnace guardian · protect the team':'熔炉守卫 · 保护队伍';desc=en?'This is a story boss, not a cat to capture. Watch core heat and pressure; use Ember and Pip’s vent support to expose the core for six seconds. Dodge the marked attacks in all three phases.':'这是剧情守卫战，不是猫咪捕捉战。观察炉心温度和压力，使用烬婆与小栗的泄压支援使炉心暴露六秒，躲避三个阶段的攻击预警。';}
+      if(this.battle?.forgeState&&step===0){heading=en?'Shadow beast · protect the team':'剪影兽 · 保护队伍';desc=en?'This is a story boss, not a cat to capture. Watch core heat and pressure; use Ember and Pip’s vent support to expose the core for six seconds. Dodge the marked attacks in all three phases.':'这是剧情守卫战，不是猫咪捕捉战。观察炉心温度和压力，使用烬婆与小栗的泄压支援使炉心暴露六秒，躲避三个阶段的攻击预警。';}
       const deviceInfo=phone?'<div class="battle-device-guide">'+
         '<div class="battle-device-item '+(this.isTouch?'preferred':'')+'"><strong>'+(en?'Phone / touch':'手机 / 触屏')+'</strong><p>'+phone+'</p></div>'+
         '<div class="battle-device-item '+(!this.isTouch?'preferred':'')+'"><strong>'+(en?'Computer / keyboard':'电脑 / 键鼠')+'</strong><p>'+computer+'</p></div></div>':'';
@@ -1517,7 +1513,7 @@ class Game {
         <p><strong>攻击：</strong>按住鼠标左键或 J；Q / E 放技能；空格键闪避。</p>
         <p><strong>必杀：</strong>R；1 / 2 / 3 换猫；P 切换自动战斗。</p></section>
         <p class="battle-help-note">查看说明时战斗会暂停。自动模式会代替你移动、攻击和闪避。</p>`;
-    if(this.battle?.forgeState)host.insertAdjacentHTML('afterbegin',en?'<section class="battle-help-section preferred"><b>Furnace guardian</b><p>Heat and pressure build independently. Vent support opens the core for six seconds; dodge hammerfall, slag and steam markers. Defeat or retreat allows another attempt.</p></section>':'<section class="battle-help-section preferred"><b>熔炉守卫</b><p>温度与压力分别累积。协力泄压可让炉心暴露六秒；躲开重锤、熔渣及蒸汽预警。失败或撤退后可以再次挑战。</p></section>');
+    if(this.battle?.forgeState)host.insertAdjacentHTML('afterbegin',en?'<section class="battle-help-section preferred"><b>Shadow beast</b><p>Heat and pressure build independently. Vent support opens the core for six seconds; dodge hammerfall, slag and steam markers. Defeat or retreat allows another attempt.</p></section>':'<section class="battle-help-section preferred"><b>剪影兽</b><p>温度与压力分别累积。协力泄压可让炉心暴露六秒；躲开重锤、熔渣及蒸汽预警。失败或撤退后可以再次挑战。</p></section>');
     // Keep the equipped-skill reference inside the existing paused Controls
     // help. No detached button or skill panel should cover active gameplay.
     if(this.battle){
@@ -1587,7 +1583,7 @@ class Game {
     const en=window.MorrowwishI18n?.get?.()!=='zh';
     // The compact phone HUD names the ACTIVE mode. Full explanation remains
     // in the accessible label, and players can switch without opening a menu.
-    const label=en?(on?'Auto':'Manual'):(on?'自动':'手动');
+    const label=en?(on?'🤖 Auto':'🎮 Manual'):(on?'🤖 自动':'🎮 手动');
     if(btn.textContent!==label)btn.textContent=label;
     btn.setAttribute('aria-pressed',String(on));
     btn.setAttribute('aria-label',en?(on?'Disable automatic battle':'Enable automatic battle')

@@ -2,7 +2,7 @@
 // progress, reloads, and checks the game restored it. VIP runs also prove isolation: every storage call reaching
 // Web Storage is mwvip: (or a shared language key), pre-seeded public saves stay untouched, nothing loads from
 // outside /vip/content/<slug>/, and nothing is posted to /api/.
-// Env: PLAY_ORIGIN (default http://127.0.0.1:8791), MW_VIP_DEV_CODE or, locally, VIP_LOCAL_CODE (VIP login; never printed),
+// Env: PLAY_ORIGIN (default http://127.0.0.1:8791), MW_VIP_DEV_CODE or VIP_LOCAL_CODE (VIP login: the code the local harness was started with; never printed),
 // PLAY_MODES=vip,public  PLAY_GAMES=<slugs>  PLAY_VIEWS=desktop,390,320  PLAY_LANGS=en,zh  PLAY_OUT=test-results/vip-play
 import fs from "node:fs";
 import path from "node:path";
@@ -25,6 +25,51 @@ const SESSION_SENTINELS=["mw:play-feedback-session:flip-dash","morrowwish-sessio
 const tap=async(page,loc,touch)=>{await loc.waitFor({state:"visible",timeout:20000});await (touch?loc.tap():loc.click());};
 // Game-specific play: drive real UI input until the game writes its own save, and a reload check that the
 // game read it back. Read-only page state is used only to locate targets and verify outcomes.
+// VIP Pawsibly is the real-time "Act innocent" game (act.js). Real keyboard play: steer tile by tile to every fish, then every
+// item, then the cat flap; let go of every key while seen (or a sighting is pending) until the owner believes the cat. A caught or
+// timed-out run is retried with the real Retry button (up to 6 runs) until the cat escapes, which saves best stars and unlocks
+// room 2. The reload check opens the real Menu and reads the room list the game built from its save.
+async function playPawsiblyAct(page){
+  const T="window.__PAWSIBLY_TEST__";
+  const bfs=(grid,from,goal)=>{const W=grid[0].length,H=grid.length,k=(x,y)=>y*W+x,prev=new Map([[k(from.x,from.y),-1]]),q=[from];let end=null;
+    while(q.length){const p=q.shift();if(goal(p)){end=p;break}for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n={x:p.x+dx,y:p.y+dy};
+      if(n.x<0||n.y<0||n.x>=W||n.y>=H||grid[n.y][n.x]==="#"||grid[n.y][n.x]==="S"||prev.has(k(n.x,n.y)))continue;prev.set(k(n.x,n.y),k(p.x,p.y));q.push(n)}}
+    if(!end)return null;const path=[];let c=k(end.x,end.y);while(c!==-1){path.unshift({x:c%W,y:Math.floor(c/W)});c=prev.get(c)}return path};
+  let held=null;const hold=async key=>{if(held===key)return;if(held)await page.keyboard.up(held);held=key;if(key)await page.keyboard.down(key)};
+  for(let run=0;run<6;run++){
+    const t0=Date.now();
+    while(Date.now()-t0<110000){
+      const s=await page.evaluate(t=>{const g=eval(t).getState(),C=eval(t).cfg,sw=g.fish.every(f=>f.taken)&&g.items.every(i=>i.state==="broken");
+        return {done:g.done,result:g.result&&{kind:g.result.kind,stars:g.result.stars},seen:g.seen,pending:g.pending,watch:g.owner.watch,time:g.time,got:g.got,cat:{x:g.cat.x,y:g.cat.y},door:g.door,grid:g.grid.map(r=>r.join("")),
+          short:Math.max(0,Math.ceil(C.stars[0]/C.flap)-g.score-(sw?C.timeBonus*Math.max(0,Math.floor(C.time-g.time)):0)),
+          fish:g.fish.filter(f=>!f.taken).map(f=>({x:f.x,y:f.y})),items:g.items.filter(i=>i.state==="shelf").map(i=>({x:i.x,y:i.y,shelf:i.shelf}))}},T);
+      if(s.done){await hold(null);if(s.result.kind==="escape")return actProgress(page,s.result);break}
+      if(s.seen||s.pending!==null||s.watch){await hold(null);await page.waitForTimeout(60);continue}
+      const ct={x:Math.floor(s.cat.x),y:Math.floor(s.cat.y)};
+      let goals=s.fish.length?s.fish.map(f=>({x:f.x,y:f.y,shelf:false})):s.items;
+      if((s.got>=3&&!s.short&&(!s.fish.length&&!s.items.length||s.time>70))||(!s.fish.length&&!s.items.length))goals=[{x:s.door.x+.5,y:s.door.y+.5,shelf:false}];
+      let best=null;for(const g of goals){const tx=Math.floor(g.x),ty=Math.floor(g.y);
+        const p=bfs(s.grid,ct,q=>g.shelf?Math.abs(q.x-tx)+Math.abs(q.y-ty)===1:q.x===tx&&q.y===ty);if(p&&(!best||p.length<best.p.length))best={g,p}}
+      if(!best){await hold(null);await page.waitForTimeout(60);continue}
+      const w=best.p.length>1?{x:best.p[1].x+.5,y:best.p[1].y+.5}:{x:best.g.x,y:best.g.y},dx=w.x-s.cat.x,dy=w.y-s.cat.y;
+      await hold(Math.abs(dx)>Math.abs(dy)?(dx>0?"ArrowRight":"ArrowLeft"):(dy>0?"ArrowDown":"ArrowUp"));await page.waitForTimeout(40);
+    }
+    await hold(null);await page.locator("#retryResult").click();await page.waitForTimeout(400);
+  }
+  throw new Error("pawsibly act: no escape in 6 runs");
+}
+async function actProgress(page,result){
+  const progress={escaped:true,stars:result.stars};
+  return {progress,async restored(p,raw){
+    await p.waitForFunction(()=>!!window.__PAWSIBLY_TEST__,null,{timeout:30000});
+    const act=JSON.parse(raw||"{}").act||{};const bests=Object.values(act.best||{}),stars=bests.length===1?Number(bests[0].stars)||0:-1; // one room played: one best entry
+    await p.locator("#menuButton").click();await p.locator("#roomList button").first().waitFor({state:"visible",timeout:10000});
+    const rooms=await p.locator("#roomList button").evaluateAll(b=>b.map(x=>({text:x.textContent,disabled:x.disabled})));
+    progress.reload={unlocked:act.unlocked,stars,rooms:rooms.slice(0,3)};
+    // The save says room 2 is unlocked with the stars earned in room 1; the rebuilt room list must show both.
+    return act.unlocked>=1&&stars===result.stars&&stars>=1&&rooms[0].text.includes("★".repeat(stars)+"☆".repeat(3-stars))&&rooms[1].disabled===false&&(rooms.length<3||rooms[2].disabled===true);
+  }};
+}
 const PLAY={
   async "cat-bond"(page,touch){
     await page.waitForFunction(()=>!!window.__game&&!!window.State,null,{timeout:30000});
@@ -49,8 +94,9 @@ const PLAY={
       return before.cats.length>=2&&JSON.stringify(now)===JSON.stringify(before);
     }};
   },
-  async "pawsibly-innocent"(page){
+  async "pawsibly-innocent"(page,touch,mode){
     await page.waitForFunction(()=>!!window.__PAWSIBLY_TEST__,null,{timeout:30000});
+    if(mode==="vip")return playPawsiblyAct(page);
     const keys=["ArrowRight","ArrowRight","ArrowUp","ArrowLeft","ArrowDown","ArrowDown","ArrowDown","ArrowDown","ArrowRight","ArrowRight","ArrowRight","ArrowRight","ArrowRight","ArrowUp","ArrowDown","ArrowRight","ArrowRight"];
     for(const k of keys){
       if(await page.evaluate(()=>window.__PAWSIBLY_TEST__.getState().done))break;
@@ -183,7 +229,7 @@ try{
       const resp=await page.goto(base+"?lang="+lang,{waitUntil:"domcontentloaded",timeout:45000});res.status=resp?.status();
       await page.waitForTimeout(1500);
       res.htmlLang=await page.evaluate(()=>document.documentElement.lang);
-      const played=await PLAY[slug](page,touch);res.progress=played.progress;
+      const played=await PLAY[slug](page,touch,mode);res.progress=played.progress;
       await page.waitForTimeout(600);
       const key=(mode==="vip"?"mwvip:":"")+(played.saveKey||SAVE_KEYS[slug]);
       const raw=await page.evaluate(k=>window.__mwRaw.get.call(localStorage,k),key);res.savedKey=key;res.savedBytes=raw?.length||0;
