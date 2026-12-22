@@ -347,7 +347,10 @@ function placeToasts(){
   if(!toastRoot)return;const cue=null; // scorer F r3: toasts never cover the cue line; they sit at the top of the map
   const vEl=document.getElementById('nzView');
   if(vEl&&vEl.getBoundingClientRect().height>0){const r=vEl.getBoundingClientRect();toastRoot.classList.remove('inline');
-    toastRoot.style.top=Math.max(8,Math.round(r.top+6))+'px';toastRoot.style.left=Math.round(r.left+r.width/2)+'px';toastRoot.style.width=Math.round(Math.min(420,r.width-12))+'px';return}
+    // never over the walker: when it stands in the top part of the map, the toasts move to the bottom (above the tip card)
+    const wk=el.walker&&el.walker.getBoundingClientRect(),th=toastRoot.offsetHeight||48,hintEl=document.getElementById('nzHint'),hb=hintEl&&!hintEl.hidden?hintEl.getBoundingClientRect().top:r.bottom;
+    if(wk&&wk.height&&wk.top<r.top+th+12&&wk.bottom<hb-th-12){toastRoot.style.top=Math.round(hb-th-6)+'px'}
+    else toastRoot.style.top=Math.max(8,Math.round(r.top+6))+'px';toastRoot.style.left=Math.round(r.left+r.width/2)+'px';toastRoot.style.width=Math.round(Math.min(420,r.width-12))+'px';return}
   if(cue&&cue.getBoundingClientRect().height>0){const r=cue.getBoundingClientRect();
     // leave the End button uncovered
     const eb=cue.querySelector('.nz-end'),er=eb&&eb.getBoundingClientRect(),w=er&&er.width?Math.max(120,er.left-r.left-6):r.width;
@@ -894,7 +897,7 @@ function loop(now){
     let evs=[];try{evs=arr(ST.tick(S,P,dt))}catch(e){console.error(e)}
     for(const e of evs)onEvent(e);
     if(view==='game'&&el.walker&&document.body.contains(el.walker)){
-      frameView(dt);updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);
+      frameView(dt);updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);if(toastLive)placeToasts();
       cueTimer+=dt;if(cueTimer>=250||evs.length){cueTimer=0;renderCues()}else renderCueLine();
       if(hintNow===3&&now-hintSince>14000)doneHint(3);
     }
