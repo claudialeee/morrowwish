@@ -188,3 +188,47 @@ for (const [touch, lang] of [[true, 'zh'], [true, 'en'], [false, 'zh'], [false, 
 }
 
 console.log('check-cat-bond-vip-title-guide: OK (4 title lines match public; first-battle guide shows once; phone hints say tap)');
+
+// ---- 4. battle 1 on a fresh profile is Manual; Auto unlocks after it ----
+{
+  const bsrc = read(VIP + 'js/battle.js');
+  const bctx = vm.createContext({ console, Math, JSON, Date, setTimeout, clearTimeout });
+  bctx.window = bctx; bctx.document = gameCtx.document; bctx.addEventListener = () => {};
+  vm.runInContext(bsrc + '\n;globalThis.__CB=CaptureBattle;', bctx, { filename: 'battle.js' });
+  const CB = bctx.__CB;
+  // The constructor's control-mode lines, run alone against each save.
+  const modeSrc = bsrc.slice(bsrc.indexOf('// --- control mode'), bsrc.indexOf('this.commandTarget = null;'));
+  const modeFor = S => { bctx.State = { S, save() {} }; const self = { autoUsed: !!S.battlePrefs?.autoBattle };
+    vm.runInContext('(function(){' + modeSrc + '})', bctx).call(self); return self; };
+  const toasts = [];
+  const g = { toast: t => toasts.push(t), isTouch: true, showFirstManualTutorial() {} };
+  for (const lang of ['zh', 'en']) {
+    bctx.MorrowwishI18n = { get: () => lang };
+    // Fresh profile that saved Auto (or the old first-capture Auto default): battle 1 is still Manual.
+    const fresh = modeFor({ catchCount: 0, battlePrefs: { autoBattle: true, modeChosen: true } });
+    assert.equal(fresh.autoMode, false, `${lang}: fresh profile battle 1 starts in Manual`);
+    assert.equal(fresh.firstBattleManual, true, `${lang}: battle 1 is marked first`);
+    // The in-battle Auto toggle stays locked in battle 1.
+    const b1 = Object.assign(Object.create(CB.prototype), fresh, { game: g });
+    bctx.State.S.battlePrefs.manualTutorialSeen = true;
+    assert.equal(CB.prototype.toggleAuto.call(b1), false, `${lang}: Auto toggle locked in battle 1`);
+    assert.equal(b1.autoMode, false);
+    assert.ok(/Auto unlocks|解锁自动/.test(toasts.at(-1)), `${lang}: toast says when Auto unlocks`);
+    // After battle 1 (even a loss: catchCount still 0) and for returning players, the saved mode is kept.
+    assert.equal(modeFor({ catchCount: 0, battlePrefs: { autoBattle: true, firstBattleDone: true } }).autoMode, true, 'Auto unlocked after battle 1');
+    assert.equal(modeFor({ catchCount: 3, battlePrefs: { autoBattle: true } }).autoMode, true, 'returning Auto player keeps Auto');
+    assert.equal(modeFor({ catchCount: 3, battlePrefs: { autoBattle: false } }).autoMode, false, 'returning Manual player keeps Manual');
+  }
+  // Battle 1 is Manual, so its coach (the full skill guide) is built for it.
+  const ctxB = Object.assign(Object.create(CB.prototype), modeFor({ catchCount: 0, battlePrefs: { autoBattle: true } }), { game: g });
+  bctx.State.S.battlePrefs = { autoBattle: true };
+  assert.ok(ctxB.initCoach(), 'battle 1 builds the manual skill coach');
+  // The pre-battle panels default a fresh profile to Manual with Auto disabled, and endBattle unlocks Auto.
+  const ui = read(VIP + 'js/ui.js');
+  assert.ok(!/catchCount\|\|0\)===0\?true/.test(ui), 'battle-mode prompt no longer defaults a fresh profile to Auto');
+  assert.ok(!/firstCapture\?true/.test(ui), 'capture prep no longer defaults the first capture to Auto');
+  assert.equal((ui.match(/data-battle-auto="true" aria-checked="\$\{[a-zA-Z]+\}"\$\{autoLocked\?' disabled/g) || []).length, 2, 'both Auto options are disabled while locked');
+  assert.match(read(VIP + 'js/game.js'), /endBattle\(\) \{[\s\S]{0,400}firstBattleDone:true/, 'endBattle unlocks Auto');
+}
+console.log('check-cat-bond-vip-title-guide: OK (battle 1 Manual with the full guide; Auto unlocks after it)');
+assert.match(read(VIP + 'js/ui.js'), /isTouch&&!on&&!this\.game\.battle\.firstBattleManual\)this\.game\.touchAutoFire=true/, 'a tap on the locked Auto button does not turn on phone auto-attack in battle 1');
