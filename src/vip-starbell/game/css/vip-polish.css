@@ -158,7 +158,7 @@ html #sb-rpg-card .rc-box>.rc-go{position:sticky;bottom:0;z-index:1;flex:0 0 aut
 @media (max-width:340px){html #stage #battle-ui #battle-coach-card{bottom:112px!important;top:auto!important}}
 /* starbell-9b line 2/6 (audit line 7): the finish price lives inside the Ultimate button (2 lines, 14 px; one line at 320), no new HUD button. */
 html #stage #battle-ui #ult-btn .sb-fp-price{display:block;font-size:14px;line-height:1.15;font-weight:800;white-space:normal;max-width:9em;margin:2px auto 0;color:#5a3a00}
-@media (max-width:430px){html #stage #battle-ui #ult-btn .sb-fp-price{font-size:12px;white-space:nowrap}html #stage #battle-ui #ult-btn{min-width:56px!important}}
+@media (max-width:430px){html #stage #battle-ui #ult-btn .sb-fp-price{font-size:12px;white-space:nowrap}html #stage #battle-ui #ult-btn:has(.sb-fp-price){min-width:56px!important}}
 html #stage #battle-ui #ult-btn.sb-fp-pulse{animation:coachPulse .9s ease-in-out infinite;outline:3px solid #ffd36b;visibility:visible!important}
 html #sb-rpg-card .sb-bank-line{margin:6px 0;font-weight:800;text-align:center;color:#6b4a12}
 /* Gran's bench (audit line 5): a title plus three 48 px rows, about 220 px tall, fits 320x568. */

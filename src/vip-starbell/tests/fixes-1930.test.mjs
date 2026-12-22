@@ -12,10 +12,10 @@ check('fix 6: joystick dead zone <= 8 px and a 20 px hold gives >= half speed, o
  const a=g.match(/strength=Math\.max\(0,Math\.min\(1,\(len-(\d+)\)\/(\d+)\)\)/);assert.ok(a);assert.ok(+a[1]<=8);assert.ok((20-a[1])/a[2]>=.5,'mouse path: '+((20-a[1])/a[2]).toFixed(2));
  const b=g.match(/const len=Math\.hypot\(dx,dy\),max=(\d+),dead=(\d+);/);assert.ok(b);assert.ok(+b[2]<=8);assert.ok((20-b[2])/(b[1]-b[2])>=.5,'touch path: '+((20-b[2])/(b[1]-b[2])).toFixed(2));});
 check('fix 3: a Skye pick is the answer in one tap (no separate 就这样)',()=>{const w=src('js/rpg/win-card.mjs');assert.match(w,/go\.disabled=false;go\.onclick\(\);\};row\.append\(b\);\}/);assert.match(w,/go\.hidden=true;box\.append\(row,go\)/);});
-check('audit 19:34Z item 2: phones get the short price inside the Ultimate button',()=>{assert.match(src('js/rpg/loop-core.mjs'),/const narrow=\(\)=>\(win\.innerWidth\|\|390\)<=430;/);assert.match(src('css/vip-polish.css'),/@media \(max-width:430px\)\{html #stage #battle-ui #ult-btn \.sb-fp-price\{font-size:12px;white-space:nowrap\}/);});
+check('audit 19:34Z item 2: phones get the short price inside the Ultimate button',()=>{assert.match(src('js/rpg/loop-core.mjs'),/const narrow=\(\)=>\(win\.innerWidth\|\|390\)<=430;/);assert.match(src('css/vip-polish.css'),/@media \(max-width:430px\)\{html #stage #battle-ui #ult-btn \.sb-fp-price\{font-size:12px;white-space:nowrap\}html #stage #battle-ui #ult-btn:has\(\.sb-fp-price\)\{min-width:56px!important\}\}/);});
 check('audit 19:34Z item 4: the first prep card says a real-time fight is next, in zh and en',()=>{const u=src('js/ui.js');assert.match(u,/className='sub sb-fight-bridge'/);assert.match(u,/这是实时战斗：左边拖动走位，右边点按钮出招。/);assert.match(u,/This is a real-time fight: drag on the left to move, tap the buttons on the right to act\./);});
 check('review r1: no idle auto-cast in the loop fights; the pick floor holds a second hit; Skye never over a fight; visitWild drops the walk',()=>{
- assert.match(src('js/battle.js'),/if\(this\.autoMode\|\|this\.ultCinematic\|\|this\.coach\|\|this\._vipWild\)\{ this\._ultReadyT=0;/);
+ assert.match(src('js/battle.js'),/if\(this\._ultReadyT>=9 && !this\._ultAutoFired && !this\._vipWild\)\{/);
  assert.match(src('js/rpg/loop-core.mjs'),/if\(!this\._fp\)return Math\.min\(Math\.max\(0,e\.hp\),e\.maxhp\*PICK\.hold\);/);
  assert.match(src('js/rpg/win-card.mjs'),/\|\|win\.__game\?\.scene==="battle"\|\|!!win\.__game\?\.battle;/);
  assert.match(src('js/resonance/world-runtime.mjs'),/game\?\.battle\)return;dropPending\(\);encounter/);

@@ -4326,8 +4326,7 @@ class CaptureBattle {
   // cohort fired 0 ults). While full & manual: re-flash the ready banner every
   // few seconds, and after a longer idle auto-cast it once so they SEE the payoff.
   tickUltReminder(dt){
-    // starbell-9b review r1 #1: the region-1 loop fights price the full meter (finish pick, banking); the idle auto-cast would spend it for the player
-    if(this.autoMode||this.ultCinematic||this.coach||this._vipWild){ this._ultReadyT=0; this._ultRemindT=0; return; }
+    if(this.autoMode||this.ultCinematic||this.coach){ this._ultReadyT=0; this._ultRemindT=0; return; }
     if(this.ult<100){ this._ultReadyT=0; this._ultRemindT=0; return; }
     this._ultReadyT=(this._ultReadyT||0)+dt;        // total idle-while-ready (drives the failsafe)
     this._ultRemindT=(this._ultRemindT||0)+dt;      // cadence counter for re-flashing the prompt
@@ -4335,7 +4334,8 @@ class CaptureBattle {
       this._ultReadyBanner=1.2; this._ultRemindT=0;
       window.MorrowwishAudio?.effect?.('ready');
     }
-    if(this._ultReadyT>=9 && !this._ultAutoFired){          // failsafe auto-cast so the payoff is never missed
+    // starbell-9b review r1 #1 / r2 #1: the region-1 loop fights price the full meter (finish pick, banking), so the reminder flashes but the idle auto-cast never spends it
+    if(this._ultReadyT>=9 && !this._ultAutoFired && !this._vipWild){          // failsafe auto-cast so the payoff is never missed
       this._ultAutoFired=true;
       this.game.toast({en:'Auto-unleashing your ultimate!',zh:'自动释放必杀技！'});
       this.ultimate();
