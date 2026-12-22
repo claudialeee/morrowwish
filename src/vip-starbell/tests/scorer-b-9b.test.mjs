@@ -1,4 +1,4 @@
-// starbell-9c: scorer B's starbell-9b file (evidence/vip8-appeal-b/starbell-9b-33eabf40.md), ranked fixes 1-3, 6, 7.
+// starbell-9c: scorer B's starbell-9b file (evidence/vip8-appeal-b/starbell-9b-33eabf40.md), ranked fixes 1-3, 5, 6, 7.
 // Red on 871309c78, green after.
 import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'../game');const src=f=>fs.readFileSync(path.join(root,f),'utf8');
@@ -24,4 +24,12 @@ check('B fix 3: the prep card and battle banners are opaque',()=>{
 check('B fix 6: fight 1 shows the attack range around the cat before 「太远」 bites',()=>{
  assert.match(bj,/drawRangeHint\(ctx\)\{const f=this\.me\?\.\(\);if\(!f\?\.alive\|\|this\.autoMode\|\|!\(this\._guidedGuardian&&this\._firstSafe\)\)return;/);assert.match(bj,/this\.drawRangeHint\(ctx\);/);});
 check('B fix 7: a shrinking ring never draws a negative radius',()=>{assert.match(vfx,/ctx\.arc\(e\.x, e\.y, Math\.max\(0, e\.r\), 0, Math\.PI \* 2\)/);});
+const sg=src('js/sunlit-garden.js'),wj=src('js/world.js'),te=src('js/resonance/title-entry.mjs');
+check('B fix 5: the cats stay in the garden under the opening warning line (they vanished before the fight)',()=>{
+ assert.match(wj,/const dialogueActive=window\.__CAT_BOND_CANONICAL_ACTIVE__&&this\.game\.worldDialogueOpen\?\.\(\)&&!document\.getElementById\('cb-traveler-encounter'\);/);
+ assert.match(sg,/const warning=!!document\.getElementById\('cb-traveler-encounter'\);if\(!narrativeAdapter\|\|\(game\.worldDialogueOpen\?\.\(\)&&!warning\)\)return;/);
+ assert.match(sg,/if\(!warning\)for\(const \{npc,x,y,scale,cell\} of talkPositions\)syncTalkMarker/);});
+check('B fix 5: one bell tap is the whole shake; the card says so and names the answer',()=>{
+ assert.match(te,/body\.textContent=tr\("叮——（摇一下就够了）","Ding! \(One ring is enough\)"\);label\.textContent=tr\("听……","Listen…"\);/);
+ assert.match(te,/body\.textContent=tr\("叮——！远处有谁回了一声","Ding! Someone far off rang back"\);/);});
 console.log('scorer-b-9b: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

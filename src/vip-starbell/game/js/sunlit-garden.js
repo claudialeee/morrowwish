@@ -360,7 +360,7 @@
     if(!residents)return;
     hideTalkMarkers();
     if(!narrativeAdapter&&window.CatBondResonanceNPC?.gardenAdapter)registerNarrativeAdapter(window.CatBondResonanceNPC.gardenAdapter);
-    lastNpcHits=[];hitState=null;if(!narrativeAdapter||game.worldDialogueOpen?.())return;
+    lastNpcHits=[];hitState=null;/* starbell-9c (scorer B 9b fix 5): the cats stay on screen under the opening warning line; it covers the stage, so no tap reaches them */const warning=!!document.getElementById('cb-traveler-encounter');if(!narrativeAdapter||(game.worldDialogueOpen?.()&&!warning))return;
     let npcs;try{npcs=narrativeAdapter.getHomeNpcs()||[]}catch(error){console.warn('Garden NPC availability failed',error);return}
     if(!Array.isArray(npcs))return;hitState=state();
     const v=window.CatBondResonance?.view?.(),ending=!!v?.ending;
@@ -389,7 +389,7 @@
       catch(error){console.warn('Sunlit Garden NPC art unavailable:',npc.id,error);}
     }
     const avoid=[...npcRects,...reservedControls];const guideRect=guide&&!guide.hidden?guide.getBoundingClientRect():null;if(guideRect)avoid.push({left:guideRect.left-r.left,top:guideRect.top-r.top,right:guideRect.right-r.left,bottom:guideRect.bottom-r.top});
-    for(const {npc,x,y,scale,cell} of talkPositions)syncTalkMarker(ctx,width,height,npc,x,y,scale,avoid,cell);
+    if(!warning)for(const {npc,x,y,scale,cell} of talkPositions)syncTalkMarker(ctx,width,height,npc,x,y,scale,avoid,cell);
     if(ending){const meta=JSON.stringify({page:guestPage,visible:talkPositions.map(({npc,cell})=>({id:npc.id,box:cell?.box||null})),total:(game.yard?.entities?.length||0)+gardenGuests(v).filter(id=>HOME_ANCHORS[id]&&!(game.yard?.entities||[]).some(e=>e.cat.storyActor===id)).length});if(root.dataset.guestLayout!==meta)root.dataset.guestLayout=meta;}else delete root.dataset.guestLayout;
     window.GardenExploration?.draw?.(root,ctx,width,height,npcRects);
   }
