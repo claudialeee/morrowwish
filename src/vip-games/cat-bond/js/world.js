@@ -239,9 +239,14 @@ class CatEntity {
   }
 }
 
+// Name tags drawn this frame (reset in World.draw) so two cats standing close never print
+// their tags on top of each other (stranger at fe2be84e: 「汤圆 L·奶酥 Lv.2」 collided).
+let YARD_TAGS = [];
 function roundTag(ctx, x, y, text) {
   ctx.font = 'bold 11px sans-serif';
   const w = ctx.measureText(text).width + 12;
+  for (let k = 0; k < 6 && YARD_TAGS.some(r => Math.abs(r.x - x) < (r.w + w) / 2 + 2 && Math.abs(r.y - y) < 18); k++) y -= 18;
+  YARD_TAGS.push({ x, y, w });
   ctx.fillStyle = 'rgba(20,12,30,0.75)';
   roundRectPath(ctx, x - w / 2, y - 9, w, 16, 8); ctx.fill();
   ctx.fillStyle = '#ffe9f2';
@@ -877,6 +882,7 @@ class YardScene {
     }
     if (this.hide && !this.hide.found) drawables.push({ y: this.hide.spot.y + 0.1, kind: 'hide', ref: this.hide });
     drawables.sort((a, b) => a.y - b.y);
+    YARD_TAGS = [];
     for (const d of drawables) {
       if (d.kind === 'bush') this.drawBush(ctx, d.ref);
       else if (d.kind === 'building') this.drawBuilding(ctx, d.ref);

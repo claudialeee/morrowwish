@@ -1012,7 +1012,8 @@ class Game {
     // No damage, movement, or timer runs until the player starts or skips.
     const firstBattleHelp=()=>{
       if(this.scene!=='battle'||!this.battle)return;
-      if(!this.battle.autoMode&&this.battle.coach)this.showFirstManualTutorial();
+      // The first fight's short move-and-dodge step runs in play: no 「准备开战」 panel before it.
+      if(!this.battle.autoMode&&this.battle.coach&&!this.battle.coach.short)this.showFirstManualTutorial();
       else if(this.battle.autoMode&&!State.S.battlePrefs?.tutorialSeen&&(State.S.catchCount||0)===0){
         this.battleTutorial={step:0,auto:true};
         this.setBattleHelpVisible(true);
@@ -2039,6 +2040,9 @@ class Game {
     }
     // One toast at a time everywhere, and a repeat of the one on screen is dropped (stranger at 0546cf38: stacked hints).
     if(!battle){if(wrap.lastElementChild?.textContent===message)return;wrap.replaceChildren();}
+    // Never on top of the guide banner (stranger at fe2be84e: the two stacked at the top): sit just below it.
+    if(!battle){const g=document.getElementById('first-quest'),r=g&&g.offsetParent&&g.textContent.trim()?g.getBoundingClientRect():null,base=wrap.offsetParent?.getBoundingClientRect?.();
+      wrap.style.top=r&&base&&r.height?Math.round(r.bottom-base.top+6)+'px':'';}
     el.textContent=message;wrap.appendChild(el);
     setTimeout(()=>{if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},battle?850:1600);
     setTimeout(()=>el.remove(),battle?1250:2100);

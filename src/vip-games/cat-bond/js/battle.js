@@ -331,6 +331,23 @@ class CaptureBattle {
     if (!S) return null;
     if (S.battlePrefs?.manualTutorialSeen || this.autoMode || this._firstDuoShowcase) return null; // first manual battle, even after auto battles
     const touch = !!this.game.isTouch;
+    // The very first fight (nothing befriended yet) gets one short guided step instead of the
+    // optional 5-part drill: move once, then dodge once (stranger at fe2be84e never moved or
+    // dodged because the drill sat behind an opt-in button). No extra panel; it runs in play.
+    if (this.firstBattleManual) return { short: true, i: 0, _finishStamped: false, steps: [
+      { key: 'move', hl: null,
+        zh: touch ? '👋 先拖动左下角的摇杆，让猫咪走两步' : '👋 先按 W A S D，让猫咪走两步',
+        en: touch ? '👋 First, drag the stick at the bottom left to walk your cat' : '👋 First, press W A S D to walk your cat',
+        done: b => b._coachMoved },
+      { key: 'dodge', hl: 'mv-dodge',
+        zh: touch ? '🌀 野猫扑过来时，点「闪避」躲开一次' : '🌀 野猫扑过来时，按空格键「闪避」躲开一次',
+        en: touch ? '🌀 When the wild cat lunges, tap "Dodge" once to slip away' : '🌀 When the wild cat lunges, press Space to "Dodge" once',
+        done: b => b._coachDodged },
+      { key: 'finish', hl: null,
+        zh: '🎉 就是这样！继续攻击，打空野猫的斗志就能收服它。',
+        en: '🎉 That\'s it! Keep attacking: empty its spirit to tame it.',
+        done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
+    ] };
     // Each step: {key, zh, en, done(battle)} — advances when done() is true.
     const steps = [
       { key: 'move', hl: null,
@@ -374,7 +391,7 @@ class CaptureBattle {
     // held during move/attack/skill) resume instead of standing frozen forever.
     c._stepT = (c._stepStarted === c.i) ? (c._stepT || 0) + dt : 0;
     c._stepStarted = c.i;
-    if (step.key !== 'finish' && c._stepT > 12) { c.i++; c._stepStarted = -1; return; }
+    if (step.key !== 'finish' && c._stepT > (c.short ? 25 : 12)) { c.i++; c._stepStarted = -1; return; }
     if (step.key === 'finish' && !c._finishStamped) { this._coachFinishAt = this.t; c._finishStamped = true; }
     // show the coaching line + highlight the relevant control
     const en = window.MorrowwishI18n?.get?.() !== 'zh';
@@ -382,7 +399,7 @@ class CaptureBattle {
     this._coachHighlight = step.hl;
     // advance when the player completes the step
     if(step.done(this)){
-      if(step.key==='move')this._coachAttacked=0;
+      if(step.key==='move'){this._coachAttacked=0;if(c.short)this._coachDodged=false;}
       if(step.key==='attack')this._coachUsedSkill=false;
       if(step.key==='skill')this._coachDodged=false;
       c.i++;
@@ -7638,7 +7655,8 @@ class CaptureBattle {
       ctx.font='900 '+((this.game.isTouch?26:36)*pop)+'px system-ui, sans-serif';
       ctx.fillStyle='#ffd36b'; ctx.shadowColor='#ff9b3c'; ctx.shadowBlur=18;
       // Says how (stranger at 0546cf38: 「收服它！」 gave no instruction; attacking is what finishes it).
-      ctx.fillText(en?'Keep attacking to tame it!':'继续攻击，收服它！',W/2,this.topMargin+70);
+      // Fits inside the screen (stranger at fe2be84e: it ran off both edges at 390 px).
+      ctx.fillText(en?'Keep attacking to tame it!':'继续攻击，收服它！',W/2,this.topMargin+70,Math.max(120,W-32));
       ctx.restore();
     }
     // CAPTURE sequence overlay (你不是打死它，是收服它): the subdued wild cat is no
@@ -7688,7 +7706,11 @@ class CaptureBattle {
     // Compact combo badge instead of huge layered text across the cats.
     if(this.combo>=2){
       ctx.save();
-      const x=W-56,y=Math.max(this.topMargin+60,115);
+      // Never under an enemy's name/HP card (stranger at fe2be84e: the label covered the combo):
+      // try the right, then the left, then lower down until the badge sits clear.
+      const hits=(bx,by)=>(this.enemies||[]).some(e=>e&&e.alive&&Math.abs(e.x-bx)<92&&by>e.y-118&&by<e.y+50);
+      let x=W-56,y=Math.max(this.topMargin+60,115);
+      if(hits(x,y)){const spots=[[56,y],[W-56,y+80],[56,y+80]];const ok=spots.find(([sx,sy])=>!hits(sx,sy));if(ok)[x,y]=ok;}
       ctx.globalAlpha=.67+.25*Math.max(0,this.comboT)/1.3;
       ctx.fillStyle='rgba(45,58,64,.54)';
       ctx.beginPath();ctx.roundRect(x-32,y-17,65,29,12);ctx.fill();
