@@ -205,7 +205,8 @@ class CaptureBattle {
     this.captureReady = false;
 
     // --- control mode: 'manual' | 'auto' (commander). Toggle in-battle. ---
-    this.autoMode = !!(window.State?.S?.battlePrefs?.autoBattle);
+    // VIP: a fresh profile's first battle is always manual, so the built-in guided tour (initCoach) runs; Auto comes after it.
+    this.autoMode = !!(window.State?.S?.battlePrefs?.autoBattle) && !!window.State?.S?.battlePrefs?.manualTutorialSeen;
     this.commandTarget = null;    // commander focus-fire locked enemy {id}
 
     // --- shared ---
@@ -260,6 +261,8 @@ class CaptureBattle {
     // actually performs the action, so they LEARN by doing. While coaching the
     // early steps, enemies hold fire so a beginner isn't overwhelmed. ---
     this.coach = this.initCoach();
+    // VIP: the whole first guided battle cannot be lost (HP floor stays after the tour's last step).
+    this._firstSafe = !!this.coach;
   }
 
   // Seeded RNG for the deterministic world-model verifier (sim/tests only). After this,
@@ -922,6 +925,7 @@ class CaptureBattle {
   }
 
   toggleAuto() {
+    if (!this.autoMode && this.coach) return null; // VIP: Auto unlocks after the guided first battle (null = refused)
     this.autoMode = !this.autoMode;
     if(this.autoMode)this.autoUsed=true;
     // Store the choice once. Every future encounter defaults to the player's
@@ -2708,7 +2712,7 @@ class CaptureBattle {
       if (!info) continue;
       if (info.dps) {
         const d = f.maxhp * info.dps * dt;
-        f.hp = Math.max(0, f.hp - d);
+        f.hp = Math.max((this.coach || this._firstSafe) ? 1 : 0, f.hp - d);
         if (Math.random() < dt * 3) this.vfx.text(f.x + (Math.random() * 16 - 8), f.y - 18, '-' + Math.max(1, Math.round(f.maxhp * info.dps)), info.color, 10);
         if (f.hp <= 0 && f.alive) this.onFaint(f);
       }
@@ -5081,7 +5085,7 @@ class CaptureBattle {
       // the wild cat FLEEING (neutral "got away", not a scored defeat) — result='flee' already
       // renders that screen. An over-levelled fight the player genuinely can't win still ends
       // here, honestly, as the prey escaping rather than a silent clock-loss at full HP.
-      if (this.t > 85 && !this.done && !this.storyEncounter && !this.resonanceFinale) { this._timeCapLoss = true; this.finish(false); }
+      if (this.t > 85 && !this.done && !this.storyEncounter && !this.resonanceFinale && !this._firstSafe) { this._timeCapLoss = true; this.finish(false); }
     }
     // First-fight coach: while teaching move/attack/skill, enemies stand down so a
     // brand-new player can learn the controls without taking damage.
@@ -6465,10 +6469,11 @@ class CaptureBattle {
     // First-fight coach: a beginner can take hits to learn, but never dies during
     // the tutorial — damage is gentled and HP floored so the first fight is safe.
     if (this.coach) dmg *= 0.35;
+    else if (this._firstSafe) dmg *= 0.6;
     // Barrier (shieldT) reduction now lives in resolveHit, which every enemy hit
     // routes through. hurtMe lands the (already shield-adjusted) damage.
     dmg *= this.passiveFactor(f,'incoming');
-    f.hp = Math.max(this.coach ? 1 : 0, f.hp - dmg);
+    f.hp = Math.max((this.coach || this._firstSafe) ? 1 : 0, f.hp - dmg);
     if(dmg>0&&this.t-(this._lastHurtSfx??-5)>.24){
       window.MorrowwishAudio?.effect?.('combat_hurt');
       this._lastHurtSfx=this.t;
