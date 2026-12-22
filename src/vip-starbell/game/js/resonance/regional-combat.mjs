@@ -413,31 +413,34 @@ function install(){
  // at the spot where you stood when the glow began. Dodge (or step out of the ring) and it misses, staggering for a counter.
  const LUNGE=Object.freeze({first:4.2,period:6.4,glow:1.0,dash:.28,radius:58,hit:.26,stagger:1.6});
  function bellLunge(b,r,dt){
-  const e=b.liveEnemies()[0],me=b.me?.();if(!e||!me)return false;const L=r.lunge||(r.lunge={phase:"idle",next:LUNGE.first,told:false});
+  const e=b.liveEnemies()[0],me=b.me?.();if(!e||!me)return false;const L=r.lunge||(r.lunge={phase:"idle",next:b._guidedGuardian?1.4:LUNGE.first,told:false});
   if(L.phase==="idle"){if(r.cast)return false;L.next-=dt;if(L.next>0)return false;
    L.phase="glow";L.t=LUNGE.glow;L.tx=me.x;L.ty=me.y;L.ox=e.x;L.oy=e.y;L.ring=0;L.safe=new Set();e.pose="windup";
    if(!L.told){L.told=true;notice(b,"它发光了——马上扑向你站的地方！点「闪避」或走开。","It glows, then lunges where you stand! Dodge or step away.");}
-   b.vfx.text(e.x,e.y-58,tr(["✦ 发光了！","✦ Glowing!"]),"#ffd36b",18);return true;}
+   b.vfx.text(e.x,e.y-58,tr(["✦ 发光了！","✦ Glowing!"]),"#ffd36b",18);if(b._guidedGuardian)b.vfx.text(me.x,me.y-72,tr(["⚠ 它要扑过来！闪避或走开","⚠ It will lunge! Dodge or step away"]),"#c81e1e",22);return true;}
   if(L.phase==="glow"){L.t-=dt;L.ring-=dt;if(L.ring<=0){L.ring=.22;b.vfx.ring(e.x,e.y,{r0:30,vr:90,life:.4,color:"#ffd36b",width:4});b.vfx.ring(L.tx,L.ty,{r0:LUNGE.radius,vr:-30,life:.3,color:"#ff7a5a",width:3});}
    if(L.t<=.3)for(const f of living(b))if((f.inv||0)>0||f.dashT>0)L.safe.add(f);
    if(L.t<=0){L.phase="dash";L.t=LUNGE.dash;L.ox=e.x;L.oy=e.y;}return true;}
   if(L.phase==="dash"){L.t-=dt;const k=1-Math.max(0,L.t)/LUNGE.dash;e.x=L.ox+(L.tx-L.ox)*k;e.y=L.oy+(L.ty-L.oy)*k;
    for(const f of living(b))if((f.inv||0)>0||f.dashT>0)L.safe.add(f);
    if(L.t>0)return true;
-   let hit=false;for(const f of living(b)){if(L.safe.has(f)||Math.hypot(f.x-L.tx,f.y-L.ty)>LUNGE.radius)continue;hit=true;b.hurtMe(f.maxhp*LUNGE.hit,f.x,f.y,f);}
+   let hit=false;for(const f of living(b)){if(L.safe.has(f)||Math.hypot(f.x-L.tx,f.y-L.ty)>LUNGE.radius)continue;hit=true;b.hurtMe(f.maxhp*(b._guidedGuardian?.4:LUNGE.hit),f.x,f.y,f);}
    b.vfx.ring(L.tx,L.ty,{r0:16,vr:160,life:.45,color:hit?"#ff5a5a":"#9fe3a8",width:5});
    b.vfx.text(L.tx,L.ty-60,hit?tr(["被扑中了！下次发光时先闪避","Hit! Dodge the next glow"]):tr(["躲开了！快反击","Dodged! Counter now"]),hit?"#ff8a8a":"#9fe3a8",18);
-   e.pose=null;if(!hit){e.staggerT=Math.max(e.staggerT||0,LUNGE.stagger);}L.phase="idle";L.next=LUNGE.period;return true;}
+   e.pose=null;if(!hit){e.staggerT=Math.max(e.staggerT||0,LUNGE.stagger);}L.phase="idle";L.next=LUNGE.period;if(b._guidedGuardian){b._postLungeDone=true;b.vfx.text(e.x,e.y-70,hit?tr(["它累了，现在打倒它！","It is tired. Finish it!"]):tr(["好闪避！打倒它！","Nice dodge! Finish it!"]),"#fff1b8",20);}return true;}
   return false;
  }
  function tick(b,dt){
   const r=b.regionalCombat;if(r)echoClock(r);if(r)paintEcho(b);if(!r||b.done||b.captureSeq||b.coachHoldsEnemies?.()||b.game.battleHelpOpen||b.duoRun||b.duoCinematic||b.ultCinematic)return;
+  // starbell-5: the bell-house rematch uses its glow-then-lunge pattern all fight; the guided first fight gets one real,
+  // unprompted lunge after its four lessons (scorer B afa36e3f: "a tutorial wearing a boss costume"), then it can be finished.
+  const lungeFight=b.libraryEncounter?.bossId==="bellhouse"||(b._guidedGuardian&&!b.coach&&!b._postLungeDone);
+  if(lungeFight&&living(b).length&&b.liveEnemies().length&&bellLunge(b,r,dt))return;
   if((r.hazardEnabled===false&&!b.postgameRuins)||!living(b).length||!b.liveEnemies().length)return;
   // A lingering arena echo exerts sustained pressure independent of the
   // automatic dodge targeting. Use ordinary damage, not an HP cap or victory gate.
   if(r.balance?.pressure){r.pressureClock=(r.pressureClock||0)+dt;if(r.pressureClock>=3.1){r.pressureClock-=3.1;for(const f of living(b)){if((f.inv||0)>0)continue;const low=Math.max(.35,Math.min(1,f.hp/f.maxhp/.40));b.hurtMe(f.maxhp*r.balance.pressure*low,f.x,f.y,f);b.vfx.ring(f.x,f.y,{r0:12,vr:95,life:.45,color:r.kit.color,width:3});}}}
   if(r.recoveryUntil&&b.t>=r.recoveryUntil){r.recoveryUntil=0;paintHud(b);}
-  if(b.libraryEncounter?.bossId==="bellhouse"&&bellLunge(b,r,dt))return;
   if(r.cast){
     if(r.kit.kind==="gale"&&r.keepsakeGaleCast!==r.cast){const direction=r.cycle%2?1:-1;for(const f of living(b)){if((f.inv||0)>0)continue;f.x=clamp(f.x+direction*22*Math.min(.05,dt),32,b.W-32);}}
     const before=r.cast.remaining;r.cast.remaining-=dt;

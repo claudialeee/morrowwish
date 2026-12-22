@@ -50,7 +50,7 @@ export function gainsOf(before,after){if(!before||!after)return [];const out=[];
  const hp=((after.vit|0)-(before.vit|0))*8;if(hp>0)out.push(["生命 +"+hp,"HP +"+hp]);return out;}
 export function growthOf(S,before){const h=hero(S);if(!h)return null;const level=h.level|0||1,xp=h.xp|0,next=xpNext(level),up=!!before&&level>(before.level|0);
  return {level,xp,next,left:Math.max(0,next-xp),up,from:before?.level|0||level,gains:up?gainsOf(before?.stats,h.stats):[]};}
-const isGuardian=b=>!!(b?.libraryEncounter||b?.forgeState||b?.storyBoss||b?.regionalCombat);
+const isGuardian=b=>!!(b?.libraryEncounter||b?.forgeState||b?.storyBoss||b?.storyEncounter);/* a wild cat in a region also carries the regional kit (regionalCombat): that is not a guardian */
 const regionOf=b=>String(b?.libraryEncounter?.region||b?.regionalCombat?.region||b?._analyticsRegion||"");
 // What the card shows for one won fight (pure; tested).
 export function planCard(S,b,before){
@@ -58,7 +58,7 @@ export function planCard(S,b,before){
  const key=first?"first":guard?"guardian":null;
  return {growth:growthOf(S,before),memory:key?[...MEMORY[key]]:null,cliff:key?[...CLIFF[key]]:null,
   talent:points(S)>0&&!first?offers(S).slice(0,2).map(t=>t.id):[], // director 09:38Z: the first win (before 回响 is taught) has no talent pick; the point waits
-goal:[...(first&&region==="harbor"?GOAL.harbor:GOAL.any)],first,did:first?[...DID]:null,waiting:first&&points(S)>0};}
+goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main quest, never a different place */first,did:first?[...DID]:null,waiting:first&&points(S)>0};}
 // starbell-5: every win names the next thing to unlock and how far away it is (RPG-CORE "Next unlock: X, N to go").
 export function nextUnlock(S){
  const R=S?.vipRpg||{},done=S?.resonance?.completed||[],cats=S?.cats||[];
@@ -131,9 +131,13 @@ export function showWinCard(doc,card,onDone){
   box.append(row);go.disabled=true;go.dataset.talent="1";pickTalent=()=>chosen&&pick(chosen);}
  if(card.cliff)box.append(el(doc,"div","rc-line",tr(card.cliff)));
  // The goal names the live main-quest step when the map shows one, so card and quest pill agree.
- const live=(doc.querySelector(".rw-next")?.textContent||"").replace(/^主线下一步：|^Main quest next: /,"").trim();
- box.append(el(doc,"div","rc-goal",tr(["下一步：","Next: "])+(card.goalFixed?tr(card.goalFixed):live||tr(card.goal).replace(/^下一步：|^Next: /,""))));
- go.onclick=()=>{if(go.disabled)return;pickTalent?.();close();};
+ const liveGoal=()=>(doc.querySelector(".rw-next")?.textContent||"").replace(/^主线下一步：|^Main quest next: /,"").trim();
+ const goalText=()=>tr(["下一步：","Next: "])+(liveGoal()||tr(card.goal).replace(/^下一步：|^Next: /,""));
+ if(card.side)box.append(el(doc,"div","rc-small rc-side",tr(card.side)));
+ const goalEl=el(doc,"div","rc-goal",goalText());box.append(goalEl);
+ // The map redraws its quest bar a moment after the fight ends: keep the card's Next in step with it.
+ const sync=win0=>{const t=goalText();if(goalEl.textContent!==t)goalEl.textContent=t;};const timer=(doc.defaultView||globalThis).setInterval(sync,300);
+ go.onclick=()=>{if(go.disabled)return;(doc.defaultView||globalThis).clearInterval(timer);pickTalent?.();close();};
  box.append(go);go.focus({preventScroll:true});return {close};
 }
 // One choice, one primary button: the button stays disabled until a pick (no default pick).
@@ -176,9 +180,9 @@ function install(win){
   const card=planCard(S,b,before);if(pending0?.result)card.result=pending0.result;
   // starbell-4: Gran's request (with its contradiction) follows the guided win; wild fights 2-3 report its progress.
   if(card.first&&regionOf(b)==="harbor")card.cliff=[...GRAN.cliff];/* one next target: the goal stays the main quest */
-  if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2)card.did=SLOT2.did(b._vipSlot2);card.goalFixed=n>=2?[...GRAN.done]:GRAN.goal(n);}if(card.first){rpg(S).firstWin=1;save();}else if(!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* review r5 #12: a veteran save skips Gran's starter fights */
+  if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2)card.did=SLOT2.did(b._vipSlot2);card.side=n>=2?[...GRAN.done]:GRAN.goal(n);}/* the tassel is a side line; Next stays the main quest */if(card.first){rpg(S).firstWin=1;save();}else if(!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* review r5 #12: a veteran save skips Gran's starter fights */
   card.unlock=nextUnlock(S);
-  try{const rc=card.cliff||card.goalFixed||card.goal;if(rc)win.localStorage?.setItem(RECAP_KEY,JSON.stringify([rc[0],rc[1]]));}catch{}
+  try{const rc=card.cliff||card.side||card.goal;if(rc)win.localStorage?.setItem(RECAP_KEY,JSON.stringify([rc[0],rc[1]]));}catch{}
   if(card.first){try{const t=win.StarbellBellTalents?.state?.(S),lv=hero(S)?.level|0;if(t&&lv>(t.seen|0))t.seen=lv;}catch{}} /* the old picker also waits for the next level */showWinCard(doc,card);};
  // Director RETURN 10:28Z: a guardian win folds its result into the card (no separate result panel).
  win.StarbellWinCard={fold(result){if(!pending)return false;pending.result=result;win.__sbRpgCardPending=true;win.setTimeout(show,250);return true;}};
