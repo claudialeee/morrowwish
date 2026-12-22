@@ -95,3 +95,8 @@
 .lf.has-choices>.lf-notes[open]{display:block;border-radius:12px}
 .lf.has-choices>.lf-notes summary{font-size:14px;min-height:44px}
 .lf.has-choices .lf-shelf{border:0;border-top:1px solid #e1e4ee;border-radius:0;padding:10px 0 0}
+/* The duel's clue sheet: clues as a two-column grid of chips, so the screen holds them all. */
+.lf-sheet{margin:6px 0 10px}
+.lf-sheet .lf-meta{margin:0 0 8px}
+.lf-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lf-chip.lf-choice{min-height:48px;margin:0;padding:8px 10px;border:2px solid #3d4c87;border-radius:12px;font-size:15px;font-weight:800;color:#3d4c87;text-align:center}

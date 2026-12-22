@@ -89,7 +89,9 @@ const GAMBLE={t:L("窗户早就告诉我了，也告诉过你。","The windows t
 const need=s=>2+(s.f.override?1:0);
 const val=(v,s)=>typeof v==="function"?v(s):v;
 // A weak clue, or one Crane answered, in round 1 gives him his footing back: round 2 runs on a shorter clock.
-function duel(n){return {place:"lobby",time:n===3?"22:20":"22:00",act:4,timer:n===3?8:n===2?s=>s.f.shaky?7:12:12,timeout:-1,
+function duel(n){const D={place:"lobby",time:n===3?"22:20":"22:00",act:4,
+ coach:n===1?L("挑一条线索，戳穿他的话","Pick the clue that breaks his story"):n===2?L("他换了说法。哪条能拆穿？","He changed his story. Which clue breaks it?"):null,
+ ring:n===1?s=>{const i=(D.choices(s)||[]).findIndex(c=>c.card&&CLUES[c.card].strong);return i>=0?'[data-lf="pick"][data-v="'+i+'"]':".lf-sheet"}:n===2?".lf-sheet":null,timer:n===3?8:n===2?s=>s.f.shaky?7:12:12,timeout:-1,
  lines:s=>{const out=[];
   if(n===1){out.push([N,L("十点。客人散了。克兰端着一杯香槟走过来。","Ten o'clock. The guests drift off. Crane strolls over with a glass of champagne.")]);
    // A crack nobody was hurt by is still something Crane will try to call an incident.
@@ -107,11 +109,15 @@ function duel(n){return {place:"lobby",time:n===3?"22:20":"22:00",act:4,timer:n=
    [N,L("他看了一眼表。","He checks his watch.")]);
   return out},
  choices:s=>withHold([...Object.keys(CLUES).filter(c=>CLUES[c].say&&has(s,c)&&!s.used.includes(c)).map(c=>{const call=n===2&&callOf(s,c);
-   return call?{t:call.say,ev:c,do:s=>{s.used.push(c);s.hits+=2;s.f.called=true},res:call.hit}:
-    {t:CLUES[c].say,ev:c,do:s=>{s.used.push(c);if(n===1&&(!CLUES[c].strong||CLUES[c].r1&&!CLUES[c].lie?.(s)))s.f.shaky=true;if(CLUES[c].strong){s.hits+=CLUES[c].lie?.(s)?2:1;if(CLUES[c].lie?.(s))s.f.called=true}},
-     res:CLUES[c].strong?(n===1&&!CLUES[c].lie?.(s)&&CLUES[c].r1?s=>[...val(CLUES[c].hit,s),["crane",CLUES[c].r1]]:CLUES[c].hit):(CLUES[c].rebut||WEAK)}}),
+   // Each clue is a card in the sheet; what it does shows as a chip (called, landed, or answered) plus the score so far.
+   const tally=s=>["fx",[(s.hits>=need(s)?"够了！":"进展 ")+Math.min(s.hits,need(s))+" / "+need(s),(s.hits>=need(s)?"That's enough! ":"Progress ")+Math.min(s.hits,need(s))+" / "+need(s)]];
+   const tag=(res,line)=>s=>[...(val(res,s)||[]),line(s),tally(s)];
+   return call?{t:call.say,ev:c,card:c,do:s=>{s.used.push(c);s.hits+=2;s.f.called=true},res:tag(call.hit,()=>["fx",L("拆穿了！这一下算两样","Called it! That counts double.")])}:
+    {t:CLUES[c].say,ev:c,card:c,do:s=>{s.used.push(c);if(n===1&&(!CLUES[c].strong||CLUES[c].r1&&!CLUES[c].lie?.(s)))s.f.shaky=true;if(CLUES[c].strong){s.hits+=CLUES[c].lie?.(s)?2:1;if(CLUES[c].lie?.(s))s.f.called=true}},
+     res:tag(CLUES[c].strong?(n===1&&!CLUES[c].lie?.(s)&&CLUES[c].r1?s=>[...val(CLUES[c].hit,s),["crane",CLUES[c].r1]]:CLUES[c].hit):(CLUES[c].rebut||WEAK),
+      s=>CLUES[c].strong?["fx",CLUES[c].lie?.(s)?L("当场抓住谎话！算两样","A lie caught! That counts double."):L("这一条他解释不了","He can't explain that one.")]:["fx",L("这一条他接住了","He has an answer for that one.")])}}),
   GAMBLE].concat(n===3?[{t:L("……算了。","…Let it go."),ev:"drop",do:s=>{s.f.backed=true},go:"walks",res:[["crane",L("明智。","Wise.")]]}]:[]),s),
- next:s=>{if(s.hits>=need(s))return "caught";if(n===1&&!s.hits)s.f.shaky=true;if(n===1)s.f.bluff=bluffOf(s);if(n===2)s.f.r3=true;return n<3?"duel"+(n+1):"walks"}}}
+ next:s=>{if(s.hits>=need(s))return "caught";if(n===1&&!s.hits)s.f.shaky=true;if(n===1)s.f.bluff=bluffOf(s);if(n===2)s.f.r3=true;return n<3?"duel"+(n+1):"walks"}};return D}
 
 // The search hub is a race: every look costs twenty minutes, and the second place starts later.
 const LOOKS=s=>s.visited.length?2:3;
