@@ -1383,7 +1383,9 @@ class Game {
       const info=this.battleSkillInfo('basic');
       const full=label+' · '+info.name+'：'+info.desc;
       attack.title=full;attack.setAttribute('aria-label',full);
-      const key=attack.querySelector('.mv-k');if(key&&manual)key.textContent=en?(this.touchAutoFire?'ON':'OFF'):(this.touchAutoFire?'攻击中':'已暂停');
+      // Scorer B afa36e3f #4: during the guided lessons the attack button says what it does (点我攻击 / Tap to attack), not OFF.
+      const guided=!!this.battle?._guidedGuardian&&!!this.battle?.coach&&!this.touchAutoFire;
+      const key=attack.querySelector('.mv-k');if(key&&manual)key.textContent=guided?(en?'Tap to attack':'点我攻击'):en?(this.touchAutoFire?'ON':'OFF'):(this.touchAutoFire?'攻击中':'已暂停');
     }
     const lock=document.getElementById('mv-lock');
     if(lock){

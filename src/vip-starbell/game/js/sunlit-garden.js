@@ -181,7 +181,7 @@
     if(phase==='meet')add('跳过对话，直接去风铃镇','Skip the talk, go to Windchime Town',travel,false);
     guide.append(toggle);if(phase==='meet'){const skip=row.lastElementChild;if(skip)guide.append(skip);}
     const help=document.createElement('details');help.className='sg-optional-guide';
-    const summary=document.createElement('summary');summary.textContent=en?'New player guide · Explore, recruit & train':'新手指南 · 探索、收集与养成';
+    const summary=document.createElement('summary');summary.textContent=en?'Starter guide':'新手指南';
     help.append(summary);
     const entries=[
       ['自由探索','Explore','点道路走动，点发光的东西互动。','Tap paths to walk. Tap glowing things.'],

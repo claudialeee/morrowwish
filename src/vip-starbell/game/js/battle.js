@@ -152,7 +152,7 @@ class CaptureBattle {
     // --- player runtime state: spread the team on the LEFT, INSIDE the playable band
     // [topMargin, H-bottomMargin] so cats are never hidden under the bottom control
     // cluster on tall phones ---
-    if (typeof document !== 'undefined') document.getElementById('battle-ui')?.removeAttribute('data-sb-guided');
+    if (typeof document !== 'undefined') { const ui = document.getElementById('battle-ui'); ui?.removeAttribute('data-sb-guided'); ui?.removeAttribute('data-sb-first'); }
     this.team.forEach((f,i)=>{const top=this.topMargin,bot=this.H-this.bottomMargin;
       if(this.isPortraitArena()){f.x=this.W*(this.team.length===1?.5:.32+(i%2)*.36);f.y=top+(bot-top)*(.76+Math.floor(i/2)*.12);}
       else{f.x=this.W*(.18+(i%2)*.1);f.y=top+(bot-top)*(0.45+i*0.12);}
@@ -311,7 +311,7 @@ class CaptureBattle {
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
-    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[0]={...selected[0],hl:touch?'battle-touch-joystick':null,zh:touch?'👋 欢迎！拖动左下摇杆，让猫咪走两步':'👋 欢迎！按 WASD／方向键，或点一下地面走过去',en:touch?'👋 Welcome! Drag the stick at bottom left to walk':'👋 Welcome! WASD, arrow keys, or click the ground to walk'};selected[1]={...selected[1],zh:'朝守卫攻击一次',en:'Land an attack on the guardian',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:touch?'🌀 它要冲过来了！点「闪避」躲开':'🌀 它要冲过来了！按空格「闪避」躲开',en:touch?'🌀 It is charging! Tap "Dodge"':'🌀 It is charging! Press Space to "Dodge"'};return {steps:selected,i:0,_finishStamped:false,short:true};}
+    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[0]={...selected[0],hl:touch?'battle-touch-joystick':null,zh:touch?'👋 欢迎！拖动左下摇杆，让猫咪走两步':'👋 欢迎！按 WASD／方向键，或点一下地面走过去',en:touch?'👋 Welcome! Drag the stick at bottom left to walk':'👋 Welcome! WASD, arrow keys, or click the ground to walk'};selected[1]={...selected[1],hl:touch?'mv-basic':selected[1].hl,zh:touch?'👊 点右下「毛球出击」，朝守卫攻击一次':'👊 按 J 或按住鼠标，朝守卫攻击一次',en:touch?'👊 Tap Fluff Attack (bottom right) to hit the guardian':'👊 Press J or hold the mouse to hit the guardian',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:touch?'🌀 它要冲过来了！点「闪避」躲开':'🌀 它要冲过来了！按空格「闪避」躲开',en:touch?'🌀 It is charging! Tap "Dodge"':'🌀 It is charging! Press Space to "Dodge"'};return {steps:selected,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
   }
 
@@ -340,7 +340,7 @@ class CaptureBattle {
     this.hint = en ? step.en : step.zh;
     this._coachHighlight = step.hl;
     // Scorer B 10:46Z: the guided first fight shows the controls one at a time (stick, then attack, skill, dodge).
-    if (this._guidedGuardian) { const ui = document.getElementById('battle-ui'); if (ui && ui.dataset.sbGuided !== step.key) ui.dataset.sbGuided = step.key; }
+    if (this._guidedGuardian) { const ui = document.getElementById('battle-ui'); if (ui && ui.dataset.sbGuided !== step.key) ui.dataset.sbGuided = step.key; if (ui && !ui.dataset.sbFirst) ui.dataset.sbFirst = '1'; }
     // VIP director F3: at the dodge step the guardian winds up a charge at the player, slowed, and waits for a dodge.
     if (this._guidedGuardian && step.key === 'move' && this.game.mouse?.down) this._walkTo = { x: Math.max(BATTLE_MARGIN.side, Math.min(this.W - BATTLE_MARGIN.side, this.game.mouse.x)), y: Math.max(this.topMargin, Math.min(this.H - this.bottomMargin, this.game.mouse.y)) };
     if (this._guidedGuardian && step.key === 'dodge') {
@@ -4284,7 +4284,7 @@ class CaptureBattle {
     if(this.ult<100){ this._ultReadyT=0; this._ultRemindT=0; return; }
     this._ultReadyT=(this._ultReadyT||0)+dt;        // total idle-while-ready (drives the failsafe)
     this._ultRemindT=(this._ultRemindT||0)+dt;      // cadence counter for re-flashing the prompt
-    if(this._ultRemindT>=3 && this._ultReadyBanner<=0){     // re-arm the prompt periodically
+    if(this._ultRemindT>=3 && this._ultReadyBanner<=0 && !(this.ultCd>0)){     // re-arm the prompt periodically
       this._ultReadyBanner=1.2; this._ultRemindT=0;
       window.MorrowwishAudio?.effect?.('ready');
     }
@@ -5326,12 +5326,12 @@ class CaptureBattle {
       :touch
         ?(this.captureReady
           ?(english?'Wild cat almost tamed! Keep attacking!':'野猫快被收服了！继续攻击！')
-          :this.ult>=100
+          :this.canUltimate()
             ?(english?'Ultimate ready! Tap the cyclone button':'必杀技已准备好，点击旋风按钮')
             :(english?'Slide left to move · Hold right to attack · Tap Dodge'
               :'左侧滑动移动 · 右侧按住攻击 · 点击闪避'))
         :(this.captureReady?(english?'Wild cat almost tamed! Keep attacking!':'野猫斗志快耗尽了，收服它！')
-          :(this.ult>=100?(english?'Ultimate ready! Press R':'必杀能量已满！按 R 释放')
+          :(this.canUltimate()?(english?'Ultimate ready! Press R':'必杀能量已满！按 R 释放')
             :(packN>1?(english?`Wild pack ${live.length}/${packN} · aim with the mouse · Q/E skills`:`野猫群 ${live.length}/${packN} 只 · 鼠标瞄准 · Q/E 技能`)
               :(english?'Aim with the mouse · click to claw · Q/E skills · Space to dodge':'鼠标瞄准 · 左键猫爪 · Q/E 技能 · 空格闪避'))));
 
@@ -6856,7 +6856,7 @@ class CaptureBattle {
     } catch (_) {}
   }
   finish(win) {
-    if (typeof document !== "undefined") document.getElementById("battle-ui")?.removeAttribute("data-sb-guided");
+    if (typeof document !== "undefined") { const ui = document.getElementById("battle-ui"); ui?.removeAttribute("data-sb-guided"); ui?.removeAttribute("data-sb-first"); }
     this.done = true; this.result = win ? 'win' : 'flee'; this.shakeT = 0.5;
     // A loss is a true DEFEAT (counts toward the mercy band) only on a team wipe or
     // the time-cap stalemate. If a cat is still standing and the clock didn't run out,
@@ -7530,7 +7530,8 @@ class CaptureBattle {
       ctx.restore();
     }
     // Ult-ready announcement banner (one-time when the meter first fills).
-    if(this._ultReadyBanner>0){
+    // Scorer B afa36e3f #5: never say "ready" while the Ultimate button still shows a cooldown.
+    if(this._ultReadyBanner>0&&!(this.ultCd>0)){
       const k=Math.min(1,this._ultReadyBanner/1.4);
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.4); ctx.textAlign='center';
