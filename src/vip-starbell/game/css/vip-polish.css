@@ -154,3 +154,5 @@ html #stage #battle-ui .battle-topbar .battle-enemy-track:not([hidden]):not(.sb-
 /* director 18:03Z line 2: the exit sign is at least 44 px. Line 3: at 320 the win card's Continue stays on screen (pinned to the card bottom). */
 html #stage .sg-npc-talk-marker.sg-chapter-exit{min-height:44px!important;min-width:44px!important}
 html #sb-rpg-card .rc-box>.rc-go{position:sticky;bottom:0;z-index:1;flex:0 0 auto}
+/* director 18:03Z line 6: at 320 the lesson bubble sits just above the joystick, below the player's cat (it covered the cat at bottom 175px). */
+@media (max-width:340px){html #stage #battle-ui #battle-coach-card{bottom:112px!important;top:auto!important}}
