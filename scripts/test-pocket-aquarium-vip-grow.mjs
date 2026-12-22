@@ -729,6 +729,13 @@ try{
     check("a8d failsafe: in the lesson an unfilled second order leaves after 25 s ('That order left') and Show comes back, so Day 1 cannot lock",j3===true&&p.ext.growDays.j3Dropped===true&&pops.includes("That order left")&&sv&&!errors.length,JSON.stringify({j3,drop:p.ext.growDays.j3Dropped,sv,pops:[...new Set(pops)],errors}));
     if(sv)await q.click("#showBtn");await q.waitForTimeout(1800);const st=await q.evaluate(()=>window.__PA_DEBUG__.peek().state||"");const res=await q.locator("#overlay .g-tomorrow").count();
     check("a8d failsafe: that Day 1 still ends in a clear (the result card shows)",res===1,JSON.stringify({st,res}));}finally{await c.close().catch(()=>{});}}});
+  await sec("a8d idle",async keep=>{
+   // first-play auditor 23:39Z (rule H2): on Day 2 the idle hold stops the clock; no fish tag may keep a frozen 'sulks in n s' / bubble countdown meanwhile
+   for(const lang of ["en","zh"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3]),lang});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");
+    await q.click("#overlay .g-card[data-card='0']");await q.click("#growStart");await q.waitForTimeout(300);const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+box.width/2,box.y+box.height-30);
+    await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex(x=>x.kind==='need');g.hungry(i);p.fish[i].hunger=3.2;});
+    await q.waitForTimeout(7500);const idle=await q.evaluate(()=>!!window.__PA_DEBUG__.peek().ext.growDays.idle),co=await q.textContent("#coach"),tags=await q.evaluate(()=>window.__PA_FEAT__.growCore.state().tags.map(t=>t||""));
+    check(`a8d idle (${lang}): while the idle hold stops Day 2's clock no fish tag shows a countdown`,idle&&/Clock paused|时钟停了/.test(co)&&!tags.some(t=>/\d+ ?s\b|\d+s:|\d+ 秒/.test(t))&&!errors.length,JSON.stringify({idle,co,tags,errors}));}finally{await c.close().catch(()=>{});}}});
   await sec("a8c c1",async keep=>{
    // director 21:49Z (c1): on every Grow day a pellet no tap snapped to sinks straight down; no fish turns toward it; the miss says
    // its scoop and water cost at once. Classic is untouched (its suite).

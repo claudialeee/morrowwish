@@ -1368,7 +1368,7 @@ const gSpare=r=>{const n=r.cfg.order?.fish?.length?gLineNeed(r.cfg.order,r.fish)
 function gBubN(r,f){if(!r||f.hunger>=0)return 0;if(r.cfg&&r.cfg.bonus==='grow'&&f.bonusTo&&(f.stage|0)<f.bonusTo&&r.time>gStarWakeAt(r))return -1;
  if(f.sulk>0)return Math.max(1,Math.ceil(f.sulk+.3));if(!(f.content<15))return 0;const v=f._br;if(v==null||v<.2)return 0;return Math.max(1,Math.ceil(f.content/v));}
 // the one countdown on screen: the fish closest to a sulk (with its cost), else the next bubble
-function gCountdownPick(r,fs,roles){let pre=null,bub=null;fs.forEach((f,k)=>{const ro=roles[k];if(!ro||ro.kind==='ready'||ro.kind==='spare')return;
+function gCountdownPick(r,fs,roles){if(r&&r.ext&&r.ext.growDays&&r.ext.growDays.idle)return null;/* auditor 23:39Z rule H2: while the idle hold stops the clock no countdown shows (it could not come true) */let pre=null,bub=null;fs.forEach((f,k)=>{const ro=roles[k];if(!ro||ro.kind==='ready'||ro.kind==='spare')return;
   const p=f.hunger>=0?gPreSulkN(r,f):0;if(p>0&&(!pre||p<pre.n))pre={k,n:p,kind:'pre'};const b=gBubN(r,f);if(b>0&&(!bub||b<bub.n))bub={k,n:b,kind:'bub'};});return pre||bub;}
 // aquarium-8 #2: every hungry pair of order fish is labelled: the one that sulks sooner first (the Who-first round keeps its own labels)
 function gPairTag(r,f,roles){const e=r&&r.ext.growDays;if(!e||!roles||r.cfg.tut||f.hunger<0||f.sulk>0||(e.who&&!e.who.done))return '';
