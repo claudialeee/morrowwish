@@ -163,7 +163,7 @@ const SCENES={
   next:"plan"},
  plan:{place:"lobby",time:s=>["17:15","18:35","19:55"][Math.min(s.visited.length,2)],act:2,kind:"hub",
   lines:s=>s.visited.length>=2?[["hale",L("时间到了，穿梭机正在降落。","That's all the time we have. The shuttle is coming in.")]]:s.visited.length?[["hale",L("还来得及再去一个地方。","There's time for one more place.")]]:
-   [["hale",L("客人八点到。开门前，您还来得及去两个地方。","Guests land at eight. Before then you have time for two places.")]].concat(s.runs?[["hale",L("金钥匙也开得了九号套房。玛戈女士只有一条规矩：客人的房间，没有正当理由不进。","The golden key opens Suite 9 too. Ms. Margot had one rule: no guest's room without good cause.")],[N,L("你想起那个天没亮就坐货运飞船来、订了唯一没有窗的房间的人。这就是理由。","You think of the man who came on a cargo shuttle before dawn and booked the only room with no window. That's cause enough.")]]:[]).concat([
+   [["hale",L("客人八点到。开门前，您还来得及去两个地方。","Guests land at eight. Before then you have time for two places.")]].concat(s.runs?[["hale",L("金钥匙也开得了九号套房。玛戈女士只有一条规矩：客人的房间，没有正当理由不进。","The golden key opens Suite 9 too. Ms. Margot had one rule: no guest's room without good cause.")],["hale",L("客人的安全都押在今晚，我想理由是有了。","With the guests' safety at stake, I'd say there's cause.")]]:[]).concat([
     [N,L("百叶窗为什么会自己关上？你决定先弄清楚。","Why did the shutters close by themselves? You want to know first.")]]),
   // Suite 9 opens only from the second night on.
   spots:s=>s.runs?["dock","screen","office","suite9"]:["dock","screen","office"],max:2,after:"shuttle"},

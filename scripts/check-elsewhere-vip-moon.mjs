@@ -214,6 +214,8 @@ s=tour([1, 0, 'dock',0,1,'leave','screen',1,2,'leave', 1, 'c2','c4', 0]);if(!sai
 // Round-1 rebuttals fit their clue; the tablet gets none of the dust line.
 s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 0, 'c2','c4']);if(said(/Prove I knew/)||said(/proves there was dust/))fail('no round-1 comeback after Suite 9 (only after dust-type clues)');
 if(/\b(c2|c3|c6|s1):\{r1:/.test(fs.readFileSync(dir+'life-moon.js','utf8')))fail('round-1 comeback must not follow Suite 9, the visor, the rider or the tablet');
+if(/You think of the man who came|After last night|cause enough/.test(fs.readFileSync(dir+'life-moon.js','utf8')))fail('Hale gives the night-2 key reason, not the player');
+if(!JSON.stringify(LIFE.scenes.plan.lines({visited:[],runs:1,f:{}})).includes("With the guests' safety at stake"))fail('night-2 Suite 9 reason must be Hale\'s safety line');
 // Freezing at 21:05 is not leaving the room.
 s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'timeout', 'c2','c4']);if(said(/the owner left a room/)||!said(/the owner froze/))fail('a 21:05 timeout must not say you left');
 if(!JSON.stringify(LIFE.epilogue({f:{},runs:1,clues:['s1'],exposed:true},'quiet')).includes('evidence locker'))fail('night 2 with the tablet needs its own epilogue line');
