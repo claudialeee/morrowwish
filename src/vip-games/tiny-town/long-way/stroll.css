@@ -413,3 +413,26 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 @media (max-width:799px),(pointer:coarse){.nz-hud .nz-quest{flex:1 1 100%;order:10;white-space:normal;overflow:visible;text-overflow:clip;min-width:0}}
 .nz-same{color:#a2421d;font-weight:800}
 .arcade-return .lw-alt-links a{border:1px solid var(--line);border-radius:999px;padding:3px 9px;background:var(--panel,#fffdf8);margin-left:4px}
+/* tt-5 active savour: the peak is a gold arc on the ring from the start of the hold; the fill moves toward it */
+.nz-peak{position:absolute;left:50%;top:50%;width:calc(var(--tile)*1.3);height:calc(var(--tile)*1.3);margin:calc(var(--tile)*-.65) 0 0 calc(var(--tile)*-.65);border-radius:50%;pointer-events:none;opacity:0;z-index:2;
+  background:conic-gradient(rgba(255,255,255,.95) 0 var(--f,0%),transparent var(--f,0%) 100%),conic-gradient(transparent 0 var(--p0,60%),#f2b400 var(--p0,60%) var(--p1,75%),transparent var(--p1,75%) 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));transition:opacity .2s}
+.nz-peak.on{opacity:1}
+.nz-peak.hot{filter:drop-shadow(0 0 6px #ffd54a) brightness(1.15);animation:nzPeak .35s ease-in-out infinite alternate}
+@keyframes nzPeak{from{transform:scale(1)}to{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.nz-peak.hot{animation:none}}
+/* tap feedback: a ripple on the tapped tile and a marker on the destination */
+.nz-ripple{position:absolute;pointer-events:none;border-radius:12px;box-shadow:0 0 0 3px rgba(242,180,0,.9) inset;animation:nzRip .65s ease-out forwards;z-index:4}
+@keyframes nzRip{0%{opacity:1;transform:scale(.7)}100%{opacity:0;transform:scale(1.15)}}
+.nz-dest{position:absolute;pointer-events:none;border-radius:12px;border:3px dashed #e2572b;box-sizing:border-box;z-index:3}
+.nz-dest[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.nz-ripple{animation:none;opacity:0}}
+.nz-bake-cost{margin:6px 0 0;padding:6px 8px;border-radius:10px;background:#fff6dc;color:#5b4a1a;font-size:14px;line-height:1.35}
+.nz-combo.low{animation:nzLow .6s ease-in-out infinite alternate}
+@keyframes nzLow{from{opacity:1}to{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.nz-combo.low{animation:none;text-decoration:underline}}
+.nz-ff{font-size:.8em;font-weight:700;margin-left:4px;color:#7a4a12}
+/* stranger 6b5a77f0 (zh 4): the other way on the cue line is a real button */
+.nz-alt-go{display:inline-flex;align-items:center;margin:3px 0 0;padding:2px 9px;min-height:30px;border:1px solid var(--line);border-radius:999px;background:var(--bg,#fff);color:var(--ink,inherit);font:inherit;font-size:13px;line-height:1.25;text-align:left;cursor:pointer;max-width:100%}
+.nz-alt-go:active{transform:translateY(1px)}
+.nz-cueline .nz-alt-go{font-size:13px}

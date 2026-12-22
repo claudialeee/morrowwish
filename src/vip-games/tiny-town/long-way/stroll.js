@@ -13,7 +13,7 @@ var LongWayStrollApi = (function () {
   /* ---------- tuning constants ---------- */
   var REAL_MS_PER_MIN = 20000 / 60;
   var GAZE = 6, GAZE_BLANKET = 9;
-  var WALK_RATE = 1.5; // checker 02f3b693: walking felt slow; a step takes 2/3 of the real time (game minutes per step unchanged)
+  var WALK_RATE = 2.25; // checker 02f3b693 then stranger 6b5a77f0 (zh: "the pace drags"): a step takes 4/9 of the real time (game minutes per step unchanged)
   var DAY_START = 300, NOON = 720;
   var LATE_END = 1380, LATE_END_LANTERN = 1439;
   var LANTERN_MIN = 90, LANTERN_BONUS = 30, LATE_STEP_MUL = 2;
@@ -625,6 +625,24 @@ var LongWayStrollApi = (function () {
     emit(S, out, { kind: 'home', lantern: !!award, lit: lit, short: lit && !award && !S.lanternHome, need: LANTERN_MIN_SAVOURS });
     if (S.t >= S.ctx.sunset) finish(S, 'home', out);
   }
+  // tt-5 active savour (director APPROVED WITH CHANGES): letting go inside the peak finishes the savour now (the rest of
+  // its minutes are saved) and pays BEST_PTS as its own event; the savoured event, its points and the chain follow the
+  // normal rule (startT is unchanged). An early release (taught players, not leaving) slips the ring back by frac.
+  var BEST_PTS = 20;
+  function savourBest(S, P) {
+    var out = [];
+    if (!S || !S.savour || S.ended) return out;
+    var m = momc().byId[S.savour.id]; if (!m) return out;
+    var id = S.savour.id, saved = Math.max(0, S.savour.need - S.savour.got);
+    S.savour.got = S.savour.need; catchMoment(S, P, m, out);
+    S.points = (+S.points || 0) + BEST_PTS; S.bests = (S.bests || 0) + 1;
+    emit(S, out, { kind: 'best', id: id, points: BEST_PTS, saved: saved });
+    return out;
+  }
+  function savourSlip(S, frac) {
+    if (!S || !S.savour || S.ended) return 0;
+    var lose = Math.min(S.savour.got, Math.max(0, +frac || 0) * S.savour.need); S.savour.got -= lose; return lose;
+  }
   // Advance the clock by dm minutes while standing still.
   function standStill(S, P, dm, out) {
     var place = placeAt(S.pos.x, S.pos.y);
@@ -988,7 +1006,7 @@ var LongWayStrollApi = (function () {
   }
 
   return {
-    REAL_MS_PER_MIN: REAL_MS_PER_MIN, WALK_RATE: WALK_RATE, daySenseFor: daySenseFor, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
+    REAL_MS_PER_MIN: REAL_MS_PER_MIN, WALK_RATE: WALK_RATE, BEST_PTS: BEST_PTS, savourBest: savourBest, savourSlip: savourSlip, daySenseFor: daySenseFor, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
     SAVOUR_MUL: SAVOUR_MUL, SAVOUR_PAD: SAVOUR_PAD, LANTERN_MIN: LANTERN_MIN, LANTERN_BONUS: LANTERN_BONUS, COMBO_GAP: COMBO_GAP, COMBO_PTS_MAX: COMBO_PTS_MAX, INVITE_STAY: INVITE_STAY,
     outSavours: outSavours, FOCUS_AWAY: FOCUS_AWAY, SEEN_R: SEEN_R, SIGHT_R: SIGHT_R, TOMORROW_MAX: TOMORROW_MAX, LANTERN_MIN_SAVOURS: LANTERN_MIN_SAVOURS, LATE_END: LATE_END, LATE_END_LANTERN: LATE_END_LANTERN,
     newGame: newGame, newDay: newDay, setDir: setDir, goTo: goTo, setGaze: setGaze, tick: tick, drift: drift,
