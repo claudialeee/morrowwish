@@ -1,0 +1,22 @@
+{
+ "place_postoffice": "place-postoffice.png",
+ "place_library": "place-library.png",
+ "place_bathhouse": "place-bathhouse.png",
+ "place_pier": "place-pier.png",
+ "place_lighthouse": "place-lighthouse.png",
+ "place_lighthouse_isle": "place-lighthouse_isle.png",
+ "place_cliff": "place-cliff.png",
+ "place_tunnel": "place-tunnel.png",
+ "place_windmill": "place-windmill.png",
+ "place_spring": "place-spring.png",
+ "place_heronpool": "place-heronpool.png",
+ "place_mill": "place-mill.png",
+ "place_oldbridge": "place-oldbridge.png",
+ "place_reeds": "place-reeds.png",
+ "place_boathouse": "place-boathouse.png",
+ "place_isle_dock": "place-isle_dock.png",
+ "place_shell_beach": "place-shell_beach.png",
+ "place_chapel": "place-chapel.png",
+ "place_seals": "place-seals.png",
+ "galaxy": "wonder-galaxy.webp"
+}
