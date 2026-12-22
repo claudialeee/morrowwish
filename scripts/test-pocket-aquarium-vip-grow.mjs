@@ -447,6 +447,11 @@ try{
    const v=await page.evaluate(()=>{const l=document.getElementById("goalLbl"),t=document.getElementById("goalTxt"),sea=document.getElementById("sea").getBoundingClientRect(),a=l.getBoundingClientRect(),b=t.getBoundingClientRect();
     return {lbl:l.textContent,txt:t.textContent,above:a.bottom<=sea.top&&b.bottom<=sea.top,shown:a.width>0&&b.width>0&&a.top>=0,clip:l.scrollWidth>l.clientWidth+1||t.scrollWidth>t.clientWidth+1,fs:parseFloat(getComputedStyle(t).fontSize)};});
    check("grow days: at 320x568 the visitor's line (给 + visitor, the order) sits above the tank, uncut",/^给/.test(v.lbl)&&v.txt.length>0&&v.above&&v.shown&&!v.clip&&!errors.length,JSON.stringify(v));});
+  await sec("daily tide",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3])});keep(ctx);page.setDefaultTimeout(4000);
+   const m0=await page.locator("#overlay .g-daily").textContent().catch(()=>"");
+   await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await fillDay1(page);await GD(page,"setRun",{water:95,sulks:0});await page.waitForTimeout(200);await ringBell(page);
+   const c=await page.locator("#overlay .g-daily").textContent().catch(()=>"");await page.click("#growToMap");await page.waitForTimeout(200);const m1=await page.locator("#overlay .g-daily").textContent().catch(()=>"");
+   check("grow days: the map shows a daily tide (3★ on a cleared day today for +20 shells); clearing it pays once and the map says done",/Daily tide: 3★ on Day 1 today for \+20 shells/.test(m0)&&/\+20 shells/.test(c)&&/Daily tide done/.test(m1)&&!errors.length,JSON.stringify({m0,c,m1,errors}));});
   await sec("promise holes",async keep=>{const all=[3,3,3,3,3,3,3,3,3,3,0,0],alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
    const {ctx,page,errors}=await newPage({save:GS(all,alb)});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#overlay .gday[data-i='10']");await page.waitForTimeout(300);const box=await page.locator("#sea").boundingBox();await page.mouse.click(box.x+5,box.y+5);await page.waitForTimeout(300);

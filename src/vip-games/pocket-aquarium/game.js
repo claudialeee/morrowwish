@@ -797,7 +797,8 @@ function growData(){
  const album=Array.isArray(g.album)?[...new Set(g.album.filter(k=>typeof k==='string'&&G_ALBUM.includes(k)))]:[];
  const b=Array.isArray(g.best)?g.best:[],best=Array.from({length:GROW_DAYS_N},(_,i)=>Number.isFinite(b[i])&&b[i]>=0?Math.min(999,Math.floor(b[i])):-1);// best: food left on the day's best 3-star finish (-1: none yet)
  // tried: a day has been played (the map shows its full text); freeHelp: the free Day 2 helper was used
- return save.x.grow={days,album,best,...(g.tried?{tried:true}:{}),...(g.freeHelp?{freeHelp:true}:{})};
+ const daily=g.daily&&typeof g.daily.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(g.daily.date)?{date:g.daily.date}:null;
+ return save.x.grow={days,album,best,...(g.tried?{tried:true}:{}),...(g.freeHelp?{freeHelp:true}:{}),...(daily?{daily}:{})};
 }
 const gPlace=i=>Math.floor(i/3);
 // Why day i is locked ('' when open).
@@ -996,11 +997,12 @@ growEnd=(r,reason)=>{
  const c1=bell&&s.filled,c2=c1&&!e.swaps&&!e.broke&&gWaterNow(r)>=70;// a day rescued by a food swap earns 1 star at most
  const bonusOk={nosulk:r.sulks===0,spare:e.filledLeft>=G_SPARE&&r.sulks<=1,water90:gWaterNow(r)>=90,rare:r.fish.some(f=>f.stage>=3),grow:r.fish.some(f=>f.bonusTo&&(f.stage|0)>=f.bonusTo)}[r.cfg.bonus];
  const c3=c1&&!e.swaps&&!e.broke&&!!bonusOk,st=(c1?1:0)+(c2?1:0)+(c3?1:0);if(c3)r.shells+=G_BONUS_SHELLS;// the bonus pays extra shells too
+ const dl=gDaily(g),dailyWon=!!dl&&!dl.done&&dl.day===r.index&&st===3;if(dailyWon){r.shells+=G_DAILY_SHELLS;g.daily={date:dl.date};}
  g.days[r.index]=Math.max(g.days[r.index],st);
  const bst=gBestRecord(r,g,st);
  const fresh=[];for(const f of r.fish)if(f.stage>=2)for(const sg of f.stage>=3?[2,3]:[2]){const k=f.type+'-'+sg+'-'+r.cfg.place;if(!g.album.includes(k)){g.album.push(k);fresh.push(k);}}
  addShells(st*5);save.shells+=r.shells;persist();
- result={mode:'grow',index:r.index,place:r.cfg.place,stars:st,c1,c2,c3,reason,order:s,water:gWaterNow(r),fresh,shells:r.shells,cfg:r.cfg,bestLeft:bst.left,newBest:bst.fresh,swapped:!!e.swaps,broke:!!e.broke,shown:!!e.shown,scoop:(r.ext.helpers||[]).includes('scoop'),
+ result={mode:'grow',index:r.index,place:r.cfg.place,stars:st,c1,c2,c3,reason,order:s,water:gWaterNow(r),fresh,shells:r.shells,cfg:r.cfg,bestLeft:bst.left,newBest:bst.fresh,swapped:!!e.swaps,broke:!!e.broke,shown:!!e.shown,dailyWon,scoop:(r.ext.helpers||[]).includes('scoop'),
   waterNow:gWaterNow(r),bonusOk:!!bonusOk,why:gOne(gWhy(r,{c1,c2,c3,bell,e}))};
  sfx(st>0?'aq_clear':'aq_fail',st);
  hud();show(growResultScreen);overlay.querySelector('h2')?.focus({preventScroll:true});
@@ -1063,6 +1065,7 @@ const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(
   !tutR&&canNext&&gFreeFor(r.index+1)?gHelpUi(r.index+1):null,
   tutR?null:h('ul',{class:'checks'},...lines.map(([t,met],i)=>{const capRow=(r.swapped||r.broke)&&i>=lines.length-2,cap=met&&capRow,ok=met&&!capRow;// the water and bonus rows after a swap or a broken promise
    return h('li',{class:ok?'done':cap?'capped':''},h('span',{class:'mark'},ok?l.done:cap?(r.swapped?l.gCapped:l.gCappedPromise):l.notYet),h('span',{},t));})),
+  r.dailyWon?h('p',{class:'small g-daily'},tr(l.gDailyWon,{n:G_DAILY_SHELLS})):null,
   r.fresh.length?h('p',{class:'small g-new'},tr(l.gNew,{e:r.fresh.map(gEntryName).join(l.gComma)})):null,
   r.stars>0&&lock?h('p',{class:'small'},tr(l.gNextLock,{d:r.index+2,r:lock})):null,
   h('p',{class:'small shells-won'},tr(l.gShells,{n:r.shells,m:save.shells}))));
@@ -1076,6 +1079,12 @@ const growAlbumScreen={grow:true,render(){
   h('p',{class:'small'},l.gAlbumPink),
   h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'growAlbumBack',on:()=>show(growMapScreen)},l.gBack))));
 }};
+// Daily tide (E3): each date picks one cleared day; 3 stars on it that date pay G_DAILY_SHELLS once. Local date, no server.
+const G_DAILY_SHELLS=20,gToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+function gDaily(g=growData()){const c=g.days.map((n,i)=>n>0?i:-1).filter(i=>i>=0);if(!c.length)return null;const t=gToday();let h=0;for(const ch of t)h=(h*31+ch.charCodeAt(0))>>>0;
+ return {day:c[h%c.length],done:g.daily?.date===t,date:t};}
+Object.assign(T.en,{gDaily:'Daily tide: 3★ on Day {d} today for +{n} shells',gDailyDone:'Daily tide done. A new one tomorrow.',gDailyWon:'Daily tide: +{n} shells!'});
+Object.assign(T.zh,{gDaily:'今日潮汐：今天第 {d} 天拿 3 星，+{n} 贝壳',gDailyDone:'今日潮汐已完成，明天再来。',gDailyWon:'今日潮汐：+{n} 贝壳！'});
 const growMapScreen={grow:true,render(){
  const l=L(),g=growData(),n=gNextDay(g),cfg=growDay(n),v=gVisitor(cfg),total=g.days.reduce((a,b)=>a+b,0);
  // F4: a first-timer sees one short line (who wants what) and Start; the rules are taught in play
@@ -1087,6 +1096,7 @@ h('h2',{},l.gTitle),fresh?null:h('p',{class:'g-lead'},l.gLead),
   h('p',{class:'small g-next'+(fresh?' g-first':'')},(fresh?'':tr(l.gNext,{d:n+1,p:l.places[cfg.place]})+' · ')+tr(l.gWants,{v:v[0]+(lang==='en'?', '+v[1]+',':'（'+v[1]+'）'),o:gOrderText(cfg)})),
   fresh?null:h('p',{class:'small g-story'},l.gStory[n]),
   cfg.twist?h('p',{class:'small g-twist'},gTwistText(cfg)):null,
+  (()=>{const dl=fresh?null:gDaily(g);return dl?h('p',{class:'small g-daily'},dl.done?l.gDailyDone:tr(l.gDaily,{d:dl.day+1,n:G_DAILY_SHELLS})):null;})(),
   h('div',{class:'actions'},h('button',{class:'play',id:'growStart',type:'button',on:()=>startGrow(n)},tr(l.gPlay,{d:n+1}))),
   gHelpUi(n),
   fresh?null:h('div',{class:'map'},...[0,1,2,3].map(p=>{const gate=G_GATE[p],short=g.album.length<gate;return h('div',{class:'place'},h('h3',{},l.places[p]),
