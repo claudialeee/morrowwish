@@ -484,7 +484,7 @@ let arcD=null,arcEnd=0,arcX1=0,arcSeen=-1,arcJob=null;
 let arcT=null;
 // L01 (the guide level): ownN counts the player's own taps (the rescue flip waits for the first one, so L01 needs one
 // real flip); nowN/nowX: the NOW cue at the path's second tap point (when to tap again).
-let ownN=0,nowN=0,nowX=-1;
+let ownN=0,ownX=-1,nowN=0,nowX=-1;  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
 const arcStart=(S0,tx)=>{const want=[];for(let i=0;i<W.stars.length;i++){const o=W.stars[i];if(o.x>=tx&&o.x<=tx+400&&!S0.sg[i])want.push(i);}
  return want.length?{A:clone(S0),pre:[],k1:0,want,end:W.stars[want[want.length-1]].x+60,x0:PX+S0.dist}:null;};
 // The second tap must come mid-air (the runner off both walls), so the hint teaches the double tap, not a wall ride.
@@ -604,7 +604,7 @@ return{init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
- W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;nowN=0;nowX=-1;arcSeen=-1;arcJob=null;bgT=0;
+ W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;arcSeen=-1;arcJob=null;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
@@ -650,7 +650,7 @@ tick(dt){
   if(guideOn&&doomed(S,W,12))dt*=.2;}
  acc+=dt;
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
- while(acc>=STEP-1e-9&&!ended){acc-=STEP;let f=pending>0;if(f)ownN++;
+ while(acc>=STEP-1e-9&&!ended){acc-=STEP;let f=pending>0;if(f){ownN++;ownX=PX+S.dist;}
   // After a rewind: the rescue flip, k steps on, unless the player taps first.
   if(autoK>=0){if(f)autoK=-1;else if(autoK===0){autoK=-1;if(ownN>0||!Array.isArray(W.lv.guide)){f=true;guideOn=false;say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}}else autoK--;}
   if(f){if(pending>0)pending--;taps.push(steps);if(arcD&&PX+S.dist<arcX1-40||arcJob){arcD=null;arcT=null;arcJob=null;arcSeen=-1;}}ev.length=0;step(S,W,STEP,f,ev);
@@ -668,7 +668,7 @@ tick(dt){
  // A notice that ends hands over to the one it cut into; one with no time left is skipped, never drawn at alpha 0.
  // Path hint: plan one when the runner comes near an arc line; drop it once the runner is past its stars.
  if(S&&!ended&&!crash){const RXn=PX+S.dist;if(arcD&&RXn>arcEnd){arcD=null;arcT=null;}
-  const q2=arcT&&arcT[1];if(q2&&Array.isArray(W.lv.guide)&&nowX!==q2[0]&&RXn>=q2[0]-W.speed*.25&&RXn<q2[0]){nowX=q2[0];nowN++;say("NOW · TAP AGAIN!","就是现在 · 再点！",.8);}
+  const q2=arcT&&arcT[1];if(q2&&Array.isArray(W.lv.guide)&&nowX!==q2[0]&&ownX>=arcX1-40&&RXn>=q2[0]-W.speed*.25&&RXn<q2[0]){nowX=q2[0];nowN++;say("NOW · TAP AGAIN!","就是现在 · 再点！",.8);}
   if(guided&&!arcD&&!arcJob)for(const o of W.texts)if(o.arc&&o.x>arcSeen&&RXn>=o.x-420&&RXn<o.x){arcSeen=o.x;arcJob=arcStart(S,o.x);break;}
   // Two first-tap times a frame (4 steps): at 30 fps the runner takes 2 steps a frame, so the search stays ahead of it.
   // The job's path starts from where the runner was; it is shown only while its first tap is still ahead.
