@@ -366,7 +366,7 @@ html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-togg
   body.nz-in-game .lw-app{padding-top:4px}
   .nz-hud{flex-wrap:wrap;min-height:44px;padding:0 0 0 8px;gap:0 6px}
   .nz-hud-info{flex-wrap:nowrap;gap:0 8px;overflow:hidden}
-  .nz-day,.nz-wxn,.nz-inv-t,.nz-inv-s,.emo .nz-btn-t{display:none}
+  .nz-day,.nz-wxn,.nz-inv-t,.emo .nz-btn-t{display:none}
   /* a closed district is named, not explained, on the map (a tap on it says when it opens): it covers less */
   .nz-zone{padding:3px 8px;opacity:.88;pointer-events:none}.nz-zone small{display:none}.nz-zone b{font-size:14px}
   .nz-hud-btns .lw-btn{min-width:44px;min-height:44px;padding:0 6px}
@@ -377,3 +377,32 @@ html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-togg
 }
 /* the score never clips in the one-row HUD; the chain chip gives way first */
 @media (max-width:799px),(pointer:coarse){.nz-pts,.nz-clock{flex:0 0 auto;white-space:nowrap}.nz-hud-info{flex:0 0 auto;overflow:visible}.nz-hud .nz-combo{flex:1 1 0;min-width:0}}
+
+/* tiny-town-3 (checker + stranger 02f3b693) */
+/* the chain chip gets its own row on phones: never cut ("×." at 320, "×3 · 85 …" at 390) */
+@media (max-width:799px),(pointer:coarse){.nz-hud .nz-combo{flex:1 1 100%;order:9;white-space:nowrap;overflow:visible;text-overflow:clip;padding:0 0 3px}
+  .nz-inv .nz-inv-s{display:inline;font-weight:700;margin-left:3px}
+  .nz-quest,.nz-cueline{overflow-wrap:anywhere}}
+@media (max-width:340px){.nz-world .nm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.05;font-size:9.5px}
+  .nz-zone{padding:2px 6px}.nz-zone b{font-size:11px}}
+/* the map darkens once the sun is down */
+.nz-dusk{filter:brightness(.78) saturate(.82);transition:filter 1.2s ease}
+/* the phone sinks with a visible splash */
+.nz-walker.nz-splash::after{content:'';position:absolute;left:50%;top:55%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:3px solid #3f8fb8;animation:nzSplash 1.4s ease-out forwards;pointer-events:none}
+@keyframes nzSplash{0%{transform:scale(.4);opacity:1}100%{transform:scale(6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.nz-walker.nz-splash::after{animation:none;opacity:0}}
+/* menu links look like the game's buttons, not browser-blue links */
+.lw-modal a:not(.lw-btn),.nz-menu-tools a,.arcade-return .lw-alt-links a{color:#2f5d5a;text-decoration:none;font-weight:700}
+.lw-modal a:not(.lw-btn):visited,.nz-menu-tools a:visited{color:#2f5d5a}
+.nz-menu-tools a:not(.lw-btn){display:inline-block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel,#fffdf8)}
+.nz-eve-pull{font-weight:700;color:#7a4a12;margin:6px 0}
+/* toasts never take a tap meant for the tip's ✕ or the map */
+.lw-toasts,.lw-toast{pointer-events:none}
+.nz-hint .lw-btn{min-width:44px;min-height:44px}
+/* the start page: how a day goes */
+.nz-howday{margin-top:12px;padding:14px 16px}
+.nz-howday ol{margin:6px 0 0;padding-left:1.3em;line-height:1.45}.nz-howday li{margin:4px 0}
+/* the fullscreen button is never a blank square: its icon has a size */
+html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{display:block;width:20px;height:20px;flex:0 0 auto;color:#2f5d5a}
+/* 320: the HUD stays on one row of buttons */
+@media (max-width:360px){.nz-hud-btns .lw-btn{min-width:44px;padding:0 4px;font-size:13px}.nz-hud-info{gap:0 6px}}

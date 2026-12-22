@@ -13,6 +13,7 @@ var LongWayStrollApi = (function () {
   /* ---------- tuning constants ---------- */
   var REAL_MS_PER_MIN = 20000 / 60;
   var GAZE = 6, GAZE_BLANKET = 9;
+  var WALK_RATE = 1.5; // checker 02f3b693: walking felt slow; a step takes 2/3 of the real time (game minutes per step unchanged)
   var DAY_START = 300, NOON = 720;
   var LATE_END = 1380, LATE_END_LANTERN = 1439;
   var LANTERN_MIN = 90, LANTERN_BONUS = 30, LATE_STEP_MUL = 2;
@@ -730,7 +731,7 @@ var LongWayStrollApi = (function () {
       cueScan(S, P, out);
     }
     var wantsMove = !!(S.step || (S.path && S.path.length) || S.dir);
-    var rate = (S.gazing && !wantsMove) ? (has(gearNow(S, P), 'blanket') ? GAZE_BLANKET : GAZE) : 1;
+    var rate = (S.gazing && !wantsMove) ? (has(gearNow(S, P), 'blanket') ? GAZE_BLANKET : GAZE) : (S.step || (S.path && S.path.length)) ? WALK_RATE : 1;
     var rem = dt / REAL_MS_PER_MIN * rate, guard = 0;
     while (rem > 1e-9 && !S.ended && guard++ < 64) {
       if (!S.step) nextStep(S, P, out);
@@ -987,7 +988,7 @@ var LongWayStrollApi = (function () {
   }
 
   return {
-    REAL_MS_PER_MIN: REAL_MS_PER_MIN, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
+    REAL_MS_PER_MIN: REAL_MS_PER_MIN, WALK_RATE: WALK_RATE, daySenseFor: daySenseFor, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
     SAVOUR_MUL: SAVOUR_MUL, SAVOUR_PAD: SAVOUR_PAD, LANTERN_MIN: LANTERN_MIN, LANTERN_BONUS: LANTERN_BONUS, COMBO_GAP: COMBO_GAP, COMBO_PTS_MAX: COMBO_PTS_MAX, INVITE_STAY: INVITE_STAY,
     outSavours: outSavours, FOCUS_AWAY: FOCUS_AWAY, SEEN_R: SEEN_R, SIGHT_R: SIGHT_R, TOMORROW_MAX: TOMORROW_MAX, LANTERN_MIN_SAVOURS: LANTERN_MIN_SAVOURS, LATE_END: LATE_END, LATE_END_LANTERN: LATE_END_LANTERN,
     newGame: newGame, newDay: newDay, setDir: setDir, goTo: goTo, setGaze: setGaze, tick: tick, drift: drift,
