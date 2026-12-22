@@ -11,8 +11,8 @@ check('H-04 and H-05 merge into one card with one Continue after the first win',
  assert.match(ui,/if\(l&&merged\(v\)\)\{panel\.dataset\.merged="1";name\.textContent=s\.title\[k\];line\.textContent=s\.lines\.slice\(v\.cursor\)\.filter\(x=>x\?\.text\)\.map\(x=>\(x\.narration\?"":displayName\(x\.speaker,s,k\)\+\(k==="zh"\?"：":": "\)\)\+x\.text\[k\]\)\.join\("\\n"\);\}else delete panel\.dataset\.merged;/);
  assert.match(ui,/if\(automatic&&l&&!merged\(v\)&&/);
  assert.match(css,/\.res-host \.res-dialogue\[data-merged\] \.res-line\{white-space:pre-line;/);});
-check('the Skye/Alder replay waits until wild fight 2 is won and ends on the wild-3 goal',()=>{
- assert.match(npc,/if\(!R\?\.firstWin\|\|\(R\.wild\|0\)<1\|\|!Array\.isArray\(R\.lateTalk\)/);
- assert.match(npc,/text:\{zh:"下一步：在广场再赢 1 场野猫战，拿回阿婆的铃穗",en:"Next: win 1 more wild-cat fight in the square for Gran's tassel"\}/);
- assert.doesNotMatch(npc,/下一步：帮阿婆拿回铃穗 · 在广场赢野猫战/);});
+check('director 20:43Z: the Skye/Alder replay is cut (it contradicted H-05) and its goal moved to the quest bar after wild fight 2',()=>{
+ assert.match(npc,/function replayLateTalk\(\)\{const R=window\.State\?\.S\?\.vipRpg;if\(R&&Array\.isArray\(R\.lateTalk\)&&!R\.lateTalkDone\)\{R\.lateTalkDone=true;try\{window\.State\.save\?\.\(\);\}catch\{\}\}return false;\}/);
+ assert.doesNotMatch(npc,/cb-late-talk|没见过你呢/);
+ assert.match(src('js/resonance/world-runtime.mjs'),/l=n>=1\?tr\("帮阿婆拿回铃穗 · 在广场再赢 1 场野猫战（"\+n\+"\/2）","Gran's tassel · win 1 more wild-cat fight in the square \("\+n\+"\/2\)"\):/);});
 console.log('taps-9c: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

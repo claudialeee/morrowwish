@@ -49,28 +49,9 @@ function openingEncounter(api){
  function advance(){if(owner!==window.State.S||window.__game?.scene!=="yard"||api.view().current?.id!=="prologue:P-05"){dispose();return}if(step<lines.length-1){step++;render();return}const r=api.meetTraveler(token);if(r.ok||api.view().openingMet){dispose();if(!window.State.S?.vipRpg?.firstWin)fightFirstGo();}else copy.textContent=window.MorrowwishI18n?.get?.()==="zh"?"无法保存，请重试。也可以暂时离开。":"Unable to save. Retry or leave for now.";}
  skip.onclick=()=>{step=lines.length-1;advance();};next.onclick=advance;body.addEventListener("click",e=>{if(!e.target.closest("button,select,a,input"))advance()});close.onclick=dispose;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();dispose()}else if((e.key==="Enter"||e.key===" ")&&!e.target.closest("button,select,a,input")){e.preventDefault();advance()}};stage.append(root);window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();next.focus();return true;
 }
-/* starbell-8 line 0: the Skye (H-01) and Alder (H-03) lines that fight first marked read are played once after the first win,
-   in Windchime, as the first story pull. Read-only: it records nothing in the story engine. */
-function replayLateTalk(){
- /* starbell-9c (director 20:34Z item 2): the replay waits until wild fight 2 is won, so the path to wild fight 2 stays within 8 taps */const S=window.State.S,R=S?.vipRpg,stage=document.getElementById("stage");if(!R?.firstWin||(R.wild|0)<1||!Array.isArray(R.lateTalk)||!R.lateTalk.length||R.lateTalkDone||!stage||document.getElementById("cb-late-talk"))return false;
- /* review s9 r1 #5: never over a pending win card, the Book, a chapter cinematic, another story overlay, or outside the Windchime map */
- if(window.__sbRpgCardPending||window.ResonanceBook?.isOpen?.()||window.__game?.scene!=="map"||window.__game?.battle||S?.resonanceExploration?.location!=="harbor"||document.querySelector("#panel.open,#sb-rpg-card,.res-chapter-cinematic,.resonance-cinematic-host:not([hidden]),.cb-story-overlay.is-visible,.res-dialogue[aria-modal=true],.vip-talents"))return false;
- const lines=["harbor:H-01","harbor:H-03"].filter(id=>R.lateTalk.includes(id)).flatMap(id=>campaign.scenes.find(x=>x.id===id)?.lines||[]).filter(l=>l?.text);
- /* starbell-9b line 4: the one talk between the win card and the next prep card ends on the goal line */if(lines.length)lines.push({speaker:"player",text:{zh:"下一步：在广场再赢 1 场野猫战，拿回阿婆的铃穗",en:"Next: win 1 more wild-cat fight in the square for Gran's tassel"}});if(!lines.length){R.lateTalkDone=true;return false;}
- R.lateTalkDone=true;try{window.State.save?.();}catch{}
- const root=document.createElement("div");root.id="cb-late-talk";root.className="cb-story-overlay is-visible res-host res-home-conversation";
- const panel=document.createElement("section");panel.className="res-dialogue";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");const art=document.createElement("img");art.className="res-portrait";art.alt="";
- const body=document.createElement("div"),name=document.createElement("h2"),copy=document.createElement("p"),controls=document.createElement("div"),next=document.createElement("button"),skip=document.createElement("button");
- body.className="res-body";name.className="res-speaker";copy.className="res-line";controls.className="res-controls";next.type=skip.type="button";next.className="res-visible-next";skip.className="res-skip-top";copy.setAttribute("aria-live","polite");
- controls.append(next);body.append(name,copy,controls);panel.append(art,body);root.append(panel,skip);let step=0;
- const pic=id=>new URL(id==="player"?"../../assets/core-art-remaster/leads/player.webp":id==="muling"?"../../assets/core-art-remaster/leads/muling.webp":"../../assets/npc/"+id+"-painted.webp",import.meta.url).href;
- function dispose(){root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.dispatchEvent(new Event("cat-bond-resonance-changed"));}
- function render(){if(S!==window.State.S){dispose();return}const zh=window.MorrowwishI18n?.get?.()==="zh",l=lines[step],sp=l.speaker||"player";panel.dataset.speaker=sp==="player"?"player":sp;const u=pic(sp);if(art.src!==u)art.src=u;
-  name.textContent=campaign.cast?.[sp]?.name?.[zh?"zh":"en"]||(zh?"你":"You");copy.textContent=l.text[zh?"zh":"en"]||"";next.textContent=step<lines.length-1?(zh?"继续":"Continue"):(zh?"好":"OK");skip.textContent=zh?"跳过":"Skip";}
- function advance(){if(step<lines.length-1){step++;render();}else dispose();}
- next.onclick=advance;skip.onclick=dispose;body.addEventListener("click",e=>{if(!e.target.closest("button,a,input,select"))advance();});
- stage.append(root);window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);render();next.focus();return true;
-}
+/* starbell-9c (director 20:43Z, rev 159 item 2): the Skye (H-01) and Alder (H-03) replay is cut. After the first win Skye has
+   already joined in H-05, so her first-meeting lines contradicted the story. Its goal line moved to the quest bar after wild fight 2. */
+function replayLateTalk(){const R=window.State?.S?.vipRpg;if(R&&Array.isArray(R.lateTalk)&&!R.lateTalkDone){R.lateTalkDone=true;try{window.State.save?.();}catch{}}return false;}
 function install(){
  const api=window.CatBondResonance;if(!api)return;
  let visitOwner=null,visitCount=null,featured=null;
