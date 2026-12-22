@@ -127,6 +127,27 @@ check('random play in room 3: 0 sightings start without 0.6 s of tell before the
  assert.ok(sightings>0,'the random runs were seen at least once');
 });
 
+check('the taught sighting is free: no star lost, the Unseen count back to 0, and no soft-lock if the cat stays in the cone',()=>{
+ for(const lang of ['en','zh']){const g=boot({lang});playTutorial(g);const s=g.s();assert.equal(s.star3Lost,false,lang+': the tutorial costs no star');assert.equal(s.closeCalls,0);
+  assert.equal(s.sightings,0,lang+': the taught sighting does not count against Unseen')}
+ // The owner keeps looking straight at a frozen cat after turning back: the step still ends.
+ const g=boot(),s=g.s();let guard=0;while(g.test.tutorial().step!=='freeze'&&guard++<200){const t=g.test.tutorial();g.tap(t.target.x+.5,t.target.y+.5);g.test.step(.5)}
+ const t=g.test.tutorial();g.tap(t.target.x+.5,t.target.y+.5);for(let i=0;i<300&&!g.test.tutorial().wait;i++)g.test.step(1/60);
+ g.tap(s.cat.x,s.cat.y);const o=s.owner;for(let i=0;i<60*12&&g.test.tutorial().step==='freeze';i++){o.base=o.ang=Math.atan2(s.cat.y-o.y,s.cat.x-o.x);g.test.step(1/60)}
+ assert.equal(g.test.tutorial().step,'fish','the freeze step ends even with the cat left in view');
+});
+check('the tutorial runs only on a truly fresh save',()=>{
+ assert.equal(boot({seed:{act:{best:{'day1-room-1':{stars:2,score:2000}}}}}).test.tutorial(),null,'a save with a best score skips it');
+ assert.equal(boot({seed:{act:{unlocked:2}}}).test.tutorial(),null,'a save with rooms unlocked skips it');
+ assert.ok(boot({seed:{act:{}}}).test.tutorial(),'an empty save gets it');
+});
+check('rooms 1-2 after 0:00: the run goes on and its timers still age (a second close call still shows its pop)',()=>{
+ const g=boot({seed:{act:{tut:1}}}),s=g.s(),c=g.test.cfg;g.tap(s.cat.x+1,s.cat.y);g.test.step(.2);s.time=c.time-.5;g.test.step(1);
+ assert.equal(s.done,false,'no fail at 0:00');assert.ok(s.time>c.time,'the clock keeps counting under the hood');
+ s.susp=150;g.test.step(1/60);assert.equal(s.closeCalls,1);g.test.step(2);s.susp=150;g.test.step(1/60);assert.equal(s.closeCalls,2);
+ assert.ok(s.pops.some(p=>p.text===g.test.strings.en.closeAgain),'the second close call pops after 0:00');
+});
+
 const bad=results.filter(r=>r[0]!=='ok');
 for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
 if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tutorial checks failed`);process.exit(1)}

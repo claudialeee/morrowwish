@@ -9,16 +9,16 @@ import assert from 'node:assert/strict';
 const FILE=process.env.PAWSIBLY_ACT_FILE||'src/vip-games/pawsibly-innocent/act.js';
 const source=fs.readFileSync(FILE,'utf8');
 const SAVE='pawsibly-innocent-save-v1';
-function boot({seed={act:{tut:1}},lang='en'}={}){
+function boot({seed={act:{tut:1}},lang='en',tall=false}={}){
  const nop=()=>{},nodes=new Map(),listeners={},saved={};
  if(seed)saved[SAVE]=JSON.stringify(seed);
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){return o[k]??nop}});
- const rect={left:0,top:0,width:840,height:588};
+ const rect=tall?{left:0,top:0,width:390,height:557}:{left:0,top:0,width:840,height:588};
  function element(id){const attrs={};return{id,style:{setProperty:nop},classList:{add:nop,remove:nop,toggle:nop,contains:()=>false},hidden:false,disabled:false,textContent:'',appendChild:nop,replaceChildren(...k){this.textContent=k.map(n=>n.textContent).join('')},
   setAttribute:(k,v)=>attrs[k]=String(v),getAttribute:k=>attrs[k]??null,attrs,querySelectorAll:()=>[],focus:nop,setPointerCapture:nop,
   addEventListener(type,cb){listeners[id+':'+type]=cb},getContext:()=>ctx,width:840,height:588,getBoundingClientRect:()=>rect}}
  const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element(id));return nodes.get(id)},createElement:element,createTextNode:t=>({textContent:t}),querySelector:()=>null,querySelectorAll:()=>[],documentElement:element('html')};
- const window={MorrowwishI18n:{get:()=>lang},arcadeMetric:nop,innerWidth:0,innerHeight:0,addEventListener(n,h){listeners[n]=h}};
+ const window={MorrowwishI18n:{get:()=>lang},arcadeMetric:nop,innerWidth:tall?390:0,innerHeight:tall?844:0,addEventListener(n,h){listeners[n]=h}};
  let frames=0;
  vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:{language:'en-US'},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
   localStorage:{getItem:k=>saved[k]??null,setItem:(k,v)=>saved[k]=v,removeItem:k=>delete saved[k]},
@@ -86,6 +86,26 @@ check('path cells in the owner cone now, or after the next turn, are risky (pink
  const at=x=>w.risky[w.path.findIndex(p=>Math.floor(p.x)===x)];
  assert.equal(at(5),true,'a cell 3 tiles in front of the owner is risky');assert.equal(at(2),false,'a cell 6 tiles away is not');
  const g2=boot();place(g2,1.5,6.5);pin(g2,8.5,6.5,0);g2.tap(5.5,6.5);const w2=g2.test.walk();assert.ok(w2.risky.every(r=>!r),'an owner facing away, on a long dwell: nothing risky');
+});
+
+check('portrait phone (390 wide, board transposed): a tap lands on the tile under the finger, and the cat stays freezable',()=>{
+ const g=boot({tall:true}),s=g.s(),k=390/588;pin(g,9.5,6.5,0);place(g,1.5,2.5);
+ // Transposed: screen x = world y, screen y = world x.
+ g.down(5.5*84*k,1.5*84*k);g.up(5.5*84*k,1.5*84*k);const w=g.test.walk();assert.ok(w&&w.dest,'a ring after the portrait tap');
+ assert.deepEqual([Math.floor(w.dest.x),Math.floor(w.dest.y)],[1,5],'the ring is on the tapped tile: '+JSON.stringify(w.dest));
+ g.test.step(.4);assert.ok(g.test.walk(),'walking');const cx=s.cat.y*84*k,cy=s.cat.x*84*k;g.down(cx+8,cy);g.up(cx+8,cy);
+ assert.equal(g.test.walk(),null,'a tap on the moving cat freezes it on a portrait board too');
+});
+check('a tap on a resting cat that lands on the next tile is a move, not a freeze; a second finger is ignored',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,6.5,0);place(g,3.5,3.5);
+ g.tap(4.05,3.5);assert.ok(g.test.walk(),'a tap 46 px away on the next tile walks');g.test.step(2);assert.equal(Math.floor(s.cat.x),4);
+ place(g,1.5,2.5);g.down(1.5*84,5.5*84);g.listeners['board:pointerdown']({pointerId:2,pointerType:'touch',clientX:8.5*84,clientY:.5*84,preventDefault(){}});
+ g.up(1.5*84,5.5*84);assert.deepEqual([Math.floor(g.test.walk().dest.x),Math.floor(g.test.walk().dest.y)],[1,5],'the first finger wins');
+});
+check('opening the menu or leaving the page stops a walking cat',()=>{
+ const g=boot();pin(g,9.5,6.5,0);place(g,1.5,2.5);g.tap(1.5,5.5);g.test.step(.3);assert.ok(g.test.walk());
+ g.listeners['blur']();assert.equal(g.test.walk(),null,'blur stops the walk');
+ g.tap(1.5,5.5);g.test.step(.3);assert.ok(g.test.walk());g.listeners['pawsibly-hosted-pause']();assert.equal(g.test.walk(),null,'a hosted pause stops the walk');
 });
 
 const bad=results.filter(r=>r[0]!=='ok');

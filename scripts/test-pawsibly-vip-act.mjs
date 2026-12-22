@@ -333,7 +333,7 @@ check('HUD goal chip: one stable line with both counts (fish n/3 and points p/ne
 });
 
 check('Day 1 rooms 1-2 are forgiving: Kitchen sitting seen and next to breakage adds nothing; Laundry rises slower, no evidence, flap bar 1200; both give 0.9 s',()=>{
- const k=bootStage(0,{rules:'room'}),c=k.test.cfg;assert.equal(c.riseSit,0);assert.equal(c.evidenceMul,1);assert.equal(c.grace,.9);assert.deepEqual([...c.stars],[1200,1800,2400],'Kitchen: a clean tutorial clear (about 2,700) is 3 stars');assert.equal(c.noFail,true);
+ const k=bootStage(0,{rules:'room'}),c=k.test.cfg;assert.equal(c.riseSit,0);assert.equal(c.evidenceMul,1);assert.equal(c.grace,.9);assert.deepEqual([...c.stars],[1500,2000,2600],'Kitchen: a clean tutorial clear (about 2,625) is 3 stars; 3 fish alone (1,200) do not open the flap');assert.equal(c.noFail,true);
  const s=k.s();start(k);const it=s.items.find(i=>!i.shelf);it.state='broken';place(k,it.x+.5,it.y);pin(k,s.cat.x-2,s.cat.y,0);k.test.step(3);
  assert.equal(s.seen,true);assert.equal(Math.round(s.susp),0,'Kitchen: frozen in view next to the mess for 3 s: no suspicion');assert.equal(s.pops.some(p=>p.text==='Right next to the mess!'),false);
  const l=bootStage(1,{rules:'room'}),d=l.test.cfg;assert.equal(d.riseSit,8);assert.equal(d.evidenceMul,1);assert.equal(d.grace,.9);assert.deepEqual([...d.stars],[1800,3000,4400]);assert.equal(d.noFail,true);
