@@ -1,16 +1,16 @@
-import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-32";
-import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-32";
-import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-32";
+import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-33";
+import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-33";
+import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-33";
 import {drawGuardianCast,guardianColors} from "./guardian-effects.mjs?v=guardian-art-20261127";
-import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-32";
+import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-33";
 import {activateCompanionTalents} from "./companion-talents.mjs";
-import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-32";
+import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-33";
 import {canonArt,visibleBounds} from "./canon22-art.mjs";
-import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-32";
+import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-33";
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
 // Regional combat extensions: attach to actual CaptureBattle instances, never to campaign state.
 // Wild cats remain collectible; scripted Forge/Finale encounters use separate adapters.
-import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-32";
+import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-33";
 import {chime,chord,unlockEcho} from "./echo-audio.mjs?v=vip-echo-1";
 export const REGION_KITS=Object.freeze({
  harbor:{name:["风铃镇","Windchime Town"],enemy:["铃舌兽","Belltongue Beast"],npcs:["jiedeng","qilan"],element:"water",color:"#e7c775",kind:"surge",period:6.2,support:["真铃支援","True chime support"]},
@@ -216,7 +216,7 @@ function install(){
    draw(this,ctx);
   }
  };
- function notice(b,zh,en){b.game.toast({zh,en});}
+ function notice(b,zh,en){if(b._firstSafe)return;/* guided first fight: the coach card is the only prompt (VIP stranger run, HUD overlap at 390) */b.game.toast({zh,en});}
  const labels={surge:["铃光横扫，避开预警光带！","Bell sweep: leave marked lanes!"],roots:["根须正在锁定你的位置！","Roots are locking onto your position!"],embers:["影火即将落下，避开预警区域！","Shadow sparks: leave the marks!"],gale:["风切线即将贯穿战场，注意侧风推移！","Gale shear! Fight the drift!"],mirror:["镜影将复制你的落点！","Mirror echoes hit both marks!"],orbit:["星轨即将落下，离开标记圆圈！","Orbit strike: leave the circles!"]};
  function mount(game,b){
   document.getElementById("cb-region-combat")?.remove();
@@ -496,7 +496,7 @@ function install(){
  const capture=BP.startCaptureSeq;
  BP.startCaptureSeq=function(){if(this.libraryEncounter){if(this.done||this.liveEnemies().length)return;if(this._finalSlowmo){const now=performance.now();this._finalHoldAt??=now;if(now-this._finalHoldAt<1100)return;}this.libraryEncounter.cleared=true;this.projectiles=[];this.enemyProjectiles=[];this.finish(true);return;}if(this.regionalCombat&&this.enemies.some(e=>e.regionalEnemy))this._lastDropped=this.enemies[0];return capture.call(this);};
  const update=BP.update;
- BP.update=function(dt){if(this.regionalCombat?.cast?.echo?.teach){if(this.game.battleHelpOpen)this.regionalCombat.cast.echo.teach=performance.now();else teachTick(this);return;}const result=update.call(this,dt);if(this.regionalCombat){tick(this,Math.min(.06,Math.max(0,this.libraryEncounter?(this._lastDt??dt*(this.tempoScale??.64)):dt*(this.tempoScale??.64))));activateCompanionTalents(this);if(!this.duoCinematic&&!this.ultCinematic&&!this.duoRun&&!this.game.battleHelpOpen)applyRegionalKeepsake(this,window.State.S,"tick");}if(this.libraryEncounter&&!this.done&&this.t>100){this._timeCapLoss=true;this.finish(false);}return result;};
+ BP.update=function(dt){if(this.regionalCombat?.cast?.echo?.teach){if(this.game.battleHelpOpen)this.regionalCombat.cast.echo.teach=performance.now();else teachTick(this);return;}const result=update.call(this,dt);if(this.regionalCombat){tick(this,Math.min(.06,Math.max(0,this.libraryEncounter?(this._lastDt??dt*(this.tempoScale??.64)):dt*(this.tempoScale??.64))));activateCompanionTalents(this);if(!this.duoCinematic&&!this.ultCinematic&&!this.duoRun&&!this.game.battleHelpOpen)applyRegionalKeepsake(this,window.State.S,"tick");}if(this.libraryEncounter&&!this.done&&!this._firstSafe&&this.t>100){this._timeCapLoss=true;this.finish(false);}return result;};
  const playerProjectile=BP.spawnProj;
  BP.spawnProj=function(x,y,ang,spd,dmg,owner,color,r,kind,skill,life){if(this.libraryEncounter?.bossId==="library"&&owner==="me"&&skill&&!skill.isBasic){this.libraryEncounter.lastSkill={element:skill.element,color,spd,kind,homing:skill.homing,grow:skill.grow};}return playerProjectile.call(this,x,y,ang,spd,dmg,owner,color,r,kind,skill,life);};
  const enemyAI=BP.updateEnemyAI;

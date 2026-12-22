@@ -1642,8 +1642,9 @@ class Game {
       const current=Math.max(0,Math.min(maximum,enemy?.poise||0));
       const percentage=maximum?Math.max(0,Math.min(100,current/maximum*100)):0;
       const en=window.MorrowwishI18n?.get?.()!=='zh';
-      const enemyName=enemy?(enemy.combatName?.[en?1:0]||window.CatBondI18n?.translate?.(enemy.sp?.name)||
+      let enemyName=enemy?(enemy.combatName?.[en?1:0]||window.CatBondI18n?.translate?.(enemy.sp?.name)||
         enemy.sp?.name|| (en?'Enemy':'野猫')):'';
+      if(en&&/[\u3400-\u9fff]/.test(enemyName))enemyName='Wild cat';
       const status=enemy?.staggerT>0
         ?(en?'Staggered':'虚弱')+' '+enemy.staggerT.toFixed(1)+'s'
         :enemy&&current<=0?(en?'Guard Broken':'破防')

@@ -81,3 +81,9 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 @media (max-width:480px){#stage .sg-discovery[data-quest-primary="true"] .sg-discovery-label{font-size:13px!important;max-width:120px!important;-webkit-line-clamp:3} /* the quest label reads whole (Inspect the old door sign) */}
 /* VIP stranger run 09:12Z: at phone width the studio stamp sits under the game's buttons (it covered 「→风铃镇」). */
 @media (max-width:600px){#stage .studio-stamp{z-index:1!important;opacity:.55;pointer-events:none}}
+
+/* VIP stranger run on dc752ca6c: the guided prep panel fits its two lines and its Start button (no empty sheet). */
+#stage #panel .card.cb-first-prep{height:auto!important;min-height:0!important;flex:0 0 auto!important;margin-top:auto!important;margin-bottom:auto!important}
+#stage #panel .card.cb-first-prep>*{flex:0 0 auto!important;min-height:0!important}
+/* The coach card is the one prompt while it is up; the floating hint would repeat it over the boss. */
+#stage #battle-ui.on:has(#battle-coach-card:not([hidden])) .battle-hint{display:none!important}

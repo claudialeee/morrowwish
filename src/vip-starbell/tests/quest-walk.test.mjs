@@ -54,7 +54,7 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
 
 // 3. A dialogue that names the fight opens it at once.
 {
-  const {campaign}=await import(base+'campaign.mjs?v=vip-story-32');
+  const {campaign}=await import(base+'campaign.mjs?v=vip-story-33');
   const at=id=>campaign.scenes.find(s=>s.id===id);
   ok(/mist is gathering/.test(at('harbor:H-03').lines.at(-1).text.en)&&at('harbor:H-04').requires[0]==='battle:chime-beast','H-03 ends naming the mist; H-04 opens with its duel');
   const chain=rt.slice(rt.indexOf(' const chainScenes='),rt.indexOf(' // Navigate to the next authored scene'));
@@ -82,7 +82,7 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
 
 // 4. E-02 Gran's letter in the world bridge: "space" holds the repair spot, "help" pays the letter reward once.
 {
-  const {campaign}=await import(base+'campaign.mjs?v=vip-story-32');
+  const {campaign}=await import(base+'campaign.mjs?v=vip-story-33');
   const {makeEngine,GRAN_LETTER}=await import(base+'engine.mjs');
   const {developerCheckpoint}=await import(base+'developer-preview.mjs');
   const {createSlotRuntime}=await import(base+'slot-runtime.mjs');

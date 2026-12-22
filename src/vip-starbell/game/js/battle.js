@@ -310,7 +310,7 @@ class CaptureBattle {
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
-    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[1]={...selected[1],zh:'朝守卫攻击一次',en:'Land an attack on the guardian',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:'用闪避避开预警区域',en:'Dodge out of the marked area'};return {steps:selected,i:0,_finishStamped:false,short:true};}
+    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[1]={...selected[1],zh:'朝守卫攻击一次',en:'Land an attack on the guardian',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:touch?'🌀 它要冲过来了！点「闪避」躲开':'🌀 它要冲过来了！按空格「闪避」躲开',en:touch?'🌀 It is charging! Tap "Dodge"':'🌀 It is charging! Press Space to "Dodge"'};return {steps:selected,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
   }
 
@@ -331,12 +331,24 @@ class CaptureBattle {
     // held during move/attack/skill) resume instead of standing frozen forever.
     c._stepT = (c._stepStarted === c.i) ? (c._stepT || 0) + dt : 0;
     c._stepStarted = c.i;
-    if (step.key !== 'finish' && c._stepT > (c.short?3.5:12)) { c.i++; c._stepStarted = -1;if(c.i>=c.steps.length){this._coachHighlight=null;this.coach=null;if(window.State&&State.S){State.S.battlePrefs={...(State.S.battlePrefs||{}),manualTutorialSeen:true,tutorialSeen:true};State.save();}} return; }
+    // VIP director F2: the guided guardian coach waits for the player; no step auto-advances.
+    if (step.key !== 'finish' && !this._guidedGuardian && c._stepT > (c.short?3.5:12)) { c.i++; c._stepStarted = -1;if(c.i>=c.steps.length){this._coachHighlight=null;this.coach=null;if(window.State&&State.S){State.S.battlePrefs={...(State.S.battlePrefs||{}),manualTutorialSeen:true,tutorialSeen:true};State.save();}} return; }
     if (step.key === 'finish' && !c._finishStamped) { this._coachFinishAt = this.t; c._finishStamped = true; }
     // show the coaching line + highlight the relevant control
     const en = window.MorrowwishI18n?.get?.() !== 'zh';
     this.hint = en ? step.en : step.zh;
     this._coachHighlight = step.hl;
+    // VIP director F3: at the dodge step the guardian winds up a charge at the player, slowed, and waits for a dodge.
+    if (this._guidedGuardian && step.key === 'dodge') {
+      const me = this.me(), g = this.liveEnemies?.()[0];
+      if (me && g) {
+        this.slowmo = Math.max(this.slowmo || 0, .2); g.pose = 'windup';
+        c._warnT = (c._warnT || 0) - dt;
+        if (c._warnT <= 0) { c._warnT = .45; this.vfx.ring(me.x, me.y, { r0: 64, vr: -70, life: .45, color: '#ff5a5a', width: 4 }); this.vfx.slash?.(me.x, me.y, Math.atan2(me.y - g.y, me.x - g.x), '#ff5a5a', 70, .35); }
+        if (!c._warned) { c._warned = true; this.vfx.text(g.x, g.y - 64, en ? '⚠ Charge incoming!' : '⚠ 它要冲过来了！', '#ff8a8a', 20); }
+        if (this._coachDodged && !c._chargeLanded) { c._chargeLanded = true; const ox = g.x, oy = g.y; g.x += (me.x - g.x) * .6; g.y += (me.y - g.y) * .6; this.vfx.slash?.(g.x, g.y, Math.atan2(g.y - oy, g.x - ox), '#ff6b8a', 80, .6); this.vfx.text(me.x, me.y - 50, en ? 'Dodged!' : '躲开了！', '#bff3c8', 22); }
+      }
+    }
     // advance when the player completes the step
     if(step.done(this)){
       if(step.key==='move')this._coachAttacked=0;
@@ -360,7 +372,8 @@ class CaptureBattle {
   coachHoldsEnemies() {
     const c = this.coach; if (!c) return false;
     const k = c.steps[c.i]?.key;
-    return k === 'move' || k === 'attack' || k === 'skill';
+    // VIP guided guardian: the dodge step holds the guardian on a telegraphed charge until the player dodges.
+    return k === 'move' || k === 'attack' || k === 'skill' || (k === 'dodge' && !!this._guidedGuardian);
   }
 
   refreshFieldDuo(){
@@ -6353,6 +6366,8 @@ class CaptureBattle {
     // Let the player finish movement/attack/skill/dodge practice before
     // an allied AI cat can accidentally end the only guided encounter.
     const lessonPending=this.coach&&this.coach.steps[this.coach.i]?.key!=='finish';
+    // VIP stranger run on dc752ca6c: no single hit (a skill cut-in) may end the guided fight; each takes at most 22% HP.
+    if (this._firstSafe && e.maxhp) scaled = Math.min(scaled, e.maxhp * .22);
     // VIP stranger run 09:12Z: the guided first fight needs at least 3 player attacks before it can end.
     e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3))?1:0, e.hp - scaled);
     // VIP (PA 09:38Z): the guided first win lands on a slow-motion final hit.
