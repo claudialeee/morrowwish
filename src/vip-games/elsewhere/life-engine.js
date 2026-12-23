@@ -102,8 +102,10 @@ function beatsOf(all){const out=[],marks=cardLines(all);let cur=null,n=0,size=0,
   // A clue joins the first screen of the action that found it (it ends that screen), so a look never feels wasted.
   if(l[0]==="clue"){const g=out[seg];if(seg>0&&g&&seg<out.length-1){g.push(l)}else if(cur)cur.push(l);else{cur=[l];out.push(cur)}open=false;continue}
   const pieces=splitLine(l);pieces.forEach((piece,i)=>{const t=T(piece[1])||"",zh=/[\u4e00-\u9fff]/.test(t),sz=zh?t.replace(/\s/g,"").length:t.split(/\s+/).filter(Boolean).length;
-   if(!open||n>=GROUP_N||size+sz>(zh?GROUP_ZH:GROUP_EN)){cur=[];out.push(cur);n=0;size=0;open=true}
-   cur.push(piece);n++;size+=sz;
+   // A life with perTap (Amalfi: 1) shows that many story lines per tap; your own pick and an fx chip ride along uncounted.
+   const ride=!!life.perTap&&(piece[0]==="pick"||piece[0]==="fx");
+   if(!open||(!ride&&n>=(life.perTap||GROUP_N))||size+sz>(zh?GROUP_ZH:GROUP_EN)){cur=[];out.push(cur);n=0;size=0;open=true}
+   cur.push(piece);if(!ride)n++;size+=sz;
    if(i===pieces.length-1&&marks.has(l)){piece.card=marks.get(l);open=false}})}
  return out.length?out:[[[null,""]]]}
 function allLines(sc){let a=(val(sc.lines,s)||[]).concat(s.entryClues||[]);
