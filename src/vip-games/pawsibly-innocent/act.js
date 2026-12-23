@@ -612,8 +612,9 @@ function update(dt){if(!s)return;if(s.todo)s.todo.ck+=dt;if(s.done)return;if(s.s
  const moved=Math.hypot(s.cat.x-px,s.cat.y-py);if(walking()){input.stuck=moved<CFG.speed*dt*.15?input.stuck+dt:0;if(input.stuck>.3)stopWalk()}s.walked+=moved;s.stepT+=dt;if(moved>.01&&s.stepT>.3){s.stepT=0;audio("step")}
  // Mischief: bump a shelf item (its counter or sofa tile) or walk into a floor item; touch a fish.
  // On a tap walk only the tapped vase can fall (supervisor 15: a route retargeted mid-step cut a counter corner and
- // knocked its vase, a lure the player never chose). Drag, keys and pushes with no route knock as before.
- for(const it of s.items){if(it.state!=="shelf"||!tutLets(it,"knock"))continue;const t=tileOf(it);if(input.path&&!(input.tapAt&&input.tapAt.x===t.x&&input.tapAt.y===t.y))continue;
+ // knocked its vase, a lure the player never chose). Drag, keys and pushes with no route knock as before,
+  // except in room 1 (table rev 4 row 1: only a tapped pot falls there; walking never knocks one).
+ for(const it of s.items){if(it.state!=="shelf"||!tutLets(it,"knock"))continue;const t=tileOf(it);if((input.path||CFG.fishOnly)&&!(input.path&&input.tapAt&&input.tapAt.x===t.x&&input.tapAt.y===t.y))continue;
   if(it.shelf?hits.some(h=>h.x===t.x&&h.y===t.y):Math.hypot(it.x-s.cat.x,it.y-s.cat.y)<CFG.catR+.3)knock(it)}
  for(const f of s.fish){if(f.taken||Math.hypot(f.x-s.cat.x,f.y-s.cat.y)>=CFG.catR+.3||!tutLets(f,TUT[s.tut?.i]?.k==="lure"?"lure":"fish"))continue;f.taken=true;const dec=decoyOn(),pts=CFG.fish*s.combo*(dec?CFG.decoyMul:1);s.score+=pts;s.got++;action();
   if(dec){s.decoys++;addPop(f.x,f.y,tr("decoy"),"#2c7753");audio("bonus");s.events.push({type:"decoy",t:s.time})}addPop(f.x,f.y,"+"+pts+" · "+tr("fishCount",{n:Math.min(s.got,CFG.need),need:CFG.need}));audio("fish");throwStars({x:f.x-.5,y:f.y-.5},"#ffd89e");metric("cat_fish",{level:LEVEL,score:s.score});s.events.push({type:"fish",t:s.time,points:pts});

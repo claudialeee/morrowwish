@@ -387,6 +387,17 @@ check('scorer C pawsibly-14 (table rev 4 row 1): a pot knocked over in room 1 sc
   else assert.ok(s.score>sc0,'room 2: the crash scores')}
 });
 
+check('pawsibly-15 review (table rev 4 row 1): in room 1 a drag or arrow-key walk into a pot never knocks it; room 2 still does',()=>{
+ for(const stage of [0,1])for(const how of ['drag','key']){const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(stage);const s=g.s();const o=s.owner;o.mode='dwell';o.t=1e9;o.path=[];o.x=9.5;o.y=0.5;o.base=o.ang=0;
+  const its=s.items.filter(q=>q.state==='shelf');assert.ok(its.length,'scenario: a pot');let knocked=0;
+  for(const it of its){if(it.state!=='shelf')continue;g.test.input.release?.();s.cat.vx=s.cat.vy=0;
+   if(how==='drag')g.test.input.drag(it.x,it.y);else{s.cat.x=it.x-1;s.cat.y=it.y;g.test.input.key('ArrowRight',true)}
+   for(let j=0;j<90&&it.state==='shelf';j++)g.test.step(1/60);if(how==='drag')g.test.input.release?.();else g.test.input.key('ArrowRight',false);
+   if(it.state!=='shelf')knocked++}
+  if(stage===0)assert.equal(knocked,0,'room 1 '+how+': walking into a pot leaves it standing');
+  else assert.ok(knocked>0,'room 2 '+how+': walking into a pot still knocks it (scenario check)')}
+});
+
 check('S13-1 (supervisor): a star 3 loss takes the coach row from an older note at once (the turn line, the x6 note), so the row never says "stop first" after the loss',()=>{
  for(const k of ['turnSee','guardSee']){const g=boot({seed:{act:{tut:1,unlocked:1,turnSeen:1}}});const s=g.s(),c=g.test.cfg,X=g.test.strings.en;g.tap(s.cat.x+1,s.cat.y);g.test.step(.5);
   const o=s.owner;o.x=s.cat.x+3.2;o.y=s.cat.y;o.mode='dwell';o.t=1e9;o.base=o.ang=Math.PI;o.path=[];s.note={k,t:s.time};g.test.input.drag(s.cat.x+3,s.cat.y);
