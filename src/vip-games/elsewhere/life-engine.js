@@ -79,6 +79,8 @@ function splitLine(l){
  // One sentence per tap (packed into capped lines). Only a sentence over the cap breaks, at commas, then dashes, then evenly; its pieces pack back up to the cap.
  const sentences=cut(t,zh?/[^。！？]+[。！？」”…]*|[^。！？]+$/g:/[^.!?]+[.!?…”"]*\s*|[^.!?]+$/g);
  const levels=zh?[/[^，；：、]+[，；：、」”]*|[^，；：、]+$/g,/[^—·]+[—·]*|[^—·]+$/g]:[/[^,;:]+[,;:]?\s*/g,/[^—]+—?\s*/g];
+ // A life may set oneSentence:true so a line holding several sentences becomes one tap per sentence (Moon keeps packing).
+ if(life&&life.oneSentence){const parts=sentences.map(x=>x.trim()).filter(Boolean);if(parts.length>1)return parts.flatMap(x=>splitLine([l[0],x.replace(/\u2024/g,".")]))}
  if(size(t)<=cap)return [[l[0],l[1]]];
  // Taps show groups of lines now, so whole sentences pack back into lines up to the cap.
  const out=[];let line="";const put=x=>{if(line&&size(line+x)>cap){out.push(line);line=""}line+=x};
@@ -92,6 +94,7 @@ function splitLine(l){
  return out.map(x=>[l[0],x.replace(/\u2024/g,".").trim()]).filter(x=>x[1])}
 // Groups: one tap shows up to 3 capped lines (at most 60 zh characters / 35 en words in all). A group never crosses an
 // action (null), and a clue or a name card ends its group. A choice's own lines start a new group.
+// A life may set groupN:1 so every tap shows exactly one story line (the default packs up to three).
 const GROUP_N=3,GROUP_ZH=60,GROUP_EN=35;
 function cardLines(all){const marks=new Map(),cards=life.cards||{};
  for(const k of Object.keys(cards)){if(cards[k].at!==s.at)continue;const nm=T(life.people[k]||k);
@@ -102,7 +105,7 @@ function beatsOf(all){const out=[],marks=cardLines(all);let cur=null,n=0,size=0,
   // A clue joins the first screen of the action that found it (it ends that screen), so a look never feels wasted.
   if(l[0]==="clue"){const g=out[seg];if(seg>0&&g&&seg<out.length-1){g.push(l)}else if(cur)cur.push(l);else{cur=[l];out.push(cur)}open=false;continue}
   const pieces=splitLine(l);pieces.forEach((piece,i)=>{const t=T(piece[1])||"",zh=/[\u4e00-\u9fff]/.test(t),sz=zh?t.replace(/\s/g,"").length:t.split(/\s+/).filter(Boolean).length;
-   if(!open||n>=GROUP_N||size+sz>(zh?GROUP_ZH:GROUP_EN)){cur=[];out.push(cur);n=0;size=0;open=true}
+   if(!open||n>=(life.groupN||GROUP_N)||size+sz>(zh?GROUP_ZH:GROUP_EN)){cur=[];out.push(cur);n=0;size=0;open=true}
    cur.push(piece);n++;size+=sz;
    if(i===pieces.length-1&&marks.has(l)){piece.card=marks.get(l);open=false}})}
  return out.length?out:[[[null,""]]]}

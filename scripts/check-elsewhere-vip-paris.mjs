@@ -1,0 +1,95 @@
+// Elsewhere VIP, Paris life ("A New Love Story in Paris"): plays every level as logic, no browser.
+// Asserts: level 1 cannot be lost and every route ends; each level adds one new thing; one story sentence per tap;
+// at most two short instruction texts per screen; bilingual strings; every two-of-three lunch route can win the duel;
+// every ending and the secret are reachable; the life opens in the homepage language (Chinese by default).
+import fs from 'node:fs';
+import vm from 'node:vm';
+const dir='src/vip-games/elsewhere/';
+const fail=m=>{throw Error('Elsewhere VIP paris life: '+m)};
+const ctx={console,setTimeout,clearTimeout,requestAnimationFrame:f=>f(),document:{addEventListener(){}},window:null};
+ctx.window=ctx;vm.createContext(ctx);
+for(const f of ['life-paris.js','life-engine.js'])vm.runInContext(fs.readFileSync(dir+f,'utf8'),ctx,{filename:f});
+const E=ctx.ElsewhereLife,LIFE=ctx.ELSEWHERE_LIVES.paris;if(!E||!LIFE)fail('engine or story missing');
+const core=E._,val=(v,s)=>typeof v==='function'?v(s):v;
+const ZH=s=>/[\u4e00-\u9fff]/.test(s),zsize=t=>t.replace(/\s/g,'').length,esize=t=>t.split(/\s+/).filter(Boolean).length;
+// Bilingual: every [zh,en] pair has Chinese first and English second, both non-empty, English free of Han characters.
+let pairs=0;
+(function walk(v,path){
+ if(Array.isArray(v)&&v.length===2&&typeof v[0]==='string'&&typeof v[1]==='string'&&ZH(v[0])){pairs++;if(!v[1].trim()||ZH(v[1]))fail('bad en string at '+path);return}
+ if(Array.isArray(v))v.forEach((x,i)=>walk(x,path+'.'+i));else if(v&&typeof v==='object')for(const k of Object.keys(v))walk(v[k],path+'.'+k);
+})(LIFE,'paris');
+// One sentence per tap: outside quotes, a line has no sentence end before its last character.
+const oneSentence=t=>{const bare=t.replace(/「[^」]*」|“[^”]*”/g,'Q').replace(/[.…]{3}|…/g,'').replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,'$1');
+ const body=bare.replace(/[。！？.!?」”\s]+$/,'');return !/[。！？!?]|\.(\s|$)/.test(body)};
+let LANG='zh',taps=0;const bad=new Set();process.on('exit',()=>{if(bad.size)console.log([...bad].join('\n'))});const seenText=new Set();
+function checkScreen(s){const sc=core.scene();
+ for(const L of ['zh','en']){LANG=L;
+  for(const g of core.beats()){const story=g.filter(l=>l&&l[0]!=='clue'&&l[1]).map(l=>[l[0],Array.isArray(l[1])?l[1][L==='zh'?0:1]:l[1]]);
+   if(story.length>1)fail('a tap shows more than one line in '+s.at+': '+JSON.stringify(story));
+   for(const [who,t] of story){taps++;seenText.add(t);
+    const n=ZH(t)?zsize(t):esize(t);
+    if(who==='fx'){if(n>(ZH(t)?20:12))fail('instruction text over the cap in '+s.at+': '+t);continue}
+    if(n>(ZH(t)?24:14))fail('story line over the per-tap cap in '+s.at+' ('+L+' '+n+'): '+t);
+    if(!oneSentence(t)){if(process.env.DBG){bad.add(s.at+' | '+t);continue}fail('more than one sentence in one tap in '+s.at+': '+t)}}}
+  // Instruction texts on one screen: the coach plus at most one fx instruction line, each within 20 zh / 12 en.
+  const coach=val(sc.coach,s);if(coach){const t=coach[L==='zh'?0:1];if((ZH(t)?zsize(t):esize(t))>(ZH(t)?20:12))fail('coach over the cap in '+s.at+': '+t)}}
+ LANG='zh'}
+const opts={track(){},lang:()=>LANG};
+// Plays one run. pol decides: hub picks, looks, the offer, and duel picks ('right' | 'wrong' | 'rand').
+function play(pol){
+ const s=core.use('paris',{v:1,found:[],secret:false,runs:0,run:null},opts);const trail=[];
+ for(let step=0;step<300;step++){const sc=core.scene();checkScreen(core.s);trail.push(core.s.at);
+  if(sc.kind==='end'){if(!LIFE.endings.some(e=>e.id===core.s.ending))fail('unknown ending '+core.s.ending);return {s:core.s,trail}}
+  if(sc.kind==='jump'){if(!core.s.jumped)core.jump();else core.next();continue}
+  if(sc.kind==='hub'){if(core.s.visited.length>=sc.max){core.next();continue}const left=val(sc.spots,core.s).filter(p=>!core.s.visited.includes(p));core.visit(pol.place(left,core.s));continue}
+  if(sc.kind==='search'){const open=sc.spots.map((p,i)=>i).filter(i=>!core.s.looked.includes(i));const i=core.lookLeft()>0&&open.length?pol.look(open,core.s):null;if(i==null)core.next();else core.look(i);continue}
+  if(sc.choices&&!core.s.res){const list=core.choicesOf();if(!list.length)fail('no choice offered in '+core.s.at);core.pick(pol.pick(list,core.s,sc).i);continue}
+  core.next()}
+ fail('run did not end: '+trail.slice(-12).join(' > '))}
+let seed=11;const rand=()=>((seed=(seed*1103515245+12345)%2147483648)/2147483648),any=a=>a[Math.floor(rand()*a.length)];
+const roundOf=at=>/^duel(\d)$/.exec(at)?.[1];
+const policy=(o={})=>({place:o.place?(l,s)=>{const p=o.place[s.visited.length];return l.includes(p)?p:any(l)}:l=>any(l),
+ look:o.look||((open)=>rand()<.15?null:any(open)),
+ pick:(list,s,sc)=>{const r=roundOf(s.at);if(s.at==='offer'&&o.offer)return list.find(x=>x.c.ev===o.offer);
+  if(r){const ok=LIFE.scenes['duel'+r]&&list.filter(x=>x.c.card&&['nine','jacques','seat','martine','sale','wall','offer'].includes(x.c.card)&&okFor(r,x.c.card));
+   const bad=list.filter(x=>!okFor(r,x.c.card));const mode=o.duel||'rand';
+   if(mode==='right'&&ok.length)return ok[0];if(mode==='wrong'&&bad.length)return bad[0];return any(list)}
+  if(s.at==='reveal'&&o.secret)return list.find(x=>x.c.ev==='first')||list[0];return any(list)}});
+const OK={1:['nine','jacques','seat','martine'],2:['sale','jacques','wall'],3:['offer']},okFor=(r,c)=>OK[r].includes(c);
+// A: level 1 (the window, 09:00) cannot be lost: no ending and no duel before act 4, whatever happens.
+const seenEnd={},routes=new Set();
+for(let n=0;n<6000;n++){const {s,trail}=play(policy());seenEnd[s.ending]=(seenEnd[s.ending]||0)+1;if(s.secret)seenEnd.first=(seenEnd.first||0)+1;routes.add(s.picks.join('-'));
+ const firstDuel=trail.indexOf('duel1');if(firstDuel<0)fail('a run skipped the duel: '+trail.join(' > '));
+ if(trail.slice(0,firstDuel).some(at=>LIFE.scenes[at].kind==='end'||at==='lost'))fail('a run ended before level 4');
+ if(trail[0]!=='window'||LIFE.scenes.window.kind!=='jump'||LIFE.scenes.window.choices)fail('level 1 must be a tap-to-jump scene with no choice')}
+for(const e of [...LIFE.endings.map(e=>e.id),'first'])if(!seenEnd[e])fail('ending never reached: '+e);
+// Every two-of-three lunch route (both offer choices, any looks, even none) can win the duel by picking a right clue.
+const pairsDone=[];
+for(const offer of ['keep','return'])for(const a of ['bakery','cafe','stall'])for(const b of ['bakery','cafe','stall'])if(a!==b){
+ const {s}=play(policy({offer,place:[a,b],look:()=>null,duel:'right'}));
+ if(!['six','globe'].includes(s.ending))fail('route '+offer+' '+a+'+'+b+' cannot win with entry clues alone: '+s.ending);
+ if(offer==='keep'&&s.ending!=='six')fail('keep + no misses must earn five stars on '+a+'+'+b);
+ if(offer==='return'&&s.ending!=='globe')fail('returning the offer caps at four stars');pairsDone.push(offer+':'+a+'+'+b)}
+// Losing needs three wrong clues; it only happens in level 4.
+{const {s}=play(policy({offer:'keep',place:['bakery','cafe'],look:open=>open[0],duel:'wrong'}));if(s.ending!=='street'||LIFE.hearts(s)>0)fail('three misses on the keep route must end at the empty street: '+s.ending)}
+{const {s}=play(policy({offer:'return',place:['bakery','cafe'],look:open=>open[0],duel:'wrong'}));if(s.ending!=='day91')fail('three misses on the return route must end on day 91: '+s.ending)}
+// The choice changes what happens next: round 3 and its clue exist only on the keep route; the next screen differs.
+{const k=play(policy({offer:'keep',place:['cafe','stall'],look:()=>null,duel:'right'})),r=play(policy({offer:'return',place:['cafe','stall'],look:()=>null,duel:'right'}));
+ if(!k.trail.includes('duel3')||r.trail.includes('duel3'))fail('round 3 only on the keep route');
+ if(!k.s.clues.includes('offer')||!r.s.clues.includes('martine'))fail('each offer choice gives its own clue')}
+// The secret needs the keep route, a win and Jacques's ledger.
+{const {s}=play(policy({offer:'keep',place:['stall','cafe'],look:open=>open.includes(2)?2:null,duel:'right',secret:true}));if(!s.secret||s.ending!=='six')fail('the first-book secret must open on keep + ledger + win: '+s.ending)}
+// Each level adds one new thing: L1 jump only; L2 one remembered choice; L3 hub + looks; L4 clue cards with hearts.
+{const S=LIFE.scenes;if(S.offer.choices.length!==2||!S.offer.choices.every(c=>JSON.stringify(c.res).includes('记住了')))fail('level 2: one choice, and the screen says it is remembered');
+ if(S.plan.kind!=='hub'||S.plan.max!==2||['bakery','cafe','stall'].some(p=>S[p].kind!=='search'||!S[p].clue))fail('level 3: two of three places, each with an entry clue');
+ if(['window','offer','stairdoor','plan','bakery','cafe','stall','work'].some(id=>S[id].timer))fail('no timers before level 4');
+ if(Object.values(S).some(sc=>sc.timer))fail('this life has no timed choices')}
+// The reveal (the aunt kept the door at Émile's request; the globe) is planted before it is paid off, and the director's build fixes are on screen.
+for(const t of ['他下夜班在睡觉。谁也别想上楼。','咖啡馆里，他常坐的那个位子今天空着。','你第一次绕到面包店朝另一条街的橱窗。','招的是圣诞季的临时工，不是接替你的人。','书店九点半才开门，店里只有你一个人在梯子上。','口袋里那张字条，三个月你写了又撕了十几张。','去机场的大巴六点五十开，七点你就不在这条街上了。','他早上求我：烤好之前，别让你上去。','还没好。再等等。']){const parts=t.match(/[^。！？]+[。！？」]*/g);if(!parts.every(p=>seenText.has(p)))fail('plant or reveal line never shown: '+t)}
+// Bar C: the life opens in the homepage's language; with nothing saved, that is Chinese.
+{const d=fs.readFileSync(dir+'dreams.js','utf8');if(!/localStorage\.getItem\("morrowwish\.language"\)/.test(d)||!/return "zh"\}\)\(\);/.test(d)||/nav\.startsWith\("en"\)/.test(d))fail('the Elsewhere page must default to zh like public/lang.js')}
+const pg=fs.readFileSync(dir+'index.html','utf8');if(!/life-paris\.js[^"]*"><\/script>\s*\n\s*<script defer src="\/elsewhere\/life-engine\.js/.test(pg))fail('index.html must load life-paris.js before the engine');
+for(const f of ['paris-window','paris-stairs'])if(!fs.existsSync(dir+'life/'+f+'.svg'))fail('placeholder art missing: '+f);
+for(const f of Object.values(LIFE.art))if(!fs.existsSync(dir+'life/'+f+'.svg'))fail('art file missing: '+f);
+if(!/groupN/.test(fs.readFileSync(dir+'life-engine.js','utf8')))fail('engine must honour groupN');
+console.log('elsewhere vip paris: OK ('+pairs+' string pairs, '+taps+' taps checked, '+routes.size+' routes, endings '+JSON.stringify(seenEnd)+', lunch routes '+pairsDone.length+')');

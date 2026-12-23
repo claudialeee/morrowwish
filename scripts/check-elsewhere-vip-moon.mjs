@@ -303,7 +303,8 @@ if((fs.readFileSync(dir+'life-moon.js','utf8').match(/tin roof/g)||[]).length>1)
 // End-screen tease, the Moon card, browser language, phone targets and sounds.
 if(!LIFE.tease||!LIFE.tease(ctx.ELSEWHERE_LIVES.moon&&core.use('moon')))fail('a first run must end with a tease');
 if(!LIFE.card?.tease||!LIFE.card?.tag)fail('the Moon card must sell the new story');
-if(!/cardOrder\(\)\.map/.test(dreams)||!/navigator\.languages/.test(dreams))fail('lives list must lead with the played stories and follow the browser language');
+// Bar C (PA brief 12-23): with no saved choice the page opens in the homepage's language, which public/lang.js defaults to zh.
+if(!/cardOrder\(\)\.map/.test(dreams)||/navigator\.languages/.test(dreams)||!/return "zh"\}\)\(\);/.test(dreams))fail('lives list must lead with the played stories and open in the homepage language (zh by default)');
 const css=fs.readFileSync(dir+'dreams.css','utf8'),audio=fs.readFileSync(dir+'dream-audio.js','utf8');
 if(!/#mw-game-settings button\{width:44px!important;min-width:44px!important;height:44px!important/.test(css)||!/\.music-credit \.music-track,\.vip-credits \.music-track\{line-height:44px\}/.test(css)||!/\.music-credit a\{display:inline-block;min-height:44px\}/.test(css)||/margin:-15px/.test(css))fail('phone controls must be 44 px, and credit tap boxes must not overlap');
 // Polish: dark 21:05 art from the existing ballroom file, a later-night fast-forward through 17:00, a mystery headline.
