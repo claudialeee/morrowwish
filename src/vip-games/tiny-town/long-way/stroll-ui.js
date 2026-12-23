@@ -93,11 +93,14 @@ function deEmoji(x){return String(x==null?'':x).replace(EMO_RE,'').replace(/^\s+
 const esc=s=>(typeof EMOJI!=='undefined'&&!EMOJI?deEmoji(s):String(s==null?'':s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 /* tt-10 fix round (scorer A 08:15Z, bar A): Day 1 teaches walk + hold only. The chain and its warnings start on Day 2,
    the release-timing grade (最佳/早/晚 and the gold arc) on Day 5, and the Day 1 sense set is not shown. DIFFICULTY.md rev 2. */
-const dayN=()=>{try{return P?(+P.dayIndex||0):0}catch(_){return 0}},chOff=()=>dayN()<1,tmOff=()=>dayN()<4;
-const CH_OFF=new Set('chainShort chainKeep chainSame goBrkW goLate goKeep goBrk pcUp pcReset pcStart pcKeep pcNone eveCarry tBreakSense tBreakGap chainEye chainH chainL1 chainL2 duskBrk eveGoalHit eveGoalNear eveGoalMiss tHoldCap tChainOver jNext tCombo chain chainOn tComboIntro tSenseTip eveCombo stayBreak tDaySense tDayX2 tagDay eveTomSense'.split(' '));
+const dayN=()=>{try{return P?(+P.dayIndex||0):0}catch(_){return 0}},chOff=()=>dayN()<5,wnOff=chOff,tmOff=()=>dayN()<4;
+/* scorer A 08:23Z, option (b): the chain is its own day (Day 6): one rule, "change senses to link", with its reset in one line.
+   Before Day 6 no chain, chain goal, warning, reset or sense bonus shows at all. */
+const WN_OFF=new Set('chainSame goBrkW goLate goBrk pcReset tBreakSense tBreakGap chainL2 duskBrk tHoldCap tChainOver stayBreak'.split(' '));
+const CH_OFF=new Set('chainShort chainKeep chainSame goBrkW goLate goKeep goBrk pcUp pcReset pcStart pcKeep pcNone eveCarry tBreakSense tBreakGap chainEye chainH chainL1 chainL2 duskBrk eveGoalHit eveGoalNear eveGoalMiss tHoldCap tChainOver jNext tCombo chain chainOn tComboIntro tSenseTip eveCombo stayBreak tDaySense tDayX2 tagDay eveTomSense goalChip goalDone'.split(' '));
 const CH_SUB={gazing:{en:'Watching…',zh:'看着看着…'},cueSoonLate:{en:'{h}.',zh:'{h}。'},actDriftBrk:{en:'🏮 Drift to dusk · skips about {h} h',zh:'🏮 去傍晚 · 跳过约 {h} 小时'},actWaitBrk:{en:'Hold to wait',zh:'按住等待'},actCostBrk:{en:'⏳ +{n} min',zh:'⏳ +{n} 分钟'},actBreak:{en:'Hold to savour',zh:'按住慢慢品'}};
 const TM_SUB={relBest:{en:'Savoured',zh:'品好了'},relBest2:{en:'Savoured',zh:'品好了'},actLetGo:{en:'You can let go',zh:'可以松手了'},pkPast:{en:'You can let go',zh:'可以松手了'},relEarly:{en:'Savoured',zh:'品好了'},relLate:{en:'Savoured',zh:'品好了'},pkHold:{en:'Hold to savour',zh:'按住，慢慢品'},actSavourArc:{en:'Hold to savour',zh:'按住，慢慢品'},tSlip:{en:'Hold a little longer',zh:'再按久一点'},stayArc:{en:'',zh:''},coachLetGo:{en:'',zh:''},pcArc:{en:'',zh:''},tBest:{en:'',zh:''}};
-const t=key=>{if(chOff()){if(CH_OFF.has(key))return '';if(CH_SUB[key])return tr(CH_SUB[key])}if(tmOff()&&TM_SUB[key])return tr(TM_SUB[key]);return tr(T[key])||key};
+const t=key=>{if(chOff()&&CH_OFF.has(key))return '';if(wnOff()){if(WN_OFF.has(key))return '';if(CH_SUB[key])return tr(CH_SUB[key])}if(tmOff()&&TM_SUB[key])return tr(TM_SUB[key]);return tr(T[key])||key};
 const fmt=(key,vars)=>t(key).replace(/\{(\w+)\}/g,(_,k)=>vars[k]!=null?vars[k]:'');
 const T={
   title:{en:'Gone to the Sea',zh:'辞职去海边'},
@@ -974,7 +977,7 @@ function jCard(m){if(!m||m.jSet==null)return '';const js=m.jsetDay||JDEF,got=arr
 const tutFrozen=()=>tutOn()&&!(U.hints.tut>0)&&!S.step&&!arr(S.path).length&&!S.dir;
 let actM=null,actHeld=null;const ACT_TAP_MS=450;
 // tt-7b (director 17:43Z): a walk that breaks a live chain warns and needs a confirm
-function goConsent(a){const v=vw();if(!chOff()&&v.raw&&v.raw.choice&&a&&a.x!=null&&v.comboLive&&(+v.combo||0)>=1){const c=a.c||{x:a.x,y:a.y},f=chainFate(v,c);if(f==='late'||f==='same'){const pl=Object.values(map.places||{}).find(q=>q.x===a.x&&q.y===a.y),p=a.p||(a.c&&a.c.place?placeName(a.c.place):pl?tr(pl.name):t('actSpot')),n=v.raw.walkWaits?0:(walkMin(v,c)||0);
+function goConsent(a){const v=vw();if(!wnOff()&&v.raw&&v.raw.choice&&a&&a.x!=null&&v.comboLive&&(+v.combo||0)>=1){const c=a.c||{x:a.x,y:a.y},f=chainFate(v,c);if(f==='late'||f==='same'){const pl=Object.values(map.places||{}).find(q=>q.x===a.x&&q.y===a.y),p=a.p||(a.c&&a.c.place?placeName(a.c.place):pl?tr(pl.name):t('actSpot')),n=v.raw.walkWaits?0:(walkMin(v,c)||0);
   openModal({type:'walkBrk',a,h:f==='same'?fmt('walkBrkSameH',{p}):n?fmt('walkBrkH',{n}):fmt('walkBrkLateH',{p}),b:fmt(f==='same'?'walkBrkTS':'walkBrkT',{c:+v.combo||1,p}),c:+v.combo||1,p});return}}actGo(a)}
 function actGo(a){let r;try{r=ST.goTo(S,P,a.x,a.y)}catch(_){r={ok:false}}
   if(r&&r.ok!==false){tapMark(a.x,a.y);if(a.c){S.focus=a.c.id;S.focusAway=0;S.lead=a.c.id;S.chosen=a.c.id}lastCaught=null;noteWalk();cueList=cuesNow();renderCues()}
@@ -1437,7 +1440,7 @@ function eveningHTML(){h0x='';
   const h0=h;h='';{const gl=storyCall('goal',m,P),ql=m.quest?storyCall('questLine',m.quest):null;
     const g1=ql&&(ql.en||ql.zh)?ql:gl&&(gl.en||gl.zh)?gl:null;if(g1)h0x=lean(tr(g1));
     if(ql&&(ql.en||ql.zh)&&g1!==ql)h+='<p class="nz-goal"><b>'+esc(tr(ql))+'</b></p>';if(gl&&(gl.en||gl.zh)&&g1!==gl)h+='<p class="nz-goal lw-muted">'+esc(tr(gl))+'</p>'}
-  h+=jCard(m);
+  /* scorer A 08:23Z (H1): no card grades on senses; the sense set is never shown */
   h+='<ul class="nz-eve-facts"><li>'+esc(m.lanternHome?t('eveHomeL'):m.homeShort?fmt('eveHomeShort',{n:m.needSavours||2}):t('eveHomeNo'))+'</li>'+(m.late?'<li>'+esc(t('eveLate'))+'</li>':'')+
     (m.goal?'<li class="nz-eve-carry"><b>'+esc(t('eveCarry'))+'</b></li>':'')+(m.goal?'<li class="nz-eve-goal"><b>'+esc(m.goal.hit?fmt('eveGoalHit',{g:m.goal.n,p:(ST.GOAL_PTS||50)}):m.goal.n-(+m.goal.best||0)===1?fmt('eveGoalNear',{b:+m.goal.best||0}):fmt('eveGoalMiss',{b:+m.goal.best||0,g:m.goal.n}))+'</b></li>':'')+
     '<li>'+esc(fmt('eveCombo',{n:m.bestCombo||0}))+'</li><li>'+esc(m.invite&&m.invite.done?(m.inviteSeen===false?t('eveInviteBy'):t('eveInviteOk')):t('eveInviteNo'))+'</li>'+(P&&P.phone&&eveDay(m)===0&&(P.phone.day===eveDay(m)||!P.phone.gone)?'<li>'+esc(P.phone.gone?t('evePhoneOk'):t('evePhoneNo'))+'</li>':'')+
