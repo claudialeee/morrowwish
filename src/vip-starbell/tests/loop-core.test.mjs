@@ -8,20 +8,20 @@ check('pick copy: both priced targets in zh and en; the 320 short forms',()=>{as
 check('bench: three options with the audit copy',()=>{assert.deepEqual(m.TXT.rest(30),['歇一下 · 免费 +30% 血','Rest · +30% HP, free']);/* starbell-9c: Rest names its real gain */assert.deepEqual(m.TXT.heal,['摇铃疗伤 · −1 铃音 · 回满血','Ring to heal · −1 Chime · full HP']);assert.deepEqual(m.TXT.go,['直接去 · 赢了多 +3 铃音','Go now · win for +3 Chimes']);/* starbell-9c item 7 */});
 const lc=src('js/rpg/loop-core.mjs'),bj=src('js/battle.js'),gj=src('js/game.js'),html=src('index.html');
 check('wiring: the pick opens at <=12% in wild fight 2 only; idle 6 s names the pick; idle never wins',()=>{
- assert.match(lc,/if\(this\._vipWild===2&&!this\.done\)\{if\(!this\._fp\)\{const es=this\.liveEnemies\(\);if\(es\.length===1&&es\[0\]\.hp<=es\[0\]\.maxhp\*PICK\.at\+\.01\)openPick\(this\);\}/);
+ assert.match(lc,/if\(this\._vipWild===3&&!this\.done\)\{if\(!this\._fp\)\{const es=this\.liveEnemies\(\);if\(es\.length===1&&es\[0\]\.hp<=es\[0\]\.maxhp\*PICK\.at\+\.01\)openPick\(this\);\}/);
  assert.match(lc,/if\(!f\.said&&\(b\.t\|\|0\)-f\.idleAt>=PICK\.idle\)/);
  assert.match(bj,/\|\| this\._fp\?\.open\) \{ const me = this\.me\(\); if \(me && me !== f\) \{/);
  assert.match(bj,/this\.finishPickFloor\?this\.finishPickFloor\(e,isDot\):0, e\.hp - scaled\);/);
  assert.match(lc,/return this\._fp\.open&&isDot\?1:0;/);});
 check('wiring: the Chimes on the ring are the Chimes banked; Ultimate finish is XP x1.5',()=>{
- assert.match(lc,/f\.n=keepOf\(b\.ult\);/);assert.match(lc,/if\(!fp\.choice\)\{fp\.choice="hand";fp\.n=keepOf\(this\.ult\);\}/);assert.match(lc,/bank=fp\?\.choice==="hand"\?fp\.n:0;/);
+ assert.match(lc,/f\.n=keepOf\(b\.ult\);/);assert.match(lc,/if\(!fp\.choice\)\{fp\.choice="hand";fp\.n=keepOf\(this\.ult\);\}/);assert.match(lc,/bank=fp\?\.choice==="hand"\?fp\.n:fp\?\.choice==="ult"\?0:keepOf\(this\.ult\);if\(R\.bench==="go"\)bank\+=BENCH\.go;/);/* story-1: wild fight 2 hides the Ultimate and banks its energy; the pick is in wild fight 3 */assert.match(lc,/if\(loop===2\)\{bank=keepOf\(this\.ult\);why="bank";/);assert.match(lc,/if\(this\._vipWild!==3\|\|!e\?\.maxhp/);assert.match(lc,/BP\.ultimate=function\(\.\.\.a\)\{if\(this\._vipWild===2\)return false;/);
  assert.match(gj,/\* \(b\._vipXpMult \|\| 1\)\);/);assert.match(lc,/f\.choice="ult";f\.n=0;this\._vipXpMult=PICK\.xp;/);
  assert.match(html,/<script type="module" src="js\/rpg\/loop-core\.mjs\?v=vip-rpg-17"><\/script>/);});
 check('wiring: wild fight 3 banks its unspent energy, +1 for Go now; HP carries from wild fight 2',()=>{
- assert.match(lc,/else if\(loop===3\)\{bank=keepOf\(this\.ult\);if\(R\.bench==="go"\)bank\+=BENCH\.go;/);assert.match(lc,/R\.carry\[f\.cat\.uid\]=/);assert.match(lc,/b\._vipGentle\?Math\.max\(\.7,enterHp/);});
+ /* story-1: wild fight 3 banks by its finish pick */assert.match(lc,/else if\(loop===3\)\{bank=fp\?\.choice==="hand"\?fp\.n:fp\?\.choice==="ult"\?0:keepOf\(this\.ult\);if\(R\.bench==="go"\)bank\+=BENCH\.go;/);assert.match(lc,/R\.carry\[f\.cat\.uid\]=/);assert.match(lc,/b\._vipGentle\?Math\.max\(\.7,enterHp/);});
 const wc=src('js/rpg/win-card.mjs'),nw=src('js/resonance/npc-world.mjs'),bs=src('js/resonance/bell-score.mjs');
 check('line 4: win-card story pull after fight 1 and wild fight 2, last above Continue; the late talk ends on the goal line',()=>{
- assert.match(wc,/first:\["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗"/);assert.match(wc,/hint:\["下一场：野猫会反击，被扑中会扣必杀能量"/);/* rule J4 replaces the Chimes hint; the finish pick on the wild fight 2 prep card teaches Chimes */assert.match(wc,/铃穗还差 1 根 · 下一场：码头的野猫/);
+ assert.match(wc,/first:\["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗"/);assert.match(wc,/hint:\["下一场：野猫会反击，你会学到一招新技能"/);/* rule J4 replaces the Chimes hint; the finish pick on the wild fight 2 prep card teaches Chimes */assert.match(wc,/铃穗还差 1 根 · 下一场：码头的野猫/);
  assert.match(wc,/const F=!!card\.first,face=F\?more:box;/);/* starbell-10: the first card folds the pull into Details; every later card keeps it on the box, just above Continue */
  assert.match(wc,/if\(card\.pull\)face\.append\(el\(doc,"div","rc-line rc-pull",tr\(card\.pull\)\)\);if\(more\.children\.length>1\)box\.append\(more\);[^\n]*\n box\.append\(go\);/);
  /* starbell-9c (director 20:43Z): the replay is cut; its goal is on the quest bar (tests/taps-9c) */assert.doesNotMatch(nw,/cb-late-talk/);});

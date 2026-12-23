@@ -206,3 +206,5 @@ html #sb-rpg-card .rc-hint{text-align:center}
 #battle-ui #sb-pounce-line.sb-on{opacity:1}
 #battle-ui:not(.on) #sb-pounce-line{display:none}
 #battle-ui #sb-j-mark.sb-armour{border-color:#a9a9b4;background:#f1f0f4}/* starbell-10 (scorer B 9d en 054, D5): the stake line wraps to two lines at 390/320 instead of being cut off */html #battle-ui #sb-lunge-call span{white-space:normal!important}html #battle-ui #sb-lunge-call{white-space:normal!important;width:max-content!important}
+/* story-1 (FUN-CHECK): wild fight 2 teaches Skill 1 only; its Ultimate waits for the finish pick in wild fight 3 */
+#battle-ui[data-sb-wild="2"] #ult-btn{display:none!important}

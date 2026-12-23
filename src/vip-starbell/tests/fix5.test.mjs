@@ -23,12 +23,12 @@ check('the win card names the stagger, never a free Ultimate',()=>{
  for(const s of [...W.LUNGE_DODGE,...W.LUNGE_HIT(30,20)])assert.doesNotMatch(s,/必杀|Ultimate/);
  assert.match(W.LUNGE_DODGE[0],/晕住/);assert.match(W.LUNGE_DODGE[1],/stunned/);});
 check('the Starbell lesson never starts in the guided first fight',()=>{assert.match(rc,/if\(!x\.cracked&&!b\.autoMode&&!\(b\._guidedGuardian&&b\._firstSafe\)&&!echoLearned\(\)\)\{x\.teach=/);});
-check('wild fight 2 is the skill\'s first moment (a one-line lesson on Skill 1); slot 2 opens at wild fight 3',()=>{
+check('wild fight 2 is the skill\'s first moment (a one-line lesson on Skill 1); story-1: slot 2 opens when wild fight 3 is won',()=>{
  assert.deepEqual(L.SKILL1.lesson('炫目光域'),['新招式「炫目光域」：点一下放出来','New move: tap 炫目光域 to use it']);
- assert.match(wl,/if\(n===2\)\{b\._vipNoLose=true;if\(me===lead\)newSkillLesson\(b,"mv-q",SKILL1\.lesson\(name\(me\?\.qSkill\)\)\);\}/);
- assert.match(wl,/if\(n===3\)\{g\.toast\?\.\(\{zh:RISK\[0\],en:RISK\[1\]\}\);if\(me&&!me\.eSkill\)/);
+ assert.match(wl,/if\(n===2\)\{b\._vipNoLose=true;if\(me===lead&&!b\._vipSlot2Shown\)newSkillLesson\(b,"mv-q",SKILL1\.lesson\(name\(me\?\.qSkill\)\)\);\}/);
+ assert.match(wl,/if\(n===3\)\{g\.toast\?\.\(\{zh:RISK\[0\],en:RISK\[1\]\}\);if\(me&&!me\.eSkill\)\{const sk=slot2Skill\(me\.cat,win\.Skills\);if\(sk\)b\._vipSlot2Next=name\(sk\);\}\}/);assert.doesNotMatch(wl,/me\.eSkill=sk;b\._vipSlot2=name\(sk\);if\(me===lead\)/);assert.match(wl,/if\(this\._vipWild===3\)R\.slot2=1;/);assert.match(wl,/if\(!R\.slot2Taught&&me===lead\)\{R\.slot2Taught=1;/);
  assert.match(wl,/newSkillLesson\(b,"mv-e",SLOT2\.lesson\(b\._vipSlot2\)\)/);});
-check('the next-unlock line after wild fight 2 says slot 2 opens in the next wild fight',()=>{
- assert.match(W.nextUnlock({vipRpg:{firstWin:1}})[0],/第二个技能槽.*1 场/);
- assert.deepEqual(W.nextUnlock({vipRpg:{firstWin:1,wild:1}}),['第二个技能槽：下一场野猫战就打开','Second skill slot: it opens in your next wild-cat fight']);});
+check('story-1: the next-unlock line says slot 2 opens when wild fight 3 is won',()=>{
+ assert.match(W.nextUnlock({vipRpg:{firstWin:1}})[0],/第二个技能槽.*2 场/);
+ assert.deepEqual(W.nextUnlock({vipRpg:{firstWin:1,wild:1}}),['第二个技能槽：赢下一场野猫战就打开','Second skill slot: win your next wild-cat fight to open it']);});
 console.log('fix5: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

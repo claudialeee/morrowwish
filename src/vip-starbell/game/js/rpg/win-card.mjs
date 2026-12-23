@@ -63,7 +63,7 @@ export function planCard(S,b,before){
 goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main quest, never a different place */first,did:first?[...DID]:null,waiting:first&&points(S)>0,lunge:b?._vipLunge==="dodge"?[...LUNGE_DODGE]:b?._vipLunge==="early"?[...LUNGE_EARLY]:b?._vipLunge==="hit"?LUNGE_HIT(b._vipLungeLoss|0,b._vipLungePct|0):null,jmark:first&&b?.regionalCombat?.lunge?JDODGE(b._sbDodges|0):null};/* story-1 (bar A, one lesson): fight 1 counts dodges, not perfects */}
 // director CHANGES 1 (Addendum A): the card names what the lunge answer earned.
 export const PULL=Object.freeze({first:["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗","Skye is hurt · the square's wild cats took Gran's tassel"],
- /* rule J4: the first result card says what gets harder next (true in the first wild fight: a lunge hit costs 15 Ultimate) */hint:["下一场：野猫会反击，被扑中会扣必杀能量","Next: wild cats hit back, and a hit costs Ultimate"],
+ /* rule J4: the first result card says what comes next (story-1: the first wild fight teaches Skill 1; its Ultimate is hidden) */hint:["下一场：野猫会反击，你会学到一招新技能","Next: wild cats hit back, and you learn a new move"],
  w2:n=>n>0?["铃穗还差 1 根 · 下一场：码头的野猫 · 🔒 回忆还差 "+n+" 铃音","1 tassel cord to go · next: the dock's wild cat · 🔒 memory: "+n+" more Chimes"]:["铃穗还差 1 根 · 下一场：码头的野猫 · 回忆可以听了","1 tassel cord to go · next: the dock's wild cat · a memory is ready to hear"]});
 /* story-1: the first card names the one thing fight 1 taught */export const JDODGE=n=>{const d=Math.min(3,n|0);return d>=3?["躲开 3/3：你打穿了铃舌兽！","Dodged 3/3: you broke through!"]:["躲开 "+d+"/3 · 等圈合上再闪","Dodged "+d+"/3 · dodge as the ring closes"];};
 /* starbell-10: one skill comment on the first card, with the same 准 n/2 as the HUD */export const JMARK=n=>{const d=Math.min(2,n|0);return d>=2?["准 2/2：干净！+1 铃音","Perfect 2/2: clean! +1 Chime"]:["准 "+d+"/2 · 等圈合上再闪","Perfect "+d+"/2 · dodge as the ring closes"];};
@@ -74,7 +74,7 @@ export const LUNGE_HIT=(n,pct)=>["被猛扑击中：−"+n+" 血（−"+pct+"%�
 // starbell-5: every win names the next thing to unlock and how far away it is (RPG-CORE "Next unlock: X, N to go").
 export function nextUnlock(S){
  const R=S?.vipRpg||{},done=S?.resonance?.completed||[],cats=S?.cats||[];
- /* starbell-9c fix 5: slot 2 opens at the start of wild fight 3 */if(R.firstWin&&!R.slot2&&(R.wild|0)<2)return (R.wild|0)>=1?["第二个技能槽：下一场野猫战就打开","Second skill slot: it opens in your next wild-cat fight"]:["第二个技能槽：在风铃镇再赢 1 场野猫战","Second skill slot: win 1 more wild-cat fight in Windchime"];
+ /* story-1: slot 2 opens when wild fight 3 is won */if(R.firstWin&&!R.slot2&&(R.wild|0)<2)return (R.wild|0)>=1?["第二个技能槽：赢下一场野猫战就打开","Second skill slot: win your next wild-cat fight to open it"]:["第二个技能槽：在风铃镇再赢 2 场野猫战","Second skill slot: win 2 more wild-cat fights in Windchime"];
  if(!cats.some(c=>c?.storyActor==="qilan")&&!done.includes("harbor:H-05"))return ["新伙伴栖蓝：把风铃镇的主线走完，她就加入队伍","New companion Skye: finish Windchime's main quest and she joins your team"];
  const best=Number(S?.vipGuardianBells?.bellhouse)|0;
  if(done.includes("harbor:H-05")&&best<3)return ["铃房重战：修好风铃镇古铃后，去铃房再战铃舌兽，争取 ●●●（现在 "+best+"/3）","Bell-house rematch: once Windchime's bell is fixed, fight Belltongue again for ●●● (now "+best+"/3)"];
@@ -200,7 +200,7 @@ export function install(win){
   const card=planCard(S,b,before);if(pending0?.result)card.result=pending0.result;
   // starbell-4: Gran's request (with its contradiction) follows the guided win; wild fights 2-3 report its progress.
   if(card.first&&regionOf(b)==="harbor")card.cliff=[...GRAN.cliff];/* one next target: the goal stays the main quest */
-  if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2&&b._vipSlot2Shown)card.did=SLOT2.did(b._vipSlot2);if(n>=2)card.payoff=[...GRAN.done];else card.side=GRAN.goal(n);}/* starbell-6: the tassel payoff is the story beat, on the face *//* the tassel is a side line; Next stays the main quest */if(card.first){rpg(S).firstWin=1;save();}else if(!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* review r5 #12: a veteran save skips Gran's starter fights */
+  if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2&&b._vipSlot2Shown)card.did=SLOT2.did(b._vipSlot2);else if(b._vipWild===3&&b._vipSlot2Next)card.did=SLOT2.toast(b._vipSlot2Next);/* story-1: the fight-3 win opens slot 2 */if(n>=2)card.payoff=[...GRAN.done];else card.side=GRAN.goal(n);}/* starbell-6: the tassel payoff is the story beat, on the face *//* the tassel is a side line; Next stays the main quest */if(card.first){rpg(S).firstWin=1;save();}else if(!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* review r5 #12: a veteran save skips Gran's starter fights */
   /* starbell-9b line 4 (director 16:13Z): the story pull into the next fight; after wild fight 2 the next memory's price is named too. */
   if(card.first&&regionOf(b)==="harbor"){card.pull=[...PULL.first];card.hint=[...PULL.hint];}
   else if(b._vipWild===2){const bal=win.StarbellVipChimes?.chimeState?.()?.bal|0;card.pull=PULL.w2(Math.max(0,3-bal));}

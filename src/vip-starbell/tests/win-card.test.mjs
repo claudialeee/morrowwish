@@ -40,7 +40,7 @@ check('review r2: a veteran (level 2+) never gets the first-win memory; stale wi
 });
 check('supervisor 09:10Z: a first win on a wild cat gets no first-win memory or Gran goal',()=>{const S=hero(1,30);globalThis.State.S=S;const c=W.planCard(S,{},{level:1,xp:0});assert.equal(c.first,false);assert.equal(c.memory,null);assert.deepEqual(c.goal,[...W.GOAL.any]);});
 check('starbell-5: every win names the next unlock and how far away it is; it moves on as the save grows',()=>{
- assert.match(W.nextUnlock({vipRpg:{firstWin:1}})[0],/第二个技能槽.*1 场/);
+ assert.match(W.nextUnlock({vipRpg:{firstWin:1}})[0],/第二个技能槽.*2 场/);
  assert.match(W.nextUnlock({vipRpg:{firstWin:1,slot2:1,wild:1}})[1],/Skye/);
  assert.match(W.nextUnlock({vipRpg:{firstWin:1,slot2:1,wild:2},cats:[{storyActor:'qilan'}],resonance:{completed:['harbor:H-05']},vipGuardianBells:{bellhouse:2}})[0],/●●●（现在 2\/3）/);
  assert.equal(W.nextUnlock({vipRpg:{firstWin:1,slot2:1,wild:2},cats:[{storyActor:'qilan'}],resonance:{completed:['harbor:H-05']},vipGuardianBells:{bellhouse:3}}),null);

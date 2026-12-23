@@ -22,8 +22,8 @@ check('J1 + rule H (starbell-10): no hidden hold; every hit shows its number, an
  assert.match(rc,/if\(!hit&&L\.tap==null\)\{e\.staggerT=Math\.max\(e\.staggerT\|\|0,guidedFirst\(b\)\?POUNCE\.earlyStagger:LUNGE\.stagger\);\}/);});
 check('J2/H2: no "hit it now" line; a hit lunge names the 准 n/2 mark',()=>{
  assert.doesNotMatch(rc,/它晕住 3 秒，快打|它也累了，打倒它/);assert.match(rc,/if\(hit\)b\.vfx\.text\(me\.x,me\.y-92,tr\(\["被扑中了！","Hit!"\]\),/);});
-check('J4: the first result card names what gets harder next, and it is true in the first wild fight (a hit costs 15 Ultimate)',()=>{
- assert.match(wc,/hint:\["下一场：野猫会反击，被扑中会扣必杀能量","Next: wild cats hit back, and a hit costs Ultimate"\]/);
+check('J4: the first result card names what comes next, and it is true in the first wild fight (story-1: it teaches a new move)',()=>{
+ assert.match(wc,/hint:\["下一场：野猫会反击，你会学到一招新技能","Next: wild cats hit back, and you learn a new move"\]/);
  assert.match(rc,/if\(b\._vipWild\)\{const u0=b\.ult\|\|0;if\(hit\)b\.ult=Math\.max\(0,u0-15\);/);});
 check('cleanup: the mark and the centre line leave with the bell at every fight end',()=>{
  assert.ok((rc.match(/document\.getElementById\("sb-j-mark"\)\?\.remove\(\);document\.getElementById\("sb-pounce-line"\)\?\.remove\(\);/g)||[]).length>=2);});

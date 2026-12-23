@@ -1,7 +1,8 @@
 // VIP Starbell RPG-CORE (starbell-4): Gran's request pulls the player into wild fights 2 and 3 in Windchime's square.
-// Fight 2 (the first wild win after the guided guardian) opens the second skill slot and cannot be lost.
-// Fight 3 is the first fight that can be lost: a loss names what to try and offers a one-tap gentler retry;
-// nothing earned is taken away (XP, shards and talents are only ever added).
+// story-1 (FUN-CHECK, DIFFICULTY rows 2-4): one new thing per fight. Fight 2 (the first wild win after the guided guardian)
+// teaches Skill 1 only and cannot be lost; its Ultimate button stays hidden. Fight 3 adds the finish pick and is the first
+// fight that can be lost: a loss names what to try and offers a one-tap gentler retry; nothing earned is taken away
+// (XP, shards and talents are only ever added). Winning fight 3 opens slot 2, taught once in the next wild fight.
 // Pure helpers are exported for tests; install() hooks the game only in the browser.
 const tr=pair=>globalThis.MorrowwishI18n?.get?.()==="zh"?pair[0]:pair[1];
 export const GRAN=Object.freeze({
@@ -47,7 +48,7 @@ function install(win){
  G.startBattle=function(team,species,opts={},...rest){
   const gentle=!!win.__sbGentleRetry;win.__sbGentleRetry=false;
   const ret=this._returnScene,theme=this._battleTheme;
-  const r=start.call(this,team,species,opts,...rest);const b=this.battle,s=S();if(!b||!s||storyOpts(opts)||!isWild(b))return r;
+  const r=start.call(this,team,species,opts,...rest);const b=this.battle,s=S();doc.getElementById("battle-ui")?.removeAttribute("data-sb-wild");if(!b||!s||storyOpts(opts)||!isWild(b))return r;
   const g=this;
   win.queueMicrotask(()=>{
    if(g.battle!==b||b.done||!isWild(b))return;
@@ -57,11 +58,11 @@ function install(win){
    // Review r5 #6: slot 2 belongs to the player's own cat (the protagonist), not whichever cat leads.
    const lead=b.me?.(),me=lead?.cat?.protagonist?lead:((b.team||[]).find(f=>f?.cat?.protagonist)||lead);/* review r6 #5: the toast below fires only when the protagonist is the cat on the field */
    // Once fight 2 has opened slot 2, every later fight keeps it until the cat learns its own.
-   if(rpg(s).slot2&&me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk)me.eSkill=sk;}
-   const n=region==="harbor"?loopIndex(s):0;b._vipWild=n;
-   /* starbell-9c fix 5: one new button per fight. Wild fight 2 teaches Skill 1; slot 2 opens at the start of wild fight 3. */
-   if(n===2){b._vipNoLose=true;if(me===lead)newSkillLesson(b,"mv-q",SKILL1.lesson(name(me?.qSkill)));}
-   if(n===3){g.toast?.({zh:RISK[0],en:RISK[1]});if(me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk){me.eSkill=sk;b._vipSlot2=name(sk);if(me===lead){b._vipSlot2Shown=true;newSkillLesson(b,"mv-e",SLOT2.lesson(b._vipSlot2));}}}}
+   const R=rpg(s);if(R.slot2&&me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk){me.eSkill=sk;/* story-1: slot 2 is taught once, in the first wild fight after the fight-3 win */if(!R.slot2Taught&&me===lead){R.slot2Taught=1;save();b._vipSlot2=name(sk);b._vipSlot2Shown=true;newSkillLesson(b,"mv-e",SLOT2.lesson(b._vipSlot2));}}}
+   const n=region==="harbor"?loopIndex(s):0;b._vipWild=n;const ui=doc.getElementById("battle-ui");if(n&&ui)ui.dataset.sbWild=String(n);
+   /* story-1: one new thing per fight. Wild fight 2 teaches Skill 1 (the Ultimate button is hidden); wild fight 3 adds the finish pick and losing. */
+   if(n===2){b._vipNoLose=true;if(me===lead&&!b._vipSlot2Shown)newSkillLesson(b,"mv-q",SKILL1.lesson(name(me?.qSkill)));}
+   if(n===3){g.toast?.({zh:RISK[0],en:RISK[1]});if(me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk)b._vipSlot2Next=name(sk);}}
    if(gentle)for(const e of b.enemies||[]){e.maxhp=Math.max(1,Math.round(e.maxhp*GENTLE.hp));e.hp=Math.min(e.hp,e.maxhp);e.dmg*=GENTLE.dmg;}
    b._vipGentle=gentle;g.updateSkillLabels?.();
   });
@@ -72,7 +73,7 @@ function install(win){
   const done=()=>{d.remove();btn.classList.remove("sb-new-pulse");btn.removeEventListener("pointerdown",done);};btn.addEventListener("pointerdown",done);b._vipLessonDone=done;};
  const fin=BP.finish;
  BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);this._vipLessonDone?.();const s=S();
-  if(first&&s&&this._vipWild&&isWild(this)){if(w){const R=rpg(s);R.wild=Math.min(2,(R.wild|0)+1);if(this._vipSlot2)R.slot2=1;save();}else if(this._vipWild===3&&!this._voluntaryFlee)lossPending={at:win.performance.now(),hits:this._vipLungeHits|0,pct:this._vipLungeHitPct|0,enter:this._vipEnterPct};}
+  if(first&&s&&this._vipWild&&isWild(this)){if(w){const R=rpg(s);R.wild=Math.min(2,(R.wild|0)+1);if(this._vipWild===3)R.slot2=1;save();}else if(this._vipWild===3&&!this._voluntaryFlee)lossPending={at:win.performance.now(),hits:this._vipLungeHits|0,pct:this._vipLungeHitPct|0,enter:this._vipEnterPct};}
   return r;};
  // The game's own loss panel gets what to try, what is kept, and a one-tap gentler retry of the same wild cat.
  let lossPending=null;const panel=doc.getElementById("panel");
