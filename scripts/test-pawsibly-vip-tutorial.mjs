@@ -367,7 +367,8 @@ check('S13-1 (supervisor): a star 3 loss takes the coach row from an older note 
  for(const k of ['turnSee','guardSee']){const g=boot({seed:{act:{tut:1,unlocked:1,turnSeen:1}}});const s=g.s(),c=g.test.cfg,X=g.test.strings.en;g.tap(s.cat.x+1,s.cat.y);g.test.step(.5);
   const o=s.owner;o.x=s.cat.x+3.2;o.y=s.cat.y;o.mode='dwell';o.t=1e9;o.base=o.ang=Math.PI;o.path=[];s.note={k,t:s.time};g.test.input.drag(s.cat.x+3,s.cat.y);
   for(let i=0;i<240&&!s.star3Lost;i++)g.test.step(1/60);assert.equal(s.star3Lost,true,k+': scenario: seen moving');g.test.step(.1);assert.equal(g.coach(),X.star3Lost,k+': the cause line at once');
-  g.test.input.release();s.note={k:'boxSee',t:s.time};g.test.step(.1);assert.equal(g.coach(),X.boxSee,k+': a newer note still shows')}
+  g.test.input.release();const t0=s.star3At;s.note={k:'suspNote1',t:s.time};g.test.step(.1);assert.equal(g.coach(),X.star3Lost,k+': a newer note waits behind the cause (supervisor 13b)');
+  while(s.time-t0<2.9)g.test.step(1/60);assert.equal(g.coach(),X.star3Lost,k+': the cause holds 3 s');while(s.time-t0<3.2)g.test.step(1/60);assert.equal(g.coach(),X.suspNote1,k+': then the newer note shows');s.note={k:'flapLocked',v:{n:0,need:3},t:s.time};g.test.step(.02);assert.notEqual(g.coach(),X.star3Lost,k+': a flap note (why the flap stays shut) always shows')}
 });
 
 const bad=results.filter(r=>r[0]!=='ok');

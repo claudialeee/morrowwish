@@ -402,7 +402,7 @@ check('R15-2/4/5 (review 15): only a crash lures (a creak or a bump never turns 
 check('R16-1/2/3 (review 16): the lure hint waits for a real crash; a creak during a crash lure keeps the decoy',()=>{
  {const g=boot({seed:{act:{tut:1,unlocked:8}}}),t=g.test,s=g.s();s.started=true;s.played=10;t.noise(3.5,3.5);t.step(.05);assert.notEqual(s.note?.k,'lureHint','a creak or bump does not say "they went to check the crash"');
   t.noise(3.5,3.5,true);t.step(.05);assert.equal(s.note?.k,'lureHint','the first real crash still gets the hint')}
- {const g=boot({seed:{act:{tut:1,unlocked:8}}}),t=g.test,s=g.s();s.started=true;s.played=10;t.noise(3.5,3.5,true);assert.equal(s.owner.lure,true,'scenario: a crash lures');t.noise(5.5,3.5);assert.equal(s.owner.lure,true,'a creak during the lure keeps the decoy');
+ {const g=boot({seed:{act:{tut:1,unlocked:8}}}),t=g.test,s=g.s();s.started=true;s.played=10;t.noise(3.5,3.5,true);assert.equal(s.owner.lure,true,'scenario: a crash lures');t.noise(5.5,3.5);assert.equal(s.owner.lure,true,'a creak during the lure keeps the decoy');s.owner.mode='look';t.noise(6.5,3.5);assert.equal(s.owner.lure,true,'a creak in the look phase keeps the decoy (supervisor 13b)');
   const g2=boot({seed:{act:{tut:1,unlocked:8}}}),s2=g2.s();s2.started=true;g2.test.noise(5.5,3.5);assert.notEqual(s2.owner.lure,true,'a creak alone is still no decoy')}
 });
 
@@ -411,12 +411,14 @@ check('R16-3 (review 16): a full queue of warnings (or "Lured!") is never pushed
  {const g=boot(),s=g.s(),t=g.test,L=t.strings.en.lured;s.started=true;for(const w of ['a','b','c'])t.pop(4.5,4.5,w,'#ae3e60');t.pop(4.5,4.5,L,'#2c7753');t.pop(3.5,3.5,'+75');assert.equal(s.pops.some(p=>p.text===L),true,'"Lured!" kept');assert.equal(s.pops.filter(p=>p.text.length===1).length,3)}
 });
 
-check('S13-2 (supervisor): the pot label box never covers a fish or the x6 fish (landscape, 390 and 320 portrait; real text widths, edge clamp)',()=>{
+check('S13-2 (supervisor): the pot label box never covers a fish, the x6 fish, another pot or the cat, and is never clamped off its spot (landscape, 390 and 320 portrait; real text widths, edge clamp)',()=>{
  for(const [tall,w,h] of [[false,840,588],[true,390,557],[true,320,457]])for(const lang of ['en','zh']){const g=boot({tall,lang,measure:true});if(tall){g.el('board').getBoundingClientRect=()=>({left:0,top:0,width:w,height:h});g.listeners['resize']?.()}
   const s=g.s(),t=g.test;s.started=true;let n=0;
   for(let y=0;y<7;y++)for(let x=0;x<10;x++){s.played=0;place(g,x+.5,y+.5);t.draw(2000);if(!s.potLabels)continue;const b=s.potLabelBox;assert.ok(b,'the label box is recorded');n++;
-   for(const f of [...s.fish.filter(f=>!f.taken),...(s.guard&&!s.guard.taken?[s.guard]:[])]){const [fx,fy]=tall?[f.y*84,f.x*84]:[f.x*84,f.y*84];
-    assert.ok(Math.hypot(Math.max(b.x0-fx,0,fx-b.x1),Math.max(b.y0-fy,0,fy-b.y1))>=30,w+' '+lang+': label box '+[b.x0,b.y0,b.x1,b.y1].map(Math.round)+' covers a fish at '+[f.x,f.y]+' (cat '+[x,y]+')')}}
+   const pk=s.potPick,av=[...s.fish.filter(f=>!f.taken).map(f=>[f,40,'a fish']),...(s.guard&&!s.guard.taken?[[s.guard,40,'the x6 fish']]:[]),[s.cat,40,'the cat'],...s.items.filter(i=>i.state==='shelf').map(i=>[i,i.x===pk.x&&i.y===pk.y?30:34,'a pot'])];
+   assert.ok(Math.hypot(b.cx-b.sx,b.cy-b.sy)<=40,w+' '+lang+': the label was clamped away from its spot (cat '+[x,y]+')');
+   for(const [f,r,what] of av){const [fx,fy]=tall?[f.y*84,f.x*84]:[f.x*84,f.y*84];
+    assert.ok(Math.hypot(Math.max(b.x0-fx,0,fx-b.x1),Math.max(b.y0-fy,0,fy-b.y1))>=r,w+' '+lang+': label box '+[b.x0,b.y0,b.x1,b.y1].map(Math.round)+' covers '+what+' at '+[f.x,f.y]+' (cat '+[x,y]+')')}}
   assert.ok(n>10,'scenario: the label showed')}
 });
 

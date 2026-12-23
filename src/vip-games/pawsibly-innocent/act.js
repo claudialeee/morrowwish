@@ -263,7 +263,7 @@ function upright(fn){return function(x,y,...a){if(!MIR)return fn(x,y,...a);ctx.s
 {const up=upright((x,y,txt,font,color)=>labelRaw(txt,x,y,font,color));label=(txt,x,y,font,color)=>up(x,y,txt,font,color)}
 // World-coordinate labels must remain wholly inside the visible board.
 // A board label's screen box (shrunk to fit, clamped to the board edge), so a caller can keep it off a fish.
-function labelBox(txt,x,y,font){return scr(x,y,(sx,sy,w,h)=>{ctx.font=font;let m=ctx.measureText(txt);const px=parseFloat(font.match(/(\d+)px/)?.[1]||16);if(m.width>w-28){font=font.replace(/\d+px/,Math.max(11,Math.floor(px*(w-28)/m.width))+"px");ctx.font=font;m=ctx.measureText(txt)}const half=m.width/2+4;const top=m.actualBoundingBoxAscent||parseFloat(font.match(/(\d+)px/)?.[1]||16);const bottom=m.actualBoundingBoxDescent||4;const cx=Math.max(half+8,Math.min(w-8-half,sx)),cy=Math.max(top+8,Math.min(h-8-bottom,sy));return {cx,cy,font,x0:cx-half-6,x1:cx+half+6,y0:cy-top-6,y1:cy+bottom+6}})}
+function labelBox(txt,x,y,font){return scr(x,y,(sx,sy,w,h)=>{ctx.font=font;let m=ctx.measureText(txt);const px=parseFloat(font.match(/(\d+)px/)?.[1]||16);if(m.width>w-28){font=font.replace(/\d+px/,Math.max(11,Math.floor(px*(w-28)/m.width))+"px");ctx.font=font;m=ctx.measureText(txt)}const half=m.width/2+4;const top=m.actualBoundingBoxAscent||parseFloat(font.match(/(\d+)px/)?.[1]||16);const bottom=m.actualBoundingBoxDescent||4;const cx=Math.max(half+8,Math.min(w-8-half,sx)),cy=Math.max(top+8,Math.min(h-8-bottom,sy));return {cx,cy,sx,sy,font,x0:cx-half-6,x1:cx+half+6,y0:cy-top-6,y1:cy+bottom+6}})}
 function boardLabel(txt,x,y,font,color){const b=labelBox(txt,x,y,font);scr(x,y,()=>label(txt,b.cx,b.cy,b.font,color));return b}
 function fishDraw(x,y,t){ctx.save();ctx.translate(x,y+Math.sin(t*.003+x)*3);ctx.rotate(-.2);ctx.scale(1.12,1.12);ellipse(0,0,21,11,"#ffb965");ctx.fillStyle="#f8c77e";ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(35,-16);ctx.lineTo(33,16);ctx.closePath();ctx.fill();shape(-9,-3,2.5,"#664550");stroke(-2,0,4,0,"#fff0d2",2);ctx.restore()}
 function vaseDraw(x,y,broken,t){if(broken){ellipse(x,y+17,21,6,"#dbb4c7");shape(x-11,y+10,6,"#df9bcb");shape(x+11,y+12,5,"#edbcd4");return}
@@ -517,7 +517,7 @@ function shatter(it){it.state="broken";it.x=it.land.x;it.y=it.land.y;it.z=0;it.r
 // The path to a noise: to its tile, or else to the nearest open tile beside it.
 function reach(from,x,y){const to=tileOf({x,y});let path=bfs(from,to);
  if(!path.length){let best=null;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const p=bfs(from,{x:to.x+a,y:to.y+b});if(p.length&&(!best||p.length<best.length))best=p}path=best||[]}return path}
-function noise(x,y,crash=false){s.noises.push({x,y,t:0});if(crash&&!actSave().lureHint){actSave().lureHint=1;saveGame();if(!tutOn())note("lureHint")}const o=s.owner,path=reach(tileOf(o),x,y),wasLure=o.mode==="investigate"&&o.lure===true,again=wasLure||!crash;
+function noise(x,y,crash=false){s.noises.push({x,y,t:0});if(crash&&!actSave().lureHint){actSave().lureHint=1;saveGame();if(!tutOn())note("lureHint")}const o=s.owner,path=reach(tileOf(o),x,y),wasLure=decoyOn(),again=wasLure||!crash;
  // Only a crash starts the decoy; a creak or bump during one keeps it (review 16).
  if(o.mode==="nap")wake();o.mode="investigate";o.noise={x,y};o.lure=crash||wasLure;if(!again){addPop(o.x,o.y-.9,tr("lured"),"#2c7753");audio("lured")}o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)];audio("heard");s.events.push({type:"noise",t:s.time,x,y});dogHear(x,y)}
 // The dog (Day 2 Bedroom; the daily room may pick it), a second pet that plays differently from the owner. It walks a short
@@ -770,9 +770,12 @@ function frame(time){
   s.potPick=pick?{x:pick.x,y:pick.y}:null;s.potLabelAt=null;if(pick){s.potLabels=1;
    // Above the pot, unless a fish sits there: then the clearest of below, left, right (supervisor 13: off the x6 fish at 320).
    const px=pick.x*T,py=pick.y*T,F=[...s.fish.filter(f=>!f.taken),...(s.guard&&!s.guard.taken?[s.guard]:[])],font=`bold ${Math.round(Math.max(14,14*dotK))}px Nunito, system-ui`,
-    hits=b=>F.some(f=>{const [fx,fy]=MIR?[f.y*T,f.x*T]:[f.x*T,f.y*T];return Math.hypot(Math.max(b.x0-fx,0,fx-b.x1),Math.max(b.y0-fy,0,fy-b.y1))<30});
-   const tries=[off(px,py,0,-44),off(px,py,0,48),off(px,py,-96,0),off(px,py,96,0)];let at=tries[0];if(hits(labelBox(tr("potSee"),...at,font)))at=tries.find(p=>!hits(labelBox(tr("potSee"),...p,font)))||at;
-   s.potLabelAt=at;s.potLabelBox=boardLabel(tr("potSee"),...at,font,"#7a4b8c")}}else s.potLabels=0;
+    // Keep-out circles (screen px): whole fish sprites and the cat 40, other pots 34, its own pot 30 (supervisor 13b).
+    A=[...F.map(f=>[f,40]),[ca,40],...s.items.filter(it=>it.state==="shelf").map(it=>[it,it===pick?30:34])],
+    bad=b=>Math.hypot(b.cx-b.sx,b.cy-b.sy)>40||A.some(([f,r])=>{const [fx,fy]=MIR?[f.y*T,f.x*T]:[f.x*T,f.y*T];return Math.hypot(Math.max(b.x0-fx,0,fx-b.x1),Math.max(b.y0-fy,0,fy-b.y1))<r});
+   // The first clear spot (above, below, left, right, then two tiles out); none clear: no label this frame.
+   const at=[off(px,py,0,-44),off(px,py,0,48),off(px,py,-96,0),off(px,py,96,0),off(px,py,0,-92),off(px,py,0,96)].find(p=>!bad(labelBox(tr("potSee"),...p,font)));
+   if(at){s.potLabelAt=at;s.potLabelBox=boardLabel(tr("potSee"),...at,font,"#7a4b8c")}else{s.potLabels=0;s.potPick=null}}}else s.potLabels=0;
  // F1 (plan rev 3): near the x6 fish, before a lure, the fish says what opens it, under the fish (its x6 sits above).
  // Not with a pot label or the flap line up (one teaching line at a time).
  if(s.guard&&!s.guard.taken&&!s.done&&!tutOn()&&!decoyOn()&&!s.potLabels&&!flapLine&&!(s.note&&(s.note.k==="guardLocked"||s.note.k==="guardSee")&&s.time-s.note.t<6)&&Math.hypot(s.guard.x-ca.x,s.guard.y-ca.y)<3)boardLabel(tr("guardLure"),...off(s.guard.x*T,s.guard.y*T,0,40),`bold ${Math.round(Math.max(14,14*dotK))}px Nunito, system-ui`,"#923b60");
@@ -854,9 +857,11 @@ function coachText(){const st=STAGES[STAGE];if(input.hold&&!s.done){const n=s.no
  // rooms 1-2 add the star rule when no hint shows. It fits the row at 320x568 (change 7).
  const hint=s.note&&s.time-s.note.t<6?tr(s.note.k,s.note.v||{}):!s.started&&!s.tut?(st.day===2?dayTag(STAGE)+" · "+tr("c_"+st.d2):tr(st.twist&&st.twist!=="vacuum"?"hint_"+st.twist:"coach")):"";
  // Star 3 lost: its cause holds the row for 8 s (H1), then the HUD chip keeps the ✗.
- // A note older than the loss gives way to the cause at once (supervisor 13); a newer note still shows.
- const cause=s.star3Lost&&s.star3T!==undefined&&s.played-s.star3T<8?tr(s.star3Why==="susp"?"star3Susp":"star3Lost"):"";
- return cause&&!(s.note&&s.note.t>s.star3At)?cause:hint||cause}
+ // The cause takes the row at once and holds it 3 s against any note (supervisor 13/13b: the suspicion note fires
+ // ~0.1 s after a seen-moving loss); after that a note newer than the loss may show, and the cause returns until 8 s.
+ // A flap note (why the flap the cat is on stays shut) is the cause of that tap, so it always shows.
+ const cause=s.star3Lost&&s.star3T!==undefined&&s.played-s.star3T<8?tr(s.star3Why==="susp"?"star3Susp":"star3Lost"):"",newer=s.note&&s.note.t>s.star3At&&hint;
+ return cause&&!(newer&&/^flap/.test(s.note.k))&&(s.played-s.star3T<3||!newer)?cause:hint||cause}
 function translateUI(){hudCache={};document.documentElement.lang=lang==="zh"?"zh-CN":"en";
  const set=(id,k)=>{const el=$(id);if(el)el.textContent=tr(k)};
  set("menuButtonLabel","menu");set("menuResume","resume");set("menuRestart","restart");set("menuClassic","classic");set("resultClassic","classic");
