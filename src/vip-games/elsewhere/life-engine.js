@@ -11,7 +11,7 @@ const UI={
  hurry:["快选！","Quick!"],again1:["再点一次选它","Tap again to choose it"],silent:["你一时说不出话。","You can't find the words."],timeup:["时间到，你没来得及选。","Time's up: you didn't choose."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
  missed:["这次你没去：%p。","This time you never went to: %p."],clues:["这次找到的线索 %f / %t","Clues found this time: %f / %t"],
- locked:["未解锁","Locked"],postcard:["第二天的明信片","Next-morning postcard"],skip:["跳过开场（这段你看过了）","Skip the opening (you've seen it)"],truth:["那一夜真正发生了什么","What really happened that night"],missedClue:["（你没找到：%c）","(a clue you missed: %c)"],home:["← 人生列表","← All lives"]};
+ locked:["未解锁","Locked"],postcard:["第二天的明信片","Next-morning postcard"],skip:["跳过开场（这段你看过了）","Skip the opening (you've seen it)"],truth:["看真相（会剧透）","See the truth (spoilers)"],cost:["（20 分钟）"," (20 min)"],more:["↓ 还有选项","↓ More options"],missedClue:["（你没找到：%c）","(a clue you missed: %c)"],home:["← 人生列表","← All lives"]};
 let life=null,s=null,root=null,opts={},timer=0,saveData=null,watch=null,clock=null,ticks=[];
 const stopTicks=()=>{ticks.forEach(clearTimeout);ticks=[]};
 const lang=()=>opts.lang?.()==="zh"?"zh":"en";
@@ -123,13 +123,14 @@ let ring="";
 
 // ---------- view ----------
 function lineHtml([who,text]){
- if(who==="fx")return '<p class="lf-line is-fx">'+esc(T(text))+'</p>';
+ if(who==="fx")return '<p class="lf-line is-fx">'+nb(esc(T(text)))+'</p>';
  if(who==="pick")return '<p class="lf-line is-pick"><b>'+esc(U("you"))+'</b>'+esc(T(text))+'</p>';
  if(who==="clue"){const c=life.clues[text];return '<p class="lf-line is-clue"><b>'+esc(U("clue"))+'</b> '+esc(T(c.t))+'</p>'}
  const face=who&&life.portraits?.[who];
  if(face)return '<p class="lf-line has-face"><img class="lf-face" src="/elsewhere/life/'+face+'.svg" alt="" width="44" height="44"><span><b>'+esc(T(life.people[who]||who))+'</b>'+nb(esc(T(text)))+'</span></p>';
  return '<p class="lf-line'+(who?"":" is-narr")+'">'+(who?'<b>'+esc(T(life.people[who]||who))+'</b>':'')+nb(esc(T(text)))+'</p>'}
-const nb=h=>h.replace(/(\S{1,3}——)$/,'<span class="lf-nb">$1</span>');
+const nb=h=>h.replace(/(\S{1,3}——)$/,'<span class="lf-nb">$1</span>').replace(/\[\[(.+?)\]\]/g,'<u>$1</u>');
+const plain=t=>String(t||"").replace(/\[\[|\]\]/g,"");
 const darkCls=place=>life.dark?.includes(place)?" is-dark":"";
 function artHtml(place,you){const f=life.art?.[place];return f?'<div class="lf-art'+darkCls(place)+'" aria-hidden="true"><img src="/elsewhere/life/'+f+'.svg" alt="" width="900" height="540">'+(you?'<span class="lf-you"></span>':'')+'</div>':""}
 let hideClues=0,closeNotes=false,beatPending=false,beatText="",beatCoach=false,beatHold=false;
@@ -159,14 +160,15 @@ function sceneHtml(){
  }else if(sc.kind==="search"){
   body+=s.looked.map(i=>(s["out_"+i]||[]).map(lineHtml).join("")).join("");
   const left=lookLeft();
-  act=(left>0?'<p class="lf-meta">'+esc(left===1?U("look1"):U("looks",{n:left}))+'</p>':'')+sc.spots.map((sp,i)=>s.looked.includes(i)?"":(left>0||sp.free?.(s))?btn("look",T(sp.t)+(sp.free?.(s)?(lang()==="zh"?"":" ")+U("free"):""),"lf-choice",i):"").join("")+(()=>{const hp=left>0?[]:hops(),hub=life.scenes[sc.hub||"plan"],last=s.visited.length+1>=hub.max;
+  act=(left>0?'<p class="lf-meta">'+esc(left===1?U("look1"):U("looks",{n:left}))+'</p>':'')+sc.spots.map((sp,i)=>s.looked.includes(i)?"":(left>0||sp.free?.(s))?btn("look",T(sp.t)+(sp.free?.(s)?(lang()==="zh"?"":" ")+U("free"):life.lookCost?U("cost"):""),"lf-choice",i):"").join("")+(()=>{const hp=left>0?[]:hops(),hub=life.scenes[sc.hub||"plan"],last=s.visited.length+1>=hub.max;
    return hp.length?'<p class="lf-meta">'+esc(U("onemore"))+'</p>'+hp.map(p=>btn("hop",U("go")+" "+T(life.places[p]),"lf-choice",p)).join(""):btn("next",left>0?U("leave"):last?U("onward"):U("back"),left>0?"lf-quiet":"big-btn")})();
  }else if(sc.choices&&!s.res){
   const f=life.art?.[place];
   act=(val(sc.timer,s)?'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("wait",{n:val(sc.timer,s)}))+'</p><div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+(()=>{const all=choicesOf(sc),cards=all.filter(x=>x.c.card&&life.clues[x.c.card]),rest=all.filter(x=>!cards.includes(x));
    // Clue play: choices backed by a clue show as the clue itself in a small sheet, so the player matches clue to claim.
-   const cl=val(sc.claim,s);claimText=cl?T(cl[1]):"";
-   return (cards.length?'<div class="lf-sheet">'+(cl?'<p class="lf-claim"><b>'+esc(T(life.people[cl[0]]||cl[0]))+'</b>'+esc(claimText)+'</p>':'')+'<p class="lf-meta">'+esc(U("showClue"))+'</p><div class="lf-chips">'+cards.map(({c,i})=>btn("pick",T(life.clues[c.card].t),"lf-choice lf-chip",i)).join("")+'</div></div>':'')+
+   const cl=val(sc.claim,s);claimText=cl?plain(T(cl[1])):"";const meter=val(sc.meter,s)||[];
+   const chip=({c,i})=>{const k=life.clues[c.card];return '<button type="button" class="lf-choice lf-chip" data-lf="pick" data-v="'+i+'"><b>'+esc(T(k.t))+'</b>'+(k.p?'<small>'+esc(T(k.p))+'</small>':'')+'</button>'};
+   return (cards.length||cl?'<div class="lf-sheet">'+(cl?'<p class="lf-claim"><b>'+esc(T(life.people[cl[0]]||cl[0]))+'</b>'+nb(esc(T(cl[1])))+'</p>':'')+meter.map(m=>'<p class="lf-meter">'+esc(T(m))+'</p>').join("")+(cards.length?'<p class="lf-meta">'+esc(U("showClue"))+'</p><div class="lf-chips">'+cards.map(chip).join("")+'</div>':'')+'</div>':'')+
     rest.map(({c,i})=>btn("pick",T(c.t),"lf-choice",i)).join("")})();
  }else{
   if(s.res)body+='<div class="lf-res">'+s.res.map(lineHtml).join("")+'</div>';
@@ -180,12 +182,12 @@ function sceneHtml(){
   // Log the line once; a line waits for a tap (no auto-advance) when it opens the scene, carries a clue or a choice,
   // or brings in a name the player has not met yet this run.
   const lg=logOf(),names=Object.values(life.people||{}).map(n=>T(n)).filter(Boolean);let newName=false;
-  for(const [who,text] of group){if(who==="clue")continue;const t=T(text)||"",nm=who==="pick"?U("you"):who?T(life.people[who]||who):"";
+  for(const [who,text] of group){if(who==="clue")continue;const t=plain(T(text)),nm=who==="pick"?U("you"):who?T(life.people[who]||who):"";
    for(const n of names.filter(n=>t.includes(n)||n===nm))if(!lg.met.has(n)){newName=true;lg.met.add(n)}
    const k=s.at+"|"+(s.picks?.length||0)+"|"+(s.looked?.length||0)+"|"+b+"|"+t;if(!lg.seen.has(k)){lg.seen.add(k);lg.lines.push([nm,t])}}
   beatHold=b===0||newName||group.some(l=>l[0]==="clue"||l[0]==="pick");
   const flat=t=>String(t||"").replace(/\s/g,"");
-  if(claimText&&flat(group.map(l=>l[0]==="clue"?"":T(l[1])).join("")).includes(flat(claimText)))act=act.replace(/<p class="lf-claim">.*?<\/p>/,"");
+  if(claimText&&flat(group.map(l=>l[0]==="clue"?"":plain(T(l[1]))).join("")).includes(flat(claimText)))act=act.replace(/<p class="lf-claim">.*?<\/p>/,"");
   if(first&&cur[0]==="clue"&&s.clues.length===1){coach=U("coachClue");ring=".lf-notes summary"}
   else if(b<all.length-1){if(first&&b===0&&sc.coachBeat){coach=T(sc.coachBeat);ring='[data-lf="beat"]'}}
   else if(first&&!done&&sc.coach){coach=T(val(sc.coach,s));ring=val(sc.ring,s)||".lf-actions"}}
@@ -202,13 +204,13 @@ function endHtml(){
  const can=c=>!life.clueIf?.[c]||life.clueIf[c](s),clueTotal=Object.keys(life.clues).filter(can).length;
  const gallery=life.endings.map(x=>{const got=saveData.found.includes(x.id);return '<li class="'+(got?"is-got":"is-locked")+(x.id===s.ending?" is-now":"")+'"><b>'+(got?esc(T(x.t)):esc(U("locked")))+'</b><span>'+"★".repeat(x.stars)+'</span>'+(got?"":'<small>'+esc(T(x.hint))+'</small>')+'</li>'}).join("")+
   '<li class="'+(saveData.secret?"is-got":"is-locked")+'"><b>✦ '+(saveData.secret?esc(T(life.secret.t)):esc(U("locked")))+'</b>'+(saveData.secret?"":'<small>'+esc(T(life.secret.hint))+'</small>')+'</li>';
- return '<div class="lf lf-end">'+top(life.scenes[s.at])+artHtml(val(life.scenes[s.at].place,s))+'<div class="lf-body"><span class="kicker">'+esc(U("ending"))+'</span><h2>'+esc(T(e.t))+'</h2><p class="lf-stars" aria-label="'+e.stars+' / 5">'+"★".repeat(e.stars)+"☆".repeat(5-e.stars)+'</p>'+ep+
+ return '<div class="lf lf-end">'+top(life.scenes[s.at])+artHtml(val(life.scenes[s.at].place,s))+'<div class="lf-body"><span class="kicker">'+esc(U("ending"))+'</span><h2>'+esc(T(e.t))+'</h2><p class="lf-stars" aria-label="'+e.stars+' / 5">'+"★".repeat(e.stars)+"☆".repeat(5-e.stars)+'</p>'+(life.endNotes?life.endNotes(s).map(t=>'<p class="lf-line is-clue lf-note">'+esc(T(t))+'</p>').join(""):'')+ep+
   (life.postcard?(pc=>'<p class="lf-line is-clue"><b>'+esc(U("postcard"))+'</b> '+esc(T(pc.t))+' · '+esc(T(pc.d))+'</p>')(life.postcard(s,s.ending)):'')+
   (s.secret?'<p class="lf-line is-clue"><b>'+esc(U("secret"))+'</b> '+esc(T(life.secret.t))+'</p>':'')+
   (life.tease?(x=>x?'<p class="lf-line is-tease">'+esc(T(x))+'</p>':'')(life.tease(s)):'')+'</div>'+
   '<div class="lf-gallery"><p class="lf-meta">'+esc(U("found",{f:saveData.found.length,t:total}))+'</p><ul>'+gallery+'</ul>'+
   '<p class="lf-meta">'+esc(U("clues",{f:s.clues.length,t:clueTotal}))+(missed.length?' '+esc(U("missed",{p:missed.join(lang()==="zh"?"、":", ")})):'')+'</p></div>'+
-  (life.truth?'<details class="lf-notes lf-truth" open><summary>'+esc(U("truth"))+'</summary><ul>'+life.truth.map(([t,c])=>'<li>'+esc(T(t))+(c&&!s.clues.includes(c)&&can(c)?' <em>'+esc(U("missedClue",{c:T(life.clues[c]?.t)||""}))+'</em>':'')+'</li>').join("")+'</ul></details>':'')+
+  (life.truth?'<details class="lf-notes lf-truth"><summary>'+esc(U("truth"))+'</summary><ul>'+life.truth.map(([t,c])=>'<li>'+esc(T(t))+(c&&!s.clues.includes(c)&&can(c)?' <em>'+esc(U("missedClue",{c:T(life.clues[c]?.t)||""}))+'</em>':'')+'</li>').join("")+'</ul></details>':'')+
   '<div class="lf-actions">'+btn("again",U("again"),"big-btn")+'<button type="button" class="lf-quiet" data-home>'+esc(U("lives"))+'</button></div></div>'}
 function titleHtml(){
  const run=saveData.run;
@@ -217,11 +219,20 @@ function titleHtml(){
   (run?btn("resume",U("resume"),"big-btn")+btn("start",U("restart"),"lf-quiet"):btn("start",U("start"),"big-btn"))+'</div></div>'}
 let artGrow={},readFor={},view="title",painted={key:"",n:0},newEls=[],fadeEnd=0,choiceGuard=0,choiceKey="";
 const FADE=300;
+// Short screens (320 px): when choices continue below the fold, a pinned cue says so; a tap scrolls to them, and it goes
+// away once the last choice is on screen.
+const lastChoice=()=>{const ch=root?[...root.querySelectorAll(".lf-actions .lf-choice")]:[];return ch.length>1?ch[ch.length-1]:null};
+const below=el=>el&&el.getBoundingClientRect().top>(window.innerHeight||0)-8;
+function moreCue(){if(!root)return;root.querySelector(".lf-more")?.remove();const last=view==="play"&&lastChoice();if(!last||!window.innerHeight||!below(last))return;
+ root.insertAdjacentHTML("beforeend",'<button type="button" class="lf-more">'+esc(U("more"))+'</button>');
+ root.querySelector(".lf-more").addEventListener("click",e=>{e.stopPropagation();lastChoice()?.scrollIntoView({block:"end",behavior:"smooth"})});
+ if(!moreCue.on){moreCue.on=true;window.addEventListener("scroll",()=>{const m=root?.querySelector(".lf-more");if(m&&!below(lastChoice()))m.remove()},{passive:true})}}
 function render(){
  if(!root||!life)return;clearTimeout(timer);stopTicks();watch?.disconnect();
  const notesOpen=!!root.querySelector(".lf-notes:not(.lf-truth)[open]");
  root.innerHTML=view==="title"?titleHtml():scene().kind==="end"?endHtml():sceneHtml();
  if(notesOpen&&!closeNotes)root.querySelector(".lf-notes:not(.lf-truth)")?.setAttribute("open","");closeNotes=false;
+ requestAnimationFrame(moreCue);
  // Only what is new since the last paint fades in: a new scene fades whole; a choice result or a look fades on its own.
  const body=root.querySelector(".lf-body"),kids=body?[...body.children]:[],pkey=view+"|"+(s?.at||"")+"|"+(s?.runs??"")+"|"+(s?.beat||0)+"|"+(s?.picks?.length??"");
  const same=painted.key.split("|").slice(0,4).join("|")===pkey.split("|").slice(0,4).join("|");
@@ -284,7 +295,9 @@ function render(){
   const dark=/灯全灭|一片漆黑|every light goes out|goes dark/i.test(newT),wink=!dark&&/灯晃了晃|lights flicker/i.test(newT);
   if(dark||wink){art.insertAdjacentHTML("beforeend",'<span class="lf-dim" aria-hidden="true"></span>');const dm=art.lastElementChild;
    (dark?[[0,.9],[110,.25],[230,.95],[420,.45],[600,.92],[1500,0]]:[[0,.55],[90,0],[200,.4],[330,0]]).forEach(([t,o])=>setTimeout(()=>{dm.style.opacity=o},t));setTimeout(()=>dm.remove(),dark?1900:600)}
-  const won=newEls.filter(el=>el.classList.contains("is-fx")&&/拆穿了|当场抓住|够了！|Called it|A lie caught|That's enough/.test(el.textContent));
+  const won=newEls.filter(el=>el.classList.contains("is-fx")&&/拆穿了|当场拆穿|当场抓住|够了！|Called it|A lie caught|That's enough/.test(el.textContent));
+  if(won.some(el=>/★/.test(el.textContent))&&!/哐|CLANG/.test(newT)){art.insertAdjacentHTML("beforeend",'<span class="lf-shut" aria-hidden="true">'+"<i></i>".repeat(5)+'</span>');const sh=art.lastElementChild;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>sh.classList.add("is-go")));setTimeout(()=>sh.classList.add("is-off"),800);setTimeout(()=>sh.remove(),1500)}
   if(won.length){won.forEach(el=>el.classList.add("is-pop"));requestAnimationFrame(()=>requestAnimationFrame(()=>won.forEach(el=>el.classList.remove("is-pop"))));
    art.classList.add("is-flash","is-gold");requestAnimationFrame(()=>requestAnimationFrame(()=>art.classList.remove("is-flash")))}}
  // A short screen lets the picture grow into the empty space above the pinned bar (phones), instead of leaving it blank.
@@ -359,5 +372,5 @@ function album(id,lg){const lf=LIVES()[id];if(!lf)return null;const d=load(id),p
 function skip(){const sc=scene();if(!sc.skip||!sc.skip.if(s))return;s.jumped=true;s.f.skipped=true;if(sc.skip.clue&&!s.clues.includes(sc.skip.clue))s.clues.push(sc.skip.clue);fx("tap");enter(sc.skip.to)}
 window.ElsewhereLife={has:id=>!!LIVES()[id],open,close,render,album,
  _:{use(id,d,o){life=LIVES()[id];saveData=d||{v:1,found:[],secret:false,runs:0,run:null};opts=o||{};s=fresh();enter(s.at);return s},
-  get s(){return s},scene,beats:()=>beatOn()?beatsOf(allLines(scene())):[],choicesOf:()=>choicesOf(scene()),pick,look,next,visit,hop,hops,jump,skip,lookLeft,get save(){return saveData}}};
+  get s(){return s},scene,beats:()=>beatOn()?beatsOf(allLines(scene())):[],choicesOf:()=>choicesOf(scene()),pick,look,next,visit,hop,hops,jump,skip,lookLeft,get save(){return saveData},html:()=>scene().kind==="end"?endHtml():sceneHtml()}};
 })();

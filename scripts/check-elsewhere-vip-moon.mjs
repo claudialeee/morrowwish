@@ -87,7 +87,7 @@ for(const e of ['five','quiet','saved','reopen','mine','bell'])if(!seenEnd[e])fa
 // Scripted runs prove the causal chain.
 const tour=(script)=>{const s=play(()=>0,[...script]);return s};
 const eng=fs.readFileSync(dir+'life-engine.js','utf8'),page=fs.readFileSync(dir+'index.html','utf8'),dreams=fs.readFileSync(dir+'dreams.js','utf8');
-const said=re=>seen.some(x=>re.test(x));
+const said=re=>seen.some(x=>re.test(String(x).replace(/\[\[|\]\]/g,"")));
 // Script: crane greeting, 17:00, hub visits + looks, gala venue, [21:00 crack], then duel picks by clue id ('timeout' lets a round run out).
 // Five stars is earned: Ella's stream, and Crane caught in a lie (the round-2 bluff called with the right clue).
 let s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'c2','c4']);
@@ -102,7 +102,8 @@ if(s.ending!=='quiet'||!said(/never caught that man in his lie/))fail('two clues
 // If the small print is spent in round 1, Crane changes his bluff and only the rider calls it.
 s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 2, 'c4','c6']);
 if(s.ending!=='five'||!said(/sloppy, not criminal/))fail('the rider must call the second bluff: '+s.ending);
-s=tour([1, 1, 'office',0,1,'leave', 'screen',1,'leave', 2, 'c8','c6','c4']);
+// elsewhere-8: a clue Crane answers costs credibility and the round goes on; the shutter log after a miss lands once, not as a call.
+s=tour([1, 1, 'office',0,1,'leave', 'screen',1,'leave', 2, 'c8','c9','c6']);
 if(s.f.called||s.ending!=='quiet')fail('playing the rider into the satellite bluff must not count as calling it: '+s.ending);
 // Charming Crane at 16:50 makes him tell the mine-tour story, so the visor catches the lie in round 1.
 s=tour([0, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'c3']);
@@ -112,10 +113,10 @@ if(said(/I wrote the schedule/)||said(/tomorrow's mine tour/i))fail('without the
 // The windows gamble: holds up only with Margot's blueprint; without it, it is a flop in front of the critic.
 s=tour([1, 1, 'office',0,1,'leave', 'screen',1,'leave', 2, 'gamble','c6']);
 if(!s.exposed||!said(/Every closing is logged/))fail('gamble with the blueprint should land: '+s.ending);
-s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'gamble','c4']);
+s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'gamble','c2','c4']);
 if(!s.f.flop||s.ending!=='quiet'||!said(/Talking windows/))fail('gamble without the blueprint must flop and cost the fifth star: '+s.ending);
 // A weak or answered round-1 clue gives Crane his footing: round 2 is shorter.
-s=tour([1, 1, 'dock',0,2,'leave', 'screen',1,2,'leave', 2, 0, 'c7']);
+s=tour([1, 1, 'dock',0,2,'leave', 'screen',1,2,'leave', 2, 0, 'c7','c2']);
 if(!s.f.shaky||LIFE.scenes.duel2.timer(s)!==7||!said(/He has his footing back/))fail('a weak round-1 clue must shorten round 2');
 s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 0, 'c2']);
 if(s.f.shaky||LIFE.scenes.duel2.timer(s)!==12||said(/He has his footing back/))fail('an unanswered strong clue keeps round 2 at full time');
@@ -152,7 +153,7 @@ if(!s.f.shaky||LIFE.scenes.duel2.timer(s)!==7)fail('a silent round 1 must also s
 if(!/\.lf-strip\.is-dark::after\{[^}]*background:#05070f;opacity:\.8\}/.test(fs.readFileSync(dir+'life-engine.css','utf8')))fail('the dark strip needs a dark layer, not a faded strip');
 if(!/@media \(max-width:360px\)\{\n \.brand-divider,\.brand,html\[data-mw-settings-game="elsewhere"\] body \.top a\.brand\{display:none\}/.test(fs.readFileSync(dir+'dreams.css','utf8')))fail('at 360 px and below the brand must stay hidden under the 44 px settings buttons');
 // The rest of Margot's tape is found mid-game in her office and changes 20:15 and 21:00.
-s=tour([2, 1, 'office',4,0,'leave', 'screen',1,'leave', 'tape', 'c6','c4']);
+s=tour([2, 1, 'office',3,0,'leave', 'screen',1,'leave', 'tape', 'c6','c4']);
 if(!s.clues.includes('m1')||!said(/Any damage, I'll pay for it myself/)||!said(/a man like that wants the shutters open/)||s.f.venue!=='ball')fail('the tape must pay off at 20:15 (Crane\'s offer, a way below despite his promise): '+s.f.venue);
 {const ev=LIFE.scenes.gala.choices.find(x=>/play the guests Margot's tape/.test(x.t[1]));if(!ev||ev.if({f:{lobby:true},clues:[]})||!ev.if({f:{lobby:true},clues:['m1']}))fail('the tape choice needs the lobby promise and the tape')}
 if(!JSON.stringify(LIFE.scenes.hold.lines({f:{},clues:['m1']})).includes('And the rest of the tape'))fail('the tape answers Crane at 21:00');
@@ -163,7 +164,8 @@ if(!JSON.stringify(LIFE.scenes.hold.lines({f:{},clues:['m1']})).includes('And th
 if(!/if\(k==="again"\)[^\n]*scrollIntoView\?\.\(\{block:"start",behavior:"instant"\}\)/.test(eng))fail('Live this night again starts at the top of the scene');
 // 390 en stranger: the recap follows your path, 21:05 is readable in time, no sticky hover on touch.
 {const row=LIFE.truth.find(([,c])=>c==='c5');if(typeof row[0]!=='function'||!/you asked her/.test(row[0]({f:{ella:true}})[1])||!/nobody asked her/.test(row[0]({f:{}})[1]))fail('the Ella truth row must follow whether you asked her')}
-if(LIFE.scenes.flicker.timer<12||LIFE.scenes.flicker.choices.some(c=>c.t[1].length>40))fail('21:05: short options and at least 12 s');
+// elsewhere-8 (rule H3): each option also says what it protects, so the cap is 50 characters, not 40.
+if(LIFE.scenes.flicker.timer<12||LIFE.scenes.flicker.choices.some(c=>c.t[1].length>50))fail('21:05: short options and at least 12 s');
 if(!/@media \(hover:hover\)\{\.lf-choice:hover/.test(fs.readFileSync(dir+'life-engine.css','utf8')))fail('choice hover only on hover-capable screens');
 // ed88ba02 stranger fixes. Phone feel: only new lines fade, taps settle the scroll, timers wait for the fade and say so.
 if(!/newEls=kids\.slice\(same\?/.test(eng)||/fade\.classList\.add\("is-pre"\)/.test(eng)||!/function settle\(\)/.test(eng)||!/render\(\);settle\(\);return/.test(eng))fail('fade only new lines and settle the scroll after a tap');
@@ -189,7 +191,8 @@ if(!said(/call your loan at midnight/)||!s.f.backed||s.ending!=='saved')fail('ro
 // Weak clues prove the dust, not what he knew, and each gets its own rebuttal.
 s=tour([1, 1, 'dock',2,3,'leave','office',1,3,'leave', 1, 'c5','c7','c8']);
 if(s.exposed||s.ending!=='saved')fail('weak clues must not expose Crane');
-if(!said(/I'm terrified/)||!said(/And what did you do/)||!said(/aren't my satellite/))fail('each weak clue needs its own rebuttal');
+if(!said(/I'm terrified/)||!said(/And what did you do/)||!said(/aren't my satellite|doesn't mean she didn't/))fail('each weak clue needs its own rebuttal');
+if(s.f.cred!==0)fail('three answered clues must use up the credibility and say so');
 // The key latches the override: at 21:00 in the Dome you face the crack, and Crane needs a third point.
 s=tour([2, 0, 'dock',0,1,2,'office',1,2,'leave', 0, 0, 'c2','c3','timeout']);
 if(!s.f.override||!s.f.released||s.ending!=='saved')fail('override + release with two clues should be saved: '+s.ending);
@@ -203,7 +206,8 @@ if(s.f.incident||s.ending!=='quiet'||!said(/an evacuation and a crack/))fail('ev
 s=tour([2, 0, 'dock',0,1,'leave','screen',1,'leave', 0, 2, 'c2','c4']);
 if(!s.f.incident||s.ending!=='reopen'||!said(/shattered/))fail('watching the meteors with evidence should reopen: '+s.ending);
 s=tour([2, 0, 'screen',0,3,'leave','dock',3,'leave', 0, 2, 'timeout','timeout','timeout']);
-if(s.ending!=='mine')fail('no evidence after an incident should lose the hotel: '+s.ending);
+// Rule J1 (7c): on the first night that path ends in A Quiet Night with its cause; the Mine opens from night 2 (see check-elsewhere-vip-8).
+if(s.ending!=='quiet'||!said(/logs only a warning/))fail('no evidence after an incident on night 1 must end quiet, with its cause: '+s.ending);
 // Freezing at the crack: Mrs. Bell throws the hidden switch (the panel she opened at 20:15), and it costs you her praise.
 s=tour([2, 0, 'dock',0,1,'leave','screen',1,2,'leave', 0, 'timeout', 'c2','c4', 0]);
 if(!s.f.bellSaved||s.f.incident||!said(/throws the switch/)||!said(/Margot will hear that you froze/)||said(/Well done, kid/))fail('freeze at the crack: Bell saves the guests but not your praise');
@@ -235,16 +239,17 @@ if(core.scene().kind!=='hub'||LIFE.scenes.plan.spots(core.s).includes('suite9'))
 core.visit('dock');const t0=LIFE.scenes.dock.time(core.s);core.look(0);const t1=LIFE.scenes.dock.time(core.s);
 if(t0!=='17:20'||t1!=='17:40')fail('each look must cost twenty minutes: '+t0+' '+t1);
 core.next();core.visit('office');if(LIFE.scenes.office.time(core.s)!=='18:35'||!JSON.stringify(LIFE.scenes.office.lines(core.s)).includes('Crane is already inside'))fail('the office must change on a second stop');
-// The shutter log is a red herring: it points at Ella and never hurts Crane.
-s=tour([1, 1, 'office',3,'leave','dock',2,'leave', 2, 'c9','c7','timeout']);
-if(s.exposed||!said(/Your astronomer/)||!said(/I was checking the hull sensors/))fail('the shutter log must be a red herring Ella can explain');
+// elsewhere-8: the shutter log (handed over at 17:15) breaks round 1's lie that Ella shut the windows by hand.
+s=tour([1, 1, 'office',3,'leave','dock',2,'leave', 2, 'c9']);
+if(!s.exposed||!s.f.called1||!said(/no hand on the switch/)||!said(/I was checking the sensors/))fail('the shutter log must call round 1\'s lie, and Ella explains her login');
 if(!LIFE.truth.some(([,c])=>c==='c9'))fail('the truth page must explain the 16:58 login');
 // Suite 9 opens from the second night, and Crane's own tablet calls the satellite bluff.
 {const st=core.use('moon',{v:1,found:['saved'],secret:false,runs:1,run:null},{track(){}});core.jump();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();
  if(!LIFE.scenes.plan.spots(core.s).includes('suite9'))fail('Suite 9 must open on a second night');
  core.visit('suite9');core.look(0);core.next();core.visit('screen');core.look(1);core.next();core.next();
  if(core.s.at!=='gala')fail('expected the gala, at '+core.s.at);core.pick(2);core.next();core.next();core.pick(0);core.next();
- const d1=core.choicesOf().find(x=>x.c.ev==='gamble');core.pick(d1.i);core.next();
+ // elsewhere-8: a flopped gamble now retries round 1, so round 1 is the small print (it lands) and round 2 is the sloppy bluff.
+ const d1=core.choicesOf().find(x=>x.c.ev==='c4');core.pick(d1.i);core.next();
  const d2=core.choicesOf().find(x=>x.c.ev==='s1');if(!d2)fail('the tablet must be playable in round 2');core.pick(d2.i);
  if(!core.s.f.called)fail('the tablet must call the satellite bluff');}
 // Second night: whatever you show first, Crane's round-2 bluff answers it, and the tablet or the small print can still call it.
@@ -313,7 +318,7 @@ const css=fs.readFileSync(dir+'dreams.css','utf8'),audio=fs.readFileSync(dir+'dr
 if(!/#mw-game-settings button\{width:44px!important;min-width:44px!important;height:44px!important/.test(css)||!/\.music-credit \.music-track,\.vip-credits \.music-track\{line-height:44px\}/.test(css)||!/\.music-credit a\{display:inline-block;min-height:44px\}/.test(css)||/margin:-15px/.test(css))fail('phone controls must be 44 px, and credit tap boxes must not overlap');
 // Polish: dark 21:05 art from the existing ballroom file, a later-night fast-forward through 17:00, a mystery headline.
 if(LIFE.scenes.flicker.place!=='blackout'||LIFE.art.blackout!=='moon-ballroom'||!LIFE.dark?.includes('blackout')||!/is-dark/.test(eng))fail('the 21:05 blackout must use the dimmed ballroom art');
-{const st={f:{skipped:true},runs:1};if(LIFE.scenes.crane.lines(st).length!==2||LIFE.scenes.dome.lines(st).length!==LIFE.scenes.dome.lines({f:{}}).length-2||LIFE.scenes.crane.choices.length!==3)fail('later nights fast-forward 16:50 and 17:00, keeping the choices')}
+{const st={f:{skipped:true},runs:1};if(LIFE.scenes.crane.lines(st).length!==2||LIFE.scenes.dome.lines(st).length!==LIFE.scenes.dome.lines({f:{}}).length-1||LIFE.scenes.crane.choices.length!==3)fail('later nights fast-forward 16:50 and 17:00, keeping the choices')}
 if(/too good to end|seaside villa/.test(dreams)||!/A new life\. A new secret\./.test(dreams))fail('lives-list headline must pitch the mystery');
 if(!/kind==="tick"/.test(audio)||!/fx\("tick"\)/.test(eng)||!/function next\(\)\{\n const sc=scene\(\);fx\("tap"\)/.test(eng))fail('timers tick in the last seconds and Continue taps');
 if(!/is-timed/.test(eng)||/class="lf-strip/.test(eng)||!/@media \(max-width:600px\) and \(max-height:700px\)\{\.lf\.is-timed \.lf-art\{display:none\}\}/.test(fs.readFileSync(dir+'life-engine.css','utf8')))fail('timed scenes keep a small picture on phones and drop it only on short screens, with no duplicate strip');
@@ -421,3 +426,5 @@ let tapsToDuel='';
 console.log('Elsewhere VIP moon life: taps to the duel '+tapsToDuel+', '+pairs+' bilingual strings, '+capped+' tap lines within the cap, '+routes.size+' distinct routes, endings '+JSON.stringify(seenEnd));
 // Rule H (GAMEPLAY-PLAYBOOK C6): honest cause and effect.
 await import('./check-elsewhere-vip-ruleh.mjs');
+// elsewhere-8 plan bars (NEXT-ROUND-PLAN rev 1).
+await import('./check-elsewhere-vip-8.mjs');

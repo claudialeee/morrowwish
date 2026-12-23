@@ -15,8 +15,9 @@ const fxOf=res=>(res||[]).filter(l=>l[0]==='fx').map(txt);
 const isDuel=at=>/^duel\d$/.test(at);
 const need=st=>2+(st.f.override?1:0);
 const toMin=t=>{const m=/(\d\d):(\d\d)/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
-let seed=7;const rnd=n=>{seed=(seed*1103515245+12345)%2147483648;return seed%n};
-const hits={timeout:0,walks:0,duelChip:0,tally:0,double:0,looks:0,freeLook:0,oneMore:0,last:0,letGo:0};
+// High bits: the low bits of this LCG repeat every few calls, which starved some probes (elsewhere-8).
+let seed=7;const rnd=n=>{seed=(seed*1103515245+12345)%2147483648;return Math.floor(seed/2147483648*n)};
+const hits={retry:0,cred0:0,timeout:0,walks:0,duelChip:0,tally:0,double:0,looks:0,freeLook:0,oneMore:0,last:0,letGo:0};
 for(let run=0;run<3000;run++){
  core.use('moon',{v:1,found:[],secret:false,runs:0,run:null},{track(){},lang:()=>run%2?'en':'zh'});
  for(let step=0;step<500;step++){const st=core.s,sc=core.scene();if(sc.kind==='end')break;
@@ -57,7 +58,12 @@ for(let run=0;run<3000;run++){
      if(chips.some(t=>/counts double|算两样/.test(t))){hits.double++;if(st.hits-h0!==2)fail(`${at}: "counts double" added ${st.hits-h0}`)}
      const enough=/够了|That's enough/.test(tally);core.next();if(enough!==(core.s.at==='caught'))fail(`${at}: tally ${tally} but the next scene is ${core.s.at}`);
      // H2: "Last chance" means there is no further round.
-     if(at==='duel3'){hits.last++;if(isDuel(core.s.at))fail('a round after the "last chance" round')}
+     // elsewhere-8: "Try another clue" (credibility left) means the same round again; "Credibility 0 ... He walks" means he walks.
+     const again=chips.some(t=>/再试一条|Try another clue/.test(t)),zero=chips.some(t=>/可信度 0|Credibility 0/.test(t));
+     if(again){hits.retry++;if(core.s.at!==at&&core.s.at!=='caught')fail(`${at}: "Try another clue" but the next scene is ${core.s.at}`)}
+     if(chips.some(t=>/Credibility −1/.test(t)))hits.minus=(hits.minus||0)+1;
+     if(zero){hits.cred0++;if(core.s.at!=='walks')fail(`${at}: credibility 0 but the next scene is ${core.s.at}`)}
+     if(at==='duel3'){hits.last++;if(isDuel(core.s.at)&&!(again&&core.s.at==='duel3'))fail('a round after the "last chance" round')}
      if(core.s.at==='walks'){hits.walks++;const first=(val(LIFE.scenes.walks.lines,core.s)||[])[0],need2=need(core.s);
       // H1: when Crane walks, the first line says why: the true count of what he could not explain.
       if(first?.[0]!=='fx'||!txt(first).includes(Math.min(core.s.hits,need2)+' / '+need2))fail(`Crane walks without a one-line cause (${core.s.hits} of ${need2}): ${JSON.stringify(first)}`)}
