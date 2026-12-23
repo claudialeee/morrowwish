@@ -44,9 +44,11 @@ const text=t=>({textContent:String(t)});
 // One page load of role `role` of case `d` against storage `ls` (a Map, shared across reloads).
 // broken: 'calls' makes every storage call throw; 'access' makes reading localStorage itself throw;
 // 'notes' makes only writes of the notes key throw (a full quota hit between the two writes).
-function load(d,role,ls,broken){
+// old: extra rows {version: 'qk qk ...'} added to the page's table of earlier live versions.
+function load(d,role,ls,broken,old){
   const html=CASEFILES_VIEWS.selectedPage(pack.canonicalCase(d),role==='A'?'a.html':'b.html');
-  const src=/<script>\n([\s\S]*?)\n<\/script>/.exec(html)[1];
+  let src=/<script>\n([\s\S]*?)\n<\/script>/.exec(html)[1];
+  if(old)src=src.replace(/^const DATA=(.*);$/m,(m,j)=>{const D=JSON.parse(j);return 'const DATA='+JSON.stringify({...D,old:{...D.old,...old}})+';';});
   const body=new Node('body'),mk=(tag,id,cls='')=>{const n=new Node(tag);n.id=id;n.className=cls;body.append(n);return n;};
   for(const [tag,id,cls] of [['nav','progress'],['section','task'],['section','ask'],['div','desk'],['div','verdict'],['textarea','notes'],['button','reset'],['div','','col-ev']])mk(tag,id,cls);
   const localStorage={getItem:k=>ls.has(k)?ls.get(k):null,setItem:(k,v)=>{ls.set(k,String(v));},removeItem:k=>{ls.delete(k);},key:n=>[...ls.keys()][n]??null,get length(){return ls.size;}};
@@ -214,13 +216,18 @@ check('reset leaves blank, version-free progress and notes keys',()=>{
 // Saves of earlier live versions: answers carry wherever that version's question is unchanged.
 check('migration: an earlier live version\'s save carries exactly its unchanged questions, the rest kept aside',()=>{
   const page=r=>load(v2case,r,new Map()).DATA,qkOf=D=>D.acts.flatMap(a=>a.questions.map(x=>fnv(JSON.stringify([x.prompt,x.options,x.check]))));
-  const pick=[];for(const r of ['A','B']){const D=page(r),qk=qkOf(D);for(const [v,t] of Object.entries(D.old)){const row=t.split(' '),keep=qk.map((h,j)=>row[j]===h);
-    if(v!==D.v&&keep.some(Boolean)&&!keep.every(Boolean))pick.push({r,v,row,qk,keep});}}
+  // Real earlier versions of c22 that share some questions with it, if any; plus two synthetic earlier
+  // versions built from the current questions (act 3 changed; act 2's second question changed), so the
+  // check never depends on how much of the case a rewrite kept.
+  const synth=qk=>({'101':qk.map((h,j)=>j>=4?'0000000'+j:h).join(' '),'102':qk.map((h,j)=>j===3?'00000003':h).join(' ')});
+  const pick=[];for(const r of ['A','B']){const D=page(r),qk=qkOf(D),old={...D.old,...synth(qk)};for(const [v,t] of Object.entries(old)){const row=t.split(' '),keep=qk.map((h,j)=>row[j]===h);
+    if(v!==D.v&&keep.some(Boolean)&&!keep.every(Boolean))pick.push({r,v,row,qk,keep,extra:synth(qk)});}}
   assert.ok(pick.length>0,'some earlier version of c22 changed only some questions');
-  for(const {r,v,row,qk,keep} of pick.slice(0,3)){
+  pick.sort((x,y)=>(x.v in x.extra)-(y.v in y.extra));
+  for(const {r,v,row,qk,keep,extra} of [...pick.filter(x=>!(x.v in x.extra)).slice(0,3),...pick.filter(x=>x.v in x.extra)]){
     const all={v:1,unlocked:2,solved:[true,true,true],hints:[0,0,0],wrong:[0,0,0],parts:[[true,true],[true,true],[true,true]],misses:[[1,1],[1,1],[1,1]],reveal:true,notes:'旧'+v};
     const blank={v:1,unlocked:0,parts:[[false,false],[false,false],[false,false]],misses:[[0,0],[0,0],[0,0]],notes:'今'};
-    const ls=new Map([[oldKey(probe.v,r),JSON.stringify(blank)],[oldKey(v,r),JSON.stringify(all)]]),p=load(v2case,r,ls),id=r+'@'+v;
+    const ls=new Map([[oldKey(probe.v,r),JSON.stringify(blank)],[oldKey(v,r),JSON.stringify(all)]]),p=load(v2case,r,ls,undefined,extra),id=r+'@'+v;
     const saved=JSON.parse(ls.get('mw12:'+probe.id+':'+r)).q;
     assert.deepEqual(qk.map(h=>saved[h].s),keep,id+': exactly the unchanged questions are answered');
     assert.ok(row.every((h,j)=>keep[j]||saved[h]&&saved[h].s===true),id+': answers to since-changed questions are kept aside');
