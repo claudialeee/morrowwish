@@ -14,7 +14,8 @@ export const GRAN=Object.freeze({
 });
 export const SLOT2=Object.freeze({lesson:n=>["新按钮「"+n+"」：点一下试试它","New button "+n+": tap it once to try it"],toast:n=>["新技能槽：技能二「"+n+"」已解锁！","Second skill slot unlocked: "+n+"!"],did:n=>["这一战你多了一招：技能二「"+n+"」。","This fight gave you a second skill: "+n+"."]});
 /* starbell-9c fix 5: Skill 1 is first taught in wild fight 2 (fight 1 teaches only move, attack and dodge). */
-export const SKILL1=Object.freeze({lesson:n=>["新招式：点「"+n+"」","New move: tap "+n]});/* story-1 (supervisor r3 #2): at most 12 Han characters, DIFFICULTY row 2 */
+export const SKILL1=Object.freeze({lesson:n=>["它发光时点「"+n+"」打断它","Tap "+n+" while it glows to interrupt"],/* story-1 (supervisor r3 #2; FUN-CHECK r4): the lesson names the skill's job, at most 12 Han characters with a 4-character name */
+ did:n=>n>0?["你用新招式打断了它 "+n+" 次！","Your new move interrupted it "+n+" time"+(n>1?"s":"")+"!"]:["下次它发光时放招，就能打断它","Next time it glows, cast to interrupt it"]});
 export const RISK=Object.freeze(["这一场会输的：它发光后会扑过来，先闪避再反击。","This one can be lost: when it glows it lunges. Dodge, then counter."]);
 export const LOSS=Object.freeze({
  tip:["试试这样：它发光的那一下先点「闪避」，躲开再连按攻击。","Try this: the moment it glows, tap Dodge first, then attack while it recovers."],

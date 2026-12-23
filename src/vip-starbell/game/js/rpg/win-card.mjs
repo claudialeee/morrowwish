@@ -6,7 +6,7 @@
 // After Windchime's last scene (harbor:H-05) a chapter card shows the twist, Skye joining and the six-bell strip.
 // Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
 import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-45";
-import {GRAN,SLOT2} from "./wild-loop.mjs?v=vip-rpg-17";
+import {GRAN,SLOT2,SKILL1} from "./wild-loop.mjs?v=vip-rpg-17";
 
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
 const tr=p=>zh()?p[0]:p[1];
@@ -204,7 +204,7 @@ export function install(win){
   const card=planCard(S,b,before);if(pending0?.result)card.result=pending0.result;
   // starbell-4: Gran's request (with its contradiction) follows the guided win; wild fights 2-3 report its progress.
   /* story-1 (director 07:46Z ruling c): no Gran line on the first win card; Gran is met on screen on Skye's card */
-  if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2&&b._vipSlot2Shown)card.did=SLOT2.did(b._vipSlot2);else if(b._vipWild===3&&b._vipSlot2Next)card.did=SLOT2.toast(b._vipSlot2Next);/* story-1: the fight-3 win opens slot 2 */if(n>=2)card.payoff=[...GRAN.done];else card.side=GRAN.goal(n);}/* starbell-6: the tassel payoff is the story beat, on the face *//* the tassel is a side line; Next stays the main quest */if(card.first){rpg(S).firstWin=1;save();}else if(!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* review r5 #12: a veteran save skips Gran's starter fights */
+  if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2&&b._vipSlot2Shown)card.did=SLOT2.did(b._vipSlot2);else if(b._vipWild===3&&b._vipSlot2Next)card.did=SLOT2.toast(b._vipSlot2Next);else if(b._vipWild===2)card.did=SKILL1.did(b._vipInterrupts|0);/* story-1 (FUN-CHECK r4): the wild-fight-1 card says what the new move did *//* story-1: the fight-3 win opens slot 2 */if(n>=2)card.payoff=[...GRAN.done];else card.side=GRAN.goal(n);}/* starbell-6: the tassel payoff is the story beat, on the face *//* the tassel is a side line; Next stays the main quest */if(card.first){rpg(S).firstWin=1;save();}else if(!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* review r5 #12: a veteran save skips Gran's starter fights */
   /* starbell-9b line 4 (director 16:13Z): the story pull into the next fight; after wild fight 2 the next memory's price is named too. */
   if(card.first&&regionOf(b)==="harbor"){card.pull=[...PULL.first];card.hint=[...PULL.hint];}
   else if(b._vipWild===2){const bal=win.StarbellVipChimes?.chimeState?.()?.bal|0;card.pull=PULL.w2(Math.max(0,3-bal));}

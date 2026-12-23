@@ -24,7 +24,7 @@ check('the win card names the stagger, never a free Ultimate',()=>{
  assert.match(W.LUNGE_DODGE[0],/晕住/);assert.match(W.LUNGE_DODGE[1],/stunned/);});
 check('the Starbell lesson never starts in the guided first fight',()=>{assert.match(rc,/if\(!x\.cracked&&!b\.autoMode&&!\(b\._guidedGuardian&&b\._firstSafe\)&&!echoLearned\(\)\)\{x\.teach=/);});
 check('wild fight 2 is the skill\'s first moment (a one-line lesson on Skill 1); story-1: slot 2 opens when wild fight 3 is won',()=>{
- assert.deepEqual(L.SKILL1.lesson('炫目光域'),['新招式：点「炫目光域」','New move: tap 炫目光域']);/* supervisor r3 #2: at most 12 Han */
+ assert.deepEqual(L.SKILL1.lesson('炫目光域'),['它发光时点「炫目光域」打断它','Tap 炫目光域 while it glows to interrupt']);/* supervisor r3 #2: at most 12 Han */
  assert.match(wl,/if\(n===2\)\{b\._vipNoLose=true;if\(me===lead&&!b\._vipSlot2Shown\)newSkillLesson\(b,"mv-q",SKILL1\.lesson\(name\(me\?\.qSkill\)\)\);\}/);
  assert.match(wl,/if\(n===3\)\{g\.toast\?\.\(\{zh:RISK\[0\],en:RISK\[1\]\}\);if\(me&&!me\.eSkill\)\{const sk=slot2Skill\(me\.cat,win\.Skills\);if\(sk\)b\._vipSlot2Next=name\(sk\);\}\}/);assert.doesNotMatch(wl,/me\.eSkill=sk;b\._vipSlot2=name\(sk\);if\(me===lead\)/);assert.match(wl,/if\(this\._vipWild===3\)R\.slot2=1;/);assert.match(wl,/if\(!R\.slot2Taught&&me===lead\)\{R\.slot2Taught=1;/);
  assert.match(wl,/newSkillLesson\(b,"mv-e",SLOT2\.lesson\(b\._vipSlot2\)\)/);});
