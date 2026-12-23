@@ -21,7 +21,7 @@ check('r1 #4: in fight 1 the Q, E and F keys obey the hidden buttons for the pla
  assert.match(bj,/skillE\(f, aim\) \{\n.*if\(this\._guidedGuardian&&this\._firstSafe&&\(f\|\|this\.me\?\.\(\)\)===this\.me\?\.\(\)\)return false;/);});
 check('r1 #5: the dead fight-1 Ultimate clamp is gone',()=>{assert.doesNotMatch(bj,/Math\.min\(this\.ult,90\)/);});
 check('F en guess 2 (H2): once the dodge makes the player safe, the lunge banner says Dodged instead of still asking for Dodge',()=>{
- assert.match(rc,/function lungeSafe\(L,me\)\{if\(!me\|\|!L\.safe\?\.has\(me\)\|\|L\.safeShown\)return;/);assert.match(rc,/\["✓ 躲开了！等它扑空","✓ Dodged! Let it miss"\]/);
+ assert.match(rc,/function lungeSafe\(L,me\)\{if\(!me\|\|!L\.safe\?\.has\(me\)\|\|L\.safeShown(?:\|\|L\.tap==null)?\)return;/);assert.match(rc,/\["✓ 躲开了！等它扑空","✓ Dodged! Let it miss"\]/);
  assert.equal((rc.match(/L\.safe\.add\(f\);lungeSafe\(L,me\);/g)||[]).length,2);assert.match(rc,/L\.safe=new Set\(\);L\.safeShown=false;/);});
 check('F en guess 1 (H2): the shields after a missed echo are named on the cats as the allies\' one-time cover',()=>{
  assert.match(rc,/\["没答上 · 伙伴替你解围了这一次","Missed · team covered"\]/);});

@@ -25,7 +25,7 @@ export const TXT=Object.freeze({
  idle:["选一个：必杀，或手动打完","Pick one: the Ultimate, or finish by hand"],
  kept:n=>["留下 "+n+" 铃音","Kept "+n+" Chimes"],
  xp:["必杀收尾：经验 ×1.5","Ultimate finish: XP ×1.5"],
- benchTitle:["阿婆的长椅 · 下一场会输的","Gran's bench · the next fight can be lost"],
+ benchTitle:["阿婆的长椅 · 下一场可能会输","Gran's bench · the next fight can be lost"],
  benchHp:p=>["你的猫现在 "+p+"% 血","Your cat is at "+p+"% HP"],
  /* rule H2: Rest names the HP it really adds (capped at full HP) */
  /* review r1 #1: "full" only when HP really is full; at the 40% floor Rest adds nothing and says so */

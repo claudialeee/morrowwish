@@ -440,7 +440,7 @@ function install(){
  /* self-play v44 x30-47s: a fixed spot covered the player at the arena edge. The line now sits 80 px above the player, or below
     them when they stand high, kept clear of the HUD and the controls. */
  /* starbell-9c (scorer F 9b en guess 2, rule H2): once the player's dodge has made them safe, the banner says so at once instead of still asking for Dodge */
- function lungeSafe(L,me){if(!me||!L.safe?.has(me)||L.safeShown)return;const a=document.querySelector("#sb-lunge-call b");if(!a)return;L.safeShown=true;a.textContent=tr(["✓ 躲开了！等它扑空","✓ Dodged! Let it miss"]);document.getElementById("mv-dodge")?.classList.remove("sb-lunge-pulse");}
+ function lungeSafe(L,me){if(!me||!L.safe?.has(me)||L.safeShown||L.tap==null)return;/* starbell-10c (scorer B 10 rule H): "Dodged" only after a Dodge press in this glow */const a=document.querySelector("#sb-lunge-call b");if(!a)return;L.safeShown=true;a.textContent=tr(["✓ 躲开了！等它扑空","✓ Dodged! Let it miss"]);document.getElementById("mv-dodge")?.classList.remove("sb-lunge-pulse");}
  function lungePos(){/* starbell-8 item 2: fixed at the top edge under the boss bar (CSS), never over the arena centre */}
  /* starbell-10: the HUD counter (准 n/2, shown from the first real glow, never after the practice), the armour, the centre line, the grades */
  /* a sound never breaks a fight: an audio error is swallowed here */const ding=(n,o)=>{try{chime(n,o);}catch{}};
@@ -454,7 +454,7 @@ function install(){
   L.rt=(L.rt||0)-(b._lastDt||.016);if(L.rt>0)return;L.rt=.05;const k=Math.min(1,left/(L.full||1.08)),win=left<=POUNCE.perfect;b.vfx.ring(L.tx,L.ty,{r0:LUNGE.radius+(POUNCE.ringFrom-LUNGE.radius)*k,vr:0,life:.07,color:L.tap!=null?"#9fe3a8":win?"#fff4cf":"#ffd36b",width:win?6:4});}
  function graded(b,L,e,me,g){const s=pState(b);if(g==="perfect"){L.perfects=(L.perfects|0)+1;L.gotPerfect=true;b.slowmo=Math.max(b.slowmo||0,POUNCE.slow);b.flash=Math.max(b.flash||0,.22);s.counterUntil=(b.t||0)+POUNCE.counterS;e.staggerT=Math.max(e.staggerT||0,POUNCE.perfectStun);
    b.vfx.text(me.x,me.y-70,tr(PT.perfect),TONE.gold,28);b.vfx.ring(me.x,me.y,{r0:20,vr:260,life:.4,color:TONE.gold,width:6});pLine(b,PT.counter,1600);ding("e5",{rate:2,volume:.22});ding("g4",{rate:4,volume:.18,delay:.06});}
-  else{e.staggerT=Math.max(e.staggerT||0,guidedFirst(b)?POUNCE.earlyStagger:LUNGE.stagger);b.vfx.text(me.x,me.y-70,tr(PT.early),TONE.grey,22);pLine(b,PT.earlyLine);ding("c5",{rate:.9,volume:.16});}
+  else{e.staggerT=Math.max(e.staggerT||0,guidedFirst(b)?POUNCE.earlyStagger:LUNGE.stagger);if(guidedFirst(b)&&!b.coach)b.hurtMe(me.maxhp*POUNCE.graze,e.x,e.y,me);/* starbell-10c (scorer B 10 J5): early is no longer free in fight 1 */b.vfx.text(me.x,me.y-70,tr(PT.early),TONE.grey,22);pLine(b,PT.earlyLine);ding("c5",{rate:.9,volume:.16});}
   if(!L.first)L.first=g;}
  function jAfter(b,L,me,n,hit){const s=pState(b);if(!L.gotPerfect)s.noPerfect=(s.noPerfect|0)+1;else s.noPerfect=0;L.gotPerfect=false;
   if(s.armour&&!armourAfter({perfects:L.perfects|0,since:0}))breakArmour(b);jHud(b,L);
@@ -468,7 +468,7 @@ function install(){
  const PRACTICE=1.3;/* s of slowed battle time per ring: about 30% of a real lunge's speed */
  function practiceRing(b,c,dt){const me=b.me?.();if(!me)return;c._pt=(c._pt||0)+dt;c._prt=(c._prt||0)-dt;if(c._prt>0)return;c._prt=.05;const left=PRACTICE-(c._pt%PRACTICE),win=left<=POUNCE.perfect;b.vfx.ring(me.x,me.y,{r0:LUNGE.radius+(POUNCE.ringFrom-LUNGE.radius)*(left/PRACTICE),vr:0,life:.07,color:win?"#fff4cf":"#ffd36b",width:win?6:4});}
  function practice(b){const c=b.coach;if(!(b._guidedGuardian&&c&&c.steps[c.i]?.key==="dodge"))return true;const me=b.me?.(),e=b.liveEnemies?.()[0];if(!me||!e)return true;const left=PRACTICE-((c._pt||0)%PRACTICE),ok=left<=POUNCE.perfect;
-  if(!ok&&(c._early|0)<2){c._early=(c._early|0)+1;me.dodgeCd=0;b.vfx.text(me.x,me.y-70,tr(PT.early),TONE.grey,22);pLine(b,PT.earlyLine);ding("c5",{rate:.9,volume:.16});return false;}
+  if(!ok&&(c._early|0)<1){c._early=(c._early|0)+1;/* starbell-10c (director WHY-NO-PASS): a short practice, the 2nd try is accepted */me.dodgeCd=0;b.vfx.text(me.x,me.y-70,tr(PT.early),TONE.grey,22);pLine(b,PT.earlyLine);ding("c5",{rate:.9,volume:.16});return false;}
   if(ok){const s=pState(b);s.counterUntil=(b.t||0)+POUNCE.counterS;b.slowmo=Math.max(b.slowmo||0,POUNCE.slow);b.flash=Math.max(b.flash||0,.22);b.vfx.text(me.x,me.y-70,tr(PT.perfect),TONE.gold,28);pLine(b,PT.counter,1600);ding("e5",{rate:2,volume:.22});ding("g4",{rate:4,volume:.18,delay:.06});}
   else{b.vfx.text(me.x,me.y-70,tr(PT.early),TONE.grey,22);}return true;}
  window.SBPounce=Object.freeze({pounceHit,practice,practiceRing,T:PT});
@@ -486,8 +486,8 @@ function install(){
   if(L.phase==="dash"){L.t-=dt;if(guidedFirst(b))lungePos(b,me);closeRing(b,L,me);const k=1-Math.max(0,L.t)/LUNGE.dash;e.x=L.ox+(L.tx-L.ox)*k;e.y=L.oy+(L.ty-L.oy)*k;
    for(const f of living(b))if((f.inv||0)>0||(f.dashT>0&&!f._dashIn))L.safe.add(f);lungeSafe(L,me);
    if(L.t>0)return true;
-   let hit=false;const hp0=me.hp;for(const f of living(b)){if(L.safe.has(f)||Math.hypot(f.x-L.tx,f.y-L.ty)>LUNGE.radius)continue;hit=true;b.hurtMe(f.maxhp*(guidedFirst(b)?.4:b._vipW3?.lunge||LUNGE.hit),f.x,f.y,f);}
-   /* review s9 r2 #3: in the loop fights the stake is the player's own cat; an ally in the zone does not cost the player Ultimate */const meHit=!L.safe.has(me)&&Math.hypot(me.x-L.tx,me.y-L.ty)<=LUNGE.radius;if(b._vipWild||guidedFirst(b))hit=meHit;/* review 9c r3 #3: in fight 1 the J count is the player's own dodge too */
+   let hit=false;const hp0=me.hp;for(const f of living(b)){if(L.safe.has(f)||Math.hypot(f.x-L.tx,f.y-L.ty)>LUNGE.radius)continue;hit=true;b.hurtMe(f.maxhp*(guidedFirst(b)?.5:b._vipW3?.lunge||LUNGE.hit),f.x,f.y,f);}
+   /* review s9 r2 #3: in the loop fights the stake is the player's own cat; an ally in the zone does not cost the player Ultimate */const meHit=!L.safe.has(me)&&Math.hypot(me.x-L.tx,me.y-L.ty)<=LUNGE.radius;if(b._vipWild||guidedFirst(b))hit=meHit;/* starbell-10c rule H2: the fight-1 floor is said, not hidden */if(guidedFirst(b)&&me.hp<=1&&!b._sbShieldSaid){b._sbShieldSaid=true;pLine(b,["暮铃护住了你！别再硬吃扑击","Luna shielded you! Don't take another"],2400);}/* review 9c r3 #3: in fight 1 the J count is the player's own dodge too */
    b.vfx.ring(L.tx,L.ty,{r0:16,vr:160,life:.45,color:hit?"#ff5a5a":"#9fe3a8",width:5});/* starbell-10: a safe dodge made in this glow is graded: 准！ (last .35 s, also on a slowed ring) or 早了 */if(!meHit&&L.tap!=null&&(guidedFirst(b)||b._vipWild))graded(b,L,e,me,gradeDodge(L.lead));
    /* rule J3: a double lunge dashes again 0.6 s later at where the player is now; it counts as one lunge, dodged only if both dashes miss *//* starbell-10c bar 6: a perfect on the first dash stuns the beast, which ends the double */if(L.double&&!L.second&&!((e.staggerT||0)>POUNCE.earlyStagger)){L.second=true;me.dodgeCd=0;/* starbell-9d (H2): Dodge is ready for the second dash */L.anyHit=hit;L.phase="glow";L.t=J.second;L.full=L.t+LUNGE.dash;L.t0=b.t||0;L.tap=null;L.lead=null;L.ring=0;L.tx=me.x;L.ty=me.y;L.ox=e.x;L.oy=e.y;L.safe=new Set();L.safeShown=false;e.pose="windup";lungeCall(b,false,true);lungeCall(b,true);return true;}hit=hit||!!L.anyHit;
    /* scorer B 9b fix 2: one float on the player per lunge; fight 1 and the loop fights name the outcome there, so nothing piles on the boss */if(!guidedFirst(b)&&!b._vipWild)b.vfx.text(L.tx,L.ty-60,hit?tr(["被扑中了！下次发光时先闪避","Hit! Dodge next glow"]):tr(["躲开了！快反击","Dodged! Counter now"]),hit?"#ff8a8a":"#9fe3a8",18);

@@ -41,7 +41,7 @@ export const SKYE=Object.freeze({
  /* director 19:30Z fix 2: the first line says who Skye is */
  intro:["栖蓝是镇上给大家带路的小猫，刚才陪你去了旧铃房。","Skye is the little cat who guides everyone around town. She just came with you to the old bell room."],
  hurt:["（爪子擦破了，地图也被风吹进了水里）我不去了——每次带路都绕圈，大家都笑我。","(Her paw is scraped and her map blew into the water.) I'm not coming. I always lead us in circles, and everyone laughs."],
- ask:["你要怎么做？","What do you do?"],
+ ask:["阿婆（镇上的老猫奶奶）找不到回家的路了。你要怎么做？","Gran, the town's old cat, can't find her way home. What do you do?"],
  picks:[{id:"draw",label:["陪栖蓝把地图重画一遍","Redraw the map with Skye"],cost:["一起画：她记住这条路","Together: she learns the way"]},{id:"go",label:["相信她，让她自己画阿婆回家的路","Trust her to draw Gran's way home alone"],cost:["放手：她自己闯，更有底气","Let go: she finds it herself"]}],/* starbell-10c row 46 (H3): each choice names what it changes; neither costs a resource */
  after:{draw:["栖蓝：……好吧。就画一遍。","Skye: …Fine. Just once."],go:["栖蓝：……你真信我？那……我试试。你别笑。","Skye: …You really trust me? Then… I'll try. Don't laugh."]}});
 const hero=S=>S?.cats?.find(c=>c?.protagonist)||null;
@@ -63,7 +63,7 @@ export function planCard(S,b,before){
 goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main quest, never a different place */first,did:first?[...DID]:null,waiting:first&&points(S)>0,lunge:b?._vipLunge==="dodge"?[...LUNGE_DODGE]:b?._vipLunge==="early"?[...LUNGE_EARLY]:b?._vipLunge==="hit"?LUNGE_HIT(b._vipLungeLoss|0,b._vipLungePct|0):null,jmark:first&&b?.regionalCombat?.lunge?JMARK(b.regionalCombat.lunge.perfects|0):null};}
 // director CHANGES 1 (Addendum A): the card names what the lunge answer earned.
 export const PULL=Object.freeze({first:["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗","Skye is hurt · the square's wild cats took Gran's tassel"],
- /* rule J4: the first result card says what gets harder next (true in the first wild fight: a lunge hit costs 15 Ultimate) */hint:["下一场：野猫会反击，被扑中会掉必杀","Next: wild cats hit back, and a hit costs Ultimate"],
+ /* rule J4: the first result card says what gets harder next (true in the first wild fight: a lunge hit costs 15 Ultimate) */hint:["下一场：野猫会反击，被扑中会扣必杀能量","Next: wild cats hit back, and a hit costs Ultimate"],
  w2:n=>n>0?["铃穗还差 1 根 · 下一场：码头的野猫 · 🔒 回忆还差 "+n+" 铃音","1 tassel cord to go · next: the dock's wild cat · 🔒 memory: "+n+" more Chimes"]:["铃穗还差 1 根 · 下一场：码头的野猫 · 回忆可以听了","1 tassel cord to go · next: the dock's wild cat · a memory is ready to hear"]});
 /* starbell-10: one skill comment on the first card, with the same 准 n/2 as the HUD */export const JMARK=n=>{const d=Math.min(2,n|0);return d>=2?["准 2/2：干净！+1 铃音","Perfect 2/2: clean! +1 Chime"]:["准 "+d+"/2 · 等圈合上再闪","Perfect "+d+"/2 · dodge as the ring closes"];};
 /* starbell-10: a perfect dodge stuns it 3 s and opens the counter; an early one only staggers it */export const LUNGE_DODGE=Object.freeze(["准！它晕住 3 秒，你反击打赢","Perfect! It was stunned 3 s and you countered"]);

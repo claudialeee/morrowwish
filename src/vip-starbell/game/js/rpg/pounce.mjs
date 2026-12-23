@@ -6,7 +6,8 @@ export const POUNCE=Object.freeze({
  counterS:3,       // s of the 「反击！」 window
  counterMul:3,     // hit multiplier inside the window
  perfectStun:3,    // s the beast is stunned after a perfect
- earlyStagger:1,   // s the beast staggers after an early (safe) dodge
+ earlyStagger:1,   // s the beast staggers after an early dodge
+ graze:.25,        // starbell-10c (scorer B 10 J5): an early dodge in fight 1 still grazes, x max HP before the first-fight softener (about 15%)
  armourMul:.4,     // fight-1 hit multiplier while the armour is on
  need:2,           // perfects that break the armour (the HUD's n/2)
  armourBreak:30,   // s after the lessons: the armour breaks anyway (rule 13)
@@ -23,10 +24,10 @@ export const hitTone=s=>s?.counter?'gold':s?.armour?'grey':'white';
 export const TONE=Object.freeze({gold:'#ffd36b',grey:'#a9a9b4',white:'#ffffff'});
 export const armourAfter=({perfects=0,since=0}={})=>!((perfects|0)>=POUNCE.need||since>=POUNCE.armourBreak);
 export const T=Object.freeze({
- perfect:['准！','Perfect!'],early:['早了','Early'],earlyLine:['早了：等圈合上再闪','Early: wait for the ring'],
+ perfect:['准！','Perfect!'],early:['早了','Early'],earlyLine:['早了：擦伤！金圈缩到猫身上再闪','Early: grazed! Wait for the ring'],
  counter:['反击！','Counter!'],armour:['有护甲：闪开它的猛扑再反击','Armoured: dodge, then counter'],
  broke:['护甲裂开了！','Armour cracked!'],slow:['慢一点：圈合上就闪','Slower now: dodge as it closes'],
- mark0:['准 2 次：+1 铃音','2 Perfects: +1 Chime'],got:['准 2 次！+1 铃音','2 Perfects! +1 Chime'],
+ mark0:['准 2 次：+1 铃音（长椅上疗伤用）','2 Perfects: +1 Chime (heals at the bench)'],got:['准 2 次！+1 铃音','2 Perfects! +1 Chime'],
  practice:['圈合上时闪','Wait for it'],/* floats keep 11 characters; the coach line says the whole cue */
  hud:d=>['准 '+Math.min(POUNCE.need,d|0)+'/'+POUNCE.need,'Perfect '+Math.min(POUNCE.need,d|0)+'/'+POUNCE.need]
 });
