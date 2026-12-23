@@ -877,6 +877,8 @@ let ihT=0;
 function d1Auto(){return !!(P&&P.dayIndex===0)}
 function hold(k,on){
   if(!S||view!=='game'||modal)return;
+  /* tt-12 (scorer A 08:52Z, rule H): during the 1 s release flash (「品好了」) the act button is a label, not a press */
+  if(k==='act'&&relFlash&&performance.now()<relFlash.until)return;
   // tt-10 bar A (DIFFICULTY.md, scorer A 05:41Z): Day 1 teaches one thing, go and hold; the hold is the slow savour, no pick to choose
   if(k==='act'&&d1Auto()){const v0=vw(),ch=arr(v0.raw&&v0.raw.choices),is=ch.findIndex(c=>c.k==='share'),i=is>=0?is:ch.findIndex(c=>c.k==='slow');
     if(on&&i>=0&&!S.savour&&!actHeld&&actMode().m==='savour')return hold('pick'+i,true);
@@ -1023,7 +1025,7 @@ function actMode(){const v=vw(),pos=v.pos;if(!S||!pos)return {m:'wait'};
 function renderAct(){const b=document.getElementById('nzAct');if(!b)return;actM=actMode();const cost=actHeld&&gazeBtn&&S&&actM.m!=='savour'?Math.round(S.t-actHeld.t0):0;const vb=vw(),brk=!!(actM.c&&vb.comboLive&&vb.lastSense&&actM.c.sense===vb.lastSense&&vb.combo>1);const wb=waitBrk(vb,actM),left=wb?Math.max(0,Math.ceil(vb.comboLeft)):0;const k=actM.m+'|'+(actM.p||'')+(actM.n||'')+(actM.ph?'ph':'')+lang()+'|'+cost+'|'+(actM.m==='go'?goLabel(vb,actM):'')+'|'+brk+'|'+peakTeach+'|'+left+'|'+(U.hints.peakTaught?1:0)+'|'+(actM.m==='drift'&&driftBrk(vb)?1:0)+'|'+(relFlash&&performance.now()<relFlash.until?relFlash.txt:'')+'|'+(actHeld&&vb.savour&&vb.savour.id&&(+vb.savour.got||0)/(+vb.savour.need||40)>=peakOf(vb.savour).p0?1:0);
   if(b._k!==k){b._k=k;const sv0=vb.savour&&vb.savour.id?vb.savour:null,pastArc=!!(actHeld&&actM.m==='savour'&&sv0&&(()=>{const q=peakOf(sv0),f=(+sv0.got||0)/(+sv0.need||40);return f>=q.p0&&f<=q.p1})()),fl=relFlash&&performance.now()<relFlash.until?relFlash.txt:'';
     const L=fl?fl:peakTeach||pastArc?t('actLetGo'):cost>0?(wb?fmt('actCostBrk',{n:cost,m:left}):fmt('actCost',{n:cost})):{go:actM.ph?phoneGoLabel(vb):goLabel(vb,actM),walking:fmt('actWalking',{p:actM.p}),savour:t(actM.p==='home'?'actSavourHome':brk?'actBreak':!U.hints.peakTaught?'actSavourArc':'actSavour'),wait:actM.p==='rest'?t('actRest'):actM.c&&actM.c.phase==='coming'?fmt('actWaitCome',{e:hm(actM.c.from!=null?Math.max(+vb.t||0,+actM.c.from):+vb.t||0)})+(chainFate(vb,actM.c)==='late'?t('goLate'):''):actM.p==='invite'?fmt('actWaitInv',{p:actM.who,e:endAt(vb,actM.n)}):wb?fmt('actWaitBrk',{e:hm((+vb.t||0)+(+left||0))}):t('actWait'),bake:fmt('actBake',{p:actM.p}),home:homeGoLabel(vb),walkHome:t('actHome'),drift:fmt(driftBrk(vb)?'actDriftBrk':'actDrift',{h:driftH()})}[actM.m];
-    const l=b.querySelector('.l'),L2=lean(L);if(l)l.textContent=EMOJI?L2:deEmoji(L2);b.dataset.mode=actM.m}
+    const l=b.querySelector('.l'),L2=lean(L);if(l)l.textContent=EMOJI?L2:deEmoji(L2);b.dataset.mode=actM.m;b.classList.toggle('nz-act-flash',!!fl);if(fl)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled')}
   renderPicks();renderCoach()}
 function renderCoach(){const co=document.getElementById('nzCoach'),tg=document.getElementById('nzTut');if(!co||!tg)return;
   // tt-9 option C: the detour moment glows softly on the map (the same glyph as its slot) until it is collected or closes
@@ -1092,7 +1094,7 @@ function duskHTML(){const v=S?vw():null,br=driftBrk(v);return '<p class="lw-eyeb
   '<div class="lw-row end">'+btn('closeModal',t('duskStay'))+btn('drift',fmt('duskGo',{h:driftH()})+(driftBrk(S?vw():null)?t('goBrkW'):''),'primary')+'</div>'}
 // ---------- 6. Ada's invitation gets a scene with a choice: time for points, or the sea sooner ----------
 function bakeHTML(){const pe=personById('baker')||{};return '<div class="nz-inv-card"><div class="nz-inv-face" aria-hidden="true">'+esc(pe.icon||'🥖')+'</div><div>'+
-  '<p class="lw-eyebrow">'+esc(t('bakeEye'))+'</p><h2>'+esc(tr(pe.name)||'')+'</h2>'+['bakeL1','bakeL2','bakeL3'].map(k=>'<p class="nz-inv-text">'+esc(t(k))+'</p>').join('')+bakeCostHTML()+'</div></div>'+
+  '<p class="lw-eyebrow">'+esc(t('bakeEye'))+'</p><h2>'+esc(tr(pe.name)||'')+'</h2>'+/* tt-12 (bar B): one sentence per tap */storySteps(['bakeL1','bakeL2','bakeL3'].map(k=>t(k)))+bakeCostHTML()+'</div></div>'+
   '<div class="lw-row end">'+btn('bakeTake',t('bakeTake'))+btn('bakeKnead',fmt('bakeKnead',{e:S?endAt(vw(),20):''}),'primary')+'</div>'}
 // stranger 59761948 (zh 2): the 20 minutes are shown as clock time and as what they would cost
 function bakeCostHTML(){if(!S)return '';const t0=S.t,t1=t0+20,v=vw();let cs=[];try{cs=cuesNow()}catch(_){cs=cueList}

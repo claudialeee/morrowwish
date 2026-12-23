@@ -502,3 +502,5 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 body.nz-tmoff .nz-peak{display:none!important}
 .nz-eve-more{margin:.6em 0}
 .nz-eve-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--lw-muted,#6b6b6b)}
+/* tt-12: the 1 s release flash reads as a label, not a button */
+#nzAct.nz-act-flash{background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:inherit!important;cursor:default}
