@@ -6,27 +6,44 @@ body{margin:0;color:var(--ink);font-family:Nunito,system-ui,-apple-system,"PingF
 button,a{font:inherit}button{cursor:pointer}
 .act-wrap{display:flex;justify-content:center;align-items:flex-start;padding:10px 10px 12px;min-height:100vh;min-height:100dvh}
 /* Board width follows the height left under the HUD (bar 50px + gap + paddings), so the whole game fits without scrolling. */
-.act-stage{position:relative;width:min(100%,1180px,calc((100vh - 92px)*10/7));width:min(100%,1180px,calc((100dvh - 92px)*10/7));display:flex;flex-direction:column;gap:7px}
+.act-stage{position:relative;width:min(100%,1180px,calc((100vh - 155px)*10/7));width:min(100%,1180px,calc((100dvh - 155px)*10/7));display:flex;flex-direction:column;gap:7px}
 html.pi-tall .act-wrap{padding:6px 6px 8px}
-html.pi-tall .act-stage{width:min(100%,calc((100vh - 80px)*7/10));width:min(100%,calc((100dvh - 80px)*7/10))}
+html.pi-tall .act-stage{width:min(100%,calc((100vh - 146px)*7/10));width:min(100%,calc((100dvh - 146px)*7/10))}
 .act-hud{display:flex;align-items:center;gap:10px;height:50px;padding:0 6px 0 12px;background:#fffcf7;border:2px solid #f0dfd9;border-radius:14px;box-shadow:0 3px 0 #f4e6dd;white-space:nowrap}
 .act-stat{display:flex;align-items:baseline;gap:5px;min-width:0}
-.act-stat small,.act-susp span{font-size:10px;letter-spacing:.08em;color:#ac8490;font-weight:900;text-transform:uppercase}
+.act-stat small,.act-susp span{font-size:14px;color:#ac8490;font-weight:900}
+.act-susp span{font-variant-numeric:tabular-nums;white-space:nowrap}
 .act-stat b{font:700 20px/1 Fredoka,system-ui,sans-serif;color:#ed788e;font-variant-numeric:tabular-nums}
-.act-combo{font:700 20px/1 Fredoka,system-ui,sans-serif;color:#9a6fc0;min-width:34px;text-align:center}
-.act-goal{font:900 13px/1 Nunito,system-ui,sans-serif;color:#923b60;background:#fff0f1;border:2px solid #f5d3d9;border-radius:99px;padding:6px 10px}
+.act-combo{font:700 20px/1 Fredoka,system-ui,sans-serif;color:#9a6fc0;min-width:34px;text-align:center;white-space:nowrap}
+.act-goal{font:900 14px/1 Nunito,system-ui,sans-serif;color:#923b60;background:#fff0f1;border:2px solid #f5d3d9;border-radius:99px;padding:6px 10px}
 .act-goal.open{color:#2c7753;background:#e8f6ec;border-color:#bfe3c9}
 .act-susp{flex:1;display:flex;align-items:center;gap:7px;min-width:40px}
-.act-susp-track{flex:1;height:12px;background:#faebde;border:2px solid #f4e2d5;border-radius:99px;overflow:hidden}
+.act-susp-track{flex:1;min-width:24px;height:12px;background:#faebde;border:2px solid #f4e2d5;border-radius:99px;overflow:hidden}
 .act-susp-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffbc80,#f68b9c);border-radius:99px}
-.act-susp.seen .act-susp-track{border-color:#e76e7a}
-.act-menu-btn{border:2px solid #eee0e1;background:#fffefb;color:#806a89;border-radius:11px;height:44px;min-width:44px;padding:0 10px;font-weight:900;font-size:13px;box-shadow:0 2px 0 #ecded9}
+/* F2 (plan rev 3): seen turns only the fill red; the outline stays neutral, so an empty bar reads empty. */
+.act-susp.seen .act-susp-track i{background:#e76e7a}
+.act-menu-btn{border:2px solid #eee0e1;background:#fffefb;color:#806a89;border-radius:11px;height:44px;min-width:44px;padding:0 10px;font-weight:900;font-size:14px;box-shadow:0 2px 0 #ecded9}
 .act-field{position:relative;border:5px solid #fffcf6;border-radius:20px;overflow:hidden;background:#f6c9b4;box-shadow:0 8px 0 #eed1ca,0 18px 36px #a9767530}
 .act-field canvas{display:block;width:100%;height:auto;aspect-ratio:840/588;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.pi-tall .act-field canvas{aspect-ratio:588/840}
-.act-coach{position:absolute;left:50%;top:12px;transform:translateX(-50%);margin:0;max-width:94%;background:#48364edb;color:#fff;border-radius:16px;padding:8px 14px;font-weight:900;font-size:14px;line-height:1.3;text-align:center;pointer-events:none}
+/* Tap to move: the coach row sits under the board, never over the room (change 7): the goal or the tutorial prompt
+   (16 px) and the 56 px Freeze button in the thumb zone. */
+.act-guide{display:flex;align-items:center;gap:8px;min-height:56px}
+.act-coach{flex:1;min-width:0;min-height:44px;margin:0;display:flex;align-items:center;background:#48364e;color:#fff;border-radius:14px;padding:4px 12px;font:900 14px/1.22 Nunito,system-ui,sans-serif;pointer-events:none}
+.act-coach.prompt{font-size:16px;background:#7a4b8c;box-shadow:0 0 0 3px #ffcf4d88}
+.act-freeze{flex:none;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:72px;height:56px;border:0;border-radius:16px;background:#f68d99;color:#fff;font:900 14px/1 Nunito,system-ui,sans-serif;box-shadow:0 4px 0 #de728a;touch-action:manipulation}
+.act-freeze:disabled{background:#f1e4ea;color:#ae94a6;box-shadow:0 4px 0 #e4d3dc}
+.act-freeze:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #de728a}
+.act-freeze.glow{animation:pi-freeze-glow .7s ease-in-out infinite alternate}
+@keyframes pi-freeze-glow{from{box-shadow:0 4px 0 #de728a,0 0 0 0 #ffcf4d}to{box-shadow:0 4px 0 #de728a,0 0 0 6px #ffcf4dcc}}
+/* The play-music prompt lives in the menu (change 11): any first tap starts the music anyway (cat-music.js). */
+#musicPermission{display:none!important}
 .act-coach[hidden]{display:none}
-.act-coach{white-space:pre-line;transition:opacity .45s;width:max-content}
+.act-todo{flex:1;min-width:0;height:44px;display:block;background:#48364e;border-radius:14px}
+.act-todo[hidden]{display:none}
+.act-stat[hidden]{display:none}
+.act-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.act-coach{white-space:pre-line;transition:opacity .45s;text-wrap:balance} /* scorer C: no last character alone on a line */
 .act-coach.off{opacity:0}
 .overlay,.act-menu{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:12px;background:#5c41568f;border-radius:20px;backdrop-filter:blur(2px)}
 .overlay[hidden],.act-menu[hidden]{display:none}
@@ -41,46 +58,46 @@ html[lang="zh-CN"] .modal h2{font-family:system-ui,-apple-system,"PingFang SC","
 .button:active{transform:translateY(3px);box-shadow:0 2px 0 #de728a}
 .button.secondary{background:#f2e7f5;color:#766283;box-shadow:0 5px 0 #e2d5e8}
 .button.mint{background:#98d9b9;color:#2f5a48;box-shadow:0 5px 0 #7fc2a1}
-.music-button{background:#f7e5e2;color:#855b73;box-shadow:0 5px 0 #edd3d4;font-size:12px}
-.act-classic{font-size:13px;font-weight:800;color:#806a89;text-decoration:underline;text-underline-offset:3px}
+.music-button{background:#f7e5e2;color:#855b73;box-shadow:0 5px 0 #edd3d4;font-size:14px}
+.act-classic{font-size:14px;font-weight:800;color:#806a89;text-decoration:underline;text-underline-offset:3px}
 .act-menu-card{display:flex;flex-direction:column;gap:11px}
 .act-room{font:700 20px/1.2 Fredoka,system-ui,sans-serif;color:#584563;margin:0}
-.act-rules{text-align:left;margin:0;padding-left:20px;font-size:13px;line-height:1.5;font-weight:750;color:#654b67}
+.act-rules{text-align:left;margin:0;padding-left:20px;font-size:14px;line-height:1.5;font-weight:750;color:#654b67}
 .act-menu-actions,.cat-sound-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.act-menu-actions .button,.cat-sound-controls .button{padding:10px 14px;font-size:13px}
+.act-menu-actions .button,.cat-sound-controls .button{padding:10px 14px;font-size:14px}
 .music-credit{margin:0;font-size:10px;line-height:1.35;color:#a48a91}.music-credit a{color:inherit}
-.back{align-self:center;font-weight:900;font-size:13px;color:#806a89;background:#fffefb;box-shadow:0 3px 0 #ecded9;border:2px solid #eee0e1;border-radius:40px;padding:9px 14px;text-decoration:none}
+.back{align-self:center;font-weight:900;font-size:14px;color:#806a89;background:#fffefb;box-shadow:0 3px 0 #ecded9;border:2px solid #eee0e1;border-radius:40px;padding:9px 14px;text-decoration:none}
 .music-permission{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:90;padding:12px 22px;border:2px solid #fff9f5;border-radius:999px;color:#fff;background:#af6680;box-shadow:0 6px 20px #49263e40;font:800 14px/1.3 Nunito,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
 .music-permission[hidden]{display:none}
 button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #b67bd4;outline-offset:2px}
 @media(max-width:560px){
  .act-hud{gap:7px;height:48px;padding:0 4px 0 9px;border-radius:12px}
- .act-stat small,.act-susp span,#menuButtonLabel{display:none}
+ .act-stat small,#menuButtonLabel{display:none}
+ .act-susp span{font-size:14px}
  .act-stat b,.act-combo{font-size:17px}
- .act-goal{font-size:12px;padding:5px 7px}
+ .act-goal{display:none}
  .act-field{border-width:3px;border-radius:14px;box-shadow:0 5px 0 #eed1ca}
- .act-coach{font-size:12px;padding:6px 10px;top:8px}
+ .act-coach{padding:3px 10px;line-height:1.16}
  .act-score{font-size:52px}
 }
 /* 320-360 px phones: the flap chip must not squeeze the suspicion bar or push the clock under the menu button. */
 @media(max-width:360px){
  .act-hud{gap:5px;padding:0 3px 0 7px}
- .act-goal{font-size:11px;padding:4px 6px}
  .act-combo{min-width:24px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
-/* Portrait (transposed) board: the bottom rows hold fish next to the flap and the cat starts on the second row, so the coach
-   line is one compact line over the empty top row (world column 0 holds no fish, item, cat or flap). */
-html.pi-tall .act-coach{top:4px;bottom:auto;white-space:pre-line;font-size:11px;line-height:1.25;padding:4px 9px;border-radius:12px}
 /* Rooms (menu) and the result card's Next room. */
 .act-rooms{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.act-room-btn{min-height:44px;border:2px solid #eee0e1;background:#fffefb;color:#806a89;border-radius:12px;font:800 12px/1.2 Nunito,system-ui,sans-serif;padding:4px 6px}
+.act-room-btn{min-height:44px;border:2px solid #eee0e1;background:#fffefb;color:#806a89;border-radius:12px;font:800 14px/1.25 Nunito,system-ui,sans-serif;padding:4px 6px;white-space:pre-line}
+/* Plan rev 3: each room button carries its three star conditions, so the room list is one column. */
+#roomList{grid-template-columns:1fr}
+#roomList .act-room-btn{text-align:left;padding:6px 10px}
 .act-room-btn.current{border-color:#f68d99;color:#b85571}
 .act-room-btn:disabled{opacity:.5}
 .button[hidden]{display:none}
 /* Phone comfort: 44 px targets for the Classic links; a smaller music pill that keeps clear of the board's middle. */
 .act-classic{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px}
-.music-permission{padding:8px 14px;font-size:12px;min-height:44px}
+.music-permission{padding:8px 14px;font-size:14px;min-height:44px}
 html:not(.pi-tall) .music-permission{left:max(10px,env(safe-area-inset-left));transform:none}
 /* Desktop and other landscape views without room beside the board (up to 18:10): while the "play music" pill shows, the board
    gives up 60 px at the bottom so the pill sits under it, not on it. Wider views keep the pill in the side margin. */
@@ -89,14 +106,32 @@ html:not(.pi-tall) .music-permission{left:max(10px,env(safe-area-inset-left));tr
 #gameMenu .act-settings button,#gameMenu .act-settings a{min-width:44px!important;min-height:44px!important;height:auto!important;width:auto!important}
 #gameMenu .music-credit a{display:inline-flex;align-items:center;min-height:44px}
 #gameMenu .back{min-height:44px;display:inline-flex;align-items:center}
-.act-tip{margin:6px 0 0;font-size:13px;font-weight:800;color:#8d6a86;line-height:1.35}
+.act-tip{margin:6px 0 0;font-size:14px;font-weight:800;color:#8d6a86;line-height:1.35}
 .act-tip[hidden]{display:none}
+/* The result hint is one line per point: the star checklist, the tip, the next room (rule J). */
+#resultHint{white-space:pre-line}
 /* Fullscreen button without a font for its glyph: a short word (Full / Exit, 全屏 / 退出), as wide as it needs. */
 html[data-mw-fullscreen-game] .mw-fullscreen-toggle[data-short]{width:auto!important;max-width:none!important;min-width:56px!important;padding:0 10px!important;font:900 14px/1 Nunito,system-ui,sans-serif!important}
 /* Phones: the menu covers the screen, not just the board, so Classic and "← Morrow Wish" are not under an inner scroll
    at 390 (Q2 nit). */
 @media(max-width:560px){.act-menu{position:fixed;inset:0;z-index:40;border-radius:0}.act-menu-card{max-height:calc(100% - 16px)}}
 /* Result card: this room's three badges and the next one to try for (text only). */
-.act-badges{white-space:pre-line;font-weight:900;color:#2c7753;font-size:13px;line-height:1.5;margin:-8px 0 14px}
+.act-badges{white-space:pre-line;font-weight:900;color:#2c7753;font-size:14px;line-height:1.5;margin:-8px 0 14px}
 .act-badges[hidden]{display:none}
 .act-badge{white-space:nowrap}.act-badge.todo{color:#9a8fa3;font-weight:700}.act-badge.got{color:#2c7753}
+/* Phones: the result card may use the whole board (390 en with a tip line had a 3-22 px inner scroll). */
+@media(max-width:600px){.overlay{padding:4px}.modal{max-height:100%}}
+/* Short phones (320x568, 320x640): the whole result card, title to Retry, fits without scrolling; text stays 14 px.
+   Phones only (and very short landscape), not laptops (review round 10 N2). */
+@media(max-height:700px) and (max-width:600px),(max-height:480px){
+ .modal{padding:10px 12px 12px}
+ .modal h2{font-size:22px}
+ .act-score{font-size:38px;margin:4px 0 0}
+ .act-stars{font-size:22px;letter-spacing:4px}
+ .act-recap{line-height:1.3;margin:2px 0 4px}
+ .act-badges{line-height:1.3;margin:0 0 6px}
+ .act-tip{line-height:1.25;margin:2px 0 0}
+ .act-actions{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+ .act-actions .button{padding:12px 16px}
+ .modal>:last-child{margin-bottom:0}
+}
