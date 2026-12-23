@@ -490,3 +490,10 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 .nz-jdet[hidden]{display:none}
 @keyframes nzJdet{to{box-shadow:0 0 0 3px rgba(242,193,78,.5),0 0 6px 2px rgba(242,193,78,.3)}}
 @media (prefers-reduced-motion:reduce){.nz-jdet{animation:none}}
+
+/* tt-10 bar B (PLAN.md): one 'what to do now' line at a time; the HUD keeps the clock and the stars, never sums or multipliers in play */
+.nz-lean-off{visibility:hidden!important;pointer-events:none!important}
+.nz-hud .nz-quest,.nz-hud .nz-combo,.nz-hud .nz-pts{display:none!important}
+.nz-steps{cursor:pointer;position:relative;padding-right:18px}
+.nz-step-more{position:absolute;right:0;bottom:2px;opacity:.6;animation:nzStepPulse 1.4s ease-in-out infinite}
+@keyframes nzStepPulse{50%{opacity:.25}}

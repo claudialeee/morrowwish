@@ -199,7 +199,7 @@ const T={
   tCue:{en:'{g} {h}',zh:'{g} {h}'},
   loadError:{en:'Something went wrong. Reload to continue.',zh:'出了点问题，刷新一下就好。'},
   // evening
-  eveTitle:{en:'Evening · day {d}',zh:'傍晚 · 第 {d} 天'},storyCh:{en:'Chapter {n} · {c}',zh:'第 {n} 章 · {c}'},storyMorning:{en:'Morning · day {d}',zh:'早晨 · 第 {d} 天'},
+  eveTitle:{en:'Evening · day {d}',zh:'傍晚 · 第 {d} 天'},storyNext:{en:'Tap for the next line',zh:'点一下看下一句'},storyCh:{en:'Chapter {n} · {c}',zh:'第 {n} 章 · {c}'},storyMorning:{en:'Morning · day {d}',zh:'早晨 · 第 {d} 天'},
   eveHomeL:{en:'Home under the lanterns ✓',zh:'踩着灯笼光到家 ✓'},eveHomeNo:{en:'Not home under the lanterns ✗',zh:'没赶上灯笼光 ✗'},eveHomeShort:{en:'Home under the lanterns, but no bonus: savour {n} moments first',zh:'踩着灯笼光到家，但没有奖励：先品味 {n} 个时刻'},
   eveLate:{en:'The night caught you out. You doze off where you are.',zh:'夜深了，你就地打了个盹。'},
   points:{en:'points',zh:'分'},eveSavoured:{en:'Savoured today',zh:'今天品味到的'},eveNone:{en:'Nothing savoured today. Tomorrow smells different.',zh:'今天什么也没品到。明天的味道会不一样。'},
@@ -352,7 +352,16 @@ function rewardText(r){
 
 /* ---------- toasts: a column under the HUD, two at a time, the rest wait ---------- */
 const toastQ=[];let toastLive=0;
-function toast(text,cls,fixed,now,ok,fn){if(!toastRoot||!text)return;
+/* tt-10 bar B (PLAN.md, jxianhua 21:38 PST): while playing, one short line says what to do now: a play text keeps its first
+   part, never scoring arithmetic, and at most 20 Han characters (12 English words). The full rules stay on the result card. */
+const ARITH=/[+＋]\s?\d|×\s?\d|\d+\s?秒内|within \d+\s?s|\d+ s,|\bgold arc\b|金弧|◑|◔|→\s?\d+:\d\d/;
+function hanN(x){return (String(x).match(/[\u4e00-\u9fff]/g)||[]).length}
+function lean(x){let o=String(x||'').replace(/\s+/g,' ').trim();if(!o)return o;
+  const parts=o.split(/\s[·|]\s/).map(q=>q.trim()).filter(Boolean),keep=parts.filter(q=>!ARITH.test(q));o=(keep[0]||parts[0]||o).replace(/\s*[+＋]\s?\d+\b/g,'').replace(/\s*×\s?\d+/g,'').replace(/\s*[（(][^）)]*\d[^）)]*[）)]/g,'').trim();
+  if(lang()==='zh'){if(hanN(o)>20){const m=o.match(/^[^。！？]*[。！？]/);if(m&&hanN(m[0])<=20&&hanN(m[0])>=4)o=m[0];else{const c=o.match(/^[^，；：]*[，；：]/);if(c&&hanN(c[0])<=20&&hanN(c[0])>=4)o=c[0].replace(/[，；：]$/,'');else{let n=0,r='';for(const ch of o){if(/[\u4e00-\u9fff]/.test(ch)&&++n>19)break;r+=ch}o=r+'…'}}}}
+  else{const m=o.match(/^.*?[.!?](\s|$)/);if(m&&m[0].split(/\s+/).filter(w=>/[A-Za-z]/.test(w)).length>=2)o=m[0].trim();const w=o.split(/\s+/);let n=0,r=[];for(const q of w){if(/[A-Za-z]/.test(q)&&++n>12)break;r.push(q)}if(r.length<w.length)o=r.join(' ')+'…'}
+  return o}
+function toast(text,cls,fixed,now,ok,fn){if(!toastRoot||!text)return;if(view==='game')text=lean(text);
   // now: an answer to the player's own input (a bump, a chip tap) shows at once, taking the oldest slot
   if(now){toastQ.unshift({text,cls,fixed:!!fixed,now:true});const old=toastRoot.querySelector(phoneUI()?'.lw-toast:not(.out)':'.lw-toast:not(.out):not(.fixed)');if(old&&toastLive>=(innerHeight<700||phoneUI()?1:2)){old._gone=true;old.remove();toastLive=Math.max(0,toastLive-1)}}
   else toastQ.push({text,cls,fixed:!!fixed,ok,fn});if(toastQ.length>4)toastQ.splice(now?4:0,toastQ.length-4);pumpToasts()}
@@ -411,7 +420,7 @@ function renderHint(){const el=document.getElementById('nzHint');if(!el)return;
   if(!hintNow){el.hidden=true;el.innerHTML='';return}
   // tt-9 (lw-tt8d M red on abd34fff3): one message at a time: a live hint toast goes back to the queue while the tip card shows
   if(toastRoot)[...toastRoot.querySelectorAll('.lw-toast:not(.out):not([data-now])')].reverse().forEach(e=>{if(!e._q||/^(sunset|warn)$/.test(e._q.cls||''))return;e._gone=true;e.remove();toastLive=Math.max(0,toastLive-1);toastQ.unshift(e._q)});
-  el.hidden=false;el.innerHTML='<p>'+glyph('💡 ','')+esc(hintText(hintNow))+'</p><button type="button" class="lw-btn small" data-act="hintClose" aria-label="'+esc(t('hintClose'))+'">✕</button>';}
+  el.hidden=false;el.innerHTML='<p>'+glyph('💡 ','')+esc(lean(hintText(hintNow)))+'</p><button type="button" class="lw-btn small" data-act="hintClose" aria-label="'+esc(t('hintClose'))+'">✕</button>';}
 
 /* ---------- the map view ---------- */
 let camTX=null,camTY=null;
@@ -675,6 +684,12 @@ function renderCueLine(){
   // stranger 6b5a77f0 (en 1, zh 3): on day 1 the phone is the next Go, one goal at a time
   if(actM&&actM.ph&&!(v.savour&&v.savour.id)){const w=phoneTo(v);html='<span class="nz-cue-t"><b>'+esc(phx(fmt('cuePhoneMain',{a:w?w.a:''})))+'</b></span>'}
   {const il=!(v.savour&&v.savour.id)&&!(pos&&S.invite&&pos.x===S.invite.x&&pos.y===S.invite.y)?invLast(v):null;if(il)html+='<br><small class="nz-invdl">'+esc(fmt('cueInv',{p:il.p,c:hm(il.last),a:way({x:il.iv.x,y:il.iv.y})}))+'</small>'}
+  // tt-10 bar B: the line keeps its glyph and one short part (no tags, second ways, times or sums); on Day 1 before the first
+  // savour it never names Ada's deadline (pacing note, director 05:25Z); after it, a cue line for her is 「阿朵：最晚 7:40 到」
+  {const d=document.createElement('div');d.innerHTML=html;const ivl=d.querySelector('.nz-invdl');const ivt=ivl?ivl.textContent:'';d.querySelectorAll('small,br,.nz-tags,.nz-keep,.nz-yday,button,.nz-alt,.nz-invdl').forEach(e=>e.remove());
+    const g=d.querySelector('.nz-cue-g'),gt=g?g.textContent:'';const bar0=d.querySelector('.nz-bar');const bt=bar0?bar0.textContent:'';if(bar0)bar0.remove();if(g)g.remove();let tx=lean(d.textContent.replace(/\s+/g,' ').trim());
+    if(ivt&&!(v.savour&&v.savour.id)&&actM&&actM.m==='go'&&S.invite&&actM.x===S.invite.x&&actM.y===S.invite.y)tx=lean(ivt);
+    html=(gt?'<span class="nz-cue-g">'+esc(gt)+'</span>':'')+'<span class="nz-cue-t">'+esc(tx)+(bt?' <span class="nz-bar">'+esc(bt)+'</span>':'')+'</span>'}
   const key=html+(end?'E':'')+lang();if(line._k===key)return;line._k=key;
   line.innerHTML='<div class="nz-cue-in">'+(EMOJI?html:deEmoji(html))+'</div>'+(end?'<button type="button" class="lw-btn primary nz-end" data-act="end">'+esc(innerWidth<360?t('endShort'):t('endDay'))+'</button>':'');
 }
@@ -839,8 +854,18 @@ function applyDir(){const d=heldDirs.length?heldDirs[heldDirs.length-1]:null;if(
 // Q2: when a savour completes, Sit and gaze stops (time ×6 would race through the combo window); press again to keep gazing
 let gazeLock=false;
 function applyGaze(){if(!S)return;if(!gazeKey&&!gazeBtn)gazeLock=false;const on=(gazeKey||gazeBtn)&&!gazeLock;if(!!S.gazing!==on)ST.setGaze(S,on)}
+// tt-10 bar B: of the coach line, the toasts, the tip card and the cue line only one shows at a time (answers to a tap first)
+function leanSlot(){if(view!=='game'||modal)return;const vis=e=>!!e&&!e.hidden&&!!e.textContent.trim()&&e.getBoundingClientRect().height>0;
+  const co=document.getElementById('nzCoach'),hn=document.getElementById('nzHint'),cu=document.querySelector('#nzCue .nz-cue-in'),ts=toastRoot?[...toastRoot.querySelectorAll('.lw-toast:not(.out)')]:[];
+  const order=[...ts.filter(e=>e.dataset.now||/(^|\s)(warn|sunset)(\s|$)/.test(e.className)),co,...ts.filter(e=>!(e.dataset.now||/(^|\s)(warn|sunset)(\s|$)/.test(e.className))),hn,cu];let won=false;
+  for(const e of order){if(!e)continue;if(!won&&vis(e)){won=true;e.classList.remove('nz-lean-off')}else e.classList.add('nz-lean-off')}}
+function d1Auto(){return !!(P&&P.dayIndex===0)}
 function hold(k,on){
   if(!S||view!=='game'||modal)return;
+  // tt-10 bar A (DIFFICULTY.md, scorer A 05:41Z): Day 1 teaches one thing, go and hold; the hold is the slow savour, no pick to choose
+  if(k==='act'&&d1Auto()){const v0=vw(),ch=arr(v0.raw&&v0.raw.choices),i=ch.findIndex(c=>c.k==='slow');
+    if(on&&i>=0&&!S.savour&&!actHeld&&actMode().m==='savour')return hold('pick'+i,true);
+    if(!on&&actHeld&&actHeld.pick!=null)return hold('pick'+actHeld.pick,false)}
   if(k==='gaze'){gazeBtn=on;applyGaze();if(on)noteGaze();return}
   if(/^pick\d$/.test(k)){const i=+k.slice(4);
     if(on){if(actHeld||S.savour)return;const c=arr(vw().raw.choices)[i];if(!c)return;let r=null;try{r=ST.pick(S,P,c.k)}catch(_){r=null}if(!r)return;
@@ -915,7 +940,7 @@ function tutGo(){if(tutOn()&&!(U.hints.tut>0)){U.hints.tut=1;store.write(UKEY,U)
 function tutSavoured(){if(tutOn()&&U.hints.tut===1){U.hints.tut=2;store.write(UKEY,U)}if(!U.hints.tileTip&&!U.hints.tileTaught){U.hints.tileTip=1;store.write(UKEY,U);tileCoachDue=performance.now()+2500}}
 let tileCoachDue=0,tileCoachSince=0;
 // J3: the open invitation's real last arrival (she needs her stay before she goes); null once it can no longer be met
-function invLast(v,extra){const iv=S&&S.invite;if(!iv||S.inviteDone||S.inviteAnswer||iv.to==null)return null;const last=iv.to-((+iv.need||20)-(+S.inviteGot||0));if((+v.t||0)+(+extra||0)>last)return null;return {iv,last,p:(tr((personById(iv.person)||{}).name)||'').split(/,| the | at |，/)[0]}}
+function invLast(v,extra){if(P&&P.dayIndex===0&&S&&!S.inviteSeen)return null;const iv=S&&S.invite;if(!iv||S.inviteDone||S.inviteAnswer||iv.to==null)return null;const last=iv.to-((+iv.need||20)-(+S.inviteGot||0));if((+v.t||0)+(+extra||0)>last)return null;return {iv,last,p:(tr((personById(iv.person)||{}).name)||'').split(/,| the | at |，/)[0]}}
 // rule J (director 22:41Z, REFERENCES §4 move 1): Day 1's ★3 is the sense set, a 3-slot checklist; only a slow or shared savour ticks.
 // It grades the star only: it never holds, gates or blocks anything (PA 22:44Z failsafe rule).
 // tt-9 (signed plan option C): the set is the day's own: two senses on the guided route + one detour (engine senseSet)
@@ -983,13 +1008,13 @@ function actMode(){const v=vw(),pos=v.pos;if(!S||!pos)return {m:'wait'};
 function renderAct(){const b=document.getElementById('nzAct');if(!b)return;actM=actMode();const cost=actHeld&&gazeBtn&&S&&actM.m!=='savour'?Math.round(S.t-actHeld.t0):0;const vb=vw(),brk=!!(actM.c&&vb.comboLive&&vb.lastSense&&actM.c.sense===vb.lastSense&&vb.combo>1);const wb=waitBrk(vb,actM),left=wb?Math.max(0,Math.ceil(vb.comboLeft)):0;const k=actM.m+'|'+(actM.p||'')+(actM.n||'')+(actM.ph?'ph':'')+lang()+'|'+cost+'|'+(actM.m==='go'?goLabel(vb,actM):'')+'|'+brk+'|'+peakTeach+'|'+left+'|'+(U.hints.peakTaught?1:0)+'|'+(actM.m==='drift'&&driftBrk(vb)?1:0)+'|'+(relFlash&&performance.now()<relFlash.until?relFlash.txt:'')+'|'+(actHeld&&vb.savour&&vb.savour.id&&(+vb.savour.got||0)/(+vb.savour.need||40)>=peakOf(vb.savour).p0?1:0);
   if(b._k!==k){b._k=k;const sv0=vb.savour&&vb.savour.id?vb.savour:null,pastArc=!!(actHeld&&actM.m==='savour'&&sv0&&(()=>{const q=peakOf(sv0),f=(+sv0.got||0)/(+sv0.need||40);return f>=q.p0&&f<=q.p1})()),fl=relFlash&&performance.now()<relFlash.until?relFlash.txt:'';
     const L=fl?fl:peakTeach||pastArc?t('actLetGo'):cost>0?(wb?fmt('actCostBrk',{n:cost,m:left}):fmt('actCost',{n:cost})):{go:actM.ph?phoneGoLabel(vb):goLabel(vb,actM),walking:fmt('actWalking',{p:actM.p}),savour:t(actM.p==='home'?'actSavourHome':brk?'actBreak':!U.hints.peakTaught?'actSavourArc':'actSavour'),wait:actM.p==='rest'?t('actRest'):actM.c&&actM.c.phase==='coming'?fmt('actWaitCome',{e:hm(actM.c.from!=null?Math.max(+vb.t||0,+actM.c.from):+vb.t||0)})+(chainFate(vb,actM.c)==='late'?t('goLate'):''):actM.p==='invite'?fmt('actWaitInv',{p:actM.who,e:endAt(vb,actM.n)}):wb?fmt('actWaitBrk',{e:hm((+vb.t||0)+(+left||0))}):t('actWait'),bake:fmt('actBake',{p:actM.p}),home:homeGoLabel(vb),walkHome:t('actHome'),drift:fmt(driftBrk(vb)?'actDriftBrk':'actDrift',{h:driftH()})}[actM.m];
-    const l=b.querySelector('.l');if(l)l.textContent=EMOJI?L:deEmoji(L);b.dataset.mode=actM.m}
+    const l=b.querySelector('.l'),L2=lean(L);if(l)l.textContent=EMOJI?L2:deEmoji(L2);b.dataset.mode=actM.m}
   renderPicks();renderCoach()}
 function renderCoach(){const co=document.getElementById('nzCoach'),tg=document.getElementById('nzTut');if(!co||!tg)return;
   // tt-9 option C: the detour moment glows softly on the map (the same glyph as its slot) until it is collected or closes
   {const jd=document.getElementById('nzJdet'),d=jOn()&&S.jset&&S.jset.detour;const on=!!(d&&!arr(S.jSet).includes(d.sense)&&(+S.t||0)<=d.to);if(jd){jd.hidden=!on;if(on){const k=d.x+','+d.y+'|'+tile;if(jd._k!==k){jd._k=k;jd.style.left=(d.x*tile)+'px';jd.style.top=(d.y*tile)+'px';jd.style.width=jd.style.height=tile+'px';jd.textContent=jG(d.sense)}}}}
   let txt='',x=null,y=null;const a=actM||{};
-  {const v=vw();if(!modal&&!U.hints.pickTaught&&v.raw&&v.raw.choice&&arr(v.raw.choices).length){txt=t('coachPick')}}
+  {const v=vw();if(!modal&&!U.hints.pickTaught&&v.raw&&v.raw.choice&&arr(v.raw.choices).length&&!d1Auto()){txt=t('coachPick')}}
   // director 20:33Z: the first tile tap is taught once, with a pointer on a real tile (gone after a tile tap or 12 s on screen)
   if(!txt&&!modal&&tileCoachDue&&!U.hints.tileTaught&&performance.now()>=tileCoachDue&&S&&!S.ended&&!hintNow){const v=vw();if(!actHeld&&!(v.savour&&v.savour.id)&&!(v.raw&&v.raw.choice&&arr(v.raw.choices).length)){ /* tt-9 (lw-tt8d T): also while walking, when a tap re-routes */const hn=document.getElementById('nzHint'),hr=hn&&!hn.hidden?hn.getBoundingClientRect():null,vv=document.getElementById('nzView'),vr=vv&&vv.getBoundingClientRect(),wr=el.world&&el.world.getBoundingClientRect(),inV=q=>!(hr&&hr.height&&wr&&wr.top+(q.y+1)*tile>hr.top-4&&wr.top+q.y*tile<hr.bottom)&&!!(vr&&wr&&vr.height)&&wr.left+q.x*tile>=vr.left+4&&wr.left+(q.x+1)*tile<=vr.right-4&&wr.top+q.y*tile>=vr.top+4&&wr.top+(q.y+1)*tile<=vr.bottom-4;
     // (lw-tt8d T red on ec3421f5f): the lit tile is one you can see and tap; an off-screen target never gets the pointer
@@ -997,7 +1022,7 @@ function renderCoach(){const co=document.getElementById('nzCoach'),tg=document.g
   if(!txt&&tutOn()&&!modal){const st=U.hints.tut||0;if(st===0&&a.c){txt=t('coachGo');x=a.c.x;y=a.c.y}else if(st===1&&a.m==='savour'){txt=t('coachHold');if(a.c){x=a.c.x;y=a.c.y}}}
   // tt-8b (lw-tt8d M red on 8b1bc6e12): one message at a time: the coach line (on the real control) wins; a live hint toast goes back to the queue
   if(txt&&toastRoot)[...toastRoot.querySelectorAll('.lw-toast:not(.out):not([data-now])')].reverse().forEach(e=>{if(!e._q||/^(sunset|warn)$/.test(e._q.cls||''))return;e._gone=true;e.remove();toastLive=Math.max(0,toastLive-1);toastQ.unshift(e._q)});
-  const k=txt+'|'+x+','+y+'|'+tile;if(co._k===k)return;co._k=k;co.hidden=!txt;co.textContent=txt;
+  txt=lean(txt);const k=txt+'|'+x+','+y+'|'+tile;if(co._k===k)return;co._k=k;co.hidden=!txt;co.textContent=txt;
   tg.hidden=x==null;if(x!=null){tg.style.left=(x*tile)+'px';tg.style.top=(y*tile)+'px';tg.style.width=tg.style.height=tile+'px'}
   const tc=!!txt&&txt===t('coachTile');co.classList.toggle('tile',tc);tg.classList.toggle('tile',tc);
   // (lw-tt8d T red): the line never sits on the tile it points at: a tile in the lower half puts the line at the top
@@ -1163,13 +1188,13 @@ function pbar(b,f,pk){let e=b.querySelector('.nz-pbar');if(f==null){if(e)e.hidde
   e.querySelector('.f').style.width=(Math.min(1,f)*100).toFixed(1)+'%';const w=e.querySelector('.w');if(pk){w.hidden=false;w.style.left=(pk.p0*100).toFixed(1)+'%';w.style.width=((pk.p1-pk.p0)*100).toFixed(1)+'%'}else w.hidden=true}
 function renderPicks(){const box=document.getElementById('nzPicks'),ctl=document.querySelector('.nz-controls');if(!box)return;const v=vw(),ch=arr(v.raw&&v.raw.choices);
   // the ways come up only where the button would savour (never over Go home at dusk), or while one is held
-  const on=!!(v.raw&&v.raw.choice&&ch.length&&!modal&&((!S.savour&&actM&&actM.m==='savour')||(actHeld&&actHeld.pick!=null)));
+  const on=!!(v.raw&&v.raw.choice&&ch.length&&!modal&&!d1Auto()&&((!S.savour&&actM&&actM.m==='savour')||(actHeld&&actHeld.pick!=null)));
   box.hidden=!on;if(ctl){ctl.classList.toggle('picking',on);const hpx=on?box.offsetHeight:0;if(ctl._pkh!==hpx){ctl._pkh=hpx;ctl.style.minHeight=on&&hpx?(hpx+6)+'px':''}}if(!on)return;
   const held=actHeld&&actHeld.pick!=null?actHeld.pick:-1,sv=S.savour;
   box.querySelectorAll('.nz-pick').forEach((b,i)=>{const c=ch[i];b.hidden=!c;if(!c)return;let L;
     if(i===held&&sv){const f=(+sv.got||0)/(+sv.need||1),pk=peakOf(sv);if(sv.kind==='snap'){L=f>=1-1e-6?t('pkFull'):t('pkReady');arcShown=false}else{const inArc=f>=pk.p0&&f<=pk.p1;if(inArc)arcAt=performance.now();arcShown=inArc||performance.now()-arcAt<200;if(!inArc&&f>pk.p1&&!arcShown)arcAt=0;L=arcShown?t('actLetGo'):f<pk.p0?t('pkReady'):t('pkPast')}
       pbar(b,f,sv.kind==='snap'?null:pk)}else{L=tapFlash&&tapFlash.i===i&&performance.now()<tapFlash.until?tapFlash.txt:pickLabel(c);pbar(b,null)}
-    b.classList.toggle('dim',held>=0&&i!==held);const k=L+lang();if(b._k!==k){b._k=k;const l=b.querySelector('.l');if(l)l.textContent=EMOJI?L:deEmoji(L)}})}
+    b.classList.toggle('dim',held>=0&&i!==held);L=lean(L);const k=L+lang();if(b._k!==k){b._k=k;const l=b.querySelector('.l');if(l)l.textContent=EMOJI?L:deEmoji(L)}})}
 let relFlash=null;
 function flashAct(txt){relFlash={txt,until:performance.now()+1000};const b=document.getElementById('nzAct');if(b)b._k='';renderAct()}
 function evPts(evs){let n=0;for(const e of evs)if(e&&(e.kind==='savoured'||e.kind==='best'))n+=+e.points||0;return n}
@@ -1193,7 +1218,7 @@ function loop(now){
     let evs=[];if(!tutFrozen()&&!(performance.now()<peakFreezeUntil))try{evs=arr(ST.tick(S,P,dt))}catch(e){console.error(e)}slipBeat();
     for(const e of evs)onEvent(e);
     if(view==='game'&&el.walker&&document.body.contains(el.walker)){
-      frameView(dt);if(relFlash&&performance.now()>=relFlash.until){relFlash=null;const b=document.getElementById('nzAct');if(b)b._k=''}{const hn=document.getElementById('nzHint');if(hn)hn.classList.toggle('nz-under',phoneUI()&&!!(toastRoot&&toastRoot.querySelector('.lw-toast:not(.out)')))}actHoldBeat();updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);if(toastLive)placeToasts();
+      frameView(dt);if(relFlash&&performance.now()>=relFlash.until){relFlash=null;const b=document.getElementById('nzAct');if(b)b._k=''}{const hn=document.getElementById('nzHint');if(hn)hn.classList.toggle('nz-under',phoneUI()&&!!(toastRoot&&toastRoot.querySelector('.lw-toast:not(.out)')))}actHoldBeat();updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);if(toastLive)placeToasts();leanSlot();
       cueTimer+=dt;if(cueTimer>=250||evs.length){cueTimer=0;renderCues()}else renderCueLine();
       if(hintNow===3&&now-hintSince>14000)doneHint(3);
     }
@@ -1244,7 +1269,7 @@ function onEvent(e){
     case 'goalHit':try{tone([659.25,783.99,987.77,1318.5],110,true)}catch(_){}updateHUD();break;
     case 'best':toast(fmt('tBest',{p:e.points||20,n:Math.max(1,Math.round(+e.saved||0))}),'catch',false,true);try{tone([783.99,1046.5,1318.5],90,true)}catch(_){}break;
     case 'savourLost':toast(fmt('tLost',{m:MOM[e.id]&&P.moments[e.id]!=null?mName(e.id):t('aMoment')}),'hint');break;
-    case 'savoured':{lastCaught={id:e.id,at:performance.now(),t:S.t};if(jOn()&&JSET.includes(e.sense)){S.jSet=arr(S.jSet);if(e.how==='snap'){if(!S.jSet.includes(e.sense)&&!U.hints.jSnap){U.hints.jSnap=1;persist();toast(t('jSnap'),'hint',false,true)}}else if(!S.jSet.includes(e.sense)){S.jSet=S.jSet.concat([e.sense]);persist();if(S.jSet.length===JSET.length)toast(t('jDone'),'catch',false,true)}}tutSavoured();
+    case 'savoured':{lastCaught={id:e.id,at:performance.now(),t:S.t};if(jOn()&&JSET.includes(e.sense)){S.jSet=arr(S.jSet);if(e.how==='snap'){if(!S.jSet.includes(e.sense)&&!U.hints.jSnap){U.hints.jSnap=1;persist();toast(t('jSnap'),'hint',false,true)}}else if(!S.jSet.includes(e.sense)){S.jSet=S.jSet.concat([e.sense]);persist();if(S.jSet.length===JSET.length)toast(t('jDone'),'catch',false,true)}}tutSavoured();if(S.inviteHeldEv&&P&&P.dayIndex===0){const e2=S.inviteHeldEv;S.inviteHeldEv=null;setTimeout(()=>{if(S&&view==='game')onEvent(e2)},1500)}
       if(!U.hints.comboIntro&&!e.comboBreak&&!comboT)comboT=setTimeout(()=>{comboT=0;if(modal||pendingModal||U.hints.comboIntro)return;U.hints.comboIntro=1;persist();toast(t('tComboIntro'),'hint')},2400);sfx('combo');if(gazeKey||gazeBtn){gazeLock=true;applyGaze()}
       if(e.comboBreak&&(S&&S._lastCombo||0)>=2){const k=e.comboBreak==='sense'?'tBreakSense':'tBreakGap';setTimeout(()=>toast(fmt(k,{s:sw(e.sense)}),'hint',true),1800)}
       if(S)S._lastCombo=e.combo;if(e.combo===2&&!U.hints.chainCard){U.hints.chainCard=1;persist();pendingModal={type:'chain',s:S}}
@@ -1261,6 +1286,7 @@ function onEvent(e){
     case 'favour':grantToast({favour:e.favour});break;
     case 'invite':if(e.invite&&!S.inviteSeen){S.inviteSeen=true;
       // game-craft F4: on day 1 no second card before the first move; the invitation is a line in play (the HUD chip opens the card)
+      if(P&&P.dayIndex===0&&!arr(S.caught).length){S.inviteSeen=false;S.inviteHeldEv=e;break}
       if(P&&P.dayIndex===0){const inv=e.invite,pe=personById(inv.person)||{};toast(fmt('tInviteDay1',{p:(pe.icon||'💬')+' '+tr(pe.name),x:stripName(tr(inv.text),tr(pe.name))}),'meet',true);S.inviteCardDue=true;if(!U.hints[1])showHint(1)}
       else openModal({type:'invite',first:true})}break;
     case 'inviteDone':{const inv=e.invite||S.invite;
@@ -1373,7 +1399,10 @@ function storyCall(fn,...xs){const Y=G.LongWayStory;if(!Y||typeof Y[fn]!=='funct
 function storyOf(kind,a,b){const Y=G.LongWayStory;if(!Y)return null;try{return kind==='morning'?Y.morning(a):Y.evening(a,b)}catch(_){return null}}
 function storyHTML(sy){if(!sy||!arr(sy.lines).length)return '';
   return '<div class="nz-story" style="margin:0 0 10px">'+(sy.chapter?'<p class="lw-muted" style="margin:0 0 4px;font-weight:700">'+esc(fmt('storyCh',{n:sy.chapter.n,c:tr(sy.chapter.name)}))+'</p>':'')+
-    arr(sy.lines).map((l,i)=>'<p style="margin:0 0 4px;line-height:1.4'+(i?'':';font-size:16px')+'">'+esc(tr(l))+'</p>').join('')+'</div>'}
+    storySteps(arr(sy.lines).map(l=>tr(l)))+'</div>'}
+// tt-10 bar B: story text one sentence at a time; a tap on the card shows the next one (the card's buttons work at any point)
+function storySteps(ls){const ss=[];for(const l of ls){const m=String(l||'').match(/[^。！？.!?]+[。！？.!?]+[”"’」]?\s*|[^。！？.!?]+$/g)||[l];for(const q of m){const x=q.trim();if(x)ss.push(x)}}
+  if(!ss.length)return '';return '<div class="nz-steps" data-act="storyNext" role="button" tabindex="0" aria-label="'+esc(t('storyNext'))+'">'+ss.map((x,i)=>'<p class="nz-step" style="margin:0 0 4px;line-height:1.4;font-size:16px"'+(i?' hidden':'')+'>'+esc(x)+'</p>').join('')+(ss.length>1?'<span class="nz-step-more" aria-hidden="true">▸</span>':'')+'</div>'}
 function inviteHTML(){
   const inv=S&&S.invite;if(!inv)return '';
   const am=modal&&modal.first?storyHTML(storyOf('morning',P)):'';
@@ -1467,7 +1496,7 @@ function renderTitle(){
     '<div class="lw-actions">'+btn('start',P?fmt('cont',{d:P.dayIndex+1}):t('start'),'primary')+(P?btn('journal',t('journalBtn')):'')+'</div></div></section>'+
     // checker 02f3b693 (6c): the start page shows how a day goes (and, on return, what you have found), not empty space
     '<section class="lw-panel nz-howday"><h3 class="lw-h3">'+esc(t('heroH'))+'</h3><ol><li>'+esc(t('heroS1'))+'</li><li>'+esc(t('heroS2'))+'</li><li>'+esc(t('heroS3'))+'</li></ol>'+
-    (()=>{const js=jPreview();return js?'<p class="nz-eve-pull nz-jgoal" aria-label="'+esc(jAria(js))+'">'+esc(t('jGoal'))+' '+esc(jLine([],js))+(js.detour?'<br><small>'+esc(jDetourText(js))+'</small>':'')+'</p>':''})()+(P&&G.LongWayMoments?'<p class="nz-eve-pull">'+esc(fmt('heroFound',{n:Object.keys(P.moments||{}).length,m:arr(G.LongWayMoments.MOMENTS).length}))+'</p>':'')+'</section>';
+    (()=>{const js=jPreview();return js?'<p class="nz-eve-pull nz-jgoal" aria-label="'+esc(jAria(js))+'">'+esc(t('jGoal'))+' '+esc(jLine([],js))+'</p>':''})()+(P&&G.LongWayMoments?'<p class="nz-eve-pull">'+esc(fmt('heroFound',{n:Object.keys(P.moments||{}).length,m:arr(G.LongWayMoments.MOMENTS).length}))+'</p>':'')+'</section>';
 }
 function setChrome(){
   const set=(id,txt)=>{if(!EMOJI)txt=deEmoji(txt);const e=document.getElementById(id);if(e&&e.textContent!==txt)e.textContent=txt};
@@ -1500,6 +1529,7 @@ function onClick(ev){
     // stranger 6b5a77f0 (en 5): the warning offers the way to keep the lantern bonus, not only a way back
     case 'endRest':{closeModal();if(!S||!P||!isHome())break;const ss=(S.ctx&&S.ctx.sunset)||1170;let evs=[];if(vw().t<ss){try{evs=arr(ST.drift(S,P,ss))}catch(_){evs=[]}}for(const e of evs)onEvent(e);if(S&&!S.ended)doEnd(true);break}
     case 'endHome':{closeModal();if(S&&map&&map.home)actGo({x:map.home.x,y:map.home.y});break}
+    case 'storyNext':{const box=(ev&&ev.target&&ev.target.closest)?ev.target.closest('.nz-steps'):document.querySelector('.nz-steps');if(box){const ps=[...box.querySelectorAll('.nz-step')],i=ps.findIndex(p=>!p.hidden);if(i>=0&&i<ps.length-1){ps[i].hidden=true;ps[i+1].hidden=false;if(i+1===ps.length-1){const m=box.querySelector('.nz-step-more');if(m)m.remove()}}}break}
     case 'next':nextDay();break;
     case 'invite':if(S)S.inviteSeen=true;openModal({type:'invite'});break;
     case 'journal':parked=modal&&modal.type==='evening'?modal:null;releaseAll();modal=null;view='journal';render();try{G.scrollTo({top:0})}catch(_){}break;
