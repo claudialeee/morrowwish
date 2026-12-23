@@ -68,5 +68,28 @@ for (const lang of ['zh', 'en']) {
   for (let k = 0; k < 18; k++) { b.t += 0.1; P.tickCoach.call(b, 0.1); if (!b.coach) break; }
   check(/^🏃/.test(b._coachFarLine || ''), `${lang}: fight 1 finish step, out of reach 1.8 s: walk closer (${b._coachFarLine})`);
 }
+// Hard bar A (DIFFICULTY.md rev 2, director 06:3xZ): fights 1-4 show no Ultimate or skill prompt, as a goal line or as
+// the 9 s Ultimate toast; fight 5 (catchCount 4) shows both again.
+{
+  const gctx = vm.createContext({ console, setTimeout, clearTimeout, Math, JSON, Date });
+  gctx.window = gctx; gctx.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} };
+  gctx.addEventListener = () => {};
+  vm.runInContext(fs.readFileSync(root + 'game.js', 'utf8') + '\n;globalThis.__Game=Game;', gctx, { filename: 'game.js' });
+  const G = gctx.__Game.prototype;
+  for (const lang of ['zh', 'en']) for (const cc of [0, 1, 2, 3, 4]) {
+    gctx.MorrowwishI18n = { get: () => lang }; gctx.State = { S: { catchCount: cc, battlePrefs: {} }, save() {}, catName: c => c.name };
+    const me = { x: 100, y: 300, cat: { name: 'Bean' }, cd: { q: 0, e: 0 } }, wild = { x: 100, y: 250, alive: true, hp: 80, maxhp: 100 };
+    const b = { t: 0, autoMode: false, me: () => me, nearestEnemy: () => wild, enemies: [wild], duoReady: () => false, canUltimate: () => true, vipMood: { mood: 'playful', nerve: 2, shyPips: 0 } };
+    const g = Object.create(G); g.isTouch = true; g.battleSkillInfo = () => ({ name: 'Claw' });
+    const ult = G._battleGoalLineInner.call(g, b);
+    b.canUltimate = () => false; const skill = G.battleGoalLine ? G.battleGoalLine.call(g, b) : '';
+    if (cc < 4) check(!/^💥/.test(ult) && !/^✨/.test(skill), `${lang} fight ${cc + 1}: no Ultimate or skill goal line (${ult} | ${skill})`);
+    else check(/^💥/.test(ult) && /^✨/.test(skill), `${lang} fight 5: the Ultimate and skill goal lines are back (${ult} | ${skill})`);
+    bctx.MorrowwishI18n = { get: () => lang }; bctx.State = { S: { catchCount: cc } };
+    const toasts = []; const bb = Object.create(P); Object.assign(bb, { game: { toast: x => toasts.push(x) }, autoMode: false, ult: 100, _ultReadyBanner: 0 });
+    for (let k = 0; k < 100; k++) P.tickUltReminder.call(bb, 0.1);
+    check(cc < 4 ? toasts.length === 0 : toasts.length === 1, `${lang} fight ${cc + 1}: 10 s with the Ultimate ready gives ${toasts.length} toast(s) (${toasts[0] || ''})`);
+  }
+}
 console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP coach-reach checks passed');
 process.exit(failed ? 1 : 0);
