@@ -161,7 +161,7 @@ let lang='zh';
 try{lang=q.get('lang')||localStorage.getItem('morrowwish.language')||localStorage.getItem('mw:lang')||'zh';}catch(e){}
 if(lang!=='en')lang='zh';
 const L=()=>T[lang];
-const tr=(s,o={})=>{const t=String(s).replace(/\{(\w+)\}/g,(_,k)=>String(o[k]??''));return lang==='en'?t.replace(/(?<![\d.,]|\+ )1 (scoop|shell|sulk|feed|pellet)s\b/g,'1 $1'):t;};/* aquarium-12: en singular after 1 ('1 scoop') */
+const tr=(s,o={})=>{const t=String(s).replace(/\{(\w+)\}/g,(_,k)=>String(o[k]??''));return lang==='en'?t.replace(/(^|[^\d., ]|[^+] )1 (scoop|shell|sulk|feed|pellet)s\b/g,(_,a,w)=>a+'1 '+w):t;};/* aquarium-12: en singular after 1 ('1 scoop') */
 function setLang(next,silent){
  lang=next==='en'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
  document.title=L().title+' | Morrow Wish';
@@ -670,7 +670,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
  // addPop's fish pops in a grow run: tie the pop to the fish it was raised over (within 70 px), else leave it to the tank.
  let gPops=[],lastPops=[],lastBub=[];
  growPop=(x,y,text,bad)=>{const fs=run.fish;let k=-1,d=70;fs.forEach((f,i)=>{const e=Math.hypot(f.x-x,f.y-f.size-y);if(e<d){d=e;k=i;}});
-  if(k<0)return false;gPops=gPops.filter(q=>q.k!==k);gPops.push({k,text,bad,t0:performance.now(),life:bad?2200:900});return true;};/* aquarium-12: a cause pop stays long enough to read */
+  if(k<0)return false;gPops=gPops.filter(q=>q.k!==k);const l=L(),cause=bad&&[l.gWasteFull,l.gWasteSpare,l.gStrayFed,l.gSulkCause].includes(text);gPops.push({k,text,bad,t0:performance.now(),life:cause?2200:900});return true;};/* aquarium-12: a cause pop (why a scoop was wasted or a fish sulked) stays long enough to read */
  hook('newRun',()=>{gPops=[];});// scorer C 06a9cb01: the Day 2 'Adult!' pop was still up on Day 3's first frame
  if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{growCore:{
   start:i=>{startGrow(i||0);return true;},
@@ -1127,8 +1127,6 @@ const showBtn=h('button',{class:'trade-btn show-btn',id:'showBtn',type:'button',
 showBtn.addEventListener('click',()=>{const r=run;if(!r||r.mode!=='grow'||r.ended||state!=='playing'||!r.cfg.order?.fish?.length||!gOrderState(r).filled)return;
  r.ext.growDays.shown=true;r.time=Math.min(r.time,.001);});
 $('tradeBtn').after(showBtn);
-/* aquarium-12: at 640 px or less the pinned Show button sat on the food count; it now sits just above the food line */
-hook('hud',()=>{const u=document.querySelector('.under');if(showBtn.hidden||innerHeight>640||!u){showBtn.style.bottom='';return;}const b=Math.max(10,Math.round(innerHeight-u.getBoundingClientRect().top+6))+'px';if(showBtn.style.bottom!==b)showBtn.style.bottom=b;});
 hook('hud',r=>{
  // F1: on Grow & Show screens with no day running, Start is the one action: the food tray is inactive and the coach is quiet.
  const pre=document.body.classList.contains('grow-ui')&&!(r&&r.mode==='grow'&&(state==='playing'||state==='paused'));
@@ -1928,6 +1926,8 @@ if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,shells:run.she
  patience:run.patience,sulks:run.sulks|0,fish:run.fish.map(f=>({kind:KINDS[f.type],stray:!!f.stray,type:f.type,stage:f.stage,growth:f.growth,x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,content:f.content,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:[],current:run.rules.current,ventOn:false}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 
+/* aquarium-12: at 640 px or less the pinned Show button sat on the food count; it now sits just above the food line. Registered after every hook that shows or hides it (code review) */
+hook('hud',()=>{const u=document.querySelector('.under');if(showBtn.hidden||innerHeight>640||!u){showBtn.style.bottom='';return;}const b=Math.max(10,Math.round(innerHeight-u.getBoundingClientRect().top+6))+'px';if(showBtn.style.bottom!==b)showBtn.style.bottom=b;});
 /* bar B (PLAN.md): an instruction tag (先喂 on the fish to feed first, or one fish's 快冒泡了 / 要闹脾气了) is one text; while it shows the ★3 line
    hides (Days 1-3), so with the coach line at most 2 show. A tank-wide pop (900 ms) holds the tag (gPairTag). Registered last, so it runs after every other hud hook */
 hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playing'||!r.cfg.order?.fish?.length)return;const ro=growRoles(r);if(!r.fish.some(f=>gPairTag(r,f,ro))&&!gOneCd(r,r.fish,ro))return;
