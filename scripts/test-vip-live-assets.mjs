@@ -50,7 +50,7 @@ async function probeEncodedPaths(origin){
     const response=await fetch(href,{signal:AbortSignal.timeout(15000)});
     const type=response.headers.get("content-type")||"";
     if(response.status<400||!/^text\/plain/i.test(type))failures.push(path+" HTTP "+response.status+" "+type);
-    await response.body?.cancel();
+    await response.body?.cancel().catch(()=>{});
   }
   // fetch() rewrites "\\" and %2e segments; send these bytes as-is.
   const url=new URL(origin),client=url.protocol==="https:"?https:http;
@@ -71,17 +71,55 @@ async function probeEncodedPaths(origin){
   console.log("Anonymous encoded /vip and store paths refused by the Worker: "+sent.size+" distinct requests; "+raw.length+" raw-byte spellings refused; static handler keeps \\ literal.");
 }
 
-async function main(){
-const [originArg, cookieFile] = process.argv.slice(2);
-if (!originArg || !cookieFile) throw new Error("Usage: node scripts/test-vip-live-assets.mjs <origin> <curl-cookie-jar|--encoded-only>");
-const origin = new URL(originArg).origin;
-await probeEncodedPaths(origin);
-if (cookieFile === "--encoded-only") return;
-const jar = fs.readFileSync(cookieFile, "utf8").split(/\r?\n/);
-const cookieLine = jar.find(line => line && (!line.startsWith("#") || line.startsWith("#HttpOnly_")) && line.split("\t").at(-2) === "mw_vip");
-if (!cookieLine) throw new Error("VIP session cookie was not found in the curl cookie jar.");
-const cookie = "mw_vip=" + cookieLine.split("\t").at(-1);
-const games = ["starbell","cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium"];
+// The production alias switches edge by edge after "Deployment complete", so for a few seconds a request can
+// reach the previous deployment, whose Worker answers 404 for a file new in this release (a blob the new Worker
+// cannot read yet answers 502). Retry 404, 5xx and network errors: up to 6 attempts, all within 60 s including
+// each attempt's timeout, each retry logged.
+// A file that is really missing still fails after the last attempt.
+export const RETRY_DELAYS_MS=[2000,4000,8000,12000,16000];
+// No response names the deployment that answered: the old and the new Worker send the same "Not found" text/plain
+// 404 with the same no-store headers. The new Worker's 404 is a deterministic manifest lookup, so a 404 that turns
+// 200 on a retry of the same URL can only have come from another deployment. Every retryable non-200 is logged with
+// its status, type, cf-ray and an 80-character body prefix (at most 4 KB read), so the next deploy shows which.
+export async function describeResponse(response){
+  let body="";
+  try{
+    const reader=response.body?.getReader(),chunks=[];let size=0;
+    while(reader&&size<4096){const {done,value}=await reader.read();if(done)break;chunks.push(value);size+=value.length;}
+    await reader?.cancel().catch(()=>{});
+    body=Buffer.concat(chunks).toString("utf8");
+  }catch{}
+  body=body.replace(/[^\x20-\x7e]+/g," ").trim().slice(0,80);
+  const h=name=>response.headers.get(name)||"-";
+  return {text:"HTTP "+response.status+" type="+h("content-type")+" cf-ray="+h("cf-ray")+" body="+JSON.stringify(body),body};
+}
+export function retryingFetch({delaysMs=RETRY_DELAYS_MS,deadlineMs=60000,timeoutMs=15000,warn=console.warn,fetchImpl=fetch,now=Date.now,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
+  return async (url,init={},label=String(url))=>{
+    const start=now(),attempts=delaysMs.length+1;
+    for(let attempt=1;;attempt++){
+      let response=null,error=null;
+      try{response=await fetchImpl(url,{...init,signal:AbortSignal.timeout(timeoutMs)});}catch(e){error=e;}
+      if(!error&&response.status!==404&&response.status<500)return response;
+      // The body read shares the attempt's timeout signal and is done before the deadline check below.
+      const d=error?{text:"fetch error: "+error.message,body:null}:await describeResponse(response);
+      const delay=delaysMs[attempt-1];
+      // Stop when the next attempt, at its full timeout, could end past the deadline.
+      if(attempt>=attempts||now()-start+delay+timeoutMs>deadlineMs){
+        warn("VIP asset final: "+label+" attempt "+attempt+"/"+attempts+" "+d.text);
+        if(error)throw error;
+        return new Response(d.body,{status:response.status,headers:response.headers});
+      }
+      warn("VIP asset retry: "+label+" attempt "+attempt+"/"+attempts+" "+d.text+"; retrying in "+delay+" ms");
+      await sleep(delay);
+    }
+  };
+}
+
+// Check every VIP game page and the resources it references, with the session cookie.
+// fetchAsset(url, init, label) returns a Response or throws; by default it retries a 404, 5xx or network error.
+// Linked pages of a game that are pages of their own: their referenced resources are checked like the game page's.
+export const VIP_EXTRA_PAGES={"tiny-town":["sunday/"]};
+export async function checkVipGameAssets({origin,cookie,games,extraPages=VIP_EXTRA_PAGES,retry={},log=console.log,warn=console.warn,fetchAsset=retryingFetch({...retry,warn})}){
 const checked = new Set();
 const failures = [];
 
@@ -103,12 +141,13 @@ async function inspect(url, game, depth = 0) {
   checked.add(key);
   let response;
   try {
-    response = await fetch(url, { headers: { Cookie: cookie }, signal: AbortSignal.timeout(15000) });
+    response = await fetchAsset(url, { headers: { Cookie: cookie } }, game + " " + url.pathname);
   } catch (error) {
     failures.push(game + " " + url.pathname + " fetch error: " + error.message);
     return;
   }
   if (!response.ok) {
+    await response.body?.cancel().catch(()=>{});
     failures.push(game + " " + url.pathname + " HTTP " + response.status);
     return;
   }
@@ -120,22 +159,59 @@ async function inspect(url, game, depth = 0) {
       const nested = resolveResource(raw, url);
       return nested ? inspect(nested, game, depth + 1) : Promise.resolve();
     }));
-  }
+  } else await response.body?.cancel().catch(()=>{});
 }
 
-for (const game of games) {
-  const pageUrl = new URL("/vip/content/" + game + "/", origin);
-  const page = await fetch(pageUrl, { headers: { Cookie: cookie }, signal: AbortSignal.timeout(15000) });
+// Fetch one page and check every resource it references; false when the page itself failed.
+async function crawlPage(game, pageUrl, label) {
+  let page;
+  try {
+    page = await fetchAsset(pageUrl, { headers: { Cookie: cookie } }, game + " " + label);
+  } catch (error) {
+    failures.push(game + " " + label + " fetch error: " + error.message);
+    return false;
+  }
   if (!page.ok) {
-    failures.push(game + " page HTTP " + page.status);
-    continue;
+    await page.body?.cancel().catch(()=>{});
+    failures.push(game + " " + label + " HTTP " + page.status);
+    return false;
   }
   const html = await page.text();
   const refs = [...html.matchAll(/\b(?:src|href|poster|data-src)=["']([^"']+)["']/gi)].map(match => match[1]);
   const urls = refs.map(raw => resolveResource(raw, pageUrl)).filter(Boolean);
   await Promise.all(urls.map(url => inspect(url, game)));
-  console.log(game + ": page HTTP 200; checked " + urls.length + " referenced resources");
+  log(game + ": " + label + " HTTP 200; checked " + urls.length + " referenced resources");
+  return true;
 }
+
+for (const game of games) {
+  const pageUrl = new URL("/vip/content/" + game + "/", origin);
+  // Each extra page must stay on this origin under this game's path (the cookie goes with it). It is marked
+  // checked first, so the game page's own link to it is not fetched a second time.
+  const extras = [];
+  for (const extra of extraPages[game] || []) {
+    const url = new URL(extra, pageUrl);
+    if (url.origin !== origin || !url.pathname.startsWith(pageUrl.pathname)) failures.push(game + " extra page outside the game: " + extra);
+    else { extras.push([extra, url]); checked.add(url.href); }
+  }
+  if (!await crawlPage(game, pageUrl, "page")) continue;
+  for (const [extra, url] of extras) await crawlPage(game, url, extra + " page");
+}
+return {checked, failures};
+}
+
+async function main(){
+const [originArg, cookieFile] = process.argv.slice(2);
+if (!originArg || !cookieFile) throw new Error("Usage: node scripts/test-vip-live-assets.mjs <origin> <curl-cookie-jar|--encoded-only>");
+const origin = new URL(originArg).origin;
+await probeEncodedPaths(origin);
+if (cookieFile === "--encoded-only") return;
+const jar = fs.readFileSync(cookieFile, "utf8").split(/\r?\n/);
+const cookieLine = jar.find(line => line && (!line.startsWith("#") || line.startsWith("#HttpOnly_")) && line.split("\t").at(-2) === "mw_vip");
+if (!cookieLine) throw new Error("VIP session cookie was not found in the curl cookie jar.");
+const cookie = "mw_vip=" + cookieLine.split("\t").at(-1);
+const games = ["starbell","cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium"];
+const {checked, failures} = await checkVipGameAssets({origin, cookie, games});
 if (failures.length) {
   for (const failure of failures) console.error("VIP ASSET FAILURE: " + failure);
   throw new Error(failures.length + " VIP game asset request(s) failed.");

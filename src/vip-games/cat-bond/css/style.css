@@ -158,6 +158,8 @@ canvas { display: block; width: 100%; height: 100%; }
   padding: 24px;
 }
 .panel.open { display: flex; animation: fade 0.18s ease; }
+/* The first capture: the cat and one Go button (stranger at 449c9f1f: a wall of settings before the first fight). */
+#panel .card.prep-first .prep-advanced,#panel .card.prep-first .prebattle-quick-select,#panel .card.prep-first .capture-mode-picker,#panel .card.prep-first .prebattle-skills{display:none!important}
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
 .card {
@@ -2511,7 +2513,8 @@ body.cb-exploring #yard-placement-dock{display:none!important}
 #panel .card{
  border:1.5px solid #fff6ed!important;
  border-radius:23px;
- background:linear-gradient(145deg,#fff9f2f5,#f7eef9f3 50%,#f2f6ecf3)!important;
+ /* Solid stops: the see-through ones let the yard's buttons read through a card (strangers at 449c9f1f, 0546cf38). */
+ background:linear-gradient(145deg,#fff9f2,#f7eef9 50%,#f2f6ec)!important;
  color:#65556e;box-shadow:0 20px 45px #77627a55;
 }
 #panel .btn,
@@ -5117,4 +5120,17 @@ h2 .cb-ico-named{width:1.1em;height:1.1em}
 }
 @media(max-width:360px) and (pointer:coarse) and (orientation:portrait){
  #stage #battle-ui .move-bar .move .mv-name{font-size:8.6px!important;letter-spacing:-.02em}
+}
+/* Landscape phones: the same as the portrait rule above. The Q/E/R key line gives its row to the
+   skill name (two whole-word lines), so names are no longer cut off. The buttons are shorter here,
+   so Lock drops its Next line too. */
+@media(max-height:530px) and (pointer:coarse) and (orientation:landscape){
+ #stage #battle-ui .move-bar .move .mv-k{display:none!important}
+ #stage #battle-ui .move-bar .move .mv-name{
+  white-space:normal!important;text-overflow:clip!important;max-width:100%!important;width:100%;
+  word-break:normal;overflow-wrap:break-word;line-height:1.05!important;font-size:9px!important;
+  letter-spacing:-.02em;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  overflow:hidden!important;padding:0 1px!important;
+ }
+ #stage #battle-ui .move-bar .move .mv-icon{font-size:16px!important;line-height:1.05!important}
 }

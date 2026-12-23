@@ -1,16 +1,16 @@
-import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-24";
-import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-24";
-import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-24";
+import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-28";
+import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-28";
+import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-28";
 import {drawGuardianCast,guardianColors} from "./guardian-effects.mjs?v=guardian-art-20261127";
-import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-24";
+import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-28";
 import {activateCompanionTalents} from "./companion-talents.mjs";
-import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-24";
+import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-28";
 import {canonArt,visibleBounds} from "./canon22-art.mjs";
-import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-24";
+import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-28";
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
 // Regional combat extensions: attach to actual CaptureBattle instances, never to campaign state.
 // Wild cats remain collectible; scripted Forge/Finale encounters use separate adapters.
-import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-24";
+import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-28";
 import {chime,chord,unlockEcho} from "./echo-audio.mjs?v=vip-echo-1";
 export const REGION_KITS=Object.freeze({
  harbor:{name:["风铃镇","Windchime Town"],enemy:["铃舌兽","Belltongue Beast"],npcs:["jiedeng","qilan"],element:"water",color:"#e7c775",kind:"surge",period:6.2,support:["真铃支援","True chime support"]},
@@ -384,7 +384,7 @@ function install(){
   btn.dataset.state=state;btn.dataset.cinematic=String(cinematicActive(b));btn.style.setProperty("--echo-ring",String(state==="armed"?2.3-1.3*p:1));
   btn.querySelector(".cb-echo-name").textContent=tr(echoCopy[state]||echoCopy.idle);
   btn.querySelector(".cb-echo-ding").textContent=ding?tr(["叮","Ding"]):"";
-  btn.setAttribute("aria-label",tr(b.game?.isTouch?["星铃回响：守卫第二声铃响时点击","Starbell echo: tap on the guardian's second chime"]:["星铃回响：守卫第二声铃响时按 G 键","Starbell echo: press G on the guardian's second chime"]));
+  btn.setAttribute("aria-label",tr(b.game?.keyless?["星铃回响：守卫第二声铃响时点击","Starbell echo: tap on the guardian's second chime"]:["星铃回响：守卫第二声铃响时按 G 键","Starbell echo: press G on the guardian's second chime"]));
  }
  window.addEventListener("keydown",e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.key?.toLowerCase()!=="g"||e.target?.closest?.("input,textarea,select,[contenteditable]"))return;const g=window.__game,b=g?.battle;if(g?.scene!=="battle"||!b?.regionalCombat||document.querySelector("#panel.open"))return;e.preventDefault();echoTap(b,e.timeStamp||performance.now());});
  window.addEventListener("pointerdown",()=>{if(window.__game?.battle?.regionalCombat)unlockEcho();},{capture:true,passive:true});
@@ -578,7 +578,7 @@ function install(){
    b.regionalCombat={region,kit:REGION_KITS[region],balance,next:balance.first,cast:null,cycle:0,supportAvailable:!trialMod(b).noAlly,supportUsed:false,skyMethod,trial:trial?trialMod(b):null};
    if(region==="forge")b.regionalCombat.shadowLight=true;
    startBellTones(b);
-   const echo=b.enemies[0];if(echo){echo.regionalEnemy=region;echo.isBoss=true;echo.combatName=d.name;echo.element=REGION_KITS[region].element;echo.role=region==="forge"?"brawler":"sharpshooter";echo.regionalCd=balance.first;echo.regionalCycle=0;echo.rotation=[];echo.ultSkill=null;echo.maxhp=balance.hp;echo.dmg*=balance.attack;echo.hp=echo.maxhp;echo.poiseMax=Math.round(echo.maxhp*.6);echo.poise=echo.poiseMax;}
+   const echo=b.enemies[0];if(echo){echo.regionalEnemy=region;echo.isBoss=true;echo.combatName=d.name;echo.element=REGION_KITS[region].element;echo.role=region==="forge"?"brawler":"sharpshooter";echo.regionalCd=balance.first;echo.regionalCycle=0;echo.rotation=[];echo.ultSkill=null;echo.maxhp=b._firstSafe?Math.max(30,Math.round(balance.hp*.5)):balance.hp;/* VIP: the guided first guardian is shorter (director 08:30Z) */echo.dmg*=balance.attack;echo.hp=echo.maxhp;echo.poiseMax=Math.round(echo.maxhp*.6);echo.poise=echo.poiseMax;}
    mount(game,b);game.updateBattleUI?.();if(trial)notice(b,...trialNotice(trial));else if(balance.pressure)notice(b,"余响耗血，抓住破绽快反击！","Echoes drain HP: counter fast!");else if(d.clue)notice(b,...(CLUE_TICK[id]||d.clue));
   }});return true;
  }

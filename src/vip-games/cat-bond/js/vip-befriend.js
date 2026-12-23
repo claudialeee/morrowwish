@@ -97,11 +97,9 @@ function choose(b,id,timeout=false){
  b.game?.toast?.(en()?'Not quite! It hops away. Look at its mood and try again.':'不太对！它跳开了。看看它的心情再试一次。');
  window.arcadeMetric?.('vip_befriend_choice',{mood:m.mood,approach:id,right:false});
 }
-function tickPick(b,dt){
- const p=b.befriendPick;p.t=Math.max(0,p.t-dt);
- const bar=document.querySelector('#cb-befriend .cbb-timer i');if(bar)bar.style.width=(p.t/p.max*100)+'%';
- if(p.t===0)choose(b,null,true);
-}
+// The pick is the player's moment (stranger at 449c9f1f: under Auto it resolved itself before a tap): the fight stays
+// paused and nothing picks for the player, however long it takes.
+function tickPick(b,dt){}
 function renderPick(b){
  document.getElementById('cb-befriend')?.remove();
  if(b._befriendKeys)document.removeEventListener('keydown',b._befriendKeys,true);
@@ -116,7 +114,7 @@ function renderPick(b){
    const off=tried.includes(a.id);
    return '<button type="button" data-approach="'+a.id+'"'+(off?' disabled':'')+'>'+ic(a.icon)+'<span>'+(E?a.en:a.zh)+
     '</span><small>'+(a.cost&&cost?(E?'1 fish':'1 小鱼干'):coarse||a.cost?(E?'free':'免费'):(E?'key ':'按键 ')+a.key)+'</small></button>';}).join('')+
-  '</div><div class="cbb-timer" aria-hidden="true"><i></i></div><p class="cbb-foot">'+
+  '</div><p class="cbb-foot">'+
   (b.masteryChallenge?(E?'Rematch: the right read is needed for S. No coins or bond here.':'重赛：选对才能拿 S，不发金币和默契。')
    :p.second?(E?'Second try: it joins you, but the read bonus and S grade are gone.':'第二次机会：它会跟你走，但没有读心奖励，也拿不到 S。')
    :(E?'Right choice: +15 bond, +12 coins and an S grade is possible.':'选对了：默契 +15、金币 +12，并且可以拿到 S 评价。'))+'</p></div>';

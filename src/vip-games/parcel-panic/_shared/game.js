@@ -7,7 +7,10 @@ const dist=(x,y,X,Y)=>Math.hypot(x-X,y-Y);
 function box(x,y,w,h,color,r=12,stroke){c.fillStyle=color;c.beginPath();c.roundRect(x,y,Math.max(0,w),Math.max(0,h),r);c.fill();if(stroke){c.lineWidth=2;c.strokeStyle=stroke;c.stroke();}}
 function circ(x,y,r,color){c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=color;c.fill();}
 function line(x,y,X,Y,color="#fff",wid=3){c.strokeStyle=color;c.lineWidth=wid;c.lineCap="round";c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke();}
-function txt(x,y,str,size=20,color="#eff7ff",align="center",weight=800){c.fillStyle=color;c.textAlign=align;c.textBaseline="middle";c.font=weight+" "+size+"px system-ui,Segoe UI,sans-serif";c.fillText(str,x,y);}
+// The parcel backdrop (drawn before a mode paints, e.g. the first Classic frame) speaks the page language: no English flash in zh.
+const ZH_TXT={"CYAN":"青色","GOLD":"黄色","PINK":"粉色","C":"青","G":"黄","P":"粉","MATCH COLORS · DRAG TO DOCKS":"同色配对 · 送进车位","DRAG PACKAGES INTO MATCHING DOCKS":"把包裹送进同色车位"};
+const zhTxt=s=>{if(GAME!=="parcel-panic"||!(document.documentElement.lang||"").toLowerCase().startsWith("zh"))return s;const m=/^DOCK (\d)$/.exec(s);return m?m[1]+" 号车位":ZH_TXT[s]||s;};
+function txt(x,y,str,size=20,color="#eff7ff",align="center",weight=800){str=zhTxt(str);c.fillStyle=color;c.textAlign=align;c.textBaseline="middle";c.font=weight+" "+size+"px system-ui,Segoe UI,sans-serif";c.fillText(str,x,y);}
 function bg(a="#09172d",b="#112b4d"){const palette=({["flip-dash"]:["#3e3157","#7b4e79"],["parcel-panic"]:["#4d355c","#805565"]})[GAME];if(palette){a=palette[0];b=palette[1];}const stageH=GAME==="parcel-panic"?cv.height:H;const g=c.createLinearGradient(0,0,0,stageH);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,W,stageH);for(let i=0;i<25;i++){circ((i*167+53)%960,(i*131+27)%540,1+(i%3), "#ffffff12");}}
 function glow(x,y,r,color){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,"transparent");c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}
 let score=0,level=1,running=false,mode=null,last=performance.now(),elapsed=0,portrait=false;
@@ -21,12 +24,17 @@ function setArcadePortrait(next){
  if(portrait===next&&cv.width===w&&cv.height===h)return;
  portrait=next;cv.width=w;cv.height=h;
 }
+// Portrait phones get the upright 540x960 board in the page too, not only in fullscreen.
+function inlinePortrait(){
+ const on=!document.documentElement.classList.contains("mw-mini-fullscreen-on")&&window.innerWidth<=640&&window.innerHeight>window.innerWidth*1.2;
+ document.documentElement.classList.toggle("pp-inline-portrait",on);return on;
+}
 function syncCanvasViewport(){
  const next=document.documentElement.classList.contains("mw-mini-fullscreen-on")&&
   !!document.querySelector(".mw-mini-arcade-frame.mw-mini-portrait");
- setArcadePortrait(next);
+ setArcadePortrait(next||inlinePortrait());
 }
-window.MorrowwishArcadeViewport={setPortrait:setArcadePortrait,sync:syncCanvasViewport,
+window.MorrowwishArcadeViewport={setPortrait:p=>setArcadePortrait(p||inlinePortrait()),sync:syncCanvasViewport,
  get state(){return {portrait,width:cv.width,height:cv.height}}};
 window.addEventListener("morrowwish-mini-viewport-change",syncCanvasViewport);
 window.addEventListener("resize",syncCanvasViewport);
@@ -79,8 +87,8 @@ draw(){if(portrait){
   box(x-66,102,132,690,"#342945",17,"#9a7895");
   for(let y=145;y<784;y+=55)line(x-50,y,x+50,y,"#ffffff14",2);
   box(x-73,793,146,93,col+"48",15,col);
-  txt(x,829,["CYAN","GOLD","PINK"][i],19,col);
-  txt(x,859,"DOCK "+(i+1),15,"#ffebed");
+  txt(x,826,["CYAN","GOLD","PINK"][i],21,col);
+  txt(x,860,"DOCK "+(i+1),20,"#ffebed");
  }
  for(const p of parcels){
   const x=p.x*170/275-26.7272727,y=120+(p.y-45)*1.7,col=colors[p.color];
@@ -89,7 +97,7 @@ draw(){if(portrait){
   txt(x,y,["C","G","P"][p.color],23,"#322344");
  }
  box(27,23,486,54,"#352841",18,"#bb91ae");
- txt(270,49,"MATCH COLORS · DRAG TO DOCKS",18,"#fff1f2");
+ txt(270,49,"MATCH COLORS · DRAG TO DOCKS",20,"#fff1f2");
  return;
 }
 bg("#0b1830","#18264c");for(let i=0;i<3;i++){const x=bins[i];box(x-79,80,158,390,"#142544",15,"#284366");for(let y=96;y<435;y+=45)line(x-68,y,x+68,y,"#ffffff08",2);box(x-84,433,168,76,colors[i]+"33",17,colors[i]);txt(x,465,["CYAN","GOLD","PINK"][i],19,colors[i]);txt(x,490,"DOCK "+(i+1),11,"#a9c0df");}for(let p of parcels){const col=colors[p.color];box(p.x-39,p.y-29,78,58,col,11,"#ffffff99");box(p.x-23,p.y-19,46,38,"#ffffff28",6);txt(p.x,p.y,["C","G","P"][p.color],22,"#10263a");}box(308,12,344,33,"#1d3354",14);txt(480,30,"DRAG PACKAGES INTO MATCHING DOCKS",13,"#d5e4fa");},
@@ -192,10 +200,8 @@ draw(){bg("#052a46","#086080");glow(500,140,380,"#15ffe516");for(let i=0;i<20;i+
 hud(){return "Your aquarium progress is saved in this browser";}};
 };
 function point(e){syncCanvasViewport();const a=cv.getBoundingClientRect();
- if(portrait&&GAME==="parcel-panic"){
-  const x=(e.clientX-a.left)*540/a.width,y=(e.clientY-a.top)*960/a.height;
-  return{x:clamp((x+26.7272727)*275/170,0,W),y:clamp(45+(y-120)/1.7,0,H)};
- }
+ // The sorting hub reads canvas pixels in both orientations.
+ if(GAME==="parcel-panic")return{x:clamp((e.clientX-a.left)*cv.width/a.width,0,cv.width),y:clamp((e.clientY-a.top)*cv.height/a.height,0,cv.height)};
  if(portrait&&GAME==="flip-dash"){
   const x=(e.clientX-a.left)*540/a.width,y=(e.clientY-a.top)*960/a.height;
   return{x:clamp(960-y,0,W),y:clamp(x,0,H)};
@@ -219,7 +225,7 @@ cv.addEventListener("pointerup",e=>{
  try{cv.releasePointerCapture(e.pointerId)}catch(_){}
 });
 cv.addEventListener("pointercancel",()=>{held=false;mode.up?.(-1,-1);});
-window.addEventListener("keydown",e=>{if(!running)return;if([" ","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))e.preventDefault();mode.key?.(e.key);});
+window.addEventListener("keydown",e=>{if(!running)return;if([" ","Enter","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))e.preventDefault();mode.key?.(e.key);});
 mode=(G[GAME]||G["parcel-panic"])();mode.init(1);
 document.getElementById("best").textContent=localStorage.getItem("arcade-high-"+GAME)||"0";
 document.getElementById("restart").onclick=()=>{track("restart");start();};

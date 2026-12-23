@@ -8,7 +8,7 @@
 // No art: text, borders and layout only.
 
 export const CLASSIC_KEY="sb-vip-classic";
-export const ENGINE_URL="./ring-back.mjs?v=vip-duel-28";
+export const ENGINE_URL="./ring-back.mjs?v=vip-duel-29";
 // The opening hook (appeal §1): an unnamed bell, a voice that asks to be answered, and one note too many at the end.
 export const OPENING_FOE=Object.freeze({name:["某处的铃声","A bell somewhere"],hp:80}); // short: the practice plus about two phrases
 export const OPENING_SKIP=Object.freeze(["跳过，直接看故事","Skip to the story"]);
@@ -40,7 +40,7 @@ export const REGION_ART=Object.freeze({opening:"garden/sunlit-garden-portrait.we
 export const regionArt=r=>{const rel=REGION_ART[r];if(!rel)return "";try{return new URL(rel,ART_BASE).href;}catch{return "";}};
 // Amendment 3: every win card shows the memories (Echoes of Before) found so far and the next one's hint.
 let memMods=null;
-export function loadMemories(){if(!memMods)memMods=Promise.all([import("../resonance/bell-score.mjs?v=vip-story-24"),import("../resonance/vip-chimes.mjs?v=vip-story-24")]).then(([b,c])=>memMods={b,c},e=>{console.warn("memories not loaded",e);memMods=null;});return memMods;}
+export function loadMemories(){if(!memMods)memMods=Promise.all([import("../resonance/bell-score.mjs?v=vip-story-28"),import("../resonance/vip-chimes.mjs?v=vip-story-28")]).then(([b,c])=>memMods={b,c},e=>{console.warn("memories not loaded",e);memMods=null;});return memMods;}
 export function chapterOf(S,mods=memMods){const V=mods?.b?.VIGNETTES,c=mods?.c?.chimeState?.(S);if(!Array.isArray(V)||!c)return null;
  const have=new Set(Array.isArray(c.memories)?c.memories:[]),found=V.filter(v=>have.has(v.id)).length,next=V.find(v=>!have.has(v.id));
  return {found,total:V.length,...(next?{next:[...next.hint]}:{})};}

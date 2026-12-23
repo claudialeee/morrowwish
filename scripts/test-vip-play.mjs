@@ -156,7 +156,8 @@ const PLAY={
       return now!==was&&await b.getAttribute("aria-pressed")===now;
     }};
   },
-  async elsewhere(page,touch){
+  async elsewhere(page,touch,mode){
+    if(mode==="vip")return playElsewhereMoon(page,touch);
     await page.locator("#home [data-world]").first().waitFor({timeout:20000});
     for(let attempt=0;attempt<3;attempt++){
       if(attempt===0)await tap(page,page.locator("#home [data-world]").first(),touch);
@@ -198,6 +199,30 @@ const PLAY={
     return {progress:{best},async restored(p){await p.waitForTimeout(800);return best>0&&Number(await p.locator("#best").textContent())===best;}};
   }
 };
+// VIP Elsewhere opens on the Moon life: tap the ringed target or the bar's primary button, else a choice, until an ending.
+async function playElsewhereMoon(page,touch){
+  await tap(page,page.locator('#home .big-btn[data-world="moon"]').first(),touch);
+  await page.locator("#life .lf").first().waitFor({state:"visible",timeout:20000});
+  const end=page.locator("#life .lf-end");
+  for(let step=0;step<400&&!await end.count();step++){
+    const pick=await page.evaluate(n=>{const q=s=>document.querySelector(s);document.querySelectorAll("[data-vip-bot]").forEach(e=>e.removeAttribute("data-vip-bot"));
+      let el=q("#life .is-ring");if(el&&(el.tagName==="SUMMARY"||el.tagName==="DIV"))el=null;
+      el=el||q("#life .lf-bar .big-btn");
+      const ch=[...document.querySelectorAll("#life .lf-actions .lf-choice")];if(!el&&ch.length)el=ch[n%ch.length];
+      if(!el)return false;el.setAttribute("data-vip-bot","");return true},step);
+    if(pick)await tap(page,page.locator("[data-vip-bot]").first(),touch).catch(()=>{});
+    await page.waitForTimeout(120);
+  }
+  await end.first().waitFor({state:"visible",timeout:15000});
+  const raw=await page.evaluate(()=>localStorage.getItem("elsewhere_life_moon_v1"));const found=JSON.parse(raw||"{}").found||[];
+  return {key:"elsewhere_life_moon_v1",progress:{found},async restored(p){
+    // After the reload the home page lists the Moon in the album with the ending just found.
+    const home=p.locator("[data-home]").first();if(await home.isVisible().catch(()=>false))await tap(p,home,touch);
+    await p.locator("#home [data-world]").first().waitFor({timeout:20000});
+    const again=JSON.parse(await p.evaluate(()=>localStorage.getItem("elsewhere_life_moon_v1"))||"{}").found||[];
+    return found.length>0&&again.join()===found.join()&&await p.locator("#home .album-world").count()>=1;
+  }};
+}
 async function arcade(page,touch,slug){
   // Up to three rounds: a round can end with no points (Parcel Panic lanes are picked without reading colours).
   for(let round=0;round<3;round++){
@@ -252,7 +277,7 @@ try{
       res.htmlLang=await page.evaluate(()=>document.documentElement.lang);
       const played=await PLAY[slug](page,touch,mode);res.progress=played.progress;
       await page.waitForTimeout(600);
-      const key=(mode==="vip"?"mwvip:":"")+SAVE_KEYS[slug];
+      const key=(mode==="vip"?"mwvip:":"")+(played.key||SAVE_KEYS[slug]);
       const raw=await page.evaluate(k=>window.__mwRaw.get.call(localStorage,k),key);res.savedKey=key;res.savedBytes=raw?.length||0;
       await page.screenshot({path:path.join(out,label+".png")});
       await page.reload({waitUntil:"domcontentloaded",timeout:45000});await page.waitForTimeout(1500);

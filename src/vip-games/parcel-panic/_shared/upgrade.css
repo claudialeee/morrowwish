@@ -2,3 +2,30 @@
 .lab-extra[hidden]{display:none}.lab-completed .overlay-title{font-size:clamp(24px,3vw,38px);margin-bottom:8px}.lab-completed .overlay-copy{margin-bottom:9px;font-size:12px}.lab-meta{margin:10px 0 12px;font-size:12px;letter-spacing:.025em;color:#988099;font-weight:850}
 .lab-social-options{margin-top:10px}.lab-buttons{display:flex;gap:9px}.lab-buttons button{flex:1;border-radius:999px;border:1px solid transparent;padding:13px 5px;font-weight:900;font-size:12px;cursor:pointer}.lab-primary{background:#f0a6a0;color:#44344a}.lab-secondary{background:#e6d9f3;border-color:#dbcae1!important;color:#645372}.lab-next{display:inline-block;margin-top:14px;color:#b46f83;font-weight:850;font-size:12px;text-decoration:underline;text-underline-offset:4px}#lab-copy{margin-top:9px;font-size:11px;color:#7a9a7a;overflow-wrap:anywhere}.lab-completed #play-btn{display:none!important}
 @media(max-width:650px){.lab-daily{font-size:9px}.lab-mute,.lab-top-share{display:none}.lab-buttons button{font-size:10px}}
+/* Switch-track result card: exactly one primary button (NEXT DAY after a cleared day, Retry after a failed one), first in
+   the row and full width; the other choices are small text links, still 44 px to tap and 14 px text. */
+.lab-buttons{flex-wrap:wrap;justify-content:center;align-items:center;row-gap:6px}
+.lab-buttons button.pp-primary{flex:1 1 100%;order:-1;min-height:56px;padding:14px 10px;font-size:17px;letter-spacing:.03em;border-radius:999px;box-shadow:0 4px 14px #44344a33;touch-action:manipulation}
+.lab-buttons button.pp-link{flex:0 0 auto;min-height:44px;min-width:44px;padding:8px 14px;background:transparent;border-color:transparent!important;box-shadow:none;color:#7a5d86;font-size:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px;touch-action:manipulation}
+.lab-buttons button.pp-primary:active,.lab-buttons button.pp-link:active{transform:scale(.97);filter:brightness(.95)}
+@media(max-width:650px){.lab-buttons button.pp-primary{font-size:16px}.lab-buttons button.pp-link{font-size:14px}}
+/* The next yard on the result card (placeholder vector art, PROMPTS.md P9). */
+.pp-next-yard{margin:10px auto 6px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.pp-next-yard canvas{display:block;border-radius:12px;max-width:100%}
+.pp-next-yard figcaption{font-size:15px;font-weight:800;line-height:1.3;color:inherit;text-align:center}
+/* Page text at 14 px or more around the game (stranger re-check from dab189022: about 12 px by eye; measured 9-13 px). */
+body[data-game="parcel-panic"] .game-sub,body[data-game="parcel-panic"] .lab-daily,body[data-game="parcel-panic"] .lab-daily *,
+body[data-game="parcel-panic"] .mw-ach-teaser,body[data-game="parcel-panic"] .brand-label,body[data-game="parcel-panic"] .game-foot,
+body[data-game="parcel-panic"] .game-foot *{font-size:14px!important}
+body[data-game="parcel-panic"] .mw-mini-frame-hud .score-chip,body[data-game="parcel-panic"] .mw-mini-frame-hud .score-chip *{font-size:14px!important}
+body[data-game="parcel-panic"] .mw-mini-frame-hud #help,body[data-game="parcel-panic"] .mw-mini-frame-hud #restart{font-size:18px!important}
+/* parcel-4: the result card says passed or failed first, one fact per line, and folds the share buttons (85dc56f6 fixes 1, 8). */
+body[data-game="parcel-panic"] #overlay-desc{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+body[data-game="parcel-panic"] .pp-next-yard figcaption{word-break:keep-all;overflow-wrap:anywhere}
+body[data-game="parcel-panic"] .overlay-panel[data-pp-outcome="passed"] #overlay-kicker,body[data-game="parcel-panic"] .overlay-panel[data-pp-outcome="failed"] #overlay-kicker{font-size:16px!important}
+body[data-game="parcel-panic"] .overlay-panel[data-pp-outcome="passed"] #overlay-kicker{color:#2f8a57}
+body[data-game="parcel-panic"] .overlay-panel[data-pp-outcome="failed"] #overlay-kicker{color:#c0395a}
+body[data-game="parcel-panic"] .overlay-panel .mw-social-share:not(.pp-share-open) .mw-social-grid{display:none}
+body[data-game="parcel-panic"] .overlay-panel .mw-social-heading{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid currentColor;border-radius:12px;padding:0 14px;margin:14px auto 8px;width:max-content;max-width:100%}
+body[data-game="parcel-panic"] .overlay-panel .mw-social-heading::after{content:" ▾";margin-left:6px}
+body[data-game="parcel-panic"] .overlay-panel .mw-social-share.pp-share-open .mw-social-heading::after{content:" ▴"}

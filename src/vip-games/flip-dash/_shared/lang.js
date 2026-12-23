@@ -106,6 +106,7 @@ const words={
 "Tap / Space to flip gravity":"点击或按空格翻转重力","TAP TO FLIP":"点击翻转",
 "TAP TO FLIP GRAVITY":"点击翻转重力","TAP OR SPACE TO FLIP":"点击或按空格翻转",
 "AVOID PINK BLOCKS":"躲开粉色障碍","KEEP MOVING":"继续前进",
+"TAP TO SWITCH LANES":"点击切换跑道",
 "5 chances • drag boxes to the same color dock":"你有 5 次机会，把包裹拖到同色货位",
 "DRAG PACKAGES INTO MATCHING DOCKS":"把包裹拖到对应颜色的货位",
 "Sort accurately to build a score multiplier":"连续正确分类可提高得分倍率",
@@ -159,6 +160,7 @@ const words={
 "3 small games":"三款小游戏"
 };
 const dynamic=[
+[/^STREAK x(\d+)$/,"连击 x$1"],
 [/^You reached (\d+(?:\.\d+)?) seconds\. Learn the pattern, then beat it\.$/,"你坚持了 $1 秒。熟悉节奏，再挑战纪录！"],
 [/^You survived (\d+(?:\.\d+)?) seconds\.$/,"你坚持了 $1 秒。"],
 [/^You sorted (\d+) parcels\. Chase a bigger streak\.$/,"你成功分类了 $1 个包裹。挑战更长连击！"],

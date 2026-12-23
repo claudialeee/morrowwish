@@ -73,7 +73,9 @@ window.addEventListener('DOMContentLoaded', () => {
     // Any time the player has no cats (fresh start OR a save that ended up empty),
     // offer the starter picker — otherwise the yard stays empty and battles are impossible.
     if (State.S.cats.length === 0) {
-      UI.openStarter(id => {
+      // The first real move comes within seconds (stranger at 449c9f1f): no pick screen between Start and the glowing
+      // bush. The first common starter joins at once (gameplay plan (b): it is your starter).
+      const giveStarter = id => {
         const starter = State.makeCat(id, { affinity: 20 });
         if (window.Raising) Raising.decorateNewCat(starter);
         State.S.cats.push(starter);
@@ -87,9 +89,10 @@ window.addEventListener('DOMContentLoaded', () => {
         game.refreshFirstQuest?.();
         // CrazyGames first quest already gives this instruction in-place.
         // Never stack duplicate first-capture toasts over a narrow iframe.
-        if(!window.CatBondPlatform?.externalPortal)
-          game.toast(window.MorrowwishI18n?.get?.()==='zh'?'🌿 院子里藏着一只野猫！点击发光的草丛找到它。':'🌿 A wild cat is hiding! Tap the glowing grass to find it.');
-      });
+        // The first-quest card already says it in place: no toast on top of it (stranger at 449c9f1f).
+      };
+      const first = GameData.SPECIES.find(s => s.rarity === 'N');
+      if (first) giveStarter(first.id); else UI.openStarter(giveStarter);
     } else {
       // returning player: offline raising report (replaces State.applyIdle)
       const report = window.Raising ? Raising.applyOffline(Date.now()) : State.applyIdle();
