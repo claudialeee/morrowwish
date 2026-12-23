@@ -638,12 +638,12 @@ function end(){if(ended)return;ended=true;crashShow=0;const tShow=+tText(S.t),st
   // Auto-restart (not on guided or daily levels, which have their own ends): every 3rd loss in a row shows the card.
   if(!guided&&!W.lv.daily&&!S.cp&&!idleW&&fails.id===W.lv.id&&fails.n%3!==0){autoR={t:AUTO_T};deathLab=dLine;crashShow=AUTO_T;crashY=S.y;toast=null;}
   else finish(false,dLine,false);}}
-const AUTO_T=.6,IDLE_T=5;
+const AUTO_T=.6;
 // The auto-restart: the same level again (from its checkpoint when it holds one), as RETRY would start it.
-// PA 04:33Z (plan bar: a non-tapping player reaches the card within 10 s of the first loss): a try the game restarted
-// by itself (no tap in the 0.6 s) that gets no tap in its first IDLE_T s ends in the card for the loss before it.
-// Such a try that ends in a loss before IDLE_T, still with no tap, shows the card at once (no 2nd self-restart).
-function restartNow(byTap){if(!autoR)return;const k=idx,lab=deathLab;autoR=null;forceIdx=k;if(cpSave&&cpSave.idx===k)resumeNext=true;API.init(1);idleW=byTap?null:{t:0,lab};}
+// A try the game restarted by itself (no tap in the 0.6 s) that ends in a loss with still no tap shows the card at once
+// (no 2nd self-restart). PA 19:05Z ruling A: there is no idle timer (the 5 s no-tap card fired while a careful player
+// was still alive, director 05:16Z H2); the card comes only after a death, so never while a tap can still save the run.
+function restartNow(byTap){if(!autoR)return;const k=idx,lab=deathLab;autoR=null;forceIdx=k;if(cpSave&&cpSave.idx===k)resumeNext=true;API.init(1);idleW=byTap?null:{lab};}
 // timeText(t): the level time as every surface shows it (default: the current run's time).
 window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get lastStars(){return lastStars;},get state(){if(!S)return null;const RX=PX+S.dist,view=[];
   for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts"])for(let i=0;i<W[k].length;i++){const o=W[k][i],w=o.w||0;
@@ -700,7 +700,6 @@ return API={init(l){
 tick(dt){
  if(autoR){crashShow=Math.max(0,crashShow-dt);autoR.t-=dt;if(autoR.t<=1e-6)restartNow();return;}
  if(!S||ended)return;crashShow=Math.max(0,crashShow-dt);
- if(idleW){idleW.t+=dt;if(idleW.t>=IDLE_T-1e-9){const lab=idleW.lab,tid=W.lv.id||"#"+idx;idleW=null;ended=true;if(tried&&tries[tid]>0)tries[tid]--;finish(false,lab,false);return;}}
  // A try counts from its first tick (a level shown behind a card is not a try); a clear resets the count.
  if(!tried&&!W.lv.daily){tried=true;const tid=W.lv.id||"#"+idx;tries[tid]=(tries[tid]||0)+1;}
  // A guided crash: the crashed frame holds for 0.5 s of wall time (taps ignored), with the flash at the spot, then rewinds.
