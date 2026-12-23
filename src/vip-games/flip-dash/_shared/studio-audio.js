@@ -58,6 +58,8 @@ function sfx(midi,kind='tap'){
  switch(kind){
  case 'success':
   tone(midi,t,.11,'sine',.029);tone(midi+5,t+.07,.14,'sine',.020);tone(midi+9,t+.15,.20,'triangle',.014);break;
+ case 'hit':
+  tone(midi,t,.08,'square',.034);tone(midi-7,t+.05,.24,'triangle',.040);tone(midi-12,t+.12,.26,'sine',.030);break;
  case 'fail':
   tone(midi-5,t,.12,'triangle',.023);tone(midi-12,t+.075,.20,'sine',.016);break;
  case 'bounce':
@@ -223,7 +225,9 @@ const mappings={
  pet:[72,'bounce'],rustle:[69,'quiet'],paw:[74,'quiet'],discover:[79,'success'],capture:[77,'success'],
  tap:[71,'quiet'],select:[72,'quiet'],step:[71,'quiet'],flip:[75,'bounce'],sort:[69,'pop'],
  bubble:[79,'pop'],page:[69,'quiet'],feed:[77,'pop'],combo:[81,'success'],build:[72,'success'],
- complete:[74,'success'],fail:[52,'fail'],end_fail:[65,'gameover'],retry:[67,'quiet'],start:[69,'quiet'],
+ complete:[74,'success'],fail:[52,'fail'],
+ // VIP Flip Dash guided crash (new slot, synth placeholder; final sound brief in flip-dash/PROMPTS.md).
+ crash_hit:[50,'hit'],end_fail:[65,'gameover'],retry:[67,'quiet'],start:[69,'quiet'],
  // Cat Bond combat beats: a heavy ultimate boom, a bright "ult ready" chime, and a
  // soft channel hiss — previously these keys fell through to the quiet UI blip.
  ultimate:[48,'crash'],ready:[84,'success'],beam:[66,'quiet'],charge:[60,'bounce']

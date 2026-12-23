@@ -124,17 +124,19 @@ function search(W,goal,BEAM,restrict=false){
    for(let k=0;k<D;k++){sim.step(S,W,STEP,f&&k===0,null);cd++;steps++;if(S.g!=='')af=0;if(S.dead||S.cleared)break;}
    if(S.dead){why[S.dead]=(why[S.dead]||0)+1;continue;}
    const path=f?{tick:ticks,prev:n.path}:n.path;let sp=n.sp;
-   if(goal==='three'){
+   // fd-8 levels (lv.rule): a shield costs no star and gold is counted, not every star, so neither prunes there.
+   if(goal==='three'&&!(W.lv&&W.lv.rule)){
     if(S.shieldTouched){why.shield=(why.shield||0)+1;continue;}
     const RX=PX+S.dist;let missed=false;while(sp<total&&W.stars[sp].x+sim.STAR_R<RX-1){if(!S.sg[sp]){missed=true;break;}sp++;}
     if(missed){why['missed star']=(why['missed star']||0)+1;continue;}
-    // Even boosted all the way, could it still make the time limit?
-    if(S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9){why['too slow']=(why['too slow']||0)+1;continue;}
    }
-   if(S.cleared){if(goal==='clear'||S.got===total&&!S.shieldTouched&&S.t<=W.limit+1e-9)return{S,path,steps,peak};continue;}
+   // Even boosted all the way, could it still make the time limit?
+   if(goal==='three'&&S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9){why['too slow']=(why['too slow']||0)+1;continue;}
+   // fd-8 levels (lv.rule): all 3 stars = the clear, gold >= rule.gold and the time limit (a shield costs no star there).
+   if(S.cleared){if(goal==='clear'||(W.lv&&W.lv.rule?S.got>=W.lv.rule.gold:S.got===total&&!S.shieldTouched)&&S.t<=W.limit+1e-9)return{S,path,steps,peak};continue;}
    far=Math.max(far,S.dist);
    const key=(restrict?Math.round(S.y)+'|'+Math.round(S.vy/10)+'|'+af+'|':Math.round(S.y/3)+'|'+Math.round(S.vy/40)+'|')+S.dir+'|'+S.g+S.gp+'|'+Math.round(S.dist/4)+'|'+Math.ceil(S.boostT*10)+'|'+S.shield+'|'+(S.invuln>0?1:0)+'|'+S.got+'|'+(cd>=GAP?'r':Math.floor(cd/6));
-   const score=(goal==='three'?S.got*1e6:S.shield*400)+S.dist-S.flips*3+jitter(key)*1e3;
+   const score=(goal==='three'?(W.lv&&W.lv.rule?Math.min(S.got,W.lv.rule.gold):S.got)*1e6:S.shield*400)+S.dist-S.flips*3+jitter(key)*1e3;
    const old=next.get(key);if(!old||score>old.score)next.set(key,{S,cd,path,sp,score,af});
   }
   ticks+=D;if(next.size)for(const k in why)delete why[k];front=[...next.values()];peak=Math.max(peak,front.length);
@@ -149,10 +151,18 @@ const flipsOf=path=>{const a=[];for(let p=path;p;p=p.prev)a.push(p.tick);return 
 // every few ticks so a drawing error in any state the run reaches fails here too.
 function replay(index,flips,portrait,lang){
  const sb=sandbox(usingDemo?[]:levels,lang);sb.ctx.levelStart=index;sb.ctx.portrait=portrait;sb.game.init(1);sb.game.draw();
- let tick=0,j=0;const max=Math.ceil(80/STEP);
- while(sb.ctx.running&&tick<max){if(j<flips.length&&flips[j]===tick){sb.game.down();j++;}sb.game.tick(STEP);if(tick%5===0)sb.game.draw();tick++;}
+ // Each flip is pressed when the game itself has run that many fixed steps (game time state.t / STEP), so a stretch the
+ // game slows for a player (the L01 mid-air teaching window runs at 30%) does not move the replayed taps. With no slow
+ // stretch one tick is one step, the same as the old per-tick replay (FD_REPLAY_MODE=tick keeps that one; the
+ // neutrality log compares both, FD_REPLAY_LOG=1 prints each replay's stars).
+ const byTick=process.env.FD_REPLAY_MODE==='tick';
+ let tick=0,j=0;const max=Math.ceil(160/STEP);
+ while(sb.ctx.running&&tick<max){const done=byTick?tick:Math.round((sb.api.state?.t||0)/STEP);
+  if(j<flips.length&&flips[j]<=done){sb.game.down();j++;}sb.game.tick(STEP);if(tick%5===0)sb.game.draw();tick++;}
  sb.game.draw();
- const endEv=sb.events.find(e=>e[0]==='level-end');return {end:endEv&&endEv[1],finish:sb.finishes[0],state:sb.api.state};
+ const endEv=sb.events.find(e=>e[0]==='level-end');
+ if(process.env.FD_REPLAY_LOG)console.log('  replay',(byTick?'tick':'step'),'L'+String(index+1).padStart(2,'0'),portrait?'upright':'sideways',lang,'stars',JSON.stringify(endEv&&endEv[1]&&endEv[1].stars),'cleared',!!(endEv&&endEv[1]&&endEv[1].cleared));
+ return {end:endEv&&endEv[1],finish:sb.finishes[0],state:sb.api.state};
 }
 
 const rows=[];
@@ -209,7 +219,7 @@ if(!usingDemo){const guidedLv=lv=>!!lv&&!lv.daily&&(Array.isArray(lv.guide)||lv.
  const pols=[['never',()=>false],['every frame',()=>true],['every 7',n=>n%7===0],['every 20',n=>n%20===0],['every 45',n=>n%45===0]];
  for(const p of [.02,.05,.1,.3])for(let r=0;r<5;r++)pols.push(['random '+p+' #'+(r+1),()=>rnd()<p]);
  for(let i=0;i<levels.length;i++){const lv=levels[i],id=lv&&lv.id||'#'+(i+1);if(!guidedLv(lv)||ONLY&&id!==ONLY)continue;
-  let runs=0,bad=0;
+  let runs=0,bad=0,slowN=0,b2='';
   for(const [name,pol] of pols)for(const dt of [1/60,1/30]){const sb=sandbox(levels),prof={};sb.window.FDVIP.profile=()=>prof;sb.window.FDVIP.save=()=>{};sb.ctx.levelStart=i;sb.game.init(1);let t=0,n=0;runs++;
    while(sb.ctx.running&&t<120){if(pol(n))sb.game.down();sb.game.tick(dt);t+=dt;n++;}
    const e=sb.events.find(x=>x[0]==='level-end');
@@ -218,8 +228,13 @@ if(!usingDemo){const guidedLv=lv=>!!lv&&!lv.daily&&(Array.isArray(lv.guide)||lv.
    // run has a profile to save one in).
    else if(name==='never'&&e[1].ghostNew){bad++;fail(id,'a rewound guided run (never tapping) set the best-run ghost');}
    // ... and level-end says it was rewound, so the level UI keeps its (shortened) time out of the best time and SHARE.
-   else if(name==='never'&&e[1].rewound!==true){bad++;fail(id,'level-end of a rewound guided run (never tapping) does not say rewound:true');}}
-  console.log(' '+id.padEnd(5)+' guided: '+(runs-bad)+'/'+runs+' never-tap, mashing, fixed-beat and random-tap runs clear'+(bad?'  << FAIL':''));}}
+   else if(name==='never'&&e[1].rewound!==true){bad++;fail(id,'level-end of a rewound guided run (never tapping) does not say rewound:true');}
+   // Rule B2 (fd-8 levels): the time limit and the 1.5 s crash cost only withhold the TIME star; a slow or crashed run
+   // still clears with star 1.
+   else if(lv.rule&&!(e[1].stars&&e[1].stars[0]===1)){bad++;fail(id,'B2: a cleared run tapping '+name+' did not earn star 1 ('+JSON.stringify(e[1].stars)+')');}
+   else if(lv.rule&&(e[1].time>lv.timeLimit||(e[1].crashes||[]).length))slowN++;}
+  if(lv.rule)b2=', B2: '+slowN+' of them over '+lv.timeLimit+' s or crashed, all cleared with star 1';
+  console.log(' '+id.padEnd(5)+' guided: '+(runs-bad)+'/'+runs+' never-tap, mashing, fixed-beat and random-tap runs clear'+b2+(bad?'  << FAIL':''));}}
 // The human timing rule (the solver proves a path exists; this proves a player who presses each tap a little off
 // and re-plans can still clear). Only the rule runs here; the seeded player sweep is in the timing script itself.
 if(!args.includes('--no-timing')&&!usingDemo){const {timingCheck}=await import('./check-flip-dash-level-timing.mjs');

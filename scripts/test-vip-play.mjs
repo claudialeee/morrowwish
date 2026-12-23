@@ -237,6 +237,10 @@ async function playElsewhereMoon(page,touch){
 }
 async function arcade(page,touch,slug){
   // Up to three rounds: a round can end with no points (Parcel Panic lanes are picked without reading colours).
+  if(slug==="flip-dash"){
+    await page.locator("#play-btn:visible, html.fd-new").first().waitFor({timeout:20000});
+    if(await page.evaluate(()=>document.documentElement.classList.contains("fd-new")))return flipDashLevels(page,touch);
+  }
   for(let round=0;round<3;round++){
     await tap(page,page.locator(round?"#restart":"#play-btn"),touch);
     const canvas=page.locator("#game"),b=await canvas.boundingBox(),end=Date.now()+150000;
@@ -249,6 +253,26 @@ async function arcade(page,touch,slug){
   }
   const best=Number(await page.locator("#best").textContent());
   return {progress:{best},async restored(p){await p.locator("#best").waitFor({timeout:15000});return best>0&&Number(await p.locator("#best").textContent())===best;}};
+}
+// VIP Flip Dash for a new player (html.fd-new, since flip-dash-6) hides #play-btn and the classic view: the first start is
+// the card's "PLAY LEVEL 1" button, and progress is level stars in the VIP profile (fd-vip-profile-v1), shown in the
+// level bar as "LEVEL STARS n/45" (zh 「关卡星 n/45」). Level 1 cannot be lost, so real taps until its result card clear it.
+// The public page (no fd-new) keeps the #play-btn path above.
+async function flipDashLevels(page,touch){
+  const stars=async p=>{const m=/(?:LEVEL STARS|关卡星)\s*(\d+)\s*\//.exec(await p.locator("#fd-levels-bar").textContent().catch(()=>"")||"");return m?Number(m[1]):-1;};
+  await tap(page,page.locator("button:visible").filter({hasText:/PLAY LEVEL 1(?!\d)|开始第 1 关/}).first(),touch);
+  const b=await page.locator("#game").boundingBox(),end=Date.now()+150000;
+  await page.waitForTimeout(600);
+  while(Date.now()<end&&!await page.locator("#overlay").isVisible()){
+    const x=b.x+b.width*0.3,y=b.y+b.height*0.3;if(touch)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);
+    await page.waitForTimeout(420);
+  }
+  await page.waitForTimeout(800);
+  const n=await stars(page);
+  return {key:"fd-vip-profile-v1",progress:{levelStars:n},async restored(p){
+    await p.locator("#fd-levels-bar").waitFor({state:"attached",timeout:15000});await p.waitForTimeout(800);
+    const fresh=await p.evaluate(()=>document.documentElement.classList.contains("fd-new"));
+    return n>0&&!fresh&&await stars(p)===n;}};
 }
 
 let login=null;
