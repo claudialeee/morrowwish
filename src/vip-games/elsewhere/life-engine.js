@@ -180,7 +180,7 @@ function sceneHtml(){
   if(claimText&&flat(group.map(l=>l[0]==="clue"?"":T(l[1])).join("")).includes(flat(claimText)))act=act.replace(/<p class="lf-claim">.*?<\/p>/,"");
   if(first&&cur[0]==="clue"&&s.clues.length===1){coach=U("coachClue");ring=".lf-notes summary"}
   else if(b<all.length-1){if(first&&b===0&&sc.coachBeat){coach=T(sc.coachBeat);ring='[data-lf="beat"]'}}
-  else if(first&&!done&&sc.coach){coach=T(val(sc.coach,s));ring=val(sc.ring,s)||".lf-actions"}}
+  else if(first&&!done&&val(sc.coach,s)){coach=T(val(sc.coach,s));ring=val(sc.ring,s)||".lf-actions"}}
  beatCoach=!!coach;
  const solo=!/lf-choice/.test(act);
  return '<div class="lf'+(beatsOn(sc)?' is-beats':'')+(solo?'':' has-choices')+(val(sc.timer,s)&&sc.choices&&!s.res?' is-timed':'')+'">'+top(sc)+artHtml(place,sc.kind==="jump")+'<div class="lf-body" aria-live="polite">'+body+'</div>'+

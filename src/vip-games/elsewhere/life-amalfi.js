@@ -157,7 +157,8 @@ const SCENES={
   lines:s=>[[N,L("玛尔塔没再说话，拿过了你的手机。","Marta says nothing more and takes your phone.")],[N,L("她看见了妈妈那条短信。","She reads your mum's text.")],
    [N,route(s)==="chase"?L("她跟你走山路回去，在门牌前站了很久。","She walks back up with you and stands at the tile a long time."):L("她走到门牌前，站了很久。","She goes to the house tile and stands there a long time.")],
    ["marta",L("罗莎说过，小柠檬来的那年，六岁。","Rosa said Little Lemon was six the year she came.")]],next:"reveal"},
- reveal:{place:"gate",time:s=>route(s)==="chase"?(s.f.miss?"18:15":"17:30"):(s.f.miss?"20:55":"20:40"),act:4,
+ // The reveal plays where you are: at the pier after a clean or near-clean answer, at the tile when she walked up to it herself.
+ reveal:{place:s=>route(s)==="chase"&&(s.f.miss||0)<3?"pier":"gate",time:s=>route(s)==="chase"?((s.f.miss||0)>=3?"18:15":"17:30"):((s.f.miss||0)>=3?"20:55":"20:40"),act:4,
   lines:s=>[[N,L("「门牌上的歪柠檬，是你六岁画的。」","“The wonky lemon on the tile is the one you drew at six.”")],
    [N,L("「那把小椅子，一直是你的。」","“That little chair was always yours.”")]]
    .concat(has(s,"card")&&has(s,"chair")?[[N,L("露琪亚的明信片、吉诺搬的椅子，都是你的。","Lucia's postcard and Gino's chair were both yours.")]]:
@@ -176,10 +177,10 @@ function ending(s){s.secret=has(s,"chair")&&has(s,"card");const clean=!s.f.miss;
 function epilogue(s,id){const out=[];
  if(id==="home")out.push(L("你们赶上了上山的最后一班车。","You catch the last bus up the hill together."),L("八点半，太阳落进海里，你点亮了露台的灯。","At half past eight the sun drops into the sea, and you light the lamp."),
   L("玛尔塔系上围裙，做了罗莎的柠檬面。","Marta ties on her apron and makes Rosa's lemon pasta."));
- if(id==="crates")out.push(L("你们在码头多说了半小时，上山的车早走了。","Half an hour more on the pier, and the last bus up had gone."),L("你们抬着箱子走山路回去，菜做好时，太阳已经落山了。","You carry her case up the path; by the time dinner is ready, the sun has set."),L("九点，灯亮了。","At nine, the lamp comes on."),
+ if(id==="crates")out.push(L("你们在码头多说了半小时，错过了上山的末班车。","Half an hour more on the pier, and you missed the last bus up."),L("等菜做好时，太阳已经落山了。","By the time dinner is ready, the sun has set."),L("九点，灯亮了。","At nine, the lamp comes on."),
   L("满桌照样热闹。","The table is just as loud and happy."));
  if(id==="lastboat")out.push(L("玛尔塔把箱子放回了屋里。","Marta carries her case back inside."),L("八点四十五，你们一起点亮了灯，比日落晚一点。","At a quarter to nine you light the lamp together, just after sunset."));
- if(id==="tile")out.push(L("她在门牌下站了很久，才进屋系上围裙。","She stands under the house tile a long time before she ties on her apron."),L("九点多，灯才亮起来。晚宴很安静。","The lamp only comes on after nine. It is a quiet dinner."),L("玛尔塔一直坐在你旁边，没说几句话，但很暖。","Marta sits beside you all evening, saying little, but it is warm."));
+ if(id==="tile")out.push(L("她在门牌下站了很久，才进屋系上围裙。","She stands under the house tile a long time before she ties on her apron."),L("九点多灯才亮起来，晚宴很安静。","The lamp only comes on after nine, and the dinner is quiet."),L("玛尔塔一直坐在你旁边，没说几句话，但很暖。","Marta sits beside you all evening, saying little, but it is warm."));
  out.push(L("村民们举着灯笼上山来了。","The village comes up the hill with lanterns."),L("桌上一共 "+dishes(s)+" 道菜。","There are "+dishes(s)+" dishes on the table."));
  if(s.visited.includes("harbor"))out.push(L("吉诺坐回了露台上他的老位子。","Gino sits back down in his old seat on the terrace."));
  if(s.f.reply==="cake"&&!s.visited.includes("bakery"))out.push(L("露琪亚听说了，还是把柠檬蛋糕送上了山。","Lucia heard, and sent her lemon cake up the hill anyway."));
@@ -208,7 +209,7 @@ const TRUTH=[
  [L("所以她退了菜，贴了告示，买了五点半的船票。没有坏人。","So she cancelled the food, put up the notice and bought a ticket for the half-five boat. Nobody was a villain."),"notice"]];
 window.ELSEWHERE_LIVES=window.ELSEWHERE_LIVES||{};
 window.ELSEWHERE_LIVES.amalfi={id:"amalfi",start:"gate",perTap:1,title:L("继承阿马尔菲海岸的豪宅","An Amalfi Villa Is Yours"),kicker:L("平行人生 · 阿马尔菲","PARALLEL LIFE · AMALFI"),
- ui:{start:L("推开铁门","Open the gate"),back:L("回去 →","Back →"),onward:L("五点了 →","It's five o'clock →"),again:L("再过一次这个下午","Live this afternoon again"),truth:L("那天下午真正发生了什么","What really happened that afternoon")},
+ ui:{start:L("推开铁门","Open the gate"),back:L("回去 →","Back →"),onward:L("等到五点 →","Wait for five o'clock →"),again:L("再过一次这个下午","Live this afternoon again"),truth:L("那天下午真正发生了什么","What really happened that afternoon")},
  people:PEOPLE,cards:{marta:{at:"marta",d:L("罗莎的管家，在这栋房子里住了三十年。","Rosa's housekeeper. Thirty years in this house.")},gino:{at:"harbor",d:L("渔夫，罗莎的老邻居。","A fisherman, and Rosa's old neighbour.")},lucia:{at:"bakery",d:L("面包师，罗莎的柠檬蛋糕都是她烤的。","The baker who always made Rosa's lemon cake.")}},
  clues:CLUES,scenes:SCENES,endings:ENDINGS,secret:SECRET,truth:TRUTH,ending,epilogue,tease,
  places:{harbor:s=>has(s,"list")?L("渔港（吉诺：鱼）","the harbour (Gino: fish)"):L("渔港","the harbour"),bakery:s=>has(s,"list")?L("面包房（露琪亚：蛋糕）","the bakery (Lucia: cake)"):L("面包房","the bakery"),square:s=>has(s,"list")?L("广场（咖啡馆：酒）","the square (café: wine)"):L("广场","the square")},

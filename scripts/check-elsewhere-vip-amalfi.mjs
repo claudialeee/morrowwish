@@ -46,7 +46,8 @@ function checkScreen(s,first){
       // Bar B: at most two instruction texts on a screen. Coach (first night) + the timer cue / clue-sheet heading / looks counter.
       const last=b===groups.length-1,coach=first&&(g.some(l=>l[0]==='clue')&&s.clues.length===1?1:(last&&val(sc.coach,s)&&!s.res?1:0));
       const extra=last&&!s.res?((val(sc.timer,s)&&sc.choices?1:0)+((sc.choices&&core.choicesOf().some(x=>x.c.card))?1:0)+(sc.kind==='search'?1:0)):0;
-      if(coach+extra>2)fail('more than two instruction texts on a screen at '+s.at);screens++})}
+      if(coach+extra>2)fail('more than two instruction texts on a screen at '+s.at)})}
+  screens++;if(sc.act>=4)l4seen++;
   LANG='zh';
   if(val(sc.coach,s))for(const t of val(sc.coach,s))instrOk(t,s.at+' coach');
 }
@@ -63,7 +64,7 @@ function act(a){const sc=core.scene();
   if(a[0]==='jump')core.jump();else if(a[0]==='skip')core.skip();else if(a[0]==='visit')core.visit(a[1]);else if(a[0]==='look')core.look(a[1]);
   else if(a[0]==='pick')core.pick(a[1]);else if(a[0]==='timeout')core.pick(sc.timeout??-1,true);else core.next()}
 const teases=new Set(),endings={},routes=new Set(),lvl1=new Set();let leaves=0,secret=0,cancelTap=Infinity,maxDepth=0;
-let l4=0;const stack=new Set();const screenSeen=new Set();const memo=new Set(),EXTRA_N=f=>Object.keys(f).filter(k=>/^x_/.test(k)).length;
+let l4=0,l4seen=0;const stack=new Set();const screenSeen=new Set();const memo=new Set(),EXTRA_N=f=>Object.keys(f).filter(k=>/^x_/.test(k)).length;
 const feats={1:new Set(),2:new Set(),3:new Set(),4:new Set()};
 function walk(depth,first,trail){
   if(depth>120)fail('a route did not end: '+trail.join(' '));maxDepth=Math.max(maxDepth,depth);
@@ -87,8 +88,10 @@ function walk(depth,first,trail){
     {const t=LIFE.tease(s);if(t)t.forEach(x=>teases.add(x))}
     endings[e.id]=(endings[e.id]||0)+1;if(s.secret)secret++;routes.add(s.picks.join('-'));
     for(const L of ['zh','en']){LANG=L;for(const l of LIFE.epilogue(s,s.ending)){const t=l[L==='zh'?0:1];if(!t)fail('empty epilogue line')}}LANG='zh';stack.delete(key);memo.add(key);return}
+  // A screen that is not an ending but offers nothing to tap is a soft-lock: a route that never ends.
+  const acts=actions();if(!acts.length)fail('a screen with nothing to tap at '+s.at+': '+trail.slice(-6).join(' '));
   const here=snap();
-  for(const a of actions()){restore(here);const before=core.s.at;act(a);
+  for(const a of acts){restore(here);const before=core.s.at;act(a);
     if(sc.act===1&&LIFE.scenes[core.s.at].act>1)lvl1.add(core.s.at);
     walk(depth+1,first,trail.concat(before+':'+a.join('/')));}
   restore(here);stack.delete(key);memo.add(key)}
@@ -125,4 +128,4 @@ for(const [id,sc] of Object.entries(LIFE.scenes))if(sc.timer&&id!=='five')fail('
   if(!/localStorage\.getItem\("morrowwish\.language"\)/.test(dreams))fail('Elsewhere reads the homepage language key')}
 // Each level as logic, printed for the evidence log.
 console.log('Elsewhere VIP amalfi life ok:',leaves,'distinct finished states (routes merged where the rest plays the same),',routes.size,'distinct pick vectors; finished states per ending',JSON.stringify(endings),'secret',secret,
-  '| distinct screens checked',screens/2|0,'(zh+en tap groups',taps+'; level 4 capped at 4000 states)','| max depth',maxDepth,'| cancel at tap',cancelTap,'| levels',JSON.stringify(Object.fromEntries(Object.entries(feats).map(([k,v])=>[k,[...v]]))),'|',pairs,'bilingual pairs');
+  '| distinct screens checked',screens,'(level 4:',l4seen+', cap 4000; zh+en tap groups',taps+')','| max depth',maxDepth,'| cancel at tap',cancelTap,'| levels',JSON.stringify(Object.fromEntries(Object.entries(feats).map(([k,v])=>[k,[...v]]))),'|',pairs,'bilingual pairs');
