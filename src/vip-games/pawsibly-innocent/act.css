@@ -20,7 +20,8 @@ html.pi-tall .act-stage{width:min(100%,calc((100vh - 146px)*7/10));width:min(100
 .act-susp{flex:1;display:flex;align-items:center;gap:7px;min-width:40px}
 .act-susp-track{flex:1;min-width:24px;height:12px;background:#faebde;border:2px solid #f4e2d5;border-radius:99px;overflow:hidden}
 .act-susp-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffbc80,#f68b9c);border-radius:99px}
-.act-susp.seen .act-susp-track{border-color:#e76e7a}
+/* F2 (plan rev 3): seen turns only the fill red; the outline stays neutral, so an empty bar reads empty. */
+.act-susp.seen .act-susp-track i{background:#e76e7a}
 .act-menu-btn{border:2px solid #eee0e1;background:#fffefb;color:#806a89;border-radius:11px;height:44px;min-width:44px;padding:0 10px;font-weight:900;font-size:13px;box-shadow:0 2px 0 #ecded9}
 .act-field{position:relative;border:5px solid #fffcf6;border-radius:20px;overflow:hidden;background:#f6c9b4;box-shadow:0 8px 0 #eed1ca,0 18px 36px #a9767530}
 .act-field canvas{display:block;width:100%;height:auto;aspect-ratio:840/588;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

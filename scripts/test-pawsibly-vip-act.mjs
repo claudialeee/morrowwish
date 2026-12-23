@@ -601,6 +601,14 @@ check('K5/H1-HUD (plan rev 3): the star 3 chip is on the top bar from frame 1: o
  {const g=boot();start(g);const s=g.s();s.combo=3;g.test.step(.1);assert.ok(!g.nodes.has('hudCombo')||!/×/.test(g.el('hudCombo').textContent),'no ×N on the bar')}
 });
 
+check('F2 (plan rev 3): the suspicion bar outline stays neutral when seen; red only on the fill, so an empty bar reads empty',()=>{
+ const css=fs.readFileSync(new URL('../src/vip-games/pawsibly-innocent/act.css',import.meta.url),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
+ const rules=[...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m=>[m[1].trim(),m[2]]);
+ const track=rules.filter(([sel])=>sel.split(',').some(x=>/\.act-susp-track\s*$/.test(x.trim())));assert.ok(track.length>=1,'the track has a rule');
+ for(const [sel,body] of track){const cols=[...body.matchAll(/border(?:-color)?\s*:[^;]*?(#[0-9a-f]{3,8})/gi)].map(m=>m[1].toLowerCase());for(const c of cols)assert.equal(c,'#f4e2d5',sel+': the outline is the neutral one, not '+c)}
+ const seenFill=rules.find(([sel])=>/\.act-susp\.seen\s+\.act-susp-track\s+i\s*$/.test(sel));assert.ok(seenFill&&/#e76e7a/i.test(seenFill[1]),'seen: the fill goes red');
+});
+
 let failed=0;for(const [status,name,msg] of results){console.log((status==='ok'?'  ok   ':'  FAIL ')+name+(msg?'\n         '+msg:''));if(status!=='ok')failed++}
 console.log(failed?`\n${failed} of ${results.length} Pawsibly act checks failed`:`\nAll ${results.length} Pawsibly act checks passed`);
 // Exit only on a failure: check-source.mjs imports this file and runs more checks after it.
