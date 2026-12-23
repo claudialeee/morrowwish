@@ -1628,10 +1628,12 @@ class Game {
     // C RETURN c5a5e4dd item 1: fight 1 teaches attack only. Its skill and Ultimate buttons and the Ultimate meter are hidden
     // (the director: hidden, not dimmed; a dimmed button invites a dead tap).
     document.documentElement.classList.toggle('cb-f1-attack-only',!!b.firstBattleManual);
+    // Plan rev 10 (director condition 1): Dodge is hidden in fights 1-2 and first appears in fight 3's lesson.
+    document.documentElement.classList.toggle('cb-no-dodge',!!b.noDodgeFight&&!b.autoMode);
     // C HOLD 1dfde586 (day10): during fight 1's FIRST 「！」 the Move stick lights and its nub pulses backwards, away from the
     // wild cat (a visual cue, no text). Set here; syncTouchBattleUI (via syncBattleModeUI below) paints the nub.
     {
-      const me=b.me?.(),e=b.firstBattleManual?b._f1Freeze:null;   // PA day12: the stick cue is the freeze-frame lesson's (the frozen wild cat)
+      const me=b.me?.(),e=b._f1Freeze||null;   // the stick cue is the freeze-frame lesson's (the frozen wild cat; fight 3 since rev 10)
       const cue=!!(e&&me);
       if(cue){const d=Math.hypot(me.x-e.x,me.y-e.y)||1,k=.55+.45*Math.sin(((b.t||0)+(b._f1FreezeT||0))*14);b._f1StickBack={x:(me.x-e.x)/d*k,y:(me.y-e.y)/d*k};}
       else b._f1StickBack=null;
@@ -1703,7 +1705,8 @@ class Game {
     if (hint && hint.textContent !== b.hint) hint.textContent = b.hint;
     if (hint) hint.classList.toggle('coach-hint', !!b.coach);   // highlight the coaching line
     // First-fight coach: pulse the control the tutorial is currently teaching.
-    const hl = b.coach ? b._coachHighlight : (b._goalHl || null);
+    // Rev 10 / director 11:18Z: during the freeze Dodge pulses with the stick nub; 「现在打！」 points at the attack button.
+    const hl = b._f1Freeze ? 'mv-dodge' : (b._f1NowT > 0 && b._f1LessonLine) ? 'mv-basic' : b.coach ? b._coachHighlight : (b._goalHl || null);
     for(const id of ['mv-q','mv-e']){
       const el=document.getElementById(id);if(!el)continue;
       const active=!b.autoMode&&!!b._stalled&&!b.ultCinematic&&!b.duoCinematic;
@@ -1766,7 +1769,9 @@ class Game {
       // (GAMEPLAY-PLAN addendum, day4: criterion 2 returned because the player did not always know what to do next).
       const goal=!step&&!showcase?this.battleGoalLine(b):'';
       // Hard bar B (day7): while the 「继续攻击，收服它！」 banner pops, it is the one goal line on screen.
-      const lesson=b._f1LessonLine||'';   // PA day12: the freeze-frame lesson line takes the one coach slot
+      // PA day12: the freeze-frame lesson line takes the one coach slot. C #006: 「现在打！」 never shows while no attack
+      // control is on screen (fight 1 hides the attack button), so outside the freeze it needs a visible #mv-basic.
+      const lesson=(b._f1Freeze||!b.firstBattleManual)?(b._f1LessonLine||''):'';
       coachCard.classList.toggle('cb-now-pulse',!!lesson&&!b._f1Freeze);
       coachCard.hidden=lesson?false:(!step&&!showcase&&!goal)||this.battleHelpOpen||(b._captureBanner>0&&!b.captureSeq&&!b.befriendPick&&!b.befriendResult);
       coachCard.classList.toggle('is-goal',!!goal);
@@ -2321,7 +2326,8 @@ class Game {
         if(slot?.textContent===message)return;
         if(!slot){slot=document.createElement('div');slot.className='card-toast';slot.setAttribute('role','status');
           const close=card.querySelector(':scope > .card-close');close?close.after(slot):card.prepend(slot);}
-        slot.textContent=message;clearTimeout(this._cardToastT);this._cardToastT=setTimeout(()=>slot.remove(),2800);
+        slot.textContent=message;clearTimeout(this._cardToastT);this._cardToastT=setTimeout(()=>{slot.remove();window.UI?.fitResultCard?.(true);},2800);
+        window.UI?.fitResultCard?.(true);   // C #021/#057: the toast takes room from the result card's body
         wrap.replaceChildren();return;}}
     // One toast at a time everywhere, and a repeat of the one on screen is dropped (stranger at 0546cf38: stacked hints).
     if(!battle){if(wrap.lastElementChild?.textContent===message)return;wrap.replaceChildren();}

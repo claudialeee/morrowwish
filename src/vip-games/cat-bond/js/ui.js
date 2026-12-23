@@ -3309,6 +3309,20 @@ const UI = {
         this.openDex(btn.dataset.dex);};});
   },
 
+  // C #021/#057 (day12 stranger at 390): the new-skill line and the 「休闲模式 · 战后满血」 card sat cut off above the
+  // buttons (the body scrolls, and the stranger never scrolled). When the text does not fit, the card compacts in two
+  // steps: smaller art and silhouettes plus no secondary lines, then no silhouette row. No text or art is added.
+  // keep=true (a card toast came or went): only tighten further, so the open card never jumps back. If it still does not
+  // fit (very short phones), the body shows a scroll cue at its foot until it is scrolled to the end.
+  fitResultCard(keep=false){
+    const card=document.querySelector('#panel .card.cr-split'),body=card?.querySelector(':scope > .cr-body');if(!body)return;
+    const over=()=>body.scrollHeight>body.clientHeight+1;
+    if(!keep)card.classList.remove('cr-tight','cr-tighter','cr-tightest');
+    for(const c of ['cr-tight','cr-tighter','cr-tightest'])if(over())card.classList.add(c);
+    const cue=()=>body.classList.toggle('cr-more',body.scrollTop+body.clientHeight<body.scrollHeight-4);
+    cue();if(!body._crCue){body._crCue=true;body.addEventListener('scroll',cue,{passive:true});}
+  },
+
   openCatchResult(wildSp, newCat, rewards=[], performance=null, masteryReward=null, reunion=false, skillUnlock=null, duoUnlock=null) {
     const status=this.game.collectionStatus();
     const exploring=this.game.scene==='map';
@@ -3416,6 +3430,7 @@ const UI = {
       if(card&&act){const body=document.createElement('div');body.className='cr-body';
         for(const el of [...card.children]){if(el===act||el.classList.contains('card-close'))continue;body.appendChild(el);}
         card.insertBefore(body,act);card.classList.add('cr-split');}}
+    this.fitResultCard();
     CatArt.renderCatThumb(document.getElementById('cr'),wildSp);
     // Silhouettes: the breed's own portrait under a CSS filter (.cr-sil canvas). A tap opens the Catdex on its locked cell.
     this.wireDexPreview(true);
