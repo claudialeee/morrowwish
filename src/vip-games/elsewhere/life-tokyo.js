@@ -82,14 +82,12 @@ const SCENES={
   jump:L("跳上升降台","Jump onto the lift"),coach:L("点一下，跳上去","Tap to jump on"),ring:'[data-lf="jump"]',
   jumpedLines:[[N,L("升降台把你托上舞台，灯一下全亮了。","The lift carries you up, and every light comes on at once.")]],next:"break"},
  break:{place:"stage",time:"18:28",act:1,beats:true,clue:"v1",
-  lines:[[N,L("你一开口，耳返里的声音沙哑、破了。","You start to sing, and your voice cracks in your earpiece.")],
-   [N,L("场馆的音箱里，也是破的。","It cracks in the house speakers too.")],
+  lines:[[N,L("你一开口，耳返和音箱里的声音都破了。","You start to sing, and your voice cracks in the earpiece and the speakers.")],
    [N,L("可你的嗓子一点都不疼。","But your throat doesn't hurt at all.")]],
   next:"offer"},
  // Level 2: one choice, and it is remembered. Both answers lead to the same clue.
  offer:{place:"stage",time:"18:30",act:2,beats:true,coach:L("点头，还是摇头？","Nod, or shake your head?"),
-  lines:[[N,L("你不敢再开口，怕真唱坏。","You don't dare sing again, afraid you'll ruin it for real.")],
-   [N,L("制作人黑泽走上台，笑着拍拍你的肩。","Your producer, Kurosawa, walks up and pats your shoulder, smiling.")],
+  lines:[[N,L("你不敢再唱，制作人黑泽笑着拍拍你的肩。","Afraid to sing again, you feel producer Kurosawa pat your shoulder.")],
    ["kuro",L("放录音，你对口型，点头就行。","We'll play the recording and you lip-sync, so just nod.")]],
   choices:[
    {t:L("点头","Nod"),do:s=>{s.f.nod=true},
