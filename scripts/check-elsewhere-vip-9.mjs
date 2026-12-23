@@ -15,10 +15,11 @@ let seed=9;const rnd=n=>{seed=(seed*1103515245+12345)%2147483648;return Math.flo
 const INSTR=/<(?:p|div)[^>]*class="(lf-coach|lf-cue|lf-meter|lf-meta|lf-more)"[^>]*>([\s\S]*?)<\/(?:p|div)>/g;
 const text=h=>h.replace(/<[^>]+>/g,'').replace(/&[a-z#0-9]+;/g,'x').trim();
 // Stops outside quotes: a quote 「…」 or “…” is one sentence however many stops it holds.
-const sentences=(t,zh)=>{const m=t.replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,'$1').replace(/\b([ap])\.m\./g,'$1m').replace(zh?/「[^」]*」/g:/“[^”]*”/g,'Q');return (m.match(zh?/[。！？]+/g:/[.!?]+(?=\s|$)/g)||[]).length};
+// A stop just inside a closing quote still ends the sentence.
+const sentences=(t,zh)=>{const m=t.replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,'$1').replace(/\b([ap])\.m\./g,'$1m').replace(/\b([A-Z])\.(?=\s[A-Z])/g,'$1').replace(zh?/「[^」]*」/g:/“[^”]*”/g,q=>/[。！？.!?][」”]$/.test(q)?'Q'+(zh?'。':'. '):'Q');return (m.match(zh?/[。！？]+/g:/[.!?]+(?=\s|$)/g)||[]).length};
 let beats=0,screens=0,maxInstr=0,worst='';
 for(const lang of ['zh','en'])for(let run=0;run<300;run++){
- core.use('moon',{v:1,found:[],secret:false,runs:run%3,run:null},{track(){},lang:()=>lang});
+ core.use('moon',{v:1,found:[],secret:false,runs:run%3,run:null},{track(){},lang:()=>lang});core.playView?.();
  for(let step=0;step<600;step++){const st=core.s,sc=core.scene();if(sc.kind==='end')break;
   const h=core.html().replace(/<details[\s\S]*?<\/details>/g,'');screens++;
   const ins=[...h.matchAll(INSTR)].map(m=>text(m[2])).filter(Boolean);
@@ -26,6 +27,9 @@ for(const lang of ['zh','en'])for(let run=0;run<300;run++){
   if(ins.length>1)fail(`${lang} ${st.at}: ${ins.length} instruction texts on one screen (the browser's more-options cue makes it ${ins.length+1}): ${ins.join(' | ')}`);
   for(const t of ins){const n=lang==='zh'?(t.match(/[\u4e00-\u9fff]/g)||[]).length:t.split(/\s+/).filter(w=>/[A-Za-z]/.test(w)).length;
    if(n>(lang==='zh'?20:12))fail(`${lang} ${st.at}: instruction text over ${lang==='zh'?'20 characters':'12 words'}: ${t}`)}
+  {const cl=h.match(/<p class="lf-claim">([\s\S]*?)<\/p>/),body=(h.match(/<div class="lf-body"[^>]*>([\s\S]*?)<\/div>/)||[])[1]||'';
+   if(cl){const c=text(cl[1].replace(/<b>[^<]*<\/b>/,'')).replace(/[\s。！？.!?」”]/g,''),bt=text(body).replace(/[\s。！？.!?」”]/g,'');const tail=c.slice(-6);if(tail&&bt.includes(tail))fail(`${lang} ${st.at}: Crane's claim is on screen twice: ${text(body)}`)}
+   const sh=h.match(/<div class="lf-shelf">([\s\S]*?)<\/div>/);if(sh&&sentences(text(sh[1]),lang==='zh')>1)fail(`${lang} ${st.at}: the newest-clue shelf holds a paragraph: ${text(sh[1])}`)}
   const g=core.beats(),b=st.beat||0;
   if(g.length){const story=(g[b]||[]).filter(l=>l&&l[0]!=='clue'&&l[1]);beats++;
    if(story.length>1)fail(`${lang} ${st.at}: one tap shows ${story.length} story lines`);

@@ -406,7 +406,7 @@ if(!/A tap on the story text continues/.test(eng)||!/closest\?\.\("\.lf-body"\)/
 {const css=fs.readFileSync(dir+'life-engine.css','utf8');if(!/class="lf-dust"/.test(eng)||!/class="lf-star"/.test(eng)||!/\.lf-dust/.test(css)||!/\.lf-star/.test(css)||/keyframes|gradient|shadow|filter/.test(css))fail('the slam, the dust and the shooting stars each get a small CSS-transition motion');
  if(!/A short screen lets the picture grow/.test(eng))fail('short text must not leave the phone screen half empty');}
 let tapsToDuel='';
-// elsewhere-7: a first night reaches the 22:00 duel within about 30 taps from the lobby (one tap to open the life, then one per
+// elsewhere-7: a first night reaches the 22:00 duel within about 30 taps from the lobby (elsewhere-9, bar B: 80 one-sentence taps) (one tap to open the life, then one per
 // tap group, look, choice, place or Continue), whichever options the player takes. Search screens with no looks left offer the next place.
 {const val2=(v,st)=>typeof v==='function'?v(st):v;
  const run=(pickIdx,lg)=>{core.use('moon',{v:1,found:[],secret:false,runs:0,run:null},{track(){},lang:()=>lg});let taps=1;

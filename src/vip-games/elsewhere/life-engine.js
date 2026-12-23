@@ -81,11 +81,11 @@ function splitLine(l){
  if(!l||l[0]==="clue")return [l];const t0=T(l[1]);if(typeof t0!=="string")return [l];
  const zh=/[\u4e00-\u9fff]/.test(t0),size=x=>zh?x.replace(/\s/g,"").length:x.split(/\s+/).filter(Boolean).length,cap=zh?CAP_ZH:CAP_EN;
  // Titles and a.m./p.m. are not sentence ends.
- const t=zh?t0:t0.replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,"$1\u2024").replace(/\b([ap])\.m\./g,"$1\u2024m\u2024");
+ const t=zh?t0:t0.replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,"$1\u2024").replace(/\b([ap])\.m\./g,"$1\u2024m\u2024").replace(/\b([A-Z])\.(?=\s[A-Z])/g,"$1\u2024");
  const cut=(x,re)=>x.match(re)||[x];
  // One sentence per tap (packed into capped lines). Only a sentence over the cap breaks, at commas, then dashes, then evenly; its pieces pack back up to the cap.
  // A short quote stays whole: its inner stops are masked while the line is cut into sentences. A long one splits at its sentences.
- const mask=x=>x.replace(zh?/「[^」]*」/g:/“[^”]*”/g,q=>size(q)>cap?q:q.replace(/[。！？.!?]/g,c=>({"。":"\u2402","！":"\u2403","？":"\u2404",".":"\u2405","!":"\u2406","?":"\u2407"}[c]))),
+ const mask=x=>x.replace(zh?/「[^」]*」/g:/“[^”]*”/g,q=>size(q)>cap?q:q.slice(0,-2).replace(/[。！？.!?]/g,c=>({"。":"\u2402","！":"\u2403","？":"\u2404",".":"\u2405","!":"\u2406","?":"\u2407"}[c]))+q.slice(-2)),
   unmask=x=>x.replace(/[\u2402-\u2407]/g,c=>"。！？.!?"[c.charCodeAt(0)-0x2402]);
  const sentences=cut(mask(t),zh?/[^。！？]+[。！？」”…]*|[^。！？]+$/g:/[^.!?]+[.!?…”"]*\s*|[^.!?]+$/g).map(unmask);
  const levels=zh?[/[^，；：、]+[，；：、」”]*|[^，；：、]+$/g,/[^—·]+[—·]*|[^—·]+$/g]:[/[^,;:]+[,;:]?\s*/g,/[^—]+—?\s*/g];
@@ -145,7 +145,7 @@ function shelfHtml(sc){if(!beatsOn(sc)||beatPending||view!=="play"||s.res)return
  const id=ids[ids.length-1];if(!id)return "";const c=life.clues[id];
  const all=beatsOf(allLines(sc)),grp=all[Math.min(s.beat||0,all.length-1)]||[];if(grp.some(l=>l[0]==="clue"&&l[1]===id))return "";
  const sh=logOf().shelf||(logOf().shelf={}),key=s.at+"|"+(s.beat||0);if(sh[id]&&sh[id]!==key)return "";sh[id]=key;
- return '<div class="lf-shelf"><p>'+esc(U("newest"))+'</p><ul><li><b>'+esc(T(c.t))+'</b> '+esc(T(c.d))+'</li></ul></div>'}
+ return '<div class="lf-shelf"><p>'+esc(U("newest"))+'</p><ul><li><b>'+esc(T(c.t))+'</b></li></ul></div>'}
 function notesHtml(){
  const list=s.clues.slice(0,Math.max(0,s.clues.length-hideClues)).map(c=>life.clues[c]).filter(Boolean),past=logOf().lines.slice(-30);
  const back=past.length?'<p class="lf-meta">'+esc(U("lookBack"))+'</p><ol class="lf-log">'+past.map(([w,t])=>'<li>'+(w?'<b>'+esc(w)+'</b> ':'')+esc(t)+'</li>').join("")+'</ol>':"";
@@ -191,7 +191,9 @@ function sceneHtml(){
    const k=s.at+"|"+(s.picks?.length||0)+"|"+(s.looked?.length||0)+"|"+b+"|"+t;if(!lg.seen.has(k)){lg.seen.add(k);lg.lines.push([nm,t])}}
   beatHold=b===0||newName||group.some(l=>l[0]==="clue"||l[0]==="pick");
   const flat=t=>String(t||"").replace(/\s/g,"");
-  if(claimText&&flat(group.map(l=>l[0]==="clue"?"":plain(T(l[1]))).join("")).includes(flat(claimText)))act=act.replace(/<p class="lf-claim">.*?<\/p>/,"");
+  // One tap holds one piece of Crane's claim; the sheet shows the whole claim, underlined, so the last piece is not said twice.
+  const gtxt=flat(group.map(l=>l[0]==="clue"?"":plain(T(l[1]))).join(""));
+  if(claimText&&gtxt&&b===all.length-1&&flat(claimText).includes(gtxt)&&/class="lf-claim"/.test(act))body="";
   if(first&&cur[0]==="clue"&&s.clues.length===1){coach=U("coachClue");ring=".lf-notes summary"}
   else if(b<all.length-1){if(first&&b===0&&sc.coachBeat){coach=T(sc.coachBeat);ring='[data-lf="beat"]'}}
   else if(first&&!done&&sc.coach){coach=T(val(sc.coach,s));ring=val(sc.ring,s)||".lf-actions"}}
@@ -378,5 +380,5 @@ function album(id,lg){const lf=LIVES()[id];if(!lf)return null;const d=load(id),p
 function skip(){const sc=scene();if(!sc.skip||!sc.skip.if(s))return;s.jumped=true;s.f.skipped=true;if(sc.skip.clue&&!s.clues.includes(sc.skip.clue))s.clues.push(sc.skip.clue);fx("tap");enter(sc.skip.to)}
 window.ElsewhereLife={has:id=>!!LIVES()[id],open,close,render,album,
  _:{use(id,d,o){life=LIVES()[id];saveData=d||{v:1,found:[],secret:false,runs:0,run:null};opts=o||{};s=fresh();enter(s.at);return s},
-  get s(){return s},scene,beats:()=>beatOn()?beatsOf(allLines(scene())):[],choicesOf:()=>choicesOf(scene()),pick,look,next,visit,hop,hops,jump,skip,lookLeft,get save(){return saveData},html:()=>scene().kind==="end"?endHtml():sceneHtml()}};
+  get s(){return s},playView:()=>{view="play"},scene,beats:()=>beatOn()?beatsOf(allLines(scene())):[],choicesOf:()=>choicesOf(scene()),pick,look,next,visit,hop,hops,jump,skip,lookLeft,get save(){return saveData},html:()=>scene().kind==="end"?endHtml():sceneHtml()}};
 })();
