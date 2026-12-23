@@ -598,7 +598,7 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   // A guided crash is heard too (tone 230, the classic death pitch); strangers missed a silent one. With studio audio
   // this is a soft note (review R15-1, open: the studio fail sound needs a reviewed sandbox key).
   else if(e==="die"){burst(HXe,y,"#f67f97",20);flash=Math.max(flash,.7);shake=10;vibrate(40);if(guided)tone(230,"crash_hit");}  // studio slot crash_hit (louder than a flip note); plain tone 230 without studio audio
-  else if(e==="star"){combo=S.got%3;winEffect(HXe,y);}
+  else if(e==="star"){combo=S.got%3;winEffect(HXe,y);if(W.lv.story&&W.lv.story.letter&&!W.lv.daily&&!S.lt)S.lq=1;}
   else if(e==="shield"){burst(HXe,y,"#8fe3ff",16);tone(720);say(W.lv.easy?"SHIELD READY":"SHIELD READY · STAR 2 LOST",W.lv.easy?"护盾就绪":"护盾就绪 · 失去第 2 颗星");}
   else if(e==="saved"){flash=.8;shake=8;burst(HXe,y,"#8fe3ff",24);tone(820);vibrate(25);say("SHIELD SAVED YOU","护盾抵挡！");}
   // Boost: a "BOOST!" flash on the touch (its line held 2 s) (a burst at the runner and a light screen flash), so a player sees the rail did it.
@@ -785,6 +785,8 @@ tick(dt){
  const spQ=!cueUp()&&!(toast&&toast.life>1e-6&&toast.rw);
  if(S&&!ended&&!crash&&spQ&&W.lv.step&&!stepSaid&&!stepOff&&PX+S.dist>=W.lv.step.x){stepSaid=true;say("SPEED +15%","加速 15%",1.8);toast.wn=1;}
  if(S&&!ended&&!crash&&spQ&&stepOff&&!offSaid){offSaid=true;say("SPEED BACK TO NORMAL · 3 HITS","恢复原速 · 撞了 3 次",1.8);toast.wn=1;}
+ // Story chapter 1: the level's letter line, once a try, after its first gold star, as soon as no other line is up.
+ if(S&&!ended&&!crash&&S.lq&&!S.lt&&!guideOn&&!(toast&&toast.life>1e-6)){const q=W.lv.story.letter;S.lt=1;S.lq=0;say(q.en,q.cn,1.8);}
  if(toast){toast.life-=dt;while(toast&&toast.life<=1e-6)toast=toast.then||null;}
  status();
 },
@@ -912,8 +914,12 @@ draw(){
  // then level, bar and boss meter in three separate rows under the lanes.
  // On guided levels (star 3 = no crash) the time never turns pink.
  const frac=Math.max(0,Math.min(1,S.dist/W.length)),over=!guided&&sec>W.limit,tStr=tText(sec)+" / "+W.limit+L("s"," 秒");
- const hx=P?270:180,hy=P?905:22,tn=tries[W.lv.id||"#"+idx]||1,nameLine=L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf()+(tn>1&&!guided&&!W.lv.daily?L(" · TRY "+tn," · 第 "+tn+" 次"):"");
- txt(hx,hy,nameLine,17,"#f2eaff");box(hx-100,hy+(P?18:16),200,6,"#ffffff26",3);box(hx-100,hy+(P?18:16),200*frac,6,"#ffe38a",3);
+ const hx=P?270:180,hy=P?905:22,tn=tries[W.lv.id||"#"+idx]||1,sty=W.lv.story,narOn=!!(sty&&sty.nar&&tn<=1&&!W.lv.daily&&S.t<5),
+  nameLine=narOn?L(sty.nar.en,sty.nar.cn):L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf()+(tn>1&&!guided&&!W.lv.daily?L(" · TRY "+tn," · 第 "+tn+" 次"):"");
+ // Story chapter 1 (director 05:28Z): the level's narrator line takes the name row for the first 5 s of its first try,
+ // shrunk to fit (500 px upright, 330 sideways; 11 px at the least).
+ let nz=17;if(narOn){c.font="800 17px system-ui,Segoe UI,sans-serif";const m=c.measureText&&c.measureText(nameLine),w=m&&m.width||0,room=P?500:330;if(w>room)nz=Math.max(11,Math.floor(17*room/w));}
+ txt(hx,hy,nameLine,nz,"#f2eaff");box(hx-100,hy+(P?18:16),200,6,"#ffffff26",3);box(hx-100,hy+(P?18:16),200*frac,6,"#ffe38a",3);
  // The best-% tick (a 2x12 notch in the fill colour across the track) at the best % this session; a cleared level
  // (best 100) keeps it at the bar's end (drawn at 99%, inside the track).
  {const bp=Math.min(99,bestP[W.lv.id]||0);if(bp>0&&!W.lv.daily)box(hx-101+2*bp,hy+(P?15:13),2,12,"#ffe38a",1);}

@@ -4,7 +4,7 @@
 // Per level: speed px/s, timeLimit s (star 3), length = finish x. Tune a level on its header line, objects one per line.
 // Laser cycle: off s of warning then on s of firing, offset by phase s (off 0 = always on). Boss n = lasers after it.
 window.FD_LEVELS=[
- {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:28.2,length:9000,boss:false,easy:true,rule:{gold:4,air:true},
+ {id:"L01",story:{nar:{en:"I'm Qing. Upstairs and downstairs haven't spoken in years.",cn:"我是小青。楼上和楼下，很久没说过话了。"},letter:{en:"Letter: \"Anyone still up there?\" Reply: \"Yes.\"",cn:"信：『楼上的人，你们还在吗？』回信：『在。』"},hook:{en:"Next: someone is waiting in the pinch point",cn:"下一关：有人在夹缝里等你"}},name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:28.2,length:9000,boss:false,easy:true,rule:{gold:4,air:true},
   // fd-8 teaching forks (upgrade.js): from x-lead (default 300) to x+w the world runs at 30% with the prompt until the
   // player taps; it prompts on each try until one tap in it, at most 3 untapped tries. F2 starts after the 5235 wall (R19-1).
   teach:[{x:2930,w:360,lead:270,en:"TAP · +1 GOLD",cn:"点一下 · +1 金星"},{x:5400,w:180,lead:120,en:"TAP · BOOST",cn:"点一下 · 加速"}],
@@ -62,7 +62,7 @@ window.FD_LEVELS=[
   {t:"wall",x:8640,from:"floor",n:1},
   {t:"wall",x:8940,from:"ceil",n:1}
  ]},
- {id:"L02",name:{en:"Pinch Point",cn:"夹缝"},speed:310,step:{x:4600,k:1.15},timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
+ {id:"L02",story:{nar:{en:"The track narrows. Don't let the letters scatter.",cn:"轨道变窄了。小心，别把信撞散。"},letter:{en:"Letter: \"Are you a carrier too?\" - a pink voice",cn:"信：『你也是送信的吗？』—— 一个粉色的声音"},hook:{en:"Next: letters fall, catch them in mid-air",cn:"下一关：信会往下掉，在半空接住它们"}},name:{en:"Pinch Point",cn:"夹缝"},speed:310,step:{x:4600,k:1.15},timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
   {t:"text",x:1273,y:250,en:"PINK BLOCK: FLIP TO THE OPEN SIDE",cn:"粉色方块：翻到空着的一边"},
   {t:"star",x:1403,y:126},
   {t:"block",x:1403,y:436},
@@ -108,7 +108,7 @@ window.FD_LEVELS=[
   {t:"block",x:10950,y:100},
   {t:"wall",x:11350,from:"floor",n:1}
  ]},
- {id:"L03",name:{en:"Hang Time",cn:"悬空"},speed:320,timeLimit:34.8,length:12160,boss:false,easy:true,objects:[
+ {id:"L03",story:{nar:{en:"Some letters float. Flip, flip again, catch them.",cn:"有些信飘在半空。翻一下，再翻一下，接住。"},letter:{en:"Letter: \"Mom, I'm fine down here.\"",cn:"信：『妈妈，我在楼下很好。』"},hook:{en:"Next: the old power line still hums",cn:"下一关：旧电线还通着电"}},name:{en:"Hang Time",cn:"悬空"},speed:320,timeLimit:34.8,length:12160,boss:false,easy:true,objects:[
   {t:"text",x:545,y:250,en:"BLOCKS FLOAT NOW · HANG IN THE MIDDLE",cn:"方块会悬空 · 学会在中间停留"},
   {t:"block",x:1441,y:268},
   {t:"star",x:1441,y:126},
@@ -149,7 +149,7 @@ window.FD_LEVELS=[
   {t:"wall",x:10593,from:"ceil",n:1},
   {t:"block",x:11105,y:430}
  ]},
- {id:"L04",name:{en:"Rail Rider",cn:"滑轨骑士"},forkSave:1.4,speed:330,timeLimit:35.2,length:13200,boss:false,objects:[
+ {id:"L04",story:{nar:{en:"They say the core shines on letters: a flip borrows its light, a letter pays it back.",cn:"老人们说：核心靠信发光。翻转借它的光，送到的信把光还回去。"},letter:{en:"Letter: \"Someone guards the wall of light.\"",cn:"信：『光墙那边，有人在守门。』"},hook:{en:"Next: the Warden knows your name",cn:"下一关：守门者知道你的名字"}},name:{en:"Rail Rider",cn:"滑轨骑士"},forkSave:1.4,speed:330,timeLimit:35.2,length:13200,boss:false,objects:[
   {t:"text",x:555,y:250,en:"LAND ON THE RAIL AND RIDE IT",cn:"落到滑轨上，跟着走"},
   {t:"plat",x:1413,y:268,w:990,dy:0,period:0},
   {t:"star",x:1875,y:238},
@@ -205,7 +205,7 @@ window.FD_LEVELS=[
   {t:"star",x:12260,y:126},
   {t:"star",x:12390,y:126}
  ]},
- {id:"L05",name:{en:"Laser Boss: Warden",cn:"激光首领：守门者"},intro:{en:"THE WARDEN GUARDS THE FIRST GATES · READ ITS BLINK",cn:"守门者把守第一道关 · 看懂它的闪烁"},defeat:{en:"THE WARDEN FALLS · TWIN EYES WATCH FROM LEVEL 10",cn:"守门者倒下了 · 第 10 关的双眼在盯着你"},speed:340,timeLimit:45,length:16320,boss:true,objects:[
+ {id:"L05",story:{nar:{en:"Warden: \"Go back, Qing.\" How does it know my name?",cn:"守门者：『小青，回去。』它怎么知道我的名字？"},letter:{en:"The light turns gold. The Warden was Ajin, the carrier before me.",cn:"光散成了金色。守门者是阿金，上一个送信的光。"},hook:{en:"Ajin: \"Stay away from the core. It takes back sparks that borrow more than they pay.\"",cn:"阿金：『别去核心。借得比还得多的火花，都会被它收回。』"}},name:{en:"Laser Boss: Warden",cn:"激光首领：守门者"},intro:{en:"THE WARDEN GUARDS THE FIRST GATES · READ ITS BLINK",cn:"守门者把守第一道关 · 看懂它的闪烁"},defeat:{en:"THE WARDEN FALLS · TWIN EYES WATCH FROM LEVEL 10",cn:"守门者倒下了 · 第 10 关的双眼在盯着你"},speed:340,timeLimit:45,length:16320,boss:true,objects:[
   {t:"text",x:565,y:250,en:"LASER BOSS · GET THROUGH EVERY GATE",cn:"激光首领 · 冲过每一道门"},
   {t:"wall",x:1517,from:"floor",n:1},
   {t:"star",x:1993,y:410},
