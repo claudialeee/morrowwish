@@ -1,9 +1,9 @@
-import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=vip-story-28";
-import { campaign } from "./campaign.mjs?v=vip-story-28";
+import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=vip-story-45";
+import { campaign } from "./campaign.mjs?v=vip-story-45";
 import {newNeighborTrial,advanceNeighborTrial,neighborTrialProof} from "./canon22-neighbor-trial.mjs";
 import {mirrorProof} from "./canon22-mirror.mjs";
 import {newSpatial,spatialInput,spatialProof,tickSpatial,spatialKind,startBridgeWalk,advanceBridgeWalk,animateStarPlatforms} from "./canon22-spatial.mjs?v=vip-p2-1";
-import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,advanceLibrary} from "./library-mechanisms.mjs?v=vip-story-28";
+import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,advanceLibrary} from "./library-mechanisms.mjs?v=vip-story-45";
 import {newSkyFlight,steerSkyFlight,tickSkyFlight,skyFlightProof,skyLaunch,skyLanding,skyPartsReady,skySurvey,skySurveyPath,skySurveyCache,landSkyFlight} from "./sky-flight.mjs?v=starbell-release-quality-r2-20261127";
 // Actual walkable region mechanics. Story progression is never stored here.
 export const layouts={
@@ -126,6 +126,7 @@ export function createExplorer(bridge,region,{deferForestMelody=false,deferHarbo
    const first=v.choice==="rescue"?"rescue:storm-boat":"puzzle:beam-mirrors";
    if(op!==first&&v.objective.includes(first))return {ok:false,reason:v.choice==="rescue"?"rescue-first":"beacon-first"};
   }
+  if(op==="repair:harbor"&&globalThis.State?.S?.vipRpg?.firstWin&&(globalThis.State.S.vipRpg.wild|0)<2)return {ok:false,reason:"gran-tassel-first"};/* story-1 (director 08:4xZ): the bell is repaired after Gran's tassel, so the ceremony is earned */
   if(op==="melody:harbor"&&v.objective.includes("repair:harbor"))return {ok:false,reason:"harbor-repair-first"};
   if(op.startsWith("melody:")&&!localNpcs().every(n=>readyResidents().includes(n.id)))return {ok:false,reason:"invite-local-cats"};
   if(region==="sky"&&skyLaunch[op]&&!skyPartsReady(v))return {ok:false,reason:"sky-parts-required"};

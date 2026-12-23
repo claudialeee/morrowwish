@@ -190,7 +190,9 @@ window.addEventListener('DOMContentLoaded', () => {
      const intro=document.getElementById('intro');if(intro&&!d){d=document.createElement('p');d.id='intro-daily';d.style.cssText='position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;margin:0;max-width:92%;box-sizing:border-box;padding:6px 12px;border-radius:999px;background:#fff8e9e6;font-size:14px;line-height:1.35;color:#5b4a2e;text-align:center';intro.append(d);} // pinned at the bottom: it never pushes the title up (stranger r19: clipped)
      if(d){const en=window.MorrowwishI18n?.get?.()!=='zh';d.textContent=en?'Daily check-in: day 7 of a streak brings bonus fish':'每日签到：连签第 7 天有额外小鱼';d.hidden=!has;}}catch{}
     const tagline=document.querySelector('.cb-intro-tagline');
-    if(tagline)tagline.textContent=en?'Follow the echoes of the Starbell and uncover lost memories.':'循着星铃的回响，寻找遗失的记忆。';
+    if(tagline)tagline.textContent=en?'When the Star Bell rang, every cat could find home. Then it broke.':'星铃一响，猫都找得到家。后来，它碎了。';
+    const who=document.getElementById('cb-intro-who');/* story-1 (director 06:04Z fix 3): the first screen says plainly that you are a cat */
+    if(who)who.textContent=en?'You are Sunny, a little cat who remembers nothing.':'你是小猫小曦，什么都不记得了。';/* OPENING-30S item 1 */
     const kicker=document.querySelector('.cb-save-picker-kicker');
     if(kicker)kicker.textContent=en?'Save Archive':'存档';
     document.getElementById('intro-slot-close')?.setAttribute('aria-label',en?'Close':'关闭');

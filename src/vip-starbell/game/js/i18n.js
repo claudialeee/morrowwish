@@ -739,6 +739,8 @@
     '猫猫纽带': 'Cat Bond',
     '星铃回响': 'Echoes of the Starbell',
     '循着星铃的回响，寻找遗失的记忆。': 'Follow the echoes of the Starbell and uncover lost memories.',
+    '星铃一响，猫都找得到家。后来，它碎了。': 'When the Star Bell rang, every cat could find home. Then it broke.',
+    '你是小猫小曦，什么都不记得了。': 'You are Sunny, a little cat who remembers nothing.',
     'STUDIO 工作室 呈现': 'STUDIO presents',
     '一群会思考的小猫咪住在你的庭院里。陪它们玩耍、喂养、建立': 'A yard full of thinking little cats lives with you. Play with them, feed them, build',
     '好感纽带': 'bonds of affection',

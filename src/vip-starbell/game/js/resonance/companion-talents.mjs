@@ -13,7 +13,7 @@ export function activateCompanionTalents(b){
  for(const actor of active){
   const id=actor.cat?.storyActor,skill=companionTalents[id];if(!skill||(uses[id]|0)>=limit||(uses[id]&&b.t-(at[id]??-99)<8))continue;
   let targets=[];const rank=talentRank(actor.cat),charge=12+4*(rank-1);
-  if(id==="qilan"&&b.t>=2&&b.ult<=100-charge){b.gainUlt(charge);targets=[actor];}
+  if(id==="qilan"&&b._vipWild!==2&&b.t>=2&&b.ult<=100-charge){/* story-1 (FUN-CHECK r7 trace): wild fight 1 has no Ultimate, so Skye's tailwind does not toast there */b.gainUlt(charge);targets=[actor];}
   else if(id==="yahe"){const weak=active.filter(f=>f.maxhp>0&&f.hp/f.maxhp<=.75).sort((a,c)=>a.hp/a.maxhp-c.hp/c.maxhp)[0];if(weak){b.healUnit(weak,weak.maxhp*(.20+.04*(rank-1)));targets=[weak];}}
   else if(id==="xiaomao"&&b.regionalCombat.cast&&active.some(f=>(f.shieldT||0)<1)){for(const f of active)f.shieldT=Math.max(f.shieldT||0,3.5+.75*(rank-1));targets=active;}
   if(!targets.length)continue;used.add(id);uses[id]=(uses[id]|0)+1;at[id]=b.t;fired.push(id);

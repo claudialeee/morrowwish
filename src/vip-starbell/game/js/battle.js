@@ -152,6 +152,7 @@ class CaptureBattle {
     // --- player runtime state: spread the team on the LEFT, INSIDE the playable band
     // [topMargin, H-bottomMargin] so cats are never hidden under the bottom control
     // cluster on tall phones ---
+    if (typeof document !== 'undefined') { const ui = document.getElementById('battle-ui'); ui?.removeAttribute('data-sb-guided'); ui?.removeAttribute('data-sb-first'); }
     this.team.forEach((f,i)=>{const top=this.topMargin,bot=this.H-this.bottomMargin;
       if(this.isPortraitArena()){f.x=this.W*(this.team.length===1?.5:.32+(i%2)*.36);f.y=top+(bot-top)*(.76+Math.floor(i/2)*.12);}
       else{f.x=this.W*(.18+(i%2)*.1);f.y=top+(bot-top)*(0.45+i*0.12);}
@@ -310,7 +311,7 @@ class CaptureBattle {
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
-    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[1]={...selected[1],zh:'朝守卫攻击一次',en:'Land an attack on the guardian',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:'用闪避避开预警区域',en:'Dodge out of the marked area'};return {steps:selected,i:0,_finishStamped:false,short:true};}
+    /* starbell-9c fix 5 (skill first taught in wild fight 2); story-1: fight 1 now teaches only the dodge. */if(this._guidedGuardian){/* story-1 (DIFFICULTY.md rev 1, bar A): fight 1 teaches one thing, the dodge; the cat walks in and claws by itself */const one=[{...steps[3],zh:touch?'🌀 圈合上时闪避，再点「毛球出击」反击':'🌀 圈合上时按空格闪避，再按 J 反击',en:touch?'🌀 Dodge as the ring closes, then tap Fluff Attack':'🌀 Space to dodge as the ring closes, then J to counter'}];/* story-1 round 11 (director 09:2xZ): one loop, dodge then claw */return {steps:one,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
   }
 
@@ -331,20 +332,35 @@ class CaptureBattle {
     // held during move/attack/skill) resume instead of standing frozen forever.
     c._stepT = (c._stepStarted === c.i) ? (c._stepT || 0) + dt : 0;
     c._stepStarted = c.i;
-    if (step.key !== 'finish' && c._stepT > (c.short?3.5:12)) { c.i++; c._stepStarted = -1;if(c.i>=c.steps.length){this._coachHighlight=null;this.coach=null;if(window.State&&State.S){State.S.battlePrefs={...(State.S.battlePrefs||{}),manualTutorialSeen:true,tutorialSeen:true};State.save();}} return; }
+    // VIP director F2: the guided guardian coach waits for the player; no step auto-advances.
+    if (step.key !== 'finish' && !this._guidedGuardian && c._stepT > (c.short?3.5:12)) { c.i++; c._stepStarted = -1;if(c.i>=c.steps.length){this._coachHighlight=null;this.coach=null;if(window.State&&State.S){State.S.battlePrefs={...(State.S.battlePrefs||{}),manualTutorialSeen:true,tutorialSeen:true};State.save();}} return; }
     if (step.key === 'finish' && !c._finishStamped) { this._coachFinishAt = this.t; c._finishStamped = true; }
     // show the coaching line + highlight the relevant control
     const en = window.MorrowwishI18n?.get?.() !== 'zh';
     this.hint = en ? step.en : step.zh;
     this._coachHighlight = step.hl;
+    // Scorer B 10:46Z: the guided first fight shows the controls one at a time (stick, then attack, skill, dodge).
+    if (this._guidedGuardian) { const ui = document.getElementById('battle-ui'); if (ui && ui.dataset.sbGuided !== step.key) ui.dataset.sbGuided = step.key; if (ui && !ui.dataset.sbFirst) ui.dataset.sbFirst = '1'; }
+    // VIP director F3: at the dodge step the guardian winds up a charge at the player, slowed, and waits for a dodge.
+    if (this._guidedGuardian && step.key === 'move' && this.game.mouse?.down) this._walkTo = { x: Math.max(BATTLE_MARGIN.side, Math.min(this.W - BATTLE_MARGIN.side, this.game.mouse.x)), y: Math.max(this.topMargin, Math.min(this.H - this.bottomMargin, this.game.mouse.y)) };
+    if (this._guidedGuardian && step.key === 'dodge') {
+      const me = this.me(), g = this.liveEnemies?.()[0];
+      if (me && g) {
+        this.slowmo = Math.max(this.slowmo || 0, .2); g.pose = 'windup';
+        c._warnT = (c._warnT || 0) - dt;
+        if (window.SBPounce) window.SBPounce.practiceRing(this, c, dt); else if (c._warnT <= 0) { c._warnT = .45; this.vfx.ring(me.x, me.y, { r0: 64, vr: -70, life: .45, color: '#ff5a5a', width: 4 }); }/* starbell-10: the ring closes slowly on the player; tap as it closes */
+        if (!c._warned) { c._warned = true; this.vfx.text(me.x, me.y - 72, en ? (window.SBPounce?.T.practice[1] || 'Wait for it') : (window.SBPounce?.T.practice[0] || '圈合上时闪'), '#ffd36b', 22); /* above the player, clear of the top HUD at 390 */ }
+        if (this._coachDodged && !c._chargeLanded) { c._chargeLanded = true; const ox = g.x, oy = g.y; g.x += (me.x - g.x) * .6; g.y += (me.y - g.y) * .6; this.vfx.slash?.(g.x, g.y, Math.atan2(g.y - oy, g.x - ox), '#ff6b8a', 80, .6); this.vfx.text(me.x, me.y - 50, en ? 'Dodged!' : '躲开了！', '#bff3c8', 22); }
+      }
+    }
+    if (this._coachNeedRelease && !this.game.mouse?.down) this._coachNeedRelease = false;
     // advance when the player completes the step
     if(step.done(this)){
-      if(step.key==='move')this._coachAttacked=0;
-      if(step.key==='attack')this._coachUsedSkill=false;
-      if(step.key==='skill')this._coachDodged=false;
+      if(step.key==='move'){this._coachAttacked=0;this._coachNeedRelease=!!this.game.mouse?.down;}/* starbell-8 item 4: one hold never finishes two lessons */
+      if(step.key==='attack'){this._coachUsedSkill=false;this._coachDodged=false;}
       c.i++;
       if(c.i>=c.steps.length){
-        this._coachHighlight=null;this.coach=null;
+        this._coachHighlight=null;this.coach=null;document.getElementById('battle-ui')?.removeAttribute('data-sb-guided');
         if(window.State&&State.S){
           State.S.tutorialDone=true;
           State.S.battlePrefs={...(State.S.battlePrefs||{}),manualTutorialSeen:true,tutorialSeen:true};
@@ -360,7 +376,8 @@ class CaptureBattle {
   coachHoldsEnemies() {
     const c = this.coach; if (!c) return false;
     const k = c.steps[c.i]?.key;
-    return k === 'move' || k === 'attack' || k === 'skill';
+    // VIP guided guardian: the dodge step holds the guardian on a telegraphed charge until the player dodges.
+    return k === 'move' || k === 'attack' || k === 'skill' || (k === 'dodge' && !!this._guidedGuardian);
   }
 
   refreshFieldDuo(){
@@ -375,6 +392,7 @@ class CaptureBattle {
       [this.duo.a.uid,this.duo.b.uid].every(uid=>this.team.some(f=>f.alive&&f.cat.uid===uid)));
   }
   castDuo(){
+    /* review r1 #4: fight 1 hides these buttons, and the keys obey the same rule for the player's cat */if(this._guidedGuardian&&this._firstSafe)return false;
     if(!this.duoReady())return false;
     const d=this.duo,fs=this.team.filter(f=>f.alive&&[d.a.uid,d.b.uid].includes(f.cat.uid));
     this.duoCharge=0;this.duoCd=17;this.duoUses++;
@@ -1066,7 +1084,7 @@ class CaptureBattle {
       return false;
     const aim=this.autoAim(f,target,f.projSpeed||300);
     f._aim=aim;
-    this.fireBasic(f,aim);
+    this.fireBasic(f,aim,true);
     return true;
   }
 
@@ -1781,6 +1799,13 @@ class CaptureBattle {
   // Ally AI: a non-active team cat fights on its own — flanks near the player,
   // dodges incoming fire, and focus-fires the commander's target when one is set.
   updateAllyAI(dt, f) {
+    // Scorer B 10:46Z: while the guided first fight is still practising (move/attack/skill), the partner walks beside
+    // the player instead of fighting the guardian somewhere else on the screen.
+    // starbell-9b line 2: while the finish pick is open the partner also walks beside the player, so an idle player never wins it.
+    if ((this._guidedGuardian && this.coach && ['move','attack','dodge'].includes(this.coach.steps[this.coach.i]?.key)/* story-1: the ally waits through the dodge practice too */) || this._fp?.open) { const me = this.me(); if (me && me !== f) {
+      const tx = me.x + (f.x < me.x ? -52 : 52), ty = me.y + 12, dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
+      if (d > 10) { const v = Math.min(d, f.speed * this.moveMul(f) * dt); f.x += dx / d * v; f.y += dy / d * v; f.moving = true; f.face = dx < 0 ? -1 : 1; } else { f.moving = false; f.face = me.face; }
+      f.x = clamp(f.x, BATTLE_MARGIN.side, this.W - BATTLE_MARGIN.side); f.y = clamp(f.y, this.topMargin, this.H - this.bottomMargin); return; } }
     let tgt = this.commandedTarget(f.x, f.y);
     // SOFT focus-fire role exception: an assassin may peel off the shared focus to a reachable
     // low-HP pick-off (manual commandTarget still overrides — skip the exception then).
@@ -1917,6 +1942,12 @@ class CaptureBattle {
     if (K['a'] || K['arrowleft']) mx -= 1;
     if (K['d'] || K['arrowright']) mx += 1;
     if (joy && joy.active && Math.hypot(joy.dx,joy.dy) > 0.10) { mx += joy.dx; my += joy.dy; }
+    // starbell-8 item 4 (stranger F ad7f921e zh 4): in the guided move lesson a press on the stick ring with no drag still walks the cat toward the beast.
+    else if (joy && joy.active && f === this.me() && this._guidedGuardian && this.coach?.steps[this.coach.i]?.key === 'move') { const g = this.nearestEnemy?.(f.x, f.y); if (g) { const dx = g.x - f.x, dy = g.y - f.y, d = Math.hypot(dx, dy) || 1; if (d > 60) { mx += dx / d; my += dy / d; } } }
+    // VIP director 10:14Z: the guided move step also walks to a clicked spot or a tapped key.
+    if ((mx || my) && f === this.me()) this._walkTo = null;   // any held key or stick input replaces a walk target
+    if (this._walkTo && (!this.coach || this.coach.steps[this.coach.i]?.key !== 'move')) this._walkTo = null;   // only on the move step
+    if (!mx && !my && this._walkTo && f === this.me()) { const dx = this._walkTo.x - f.x, dy = this._walkTo.y - f.y, d = Math.hypot(dx, dy); if (d < 10) this._walkTo = null; else { mx = dx / d; my = dy / d; } }
     if (f.rootT > 0 || (f._beamRoot > 0) || (f._castRoot > 0) ||
         (f.dashT > 0 && f.pounce)) { mx = 0; my = 0; }
     // Dash is moved in tick by its locked direction; manual movement must not
@@ -1936,14 +1967,15 @@ class CaptureBattle {
     } else { f.moving = false; }
     // Dashing without a held direction travels along the dodge's chosen flee heading
     // (_dashAim), NOT the aim reticle — so a standing dodge never lurches into the enemy.
-    if (f.dashT > 0 && !mx && !my) { const a = f._dashAim != null ? f._dashAim : this.aim; f.x += Math.cos(a) * f.speed * 3 * dt; f.y += Math.sin(a) * f.speed * 3 * dt; }
+    if (f.dashT > 0 && !mx && !my && !f._dashIn) { const a = f._dashAim != null ? f._dashAim : this.aim; f.x += Math.cos(a) * f.speed * 3 * dt; f.y += Math.sin(a) * f.speed * 3 * dt; }
     f.x = clamp(f.x, BATTLE_MARGIN.side, this.W - BATTLE_MARGIN.side);
     f.y = clamp(f.y, this.topMargin, this.H - this.bottomMargin);
 
     // edge-triggered actions
     const pressed = k => K[k] && !this._prevKeys[k];
     // basic attack: left mouse held OR J
-    if (m.down || K['j'] || (this.game.isTouch&&this.game.touchAutoFire)) this.fireBasic();
+    // review s9 r1 #2: phone auto-fire is not a tap, so it never raises the range cue (fight 1 still refuses the far basic, quietly).
+    if (m.down || K['j'] || (this.game.isTouch&&this.game.touchAutoFire&&!this.sbHand()) || (this._guidedGuardian&&this._firstSafe&&!this.coach&&!this.sbHand())/* story-1: fight 1 claws by itself */ /* story-1 round 11: not in fight 1 and wild fight 1, where the player presses the claw */) this.fireBasic(undefined, undefined, !(m.down || K['j']));
     if (pressed('q')) this.skillQ();
     if (pressed('e')) this.skillE();
     if (pressed(' ')) this.dodge();
@@ -1984,13 +2016,62 @@ class CaptureBattle {
     });
   }
 
+  /* scorer B 9b fix 6: in fight 1 the attack reach is drawn around the cat (dashed; bright when the target is out of reach) before 「太远」 ever bites */
+  drawRangeHint(ctx){const f=this.me?.();if(!f?.alive||this.autoMode||!(this._guidedGuardian&&this._firstSafe))return;const e=this.nearestEnemy?.(f.x,f.y);if(!e?.alive)return;const r=this.basicAttackRange(f,e),far=Math.hypot(e.x-f.x,e.y-f.y)>r;ctx.save();ctx.globalAlpha=far?.6:.25;ctx.setLineDash([9,8]);ctx.strokeStyle=far?'#ffd36b':'#fff6d8';ctx.lineWidth=far?3:2;ctx.beginPath();ctx.arc(f.x,f.y,Math.max(0,r),0,Math.PI*2);ctx.stroke();ctx.restore();}
+  rangeCue(f,quiet){
+    const e=this.nearestEnemy?.(f.x,f.y);if(!e?.alive)return false;const reach=this.basicAttackRange(f,e),d=Math.hypot(e.x-f.x,e.y-f.y);
+    if(d<=reach)return false;if(quiet)return true;const now=performance.now()/1000;if(now-(this._rangeCueAt||-9)<1.5)return true;this._rangeCueAt=now;this._rangeCues=(this._rangeCues||0)+1;
+    this.vfx?.ring?.(f.x,f.y,{r0:reach,vr:0,life:.9,color:'#ffd36b',width:3});
+    const far=window.MorrowwishI18n?.get?.()!=='zh'?'Too far: get closer':'太远：走近一点';this.vfx?.text?.(f.x,f.y-58,far,'#fff1b8',18);
+    /* director 18:03Z line 1: the refusal is named on the attack button too */const nm=document.querySelector('#mv-basic .mv-name'),short=window.MorrowwishI18n?.get?.()!=='zh'?'Too far':'太远';if(nm&&nm.textContent!==short){const old=nm.textContent;nm.textContent=short;clearTimeout(this._rangeBtnT);this._rangeBtnT=setTimeout(()=>{if(nm.textContent===short)nm.textContent=old;},1200);}
+    return true;
+  }
+
+  // story-1 round 11 (director 09:2xZ): in fight 1 and wild fight 1 the player presses the claw. The foe drops to 0 only to the
+  // player's own claw or skill (pressed in the last 0.8 s); after 3 missed stun windows Luna or the ally may finish it, so neither fight stalls.
+  sbHand(){return !this.autoMode&&!this.done&&!!((this._guidedGuardian&&this._firstSafe)||this._vipWild===2||this._vipWild===3);}/* starbell-12 (scorer B item 1): wild fight 2 keeps the claw by hand, so it adds only the Ultimate */
+  sbHandFloor(e,next){
+    if(!this.sbHand()||!e?.maxhp||(this._sbMissed|0)>=3)return 0;
+    if((this.t||0)-(this._sbMineAt??-9)<.8)return 0;
+    if(next<1&&this._sbHeldAt==null)this._sbHeldAt=this.t||0;
+    return 1;
+  }
+  guidedFloor(e){
+    if(!this._guidedGuardian||!e?.maxhp)return 0;
+    return this.coach?e.maxhp*.15*(this.coach.steps.length-this.coach.i):(this._firstSafe&&(this._sbDodges|0)<2)?e.maxhp*[.5,.12][this._sbDodges|0]/* story-1 (FUN-CHECK r5): 2 toughness segments, so fight 1 ends after 2 dodges *//* story-1: each dodged lunge breaks one of 3 toughness segments */:0;/* starbell-10: no hidden hold; the armour is visible (regional-combat pounceHit) */
+  }
+  atGuidedFloor(){if(this.coach?.steps[this.coach.i]?.key==='attack')return false;/* review s9 r3 #1: the attack lesson's own hit is never refused */const e=this.liveEnemies?.()[0];const fl=this.guidedFloor(e);return fl>0&&e.hp<=fl+e.maxhp*.05;}
+  floorCue(f){
+    const now=performance.now()/1000;if(now-(this._floorCueAt||-9)<1.5)return;this._floorCueAt=now;this._floorCues=(this._floorCues||0)+1;
+    const en=window.MorrowwishI18n?.get?.()!=='zh',t=this.coach?(en?'Do the lesson first':'先完成这一课'):(en?'Wait for its glow, then dodge':'等它发光，再闪避');
+    this.vfx?.text?.(f.x,f.y-58,t,'#fff1b8',18);
+  }
+  dashIn(f){
+    const e=this.nearestEnemy?.(f.x,f.y);if(!e?.alive||f.dashT>0||f.pounce||f._castRoot>0||f._beamRoot>0||f.rootT>0)return false;
+    const reach=this.basicAttackRange(f,e),d=Math.hypot(e.x-f.x,e.y-f.y),go=d-reach+10;if(go<=0)return false;
+    f._dashAim=Math.atan2(e.y-f.y,e.x-f.x);f._dashReach=go;f._dashTravel=0;f.dashT=.45;f.pounce=true;f._pounceSkill=null;f._pounceDmg=0;f._dashIn=true;
+    return true;
+  }
+
   // actions accept an optional fighter + aim so ALLIES can use them too.
-  fireBasic(f, aim) {
+  fireBasic(f, aim, auto) {
     f = f || this.me(); if (f.cd.basic > 0) return;
+    if (f === this.me() && !auto) this._sbMineAt = this._sbClawAt = this.t || 0; // story-1 round 11: the player's own claw press (fight 1, wild fight 1)
+    // director 18:03Z line 1 (no basic hit below 5%, ever): in fight 1 a far tap is refused, not spent on a -1 hit.
+    // Outside fight 1 the cue still shows and the basic still fires.
+    // starbell-9 lane (18:30Z): a refused tap stalled lesson 2 ("hit it once") for a player who stays far, so in fight 1 an explicit
+    // far tap dashes the cat in to claw range (a short glide, no contact hit) and the claw lands on a following tap; auto-fire stays quiet.
+    // review s9 r2 #1: fight 1 only (_firstSafe); other guardian fights keep the old basic. r2 #7: no dash-in on the walk lesson.
+    // review s9 r3 #2: the cue runs in every fight; only fight 1 refuses (and dashes in).
+    // review s9 r4 #1: a floor-held boss names the lesson first (no 'too far' and no glide toward a beast that cannot drop).
+    if (f === this.me() && this._guidedGuardian && this._firstSafe && this.atGuidedFloor()) { if (!auto) this.floorCue(f); return; }
+    if (f === this.me()) { const far = this.rangeCue(f, !!auto); if (far && this._guidedGuardian && this._firstSafe) { if ((!auto||!this.coach)/* story-1: after the lesson it walks in by itself */ && this.coach?.steps[this.coach.i]?.key !== 'move') this.dashIn(f); return; } }
     if (this._debug) this._dbgFiringCat = f;   // debug-log: who is actually firing this basic
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me() && this._obs) this._obs.fires++;    // aggression signal
-    if (f === this.me()) this._coachAttacked = (this._coachAttacked || 0) + 1;   // coach: step 2
+    if (f === this.me() && !this._coachNeedRelease) this._coachAttacked = (this._coachAttacked || 0) + 1;   // coach: step 2 (starbell-8 item 4: not from the hold that finished step 1)
+    // starbell-9 range cue (scorer F on 8c: out of range a basic did -1, 0.7% of the bar, and nothing said to move closer):
+    // a basic fired from beyond reach shows the reach ring around the cat and a one-line "too far" hint, at most once per 1.5 s.
     // CHOSEN BASIC SKILL: if the player slotted a low-power attack as their basic
     // (incl. 烈焰猫爪), fire THAT as the left-click attack instead of the toy toss.
     // It keeps a short, basic-like cadence (floored CD) and still marks itself isBasic
@@ -2714,7 +2795,7 @@ class CaptureBattle {
       if (!info) continue;
       if (info.dps) {
         const d = f.maxhp * info.dps * dt;
-        f.hp = Math.max((this.coach || this._firstSafe) ? 1 : 0, f.hp - d);
+        f.hp = Math.max((this.coach || this._firstSafe || this._vipNoLose) ? 1 : 0, f.hp - d);
         if (Math.random() < dt * 3) this.vfx.text(f.x + (Math.random() * 16 - 8), f.y - 18, '-' + Math.max(1, Math.round(f.maxhp * info.dps)), info.color, 10);
         if (f.hp <= 0 && f.alive) this.onFaint(f);
       }
@@ -2726,7 +2807,9 @@ class CaptureBattle {
   }
 
   skillQ(f, aim) {
+    /* review r1 #4: fight 1 hides these buttons, and the keys obey the same rule for the player's cat */if(this._guidedGuardian&&this._firstSafe&&(f||this.me?.())===this.me?.())return false;/* review r2 #1: keys and buttons call with no cat */
     f = f || this.me(); if (f.cd.q > 0 || f._castRoot>0 || f._beamRoot>0) return false;
+    if (f === this.me()) this._sbMineAt = (this.t || 0) + 1.5; // story-1 round 11: the player's own skill can finish a hand-claw fight (its hit lands after the wind-up, up to 1.4 s)
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me()) this._coachUsedSkill = true;      // coach: step 3
     const sk = f.qSkill;
@@ -3158,7 +3241,7 @@ class CaptureBattle {
     // Never draw the old 190px laser or pre-hit every enemy on its segment.
     // 元素冲刺微调: stealthFrames (dark) = longer i-frames through the dash; knockMul
     // (water) = heavier shove on contact (read in the contact-knockback at tick time).
-    f.dashT=.24;f.inv=sk&&sk.stealthFrames?.5:.28;f.pounce=true;f._dashAim=aim;
+    f.dashT=.24;f.inv=sk&&sk.stealthFrames?.5:.28;f.pounce=true;f._dashIn=false;f._dashAim=aim;
     // Gap-closer travel must actually REACH a ranged kiter (who holds ~200px, enemyRangeBand max
     // ~248). The old 120px lunge fell 30–80px short every time, so a melee frontliner could never
     // stick to a kiting enemy ("突不到敌人"). 175px closes that gap in one dash.
@@ -3235,8 +3318,8 @@ class CaptureBattle {
       if (f._dashReach != null && f._dashTravel >= f._dashReach - .01) f.dashT = 0;
       if (f._pounceSkill?.element === 'elec'&&!window.CatBondSkillFX?.drawTravel) this.vfx.trail(f.x, f.y, '#ffe6a1', 3);
     }
-    // contact on the nearest foe (resolves ONCE, then ends the pounce)
-    if (f.pounce) {
+    // contact on the nearest foe (resolves ONCE, then ends the pounce). A fight-1 dash-in (dashIn) is a glide only, never a hit.
+    if (f.pounce && !f._dashIn) {
       let tgt = null, td = 1e9;
       for (const o of foes) { if (!o || !o.alive) continue; const d = Math.hypot(o.x - f.x, o.y - f.y); if (d < td) { td = d; tgt = o; } }
       if (tgt && (tgt.flash || 0) <= 0 && (tgt.inv || 0) <= 0 && td < (f.r || 18) + ((tgt.r || 18) * .6)) {
@@ -3284,7 +3367,7 @@ class CaptureBattle {
   // takes a hard hit + knockback. Shares the pounce travel/contact machinery but
   // reaches farther and hits harder than the default dash leap.
   flyingPounce(f, aim, sk, dmg, col) {
-    f.dashT = 0.29; f.inv = 0.32; f.pounce = true; f._dashAim = aim; f._pounceSkill = sk;
+    f.dashT = 0.29; f.inv = 0.32; f.pounce = true; f._dashIn = false; f._dashAim = aim; f._pounceSkill = sk;
     // 飞扑 reaches FARther than the dash (it's the dedicated gap-closer): 210px fully closes a
     // ranged kiter's ~200px standoff so a melee frontliner can land on a fleeing target.
     f._pounceDmg=dmg;f._dashReach=210;f._dashTravel=0;
@@ -3578,7 +3661,9 @@ class CaptureBattle {
   }
 
   skillE(f, aim) {
+    /* review r1 #4: fight 1 hides these buttons, and the keys obey the same rule for the player's cat */if(this._guidedGuardian&&this._firstSafe&&(f||this.me?.())===this.me?.())return false;/* review r2 #1: keys and buttons call with no cat */
     f = f || this.me(); if (f.cd.e > 0 || f._castRoot>0 || f._beamRoot>0) return false;
+    if (f === this.me()) this._sbMineAt = (this.t || 0) + 1.5;
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     const sk = f.eSkill;
     if(sk&&(sk.kind==='heal'||sk.kind==='buff')){
@@ -3596,7 +3681,7 @@ class CaptureBattle {
     } else {
       // no learned E skill → the classic pounce (contact-damage lunge)
       f.dashT=.26;f.inv=.3;
-      f.pounce=true;f._dashAim=aim;
+      f.pounce=true;f._dashIn=false;f._dashAim=aim;
       f._pounceSkill={id:'starterEPounce',kind:'pounce',element:f.element,power:1,ultCost:0};
       f._dashReach=135;f._dashTravel=0;f._pounceDmg=null;
       this.vfx.shockwave(f.x,f.y,col);
@@ -3610,9 +3695,15 @@ class CaptureBattle {
     return true;
   }
   dodge(f,preferredDirection) {
-    f = f || this.me(); if (!f?.alive||f.dodgeCd > 0||f._castRoot>0||f._beamRoot>0) return false;
+    const byPlayer = !f;/* story-1 bar A: the player's own Dodge (button, key, tap) calls dodge() with no fighter; the auto-evasion code passes one */
+    f = f || this.me();
+    // VIP F3 (supervisor 10:07Z): at the guided dodge step a tap always dodges; a skill's cast root, stretched by the slow-mo, must not swallow it.
+    if (f && f === this.me() && this._guidedGuardian && this.coach?.steps[this.coach.i]?.key === 'dodge') { f._castRoot = 0; f._beamRoot = 0; f.dodgeCd = Math.min(f.dodgeCd || 0, 0); }
+    if (!f?.alive||f.dodgeCd > 0||f._castRoot>0||f._beamRoot>0) return false;
     if(f===this.me())window.MorrowwishAudio?.effect?.('combat_dodge');
-    if (f === this.me()) this._coachDodged = true;         // coach: step 4
+    if(f===this.me()&&byPlayer)this._sbDodgeAt=this.t;/* starbell-10: the lunge grades this tap against the impact; story-1 hardening: only the player's own Dodge (no fighter argument) counts; the 07:0xZ 'no-tap win' was the probe's in-page J10 bot calling b.dodge(), not the game */
+    if (f === this.me()) this._coachDodged = window.SBPounce?.practice?.(this)!==false;         // coach: step 4 (starbell-10: an early practice tap repeats the step)
+    if (f._dashIn) { f.pounce = false; f._dashIn = false; f._dashReach = null; f._dashTravel = 0; }   // review s9 r2 #6: a dodge during a dash-in is a full dodge
     // A real escape tool now: a LONG i-frame dash that travels AWAY from danger,
     // plus a short bullet-time on every use so it actually buys breathing room.
     f.dodgeCd = 1.2; f.dashT = 0.32; f.inv = 0.5;
@@ -3690,6 +3781,7 @@ class CaptureBattle {
   // the fight has stakes); a hurt squad defends harder. Keeps auto play from being
   // an untouchable robot that strafes every shot. (Playtest + owner feedback.)
   autoDodgeChance(f){
+    if(f&&f===this.me()&&this._guidedGuardian&&this._firstSafe)return 0;/* story-1 hardening (bar A): the player's cat never auto-dodges in fight 1, so the dodge stays the player's lesson */
     const hp = f && f.maxhp ? f.hp / f.maxhp : 1;
     // Lowered (owner: auto cats "躲得太准/太多", played like a robot): a healthy squad now eats
     // a clear MAJORITY of single shots. Still ramps up when badly hurt so a near-death cat defends
@@ -3774,10 +3866,12 @@ class CaptureBattle {
       return false;
     }
     if(this.ult<100){
-      this.game.toast({zh:'必杀能量不足',en:'Not enough ultimate energy'});
+      /* starbell-9 item 5 (director 16:36Z): a tap before the meter is full says why and how to fill it */
+      const pct=Math.floor(this.ult);this.game.toast({zh:'必杀还没充满（'+pct+'/100）：出招和闪避会充能',en:'Ultimate not full yet ('+pct+'/100): attack and dodge to fill it'});
       return false;
     }
     const f=this.me(),skill=f.ultSkill;
+    this._sbMineAt=(this.t||0)+2.5; // starbell-12 (supervisor r8 #1): only an Ultimate that really fires counts as the player's own finish (its hits land through the cut-in)
     const locked=this.lockedEnemy()||this.nearestEnemy(f.x,f.y);
     if(locked){
       this._lockIdx=locked.i;
@@ -4235,6 +4329,8 @@ class CaptureBattle {
   }
 
   gainUlt(n) {
+    /* starbell-9c fix 5: the Ultimate has its first moment in wild fight 2 (the finish pick); in fight 1 the meter stays empty. */
+    if(this._guidedGuardian&&this._firstSafe){this.ult=0;return;}/* every guardian is _guidedGuardian; only fight 1 has _firstSafe */
     const before = this.ult;
     this.ult = Math.min(100, this.ult + n);
     // Rising edge: the instant the meter first fills, announce it (banner + sting +
@@ -4250,15 +4346,16 @@ class CaptureBattle {
   // cohort fired 0 ults). While full & manual: re-flash the ready banner every
   // few seconds, and after a longer idle auto-cast it once so they SEE the payoff.
   tickUltReminder(dt){
-    if(this.autoMode||this.ultCinematic){ this._ultReadyT=0; this._ultRemindT=0; return; }
+    if(this.autoMode||this.ultCinematic||this.coach){ this._ultReadyT=0; this._ultRemindT=0; return; }
     if(this.ult<100){ this._ultReadyT=0; this._ultRemindT=0; return; }
     this._ultReadyT=(this._ultReadyT||0)+dt;        // total idle-while-ready (drives the failsafe)
     this._ultRemindT=(this._ultRemindT||0)+dt;      // cadence counter for re-flashing the prompt
-    if(this._ultRemindT>=3 && this._ultReadyBanner<=0){     // re-arm the prompt periodically
+    if(this._ultRemindT>=3 && this._ultReadyBanner<=0 && !(this.ultCd>0)){     // re-arm the prompt periodically
       this._ultReadyBanner=1.2; this._ultRemindT=0;
       window.MorrowwishAudio?.effect?.('ready');
     }
-    if(this._ultReadyT>=9 && !this._ultAutoFired){          // failsafe auto-cast so the payoff is never missed
+    // starbell-9b review r1 #1 / r2 #1: the region-1 loop fights price the full meter (finish pick, banking), so the reminder flashes but the idle auto-cast never spends it
+    if(this._ultReadyT>=9 && !this._ultAutoFired && !this._vipWild && !this._vipPickFight/* supervisor r5 #2: the pick fight prices the full meter too */){          // failsafe auto-cast so the payoff is never missed
       this._ultAutoFired=true;
       this.game.toast({en:'Auto-unleashing your ultimate!',zh:'自动释放必杀技！'});
       this.ultimate();
@@ -4898,7 +4995,8 @@ class CaptureBattle {
     }
     // combo chain decays if you stop landing hits (需持续操作维持)
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0 && this.combo > 0) this.breakCombo(); }
-    this.gainUlt(8 * dt);                  // passive charge; active combat charges faster
+    // starbell-9 line 1 (director 16:13Z): in the region-1 loop fights (wild fights 2-3, _vipWild) the Ultimate is earned, never waited for: no passive charge.
+    if (!this._vipWild) this.gainUlt(8 * dt);                  // passive charge; active combat charges faster
 
     this.updateTeamBlackboard();           // SQUAD COORDINATION: shared focus target, computed once/frame
     this.readInput(dt);
@@ -4928,7 +5026,7 @@ class CaptureBattle {
       if (f._camoT > 0) { f._camoT -= dt; if (f._camoT <= 0) f._ambush = false; }  // camo (纸箱) untargetable window; lapses the ambush too
       if (f.dashT > 0) f.dashT -= dt;
       else if(f.pounce){
-        f.pounce=false;f._pounceSkill=null;f._pounceDmg=null;
+        f.pounce=false;f._pounceSkill=null;f._pounceDmg=null;f._dashIn=false;
         f._dashReach=null;f._dashTravel=0;
       }
       if (f.dodgeCd > 0) f.dodgeCd -= dt;
@@ -5296,12 +5394,12 @@ class CaptureBattle {
       :touch
         ?(this.captureReady
           ?(english?'Wild cat almost tamed! Keep attacking!':'野猫快被收服了！继续攻击！')
-          :this.ult>=100
+          :this.canUltimate()&&!this.coach&&!this._vipLungeOpen
             ?(english?'Ultimate ready! Tap the cyclone button':'必杀技已准备好，点击旋风按钮')
             :(english?'Slide left to move · Hold right to attack · Tap Dodge'
               :'左侧滑动移动 · 右侧按住攻击 · 点击闪避'))
         :(this.captureReady?(english?'Wild cat almost tamed! Keep attacking!':'野猫斗志快耗尽了，收服它！')
-          :(this.ult>=100?(english?'Ultimate ready! Press R':'必杀能量已满！按 R 释放')
+          :(this.canUltimate()&&!this.coach&&!this._vipLungeOpen?(english?'Ultimate ready! Press R':'必杀能量已满！按 R 释放')
             :(packN>1?(english?`Wild pack ${live.length}/${packN} · aim with the mouse · Q/E skills`:`野猫群 ${live.length}/${packN} 只 · 鼠标瞄准 · Q/E 技能`)
               :(english?'Aim with the mouse · click to claw · Q/E skills · Space to dodge':'鼠标瞄准 · 左键猫爪 · Q/E 技能 · 空格闪避'))));
 
@@ -5310,6 +5408,7 @@ class CaptureBattle {
       const step=this.coach.steps[this.coach.i];
       if(step)this.hint=english?step.en:step.zh;
     }
+    if(this._guidedGuardian&&this._firstSafe&&!this.coach)this.hint=english?'Tap Dodge as the ring closes':'圈合上时点「闪避」';/* story-1 bar B: fight 1 claws by itself, so its hint names the one thing to do */
     // CAPTURE-not-KO moment (你不是打死它，是收服它): when the last wild cat's 斗志
     // empties, don't just win — play a brief capture beat (the cat stops fighting, a
     // warm ring + hearts pull it in) before finishing. tickCaptureSeq() calls finish.
@@ -6267,6 +6366,7 @@ class CaptureBattle {
       if (info.rewind) {
         let lo = e.hp; for (const h of e._hpHist) if (h.hp < lo) lo = h.hp;
         if (this.resonanceFinale && lo < e.hp) { this.hurtEnemy(e,e.hp-lo,e.x,e.y,true); }
+        else if (lo < e.hp && this._firstSafe) { this.hurtEnemy(e, e.hp - lo, e.x, e.y, true); }
         else if (lo < e.hp) { const d = e.hp - lo; e.hp = lo; this.vfx.text(e.x, e.y - 40, '⏪ 回溯 -' + Math.round(d), info.color, 16); this.vfx.ring(e.x, e.y, { r0: 10, vr: 480, life: 0.5, color: info.color, width: 5 }); if (e.hp <= 0 && e.alive) { e.alive = false; this._lastDropped = e; this.spawnBurst(e.x, e.y, '💫', info.color, 12); } }
         delete e.status[tg]; e.tags = (e.tags || []).filter(t => t !== tg); continue;
       }
@@ -6274,7 +6374,8 @@ class CaptureBattle {
       if (info.dps) {
         const d = e.maxhp * info.dps * dt;
         if(this.resonanceFinale){this.hurtEnemy(e,d,e.x,e.y,true);continue;}
-        e.hp = Math.max(0, e.hp - d);
+        if (this._firstSafe) { this.hurtEnemy(e, d, e.x, e.y, true); continue; }
+        e.hp = Math.max((this._vipWild||this._vipPickFight)&&this.finishPickFloor?this.finishPickFloor(e, true):0, this.sbHandFloor?this.sbHandFloor(e, e.hp - d):0, e.hp - d); // story-1 (supervisor r3 #8, r4 #1): the W3 finish-pick floor also holds damage over time, without hurtEnemy's Ultimate gain or bursts
         if (Math.random() < dt * 3) this.vfx.text(e.x + (Math.random() * 16 - 8), e.y - 18, '-' + Math.max(1, Math.round(e.maxhp * info.dps)), info.color, 10);
         if (e.hp <= 0 && e.alive) { e.alive = false; this._lastDropped = e; this.spawnBurst(e.x, e.y, '💫', info.color, 10); this.game.toast(e.sp.name + ' 倒下了！'); }
       }
@@ -6351,8 +6452,14 @@ class CaptureBattle {
     // Let the player finish movement/attack/skill/dodge practice before
     // an allied AI cat can accidentally end the only guided encounter.
     const lessonPending=this.coach&&this.coach.steps[this.coach.i]?.key!=='finish';
+    // VIP stranger run on dc752ca6c / director F1-F2: no single hit (a skill cut-in) may end the guided fight; each takes at most 22% HP,
+    // and while the coach runs the guardian keeps 15% HP per step still to do, so partner hits cannot empty it before the player acts.
+    const ph=window.SBPounce?.pounceHit?.(this,e);if(ph)scaled*=ph.mul;/* starbell-10: x0.4 through the fight-1 armour, x3 in a counter window */
+    if (this._firstSafe && e.maxhp) scaled = Math.min(scaled, (e._sbCapHp||e.maxhp) * .22);/* starbell-10: the cap stays at 22% of the pre-resize spirit */
     // VIP stranger run 09:12Z: the guided first fight needs at least 3 player attacks before it can end.
-    e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3))?1:0, e.hp - scaled);
+    e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(this._guidedGuardian&&this.coach)?e.maxhp*.15*(this.coach.steps.length-this.coach.i-(this.coach.steps[this.coach.i]?.key==='attack'&&!(this._coachAttacked>=1)?1:0)/* review s9 r4 #2: the attack lesson's counted hit may drop one floor */):(this._guidedGuardian&&this._firstSafe&&(this._sbDodges|0)<2)?e.maxhp*[.5,.12][this._sbDodges|0]/* story-1 (FUN-CHECK r5): 2 toughness segments, so fight 1 ends after 2 dodges *//* starbell-5: it survives until its one unprompted lunge has played */:(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3&&(this._sbMissed|0)<3/* story-1 round 11 (script check #3): the 3-miss guard also lifts the 3-claw floor, so a player who never claws is not stuck at 1 HP */))?1:0, this.finishPickFloor?this.finishPickFloor(e,isDot):0, this.sbHandFloor?this.sbHandFloor(e,e.hp-scaled):0/* story-1 round 11 */, e.hp - scaled);
+    // VIP (PA 09:38Z): the guided first win lands on a slow-motion final hit.
+    if (this._firstSafe && e.hp <= 0 && !this._finalSlowmo) { this._finalSlowmo = true; this.slowmo = Math.max(this.slowmo || 0, 1.1); this.flash = Math.max(this.flash || 0, .25); this.shakeT = Math.max(this.shakeT || 0, .3); this.vfx?.text?.(e.x, e.y - 60, window.MorrowwishI18n?.get?.() !== 'zh' ? 'Final hit!' : '最后一击！', '#fff1b8', 24); }
     // PROGRESS-GATED SPECIAL (playtest P0): charge the enemy's must-dodge special in
     // proportion to the HP just removed, so a cat being burst down in ~5s still telegraphs
     // and fires its one forcing-function beat ON THE WAY to death instead of never (the old
@@ -6399,6 +6506,8 @@ class CaptureBattle {
       this.vfx.impactType?.(e.x,e.y,tier,
         {color:tier==='crit'?'#fff4cf':tier==='heavy'?'#ffdf9d':'#fff2c0',
           angle:normal.angle});
+      // starbell-7 (director 08423fd4 fix 5, en "I barely did anything"): a bright flash ring on every landed hit.
+      this.vfx.ring?.(e.x,e.y,{r0:16,vr:150,life:.2,color:'#fffbe8',width:5});
       // CONNECT TICK: a short, combo-pitched pop so every landed hit is audible
       // (previously only the swing had sound → players couldn't tell a hit landed).
       // Throttled ~70ms and pitch rises with the combo for a satisfying ladder.
@@ -6410,9 +6519,9 @@ class CaptureBattle {
     // Skill-aware numbers: a POISE/stagger critical produces a gold snap
     // even if hardcore damage modifiers keep its numeric damage modest.
     const critNumber=hitTier==='crit',strongNumber=hitTier==='heavy';
-    const big=critNumber?21:strongNumber?17:
+    const big=ph?.big?24:critNumber?21:strongNumber?17:
       this.combo>=15?18:this.combo>=6?15:13;
-    const numberColor=critNumber?'#ffe2a2':strongNumber?'#fff0cf':
+    const numberColor=ph?ph.tone/* starbell-10: grey through armour, gold only on a counter hit, else white */:critNumber?'#ffe2a2':strongNumber?'#fff0cf':
       this.combo>=15?'#ffd36b':'#fff';
     // CONTINUOUS damage (beam / DoT) ticks 8×/sec — one tiny "-2" floater per tick reads as
     // trivial chip damage even when the per-second total is solid. Instead ACCUMULATE per enemy
@@ -6476,7 +6585,7 @@ class CaptureBattle {
     // Barrier (shieldT) reduction now lives in resolveHit, which every enemy hit
     // routes through. hurtMe lands the (already shield-adjusted) damage.
     dmg *= this.passiveFactor(f,'incoming');
-    f.hp = Math.max((this.coach || this._firstSafe) ? 1 : 0, f.hp - dmg);
+    f.hp = Math.max((this.coach || this._firstSafe || this._vipNoLose) ? 1 : 0, f.hp - dmg);
     if(dmg>0&&this.t-(this._lastHurtSfx??-5)>.24){
       window.MorrowwishAudio?.effect?.('combat_hurt');
       this._lastHurtSfx=this.t;
@@ -6597,7 +6706,10 @@ class CaptureBattle {
       const heavyMove=!!skill?.heavy||['melee','dash','pounce','leap'].includes(skill?.kind);
       const hitTier=continuous?null:alreadyStaggered?'crit':heavyMove?'heavy':'light';
       const before=target.hp;
-      this.hurtEnemy(target,dealt,x,y,continuous,false,hitTier);
+      // starbell-8 item 11 (director 16:36Z): in fight 1 every basic hit takes a visible chunk, at least 7% of the boss bar after hurtEnemy's scaling,
+      // so a novice wins in at most 15 basic hits (the lesson floors still hold the HP until each lesson is done).
+      const chunk=(isBasic&&dealt>0&&this._guidedGuardian&&this._firstSafe&&target.maxhp&&!continuous)?Math.max(dealt,target.maxhp*.085):dealt;/* review r2 F2/F3: 8.5% before hurtEnemy's x0.9 and the 0.94 suppression floor keeps each chunk >= 7%; a fully blocked hit (dealt 0) gets none */
+      this.hurtEnemy(target,chunk,x,y,continuous,false,hitTier);
       if(target.hp<before)this.interruptPendingCast(target,hitTier);
       if(dealt>0){
         this._lastPoiseHitEnemy=target.i;
@@ -6819,6 +6931,7 @@ class CaptureBattle {
     } catch (_) {}
   }
   finish(win) {
+    if (typeof document !== "undefined") { const ui = document.getElementById("battle-ui"); ui?.removeAttribute("data-sb-guided"); ui?.removeAttribute("data-sb-first"); }
     this.done = true; this.result = win ? 'win' : 'flee'; this.shakeT = 0.5;
     // A loss is a true DEFEAT (counts toward the mercy band) only on a team wipe or
     // the time-cap stalemate. If a cat is still standing and the clock didn't run out,
@@ -6972,6 +7085,7 @@ class CaptureBattle {
       window.CatBondWardArt?.drawFlatWall?.(ctx,wall,this.t);
     // vfx under-layer (trails, rings, muzzle)
     this.vfx.draw(ctx,'back');
+    this.drawRangeHint(ctx);
     window.CatBondSkillFX?.drawTravel(ctx,this._travelFX||[],this.t);
     this.drawSkillStrokes(ctx);
     this.drawBeams(ctx);
@@ -7296,7 +7410,8 @@ class CaptureBattle {
       const tagOffset=e.visualKind==="forge-guardian"?Math.min(118,Math.max(88,this.H*.23)):Math.max(94,Math.round(this.catScale('enemy')*99)+(e.regionalEnemy?10:0));
       // Phones: a boss's name, level, HP and poise already sit in the top bar; the arena tag would cover the sprite.
       const bossOnPhone=this.W<600&&e.isBoss;
-      if(!e.finaleActor&&!bossOnPhone)this.hpTag(ctx, e.x, Math.max(26,e.y-tagOffset), e.hp / e.maxhp, GameData.RARITY[e.sp.rarity].color,
+      /* starbell-10 (scorer B 9d zh 059, D5): on a phone a tag that would sit under the top HUD and party cards is drawn below the cat instead */let tagY=Math.max(26,e.y-tagOffset);if(this.W<600&&tagY-23<(this.topMargin||0))tagY=e.y+56;
+      if(!e.finaleActor&&!bossOnPhone)this.hpTag(ctx, e.x, tagY, e.hp / e.maxhp, GameData.RARITY[e.sp.rarity].color,
         `${elemSym} ${combatLabel} Lv.${e.level}`, {current:e.poise,max:e.poiseMax,stagger:e.staggerT,recovering:e.poiseRecovering});
       // Finale locks, shields and copied memories use the dedicated objective HUD, not collectible-cat labels.
       // Compact status grid BELOW the HP + poise card. Lift the card to reserve
@@ -7492,13 +7607,17 @@ class CaptureBattle {
       ctx.restore();
     }
     // Ult-ready announcement banner (one-time when the meter first fills).
-    if(this._ultReadyBanner>0){
+    // Scorer B afa36e3f #5: never say "ready" while the Ultimate button still shows a cooldown.
+    if(this._ultReadyBanner>0&&!(this.ultCd>0)&&!this.coach&&!this._vipLungeOpen&&!this._fp?.open){/* starbell-10c item 4: not over the finish pick *//* director 17686126 #3: no "Ultimate ready" before lesson 4/4 ends */
       const k=Math.min(1,this._ultReadyBanner/1.4);
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.4); ctx.textAlign='center';
       ctx.font='900 '+(this.game.isTouch?22:30)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
-      ctx.fillStyle='#9d7bff'; ctx.shadowColor='#c3a6ff'; ctx.shadowBlur=16;
-      ctx.fillText(this.game?.keyless||window.__game?.keyless?(en?'⚡ Ultimate ready · tap':'⚡ 必杀就绪 · 点按释放'):(en?'⚡ ULTIMATE READY — press R':'⚡ 必杀就绪 — 按 R 释放'),W/2,this.topMargin+44);
+      // Scorer B 10:46Z: readable on the beige stage: a deep violet fill over a white outline.
+      const ultTxt=this.game?.keyless||window.__game?.keyless?(en?'⚡ Ultimate ready · tap':'⚡ 必杀就绪 · 点按释放'):(en?'⚡ ULTIMATE READY — press R':'⚡ 必杀就绪 — 按 R 释放');
+      ctx.lineJoin='round'; ctx.lineWidth=6; ctx.strokeStyle='#ffffff'; ctx.strokeText(ultTxt,W/2,this.topMargin+44);
+      ctx.fillStyle='#4b1fb8'; ctx.shadowColor='#c3a6ff'; ctx.shadowBlur=8;
+      ctx.fillText(ultTxt,W/2,this.topMargin+44);
       ctx.restore();
     }
     // Ultimate RESULT banner — scaled to what the ult actually did (total dmg + KOs).
@@ -7524,7 +7643,7 @@ class CaptureBattle {
     // Compact combo badge instead of huge layered text across the cats.
     if(this.combo>=2){
       ctx.save();
-      const x=W-56,y=Math.max(this.topMargin+60,115);
+      /* scorer B 9b fix 2: on phones the combo badge sits above the move bar, clear of the enemy card */const x=W-56,y=this.game.isTouch?this.H-this.bottomMargin-26:Math.max(this.topMargin+60,115);
       ctx.globalAlpha=.67+.25*Math.max(0,this.comboT)/1.3;
       ctx.fillStyle='rgba(45,58,64,.54)';
       ctx.beginPath();ctx.roundRect(x-32,y-17,65,29,12);ctx.fill();

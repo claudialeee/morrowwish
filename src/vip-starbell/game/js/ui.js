@@ -1,5 +1,7 @@
 // ui.js — all overlay panels & menus. Talks to State + Game.
 
+// story-1 (director 08:2xZ): the fight-1 motive box; keep equal to guardianMotives.harbor in js/resonance/regional-combat.mjs (pinned by tests/story-1).
+const FIRST_MOTIVE=['星铃碎后，黑雾凝成了铃舌兽。','When the Star Bell broke, the mist became the Belltongue Beast.'];
 const UI = {
   game: null,
   openCatUid: null,
@@ -114,6 +116,9 @@ const UI = {
           b.cycleTarget();
           this.game.syncTouchBattleUI();
           return;
+        }
+        if(m==='basic'&&this.game.isTouch&&!b.autoMode&&b.sbHand?.()){/* story-1 round 11: in fight 1 and wild fight 1 each tap is one claw */
+          b.castMove('basic');this.game.touchAutoFire=false;this.game.syncTouchBattleUI();return;
         }
         if(m==='basic'&&this.game.isTouch&&!b.autoMode){
           if(!this.game.touchAutoFire)b.castMove('basic');
@@ -2769,11 +2774,21 @@ const UI = {
       '<div class="prebattle-control-item"><b>'+icon+' '+key+'</b><span>'+desc+'</span></div>').join('')+'</div>';
   },
   // VIP (director 08:30Z, ~15 lines before Start): the guided first fight shows the title, the clue and Start only.
-  trimFirstPrep(en){
+  // director 17686126 crit 2 #4: the first wild-cat fights (Gran's tassel) open a light menu: title, level, control mode, Start.
+  // Element counters, team setup, auto-pick, duo hint, skill notes and difficulty wait until later fights.
+  trimWildPrep(){const card=document.querySelector('#panel .card');if(!card)return;card.classList.add('sb-light-prep');
+    for(const el of card.querySelectorAll('#battle-difficulty-details,.prebattle-quick-select,#bp-duo-hint,#battle-team-details,#battle-prep-skills,#bp-matchup,.prebattle-squad,.prebattle-control-grid')){el.hidden=true;el.style.setProperty('display','none','important');} // self-play v42 x38-69s: CSS display on the folds beat [hidden]
+  },
+  trimFirstPrep(en,opts={}){
     if(State.S?.battlePrefs?.manualTutorialSeen)return;const card=document.querySelector('#panel .card');if(!card)return;card.classList.add('cb-first-prep');
-    for(const el of card.querySelectorAll('.capture-mode-picker,#battle-difficulty-details,.prebattle-quick-select,#bp-duo-hint,#battle-team-details,#battle-prep-skills,#bp-matchup,.prebattle-squad'))el.hidden=true;
+    /* story-1 (director 07:46Z ruling a): fight 1 has no prep card; the practice ring is its only lesson. Before the first win the only guardian is the bell room. */if(opts.regionalGuardian&&!State.S?.vipRpg?.firstWin){/* director 08:2xZ: the signed motive line (STORY-OUTLINE section 2) is one narration box right before fight 1, one tap, outside the fight; the same words as guardianMotives.harbor in regional-combat.mjs */for(const el of card.children)el.hidden=true;const m=document.createElement('p');m.className='sb-motive';m.setAttribute('role','button');m.tabIndex=0;m.textContent=en?FIRST_MOTIVE[1]:FIRST_MOTIVE[0];const tap=document.createElement('span');tap.className='sb-motive-tap';tap.setAttribute('aria-hidden','true');tap.textContent='▸';m.append(tap);card.append(m);card.dataset.sbAutoGo='1';const go1=e=>{if(card.dataset.sbGone)return;card.dataset.sbGone='1';e?.preventDefault?.();e?.stopPropagation?.();const go=document.getElementById('bp-go');if(go&&!go.disabled)go.click();};card.addEventListener('click',go1,true);m.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')go1(e);});m.focus?.();return;}
+    for(const el of card.querySelectorAll('.capture-mode-picker,#battle-difficulty-details,.prebattle-quick-select,#bp-duo-hint,#battle-team-details,#battle-prep-skills,#bp-matchup,.prebattle-squad,#bp-cancel'))el.hidden=true; // director 09:38Z: the × still closes it
     // VIP stranger run 09:12Z: at most 2 lines: the title and the clue's first sentence.
     for(const p of card.querySelectorAll('p.sub')){if(p.dataset.guardianClue==='true'){const t=p.textContent.trim(),m=t.match(/^.*?[。.!！](\s|$)/);p.textContent=(m?m[0]:t).trim();}else p.hidden=true;}
+
+    // first-play audit 19:34Z item 4: one line bridges cozy exploring and the real-time fight
+    if(!card.querySelector('.sb-fight-bridge')){const b=document.createElement('p');b.className='sub sb-fight-bridge';b.textContent=en?'Real-time fight: you dodge, your cat attacks by itself.':'实时战斗：你来闪避，猫会自己打。';/* story-1: fight 1 teaches only the dodge */const h=card.querySelector('h2');h?h.after(b):card.prepend(b);}
+    /* rule J2 (Addendum J): the skill mark shows before fight 1 */if(!card.querySelector('.sb-j-prep')){const j=document.createElement('p');j.className='sub sb-j-prep';j.textContent=en?'Dodge 2 lunges to break it':'躲开 2 次扑击，就能打穿它';/* story-1: the fight-1 goal (bar A) *//* starbell-10: the same 准 n/2 as the HUD */(card.querySelector('.sb-fight-bridge')||card.querySelector('h2'))?.after(j);}
   },
   // VIP guardian prep: clue, Starbell record and mode choice first; team and skills fold into "More".
   condenseGuardianPrep(opts,en){
@@ -2795,7 +2810,7 @@ const UI = {
   },
   battlePrepSkillCard(team,en){
     return '<details id="battle-prep-skills" class="prebattle-skills">'+
-      '<summary><span>ⓘ '+(this.game?.keyless?(en?'Battle buttons':'战斗按钮说明'):(en?'Battle buttons · Basic / Q / E / R / Dodge':'战斗按钮说明 · 普攻 / Q / E / R / 闪避'))+'</span>'+
+      '<summary><span><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" style="vertical-align:-3px;margin-right:4px"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="9" y="8.6" width="2" height="6" rx="1" fill="currentColor"/><circle cx="10" cy="5.8" r="1.2" fill="currentColor"/></svg>'+(this.game?.keyless?(en?'Battle buttons':'战斗按钮说明'):(en?'Battle buttons · Basic / Q / E / R / Dodge':'战斗按钮说明 · 普攻 / Q / E / R / 闪避'))+'</span>'+
       '<small>'+(en?'Expand':'展开')+'</small></summary>'+
       '<div id="battle-prep-skills-body" class="prebattle-skills-body">'+
       this.battlePrepSkillMarkup(team,en)+'</div></details>';
@@ -2930,7 +2945,8 @@ const UI = {
       <div class="btn-row prebattle-actions"><button class="btn gold" id="bp-go">${en?'Start battle':'开始战斗'}</button>
       <button class="btn ghost" id="bp-cancel">${en?'Not now':'暂不出战'}</button></div>`);
     this.setupPrebattleDialog();
-    this.trimFirstPrep(en);
+    this.trimFirstPrep(en,opts);
+    if(!opts.storyTitle&&!opts.mastery&&!opts.bossElement&&!opts.regionalGuardian&&!opts.objectiveEncounter&&window.WorldMap?.currentRegion==="harbor"&&State.S?.vipRpg?.firstWin&&(State.S?.vipRpg?.wild|0)<2)this.trimWildPrep();
     if(opts.regionalGuardian)this.condenseGuardianPrep(opts,en);
     const refreshMatchup=roster=>{const hint=document.getElementById("bp-matchup");if(!hint)return;const field=roster.slice(0,2);hint.innerHTML=this.matchupWarning(field,wildSp,en,opts.bossElement);if(opts.regionalGuardian){const t=window.CatBondTalentPractice?.talents||{};for(const cat of field){const talent=t[cat.storyActor];if(!talent)continue;const row=document.createElement("p");row.className="tiny";row.textContent=State.catName(cat)+" · "+talent.name[en?1:0]+" · "+(en?"Rank ":"阶级 ")+(window.CatBondTalentPractice.rank(cat)||1);hint.append(row);}const pair=window.CatRelations?.chosen?.()||[];if(pair.length===2&&pair.every(c=>field.some(f=>f.uid===c.uid))){const row=document.createElement("p");row.className="tiny";row.textContent=en?"Chosen duo starts together: resonance can trigger once charged and unlocked.":"选定搭档同时首发：解锁且能量充满后可释放合击。";hint.append(row);}}};
     this.bindSquadPicker(selected,refreshMatchup);

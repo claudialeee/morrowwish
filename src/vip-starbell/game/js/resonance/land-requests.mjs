@@ -2,13 +2,13 @@
 // Each land's two residents ask a few small things the save can already prove. A finished request pays 铃音 once
 // through vipChimes' bonus ledger; all of a land's requests, plus its chapter, bring a letter. After the ending, the
 // "六地记得你" page collects them. Claims and read letters live per save in State.S.vipRequests.
-import {campaign} from "./campaign.mjs?v=vip-story-28";
-import {bonusChimes,chimeState} from "./vip-chimes.mjs?v=vip-story-28";
-import {progress as discoveryProgress,discoveries} from "./regional-discoveries.mjs?v=vip-story-28";
-import {VIGNETTES,reached as echoReached} from "./bell-score.mjs?v=vip-story-28";
-import {slotImage} from "./vip-art-slots.mjs?v=vip-story-28";
-import {beaten,trialsFinished} from "./guardian-trials.mjs?v=vip-story-28";
-import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=vip-story-28";
+import {campaign} from "./campaign.mjs?v=vip-story-45";
+import {bonusChimes,chimeState} from "./vip-chimes.mjs?v=vip-story-45";
+import {progress as discoveryProgress,discoveries} from "./regional-discoveries.mjs?v=vip-story-45";
+import {VIGNETTES,reached as echoReached} from "./bell-score.mjs?v=vip-story-45";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-story-45";
+import {beaten,trialsFinished} from "./guardian-trials.mjs?v=vip-story-45";
+import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=vip-story-45";
 
 const order=campaign.scenes.map(s=>s.id);
 const chapterOf=r=>campaign.scenes.filter(s=>s.chapter===r).map(s=>s.id);
@@ -41,12 +41,12 @@ export const REQUESTS=Object.freeze([
   ["在风铃镇的海边找旧风铃路标。","Find the old chime landmark by the sea in Windchime Town."]),
  R("harbor-tide","harbor","jiedeng",3,{kind:"guardian",id:"tidecave",need:1},
   ["铃不会撒谎，会撒谎的是学铃的。潮音洞里那家伙，你去听听真的那一声。","Bells don't lie. The ones copying them might. Go hear the real ring in the Tide Cave."],
-  ["风铃镇的古铃修好后，去潮音洞打败学舌兽。","Once Windchime's bell is mended, defeat the Mockingtongue in the Tide Cave."]),
+  ["风铃镇的古铃修好后，去潮音洞打败仿铃精。","Once Windchime's bell is mended, defeat the Mockingtongue in the Tide Cave."]),
  R("harbor-bells","harbor","jiedeng",1,{kind:"ambient",id:"jiedeng:maintain-lighthouse"},
   ["每家的门铃声都不一样。陪我挨家听一遍，记下来，谁也不会再找不着家。","Every house has its own doorbell. Walk the street with me and write them down, so no one loses their way home again."]),
  R("harbor-mock","harbor","jiedeng",3,{kind:"clean",key:"guardian:tidecave"},
   ["学舌的那家伙，最会骗人。你再去会它一回，照样赢它。","That copycat loves tricking you. Face it once more and beat it again."],
-  ["再打败学舌兽一次。赢过以后，可以在潮音洞再战。","Defeat the Mockingtongue again. After a win, it can be fought again in the Tide Cave."]),
+  ["再打败仿铃精一次。赢过以后，可以在潮音洞再战。","Defeat the Mockingtongue again. After a win, it can be fought again in the Tide Cave."]),
  R("forest-roots","forest","yuchuan",3,{kind:"guardian",id:"forest",need:3},
   ["路会转，根不会。林子深处那团回响，你再会它一回。打出三声好铃，根就睡踏实了。","Paths turn. Roots don't. Face that echo deep in the woods once more. Three clean bells, and the roots will sleep sound."],
   ["守卫战拿到三铃。故事走完以后，林子深处的古根巨兽可以再战。","Earn three bells against the guardian. After the story ends, the Ancient Root Beast deep in the woods can be fought again."]),

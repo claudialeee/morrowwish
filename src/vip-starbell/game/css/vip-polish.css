@@ -42,6 +42,51 @@ html[data-mw-fullscreen-game] body #cb-header #cb-home,html body #stage #cb-home
 html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!important;box-sizing:border-box}
 /* rpg-title.css sets the title and battle system menu to 40px with (3,1,2) selectors; these outrank them. */
 :root body #stage:has(#intro:not(.hide)) #cb-system-toggle,:root body #stage:has(#battle-ui.on) #cb-system-toggle,:root body #stage #cb-system-toggle{min-height:44px!important;min-width:44px!important}
+#battle-touch-joystick.coach-pulse{animation:coachPulse .9s ease-in-out infinite;box-shadow:0 0 0 3px #ffd36b,0 0 18px 4px rgba(255,200,90,.75);border-radius:50%} /* director (h): the stick pulses on the move step */
+/* Director (d): the dialogue Continue button answers every tap: it presses in, and a tap that cannot advance yet shakes it. */
+.res-visible-next:active{transform:scale(.95)}
+.res-visible-next.res-nudge{animation:resNudge .32s ease-in-out}
+@keyframes resNudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+/* director CHANGES 2 (Addendum A): each lesson pulses its own control and dims the rest. */
+#battle-ui[data-sb-guided] .move-bar .move:not(.coach-pulse),#battle-ui[data-sb-guided] #battle-touch-joystick:not(.coach-pulse),#stage:has(#battle-ui[data-sb-guided]) #battle-touch-joystick:not(.coach-pulse){opacity:.4!important;filter:saturate(.5)}
+/* Ultimate arrow (director, cheap): in the guided first fight a ready Ultimate gets a bouncing arrow. */
+#battle-ui[data-sb-first] #ult-btn.ready{position:relative;overflow:visible!important}
+#battle-ui[data-sb-first] #ult-btn.ready::after{content:"▼";position:absolute;inset:-5px;border:3px solid #e0a94a;border-radius:16px;font-size:13px;line-height:1;text-align:center;color:#c9861c;padding-top:1px;animation:sb-ult-arrow .8s ease-in-out infinite alternate;pointer-events:none}
+@keyframes sb-ult-arrow{from{opacity:.45}to{opacity:1}}
+/* feedback checker r7: the MORROW·WISH stamp sat over the bottom-right battle labels. */
+#stage:has(#battle-ui.on) .studio-stamp{display:none!important}
+/* director 17686126 #2: the lunge decision line stays put above the controls until the lunge resolves */
+#sb-lunge-call{position:absolute;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 190px);z-index:9;width:max-content;max-width:calc(100% - 100px);box-sizing:border-box;background:#fff6e0f2;border:3px solid #c81e1e;border-radius:14px;padding:7px 12px;color:#7a2a10;text-align:center;pointer-events:none;line-height:1.3;box-shadow:0 4px 14px rgba(80,20,0,.25)}
+#sb-lunge-call b{display:block;font-size:15px;font-weight:900;color:#b31616}#sb-lunge-call span{display:block;font-size:13px;font-weight:800}
+#battle-ui:not(.on) #sb-lunge-call{display:none}
+/* story-1 round 11 (director 09:2xZ): the claw pulses in a stun window, and after a window passed with no claw */html #stage #battle-ui.on .move#mv-basic.sb-claw-pulse{animation:coachPulse .6s ease-in-out infinite;box-shadow:0 0 0 3px #ffd36b,0 0 18px 4px rgba(255,200,90,.8)!important}
+#mv-dodge.sb-lunge-pulse{animation:coachPulse .6s ease-in-out infinite;box-shadow:0 0 0 3px #ffd36b,0 0 18px 4px rgba(255,200,90,.8)!important}
+/* scorer B 9b fix 1: the Starbell rule sits beside the bell while it arms (first two Starbell fights) */
+#sb-echo-tip{position:absolute;right:86px;bottom:var(--cb-echo-bottom,178px);z-index:11;max-width:min(230px,calc(100% - 100px));background:#fffbe8;border:2px solid #d9a441;border-radius:12px;padding:6px 10px;font:800 13px/1.35 var(--cb-font-body,sans-serif);color:#5a3a10;pointer-events:none;box-shadow:0 3px 10px rgba(60,30,0,.25)}
+#sb-echo-tip[data-state="now"]{border-color:#c81e1e;color:#9a1414}#battle-ui:not(.on) #sb-echo-tip{display:none}
+/* scorer B 9b fix 3: the prep card and battle banners are opaque, so earlier text never shows through */
+html #panel>.card{background:#fffaf0!important;backdrop-filter:none!important}
+/* starbell-9c (scorer F 9b en guess 5): the panel opens at once, so the prep card is never seen half-faded over the map labels */
+html #panel.panel.open{animation:none!important;opacity:1!important}
+html .toast.toast-battle{background:#fffbea!important;backdrop-filter:none!important}
+/* rule J (Addendum J): fight 1's dodge mark on the HUD, and the boss bar's locked 30% while the guardian holds */
+#battle-ui #sb-j-mark{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 250px);z-index:6;padding:3px 10px;border-radius:12px;background:#fff8e6;border:1px solid #d9b56a;color:#5a4320;font:800 13px/1.3 var(--cb-font-body);white-space:nowrap;pointer-events:none}
+#battle-ui #sb-j-mark.sb-j-done{background:#ffe9a8;border-color:#c99a2e}
+.battle-enemy-track{position:relative}
+/* starbell-10 plan item 9 (en 011): the attack button sits on an opaque plate with a dark edge, so the flower art never shows through its label */
+#stage #battle-ui.on.touch-battle .move#mv-basic{background:#fff8ea!important;border:2px solid #8a6a3a!important;box-shadow:0 2px 8px rgba(40,28,10,.45)!important;opacity:1!important}
+#stage #battle-ui.on.touch-battle .move#mv-basic .mv-name,#stage #battle-ui.on.touch-battle .move#mv-basic .mv-k{color:#4a2f55!important}
+/* starbell-10 plan item 15: the main-story button on the town map pulses with a hand until wild 1 is won */
+@keyframes sbMainPulse{0%,100%{box-shadow:0 0 0 0 rgba(224,169,74,.75)}50%{box-shadow:0 0 0 9px rgba(224,169,74,0)}}
+@keyframes sbMainHand{0%,100%{transform:translate(0,0)}50%{transform:translate(-4px,-4px)}}
+[data-quest-kind="main"].sb-main-pulse{position:relative;animation:sbMainPulse 1.2s ease-out infinite;border-color:#e0a94a!important}
+[data-quest-kind="main"].sb-main-pulse::after{content:"👆";position:absolute;right:-6px;bottom:-18px;font-size:24px;pointer-events:none;animation:sbMainHand .9s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){[data-quest-kind="main"].sb-main-pulse,[data-quest-kind="main"].sb-main-pulse::after{animation:none}}
+/* starbell-10 item 10 (H3): the hand-finish price on the attack control during the finish pick */
+html #stage #battle-ui #mv-basic .sb-fp-keep{display:block;font-size:12px;line-height:1.15;font-weight:800;white-space:nowrap;margin:2px auto 0;color:#5a3a00}
+/* starbell-10b (supervisor, item 9): the attack name is two lines plus its price, so its cooldown chip sits above the button, not on "Fluff" */html #battle-ui .move-bar .move#mv-basic .cd{top:-15px!important}
+/* starbell-10c bar 6: the HP fill takes the track corners */html #battle-ui .battle-enemy-track{overflow:hidden!important}html #battle-ui #battle-enemy-hp-fill{border-radius:inherit!important}
+html #sb-rpg-card .rc-pick .rc-cost{display:block;font-size:12px;font-weight:600;opacity:.8;margin-top:2px}
 /* Garden hotspots: when the garden layer is inactive (map, battle) its hidden buttons drop out of layout instead of
    sitting past the phone edge, and the facility button's art-anchored x (world.js, up to ~91% on a cropped
    portrait garden) is clamped so the whole button and its label stay on screen. Wide screens are unchanged. */
@@ -79,3 +124,107 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
  #stage .sg-discovery .sg-discovery-label,#stage .sg-discovery[data-quest-primary="false"] .sg-discovery-label{white-space:normal!important;max-width:104px!important;text-align:center;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-overflow:clip}
 }
 @media (max-width:480px){#stage .sg-discovery[data-quest-primary="true"] .sg-discovery-label{font-size:13px!important;max-width:120px!important;-webkit-line-clamp:3} /* the quest label reads whole (Inspect the old door sign) */}
+/* VIP stranger run 09:12Z: at phone width the studio stamp sits under the game's buttons (it covered 「→风铃镇」). */
+@media (max-width:600px){#stage .studio-stamp{z-index:1!important;opacity:.55;pointer-events:none}}
+
+/* VIP stranger run on dc752ca6c: the guided prep panel fits its two lines and its Start button (no empty sheet). */
+#stage #panel .card.cb-first-prep{height:auto!important;min-height:0!important;flex:0 0 auto!important;margin-top:auto!important;margin-bottom:auto!important}
+#stage #panel .card.cb-first-prep>*{flex:0 0 auto!important;min-height:0!important}
+/* The coach card is the one prompt while it is up; the floating hint would repeat it over the boss. */
+#stage #battle-ui.on:has(#battle-coach-card:not([hidden])) .battle-hint{display:none!important}
+#stage #battle-ui #battle-hint[hidden]{display:none!important} /* guided first fight: the coach card is the only prompt, even when the help overlay hides it */
+/* Director RETURN 10:28Z (f): garden labels read whole at phone width, not only the quest one. */
+@media (max-width:480px){#stage .sg-discovery .sg-discovery-label{white-space:normal!important;max-width:128px!important;overflow:visible!important;text-overflow:clip!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3}}
+/* Scorer B 10:46Z: the guided first fight brings in its controls one at a time; the rest wait until it is over. */
+#battle-ui[data-sb-guided] #mv-e,#battle-ui[data-sb-guided] #ult-btn,#battle-ui[data-sb-guided] #mv-lock,#battle-ui[data-sb-guided] #duo-burst,
+#battle-ui[data-sb-guided] #ult-wrap,#battle-ui[data-sb-guided] #btn-auto,#battle-ui[data-sb-guided] #battle-help-toggle,#battle-ui[data-sb-guided] #cb-region-combat,#battle-ui[data-sb-guided] #cb-echo-bell,
+#battle-ui[data-sb-guided=move] #mv-basic,#battle-ui[data-sb-guided=move] #mv-q,#battle-ui[data-sb-guided=move] #mv-dodge,
+#battle-ui[data-sb-guided=dodge] #mv-basic,
+#battle-ui[data-sb-guided=attack] #mv-q,#battle-ui[data-sb-guided=attack] #mv-dodge{visibility:hidden!important;pointer-events:none!important}
+/* Scorer B afa36e3f #6: after the lessons the guided first fight still keeps the region support box (never explained there),
+   the Manual toggle and the help button out, so the 390 HUD stays light and the retreat chip clears the boss HP bar. */
+#battle-ui[data-sb-first] #cb-region-combat,#battle-ui[data-sb-first] #btn-auto,#battle-ui[data-sb-first] #battle-help-toggle,#battle-ui[data-sb-first] #btn-flee{display:none!important}
+/* starbell-5, 390 HUD (scorer B afa36e3f #6, director HUD load): the guided first fight shows only the stick, Fluff Attack, the skill, Dodge, the Starbell and the Ultimate. The Starbell stays (its echo lesson waits for it). Lock, Duo and the top Ultimate meter come back from the next fight. */
+#battle-ui[data-sb-first] #mv-lock,#battle-ui[data-sb-first] #duo-burst,#battle-ui[data-sb-first] #ult-wrap{display:none!important}
+/* starbell-9c fix 5 (director 19:30Z): fight 1 teaches only move, attack and dodge. The skill, slot 2, the Ultimate and the Starbell stay out of the whole fight and get their own first moments later (Skill 1 in wild fight 2, the Ultimate at its finish pick, slot 2 in wild fight 3, the Starbell at the next guardian). */
+#battle-ui[data-sb-first="1"] #mv-q,#battle-ui[data-sb-first="1"] #mv-e,#battle-ui[data-sb-first="1"] #ult-btn,#battle-ui[data-sb-first="1"] #ult-wrap,#battle-ui[data-sb-first="1"] #cb-echo-bell,#battle-ui[data-sb-first="1"] #duo-burst{display:none!important} /* starbell-9c fix 5 */ /* story-1 bar B: #mv-basic too, fight 1 claws by itself, so no 「太远 点我攻击」 */
+/* Cooldown badges sat at top:-7px and were clipped by the button row: keep them inside the button corner. */
+/* starbell-6: cooldown badges sit on the button corner, outside the label (inside, they covered the button name; v34-v37 60s). */
+html #battle-ui .move-bar .move{overflow:visible!important}html #battle-ui .move-bar .move .cd{top:-7px!important;bottom:auto!important;left:auto!important;right:-5px!important;transform:none!important;height:17px!important;min-height:17px!important;font-size:11px!important;z-index:2!important}/* starbell-7: the cooldown badge sits on the button's top-right corner, never over 闪避 / Dodge or a two-line name */html #battle-ui .move-bar .move.cooling .mv-k{visibility:hidden!important}/* director 17686126 #4: the cooldown takes the 点按 line under the name, never the name */
+/* director 17686126 #4: the battle ticker no longer runs under the top-right panel at phone width; it sits under the HUD, centred, and can wrap to two lines instead of being cut off */
+@media(max-width:640px){html #stage:has(#battle-ui.on) #toasts{top:calc(env(safe-area-inset-top,0px) + 194px)!important;width:min(92%,360px)!important;max-height:44px!important}html #stage:has(#battle-ui.on) .toast-battle{white-space:normal!important;text-overflow:clip!important;font-size:12px!important;line-height:1.3!important;max-height:40px!important}}
+
+/* starbell-7 (item 6, en 390 'Glare Field'): while a skill cools, its name moves up and shrinks a step so a two-line name ends above the cooldown badge. */
+/* starbell-7b (review r3 #2): the badge now sits on the top-right corner, so a cooling name keeps its place (no -9px shift into the icon). */
+/* starbell-7 (director 08423fd4 fix 7): in a region at phone width, toasts sit under the two-line quest bar, not on it. Fix 6: the exit fade answers the tap at once. */
+@media(max-width:640px){#stage:not(:has(#battle-ui.on)):has(.rw-world:not([hidden])) #toasts{top:max(112px,calc(var(--vip-quest-bottom,0px) + 8px))!important}}
+#stage.sg-leaving::after{content:"";position:absolute;inset:0;background:#fff8e8;pointer-events:none;z-index:60;animation:sg-leave .9s ease-in forwards}@keyframes sg-leave{from{opacity:0}to{opacity:.85}}
+/* starbell-7 (director 08423fd4 fix 7): battle toasts (the partner's 'surprise attack' line) moved 34 px up, just under the party row, off the beast's ears. */
+
+/* starbell-7b (director fix 3): one corner button in Gran's wild fights; it opens Help, Auto/Manual, Retreat and the region box. */
+/* review 7b r1 #1: .battle-tools .tiny-btn shows inline-flex at (1,2,0), so these need !important to keep the button out of every other fight. */
+#battle-ui .battle-tools #sb-hud-more{display:none!important}
+#battle-ui[data-sb-first=wild] .battle-tools #sb-hud-more{display:inline-flex!important;min-height:44px!important;min-width:64px!important}
+#battle-ui[data-sb-first=wild].sb-more-open #btn-auto,#battle-ui[data-sb-first=wild].sb-more-open #battle-help-toggle,#battle-ui[data-sb-first=wild].sb-more-open #btn-flee{display:inline-flex!important}
+#battle-ui[data-sb-first=wild].sb-more-open #cb-region-combat{display:flex!important}
+
+/* starbell-8 item 2 (director 16:07Z): the lunge banner sits at the top edge under the boss bar, at most 2 lines, never over the arena centre. */
+/* starbell-9c (director 20:33Z, fight-1 HUD): the lunge warning sits below the team cards, never over their number badges */html #battle-ui #sb-lunge-call{top:calc(env(safe-area-inset-top,0px) + 196px)!important;bottom:auto!important;left:50%!important;transform:translateX(-50%)!important;max-width:calc(100% - 16px)!important;white-space:nowrap!important;padding:4px 10px!important;z-index:12!important}
+html #battle-ui #sb-lunge-call b{font-size:14px!important}html #battle-ui #sb-lunge-call span{font-size:12px!important}
+/* starbell-8 item 3: the exit sign's pressed state. */
+.sg-chapter-exit.sg-exit-tapped{animation:sbExitTap .32s ease-out;outline:3px solid #ffd36b;outline-offset:2px}
+@keyframes sbExitTap{0%{transform:translate(-50%,-100%) scale(.92)}60%{transform:translate(-50%,-100%) scale(1.06)}100%{transform:translate(-50%,-100%) scale(1)}}
+/* starbell-8 item 5: the one-line lesson for the new slot-2 button sits just above the skill row. */
+#sb-new-skill{position:absolute;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 250px);z-index:11;max-width:calc(100% - 16px);background:#fffbe8f2;border:2px solid #d9a441;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:800;color:#5c3a16;pointer-events:none}
+#battle-ui:not(.on) #sb-new-skill{display:none}
+html #battle-ui .move-bar #mv-e.sb-new-pulse,html #battle-ui .move-bar #mv-q.sb-new-pulse{animation:coachPulse .6s ease-in-out infinite;outline:3px solid #ffd36b!important;outline-offset:1px}
+/* starbell-8 item 11 (director 16:36Z): a thicker boss bar, at least 10 px at 390, so each basic-hit chunk is visible. */
+html #stage #battle-ui .battle-topbar .battle-enemy-track:not([hidden]):not(.sb-duel-health){height:12px!important;min-height:12px!important}
+/* starbell-8c item 3: the pressed pulse keeps the marker anchor (translate -50%,-100%), so the sign no longer jumps about 60 px on the tap. */
+/* director 18:03Z line 2: the exit sign is at least 44 px. Line 3: at 320 the win card's Continue stays on screen (pinned to the card bottom). */
+html #stage .sg-npc-talk-marker.sg-chapter-exit{min-height:44px!important;min-width:44px!important}
+html #sb-rpg-card .rc-box>.rc-go{position:sticky;bottom:0;z-index:1;flex:0 0 auto}
+/* director 18:03Z line 6: at 320 the lesson bubble sits just above the joystick, below the player's cat (it covered the cat at bottom 175px). */
+@media (max-width:340px){html #stage #battle-ui #battle-coach-card{bottom:112px!important;top:auto!important}}
+/* starbell-9b line 2/6 (audit line 7): the finish price lives inside the Ultimate button (2 lines, 14 px; one line at 320), no new HUD button. */
+html #stage #battle-ui #ult-btn .sb-fp-price{display:block;font-size:14px;line-height:1.15;font-weight:800;white-space:normal;max-width:9em;margin:2px auto 0;color:#5a3a00}
+@media (max-width:430px){html #stage #battle-ui #ult-btn .sb-fp-price{font-size:12px;white-space:nowrap}html #stage #battle-ui #ult-btn:has(.sb-fp-price){min-width:56px!important}}
+html #stage #battle-ui #ult-btn.sb-fp-pulse{animation:coachPulse .9s ease-in-out infinite;outline:3px solid #ffd36b;visibility:visible!important}
+html #sb-rpg-card .sb-bank-line{margin:6px 0;font-weight:800;text-align:center;color:#6b4a12}
+/* Gran's bench (audit line 5): a title plus three 48 px rows, about 220 px tall, fits 320x568. */
+html #panel .sb-bench{display:flex;flex-direction:column;gap:5px;margin:6px 0}
+html #panel .sb-bench h3{margin:0;font-size:15px;line-height:1.2}
+html #panel .sb-bench>p.sub{margin:0;font-size:13px}
+html #panel .sb-bench .btn{min-height:48px;height:48px;width:100%;padding:4px 8px;font-size:14px;line-height:1.15;white-space:normal}
+/* the bench is the card's one decision: the squad and mode pickers fold away while it is up */
+html #panel .card:has(.sb-bench)>:not(h2):not(.sb-bench):not(.card-close):not(.sb-prep-new){display:none!important}
+html #panel .sb-prep-new{font-weight:750;color:#6b4a12}
+html #sb-rpg-card .rc-pull{font-weight:800;color:#5b3a1a;text-align:center}
+html #sb-rpg-card .rc-hint{text-align:center}
+/* starbell-9c: a merged story card (H-04, H-05 on the first play) scrolls inside the dialogue instead of overflowing at 320 */
+.res-host .res-dialogue[data-merged] .res-line{white-space:pre-line;max-height:min(42vh,300px);overflow-y:auto;font-size:15px!important;line-height:1.5!important}
+
+/* starbell-10 (NEXT-ROUND-PLAN rev 2): the lock label is gone. One centre line at a time says the armour, 准/早了, 反击, the cracked armour and the slowed ring; the HUD mark goes grey while the armour is on */#battle-ui #sb-pounce-line{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:8;width:max-content;max-width:calc(100% - 40px);box-sizing:border-box;padding:6px 14px;border-radius:14px;background:#2b2116e6;color:#fff4cf;font:800 16px/1.3 var(--cb-font-body);text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+#battle-ui #sb-pounce-line.sb-on{opacity:1}
+#battle-ui:not(.on) #sb-pounce-line{display:none}
+#battle-ui #sb-j-mark.sb-armour{border-color:#a9a9b4;background:#f1f0f4}/* starbell-10 (scorer B 9d en 054, D5): the stake line wraps to two lines at 390/320 instead of being cut off */html #battle-ui #sb-lunge-call span{white-space:normal!important}html #battle-ui #sb-lunge-call{white-space:normal!important;width:max-content!important}
+/* story-1 (FUN-CHECK): wild fight 2 teaches Skill 1 only; its Ultimate waits for the finish pick in wild fight 3 */
+#battle-ui[data-sb-wild="2"] #ult-btn,#battle-ui[data-sb-wild="2"] #sb-hud-more{display:none!important} /* supervisor r3 #3: on phones the claws fire by themselves (touchAutoFire), so Skill 1 is the one new button; desktop keeps its attack key */
+#battle-ui[data-sb-wild="3"] #sb-hud-more{display:none!important} /* starbell-12: wild fight 2 adds only the Ultimate; the claw is pressed by hand there too (sbHand), so its button shows; More stays folded */
+/* story-1 (director 08:2xZ): the one-tap story box right before fight 1 */
+#panel .card[data-sb-auto-go] .sb-motive{margin:18px 6px;font-size:18px;line-height:1.6;text-align:center;cursor:pointer;color:inherit}
+#panel .card[data-sb-auto-go] .sb-motive-tap{display:block;margin-top:8px;font-size:14px;opacity:.7}
+/* story-1 (FUN-CHECK r7 trace): wild fight 2 teaches the Ultimate, so its meter shows there (data-sb-first="wild" hides it for the light wild fights) */
+#battle-ui[data-sb-first][data-sb-wild="3"] #ult-wrap{display:block!important}
+/* story-1 (director 08:4xZ): Fight it goes to the fight; the town map is hidden behind a dark stage until fight 1 starts (npc-world fightFirstGo sets it, wild-loop clears it) */
+html[data-sb-fight-curtain] #stage{background:#14111d!important}
+html[data-sb-fight-curtain] #stage>:not(#panel):not(#battle-ui){visibility:hidden!important}
+/* story-1 (director 09:0xZ b): the live Chimes in wild fight 1 sit where fight 1 showed 躲开 n/2; no other number shares that line */
+#battle-ui #sb-w1-chimes{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 250px);z-index:6;padding:3px 10px;border-radius:12px;background:#fff8e6;border:1px solid #d9b56a;color:#5a4320;font:800 13px/1.3 var(--cb-font-body);white-space:nowrap;pointer-events:none}
+/* story-1 round 10 (director 09:1xZ b): the timed bell-repair tap; the ring closes in 1.3 s like the fight-1 practice ring, the last 0.35 s counts */
+#sb-repair-ring{position:absolute;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;background:rgba(20,17,29,.55);cursor:pointer;touch-action:manipulation}
+#sb-repair-ring .sb-rr-bell{width:30px;height:30px;border-radius:50%;background:#e7c775;border:3px solid #fff4cf;z-index:1}
+#sb-repair-ring .sb-rr-ring{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border:5px solid #ffd36b;border-radius:50%;animation:sbRrClose 1.3s linear infinite;pointer-events:none}
+#sb-repair-ring .sb-rr-cue{position:absolute;left:0;right:0;top:calc(50% + 70px);margin:0;text-align:center;color:#fff4cf;font:800 17px/1.4 var(--cb-font-body);text-shadow:0 1px 3px #000}
+#sb-repair-ring.sb-rr-done .sb-rr-ring{animation:none;transform:scale(1);border-color:#9fe3a8}
+@keyframes sbRrClose{from{transform:scale(2.6)}to{transform:scale(1)}}
