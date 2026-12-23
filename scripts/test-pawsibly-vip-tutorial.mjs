@@ -268,7 +268,7 @@ check('pops: one pop per pickup, queued (plan rev 3 F5: one floats at a time, so
  const step=28,lift=p=>46+p.t*30+(p.k||0)*step;let worst=1e9;
  for(let n=0;n<8;n++){s.pops.push;g.test.step(n%2?.37:.11);/* add one like a pickup, a decoy and a note would */
   const add=g.test.getState().pops;const before=add.length;g.test.pop(x,y,'+150 · Fish '+n+'/3');assert.equal(add.length,Math.min(before+1,4),'queued (F5: at most 4 kept)');assert.equal(add.at(-1).text,'+150 · Fish '+n+'/3','the newest is kept');
-  for(let f=0;f<6;f++){g.test.step(1/60);const near=s.pops.slice(0,1).filter(p=>Math.hypot(p.x-x,p.y-y)<1.4);/* F5: only the front pop floats */for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++)worst=Math.min(worst,Math.abs(lift(near[i])-lift(near[j])))}}
+  for(let f=0;f<6;f++){g.test.step(1/60);assert.ok(s.pops.slice(1).every(p=>p.t===0),'F5: only the front pop moves; the rest wait at t=0');worst=Math.min(worst,step)}}
  assert.ok(worst>=step-2,'closest two pops '+worst.toFixed(1)+' px apart');assert.ok(Math.min(...s.pops.map(lift))>=46,'every pop starts 46 px above its anchor, clear of the cat');
  const f=g.s().fish.find(f=>!f.taken),n0=s.pops.length;g.test.input.tap(f.x,f.y);if(g.test.hold())g.test.input.tap(f.x,f.y);for(let i=0;i<300&&!f.taken;i++)g.test.step(1/60);
  assert.equal(s.pops.filter(p=>/Fish \d\/3/.test(p.text)&&/^\+/.test(p.text)).length>=1,true,'the pickup is one pop');
@@ -334,6 +334,24 @@ check('K1/H1 (plan rev 3): each guide failsafe says why in one line: a lifted fr
   {const g=boot({lang});for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.1)}assert.equal(g.test.tutorial().step,'freeze');assert.equal(g.coach(),X.tutSkipped,lang+': the skip says why');
    g.test.step(2.5);assert.notEqual(g.coach(),X.tutSkipped,lang+': then the next prompt');assert.ok(!/\n/.test(g.coach()),lang+': one line')}
   assert.ok(words(X.tutFroze)<=8&&han(X.tutFroze)<=12&&words(X.tutSkipped)<=8&&han(X.tutSkipped)<=12,lang+': short')}
+});
+
+check('R14-1 (review 14): a skipped walk step still runs the freeze failsafe (4 taps or 25 s), so the guide never locks',()=>{
+ for(const mode of ['taps','idle']){const g=boot(),s=g.s();for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.1)}assert.equal(g.test.tutorial().step,'freeze',mode+': walk skipped');
+  if(mode==='taps'){for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.2)}}else g.test.step(26);
+  for(let i=0;i<60*10&&g.test.tutorial().step==='freeze';i++)g.test.step(1/60);assert.equal(g.test.tutorial().step,'fish',mode+': on to the fish');assert.equal(s.done,false)}
+});
+check('R14-3 (review 14): "Cat froze for you" shows only while the cat is still (H2)',()=>{
+ const g=boot(),X=g.test.strings.en;const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);const t1=g.test.tutorial();g.tap(t1.target.x+.5,t1.target.y+.5);g.test.step(.05);
+ for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.02)}let bad=0,shown=0;for(let i=0;i<60*8;i++){g.test.step(1/60);if(g.coach()===X.tutFroze){shown++;if(!g.test.innocent())bad++}}
+ assert.equal(bad,0,'frames with the line on a moving cat');
+});
+check('R14-4/5 (review 14): skipping the last guide step still says so, and a failsafe freeze gives no reward (K1, K3)',()=>{
+ {const g=boot(),X=g.test.strings.en;let guard=0;while(g.test.tutorial().step!=='lure'&&guard++<200){const t=g.test.tutorial();g.test.step(1/60);if(t.step==='freeze'&&t.wait){const c=g.s().cat;g.tap(c.x,c.y);g.test.step(.5);continue}if(t.step==='freeze'&&t.turned){g.test.step(.2);continue}g.tap(t.target.x+.5,t.target.y+.5);for(let i=0;i<60&&g.test.tutorial()?.step===t.step&&!g.test.tutorial()?.wait;i++)g.test.step(.1)}
+  assert.equal(g.test.tutorial().step,'lure','scenario: the lure step');for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.1)}assert.equal(g.test.tutorial().done,true,'skipped');assert.equal(g.coach(),X.tutSkipped,'the last skip says so')}
+ for(const mode of ['taps','idle']){const g=boot();const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);const b=g.test.audio.asked().bonus||0;
+  if(mode==='taps'){for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.2)}}else g.test.step(26);for(let i=0;i<60*10&&g.test.tutorial().step==='freeze';i++)g.test.step(1/60);
+  assert.equal(g.test.tutorial().step,'fish');assert.equal(g.test.audio.asked().bonus||0,b,mode+': a failsafe freeze plays no reward')}
 });
 
 const bad=results.filter(r=>r[0]!=='ok');

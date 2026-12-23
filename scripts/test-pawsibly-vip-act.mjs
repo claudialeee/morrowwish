@@ -596,8 +596,8 @@ check('K5/H1-HUD (plan rev 3): the star 3 chip is on the top bar from frame 1: o
  {const g=boot();assert.equal(g.el('hudStar').textContent,'★3 ○','frame 1');start(g);g.test.step(.2);assert.equal(g.el('hudStar').textContent,'★3 ○','in play')}
  {const n=bootStage(0,{rules:'room'}),v=n.s();start(n);pin(n,2.5,0.5,0);place(n,4.5,0.5);n.test.input.drag(6.5,0.5);n.test.step(1);assert.equal(v.star3Lost,true);assert.equal(n.el('hudStar').textContent,'★3 ✗','seen moving: crossed');
   assert.equal(n.el('hudStar').getAttribute('aria-label'),n.test.strings.en.star3Lost,'and the chip says why to a screen reader')}
- {const g=boot({seed:{cat:2,unlocked:5,best:{'room-0':{stars:3}},stats:{fish:7},achievements:{x:1}}});const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=1700;s.got=3;place(g,8.6,6.5);
-  g.test.input.drag(9.7,6.5);g.test.step(1);assert.equal(s.result.kind,'escape');assert.equal(s.star3Lost,false);assert.equal(g.el('hudStar').textContent,'★3 ✓','out the flap with it kept: ticked')}
+ {const g=boot({seed:{cat:2,unlocked:5,best:{'room-0':{stars:3}},stats:{fish:7},achievements:{x:1}}});const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=9999;s.got=3;place(g,8.6,6.5);
+  g.test.input.drag(9.7,6.5);g.test.step(1);assert.equal(s.result.kind,'escape');assert.equal(s.result.stars,3,'scenario: 3 stars');assert.equal(g.el('hudStar').textContent,'★3 ✓','star 3 earned out the flap: ticked')}
  {const g=boot();start(g);const s=g.s();s.combo=3;g.test.step(.1);assert.ok(!g.nodes.has('hudCombo')||!/×/.test(g.el('hudCombo').textContent),'no ×N on the bar')}
 });
 
@@ -612,6 +612,13 @@ check('F2 (plan rev 3): the suspicion bar outline stays neutral when seen; red o
 check('K4 (plan rev 3): no card, menu or HUD text in act.css is under 14 px (the music credit line excepted)',()=>{
  const css=fs.readFileSync(new URL('../src/vip-games/pawsibly-innocent/act.css',import.meta.url),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
  for(const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)){const sel=m[1].trim();if(/music-credit/.test(sel))continue;for(const f of m[2].matchAll(/font(?:-size)?\s*:[^;]*?(\d+(?:\.\d+)?)px/g))assert.ok(Number(f[1])>=14,sel+': '+f[1]+' px')}
+});
+
+check('R14-2/10 (review 14): the star 3 chip ticks only when star 3 is earned; a 1-star escape or a lost room crosses it',()=>{
+ {const n=bootStage(1,{rules:'room'}),v=n.s();start(n);pin(n,0.5,0.5,180);for(const f of v.fish)f.taken=true;if(v.guard)v.guard.taken=true;v.got=n.test.cfg.need;for(const i of v.items)i.state='broken';v.score=Math.ceil(n.test.cfg.stars[0]/n.test.cfg.flap);place(n,v.door.x+.5,v.door.y+.5);
+  for(let i=0;i<60&&!v.done;i++)n.test.step(1/60);assert.equal(v.result.kind,'escape');assert.ok(v.result.stars<3,'scenario: under 3 stars');assert.equal(v.star3Lost,false);assert.equal(n.el('hudStar').textContent,'★3 ✗','not earned: crossed');
+  assert.equal(n.el('hudStar').getAttribute('aria-label'),n.test.strings.en.star3Missed)}
+ {const n=bootStage(2),v=n.s();start(n);pin(n,0.5,0.5,180);v.time=n.test.cfg.time-0.01;n.test.step(.1);assert.equal(v.done,true,'scenario: out of time');assert.equal(n.el('hudStar').textContent,'★3 ✗')}
 });
 
 let failed=0;for(const [status,name,msg] of results){console.log((status==='ok'?'  ok   ':'  FAIL ')+name+(msg?'\n         '+msg:''));if(status!=='ok')failed++}

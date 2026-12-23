@@ -119,7 +119,7 @@ check('board text is at least 14 CSS px on a 390 and a 320 portrait phone (tags 
 // ---- pawsibly-10: scorer F's pw9 guess points (zh 6, en 7) and the director's addendum items 1-12 + 2 conditions ----------
 const DEG=Math.PI/180;
 check('A1 en2/zh-: a risky tap waits for a second tap, says so on the cat and in the coach line; the second tap goes',()=>{
- for(const lang of ['en','zh']){const g=boot({lang}),s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);
+ for(const lang of ['en','zh']){const g=boot({lang,seed:{act:{tut:1,hatchSeen:1}}})/* the first-ever stripes line has its own test (F3) */,s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);
   g.tap(5.5,6.5);assert.equal(g.test.hold(),true,lang+': held');g.test.step(1);assert.ok(Math.hypot(s.cat.x-1.5,s.cat.y-6.5)<1e-6,'the cat did not move');
   assert.match(g.test.coach(),lang==='en'?/You'd be seen: tap again to go/:/会被看见：再点一次照走/);
   g.fonts.length=0;g.test.draw(1000);assert.ok(g.fonts.some(([t])=>t==='？'),'a ? on the waiting cat (condition 2)');assert.equal(g.test.catTag(),null,'no second tag over the ?');
@@ -339,7 +339,7 @@ check('To-do strip (plan rev 3 s1, F4): in play the coach row is a strip of the 
 
 check('F1 (plan rev 3): the x6 fish says "Lure the owner first" on the fish and when the cat is turned back, never "Guarded" while nobody faces it; a crash that pulls the owner off pops "Lured!" with its own sound',()=>{
  for(const lang of ['en','zh']){const g=boot({lang}),s=g.s(),t=g.test,X=t.strings[lang],gd=s.guard;assert.ok(gd,'room 1 has the x6 fish');s.started=true;s.played=10;
-  pin(g,9.5,0.5,0);place(g,gd.x-1.2,gd.y);t.step(.1);g.fonts.length=0;t.draw(2000);
+  pin(g,9.5,0.5,0);place(g,gd.x-1.2,gd.y);t.step(.1);s.note=null;g.fonts.length=0;t.draw(2000);/* after the first-approach note (R14-12) */
   assert.ok(g.fonts.some(([x])=>x===X.guardLure),lang+': the fish says lure first: '+JSON.stringify(g.fonts.map(f=>f[0])));
   assert.equal(X.guardLure,lang==='en'?'Lure the owner first':'先引开主人');
   place(g,gd.x,gd.y);t.step(.1);assert.equal(gd.taken,false,'not lured: the fish stays');const c=t.coach();
@@ -353,7 +353,7 @@ check('F1 (plan rev 3): the x6 fish says "Lure the owner first" on the fish and 
 check('F3 (plan rev 3): the first time ever a route shows stripes, one line says what they mean; never again after',()=>{
  for(const lang of ['en','zh']){const g=boot({lang}),s=g.s(),X=g.test.strings[lang];assert.equal(X.hatchSee,lang==='en'?'Stripes: the owner looks here soon':'斜纹 = 主人马上会看这里');
   place(g,1.5,6.5);pin(g,8.5,6.5,180);g.tap(5.5,6.5);assert.equal(g.test.hold(),true,'scenario: a risky route');assert.ok(g.test.walk().risky.some(Boolean),'it has stripes');g.test.step(.05);
-  const c=g.test.coach().split('\n');assert.deepEqual([...c],[X.hatchSee,X.riskyTap],lang+': the stripe line, then the risky line');
+  assert.equal(g.test.coach(),X.hatchSee,lang+': the stripe line alone first (one line at a time)');g.test.step(2.6);assert.equal(g.test.coach(),X.riskyTap,lang+': then the risky line');
   assert.ok(lang==='en'?X.hatchSee.split(/\s+/).length<=8:[...X.hatchSee].filter(ch=>/\p{Script=Han}/u.test(ch)).length<=12,'short');
   const g2=boot({lang,seed:JSON.parse(g.saved?.[SAVE]||'null')||{act:{tut:1,hatchSeen:1}}}),s2=g2.s();place(g2,1.5,6.5);pin(g2,8.5,6.5,180);g2.tap(5.5,6.5);g2.test.step(.05);
   assert.equal(g2.test.coach(),X.riskyTap,lang+': once only')}
@@ -373,6 +373,19 @@ check('Room list (plan rev 3 s1, E1): each open room shows its three star condit
   assert.equal(t.roomRules(0),X.sr1+' ✓ · '+X.sr3room1+' ○','room 1: out the flap earned, star 3 still open');
   const c2=t.roomRules(2);assert.equal(c2.split(' · ').length,3,'three conditions');assert.ok(c2.split(' · ').every(x=>/ ✓$/.test(x)),'room 3: all earned');
   assert.ok(t.roomRules(1).split(' · ').every(x=>/ ○$/.test(x)),'room 2: none yet');assert.equal(t.roomRules(5),null,'a locked room shows no conditions')}
+});
+
+check('R14-6/7/9/12/13 (review 14): warnings survive a pop burst; only a crash pops "Lured!"; the strip squash settles on the result card and the flap chimes once; no board lure label beside the same coach note; the goal is announced live',()=>{
+ {const g=boot(),s=g.s(),t=g.test;s.started=true;t.pop(2.5,2.5,'+50');t.pop(3.5,2.5,'Lured!');const W=['ev','act','st3'];for(const w of W)t.pop(4.5,4.5,w,'#ae3e60');assert.deepEqual(W.filter(w=>s.pops.some(p=>p.text===w)).join(),W.join(),'every warning kept');assert.ok(s.pops.length<=4)}
+ {const g=boot({seed:{act:{tut:1,unlocked:8}}}),t=g.test;let st=-1;for(let i=0;i<8&&st<0;i++){t.goStage(i);if(t.getState().creaks.length)st=i}assert.ok(st>=0,'a creaky room');const s=t.getState();s.started=true;s.played=10;
+  pin(g,9.5,6.5,90);const b=s.creaks[0];place(g,b.x-.5,b.y+.5);t.input.drag(b.x+.5,b.y+.5);const a0=t.audio.asked().lured||0;for(let i=0;i<60;i++)t.step(1/60);t.input.release();
+  assert.ok(s.events.some(e=>e.type==='creak'),'scenario: a creak');assert.equal(s.pops.some(p=>p.text===t.strings.en.lured),false,'a creak is no lure');assert.equal(t.audio.asked().lured||0,a0)}
+ {const g=boot(),s=g.s(),t=g.test;s.started=true;for(const q of s.fish)q.taken=true;s.got=t.cfg.need;for(const it of s.items)it.state='broken';s.score=9999;t.step(.2);const k0=t.audio.asked().tick||0;
+  const o=s.owner;o.mode='nap';o.t=1e9;place(g,s.door.x+.5,s.door.y+.5);for(let i=0;i<60&&!s.done;i++)t.step(1/60);assert.equal(s.result.kind,'escape');t.step(1);
+  assert.equal(t.todo().items.at(-1).squash,0,'the squash settles on the result card');assert.equal(t.audio.asked().tick||0,k0,'the flap chimed on open, not again on escape')}
+ {const g=boot(),s=g.s(),t=g.test,X=t.strings.en,gd=s.guard;s.started=true;s.played=10;pin(g,9.5,0.5,0);place(g,gd.x,gd.y);t.step(.1);assert.equal(s.note?.k,'guardLocked','scenario: the coach says lure first');place(g,gd.x-1.2,gd.y);t.step(.05);
+  g.fonts.length=0;t.draw(2000);assert.equal(g.fonts.some(([x])=>x===X.guardLure),false,'no board label while the coach says it')}
+ {const g=boot(),s=g.s(),t=g.test;s.started=true;t.step(.1);const live=g.el('todoLive');assert.equal(live.textContent,'Fish 0/3 · points 0/1000 · then the cat flap'.replace('1000',String(Math.ceil(t.cfg.stars[0]/t.cfg.flap))),'a live region carries the goal')}
 });
 
 const bad=results.filter(r=>r[0]!=='ok');
