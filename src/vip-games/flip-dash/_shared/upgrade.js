@@ -498,7 +498,7 @@ const rescue=D=>{const goal=D.t+.6;let last=null,n=0;
    while(!T.dead&&!T.cleared&&T.t<goal)step(T,W,STEP,false,null);
    if(!T.dead)return{s:s0,k};}}
  return{s:last||snaps[0]||fresh(W),k:-1};};
-// Path hints (a level text with arc:true, level 1's mid-air star lines): when the runner comes within 420 px of such
+// Path hints (a level text with arc:true; no shipped level has one since bar A, the fixture tests keep it): when the runner comes within 420 px of such
 // a line, the run looks for two taps (the first 0.4-2 s ahead, the second 0.07-0.73 s after it, mid-air) that pick up every
 // star in the 400 px after the line with no crash, and shows that path once as rail dashes (every 50 px) until the
 // runner passes those stars. The search tries two first-tap times per frame (arcJob); a tap before the path's first
@@ -507,6 +507,8 @@ let arcD=null,arcEnd=0,arcX1=0,arcSeen=-1,arcJob=null;
 // arcT: the planned path's two tap points [[x,y],[x,y]], labelled on the board (TAP, then TAP AGAIN / 到中间再点) so
 // the hint says where, and so when, the second tap goes (director, flip-dash-5 RETURN item 4).
 let arcT=null;
+// mkFrom..mkTo: from where a fork's side marks first drew to the pair's far x; the coach line stays off there (review 35).
+let mkFrom=-1,mkTo=-1;
 // L01 (the guide level): ownN/ownX count the player's own taps and where the last one was (the NOW cue needs one at
 // the path's first tap point); nowN/nowX: the NOW cue at the path's second tap point (when to tap again). Zero taps
 // still clears L01 at 1 star (playbook B2, director ruling 15:42Z; the levels check keeps it).
@@ -887,7 +889,8 @@ draw(){
  const tgL=labels.find(q=>q[5]),lsee=labels.filter(q=>!tgL||q===tgL||Math.abs(q[0]-tgL[0])>=70||Math.abs(q[1]-tgL[1])>=34),
   lnear=q=>P?Math.abs(q[1]-750):Math.abs(q[0]-PX),lkind=k=>lsee.filter(q=>q[6]===k).sort((a,b)=>lnear(a)-lnear(b)),lshow=new Set(),lmk0=lkind("m").slice(0,2),
   lmk=lmk0.length===1&&W.texts.some(o=>o.mark&&o.x!==lmk0[0][7]&&Math.abs(o.x-lmk0[0][7])<=200)?[]:lmk0;
- if(!tOn&&!(crashShow>0)&&!lmk.length)for(const o of W.texts)if(o.coach&&RXc>=o.from&&RXc<=o.x+200)coach=o;
+ if(lmk.length>=2&&!(RXc>=mkFrom&&RXc<=mkTo)){mkFrom=RXc;mkTo=Math.max(...lmk.map(q=>q[7]));}
+ if(!tOn&&!(crashShow>0)&&!lmk.length&&!(RXc>=mkFrom&&RXc<=mkTo))for(const o of W.texts)if(o.coach&&RXc>=o.from&&RXc<=o.x+200)coach=o;
  const hintOn=tOn||crashShow>0||!!coach,tn=tries[W.lv.id||"#"+idx]||1,sty=W.lv.story,narW=!!(sty&&sty.nar&&tn<=1&&!W.lv.daily&&S.t<5);
  let bud=hintOn?1:2;
  if(lmk.length&&bud>=lmk.length)for(const q of lmk){lshow.add(q);bud--;}

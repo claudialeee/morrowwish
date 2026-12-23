@@ -18,13 +18,13 @@ window.FD_LEVELS=[
   {t:"wall",x:1200,from:"floor",n:1},
   {t:"wall",x:2145,from:"ceil",n:1},
   {t:"wall",x:2625,from:"floor",n:1},
-  // F1 (taught): the runner is on the ceiling; the gold is on the floor side.
+  // F1 (scenery since bar A): the runner is on the ceiling; the gold is on the floor side.
   {t:"boost",x:2975,w:180,rail:"ceil"},
   {t:"star",x:3105,y:410},
-  {t:"star",x:4005,y:250,air:true},  // rule J2: star 3 also needs this one, caught mid-air
+  {t:"star",x:4005,y:250,air:true},  // scenery since bar A (L01 star 3 is time only); a mid-air star
   {t:"wall",x:4905,from:"ceil",n:1},
   {t:"wall",x:5235,from:"floor",n:1},
-  // F2 (taught): the runner is on the ceiling; the boost is on the floor side.
+  // F2 (scenery since bar A): the runner is on the ceiling; the boost is on the floor side.
   {t:"boost",x:5400,w:180,rail:"floor"},
   {t:"star",x:5530,y:126},
   {t:"wall",x:6465,from:"floor",n:1},
@@ -55,7 +55,7 @@ window.FD_LEVELS=[
   {t:"boost",x:2950,w:341},
   // Plan rev 2 item 7 (signed 01:10Z): fork SHIELD or +1 GOLD, one each side at one x (the shield was at 5150), after
   // the boost rail (its BOOST labels run to 3230). The two side labels sit 100 px apart, so they stack when upright.
-  // The FORK line holds the row from x 2600 (BOOST RAIL keeps it before that), so it is up before the BOOST! toast.
+  // Bar A (director 06:00Z): L02 shows no fork line or side labels; the fork is scenery.
   // Gold up top, shield on the floor: the floor wall at 3600 is 220 px on (0.35 s boosted), so a floor rider meets it
   // with the shield it just took, and the gold side stays on the open rail (timing check: sloppy L02 died here).
   {t:"shield",x:3380,y:410},
