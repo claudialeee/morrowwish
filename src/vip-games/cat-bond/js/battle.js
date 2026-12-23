@@ -335,11 +335,17 @@ class CaptureBattle {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
+  // Fight 2 (one befriended wild cat) carries the dodge lesson once (hard bar A).
+  dodgeLessonFight() {
+    const S = window.State && State.S;
+    return !!S && !this.masteryChallenge && !this.autoMode && (S.catchCount || 0) === 1 && !S.battlePrefs?.dodgeLessonSeen;
+  }
+
   // Build the tutorial state, or null if this isn't the first battle.
   initCoach() {
     const S = window.State && State.S;
     if (!S) return null;
-    if (S.battlePrefs?.manualTutorialSeen || this.autoMode || this._firstDuoShowcase) return null; // first manual battle, even after auto battles
+    if ((S.battlePrefs?.manualTutorialSeen && !this.dodgeLessonFight()) || this.autoMode || this._firstDuoShowcase) return null; // first manual battle, even after auto battles
     const touch = !!this.game.isTouch;
     // The very first fight (nothing befriended yet) gets one short guided step instead of the
     // optional 5-part drill: move once, then dodge once (stranger at fe2be84e never moved or
@@ -355,22 +361,19 @@ class CaptureBattle {
         zh: touch ? '👊 按住右边空白处，一直攻击' : '👊 按住鼠标左键，一直攻击',
         en: touch ? '👊 Hold the right side to attack' : '👊 Hold left-click to attack',
         done: b => (b.team || []).length > 1 ? (b._coachAttacked || 0) >= 3 : (b._coachHits || 0) >= 1 },
+      { key: 'finish', hl: null,
+        zh: '🎉 打空斗志，就能交朋友',
+        en: '🎉 Empty its spirit to befriend it',
+        done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
+    ] };
+    // Hard bar A (DIFFICULTY.md, PA 05:39Z): fight 1 teaches one thing (hold to attack); the dodge lesson is fight 2's one
+    // new thing. Its first 「！」 slows the world with Dodge lit, as it did in fight 1.
+    if (this.dodgeLessonFight()) return { short: true, dodgeLesson: true, i: 0, _finishStamped: false, steps: [
       // The first 「！」: the world runs at 25% with Dodge lit until the first dodge (director rev 153 change 1).
       { key: 'dodge', hl: 'mv-dodge',
         zh: touch ? '🌀 看到「！」点闪避' : '🌀 看到「！」按空格闪避',
         en: touch ? '🌀 See "!"? Tap Dodge' : '🌀 See "!"? Press Space',
         done: b => b._coachDodged },
-      // Rule J3 (director 22:07Z cond. 2): the harder step after the lesson is the next 「！」 at full speed. Done when a
-      // fresh cue has come and gone (dodged or not); _stepCueAt marks its fight time for the probe.
-      { key: 'dodge2', hl: 'mv-dodge',
-        zh: '🌀 这次不慢了，自己闪',
-        en: '🌀 No slow now: dodge it yourself',
-        done: b => { const me = b.me?.(), cue = !!me && (b.enemies || []).some(e => b.warnCue(e, me));
-          const p = b._cue2 || 0;
-          if (p === 0 && !cue) b._cue2 = 1;
-          else if (p === 1 && cue) { b._cue2 = 2; b._stepCueAt = b.t; }
-          // Failsafe (PA 22:44Z): the step lifts after 10 s on screen even if no fresh cue comes.
-          return (p === 2 && !cue) || (b.coach?._stepT || 0) > 10; } },
       { key: 'finish', hl: null,
         zh: '🎉 打空斗志，就能交朋友',
         en: '🎉 Empty its spirit to befriend it',
@@ -424,7 +427,7 @@ class CaptureBattle {
       // Failsafe (b2-sloppy zh on 837618426: 3/6 second fights never ended): the befriend card can open inside the 2.6 s
       // finish line, so the tutorial counts as seen when the finish line starts, never only after it ends.
       if (window.State && State.S) { State.S.tutorialDone = true;
-        State.S.battlePrefs = { ...(State.S.battlePrefs || {}), manualTutorialSeen: true, tutorialSeen: true }; State.save?.(); } }
+        State.S.battlePrefs = { ...(State.S.battlePrefs || {}), manualTutorialSeen: true, tutorialSeen: true, ...(c.dodgeLesson ? { dodgeLessonSeen: true } : {}) }; State.save?.(); } }
     // show the coaching line + highlight the relevant control
     const en = window.MorrowwishI18n?.get?.() !== 'zh';
     this.hint = en ? step.en : step.zh;
@@ -441,6 +444,9 @@ class CaptureBattle {
           : (en ? '🏃 Too far: walk closer with WASD' : '🏃 太远了：按 W A S D 走近野猫');
         this.hint = this._coachFarLine; this._coachHighlight = touch ? 'battle-touch-joystick' : null; }
     }
+    // C RETURN be8bef06 item 2 (rule H1): when the lesson holds the spirit at its last sliver, say why at once.
+    if (c.short && step.key === 'dodge' && this._coachHeldAt != null && this.t - this._coachHeldAt < 4) {
+      this.hint = en ? '🌀 Not yet: dodge its pounce' : '🌀 它还不服：躲开这一扑'; this._coachHighlight = 'mv-dodge'; }
     // advance when the player completes the step
     if(step.done(this)){
       if(step.key==='move'){this._coachAttacked=0;this._coachHits=0;if(c.short)this._coachDodged=false;}
@@ -452,7 +458,7 @@ class CaptureBattle {
         this._coachHighlight=null;this.coach=null;
         if(window.State&&State.S){
           State.S.tutorialDone=true;
-          State.S.battlePrefs={...(State.S.battlePrefs||{}),manualTutorialSeen:true,tutorialSeen:true};
+          State.S.battlePrefs={...(State.S.battlePrefs||{}),manualTutorialSeen:true,tutorialSeen:true,...(c.dodgeLesson?{dodgeLessonSeen:true}:{})};
           State.save();
         }
         window.arcadeMetric?.('bond_tutorial_complete',{mode:'manual'});
@@ -4432,11 +4438,13 @@ class CaptureBattle {
       if(e&&e.alive&&e.maxhp>0){
         const extra=Math.min(Math.max(0,e.maxhp*.3-total),Math.max(0,e.hp-1));
         if(extra>0){e.hp-=extra;total+=extra;}
-        this.floater(e.x,e.y-34,'-'+Math.round(total),color,30,true);
+        if(Math.round(total)>=1)this.floater(e.x,e.y-34,'-'+Math.round(total),color,30,true);
       }
     }
     const nm=window.CatBondI18n?.translate?.(skill.name)||skill.name;
     let txt=(skill.name?nm+'  ':'')+'-'+Math.round(total);
+    // C RETURN be8bef06 (「Claw Cyclone −0」 with no cause): a lesson-held spirit says what it is waiting for instead.
+    if(Math.round(total)<1&&this.coach?.short&&this._coachHeldAt!=null)txt=en?'Not yet: dodge its pounce':'它还不服：躲开这一扑';
     if(kos>0) txt+=(en?'   KO ×':'   收服×')+kos;
     this._ultResultBanner=.9; this._ultResultText=txt; this._ultResultColor=color;
     // Consequence-scaled juice + cinematic pacing.
@@ -6543,6 +6551,9 @@ class CaptureBattle {
     // hold the cat falls before the step's 「！」 comes: guided60 zh on 10cfe52d0, stepCue null).
     const ck=this.coach&&this.coach.steps[this.coach.i]?.key;
     const lessonPending=!!ck&&ck!=='finish'&&!(ck==='dodge2'&&(this.coach._stepT||0)>10);
+    // C RETURN be8bef06 item 2: the hold lasts only until the lesson's 「！」. When it engages, the wild cat pounces at once
+    // (no 20 s of chip hits) and the coach line says why (tickCoach).
+    if (lessonPending && e.hp - scaled < 1) { this._coachHeldAt = this.t; if (ck === 'dodge' && !(e.telegraph > 0)) e.swipeCd = Math.min(e.swipeCd ?? 1, .65); }
     e.hp = Math.max(lessonPending?1:0, e.hp - scaled);
     // CAST-INTERRUPT accumulator: damage dealt while an enemy is winding up a heavy
     // counts toward cancelling it (checked in the AI telegraph tick).
@@ -6664,7 +6675,8 @@ class CaptureBattle {
       if(dmg>0){for(const ally of this.team||[]){if(!ally.alive||ally===f)continue;const ev={battle:this,cat:ally,target:f,dmg};window.CatTraits?.emit('onBeforeDamage',ev);dmg=ev.dmg;if(dmg<=0)break;}}
     }
     const beforeHP=f.hp;
-    f.hp = Math.max(this.coach ? 1 : 0, f.hp - dmg);
+    // Hard bar A: fight 1 can never be lost, so its pounces stop at 1 HP even after the coach ends.
+    f.hp = Math.max(this.coach || this.firstBattleManual ? 1 : 0, f.hp - dmg);
     if(!options.redirected&&beforeHP>f.hp)window.CatTraits?.emit('onDamageTaken',{battle:this,cat:f,dmg:beforeHP-f.hp});
     if(dmg<=0)return;
     if(dmg>0&&this.t-(this._lastHurtSfx??-5)>.24){
@@ -6988,7 +7000,8 @@ class CaptureBattle {
   }
 
   // Encounters 1-2 cannot be lost (playbook B2; core-loop audit, section 2 line 7).
-  earlyNoLoss() { return (window.State?.S?.catchCount || 0) < 2 && !this.masteryChallenge; }
+  // Hard bar A (DIFFICULTY.md): fights 1-3 cannot be lost; fight 4 is the first that can.
+  earlyNoLoss() { return (window.State?.S?.catchCount || 0) < 3 && !this.masteryChallenge; }
   // The 85 s backstop. Early on it opens the befriend card (the wild cat is worn out) instead of a "got away" loss.
   timeCap() {
     if (this.earlyNoLoss()) {

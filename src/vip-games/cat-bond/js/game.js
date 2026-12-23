@@ -1861,13 +1861,14 @@ class Game {
     // Ultimate fills the last 🙈 (then no S) or only one more.
     if(manual&&b.canUltimate?.()){const m=b.vipMood;
       // Supervisor item 6: fight 1's S line says no Ultimate, so its ready line says the cost (rule J2).
-      if(m&&m.pinned)return zh?'💥 必杀已就绪：用它收尾就没有 S':'💥 Ultimate ready: finishing with it costs the S';
+      // Hard bars A/B: fights 1-2 teach no S, and every line stays within 20 Han characters / 12 words (C D5(d): it broke).
+      if(m&&m.pinned)return zh?'💥 必杀已就绪：点「必杀技」':'💥 Ultimate ready: tap Ultimate';
       if(!m)return zh?'💥 必杀已就绪：点「必杀技」':'💥 Ultimate ready: tap Ultimate';
-      if(m.mood==='shy')return zh?'💥 必杀已就绪：它已经害羞了，再用也不会更糟':'💥 Ultimate ready: it is already Shy, another one changes nothing';
+      if(m.mood==='shy')return zh?'💥 必杀就绪：它已害羞，再用也一样':'💥 Ult ready: already Shy, no change';
       const left=m.nerve-(m.shyPips||0);
       // Only a FINISHING Ultimate fills a pip (rev 148 item 5), so the line says "收尾".
-      return left<=1?(zh?'💥 必杀已就绪：用它收尾很快，但会吓到它 · 拿不到 S':'💥 Ultimate ready: a fast finish, but it scares it · no S')
-        :(zh?'💥 必杀已就绪：用它收尾会吓它一下（🙈 '+((m.shyPips||0)+1)+'/'+m.nerve+'，满了就拿不到 S）':'💥 Ultimate ready: finishing with it makes it flinch (🙈 '+((m.shyPips||0)+1)+'/'+m.nerve+'; full = no S)');}
+      return left<=1?(zh?'💥 必杀就绪：收尾快，但会吓到它':'💥 Ult ready: fast finish, but it scares it')
+        :(zh?'💥 必杀就绪：收尾会吓它（🙈 '+((m.shyPips||0)+1)+'/'+m.nerve+'）':'💥 Ult ready: finishing scares it (🙈 '+((m.shyPips||0)+1)+'/'+m.nerve+')');}
     // Out of range (scorer A at 94a31cc6: held attack did nothing for 15 s and nothing said so): when no hit has
     // landed for 3.5 s and the nearest wild cat is far, the goal is to walk closer.
     const hpNow=(b.enemies||[]).reduce((a,e)=>a+(e.alive?Math.max(0,e.hp):0),0);

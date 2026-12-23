@@ -5258,3 +5258,6 @@ html[lang^="zh"] #battle-ui .move.is-new::after{content:'新'}
 #panel .cr-sil canvas{width:60px;height:47px;filter:brightness(0) opacity(.55)}
 #panel .dex-cell.dex-focus{outline:3px solid #f2b63c;outline-offset:2px;animation:cr-dex-focus 1.2s ease-in-out 3}
 @keyframes cr-dex-focus{50%{outline-color:#ffe39a}}
+/* day7 (C RETURN be8bef06 D5(c): the 战斗评级 box was cut at the buttons): the result card's text area fades at its
+   lower edge and keeps room below its last box, so a box is either fully above the buttons or visibly scrolls. */
+#panel>.card.cr-split>.cr-body{padding-bottom:14px;-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}

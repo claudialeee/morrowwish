@@ -27,7 +27,7 @@ const catches=()=>window.State?.S?.catchCount||0;
 function treatPrice(b){return 1;}
 // From encounter 3 (director, day5 P1) the second card is a real stake: it needs the right read or a sure Treat, and
 // a second miss sends the cat back into the grass. Encounters 1-2 keep the free second try (the B2 guard).
-const stakes=b=>!b?.masteryChallenge&&catches()>=2;
+const stakes=b=>!b?.masteryChallenge&&catches()>=3;   // hard bar A: a second miss runs from fight 4
 function treatMode(b){
  if(b?.masteryChallenge)return 'free';
  if(b?.befriendPick?.second&&!stakes(b))return 'free';
@@ -38,8 +38,8 @@ function treatMode(b){
 const en=()=>window.MorrowwishI18n?.get?.()!=='zh';
 // Encounter 1 is a Hungry cat (the fish lesson: 🐠 5 → 4); encounter 2 is never Hungry (a free read pays +2 🐠)
 // (cb-8 line 6). From encounter 3 a cat starts in its breed's mood and only the fight steers it.
-const firstLesson=b=>!b?.masteryChallenge&&catches()===0;
-const noHungry=b=>!b?.masteryChallenge&&catches()===1;
+const firstLesson=b=>!b?.masteryChallenge&&catches()<=1;   // hard bar A: fights 1-2 keep the guided Hungry card
+const noHungry=b=>!b?.masteryChallenge&&catches()===2;   // hard bar A: fight 3 is the first read
 function temperament(sp){
  const el=window.Skills?.elementOf?.(sp?.id)||'';
  return el==='fire'||el==='elec'?'playful':el==='water'||el==='dark'?'shy':'hungry';
@@ -50,8 +50,8 @@ function nerveOf(sp){const id=String(sp?.id||'');let h=2166136261;for(let i=0;i<
 // The mood a wild cat starts with, also shown on the prep card before the fight.
 function startMood(sp,mastery=false){
  const t=temperament(sp);
- if(!mastery&&catches()===0)return 'hungry';
- if(!mastery&&catches()===1&&t==='hungry')return 'playful';
+ if(!mastery&&catches()<=1)return 'hungry';   // hard bar A: fights 1-2 add no card skill
+ if(!mastery&&catches()===2&&t==='hungry')return 'playful';
  return t;
 }
 function totals(b){let hp=0,max=0;for(const e of b.enemies||[]){max+=e.maxhp||0;hp+=e.alive?Math.max(0,e.hp):0;}return {hp,max};}
@@ -299,7 +299,9 @@ function fishChip(b){
  // The first time the chip shows, it names the fish trade in plain words (director day5b item 1).
  const S=window.State?.S;
  // Not during the guided first fight (director rev 153: one line at a time); it shows in the next fight.
- if(S&&!S.cbFishTipSeen&&!b.masteryChallenge&&!b.coach&&catches()>=1){S.cbFishTipSeen=true;window.State.save?.();
+ // C RETURN be8bef06 item 3 (D5): this floating tip sat cut off under the Resonance panel at 390. The fish trade is now
+ // said on fight 3's card (「看不准？花 🐠1 一定成功」), where fish is spent, so the HUD tip no longer shows.
+ if(false&&S&&!S.cbFishTipSeen&&!b.masteryChallenge&&!b.coach&&catches()>=1){S.cbFishTipSeen=true;window.State.save?.();
   const tip=document.createElement('span');tip.className='bf-tip';
   // Rule H2: true for every pick (a Hungry cat's Treat is a right read but costs 🐠1 and pays no +2).
   // Rule H2: no exact number here (a scared or second-try read pays 0; early Treats are free); the price is on each button.
@@ -310,7 +312,7 @@ function fishChip(b){
   chip.querySelector('.bf-n').textContent=String(n);chip.setAttribute('aria-label',(E?'Fish: ':'小鱼干：')+n);}
  let steer=document.getElementById('battle-steer');
  // Rule J2: in fight 1 the same slot carries the S line (≤ 8 words); the steer line comes from encounter 4.
- const sGoal=catches()===0&&!b.masteryChallenge&&!b.done;
+ const sGoal=false;   // hard bar A/B (C RETURN be8bef06: 「S：读对它，不用必杀」 read as cryptic): fight 1 teaches only attacking
  const want=(catches()>=3||sGoal)&&!b.masteryChallenge&&!b.done,stuck=!!b.vipMood?.ultShy,key=String(E)+(stuck?'s':'')+(sGoal?'j':'');
  if(want&&(!steer||steer.dataset.lang!==key)){
   steer?.remove();steer=document.createElement('div');steer.id='battle-steer';steer.dataset.lang=key;

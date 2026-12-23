@@ -145,10 +145,18 @@ for (const lang of ['zh', 'en']) {
     check(b.vipMood.mood === 'hungry', lang + ': enc 1 is a Hungry cat and stays Hungry (got ' + b.vipMood.mood + ')');
   }
   {
-    const env = load(lang, { element: 'grass', catchCount: 1 });
+    // Hard bar A (DIFFICULTY.md, day7): enc 2 adds the dodge lesson only, so its card stays Hungry and pinned;
+    // enc 3 is the first read and is never Hungry.
+    for (const el of ['grass', 'fire']) {
+      const e2 = load(lang, { element: el, catchCount: 1 });
+      const b2 = new e2.CaptureBattle(); b2.wild = { id: 'x' }; b2.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b2.game = { toast() {} };
+      b2.t = 1; b2.update(1 / 60); const f2 = b2.vipMood.mood; b2.t = 60; b2.update(1 / 60);
+      check(f2 === 'hungry' && b2.vipMood.mood === 'hungry' && b2.vipMood.pinned === true, lang + ': enc 2 (' + el + ') stays Hungry and pinned (start ' + f2 + ', at 60 s ' + b2.vipMood.mood + ')');
+    }
+    const env = load(lang, { element: 'grass', catchCount: 2 });
     const b = new env.CaptureBattle(); b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.game = { toast() {} };
     b.t = 1; b.update(1 / 60); const first = b.vipMood.mood; b.t = 60; b.update(1 / 60);
-    check(first !== 'hungry' && b.vipMood.mood !== 'hungry', lang + ': enc 2 is never Hungry (start ' + first + ', at 60 s ' + b.vipMood.mood + ')');
+    check(first !== 'hungry' && b.vipMood.mood !== 'hungry', lang + ': enc 3 is never Hungry (start ' + first + ', at 60 s ' + b.vipMood.mood + ')');
   }
   // 6. Encounter 1 used to light the matching card; rule J2 (director 22:07Z cond. 1) lights the mood bubble instead (J checks below).
   // Enc 3: the coach line names the price.
@@ -216,18 +224,18 @@ for (const lang of ['zh', 'en']) {
     env.window.CBBefriend.choose(b, then);
     return { b, html, finished, fish: env.window.State.S.fish };
   };
-  const s1 = second(2, 5, 'soothe', 'treat');
-  check((zh ? /再错一次它就跑了 · 🐠1 一定成功/ : /Miss again and it runs · 🐠1 is sure/).test(s1.html), lang + ': enc 3 second card says the stake');
+  const s1 = second(3, 5, 'soothe', 'treat');
+  check((zh ? /再错一次它就跑了 · 🐠1 一定成功/ : /Miss again and it runs · 🐠1 is sure/).test(s1.html), lang + ': enc 4 second card says the stake');
   check(/data-approach="treat"[^>]*class="[^"]*is-pulse/.test(s1.html), lang + ': the sure-Treat chip pulses on the second card');
-  check(s1.b.befriendResult?.sure === true && s1.fish === 4, lang + ': enc 3 second card: a sure Treat befriends for 🐠1');
-  const s2 = second(2, 5, 'soothe', 'play');
-  check(s2.b.befriendResult?.right === false && !!s2.b.befriendResult && !s2.b.vipRunaway, lang + ': enc 3 second card: the right read befriends (no S)');
-  const env = load(lang, { catchCount: 2, fish: 5 }); const b = openCard(env, { mood: 'playful' });
+  check(s1.b.befriendResult?.sure === true && s1.fish === 4, lang + ': enc 4 second card: a sure Treat befriends for 🐠1');
+  const s2 = second(3, 5, 'soothe', 'play');
+  check(s2.b.befriendResult?.right === false && !!s2.b.befriendResult && !s2.b.vipRunaway, lang + ': enc 4 second card: the right read befriends (no S)');
+  const env = load(lang, { catchCount: 3, fish: 5 }); const b = openCard(env, { mood: 'playful' });
   let finished = null; b.finish = w => { finished = w; };
   env.window.CBBefriend.choose(b, 'soothe'); b.befriendPick = null; b.startCaptureSeq(); b.befriendPick.openedAt = -1e9;
   // A second miss: Play on a cat that is now Shy.
   b.vipMood.mood = 'shy'; env.window.CBBefriend.choose(b, 'play');
-  check(b.vipRunaway === true && finished === false && !b.befriendResult, lang + ': enc 3 second miss: the cat runs off into the grass');
+  check(b.vipRunaway === true && finished === false && !b.befriendResult, lang + ': enc 4 second miss: the cat runs off into the grass');
   // enc23 zh probe at 8d96f8019: Play was wrong on a Shy cat, a dodge then made it Playful, and the second card kept
   // Play disabled, so the right read could not be picked. A tried approach that is right for the mood now stays open.
   for (const cc of [1, 2]) {
@@ -320,9 +328,9 @@ for (const lang of ['zh', 'en']) {
 }
 {
   const v = fs.readFileSync(root + 'vip-befriend.js', 'utf8'), g = fs.readFileSync(root + 'game.js', 'utf8');
-  check(/小鱼干：读准心情能多拿 · 喂鱼会花掉（价格看按钮）/.test(v) && /Fish: a sharp read earns some · a Treat spends it \(price on the button\)/.test(v) && /cbFishTipSeen/.test(v) && !/免费读对 \+2/.test(v), 'the fish chip names the trade the first time it shows, with no number a scared, second-try or free Treat would break (H2)');
-  check(/left<=1\?\(zh\?'💥 必杀已就绪：用它收尾很快，但会吓到它 · 拿不到 S'/.test(g) && /Ultimate ready: a fast finish, but it scares it · no S/.test(g), 'the Ultimate-ready line says the cost (of a finishing Ultimate) before it is used');
-  check(/会吓它一下（🙈 '\+\(\(m\.shyPips\|\|0\)\+1\)\+'\/'\+m\.nerve/.test(g) && /it is already Shy, another one changes nothing/.test(g), 'H2: the Ultimate-ready line says "no S" only when this Ultimate fills the last 🙈');
+  check(/ if\(false&&S&&!S\.cbFishTipSeen/.test(v) && !/免费读对 \+2/.test(v), 'C RETURN item 3 (D5): the HUD fish tip that sat under the Resonance panel no longer shows');
+  check(/left<=1\?\(zh\?'💥 必杀就绪：收尾快，但会吓到它'/.test(g) && /Ult ready: fast finish, but it scares it/.test(g), 'the Ultimate-ready line says the cost (of a finishing Ultimate) before it is used');
+  check(/会吓它（🙈 '\+\(\(m\.shyPips\|\|0\)\+1\)\+'\/'\+m\.nerve/.test(g) && /Ult ready: already Shy, no change/.test(g), 'hard bar B: the Ultimate-ready lines stay short (🙈 n/m, no line break)');
 }
 // day5b items 2-4 (scorer A at b081f432: en #026-#029, zh 060, zh 056, en #045).
 {
@@ -530,11 +538,14 @@ for (const lang of ['zh', 'en']) {
 }
 { // J2 prep card + HUD; J3 step; J4 result line (source; the browser probes show them).
   const v = fs.readFileSync(root + 'vip-befriend.js', 'utf8'), u = fs.readFileSync(root + 'ui.js', 'utf8'), bs = fs.readFileSync(root + 'battle.js', 'utf8');
-  check(/S：读对它，不用必杀/.test(v) && /S: read it right, no Ult/.test(v), 'J2: the fight-1 HUD carries the S line (zh + en)');
+  check(/ const sGoal=false;/.test(v), 'hard bar A/B (C RETURN be8bef06): no S line in the fight-1 HUD');
   const pm = u.slice(u.indexOf('  prepMoodLine(sp,en){'), u.indexOf('  addPrepMore('));
-  check(/S：读对它，不用必杀/.test(pm) && /S: read it right, no Ult/.test(pm), 'J2: the fight-1 prep card carries the S line (zh + en)');
-  check(/key: 'dodge2'/.test(bs) && /🌀 这次不慢了，自己闪/.test(bs) && /No slow now: dodge it yourself/.test(bs) && /st\.key==='dodge'&&!this\._coachDodged/.test(bs),
-    'J3: fight 1 has a later full-speed 「！」 step after the slowed lesson, and the slow stays on the lesson only');
+  check(!/S：读对它，不用必杀/.test(pm) && !/S: read it right, no Ult/.test(pm), 'hard bar A/B: the fight-1 prep card has no S line (zh + en)');
+  { const f1 = bs.slice(bs.indexOf('if (this.firstBattleManual) return { short: true'), bs.indexOf('if (this.dodgeLessonFight()) return'));
+    const f2 = bs.slice(bs.indexOf('if (this.dodgeLessonFight()) return'), bs.indexOf('// Each step: {key, zh, en, done(battle)}'));
+    check(f1.length > 100 && !/key: 'dodge/.test(f1) && /key: 'attack'/.test(f1), 'hard bar A: fight 1 teaches attacking only (no dodge step)');
+    check(/key: 'dodge'/.test(f2) && !/key: 'dodge2'/.test(f2) && /catchCount \|\| 0\) === 1 && !S\.battlePrefs\?\.dodgeLessonSeen/.test(bs) && /st\.key==='dodge'&&!this\._coachDodged/.test(bs),
+      'hard bar A: fight 2 carries the slowed dodge lesson once'); }
   { const env = load('zh', { catchCount: 0 }), R = env.window.CBBefriend.resultLine, E = load('en', { catchCount: 0 }).window.CBBefriend.resultLine;
     const r = { mood: 'hungry', approach: 'treat', right: true, firstTry: true, lesson: true };
     const NL = env.window.CBBefriend.nextLine, NE = load('en', { catchCount: 0 }).window.CBBefriend.nextLine;
@@ -573,11 +584,11 @@ for (const lang of ['zh', 'en']) {
     check((d.vipMood.shyPips || 0) === 0, lang + ': supervisor 1: a Duo hit after the Ultimate is the KO, no pip (' + (d.vipMood.shyPips || 0) + ')'); }
 }
 { const bs = fs.readFileSync(root + 'battle.js', 'utf8'), g = fs.readFileSync(root + 'game.js', 'utf8'), v = fs.readFileSync(root + 'vip-befriend.js', 'utf8');
-  check(/ck==='dodge2'&&\(this\.coach\._stepT\|\|0\)>10/.test(bs), 'supervisor 2: the J3 step holds the wild cat at 1 spirit for at most its 10 s failsafe');
-  check(/\(b\.coach\?\._stepT \|\| 0\) > 10/.test(bs), 'supervisor 2 / PA 22:44Z: the J3 step has a 10 s failsafe');
+  check(/if \(lessonPending && e\.hp - scaled < 1\) \{ this\._coachHeldAt = this\.t; if \(ck === 'dodge'/.test(bs) && /它还不服：躲开这一扑/.test(bs), 'C RETURN item 2: a held spirit makes the wild cat pounce at once and says why');
+  check(/c\._stepT > \(c\.short \? 25 : 12\)/.test(bs), 'PA 22:44Z: every coach step still has its skip failsafe');
   check(/finish line starts, never only after it ends[\s\S]{0,200}manualTutorialSeen: true/.test(bs), 'b2-sloppy zh: the tutorial counts as seen when the finish line starts');
   check(/f === this\.me\(\) && \(!this\.coach\?\.short \|\| \(this\.enemies \|\| \[\]\)\.some\(e => this\.warnCue\(e, f\)\)\)\) this\._coachDodged = true/.test(bs), 'supervisor 3: the coach dodge counts only at a 「！」');
-  check(/m&&m\.pinned\)return zh\?'💥 必杀已就绪：用它收尾就没有 S'/.test(g), 'supervisor 6: the fight-1 Ultimate line says it costs the S');
+  check(/m&&m\.pinned\)return zh\?'💥 必杀已就绪：点「必杀技」'/.test(g), 'hard bar A: fights 1-2 teach no S, so the Ultimate line only says where it is');
   check(/用必杀收尾了，这次没有 S/.test(v), 'supervisor 6: the lesson foot drops the S promise after an Ultimate KO');
 }
 
