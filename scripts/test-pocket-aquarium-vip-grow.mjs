@@ -154,7 +154,8 @@ try{
   // Rule J3 (director 22:09Z, vip-95): on a replayed Day 1 a second order line (1 adult green) opens at once when the oranges are
   // filled, so filling Day 1 grows the oranges, waits for that line, then grows its fish (the Show button needs the whole order).
   const fillNeeds=async page=>{for(let k=0;k<4;k++){const ro=await GD(page,"roles"),need=ro.map((r,i)=>[r,i]).filter(([r])=>r.kind==="need");if(!need.length&&k)break;for(const [r,i] of need)await GD(page,"setStage",i,r.target);await page.waitForTimeout(150);}};
-  const fillDay1=async page=>{await fillOranges(page);await page.waitForTimeout(150);await fillNeeds(page);};
+  const j3Open=page=>page.waitForFunction(()=>window.__PA_DEBUG__.peek()?.ext?.growDays?.j3===true,null,{timeout:5000}).catch(()=>{});/* waits for J3, not a fixed time */
+  const fillDay1=async page=>{await fillOranges(page);await j3Open(page);await fillNeeds(page);};
   const ringBell=async page=>{await GD(page,"bell");await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await page.waitForTimeout(150);};
   await sec("boot map and Classic link",async keep=>{const {ctx,page,errors}=await newPage({});keep(ctx);
    page.setDefaultTimeout(4000);
@@ -174,7 +175,7 @@ try{
    check("grow days: the HUD goal chip names the visitor (FOR MINA) and the order progress",/for mina/i.test(lbl)&&/0\/2 adult orange/.test(g0),`${lbl} | ${g0}`);
    const r0=await GD(page,"roles"),ko=p.fish.map(f=>f.kind);
    check("grow days: each fish's tag shows its order role on Day 1 (oranges need Adult, greens are spare; no ♥ promise before Day 6)",Array.isArray(r0)&&r0.every((r,i)=>ko[i]==="orange"?r.kind==="need"&&r.target===2:r.kind==="spare"),JSON.stringify(r0));
-   await fillOranges(page);await page.waitForTimeout(300);const gj=await page.textContent("#goalTxt"),rj=await GD(page,"roles"),gi=rj.map((r,i)=>[r,i]).filter(([r,i])=>ko[i]==="green"&&r.kind==="need").map(([,i])=>i);
+   await fillOranges(page);await j3Open(page);await page.waitForTimeout(150);const gj=await page.textContent("#goalTxt"),rj=await GD(page,"roles"),gi=rj.map((r,i)=>[r,i]).filter(([r,i])=>ko[i]==="green"&&r.kind==="need").map(([,i])=>i);
    check("grow days: with the oranges grown, rule J3 opens one more line (1 adult green): the oranges are ready, one green needs Adult, the other green stays spare, and the HUD counts the new line",rj.every((r,i)=>ko[i]==="orange"?r.kind==="ready":ko[i]==="green"?(gi.includes(i)?r.target===2:r.kind==="spare"):false)&&gi.length===1&&/0\/1 adult green/.test(gj),JSON.stringify({rj,gj}));
    await fillNeeds(page);const g1=await page.textContent("#goalTxt");
    const r1=await GD(page,"roles");
@@ -282,6 +283,9 @@ try{
      underTop:[...document.querySelectorAll("#overlay .kicker, #overlay h2")].filter(e=>[...document.querySelectorAll(".mw-mini-aqua-top button, .mw-mini-aqua-top a")].some(b=>{const x=R(b),y=R(e);return x.width>0&&x.bottom>y.top&&x.top<y.bottom&&x.right>y.left&&x.left<y.right;})).length,btnRows:new Set([...document.querySelectorAll("#overlay .card>.actions button")].map(b=>Math.round(b.getBoundingClientRect().top))).size};});
    check(`grow days: at ${vw}x${vh} ${lg} the Day 12 result card shows every line (${"stars, why, order and bonus rows, shells"}) above its buttons without scrolling, and its title clear of the settings buttons`,m.rows>=4&&m.why&&m.hidden.length===0&&m.underTop===0&&m.scroll<=1&&m.lang===(lg==="zh"?"zh-CN":"en"),JSON.stringify(m));
    const up=await page.evaluate(()=>({line:document.querySelector("#overlay .g-up.g-up-later .g-up-line")?.textContent||"",btns:document.querySelectorAll("#overlay .g-up .g-upb").length,sh:window.__PA_DEBUG__.save().shells}));
+   if(vw===390&&lg==="en"){const sell=await page.evaluate(()=>[...document.querySelectorAll("#overlay .g-sell")].map(b=>b.textContent));
+    let after=null;if(sell.length){await page.click("#overlay .g-sell");await page.waitForTimeout(200);after=await page.evaluate(()=>({line:document.querySelector("#overlay .g-up .g-up-line")?.textContent||"",btns:[...document.querySelectorAll("#overlay .g-up .g-upb")].map(b=>b.disabled),sh:window.__PA_DEBUG__.save().shells}));}
+    check("grow days: selling a fish on the finale card redraws the upgrade sheet with the new shells (line or buttons, never the old count)",!!after&&(after.sh<30?after.line===`Upgrade: 30 shells · you have ${after.sh}`:after.btns.length===2&&after.btns.every(d=>!d)),JSON.stringify({sell,after}));}
    check(`grow days: at ${vw}x${vh} ${lg} on the finale with too few shells the upgrade sheet is one line, the price and the shells you have (no greyed buttons)`,up.btns===0&&up.sh<30&&(lg==="zh"?up.line===`升级：30 贝壳 · 你有 ${up.sh}`:up.line===`Upgrade: 30 shells · you have ${up.sh}`),JSON.stringify(up));});
   // Shell helpers and per-day best (APPEAL item 5): shells buy one-day helpers on the map; a 3-star day records its food left.
   await sec("shell helpers and best",async keep=>{const {ctx,page,errors}=await newPage({save:{...GS([0]),shells:42}});keep(ctx);page.setDefaultTimeout(5000);
