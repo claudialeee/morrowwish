@@ -124,15 +124,17 @@ function play(policy, secs = 15) {
   let low = me.hp, opens = 0, wasOpen = false, bangs = 0, wasBang = false;
   for (let k = 0; k < 60 * secs && !b.done && !b.befriendPick; k++) {
     const bang = P.warnCue.call(b, e, me); if (bang && !wasBang) bangs++; wasBang = bang;
-    const gap = policy === 'read' && bang && !((e._openT || 0) > 0) ? 90 : touch;
-    me.x = e.x - gap; me.y = e.y;
+    const gap = policy === 'range' ? 80 : policy === 'read' && bang && !((e._openT || 0) > 0) ? 90 : touch;
+    if (policy === 'range') { const d = Math.hypot(me.x - e.x, me.y - e.y) || 1; if (Math.abs(d - gap) > 30) { me.x = e.x - gap; me.y = e.y; } } else { me.x = e.x - gap; me.y = e.y; }
     b.update(1 / 60); low = Math.min(low, lowHp(b));
     const open = (e._openT || 0) > 0; if (open && !wasOpen) opens++; wasOpen = open;
   }
   return { low, max, lost: (max - low) / max, opens, bangs };
 }
 {
-  const t = play('trade'), r = play('read'), long = play('trade', 60);
+  const t = play('trade'), r = play('read'), g = play('range'), long = play('trade', 60);
+  console.log(`  range (stands off at 80 px, never reacts) 15 s: lowest HP ${(100 * g.low / g.max).toFixed(1)}%, openings ${g.opens}`);
+  check(g.lost >= 0.15 && g.opens === 0, `standing off at range gets pounced, not rewarded: lost ${(100 * g.lost).toFixed(1)}% (≥ 15%), openings ${g.opens} (0)`);
   console.log(`  trade 15 s: lowest HP ${(100 * t.low / t.max).toFixed(1)}%, 「！」 ${t.bangs}, openings ${t.opens} | read 15 s: lowest HP ${(100 * r.low / r.max).toFixed(1)}%, 「！」 ${r.bangs}, openings ${r.opens} | trade 60 s: lowest ${long.low.toFixed(1)} HP`);
   check(t.bangs >= 5 && r.bangs >= 5, `every strike winds up under the 「！」 cue first (trade ${t.bangs}, read ${r.bangs} cues in 15 s)`);
   check(t.lost >= 0.25, `doing badly costs visible HP: standing in its claws loses ${(100 * t.lost).toFixed(1)}% in 15 s (≥ 25%)`);
@@ -154,7 +156,7 @@ function play(policy, secs = 15) {
   const e = b.liveEnemies()[0];
   b.castDuo(); b.duoCinematic?.payload?.();
   const frac = e.hp / e.maxhp;
-  check(e.alive && frac <= 0.201 && frac > 0.1, `the showcase Duo takes the Spirit bar to ${(100 * frac).toFixed(1)}% (≤ 20%, a short fight left)`);
+  check(e.alive && frac <= 0.351 && frac > 0.3, `the showcase Duo takes the Spirit bar to ${(100 * frac).toFixed(1)}% (35%: a big visible drop, a short fight left)`);
 }
 // Item 2: fight 4's steer line is the mood read only; fight 5's carries the Ultimate-finish 🙈 rule.
 for (const [cc, lang] of [[3, 'zh'], [3, 'en'], [4, 'zh'], [4, 'en']]) {

@@ -561,12 +561,12 @@ class CaptureBattle {
         const raw=Math.min(e.maxhp*(.18+(d.tier-1)*.035),
           (fs[0].dmg+fs[1].dmg)*(1.2+.2*d.tier));
         let damage=raw*Math.max(.8,Math.min(1.2,art.mult||1));
-        // C RETURN f54b8d76 item 1: fight 2's first Duo (the showcase) visibly drains the Spirit bar, to 20%, so a
-        // short fight is left to play (supervisor day8: at 8% the fight ended with no attack). This one strike
+        // C RETURN f54b8d76 item 1: fight 2's first Duo (the showcase) visibly drains the Spirit bar, to 35%, so a
+        // short fight is left (supervisor day8: at 8% and 20% the partner cat ended it with no attack from the player). This one strike
         // deliberately passes the Duo's per-enemy budget (duoHpBudget); hp stays above 0, so befriending is unchanged.
-        if(showcaseDuo)damage=Math.max(damage,e.hp-e.maxhp*.2);
+        if(showcaseDuo)damage=Math.max(damage,e.hp-e.maxhp*.35);
         this.hurtEnemy(e,damage,e.x,e.y,true,true);
-        if(showcaseDuo&&e.alive&&e.hp>e.maxhp*.2)e.hp=Math.max(1,e.maxhp*.2);
+        if(showcaseDuo&&e.alive&&e.hp>e.maxhp*.35)e.hp=Math.max(1,e.maxhp*.35);
         this.vfx.impact(e.x,e.y,hits%2?firstColor:secondColor);hits++;
         e.status=e.status||{};e.tags=e.tags||[];
         // All 21 element pairs use authored statuses; at 60+ trust a
@@ -5196,10 +5196,17 @@ class CaptureBattle {
       if (f1Strike) {
         const me1 = this.me?.(), near1 = !!me1 && me1.alive && Math.hypot(me1.x - e.x, me1.y - e.y) < 170;
         const armed = e.swipeCd > 0;
-        if (armed) e.swipeCd -= dt;
+        const reach1 = !!me1 && Math.hypot(me1.x - e.x, me1.y - e.y) < (e.r || 20) + (me1.r || 20) + 8;
+        if (armed) { e.swipeCd -= dt; if (reach1) e._f1Touched = true; }      // was my cat in claw reach during the wind-up?
         if (!armed && e.swipeCd <= 0) { if (near1) e.swipeCd = 0.7; }          // idle: wind up once my cat comes near
         else if (armed && e.swipeCd <= 0) {                                      // the strike resolves this frame
           let landed = false;
+          // Supervisor day8 r2: a cat that kept its distance through the wind-up gets POUNCED: the wild cat lunges up
+          // to 80 px at it, so the claw also reaches a player who stands at basic-attack range.
+          if (!e._f1Touched && near1 && !reach1 && !(me1.inv > 0)) {
+            const d = Math.hypot(me1.x - e.x, me1.y - e.y), stop = (e.r || 20) + (me1.r || 20), go = Math.min(80, d - stop);
+            if (d - stop <= 80 && go > 0) { e.x += (me1.x - e.x) / d * go; e.y += (me1.y - e.y) / d * go; this.vfx.burst?.(e.x, e.y, { count: 6, color: '#ff6b8a', speed: 120, life: .25, r: 2 }); }
+          }
           for (const tf of this.team) {
             if (!tf.alive || tf.inv > 0) continue;
             if (Math.hypot(tf.x - e.x, tf.y - e.y) < (e.r || 20) + (tf.r || 20) + 8) {
@@ -5211,10 +5218,13 @@ class CaptureBattle {
               this.vfx.slash(tf.x, tf.y, Math.atan2(tf.y - e.y, tf.x - e.x), '#ff6b8a', 40, 0.9); landed = true; break;
             }
           }
-          // A miss is my cat out of claw reach, or a dodge in the last second; hit i-frames alone open nothing.
+          // A miss that opens it: my cat was in claw reach during the wind-up and stepped out before the strike, or
+          // dodged in the last second. Standing off at range gets pounced instead; hit i-frames alone open nothing.
           const inReach1 = !!me1 && Math.hypot(me1.x - e.x, me1.y - e.y) < (e.r || 20) + (me1.r || 20) + 8;
           const dodged1 = !!me1 && (me1.dodgeCd || 0) > 0.2;
-          if (!landed && near1 && (!inReach1 || dodged1)) { e._openT = 1.0; e._opens = (e._opens || 0) + 1; this.vfx.ring?.(e.x, e.y, { r0: (e.r || 20) + 26, vr: -40, life: 1.0, color: '#ffd166', width: 3 }); }
+          const read1 = (e._f1Touched && !inReach1) || dodged1;
+          e._f1Touched = false; e._warnUntil = 0;                                   // the 「！」 clears as the strike resolves
+          if (!landed && near1 && read1) { e._openT = 1.0; e._opens = (e._opens || 0) + 1; this.vfx.ring?.(e.x, e.y, { r0: (e.r || 20) + 26, vr: -40, life: 1.0, color: '#ffd166', width: 3 }); }
           e.swipeCd = near1 ? 1.6 : 0;                                            // 0.9 s quiet, then the next 0.7 s wind-up
         }
       } else {
@@ -6607,7 +6617,10 @@ class CaptureBattle {
     if (lessonPending && e.hp - scaled < 1) { this._coachHeldAt = this.t; if (this._coachHeldSince == null) this._coachHeldSince = this.t;
       // swipeCd counts below 0 away from contact; reset it into the 「！」 window (warnCue needs 0 < swipeCd < .7).
       if (ck === 'dodge' && !(e.telegraph > 0)) e.swipeCd = e.swipeCd > 0 ? Math.min(e.swipeCd, .65) : .65; }
-    e.hp = Math.max(lessonPending?1:0, e.hp - scaled);
+    // C RETURN f54b8d76 item 1 (supervisor day8 r2): in fight 2's showcase the Duo's lingering field cannot take the
+    // bar below 35%; the rest is fought out (the player and the partner cat).
+    const duoFloor = fromDuo && this._firstDuoShowcase ? e.maxhp * .35 : 0;
+    e.hp = Math.max(lessonPending ? 1 : 0, Math.min(e.hp, Math.max(duoFloor, e.hp - scaled)));
     // CAST-INTERRUPT accumulator: damage dealt while an enemy is winding up a heavy
     // counts toward cancelling it (checked in the AI telegraph tick).
     if (e.castInterruptible && e.telegraph > 0) e.castDmgTaken = (e.castDmgTaken || 0) + scaled;
