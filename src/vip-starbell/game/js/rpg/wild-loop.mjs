@@ -62,7 +62,7 @@ function install(win){
    const lead=b.me?.(),me=lead?.cat?.protagonist?lead:((b.team||[]).find(f=>f?.cat?.protagonist)||lead);/* review r6 #5: the toast below fires only when the protagonist is the cat on the field */
    // Once the fight-3 win has opened slot 2, every later fight keeps it until the cat learns its own.
    grantSlot2(g,b,s);
-   const n=region==="harbor"?loopIndex(s):0;b._vipWild=n;const ui=doc.getElementById("battle-ui");if(n&&ui)ui.dataset.sbWild=String(n);
+   const n=region==="harbor"?loopIndex(s):0;b._vipWild=n;/* story-1 round 10 (director 09:1xZ a): the first harbor wild fight after Gran's two is where the finish pick opens */b._vipPickFight=!n&&region==="harbor"&&!!rpg(s).firstWin&&(rpg(s).wild|0)>=2;const ui=doc.getElementById("battle-ui");if(n&&ui)ui.dataset.sbWild=String(n);
    /* story-1: one new thing per fight. Wild fight 2 teaches Skill 1 (the Ultimate button is hidden); wild fight 3 adds the finish pick and losing. */
    if(n===2){b._vipNoLose=true;if(ui&&!doc.getElementById("sb-w1-chimes")){const c=doc.createElement("div");c.id="sb-w1-chimes";c.setAttribute("role","status");c.textContent=tr(["铃音 0","Chimes 0"]);ui.append(c);}/* story-1 (director 09:0xZ b): the live Chimes start at 0; regional-combat w1Hud updates them *//* story-1 (FUN-CHECK r6: "40 s feels long for something this safe") */for(const e of b.enemies||[]){e.maxhp=Math.max(1,Math.round(e.maxhp*W1.hp));e.hp=Math.min(e.hp,e.maxhp);}if(me===lead&&!b._vipSlot2Shown)newSkillLesson(b,"mv-q",SKILL1.lesson(name(me?.qSkill)));}
    if(n===3){g.toast?.({zh:RISK[0],en:RISK[1]});if(me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk)b._vipSlot2Next=name(sk);}}

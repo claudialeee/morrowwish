@@ -47,7 +47,7 @@ function install(win){
  // Before the pick opens, a hit cannot take the lone foe from above 12% straight to 0, so the pick always shows.
  // While it is open, damage over time cannot finish the foe: only the player's own choice does.
  BP.finishPickFloor=function(e,isDot){
-  if(this._vipWild!==3||!e?.maxhp||this.liveEnemies().length!==1)return 0;
+  if(!this._vipPickFight||!e?.maxhp||this.liveEnemies().length!==1)return 0;/* story-1 round 10 (director 09:1xZ a): the finish pick is no longer in wild fight 2; it opens in the next harbor wild fight after Gran's two */
   /* review r1 #2: a second hit in the same frame (or a foe already under 10%) is held too, so the pick always opens */if(!this._fp)return Math.min(Math.max(0,e.hp),e.maxhp*PICK.hold);
   return this._fp.open&&isDot?1:0;};
  const ultBtn=()=>doc.getElementById("ult-btn");
@@ -67,7 +67,7 @@ function install(win){
  }
  const upd=BP.update;
  BP.update=function(dt){const r=upd.call(this,dt);
-  try{if(this._vipWild===3&&!this.done){if(!this._fp){const es=this.liveEnemies();if(es.length===1&&es[0].hp<=es[0].maxhp*PICK.at+.01)openPick(this);}else tickPick(this);}}catch(err){console.warn("loop-core",err);}
+  try{if(this._vipPickFight&&!this.done){if(!this._fp){const es=this.liveEnemies();if(es.length===1&&es[0].hp<=es[0].maxhp*PICK.at+.01)openPick(this);}else tickPick(this);}}catch(err){console.warn("loop-core",err);}
   return r;};
  // Any input by the player resets the idle clock; the Ultimate is the "Ultimate finish" choice.
  for(const m of ["fireBasic","skillQ","skillE","dodge"])if(typeof BP[m]==="function"){const o=BP[m];BP[m]=function(...a){if(this._fp?.open&&(!a[0]||a[0]===this.me?.()))this._fp.idleAt=this.t||0;return o.apply(this,a);};}
@@ -81,10 +81,11 @@ function install(win){
  BP.finish=function(w,...rest){const first=!this.done,loop=this._vipWild,fp=this._fp;
   if(first&&fp?.open){fp.open=false;clearTag();if(!fp.choice){fp.choice="hand";fp.n=keepOf(this.ult);}}
   const r=fin.call(this,w,...rest);const s=S();
+  if(first&&s&&!loop&&this._vipPickFight&&w&&!this._voluntaryFlee&&fp?.choice){const n=fp.choice==="hand"?fp.n:0,C=chimes();let paid=0;if(n>0&&C)paid=C.bonusChimes("loop:pick",n)/* one key: like the loop fights, a best pays once, so later wild fights cannot farm Chimes */;this._vipBank={n,paid,why:fp.choice,loop:4};win.__sbLastBank=this._vipBank;save();}/* round 10: the pick fight banks its own choice */
   if(first&&s&&loop&&w&&!this._voluntaryFlee){const R=rpg(s);let bank=0,why=null;
    if(loop===2){bank=keepOf(this._vipW2Energy|0);why="bank";
     const t=(this.team||[]).filter(f=>f?.cat);R.carry={};for(const f of t)R.carry[f.cat.uid]=Math.max(0,Math.min(1,(f.alive?f.hp:0)/Math.max(1,f.maxhp)));R.bench=null;}
-   else if(loop===3){bank=fp?.choice==="hand"?fp.n:fp?.choice==="ult"?0:keepOf(this.ult);if(R.bench==="go")bank+=BENCH.go;why=fp?.choice||"bank";}
+   else if(loop===3){bank=keepOf(this.ult);if(R.bench==="go")bank+=BENCH.go;why="bank";/* round 10: wild fight 2 teaches the Ultimate only; an unspent meter is still kept as Chimes */}
    const C=chimes();let paid=0;if(bank>0&&C)paid=C.bonusChimes("loop:w"+loop,bank);
    this._vipBank={n:bank,paid,why,loop};win.__sbLastBank=this._vipBank;save();}
   return r;};
