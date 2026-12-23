@@ -41,7 +41,7 @@ await check('item 5: the new slot-2 button (守护) gets a one-line lesson in it
 await check('item 6 (scorer B 9b fix 1, b288d02c1): the 听铃 / 回响! rule is one short pointer on the bell while it arms, in the first two Starbell fights of a save, never a mid-fight toast',()=>{
  assert.match(rc,/const ECHO_TIP=\{armed:\["听铃：等它变成「回响！」再点","Listen: wait for Ring!, then tap"\],now:\["现在点星铃！","Tap the Starbell now!"\]\}/);
  assert.match(rc,/if\(\(state==="armed"\|\|state==="now"\)&&!b\.done&&!b\._echoTipOn&&\(R\?\.echoTips\|0\)<2\)\{b\._echoTipOn=true;if\(R\)\{R\.echoTips=\(R\.echoTips\|0\)\+1;try\{window\.State\.save\?\.\(\);\}catch\{\}\}\}/);
- assert.match(rc,/\*\/echoTip\(b,state\);\n  btn\.querySelector\("\.cb-echo-name"\)/);assert.doesNotMatch(rc,/b\.game\?\.toast\?\.\(\{zh:ECHO_TELL\[0\]/);});
+ assert.match(rc,/\*\/echoTip\(b,state\);\n  btn\.querySelector\("\.cb-echo-name"\)/);assert.doesNotMatch(rc,/b\.game\?\.toast\?\.\(\{zh:ECHO_TELL\[0\]/);/* review r1 #2: no toast in any form; ECHO_TELL is only declared, never read */assert.equal((rc.match(/ECHO_TELL/g)||[]).length,1);});
 const nw=src('js/resonance/npc-world.mjs'),bt=src('js/resonance/bell-tones.mjs');
 await check('item 7: Luna no longer points at an unmarked fish cake',()=>{assert.doesNotMatch(nw,/花园里有块鱼饼，带上吧/);assert.doesNotMatch(nw,/There's a fish cake in the garden/);});
 await check('item 8: a 你 / You tag sits on the player cat in Windchime before the first win',()=>{assert.match(wr,/if\(reg==="harbor"&&!State\.S\?\.vipRpg\?\.firstWin\)\{const yp=project\(explorer\.position,explorer\.routeSegment\),t=tr\("你","You"\)/);});
@@ -77,7 +77,7 @@ await check('review s9 r1: auto-fire never raises the range cue; loop fights get
  assert.match(sg,/function pointGardenExit\(\)\{const p=gardenExit\(\);if\(!p\)return departToFight\(\);/);assert.match(sg,/!v\.openingMet[^;]*;leaveFade\(\);return game\.openWorldMap\('harbor'\)===true;\}/);});
 await check('starbell-9 lane 18:30Z: a far tap in fight 1 dashes in (glide only, no contact hit)',()=>{
  assert.match(bj,/dashIn\(f\)\{[\s\S]*?go=d-reach\+10;if\(go<=0\)return false;[\s\S]*?f\._dashIn=true;/);assert.match(bj,/if \(f\.pounce && !f\._dashIn\) \{/);});
-await check('review s9 r2: fight-1-only refusal, no dash overshoot, own-cat lunge stake in loop fights, dash-in is not a dodge, floor refusal',()=>{
+await check('review s9 r2: fight-1-only refusal, no dash overshoot, own-cat lunge stake in loop fights and fight 1, dash-in is not a dodge, floor refusal',()=>{
  assert.match(bj,/if \(f\.dashT > 0 && !mx && !my && !f\._dashIn\)/);assert.match(bj,/this\._guidedGuardian && this\._firstSafe && this\.atGuidedFloor\(\)/);
  /* review 9c r3 #3 (7b340a4c3): fight 1 also counts only the player's own cat */assert.match(rc,/const meHit=!L\.safe\.has\(me\)&&Math\.hypot\(me\.x-L\.tx,me\.y-L\.ty\)<=LUNGE\.radius;if\(b\._vipWild\|\|guidedFirst\(b\)\)hit=meHit;/);assert.match(rc,/\(f\.dashT>0&&!f\._dashIn\)\)L\.safe\.add\(f\)/);});
 await check('review s9 r3: the cue runs in every fight; the attack lesson hit is never floor-refused',()=>{assert.match(bj,/atGuidedFloor\(\)\{if\(this\.coach\?\.steps\[this\.coach\.i\]\?\.key==='attack'\)return false;/);});
