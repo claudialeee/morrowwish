@@ -11,6 +11,7 @@ import {GRAN,SLOT2} from "./wild-loop.mjs?v=vip-rpg-17";
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
 const tr=p=>zh()?p[0]:p[1];
 const BELL=new URL("../../assets/npc/props/bell-sunlit.webp",import.meta.url).href;
+/* story-1: existing painted portraits (no new art slot) */const GRAN_ART=new URL("../../assets/npc/gran-painted.webp",import.meta.url).href,SKYE_ART=new URL("../../assets/npc/qilan-painted.webp",import.meta.url).href;
 
 // Lines (DESIGN.md §2.2: 一人一半，走散了也找得到 is the Bellkeeper's own promise; the player does not know it yet).
 export const MEMORY=Object.freeze({
@@ -38,10 +39,10 @@ export const CHAPTER=Object.freeze({
 // Skye, after the bell-room fight: hurt and refusing (director 09:38Z: the card's state wins). H-05 opens on that hurt; Alder's praise turns her, and she joins once, in H-05.
 export const SKYE=Object.freeze({
  who:["栖蓝","Skye"],
- /* director 19:30Z fix 2: the first line says who Skye is */
- intro:["栖蓝是镇上给大家带路的小猫，刚才陪你去了旧铃房。","Skye is the little cat who guides everyone around town. She just came with you to the old bell room."],
+ /* story-1 (director 07:46Z ruling c): no narrated intro; Gran and Skye are each met on screen, portrait, name and one line */
+ gran:["阿婆","Gran"],
  hurt:["（爪子擦破了，地图也被风吹进了水里）我不去了——每次带路都绕圈，大家都笑我。","(Her paw is scraped and her map blew into the water.) I'm not coming. I always lead us in circles, and everyone laughs."],
- ask:["阿婆（镇上的老猫奶奶）找不到回家的路了。你要怎么做？","Gran, the town's old cat, can't find her way home. What do you do?"],
+ ask:["你要怎么做？","What do you do?"],
  picks:[{id:"draw",label:["陪栖蓝把地图重画一遍","Redraw the map with Skye"],cost:["一起画：她记住这条路","Together: she learns the way"]},{id:"go",label:["相信她，让她自己画阿婆回家的路","Trust her to draw Gran's way home alone"],cost:["放手：她自己闯，更有底气","Let go: she finds it herself"]}],/* starbell-10c row 46 (H3): each choice names what it changes; neither costs a resource */
  after:{draw:["栖蓝：……好吧。就画一遍。","Skye: …Fine. Just once."],go:["栖蓝：……你真信我？那……我试试。你别笑。","Skye: …You really trust me? Then… I'll try. Don't laugh."]}});
 const hero=S=>S?.cats?.find(c=>c?.protagonist)||null;
@@ -59,7 +60,7 @@ export function planCard(S,b,before){
  const r=S?.vipRpg||{},guard=isGuardian(b),first=!r.firstWin&&guard&&(before?.level|0||1)<=1,region=regionOf(b); // supervisor 09:10Z: the first-win memory belongs to the first guardian, not a wild cat
  const key=first?"first":guard?"guardian":null;
  return {growth:growthOf(S,before),memory:key?[...MEMORY[key]]:null,cliff:key?[...CLIFF[key]]:null,
-  talent:points(S)>0&&!first&&b?._vipWild!==2?offers(S).slice(0,2).map(t=>t.id):[],/* story-1 (FUN-CHECK r2, 3 of 3): wild fight 1 hides the Ultimate, so its card offers no Bell Mark about it; the point waits for wild fight 2 */ // director 09:38Z: the first win (before 回响 is taught) has no talent pick; the point waits
+  talent:points(S)>0&&!first&&!b?._vipWild?offers(S).slice(0,2).map(t=>t.id):[],/* story-1 (FUN-CHECK r2, 3 of 3; supervisor r3 #7): Gran's two wild fights offer no Bell Mark pick (wild fight 1 has no Ultimate, the echo is taught at the next guardian); the point waits for a later win */ // director 09:38Z: the first win (before 回响 is taught) has no talent pick; the point waits
 goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main quest, never a different place */first,did:first?[...DID]:null,waiting:first&&points(S)>0,lunge:b?._vipLunge==="dodge"?[...LUNGE_DODGE]:b?._vipLunge==="early"?[...LUNGE_EARLY]:b?._vipLunge==="hit"?LUNGE_HIT(b._vipLungeLoss|0,b._vipLungePct|0):null,jmark:first&&b?.regionalCombat?.lunge?JDODGE(b._sbDodges|0):null};/* story-1 (bar A, one lesson): fight 1 counts dodges, not perfects */}
 // director CHANGES 1 (Addendum A): the card names what the lunge answer earned.
 export const PULL=Object.freeze({first:["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗","Skye is hurt · the square's wild cats took Gran's tassel"],
@@ -108,6 +109,8 @@ const CSS=`#sb-rpg-card{position:absolute;inset:0;z-index:400;display:flex;align
 #sb-rpg-card .rc-land img{width:34px;height:36px;object-fit:contain}
 #sb-rpg-card .rc-land.next img{opacity:.35}
 #sb-rpg-card .rc-land.dim img{opacity:.12}
+#sb-rpg-card .rc-meet{display:grid;grid-template-columns:56px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left}
+#sb-rpg-card .rc-meet-art{grid-row:1/3;width:56px;height:56px;object-fit:cover;object-position:top;border-radius:50%;background:#efe4cc}
 @media (prefers-reduced-motion:reduce){#sb-rpg-card .rc-fill{transition:none}}`;
 
 const el=(doc,tag,cls,text)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
@@ -160,7 +163,8 @@ export function showWinCard(doc,card,onDone){
 // One choice, one primary button: the button stays disabled until a pick (no default pick).
 export function showSkyeCard(doc,onPick){
  const {box,close}=shell(doc);let chosen=null;
- box.append(el(doc,"div","rc-who",tr(SKYE.who)),el(doc,"div","rc-small rc-intro",tr(SKYE.intro)),el(doc,"div","rc-line",tr(SKYE.hurt)),el(doc,"div","rc-small",tr(SKYE.ask)));
+ const face=(src,who,line)=>{const r=el(doc,"div","rc-meet");const im=doc.createElement("img");im.className="rc-meet-art";im.src=src;im.alt="";r.append(im,el(doc,"div","rc-who",tr(who)),el(doc,"div","rc-line",tr(line)));return r;};
+ box.append(face(GRAN_ART,SKYE.gran,GRAN.meet),face(SKYE_ART,SKYE.who,SKYE.hurt),el(doc,"div","rc-small",tr(SKYE.ask)));
  const row=el(doc,"div","rc-picks"),go=el(doc,"button","rc-go",tr(["就这样","That's it"]));go.type="button";go.disabled=true;
  for(const p of SKYE.picks){const b=el(doc,"button","rc-pick");b.type="button";b.setAttribute("aria-pressed","false");b.append(el(doc,"b",null,tr(p.label)));if(p.cost)b.append(el(doc,"span","rc-cost",tr(p.cost)));
   /* director 19:30Z fix 3: one tap on a pick is the answer (the path from the win to wild fight 2 loses a tap) */b.onclick=()=>{chosen=p.id;for(const x of row.children)x.setAttribute("aria-pressed",String(x===b));go.disabled=false;go.onclick();};row.append(b);}
@@ -199,7 +203,7 @@ export function install(win){
   if(g?.scene==="battle"||(g?.battle&&g.battle!==b&&!g.battle.done))return;
   const card=planCard(S,b,before);if(pending0?.result)card.result=pending0.result;
   // starbell-4: Gran's request (with its contradiction) follows the guided win; wild fights 2-3 report its progress.
-  if(card.first&&regionOf(b)==="harbor")card.cliff=[...GRAN.cliff];/* one next target: the goal stays the main quest */
+  /* story-1 (director 07:46Z ruling c): no Gran line on the first win card; Gran is met on screen on Skye's card */
   if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2&&b._vipSlot2Shown)card.did=SLOT2.did(b._vipSlot2);else if(b._vipWild===3&&b._vipSlot2Next)card.did=SLOT2.toast(b._vipSlot2Next);/* story-1: the fight-3 win opens slot 2 */if(n>=2)card.payoff=[...GRAN.done];else card.side=GRAN.goal(n);}/* starbell-6: the tassel payoff is the story beat, on the face *//* the tassel is a side line; Next stays the main quest */if(card.first){rpg(S).firstWin=1;save();}else if(!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* review r5 #12: a veteran save skips Gran's starter fights */
   /* starbell-9b line 4 (director 16:13Z): the story pull into the next fight; after wild fight 2 the next memory's price is named too. */
   if(card.first&&regionOf(b)==="harbor"){card.pull=[...PULL.first];card.hint=[...PULL.hint];}

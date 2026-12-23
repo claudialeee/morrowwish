@@ -7,13 +7,14 @@
 const tr=pair=>globalThis.MorrowwishI18n?.get?.()==="zh"?pair[0]:pair[1];
 export const GRAN=Object.freeze({
  // The contradiction: she forgets her way home, yet remembers the mist clearly (it eats the newest memories first).
- cliff:["阿婆：「回家的路我想不起来……可门铃的铃舌被雾卷进铃房，我看得清清楚楚。广场上的野猫还叼走了我的铃穗。」","Gran: \"I can't find my way home, but I saw the mist take my doorbell's tongue. And the wild cats took my tassel.\""],
+ /* story-1 (director 07:46Z rulings c, d): Gran is met on screen on Skye's card, with one line; her doorbell part is a clapper, never a second tongue */
+ meet:["回家的路我想不起来了……广场上的野猫还叼走了我的铃穗。","I can't remember my way home… and the square's wild cats took my tassel."],
  goal:n=>["在广场赢野猫战，帮阿婆拿回铃穗（"+n+"/2）","Win wild-cat fights in the square to get Gran's tassel back ("+n+"/2)"],
  done:["铃穗拿回来了！阿婆把它系回门铃上：「这个我记得……是我自己编的。」","You got the tassel back! Gran ties it to her doorbell: \"This I remember… I braided it myself.\""]
 });
 export const SLOT2=Object.freeze({lesson:n=>["新按钮「"+n+"」：点一下试试它","New button "+n+": tap it once to try it"],toast:n=>["新技能槽：技能二「"+n+"」已解锁！","Second skill slot unlocked: "+n+"!"],did:n=>["这一战你多了一招：技能二「"+n+"」。","This fight gave you a second skill: "+n+"."]});
 /* starbell-9c fix 5: Skill 1 is first taught in wild fight 2 (fight 1 teaches only move, attack and dodge). */
-export const SKILL1=Object.freeze({lesson:n=>["新招式「"+n+"」：点一下放出来","New move: tap "+n+" to use it"]});
+export const SKILL1=Object.freeze({lesson:n=>["新招式：点「"+n+"」","New move: tap "+n]});/* story-1 (supervisor r3 #2): at most 12 Han characters, DIFFICULTY row 2 */
 export const RISK=Object.freeze(["这一场会输的：它发光后会扑过来，先闪避再反击。","This one can be lost: when it glows it lunges. Dodge, then counter."]);
 export const LOSS=Object.freeze({
  tip:["试试这样：它发光的那一下先点「闪避」，躲开再连按攻击。","Try this: the moment it glows, tap Dodge first, then attack while it recovers."],
@@ -48,7 +49,7 @@ function install(win){
  G.startBattle=function(team,species,opts={},...rest){
   const gentle=!!win.__sbGentleRetry;win.__sbGentleRetry=false;
   const ret=this._returnScene,theme=this._battleTheme;
-  const r=start.call(this,team,species,opts,...rest);const b=this.battle,s=S();doc.getElementById("battle-ui")?.removeAttribute("data-sb-wild");if(!b||!s||storyOpts(opts)||!isWild(b))return r;
+  const r=start.call(this,team,species,opts,...rest);const b=this.battle,s=S();doc.getElementById("battle-ui")?.removeAttribute("data-sb-wild");if(!b||!s||storyOpts(opts)||!isWild(b)){/* story-1 (supervisor r3 #5): once open, slot 2 is in every fight (rematch, guardians, trials), not only wild ones */if(b&&s&&rpg(s).slot2){const g0=this;win.queueMicrotask(()=>{if(g0.battle===b&&!b.done)grantSlot2(g0,b,s);});}return r;}
   const g=this;
   win.queueMicrotask(()=>{
    if(g.battle!==b||b.done||!isWild(b))return;
@@ -57,8 +58,8 @@ function install(win){
    g.__sbLastWild={args:[team,species,opts],ret,theme};
    // Review r5 #6: slot 2 belongs to the player's own cat (the protagonist), not whichever cat leads.
    const lead=b.me?.(),me=lead?.cat?.protagonist?lead:((b.team||[]).find(f=>f?.cat?.protagonist)||lead);/* review r6 #5: the toast below fires only when the protagonist is the cat on the field */
-   // Once fight 2 has opened slot 2, every later fight keeps it until the cat learns its own.
-   const R=rpg(s);if(R.slot2&&me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk){me.eSkill=sk;/* story-1: slot 2 is taught once, in the first wild fight after the fight-3 win */if(!R.slot2Taught&&me===lead){R.slot2Taught=1;save();b._vipSlot2=name(sk);b._vipSlot2Shown=true;newSkillLesson(b,"mv-e",SLOT2.lesson(b._vipSlot2));}}}
+   // Once the fight-3 win has opened slot 2, every later fight keeps it until the cat learns its own.
+   grantSlot2(g,b,s);
    const n=region==="harbor"?loopIndex(s):0;b._vipWild=n;const ui=doc.getElementById("battle-ui");if(n&&ui)ui.dataset.sbWild=String(n);
    /* story-1: one new thing per fight. Wild fight 2 teaches Skill 1 (the Ultimate button is hidden); wild fight 3 adds the finish pick and losing. */
    if(n===2){b._vipNoLose=true;if(me===lead&&!b._vipSlot2Shown)newSkillLesson(b,"mv-q",SKILL1.lesson(name(me?.qSkill)));}
@@ -67,6 +68,9 @@ function install(win){
    b._vipGentle=gentle;g.updateSkillLabels?.();
   });
   return r;};
+ /* story-1: slot 2 opens on the fight-3 win; the first fight after it (any kind) teaches it once */
+ function grantSlot2(g,b,s){const R=rpg(s),lead=b.me?.(),me=lead?.cat?.protagonist?lead:((b.team||[]).find(f=>f?.cat?.protagonist)||lead);if(!R.slot2||!me||me.eSkill)return;const sk=slot2Skill(me.cat,win.Skills);if(!sk)return;me.eSkill=sk;
+  if(!R.slot2Taught&&me===lead){R.slot2Taught=1;save();b._vipSlot2=name(sk);b._vipSlot2Shown=true;newSkillLesson(b,"mv-e",SLOT2.lesson(b._vipSlot2));}g.updateSkillLabels?.();}
  /* starbell-8 item 5 (stranger F ad7f921e, B4): the new slot-2 button gets a one-line lesson on its first fight, until it is tapped. */
  const newSkillLesson=(b,id,line)=>{doc.getElementById("sb-new-skill")?.remove();const ui=doc.getElementById("battle-ui"),btn=doc.getElementById(id);if(!ui||!btn)return;
   const d=doc.createElement("div");d.id="sb-new-skill";d.setAttribute("role","status");d.textContent=tr(line);ui.append(d);btn.classList.add("sb-new-pulse");

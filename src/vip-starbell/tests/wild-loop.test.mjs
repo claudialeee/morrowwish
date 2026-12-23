@@ -18,8 +18,8 @@ check('fight 2 opens slot 2 with the Lv.3 skill early, and never replaces a lear
  assert.equal(L.slot2Skill(null,Skills),null);
 });
 check("Gran's request carries the contradiction (forgets home, remembers the mist) and every line is bilingual",()=>{
- assert.match(L.GRAN.cliff[0],/想不起来/);assert.match(L.GRAN.cliff[0],/看得清清楚楚/);
- for(const p of [L.GRAN.cliff,L.GRAN.done,L.GRAN.goal(1),L.SLOT2.toast('x'),L.SLOT2.did('x'),L.RISK,L.LOSS.tip,L.LOSS.kept,L.LOSS.retry])assert.ok(p.length===2&&p[0]&&p[1]);
+ assert.match(L.GRAN.meet[0],/想不起来/);assert.match(L.GRAN.meet[0],/铃穗/);assert.doesNotMatch(L.GRAN.meet[0],/铃舌/);/* story-1 (director 07:46Z c, d): Gran met on screen; her doorbell part is never a second tongue */
+ for(const p of [L.GRAN.meet,L.GRAN.done,L.GRAN.goal(1),L.SLOT2.toast('x'),L.SLOT2.did('x'),L.RISK,L.LOSS.tip,L.LOSS.kept,L.LOSS.retry])assert.ok(p.length===2&&p[0]&&p[1]);
  assert.match(L.GRAN.goal(1)[0],/1\/2/);
 });
 check('a loss offers a gentler retry that is really gentler',()=>{assert.ok(L.GENTLE.hp<1&&L.GENTLE.dmg<1);});

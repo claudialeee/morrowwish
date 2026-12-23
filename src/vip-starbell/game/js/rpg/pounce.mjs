@@ -13,7 +13,7 @@ export const POUNCE=Object.freeze({
  armourBreak:30,   // s after the lessons: the armour breaks anyway (rule 13)
  assistAfter:3,    // lunges with no perfect before the ring slows (rule 13)
  assistRing:.4,    // ring speed after that
- period:4,         // s between fight-1 glows, start to start
+ period:3,         // s between fight-1 glows, start to start (story-1: 4 -> 3, director 07:46Z ruling (a); FUN-CHECK: fight 1 felt slow)
  ringFrom:150      // px radius the ring closes from
 });
 export const ringScale=noPerfect=>(noPerfect|0)>=POUNCE.assistAfter?POUNCE.assistRing:1;

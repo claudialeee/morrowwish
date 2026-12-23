@@ -2774,8 +2774,9 @@ const UI = {
   trimWildPrep(){const card=document.querySelector('#panel .card');if(!card)return;card.classList.add('sb-light-prep');
     for(const el of card.querySelectorAll('#battle-difficulty-details,.prebattle-quick-select,#bp-duo-hint,#battle-team-details,#battle-prep-skills,#bp-matchup,.prebattle-squad,.prebattle-control-grid')){el.hidden=true;el.style.setProperty('display','none','important');} // self-play v42 x38-69s: CSS display on the folds beat [hidden]
   },
-  trimFirstPrep(en){
+  trimFirstPrep(en,opts={}){
     if(State.S?.battlePrefs?.manualTutorialSeen)return;const card=document.querySelector('#panel .card');if(!card)return;card.classList.add('cb-first-prep');
+    /* story-1 (director 07:46Z ruling a): fight 1 has no prep card; the practice ring is its only lesson. Before the first win the only guardian is the bell room. */if(opts.regionalGuardian&&!State.S?.vipRpg?.firstWin){card.style.visibility='hidden';card.dataset.sbAutoGo='1';setTimeout(()=>{const go=document.getElementById('bp-go');if(go&&!go.disabled)go.click();},0);return;}
     for(const el of card.querySelectorAll('.capture-mode-picker,#battle-difficulty-details,.prebattle-quick-select,#bp-duo-hint,#battle-team-details,#battle-prep-skills,#bp-matchup,.prebattle-squad,#bp-cancel'))el.hidden=true; // director 09:38Z: the × still closes it
     // VIP stranger run 09:12Z: at most 2 lines: the title and the clue's first sentence.
     for(const p of card.querySelectorAll('p.sub')){if(p.dataset.guardianClue==='true'){const t=p.textContent.trim(),m=t.match(/^.*?[。.!！](\s|$)/);p.textContent=(m?m[0]:t).trim();}else p.hidden=true;}
@@ -2939,7 +2940,7 @@ const UI = {
       <div class="btn-row prebattle-actions"><button class="btn gold" id="bp-go">${en?'Start battle':'开始战斗'}</button>
       <button class="btn ghost" id="bp-cancel">${en?'Not now':'暂不出战'}</button></div>`);
     this.setupPrebattleDialog();
-    this.trimFirstPrep(en);
+    this.trimFirstPrep(en,opts);
     if(!opts.storyTitle&&!opts.mastery&&!opts.bossElement&&!opts.regionalGuardian&&!opts.objectiveEncounter&&window.WorldMap?.currentRegion==="harbor"&&State.S?.vipRpg?.firstWin&&(State.S?.vipRpg?.wild|0)<2)this.trimWildPrep();
     if(opts.regionalGuardian)this.condenseGuardianPrep(opts,en);
     const refreshMatchup=roster=>{const hint=document.getElementById("bp-matchup");if(!hint)return;const field=roster.slice(0,2);hint.innerHTML=this.matchupWarning(field,wildSp,en,opts.bossElement);if(opts.regionalGuardian){const t=window.CatBondTalentPractice?.talents||{};for(const cat of field){const talent=t[cat.storyActor];if(!talent)continue;const row=document.createElement("p");row.className="tiny";row.textContent=State.catName(cat)+" · "+talent.name[en?1:0]+" · "+(en?"Rank ":"阶级 ")+(window.CatBondTalentPractice.rank(cat)||1);hint.append(row);}const pair=window.CatRelations?.chosen?.()||[];if(pair.length===2&&pair.every(c=>field.some(f=>f.uid===c.uid))){const row=document.createElement("p");row.className="tiny";row.textContent=en?"Chosen duo starts together: resonance can trigger once charged and unlocked.":"选定搭档同时首发：解锁且能量充满后可释放合击。";hint.append(row);}}};

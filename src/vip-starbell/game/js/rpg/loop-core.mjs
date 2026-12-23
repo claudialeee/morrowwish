@@ -1,6 +1,6 @@
 // VIP Starbell starbell-9b core loop (director 16:13Z lines 2, 3, 5, 6; audit sb-8 lines 2-7).
-// The one resource is Ultimate energy, earned by play. story-1 (FUN-CHECK: one new thing per fight): wild fight 2 hides the
-// Ultimate and banks floor(energy/25) Chimes (at most 4) on a win. In wild fight 3 the finish is a priced pick: the Ultimate
+// The one resource is Ultimate energy, earned by play. story-1 (FUN-CHECK: one new thing per fight): wild fight 2 has no
+// Ultimate (no charge, no button, no text); its dodges fill a hidden meter, banked as floor(energy/25) Chimes (at most 4) on a win. In wild fight 3 the finish is a priced pick: the Ultimate
 // for XP x1.5, or finishing by hand and keeping floor(energy/25) Chimes.
 // HP carries from wild fight 2 into wild fight 3 through Gran's bench card (three options), never entering below 40%.
 // Pure helpers are exported for tests; install() hooks the game only in the browser.
@@ -71,6 +71,7 @@ function install(win){
   return r;};
  // Any input by the player resets the idle clock; the Ultimate is the "Ultimate finish" choice.
  for(const m of ["fireBasic","skillQ","skillE","dodge"])if(typeof BP[m]==="function"){const o=BP[m];BP[m]=function(...a){if(this._fp?.open&&(!a[0]||a[0]===this.me?.()))this._fp.idleAt=this.t||0;return o.apply(this,a);};}
+ /* story-1 (supervisor r3 #1): wild fight 2 charges no Ultimate at all, so its ready banner never shows */const gainUlt=BP.gainUlt;if(typeof gainUlt==="function")BP.gainUlt=function(...a){if(this._vipWild===2)return;return gainUlt.apply(this,a);};
  const ult=BP.ultimate;
  // The Ultimate finish is castable at any meter while the pick is open; it spends the real energy (so the kept Chimes go).
  BP.ultimate=function(...a){if(this._vipWild===2)return false;/* story-1: wild fight 2 teaches Skill 1 only; the Ultimate (button hidden) waits for fight 3's pick */const f=this._fp;if(!f?.open||f.choice)return ult.apply(this,a);const real=this.ult,cd=this.ultCd;this.ult=100;this.ultCd=0;const ok=ult.apply(this,a);
@@ -81,7 +82,7 @@ function install(win){
   if(first&&fp?.open){fp.open=false;clearTag();if(!fp.choice){fp.choice="hand";fp.n=keepOf(this.ult);}}
   const r=fin.call(this,w,...rest);const s=S();
   if(first&&s&&loop&&w&&!this._voluntaryFlee){const R=rpg(s);let bank=0,why=null;
-   if(loop===2){bank=keepOf(this.ult);why="bank";
+   if(loop===2){bank=keepOf(this._vipW2Energy|0);why="bank";
     const t=(this.team||[]).filter(f=>f?.cat);R.carry={};for(const f of t)R.carry[f.cat.uid]=Math.max(0,Math.min(1,(f.alive?f.hp:0)/Math.max(1,f.maxhp)));R.bench=null;}
    else if(loop===3){bank=fp?.choice==="hand"?fp.n:fp?.choice==="ult"?0:keepOf(this.ult);if(R.bench==="go")bank+=BENCH.go;why=fp?.choice||"bank";}
    const C=chimes();let paid=0;if(bank>0&&C)paid=C.bonusChimes("loop:w"+loop,bank);

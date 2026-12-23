@@ -556,8 +556,8 @@ export const campaign = {
         {
           "speaker": "jiedeng",
           "text": {
-            "zh": "拿着栖蓝画的地图。我看过了，一个圈都没绕。阿婆门铃的铃舌也被雾卷走了，我慢慢找。",
-            "en": "Take Skye's map. I checked it, and there isn't a single circle on it. The mist took the tongue of Gran's doorbell too. I'll keep looking."
+            "zh": "拿着栖蓝画的地图。我看过了，一个圈都没绕。阿婆门铃的铃锤也被雾卷走了，我慢慢找。",
+            "en": "Take Skye's map. I checked it, and there isn't a single circle on it. The mist took the clapper of Gran's doorbell too. I'll keep looking."
           }
         },
         {
@@ -2485,8 +2485,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "檐灯还在找那根铃舌。我给阿婆做一个新的，亲手挂上。",
-            "en": "Alder's still hunting for that doorbell tongue. I'll make Gran a new one and hang it myself."
+            "zh": "檐灯还在找那个铃锤。我给阿婆做一个新的，亲手挂上。",
+            "en": "Alder's still hunting for that doorbell clapper. I'll make Gran a new one and hang it myself."
           }
         },
         {
