@@ -1277,10 +1277,11 @@ const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(
  // one row per star (director 13:4xZ: 2 done rows on a 1-star card read wrong): ★ the order, ★ water 70%, ★ a clean clear
  const ord=cfg.order.fish.map(o=>gLineText(o));if(cfg.order.water)ord.push(tr(l.gWater,{w:cfg.order.water}));
  const lines=[['★ '+ord.join(' · '),!!r.c1,1],['★ '+l.gStar2,!!r.c2,1],['★ '+l.gStar3+(r.index<=2?' · '+l.gStar3W:''),!!r.c3,1]];let cleanAt=!r.c3&&(r.swapped||r.broke||r.rescued)?2:-1;if(cfg.bonus)lines.push([l.gBonus[cfg.bonus],r.bonusOk]);
- const acts=[];if(canNext)acts.push(h('button',{class:'play',type:'button',id:'growNext',on:()=>G_BOARD[r.index+1]?show(growMapScreen):startGrow(r.index+1)},l.btnNext));
+ const go=()=>G_BOARD[r.index+1]?show(growMapScreen):startGrow(r.index+1),tale=r.tale&&!(DEBUG&&q.get('pa_tale')==='0');/* pa_tale=0: tests that go straight on */
+ const acts=[];if(canNext)acts.push(h('button',{class:'play',type:'button',id:'growNext',on:()=>{if(tale){growTaleScreen.step=0;growTaleScreen.then=go;show(growTaleScreen);}else go();}},l.btnNext));
  const tutR=!!cfg.tut&&canNext;// the guided Day 1 card: stars, Mina's line, the album entry and one button
  if(!tutR)acts.push(h('button',{class:canNext?'ghost':'play',type:'button',id:'growRetry',on:()=>startGrow(r.index)},l.btnRetry),h('button',{class:'ghost',type:'button',id:'growToMap',on:()=>show(growMapScreen)},l.btnMap));
- overlay.replaceChildren(h('div',{class:'card g-result'+(r.tale?' g-tale-on':'')},
+ overlay.replaceChildren(h('div',{class:'card g-result'},
   h('div',{class:'kicker'},l.gTitle+' · '+tr(l.day,{d:r.index+1})+' · '+l.places[cfg.place]),h('h2',{tabindex:'-1'},title),
   h('p',{class:'g-react'},gReact(cfg,r.index,r.stars>0)),
   h('div',{class:'stars'},tr(l.gStarsOf,{n:r.stars})),
@@ -1299,9 +1300,7 @@ const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(
   ...(r.boardLate||[]).map(m=>h('p',{class:'small g-board-miss'},m.waste?tr(l.gBoardWaste,{c:m.o,s:m.pay}):tr(m.nb?l.gBoardNb:l.gBoardLate,{c:m.o,t:m.secs,s:m.pay}))),
   ...(r.boardMiss||[]).map(m=>h('p',{class:'small g-board-miss'},tr(l.gBoardMiss,{o:m.o,s:m.reward}))),
   r.index<=2&&r.stars>0?gWallUi(r.wall):null,
-  r.tale?gSilUi('g-sil g-tale'):null,
-  r.tale?h('p',{class:'small g-notice-kick g-tale'},l.gNoticeKick):null,r.tale?h('p',{class:'g-notice g-tale'},l.gNotice):null,
-  r.index===0&&canNext?h('p',{class:'small g-tomorrow'+(r.tale?' g-tale':'')},l.gTomorrow):null,
+  r.index===0&&canNext?h('p',{class:'small g-tomorrow'},l.gTomorrow):null,
   r.index===0&&canNext?gBoardUi(1,true):null,
   r.fresh.length?h('p',{class:'small g-new'},tr(l.gNew,{e:r.fresh.map(gEntryName).join(l.gComma)})):null,
   r.stars>0&&lock?h('p',{class:'small'},tr(l.gNextLock,{d:r.index+2,r:lock})):null,
@@ -1331,7 +1330,7 @@ const growMapScreen={grow:true,render(){
  const daily=(()=>{const dl=fresh?null:gDaily(g);return dl?h('p',{class:'small g-daily'},dl.done?l.gDailyDone:tr(l.gDaily,{d:dl.day+1,n:G_DAILY_SHELLS})):null;})();
  overlay.replaceChildren(h('div',{class:'card g-map'+(bd?' board':'')},
   h('div',{class:'kicker'},fresh?l.title:l.gKicker),// F1: a first-timer's card names the game (phones hide the header title)
-h('h2',{},l.gTitle),fresh||bd?null:h('p',{class:'g-lead'},l.gLead),fresh?h('p',{class:'g-open'},l.gOpen):null,
+h('h2',{},l.gTitle),fresh||bd?null:h('p',{class:'g-lead'},l.gLead),
   // a8 touch play: on a board day the cards come right after the day line (the cards are the order), so they and Play fit
   // the panel at 390 and no card sits under the pinned Play bar; the lead, story and daily tide follow Play
   h('p',{class:'small g-next'+(fresh?' g-first':'')},bd?tr(l.gNext,{d:n+1,p:l.places[cfg.place]})+' · '+v[0]:(fresh?'':tr(l.gNext,{d:n+1,p:l.places[cfg.place]})+' · ')+(fresh&&n===0?tr(l.gMinaAsk,{o:gOrderText(cfg)}):'')+(fresh&&n===0?'':tr(l.gWants,{v:v[0]+(lang==='en'?', '+v[1]+',':'（'+v[1]+'）'),o:gOrderText(cfg)}))),
@@ -1450,16 +1449,23 @@ hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coac
 const G_J3_AT=20,G_J3_FOOD=3,G_J3_LIFT=25,G_HOLD_MAX=12,gWaste=r=>(r.wasted|0)+(r.ext.grow?.overfed|0)+(r.ext.growDays?.spareFed|0);
 Object.assign(T.en,{gStar3W:'every scoop to an order fish',gStar3Rule:'★3: every scoop to an order fish',gStar3Lost:'★3 gone: {n} scoop wasted',gMoreOrder:'One more order: 1 adult green',gTomorrow:'Tomorrow: pick 1 of 2 orders, with a clock'});
 /* story chapter 1 (STORY-OUTLINE rev 1, director signed after 05:28Z): text and DOM cards on the existing days, visitors and art */
-Object.assign(T.en,{gOpen:"Grandma's tank has four fish left.",gMinaAsk:'Mina knocks: “Our class fish corner still needs {o}.”',gWall:'Keep-the-shop wall: {n} / 12 shells',gSilKick:'The album falls open at its last page',gSil:'??? · let go with Pearl',gNoticeKick:'On the door, as you close up:',gNotice:'After the spring tide this shop comes down · Harbour Board'});
+Object.assign(T.en,{gMinaAsk:'Mina knocks: “Our class fish corner still needs {o}.”',gWall:'Keep-the-shop wall: {n} / 12 shells',gSilKick:'Album · last page',gTaleGo:'CONTINUE',gSil:'??? · let go with Pearl',gNoticeKick:'On the door, as you close up:',gNotice:'After the spring tide this shop comes down · Harbour Board'});
 Object.assign(T.en,{gJ3Later:'That order left',gAutoWait:'Waiting on (no food spent)'});Object.assign(T.zh,{gJ3Later:'这单走了',gAutoWait:'自动继续等（不花鱼食）'});
 // failsafes (PA 22:44Z): the second order never holds Day 1: in the lesson it is withdrawn 25 s after it opens if still open; at the
 // bell (or Show) an unfilled second order is withdrawn before the stars, so Day 1 stays unlosable (J1)
 const gJ3Drop=(r,pop)=>{const e=r.ext.growDays;if(!e||!e.j3Line)return false;const i=r.cfg.order.fish.indexOf(e.j3Line);if(i<0)return false;
  const s=gOrderState(r);if((s.got?.[i]|0)>=e.j3Line.n)return false;r.cfg.order.fish.splice(i,1);r.cfg.goal-=e.j3Line.n;e.j3Line=null;e.j3Dropped=true;if(pop)addPop(W/2,top()-30,L().gJ3Later,false,true);hud();return true;};
 Object.assign(T.zh,{gStar3W:'每勺都喂给订单鱼',gStar3Rule:'★3：每勺都喂给订单鱼',gStar3Lost:'★3 没了：浪费了 {n} 勺',gMoreOrder:'又来一单：1 条成年绿鱼',gTomorrow:'明天：两张单子选一张，还有时钟'});
-Object.assign(T.zh,{gOpen:'外婆的鱼缸，只剩四条鱼。',gMinaAsk:'小米敲门：“我们班要办鱼角，还缺{o}。”',gWall:'留店墙：{n} / 12 枚心意贝壳',gSilKick:'鱼册自己翻到了最后一页',gSil:'？？？ · 和珍珠一起放走的',gNoticeKick:'关店门时，门上贴着：',gNotice:'大潮后本店拆除 · 港务会'});
+Object.assign(T.zh,{gMinaAsk:'小米敲门：“我们班要办鱼角，还缺{o}。”',gWall:'留店墙：{n} / 12 枚心意贝壳',gSilKick:'鱼册 · 最后一页',gTaleGo:'继续',gSil:'？？？ · 和珍珠一起放走的',gNoticeKick:'关店门时，门上贴着：',gNotice:'大潮后本店拆除 · 港务会'});
 /* the album's last page: an existing fish drawn by paintFish, blacked out by CSS (.g-sil canvas); the real silhouette fish is a later art slot (PROMPTS.md) */
 const gSilUi=(cls)=>h('div',{class:cls},h('span',{class:'small g-sil-kick'},L().gSilKick),fishPortrait(0,true),h('span',{class:'g-sil-cap'},L().gSil));
+/* bar B (PLAN.md, jxianhua 21:38 PST): story text comes one sentence per tap. After the first Day 1 clear, Next opens two story cards,
+   the album's silhouette page, then the door notice, each with one Continue button (id growNext, so a touch player's Next keeps working) */
+const growTaleScreen={grow:true,step:0,then:null,render(){const l=L(),st=this.step;
+ overlay.replaceChildren(h('div',{class:'card g-tale-card'},h('div',{class:'kicker'},l.gTitle+' · '+tr(l.day,{d:1})),
+  st===0?gSilUi('g-sil'):h('p',{class:'g-door'},h('span',{class:'small g-notice-kick'},l.gNoticeKick),h('span',{class:'g-notice'},l.gNotice)),
+  h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'growNext',on:()=>{if(this.step<1){this.step++;this.render();}else this.then?.();}},l.gTaleGo))));
+ overlay.querySelector('#growNext')?.focus?.();}};
 const gWallUi=n=>h('p',{class:'small g-wall-line'},tr(L().gWall,{n}),h('span',{class:'g-wall','aria-hidden':'true'},...Array.from({length:12},(_,i)=>h('i',{class:i<n?'on':null}))));
 gJ3Open=r=>{const e=r.ext.growDays;if(!e||e.j3)return;const line={n:1,type:1,stage:2};r.cfg.order.fish.push(line);e.j3Line=line;r.cfg.goal+=1;r.stock+=G_J3_FOOD;r.stockMax+=G_J3_FOOD;e.filledLeft=-1;
  e.j3=true;e.j3At=r.t;const l=L();if(!r.cfg.tut){e.twistMsg=l.gMoreOrder;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);}addPop(W/2,top()-30,l.gMoreOrder,false,true);sfx('aq_join');hud();};

@@ -279,23 +279,16 @@ body.grow-ui:not(.tut-food) .foods.tray{visibility:hidden}
 @media (max-height:500px){.chip.goal:has(#gStar3Hud:not([hidden])) #goalLbl{display:none}}
 /* next round C12: at 320x568 Day 4's day line gives its row to the three cards (Play still names the day) */
 @media (max-height:600px){.overlay .card.g-map.board .g-board{gap:2px}.overlay .card.g-map.board .g-card{padding-top:1px;padding-bottom:1px}}/* next round C12: the en rare card wraps to 3 lines at 320; tighter rows keep it above the bar */
-/* story chapter 1 (STORY-OUTLINE rev 1): the opening line, the keep-the-shop wall, the album's silhouette page and the door notice; DOM and CSS only */
-.g-map .g-open{margin:2px 0 0;font-style:italic;opacity:.92}
+/* story chapter 1: the keep-the-shop wall on the result card; the silhouette page and the door notice are one-sentence tap cards (bar B) */
 .g-wall-line{margin:4px 0 0;font-weight:700}
 .g-wall{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}
 .g-wall i{width:9px;height:9px;border-radius:50% 50% 2px 2px;border:1px solid #ffdfa1aa;display:inline-block}
 .g-wall i.on{background:#ffdfa1;border-color:#ffdfa1}
-.g-sil{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin:4px 0 0}
-.g-sil canvas{width:80px;height:46px;filter:brightness(0);opacity:.85}
+.g-sil{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.g-sil canvas{width:120px;height:69px;filter:brightness(0);opacity:.85}
+.g-sil-page canvas{width:80px;height:46px}
 .g-sil-kick{flex-basis:100%;text-align:center;opacity:.85}
 .g-sil-cap{font-weight:700;letter-spacing:.02em}
-.g-notice-kick{margin:4px 0 0;opacity:.85}
-.g-notice{margin:2px auto 0;padding:5px 10px;max-width:22em;background:#f4ead2;color:#5a3b22;border-radius:3px;font-weight:800;transform:rotate(-1.2deg);box-shadow:0 2px 4px #0005}
-.g-tale-on .g-tale{animation:gTaleIn .5s ease-out both}
-.g-tale-on .g-sil.g-tale{animation-delay:1.2s}
-.g-tale-on .g-notice-kick.g-tale,.g-tale-on .g-notice.g-tale{animation-delay:2.4s}
-.g-tale-on .g-tomorrow.g-tale{animation-delay:3.4s}
-@keyframes gTaleIn{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
-.g-tale-on .g-notice.g-tale{animation-name:gNoticeIn}
-@keyframes gNoticeIn{from{opacity:0;transform:rotate(-1.2deg) translateY(6px)}to{opacity:1;transform:rotate(-1.2deg)}}
-@media (prefers-reduced-motion:reduce){.g-tale-on .g-tale{animation:none}}
+.g-door{display:flex;flex-direction:column;align-items:center;gap:6px;margin:8px 0}
+.g-notice{display:block;padding:6px 12px;max-width:22em;background:#f4ead2;color:#5a3b22;border-radius:3px;font-weight:800;transform:rotate(-1.2deg);box-shadow:0 2px 4px #0005}
+.g-tale-card{text-align:center}

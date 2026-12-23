@@ -12,7 +12,7 @@ const SAVEKEY="mwvip:mw:pocket-aquarium:journey-v1";
 async function newPage({save=null,query="",viewport={width:1280,height:900},lang="en"}={}){
  const ctx=await browser.newContext({viewport});const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));
  await ctx.addInitScript(([k,s])=>{if(sessionStorage.getItem("seeded"))return;sessionStorage.setItem("seeded","1");if(s)localStorage.setItem(k,JSON.stringify(s));},[SAVEKEY,save]);
- await page.goto(page0+"?lang="+lang+"&pa_debug=1"+(/pa_tut=/.test(query)?"":"&pa_tut=0")+(/pa_fresh=/.test(query)?"":"&pa_fresh=0")+(/pa_idle=/.test(query)?"":"&pa_idle=0")+(/pa_freetap=/.test(query)?"":"&pa_freetap=0")+query,{waitUntil:"load"});await page.waitForTimeout(500);
+ await page.goto(page0+"?lang="+lang+"&pa_debug=1"+(/pa_tut=/.test(query)?"":"&pa_tut=0")+(/pa_fresh=/.test(query)?"":"&pa_fresh=0")+(/pa_idle=/.test(query)?"":"&pa_idle=0")+(/pa_freetap=/.test(query)?"":"&pa_freetap=0")+(/pa_tale=/.test(query)?"":"&pa_tale=0")+query,{waitUntil:"load"});await page.waitForTimeout(500);
  return {ctx,page,errors,peek:()=>page.evaluate(()=>window.__PA_DEBUG__.peek()),saved:()=>page.evaluate(()=>window.__PA_DEBUG__.save())};
 }
 // Feed the hungriest fish once with a real tap just ahead of it (picks its food first). Returns false if nobody is hungry.
@@ -307,7 +307,7 @@ try{
   await sec("story lines",async keep=>{const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
    const fr=await newPage({save:GS([]),query:"&pa_fresh=1"});let fresh={};try{fresh=await fr.page.evaluate(()=>({story:!!document.querySelector("#overlay .g-story"),lead:!!document.querySelector("#overlay .g-lead"),
      pre:[...document.querySelectorAll("#overlay .card > *:not(.g-helpers)")].reduce((a,n)=>a.done||n.querySelector?.("#growStart")||n.id==="growStart"?{...a,done:true}:{...a,n:a.n+n.textContent.length},{n:0}).n}));}finally{await fr.ctx.close();}
-   /* story ch1 (signed screenplay 0:00-0:05): the opening line and Mina's order are the text before Start */check("grow days: a first-time map shows only the opening line and Mina's order before Start (no lead or story text; the rules are taught in play)",!fresh.story&&!fresh.lead&&fresh.pre<=170,JSON.stringify(fresh));
+   /* story ch1: Mina's fish-corner order is the one line before Start (bar B: one story sentence at a time) */check("grow days: a first-time map shows one short line before Start (no lead or story text; the rules are taught in play)",!fresh.story&&!fresh.lead&&fresh.pre<=130,JSON.stringify(fresh));
    const {ctx,page}=await newPage({save:GS([],[],{tried:true})});keep(ctx);page.setDefaultTimeout(5000);
    const en1=await page.locator("#overlay .g-story").textContent().catch(()=>"");
    const z=await newPage({save:GS([],[],{tried:true}),lang:"zh"});let zh1="";try{zh1=await z.page.locator("#overlay .g-story").textContent().catch(()=>"");}finally{await z.ctx.close();}
@@ -721,37 +721,49 @@ try{
     check("a8d J3 (lesson): no second order while the lesson's steps run; once the orange is grown 'One more order: 1 adult green' opens (by 60 s) and Show waits for it",t1===false&&p.ext.growDays.j3===true&&p.ext.growDays.j3At<=60&&co==="One more order: 1 adult green"&&!showV,JSON.stringify({tut,t1,j3:p.ext.growDays.j3,at:p.ext.growDays.j3At,co,showV}));
     await feedTo(q,1,2);await q.waitForTimeout(1200);const sv=await q.locator("#showBtn").isVisible();if(sv)await q.click("#showBtn");await q.waitForTimeout(1800);const tm=await q.textContent("#overlay .g-tomorrow").catch(()=>"");
     check("a8d J4: the first result card says what tomorrow adds ('Tomorrow: pick 1 of 2 orders, with a clock')",sv&&tm==="Tomorrow: pick 1 of 2 orders, with a clock"&&!errors.length,JSON.stringify({sv,tm,errors}));}finally{await c.close().catch(()=>{});}}});
-  // story chapter 1 (STORY-OUTLINE rev 1, director signed after 05:28Z): the opening line and Mina's fish-corner order on the
-  // first map; the first Day 1 clear puts shell 1/12 on the keep-the-shop wall, opens the album's silhouette page and shows the door notice
+  // story chapter 1 (STORY-OUTLINE rev 1, director signed after 05:28Z), held to bar B (PLAN.md: story one sentence per tap):
+  // Mina's fish-corner order on the first map; the first Day 1 clear puts shell 1/12 on the keep-the-shop wall, then Next opens
+  // the album's silhouette page and then the door notice, one sentence per card, each with one button
   await sec("story ch1",async keep=>{
    const feedTo=async(q,i,stage)=>{for(let k=0;k<12;k++){const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if((p.fish[i].stage|0)>=stage)break;await q.evaluate(i=>{const g=window.__PA_FEAT__.growCore;g.hungry(i);g.feedFish(i);},i);await q.waitForTimeout(150);}};
-   const W={en:{open:"Grandma's tank has four fish left.",mina:/^Mina knocks: “Our class fish corner still needs 1 adult orange\.”$/,wall:"Keep-the-shop wall: 1 / 12 shells",sil:"??? · let go with Pearl",note:"After the spring tide this shop comes down · Harbour Board"},
-    zh:{open:"外婆的鱼缸，只剩四条鱼。",mina:/^小米敲门：“我们班要办鱼角，还缺1 条成年橙鱼。”$/,wall:"留店墙：1 / 12 枚心意贝壳",sil:"？？？ · 和珍珠一起放走的",note:"大潮后本店拆除 · 港务会"}};
+   const W={en:{mina:/^Mina knocks: “Our class fish corner still needs 1 adult orange\.”$/,wall:"Keep-the-shop wall: 1 / 12 shells",sil:"??? · let go with Pearl",note:"After the spring tide this shop comes down · Harbour Board",go:"CONTINUE"},
+    zh:{mina:/^小米敲门：“我们班要办鱼角，还缺1 条成年橙鱼。”$/,wall:"留店墙：1 / 12 枚心意贝壳",sil:"？？？ · 和珍珠一起放走的",note:"大潮后本店拆除 · 港务会",go:"继续"}};
+   const han=t=>(t.match(/[\u4e00-\u9fff]/g)||[]).length;
    for(const lang of ["en","zh"]){const w=W[lang];
     {const {ctx:c,page:q,errors}=await newPage({save:GS([]),lang,viewport:{width:390,height:844},query:"&pa_fresh=1"});try{q.setDefaultTimeout(4000);
-     const m=await q.evaluate(()=>({open:document.querySelector("#overlay .g-open")?.textContent,mina:document.querySelector("#overlay .g-first")?.textContent,start:(()=>{const b=document.getElementById("growStart").getBoundingClientRect();return b.bottom<=innerHeight;})()}));
-     check(`story ch1 (${lang}): the first map opens on the line about Grandma's tank and Mina's fish-corner order, Start in view at 390`,m.open===w.open&&w.mina.test(m.mina||"")&&m.start&&!errors.length,JSON.stringify({...m,errors}));}finally{await c.close().catch(()=>{});}}
-    {const {ctx:c,page:q,errors}=await newPage({save:GS([]),lang,viewport:{width:390,height:844},query:"&pa_tut=1"});try{q.setDefaultTimeout(4000);await q.click("#growStart");await q.waitForTimeout(300);
+     const m=await q.evaluate(()=>({mina:document.querySelector("#overlay .g-first")?.textContent,start:(()=>{const b=document.getElementById("growStart").getBoundingClientRect();return b.bottom<=innerHeight;})()}));
+     check(`story ch1 (${lang}): the first map's one line is Mina's fish-corner order (at most 20 Han / 12 words), Start in view at 390`,w.mina.test(m.mina||"")&&(lang==="zh"?han(m.mina)<=20:m.mina.split(/\s+/).length<=12)&&m.start&&!errors.length,JSON.stringify({...m,errors}));}finally{await c.close().catch(()=>{});}}
+    {const {ctx:c,page:q,errors}=await newPage({save:GS([]),lang,viewport:{width:390,height:844},query:"&pa_tut=1&pa_tale=1"});try{q.setDefaultTimeout(4000);await q.click("#growStart");await q.waitForTimeout(300);
      await feedTo(q,0,2);await q.waitForTimeout(500);await feedTo(q,1,2);await q.waitForTimeout(1200);if(await q.locator("#showBtn").isVisible())await q.click("#showBtn");
-     await q.waitForFunction(()=>window.__PA_DEBUG__.state()==="result");await q.waitForTimeout(4500);
-     const r=await q.evaluate(()=>{const o=document.getElementById("overlay"),sil=o.querySelector(".g-sil canvas"),pane=o.querySelector(".card");
-      return {wall:o.querySelector(".g-wall-line")?.textContent,cells:o.querySelectorAll(".g-wall i").length,on:o.querySelectorAll(".g-wall i.on").length,sil:o.querySelector(".g-sil-cap")?.textContent,
-       filt:sil?getComputedStyle(sil).filter:"",note:o.querySelector(".g-notice")?.textContent,order:[...o.querySelectorAll(".g-wall-line,.g-sil,.g-notice,.g-tomorrow")].map(n=>n.className.split(" ").find(c=>/^g-/.test(c))),
-       btns:[...o.querySelectorAll("button")].map(b=>b.id),seen:[".g-sil",".g-notice"].every(s=>{const n=o.querySelector(s);return n&&getComputedStyle(n).opacity==="1";}),
-       fit:(()=>{const b=document.getElementById("growNext").getBoundingClientRect();return b.bottom<=innerHeight+1||pane.scrollHeight>pane.clientHeight;})()};});
-     check(`story ch1 (${lang}): the first Day 1 clear shows shell 1/12 on the wall, then the album's silhouette page (an existing fish blacked out by CSS), then the door notice, then tomorrow; one button`,
-      r.wall===w.wall&&r.cells===12&&r.on===1&&r.sil===w.sil&&/brightness\(0\)/.test(r.filt)&&r.note===w.note&&r.order.join()==="g-wall-line,g-sil,g-notice,g-tomorrow"&&r.btns.join()==="growNext"&&r.seen&&r.fit&&!errors.length,JSON.stringify({...r,errors}));}finally{await c.close().catch(()=>{});}}}
-   // a Day 1 replay after the first clear: the wall stays, the silhouette page and the notice are not shown again; the album keeps the silhouette page
-   {const {ctx:c,page:q,errors}=await newPage({save:GS([1])});try{q.setDefaultTimeout(4000);await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);
-    const ro=await GD(q,"roles"),oi=ro.map((x,i)=>x.kind==='need'?i:-1).filter(i=>i>=0);for(const i of oi)await feedTo(q,i,2);await q.waitForTimeout(1200);
-    const o2=await GD(q,"order");for(let i=0;i<(await q.evaluate(()=>window.__PA_DEBUG__.peek().fish.length));i++){const ro2=await GD(q,"roles");if(ro2[i]?.kind==='need')await feedTo(q,i,2);}
-    await q.waitForTimeout(1200);if(await q.locator("#showBtn").isVisible())await q.click("#showBtn");await q.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:20000}).catch(()=>{});await q.waitForTimeout(400);
-    const r=await q.evaluate(()=>({st:window.__PA_DEBUG__.state(),wall:!!document.querySelector("#overlay .g-wall-line"),sil:!!document.querySelector("#overlay .g-sil"),note:!!document.querySelector("#overlay .g-notice")}));
-    check("story ch1: a Day 1 replay keeps the wall line but does not show the silhouette page or the notice again",r.st==="result"&&r.wall&&!r.sil&&!r.note&&!errors.length,JSON.stringify({...r,o2,errors}));}finally{await c.close().catch(()=>{});}}
+     await q.waitForFunction(()=>window.__PA_DEBUG__.state()==="result");await q.waitForTimeout(1300);
+     const card=()=>q.evaluate(()=>{const o=document.getElementById("overlay"),c=o.querySelector(".g-sil canvas");return {wall:o.querySelector(".g-wall-line")?.textContent,cells:o.querySelectorAll(".g-wall i").length,on:o.querySelectorAll(".g-wall i.on").length,
+      sil:o.querySelector(".g-sil-cap")?.textContent||null,filt:c?getComputedStyle(c).filter:"",note:o.querySelector(".g-notice")?.textContent||null,btns:[...o.querySelectorAll("button")].map(b=>b.id+":"+b.textContent),board:!!o.querySelector(".g-map")};});
+     const c0=await card();await q.click("#growNext");await q.waitForTimeout(300);const c1=await card();await q.click("#growNext");await q.waitForTimeout(300);const c2=await card();await q.click("#growNext");await q.waitForTimeout(400);const c3=await card();
+     check(`story ch1 (${lang}): the first Day 1 clear shows shell 1/12 on the wall; Next then shows the silhouette page alone (an existing fish blacked out by CSS), then the door notice alone, then the map; one button each`,
+      c0.wall===w.wall&&c0.cells===12&&c0.on===1&&!c0.sil&&!c0.note&&c0.btns.length===1&&c1.sil===w.sil&&/brightness\(0\)/.test(c1.filt)&&!c1.note&&c1.btns.join()==="growNext:"+w.go&&c2.note===w.note&&!c2.sil&&c2.btns.join()==="growNext:"+w.go&&c3.board&&!errors.length,
+      JSON.stringify({c0,c1,c2,c3,errors}));}finally{await c.close().catch(()=>{});}}}
+   // a Day 1 replay after the first clear: the wall stays, the story cards are not shown again; the album keeps the silhouette page
+   {const {ctx:c,page:q,errors}=await newPage({save:GS([1]),query:"&pa_tale=1"});try{q.setDefaultTimeout(4000);await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);
+    for(let k=0;k<3;k++){const ro=await GD(q,"roles");for(let i=0;i<ro.length;i++)if(ro[i]?.kind==='need')await feedTo(q,i,2);await q.waitForTimeout(1200);}
+    if(await q.locator("#showBtn").isVisible())await q.click("#showBtn");await q.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:20000}).catch(()=>{});await q.waitForTimeout(400);
+    const r=await q.evaluate(()=>({st:window.__PA_DEBUG__.state(),wall:!!document.querySelector("#overlay .g-wall-line")}));await q.click("#growNext").catch(()=>{});await q.waitForTimeout(300);
+    const after=await q.evaluate(()=>({sil:!!document.querySelector("#overlay .g-sil"),map:!!document.querySelector("#overlay .g-map")}));
+    check("story ch1: a Day 1 replay keeps the wall line and Next goes straight to the map (no story cards again)",r.st==="result"&&r.wall&&!after.sil&&after.map&&!errors.length,JSON.stringify({r,after,errors}));}finally{await c.close().catch(()=>{});}}
    {const {ctx:c,page:q,errors}=await newPage({save:GS([1])});try{q.setDefaultTimeout(4000);await q.click("#growAlbumBtn");await q.waitForTimeout(300);
     const a=await q.evaluate(()=>({cap:document.querySelector("#overlay .g-sil-page .g-sil-cap")?.textContent,filt:(()=>{const c=document.querySelector("#overlay .g-sil-page canvas");return c?getComputedStyle(c).filter:"";})()}));
     const {ctx:c0,page:q0}=await newPage({save:GS([])});let a0=true;try{await q0.click("#growAlbumBtn");await q0.waitForTimeout(300);a0=await q0.locator("#overlay .g-sil-page").count()>0;}finally{await c0.close().catch(()=>{});}
     check("story ch1: once Day 1 is cleared the album's last page is the silhouette (??? · let go with Pearl); not before",a.cap==="??? · let go with Pearl"&&/brightness\(0\)/.test(a.filt)&&!a0&&!errors.length,JSON.stringify({a,a0,errors}));}finally{await c.close().catch(()=>{});}}});
+  // bar C (PLAN.md, jxianhua 21:40 PST): the game opens in the homepage's language. The homepage (public/lang.js) saves its choice
+  // in localStorage "morrowwish.language" on the same origin and links to /pocket-aquarium/ with no ?lang=; every shown string follows
+  await sec("lang home",async keep=>{
+   for(const [home,want] of [["zh","zh"],["en","en"],[null,"zh"]]){const ctx=await browser.newContext({viewport:{width:390,height:844}});try{
+    await ctx.addInitScript(h=>{if(h)localStorage.setItem("morrowwish.language",h);},home);const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));
+    await page.goto(page0,{waitUntil:"load"});await page.waitForTimeout(600);
+    const r=await page.evaluate(()=>{const vis=[...document.querySelectorAll("body *")].filter(e=>e.children.length===0&&e.getClientRects().length&&getComputedStyle(e).visibility!=="hidden"&&!e.closest("script,style,noscript,#credit")).map(e=>e.textContent.trim()).filter(Boolean);
+     return {html:document.documentElement.lang,title:document.getElementById("paTitle")?.textContent,start:document.getElementById("growStart")?.textContent,coach:document.getElementById("coach")?.textContent,
+      latin:vis.filter(t=>/[A-Za-z]{3,}/.test(t)&&!/^(MORROW WISH|Pocket Aquarium)$/.test(t)),han:vis.filter(t=>/[\u4e00-\u9fff]/.test(t)&&!/^口袋水族馆$/.test(t))};});
+    const ok=want==="zh"?r.html==="zh-CN"&&r.title==="口袋水族馆"&&/开始/.test(r.start||"")&&r.latin.length===0:r.html==="en"&&r.title==="Pocket Aquarium"&&/Play/.test(r.start||"")&&r.han.length===0;
+    check(`bar C: a ${home||"first-visit"} homepage opens the game in ${want} (title, Start and every shown string)`,ok&&!errors.length,JSON.stringify({...r,errors}));}finally{await ctx.close();}}});
   await sec("a8d R2",async keep=>{
    // next round R2 (director 23:53Z): Day 2's card B states both outcomes before the pick and pays A − 2 after any wasted scoop
    for(const lang of ["en","zh"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3]),lang,viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");
