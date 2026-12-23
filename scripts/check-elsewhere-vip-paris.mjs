@@ -34,6 +34,7 @@ function checkScreen(s){const sc=core.scene();
     const card=g.find(l=>l&&l.card);if(card&&!T(LIFE.people[card.card],L).length)fail('card without a name');
     const n=ZH(t)?zsize(t):esize(t);
     if(who==='fx'){if(n>(ZH(t)?20:12))fail('instruction text over the cap in '+s.at+': '+t);continue}
+    if(/[：:，,；;、]$/.test(t.trim())){if(process.env.DBG){bad.add('MID '+s.at+' | '+t);continue}fail('a tap ends mid-sentence in '+s.at+': '+t)}
     if(n>(ZH(t)?24:14))fail('story line over the per-tap cap in '+s.at+' ('+L+' '+n+'): '+t);
     if(!oneSentence(t)){if(process.env.DBG){bad.add(s.at+' | '+t);continue}fail('more than one sentence in one tap in '+s.at+': '+t)}}}
   // Instruction texts on one screen: the coach plus at most one fx instruction line, each within 20 zh / 12 en.
@@ -86,6 +87,10 @@ for(const offer of ['keep','return'])for(const a of ['bakery','cafe','stall'])fo
 {const k=play(policy({offer:'keep',place:['cafe','stall'],look:()=>null,duel:'right'})),r=play(policy({offer:'return',place:['cafe','stall'],look:()=>null,duel:'right'}));
  if(!k.trail.includes('duel3')||r.trail.includes('duel3'))fail('round 3 only on the keep route');
  if(!k.s.clues.includes('offer')||!r.s.clues.includes('martine'))fail('each offer choice gives its own clue')}
+// The lunch clock: 13:00, 14:00 after one place, 15:00 and lunch over after two.
+{const P=LIFE.scenes.plan;if([0,1,2].map(n=>P.time({visited:Array(n).fill('x')})).join()!=='13:00,14:00,15:00')fail('the hub clock must read 13:00/14:00/15:00');if(!/结束/.test(JSON.stringify(P.lines({visited:['a','b']}))))fail('after two places the hub must say lunch is over')}
+// No scene shows a cinema sign: Paris art is the PARIS-sign scenes and the two new slots.
+for(const f of Object.values(LIFE.art))if(/CIN[EÉ]MA/.test(fs.readFileSync(dir+'life/'+f+'.svg','utf8')))fail('art shows the old cinema sign: '+f);
 // The choice changes the very next screen.
 if(JSON.stringify(LIFE.scenes.offer.choices[0].res)===JSON.stringify(LIFE.scenes.offer.choices[1].res))fail('the two offer answers must show different next screens');
 // The secret question only opens on a clean keep-route win (a miss gives four stars, whose epilogue would contradict it).
