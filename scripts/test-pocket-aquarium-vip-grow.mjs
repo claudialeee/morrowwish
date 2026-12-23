@@ -368,6 +368,13 @@ try{
     await q.waitForTimeout(1500);const up=await q.$$eval("#tank .pop",els=>els.map(e=>[e.textContent,getComputedStyle(e).opacity]));
     check("aquarium-12 #14: with reduced motion the miss pop fades in place (no float) and is still up at 1.5 s",seen&&an.length>0&&an.every(a=>a!=="floatLong"&&a!=="float")&&up.some(([t,a])=>/^Missed/.test(t)&&+a>.3),JSON.stringify({seen,an,up}));
     await o.ctx.close();}});
+  // aquarium-13 (scorer A aquarium-18105a57 R1): on Day 4 at 320x568 the food line stays fully on screen with the D16 full-pay countdown up
+  await sec("aquarium-13",async keep=>{const A4=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+   for(const [lang,picks] of [["en",[0,2]],["en",[1,2]],["en",[0,1]],["zh",[0,2]]]){const o=await newPage({save:{...GS([3,3,3],A4),shells:60},lang,viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);
+    await q.waitForSelector("#overlay .g-card");for(const k of picks)await q.click(`#overlay .g-card[data-card='${k}']`);await q.click("#growStart");await q.waitForTimeout(1500);
+    const m=await q.evaluate(()=>{const e=document.getElementById("stock"),r=e.getBoundingClientRect(),s3=document.getElementById("gStar3Hud");return {t:e.textContent,top:Math.round(r.top),bot:Math.round(r.bottom),h:Math.round(r.height),vh:innerHeight,cd:s3&&!s3.hidden&&getComputedStyle(s3).visibility==="visible"?s3.textContent:""};});
+    check(`aquarium-13 R1 (${lang} 320x568, Day 4 picks ${picks}): the food line with every order chip is fully on screen while the full-pay countdown shows`,m.top>=0&&m.bot<=m.vh&&/\d/.test(m.cd)&&(lang==="en"?/^Food 11 scoops · /:/^鱼食 11 勺 · /).test(m.t),JSON.stringify(m));
+    await o.ctx.close();}});
   // A sale on the finale card redraws the upgrade line with the new shells (the keep row and the line never disagree).
   await sec("finale sale redraws the upgrade line",async keep=>{const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
    const {ctx,page,errors}=await newPage({save:GS([1,1,1,1,1,1,1,1,1,1,1],alb),viewport:{width:390,height:844}});keep(ctx);page.setDefaultTimeout(5000);
