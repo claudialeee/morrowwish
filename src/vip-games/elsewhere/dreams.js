@@ -121,8 +121,8 @@ const fill=(s,map)=>String(s).replace(/%(\w)/g,(m,k)=>k in map?map[k]:m);
 const TEASE={tokyo:{2:L("灯光还亮着，可后台有人正在改写你的今晚……","The lights are still on, but someone backstage is rewriting your night..."),4:L("倒计时开始了，可这场演出的剧本还不在你手里……","The countdown has started, but the script for this show still isn't yours...")}};
 let lang=(()=>{const q=new URLSearchParams(location.search).get("lang");if(q==="zh"||q==="en"){try{localStorage.setItem("morrowwish.language",q)}catch{}return q}
 try{const x=localStorage.getItem("morrowwish.language");if(x==="zh"||x==="en")return x}catch{}
-// No saved choice: follow the browser, so an English-speaking stranger does not land in Chinese.
-const nav=String(navigator.languages?.[0]||navigator.language||"zh").toLowerCase();return nav.startsWith("en")?"en":"zh"})();
+// No saved choice: Simplified Chinese, the same first-visit default as the homepage (public/lang.js).
+return "zh"})();
 const T=v=>Array.isArray(v)?v[lang==="zh"?0:1]:v;
 const esc=s=>String(s??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
 const Qe=k=>esc(T(Q[k])), $=s=>document.querySelector(s);
