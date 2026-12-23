@@ -3689,7 +3689,7 @@ class CaptureBattle {
     if (f && f === this.me() && this._guidedGuardian && this.coach?.steps[this.coach.i]?.key === 'dodge') { f._castRoot = 0; f._beamRoot = 0; f.dodgeCd = Math.min(f.dodgeCd || 0, 0); }
     if (!f?.alive||f.dodgeCd > 0||f._castRoot>0||f._beamRoot>0) return false;
     if(f===this.me())window.MorrowwishAudio?.effect?.('combat_dodge');
-    if(f===this.me()&&byPlayer)this._sbDodgeAt=this.t;/* starbell-10: the lunge grades this tap against the impact; story-1 (marker run 07:0xZ red: the pattern auto-evasion in regional-combat filled the 3 fight-1 dodges): only the player's own Dodge counts */
+    if(f===this.me()&&byPlayer)this._sbDodgeAt=this.t;/* starbell-10: the lunge grades this tap against the impact; story-1 hardening: only the player's own Dodge (no fighter argument) counts; the 07:0xZ 'no-tap win' was the probe's in-page J10 bot calling b.dodge(), not the game */
     if (f === this.me()) this._coachDodged = window.SBPounce?.practice?.(this)!==false;         // coach: step 4 (starbell-10: an early practice tap repeats the step)
     if (f._dashIn) { f.pounce = false; f._dashIn = false; f._dashReach = null; f._dashTravel = 0; }   // review s9 r2 #6: a dodge during a dash-in is a full dodge
     // A real escape tool now: a LONG i-frame dash that travels AWAY from danger,
@@ -3769,7 +3769,7 @@ class CaptureBattle {
   // the fight has stakes); a hurt squad defends harder. Keeps auto play from being
   // an untouchable robot that strafes every shot. (Playtest + owner feedback.)
   autoDodgeChance(f){
-    if(f&&f===this.me()&&this._guidedGuardian&&this._firstSafe)return 0;/* story-1 bar A (lanes 06:4xZ: auto-dodges counted as the 3 dodges, so fight 1 won itself in 25 s): in fight 1 only the player's own tap dodges */
+    if(f&&f===this.me()&&this._guidedGuardian&&this._firstSafe)return 0;/* story-1 hardening (bar A): the player's cat never auto-dodges in fight 1, so the dodge stays the player's lesson */
     const hp = f && f.maxhp ? f.hp / f.maxhp : 1;
     // Lowered (owner: auto cats "躲得太准/太多", played like a robot): a healthy squad now eats
     // a clear MAJORITY of single shots. Still ramps up when badly hurt so a near-death cat defends

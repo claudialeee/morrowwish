@@ -8,7 +8,7 @@ const words=s=>s.trim().split(/\s+/).length,zhLen=s=>[...s.replace(/[：:，、�
 check('J2 (starbell-10; story-1: lunges until 3 are dodged): 2 perfect dodges earn +1 Chime once per save; the prep card names the 3-dodge goal (story-1) and the HUD shows 躲开 n/3 · 准 n/2',()=>{
  assert.match(rc,/const J=Object\.freeze\(\{dodges:3\/\*[^*]*\*\/,lunges:4,second:\.6,glow:\.8,/);
  assert.match(rc,/if\(guidedFirst\(b\)&&\(b\._sbDodges\|0\)>=J\.dodges\)return false;/);
- assert.match(rc,/if\(!b\._sbJMark&&\(L\.perfects\|0\)>=POUNCE\.need\)\{b\._sbJMark=true;const paid=bonusChimes\("j:perfect2",1\);/);
+ assert.match(rc,/if\(!b\._sbJMark&&\(L\.perfects\|0\)>=POUNCE\.need\)\{b\._sbJMark=true;\}/);assert.doesNotMatch(rc,/bonusChimes\("j:perfect2"/);/* story-1 supervisor #1: no Chime bonus in the one-lesson fight */
  assert.match(ui,/j\.className='sub sb-j-prep';j\.textContent=en\?'Dodge 3 lunges to break it':'躲开 3 次扑击，就能打穿它';/);
  assert.match(rc,/if\(guidedFirst\(b\)&&!b\.coach&&!b\.done\)jHud\(b,r\?\.lunge\);/);
  assert.ok(words('2 Perfects: +1 Chime')<=8&&zhLen('准 2 次：+1 铃音')<=8,'mark within 8 words');});
