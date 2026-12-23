@@ -579,6 +579,8 @@ function say(en,cn,life,then){toast={en,cn,life:life||1.4,then:then||null};}
 // at or after x are no longer touched (the run went back before them, R20-5).
 // R22: no queue. The lost check runs every tick and says its line in the first tick with no cue up (fk/tw/wn/NOW,
 // the cost notices, an earlier lost line: lq) and no crash on screen, so a line is never stale or dropped.
+// The nearest blocks ahead of RX sit on both rails (one above the middle, one below): no side is open, pass mid-flip.
+const bothAhead=RX=>{let nx=Infinity;for(const b of W.blocks)if(b.x+BLOCK_W>=RX&&b.x<nx)nx=b.x;return nx<Infinity&&W.blocks.some(b=>b.x===nx&&b.y<268)&&W.blocks.some(b=>b.x===nx&&b.y>268);};
 const cueUp=()=>!!(toast&&toast.life>1e-6&&(toast.fk||toast.tw||toast.wn||toast.lq||toast.gd||toast===nowT));
 const airGone=()=>{if(!W.lv.rule||!W.lv.rule.air)return false;const RX=PX+S.dist;for(let i=0;i<W.stars.length;i++)if(W.stars[i].air&&!S.sg[i]&&W.stars[i].x<RX-STAR_R)return true;return false;};
 const timeGone=()=>S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9;
@@ -717,7 +719,8 @@ tick(dt){
   if(guideOn){if(pending>0||!flipSafeIn(S,W,3,24)){if(pending===0)tgtY=null;guideOn=false;if(toast&&toast.gd)toast=null;}}
   else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,30)&&flipSafeIn(S,W,3,24)){
    const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;
-   say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);toast.gd=1;if(Array.isArray(W.lv.guide)){tgtY=S.g==="f"?CEIL:FLOOR;tgtT=0;}}
+   // Scorer A item 3: where the next blocks sit on both rails the generic line does not help: it names the way through.
+   const b2=bothAhead(PX+S.dist);say(m?m.en:b2?"BOTH SIDES: FLIP NOW, GO THROUGH THE MIDDLE":"TAP TO FLIP",m?m.cn:b2?"两边都有：现在翻，从中间穿过":"点一下 · 翻转",9);toast.gd=1;if(Array.isArray(W.lv.guide)){tgtY=S.g==="f"?CEIL:FLOOR;tgtT=0;}}
   // Slow to 20% in the last 12 steps a tap still saves (it was the last 12 steps before the crash, when a tap no longer
   // could): a prompt alone never changes the pace of a player who taps in time.
   if(guideOn&&!flipSafeIn(S,W,15,24))dt*=.2;
@@ -792,7 +795,8 @@ tick(dt){
  if(S&&!ended&&!crash&&spQ&&W.lv.step&&!W.lv.step.quiet&&!stepSaid&&!stepOff&&PX+S.dist>=W.lv.step.x){stepSaid=true;say("SPEED +15%","加速 15%",1.8);toast.wn=1;}
  if(S&&!ended&&!crash&&spQ&&stepOff&&!offSaid&&!(W.lv.step&&W.lv.step.quiet)){offSaid=true;say("SPEED BACK TO NORMAL · 3 HITS","恢复原速 · 撞了 3 次",1.8);toast.wn=1;}
  // Story chapter 1: the level's letter line, once a try, after its first gold star, as soon as no other line is up.
- if(S&&!ended&&!crash&&S.lq&&!S.lt&&!guideOn&&!(toast&&toast.life>1e-6)){const q=W.lv.story.letter;S.lt=1;S.lq=0;say(q.en,q.cn,1.8);}
+ // Scorer A item 1: it waits until the narrator's 5 s are over (both use the name row upright, see draw).
+ if(S&&!ended&&!crash&&S.lq&&!S.lt&&!guideOn&&!(toast&&toast.life>1e-6)&&!(W.lv.story.nar&&(tries[W.lv.id||"#"+idx]||1)<=1&&S.t<5)){const q=W.lv.story.letter;S.lt=1;S.lq=0;say(q.en,q.cn,1.8);toast.st=1;}
  if(toast){toast.life-=dt;while(toast&&toast.life<=1e-6)toast=toast.then||null;}
  status();
 },
@@ -942,7 +946,10 @@ draw(){
  // Story chapter 1 (director 05:28Z): the level's narrator line takes the name row for the first 5 s of its first try,
  // shrunk to fit (500 px upright, 330 sideways; 11 px at the least).
  let nz=17;if(narOn){c.font="800 17px system-ui,Segoe UI,sans-serif";const m=c.measureText&&c.measureText(nameLine),w=Math.max(m&&m.width||0,textW(nameLine,17)),room=P?500:330;if(w>room)nz=Math.max(11,Math.floor(17*room/w));}
- txt(hx,hy,nameLine,nz,"#f2eaff");box(hx-100,hy+(P?18:16),200,6,"#ffffff26",3);box(hx-100,hy+(P?18:16),200*frac,6,"#ffe38a",3);
+ // Scorer A item 1 (stranger #005, #033-034): upright, the story letter takes this row too (the toast row y 858 is on
+ // the lanes and blocks); the name line yields while it is up.
+ const stRow=P&&!!(toast&&toast.life>1e-6&&toast.st);
+ if(!stRow)txt(hx,hy,nameLine,nz,"#f2eaff");box(hx-100,hy+(P?18:16),200,6,"#ffffff26",3);box(hx-100,hy+(P?18:16),200*frac,6,"#ffe38a",3);
  // The best-% tick (a 2x12 notch in the fill colour across the track) at the best % this session; a cleared level
  // (best 100) keeps it at the bar's end (drawn at 99%, inside the track).
  {const bp=Math.min(99,bestP[W.lv.id]||0);if(bp>0&&!W.lv.daily)box(hx-101+2*bp,hy+(P?15:13),2,12,"#ffe38a",1);}
@@ -951,11 +958,13 @@ draw(){
  const RU=W.lv.rule&&!W.lv.daily;
  if(RU){const G=W.lv.rule.gold,gOk=S.got>=G&&!S.af,pace=sec-W.limit*frac,pOk=pace<=0;
   // Short board form (the status line under the board names the level only, bar B).
-  txt(P?78:880,P?46:36,L("GOLD ","金 ")+S.got+"/"+G+(gOk?" ★":""),20,gOk?"#bff2ff":"#ffce65");
+  // Scorer A item 4: the same "★ n/N" form as every other level (N is the goal here); a goal met turns it cyan.
+  txt(P?62:880,P?46:36,"★ "+S.got+"/"+G,P?20:22,gOk?"#bff2ff":"#ffce65");
   txt(P?452:730,P?46:36,pOk?L(tText(-pace)+"s AHEAD ★","比目标快 "+tText(-pace)+" 秒 ★"):L(tText(pace)+"s BEHIND","比目标慢 "+tText(pace)+" 秒"),P?16:18,pOk?(P?"#e0faff":"#bff2ff"):"#ffb6c8");}
- else{txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
- // Crashes this run (guided levels), beside the pickup count, so a crash shows on the HUD until the end.
- if(crashes.length)txt(P?128:936,P?46:36,"× "+crashes.length,18,"#ffb6c8");
+ else{txt(P?62:(crashes.length?846:880),P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
+ // Crashes this run (guided levels), beside the pickup count, so a crash shows on the HUD until the end. It is named
+ // (scorer A item 4: a bare "× 2" was unexplained until the first rewind).
+ if(crashes.length)txt(P?138:922,P?46:36,L("HIT ×","撞 ×")+crashes.length,18,"#ffb6c8");
  txt(P?466:730,P?46:36,tStr,P?16:18,over?"#ffb6c8":"#f2eaff");}
  // The boss meter: upright in the top band over the HUD row (bar B: numbers are not stacked top and bottom).
  if(S.ba>=0)txt(P?270:180,P?20:60,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?15:17,"#ffb6c8");
@@ -964,7 +973,7 @@ draw(){
   // Sideways the line keeps right of x 540, clear of the BEST GHOST tag (480,60): at most 400 px (review 36).
   const msg=L(toast.en,toast.cn),room=P?500:400,wide=z=>{c.font="800 "+z+"px system-ui,Segoe UI,sans-serif";const m=c.measureText&&c.measureText(msg);return Math.max(m&&m.width||0,textW(msg,z));};
   let size=P?18:17;const tw=wide(size);if(tw>room)size=Math.max(11,Math.floor(size*room/tw));
-  txt(P?270:Math.max(545+textW(msg,size)/2,Math.min(800,940-wide(size)/2)),P?858:60,msg,size,"#bff2ff");c.globalAlpha=1;}
+  txt(P?270:Math.max(545+textW(msg,size)/2,Math.min(800,940-wide(size)/2)),P?(toast.st?hy:858):60,msg,size,"#bff2ff");c.globalAlpha=1;}
 }
 };};
 G["parcel-panic"]=()=>{

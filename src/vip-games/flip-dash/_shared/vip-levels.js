@@ -64,9 +64,14 @@ window.FD_LEVELS=[
   {t:"wall",x:3600,from:"floor",n:1},
   {t:"wall",x:4000,from:"ceil",n:1},
   {t:"wall",x:4400,from:"floor",n:1},
+  // Scorer A item 3: the middle stars (y 268) were never explained: they are taken mid-flip.
+  {t:"text",x:4470,en:"MIDDLE STARS: CATCH THEM MID-FLIP",cn:"中间的星：翻转到一半时接住"},
   {t:"star",x:4600,y:268},
   {t:"block",x:4750,y:436},
   {t:"boost",x:5400,w:310},
+  // Scorer A cf475779/8664055c item 3: both rails blocked here, the open-side rule does not help: pass mid-flip.
+  // It starts before the 5400 boost (its toast hides the coach row while the x2 speed lasts).
+  {t:"text",x:5950,from:4720,en:"BLOCKS ON BOTH SIDES: FLIP, PASS THROUGH THE MIDDLE",cn:"两边都有方块：翻转，从中间穿过"},
   {t:"block",x:6050,y:144},
   {t:"block",x:6050,y:450},
   {t:"wall",x:6450,from:"floor",n:1},
