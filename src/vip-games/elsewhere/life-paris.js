@@ -70,8 +70,10 @@ function duel(n){return {place:"stairs",time:s=>"18:"+String(30+5*(n-1)+(s.f.mis
 // The lunch hour: each look costs half an hour; two places fit in two hours.
 const clockAt=s=>{const m=13*60+s.visited.length*60+s.looked.length*30;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
 const LOOKS=2;
+// The window clock turns 09:05 on the tap that says so: after the jump, beat WINDOW_LINES is the book swap and the next is 9:05.
+const WINDOW_LINES=6;
 const SCENES={
- window:{place:"window",time:s=>s.jumped?"09:05":"09:00",act:1,kind:"jump",beats:true,
+ window:{place:"window",time:s=>s.jumped&&(s.beat||0)>WINDOW_LINES?"09:05":"09:00",act:1,kind:"jump",beats:true,
   lines:[[N,L("今天是你在巴黎的最后一天。","Today is your last day in Paris.")],
    [N,L("三个月来，你在这家旧书店打工。","For three months you've worked in this old bookshop.")],
    [N,L("对面的夜班面包师，每天九点零五分路过你的橱窗。","The night baker across the street passes your window at 9:05 each day.")],
@@ -90,12 +92,14 @@ const SCENES={
    ["martine",L("这是聘书。签了，你就能留下。","Here's a job offer. Sign it and you can stay.")]],
   choices:[
    {t:L("收下，说「我再想想」","Take it: “Let me think about it”"),ev:"keep",clue:"offer",do:s=>{s.f.kept=true},
-    res:[["fx",L("玛蒂娜太太记住了","Madame Martine will remember that")]]},
+    res:[["fx",L("玛蒂娜太太记住了：你会再想想","Madame Martine will remember: you'll think it over")]]},
    {t:L("还给她：「我今晚就走。」","Hand it back: “I leave tonight.”"),ev:"return",clue:"martine",do:s=>{s.f.returned=true},
-    res:[["fx",L("玛蒂娜太太记住了","Madame Martine will remember that")],["martine",L("……可惜了，他每天九点零五分都站在我的橱窗前。","…A pity: every day at 9:05 he stands at my window.")]]}],
+    // Her answer is the clue chip on your tap («他每天九点零五分，站在我的橱窗前»), so no extra line follows it.
+    res:[["fx",L("玛蒂娜太太记住了：你今晚就走","Madame Martine will remember: you leave tonight")]]}],
   next:"plan"},
  plan:{place:"street",time:s=>["09:15","14:00","15:00"][Math.min(2,s.visited.length)],act:3,kind:"hub",coach:L("午休两小时，三处只够去两处","Two-hour lunch: time for two places of three"),
-  lines:s=>s.visited.length>=2?[[N,L("十五点，午休结束了。","Three o'clock. Lunch is over.")]]:s.visited.length?[[N,L("还来得及再去一处。","There's time for one more place.")]]:[[N,L("你跑过街去，伊莲娜姑妈坐在楼梯门口。","You run across the street; Aunt Hélène sits by the stair door.")],["helene",L("他下夜班在睡觉。谁也别想上楼。","He worked all night and he's asleep. Nobody goes up.")]],
+  lines:s=>s.visited.length>=2?[[N,L("十五点，午休结束了。","Three o'clock. Lunch is over.")]]:s.visited.length?[[N,L("还来得及再去一处。","There's time for one more place.")]]:[[N,L("你跑过街去，伊莲娜姑妈坐在楼梯门口。","You run across the street; Aunt Hélène sits by the stair door.")],["helene",L("他下夜班在睡觉。谁也别想上楼。","He worked all night and he's asleep. Nobody goes up.")],
+   [N,L("九点半你得回去开门，只能等午休再去打听他。","You open at 9:30, so you can only ask about him at lunch.")]],
   spots:["bakery","cafe","stall"],max:2,after:"work"},
  bakery:{place:"bakery",time:clockAt,act:3,kind:"search",looks:LOOKS,clue:"sale",title:L("面包店","The bakery"),
   lines:[[N,L("你第一次绕到面包店朝另一条街的橱窗。","For the first time you walk round to the bakery's other window.")],
@@ -171,7 +175,7 @@ function tease(s){
  if(!s.secret&&s.f.kept&&has(s,"first"))return s.f.miss?L("账本你看过了。这次，一条线索也别拿错。","You've seen the ledger. This time, don't miss a single clue."):
   L("账本你看过了。下次，问问他第一个面包。","You've seen the ledger. Next time, ask about the first bread.");
  if(!has(s,"jacques"))return L("河边的老雅克，每天傍晚都有一位客人来问同一个问题。","Every evening Old Jacques by the river gets the same question from the same customer.");
- if(!has(s,"sale"))return L("那只鲸鱼面包，你问过它的价钱吗？","That whale loaf: did you ever ask its price?");
+ if(!has(s,"sale"))return L("面包店朝另一条街的橱窗，你绕过去看过吗？","The bakery's window on the other street: did you ever walk round to look?");
  if(!s.f.kept)return L("玛蒂娜太太的聘书，也许值得放进口袋。","Madame Martine's offer might be worth keeping in your pocket.");
  if(!s.secret)return L("老雅克的账本里，记着你的第一本橱窗书。","Old Jacques's ledger records your first window book.");
  return null}

@@ -29,8 +29,8 @@ function checkScreen(s){const sc=core.scene();
    if(story.length>1)fail('a tap shows more than one line in '+s.at+': '+JSON.stringify(story));
    // At most two instruction texts on one screen: the coach (first run) plus this tap's fx line.
    if(story.filter(l=>l[0]==='fx').length+(val(sc.coach,s)?1:0)>2)fail('more than two instruction texts on one screen in '+s.at);
-   if(L==='zh')for(const [who,t] of story){if(LIFE.people[who]&&who!=='you'&&!named.has(who))fail('intro: '+T(LIFE.people[who],'zh')+' speaks in '+s.at+' before being introduced: '+t);
-    for(const k of Object.keys(LIFE.people))if(t.includes(T(LIFE.people[k],'zh')))named.add(k)}
+   for(const [who,t] of story){if(LIFE.people[who]&&who!=='you'&&!named.has(L+who))fail('intro: '+T(LIFE.people[who],L)+' speaks in '+s.at+' before being introduced: '+t);
+    for(const k of Object.keys(LIFE.people))if(t.includes(T(LIFE.people[k],L)))named.add(L+k)}
    for(const [who,t] of story){taps++;seenText.add(t);
     if(L==='en'&&ZH(t))fail('Chinese in an English tap in '+s.at+': '+t);if(L==='zh'&&!ZH(t)&&!/^[…\s.·♥♡\d:]*$/.test(t))fail('no Chinese in a Chinese tap in '+s.at+': '+t);
     if((t.match(/[「“]/g)||[]).length!==(t.match(/[」”]/g)||[]).length)fail('a quote is split across taps in '+s.at+': '+t);
@@ -134,9 +134,9 @@ if(/groupN|oneSentence/.test(fs.readFileSync(dir+'life-moon.js','utf8')))fail('M
 {core.use('paris',null,{track(){},lang:()=>'zh'});LANG='zh';const g=core.beats().flat().find(l=>l&&l.card==='emile');if(!g||!String(g[1]).includes('埃米尔'))fail('Émile\'s name card must sit on the tap that names him: '+JSON.stringify(g))}
 // Round 13 (Project Agent 21:25Z 12-23): the window clock follows "九点零五分" after the jump, and after the first choice
 // (the offer) at most 3 tap-only story taps come before the next choice (the places), in zh and en, on both offers.
-{const W=LIFE.scenes.window;if(val(W.time,{jumped:false})!=='09:00'||val(W.time,{jumped:true})!=='09:05')fail('the window clock must read 09:00, then 09:05 after the jump');
+{for(const L of ['zh','en']){LANG=L;core.use('paris',null,{track(){},lang:()=>L});const W=core.scene();core.jump();const B=core.beats(),i905=B.findIndex(g=>g.some(l=>/九点零五分。|^9:05\.$/.test(T(l[1],L))));
+  if(i905<1)fail('the 9:05 line must follow the jump ('+L+')');for(let b=0;b<B.length;b++){core.s.beat=b;const t=val(W.time,core.s),want=b>=i905?'09:05':'09:00';if(t!==want)fail(`window clock at tap ${b} (${L}) reads ${t}, the line says ${want}`)}}
  for(const L of ['zh','en'])for(const i of [0,1]){LANG=L;core.use('paris',null,{track(){},lang:()=>L});core.jump();
-  if(core.scene().time&&val(core.scene().time,core.s)!=='09:05')fail('the window header must read 09:05 once the 9:05 line shows');
   core.next();if(core.s.at!=='offer')fail('expected the offer');const n0=core.beats().length;core.pick(i);
   const tapOnly=g=>g.some(l=>l&&l[1]&&!['pick','fx','clue'].includes(l[0]));
   const res=core.beats().slice(n0).filter(tapOnly).length;core.next();if(core.s.at!=='plan')fail('the offer must lead to the stair-door hub');
