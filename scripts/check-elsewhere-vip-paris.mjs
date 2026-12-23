@@ -121,7 +121,7 @@ for(const n of [1,2,3])for(const t of LIFE.scenes['duel'+n].claim[1])if(!oneSent
  if(Object.values(S).some(sc=>sc.timer))fail('this life has no timed choices')}
 // The reveal (the aunt kept the door at Émile's request; the globe) is planted before it is paid off, and the director's build fixes are on screen.
 {const src=fs.readFileSync(dir+'life-paris.js','utf8'),a=src.indexOf('function duel('),b=src.indexOf('const clockAt');if(a<0||b<a)fail('duel() bounds not found');if(/睡|sleep/i.test(src.slice(a,b)))fail('the 18:30 duel must not repeat "he is asleep" (zh or en) before the loss line');if(!src.includes('他下夜班在睡觉。谁也别想上楼。'))fail('the 09:15 aunt line must stay whole')}
-for(const t of ['他下夜班在睡觉。谁也别想上楼。','咖啡馆里，他常坐的那个位子今天空着。','你第一次绕到面包店朝另一条街的橱窗。','招的是圣诞季的临时工，不是接替你的人。','书店九点半才开门，店里只有你一个人在梯子上。','口袋里那张字条，三个月你写了又撕了十几张。','去机场的大巴六点五十开，七点你就不在这条街上了。','他早上求我：烤好之前，别让你上去。','还没好。再等等。']){const parts=t.match(/[^。！？]+[。！？」]*/g);if(!parts.every(p=>seenText.has(p)))fail('plant or reveal line never shown: '+t)}
+for(const t of ['他下夜班在睡觉。谁也别想上楼。','午休时，咖啡馆里他常坐的那个位子空着。','午休一到，你第一次绕到面包店朝另一条街的橱窗。','招的是圣诞季的临时工，不是接替你的人。','书店九点半才开门，店里只有你一个人在梯子上。','口袋里那张字条，三个月你写了又撕了十几张。','去机场的大巴六点五十开，七点你就不在这条街上了。','他早上求我：烤好之前，别让你上去。','还没好。再等等。']){const parts=t.match(/[^。！？]+[。！？」]*/g);if(!parts.every(p=>seenText.has(p)))fail('plant or reveal line never shown: '+t)}
 // Bar C: the life opens in the homepage's language; with nothing saved, that is Chinese.
 {const d=fs.readFileSync(dir+'dreams.js','utf8');if(!/localStorage\.getItem\("morrowwish\.language"\)/.test(d)||!/return "zh"\}\)\(\);/.test(d)||/nav\.startsWith\("en"\)/.test(d))fail('the Elsewhere page must default to zh like public/lang.js')}
 const pg=fs.readFileSync(dir+'index.html','utf8');{const iL=pg.search(/<script defer src="\/elsewhere\/life-paris\.js\?v=[^"]+"><\/script>/),iE=pg.indexOf('<script defer src="/elsewhere/life-engine.js');if(iL<0||iE<0||iL>iE)fail('index.html must load life-paris.js before the engine')}
@@ -134,13 +134,14 @@ if(/groupN|oneSentence/.test(fs.readFileSync(dir+'life-moon.js','utf8')))fail('M
 {core.use('paris',null,{track(){},lang:()=>'zh'});LANG='zh';const g=core.beats().flat().find(l=>l&&l.card==='emile');if(!g||!String(g[1]).includes('埃米尔'))fail('Émile\'s name card must sit on the tap that names him: '+JSON.stringify(g))}
 // Round 13 (Project Agent 21:25Z 12-23): the window clock follows "九点零五分" after the jump, and after the first choice
 // (the offer) at most 3 tap-only story taps come before the next choice (the places), in zh and en, on both offers.
-{for(const L of ['zh','en']){LANG=L;core.use('paris',null,{track(){},lang:()=>L});const W=core.scene();core.jump();const B=core.beats(),i905=B.findIndex(g=>g.some(l=>/九点零五分。|^9:05\.$/.test(T(l[1],L))));
-  if(i905<1)fail('the 9:05 line must follow the jump ('+L+')');for(let b=0;b<B.length;b++){core.s.beat=b;const t=val(W.time,core.s),want=b>=i905?'09:05':'09:00';if(t!==want)fail(`window clock at tap ${b} (${L}) reads ${t}, the line says ${want}`)}}
+{for(const L of ['zh','en']){LANG=L;core.use('paris',null,{track(){},lang:()=>L});const W=core.scene(),n0=core.beats().length;core.jump();const B=core.beats(),i905=B.findIndex(g=>g.some(l=>/九点零五分。|^9:05\.$/.test(T(l[1],L))));
+  if(i905<1)fail('the 9:05 line must follow the jump ('+L+')');core.s.beat=Math.min(n0,B.length-1);if(i905!==core.s.beat+1||val(W.time,core.s)!=='09:00')fail('the jump must land on the book swap at 09:00, one tap before 9:05 ('+L+')');for(let b=0;b<B.length;b++){core.s.beat=b;const t=val(W.time,core.s),want=b>=i905?'09:05':'09:00';if(t!==want)fail(`window clock at tap ${b} (${L}) reads ${t}, the line says ${want}`)}}
  for(const L of ['zh','en'])for(const i of [0,1]){LANG=L;core.use('paris',null,{track(){},lang:()=>L});core.jump();
   core.next();if(core.s.at!=='offer')fail('expected the offer');const n0=core.beats().length;core.pick(i);
   const tapOnly=g=>g.some(l=>l&&l[1]&&!['pick','fx','clue'].includes(l[0]));
   const res=core.beats().slice(n0).filter(tapOnly).length;core.next();if(core.s.at!=='plan')fail('the offer must lead to the stair-door hub');
   const hub=core.beats(),before=hub.slice(0,-1).filter(tapOnly).length;
+  for(const p of ['bakery','cafe','stall']){const t=T(val(LIFE.scenes[p].lines,core.s)[0][1],L);if(!/午休|lunch/i.test(t))fail('each place must open on lunch ('+p+', '+L+'): '+t)}
   if(res+before>3)fail(`after the offer (${i?'return':'keep'}, ${L}) ${res+before} tap-only story taps come before the places (max 3)`)}
  LANG='zh'}
 // Rule H1 (scorer A, 11:09Z 12-23): after a wrong clue in any duel round, the tap opens on your card (never on the bare
