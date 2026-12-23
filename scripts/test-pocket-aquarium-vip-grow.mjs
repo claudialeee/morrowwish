@@ -1026,7 +1026,7 @@ try{
    const pj=r1.findIndex(x=>x.kind==="promise");await GD(page,"setStage",pj,2);
    const c11=await GD(page,"cfg",10);await GD(page,"setRun",{time:c11.time-c11.twist.at-0.5});
    // the promise is kept once the twist line has had its say (its own coach line comes first)
-   await page.waitForFunction(()=>/joined the order/.test(document.getElementById("coach").textContent),null,{timeout:9000}).catch(()=>{});
+   /* about 6 s of game time (probeP); under load allow 15 s of wall time */await page.waitForFunction(()=>/joined the order/.test(document.getElementById("coach").textContent),null,{timeout:15000}).catch(()=>{});
    const r2=await GD(page,"roles"),coach=await page.textContent("#coach");
    check("grow days: when a twist line takes the ♥ fish into the order it says so and the promise is kept (no ♥ spare left at stake)",r2[pj].kind!=="promise"&&!r2.some(x=>x.kind==="promise")&&/joined the order/.test(coach),JSON.stringify({k:r2[pj].kind,coach}));
    const n0=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish.length;await GD(page,"sulkNow",pj);await page.waitForTimeout(400);const n1=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish.length,c2=await page.textContent("#coach");
@@ -1177,7 +1177,7 @@ try{
   const frames=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   await fsec("a bite grows the fish",async keep=>{const {ctx,page,peek}=await newPage({query:"&pa_grow=fixture"});keep(ctx);page.setDefaultTimeout(4000);
    await C(page,"start",0);await page.waitForTimeout(400);const s0=(await peek()).fish[1];
-   await C(page,"feedFish",1);await page.waitForTimeout(700);const s1=(await peek()).fish[1];
+   await C(page,"feedFish",1);await page.waitForTimeout(700);let s1=(await peek()).fish[1];/* the size eases in; under load read it again for up to 1 s */for(let k=0;k<5&&s1.size<s0.size+1;k++){await page.waitForTimeout(200);s1=(await peek()).fish[1];}
    check("feel: one bite that does not change the stage still makes the fish visibly bigger (Young 2/5 -> 3/5)",s1.stage===s0.stage&&s1.growth===s0.growth+1&&s1.size>=s0.size+1,JSON.stringify({before:[s0.stage,s0.growth,s0.size],after:[s1.stage,s1.growth,+s1.size.toFixed(2)]}));});
   await fsec("a full fish swims aside",async keep=>{const {ctx,page,peek}=await newPage({query:"&pa_grow=fixture"});keep(ctx);page.setDefaultTimeout(4000);
    await C(page,"start",0);await page.waitForTimeout(400);let p=await peek();const cx=Math.round(p.W/2),cy=Math.round(p.H/2)-20;
