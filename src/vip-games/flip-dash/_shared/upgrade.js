@@ -636,12 +636,13 @@ function end(){if(ended)return;ended=true;crashShow=0;const tShow=+tText(S.t),st
   finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars),"第 "+(idx+1)+" 关通过 · "+stars3(stars)),next);}
  else{const dLine=(S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"))+(newBest?L(" · NEW BEST"," · 新纪录"):"");
   // Auto-restart (not on guided or daily levels, which have their own ends): every 3rd loss in a row shows the card.
-  if(!guided&&!W.lv.daily&&!S.cp&&fails.id===W.lv.id&&fails.n%3!==0){autoR={t:AUTO_T};deathLab=dLine;crashShow=AUTO_T;crashY=S.y;toast=null;}
+  if(!guided&&!W.lv.daily&&!S.cp&&!idleW&&fails.id===W.lv.id&&fails.n%3!==0){autoR={t:AUTO_T};deathLab=dLine;crashShow=AUTO_T;crashY=S.y;toast=null;}
   else finish(false,dLine,false);}}
 const AUTO_T=.6,IDLE_T=5;
 // The auto-restart: the same level again (from its checkpoint when it holds one), as RETRY would start it.
 // PA 04:33Z (plan bar: a non-tapping player reaches the card within 10 s of the first loss): a try the game restarted
 // by itself (no tap in the 0.6 s) that gets no tap in its first IDLE_T s ends in the card for the loss before it.
+// Such a try that ends in a loss before IDLE_T, still with no tap, shows the card at once (no 2nd self-restart).
 function restartNow(byTap){if(!autoR)return;const k=idx,lab=deathLab;autoR=null;forceIdx=k;if(cpSave&&cpSave.idx===k)resumeNext=true;API.init(1);idleW=byTap?null:{t:0,lab};}
 // timeText(t): the level time as every surface shows it (default: the current run's time).
 window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get lastStars(){return lastStars;},get state(){if(!S)return null;const RX=PX+S.dist,view=[];
@@ -831,7 +832,7 @@ draw(){
  if(win&&teachN<3&&!teachOK){const [gx,gy]=at(win.a,win.ya);labels.push([gx,gy,"(·)",24,"#e0faff"]);}
  // The flip taught on a highlighted target (PA shared bar, director 22:15Z (c)): while level 1's guide prompt is up,
  // the same dot sits on the other lane just ahead of the runner, where the flip takes it.
- if(tgtY!==null&&Array.isArray(W.lv.guide)&&!crash){const [tx,ty]=at(PX+S.dist+150,tgtY);/* 150 px ahead: upright y 600, inside NEAR (630) */if((P?ty>130&&ty<NEAR:true)&&!labels.some(q=>Math.abs(q[0]-tx)<70&&Math.abs(q[1]-ty)<34))labels.push([tx,ty,"(·)",24,"#e0faff"]);}/* not over a BOOST label */
+ if(tgtY!==null&&Array.isArray(W.lv.guide)&&!crash){const [tx,ty]=at(PX+S.dist+150,tgtY);/* 150 px ahead: upright y 600, inside NEAR (630) */if(P?ty>130&&ty<NEAR:true)labels.push([tx,ty,"(·)",24,"#e0faff",1]);}
  // The boost seen while it bites (director 22:15Z (e)): public rail dashes streak across the board while boosted.
  if(S.boostT>0)for(let k=0;k<6;k++){const u=((bgT*1600+k*167)%1040+1040)%1040-40,v=150+k*50;
   if(P){const X=mapX(v),Y=960-u;if(Y-40>=TOP&&Y<=BOT)line(X,Y,X,Y-40,"#85e9ff35",4);}else line(u,v,u+40,v,"#85e9ff35",4);}
@@ -871,7 +872,8 @@ draw(){
  {const fx=W.length+PX;if(on(fx)){const s=sxOf(fx);
   for(let y=104;y<432;y+=64){if(P){const X=mapX(y);if(920-s>=TOP&&960-s<=BOT)line(X,960-s,X,920-s,"#85e9ff35",4);}else line(s,y,s+40,y,"#85e9ff35",4);}
   const [x,y]=P?[270,960-s-30]:[s,268],lab=L("FINISH","终点");if(P?y>130&&y<NEAR:ahead(x,lab,24))labels.push([x,y,lab,24]);}}
- for(const [x,y,lab,z,c] of labels)txt(x,y,lab,z,c||"#e0faff");
+ // The flip target keeps its spot every frame (no blinking); a label that would sit on it (a BOOST label, a text) is skipped.
+ const tgL=labels.find(q=>q[5]);for(const q of labels)if(!tgL||q===tgL||Math.abs(q[0]-tgL[0])>=70||Math.abs(q[1]-tgL[1])>=34)txt(q[0],q[1],q[2],q[3],q[4]||"#e0faff");
  // A guided crash, held 0.5 s (see tick): the flash beside the runner where it hit, sideways 90 px off the rail it hit,
  // upright 70 px below the runner row (the block it hit is above it), so it never covers the runner or the block.
  // It stays 1 s into the rewound run, at the same place on screen (the crash height, beside the runner row).
