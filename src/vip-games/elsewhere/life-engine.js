@@ -137,8 +137,9 @@ const nb=h=>h.replace(/(\S{1,3}——)$/,'<span class="lf-nb">$1</span>').replac
 const plain=t=>String(t||"").replace(/\[\[|\]\]/g,"");
 const darkCls=place=>life.dark?.includes(place)?" is-dark":"";
 // A life without its own scene art (coverArt:true) shows its home-card picture on every scene instead. Its SVG ids get
-// their own prefix, so url(#...) never resolves into the same picture on the hidden home page.
-function artHtml(place,you){const f=life.art?.[place],cover=!f&&life.coverArt?String(opts.art?.(life.id)||"").replace(/id="([^"]+)"/g,'id="lf-cover-$1"').replace(/url\(#([^)]+)\)/g,"url(#lf-cover-$1)"):"";return f||cover?'<div class="lf-art'+darkCls(place)+'" aria-hidden="true">'+(f?'<img src="/elsewhere/life/'+f+'.svg" alt="" width="900" height="540">':cover)+(you?'<span class="lf-you"></span>':'')+'</div>':""}
+// their own prefix (the title screen's too), so url(#...) never resolves into the same picture on the hidden home page.
+const coverSvg=()=>String(opts.art?.(life.id)||"").replace(/id="([^"]+)"/g,'id="lf-cover-$1"').replace(/url\(#([^)]+)\)/g,"url(#lf-cover-$1)");
+function artHtml(place,you){const f=life.art?.[place],cover=!f&&life.coverArt?coverSvg():"";return f||cover?'<div class="lf-art'+darkCls(place)+'" aria-hidden="true">'+(f?'<img src="/elsewhere/life/'+f+'.svg" alt="" width="900" height="540">':cover)+(you?'<span class="lf-you"></span>':'')+'</div>':""}
 let hideClues=0,closeNotes=false,beatPending=false,beatText="",beatCoach=false,beatHold=false;
 // Every line shown this run, for the notes' "Earlier lines", and the names the player has already met.
 const runLog=new WeakMap(),logOf=()=>{let l=runLog.get(s);if(!l)runLog.set(s,l={seen:new Set(),lines:[],met:new Set()});return l};
@@ -222,7 +223,7 @@ function endHtml(){
   '<div class="lf-actions">'+btn("again",U("again"),"big-btn")+'<button type="button" class="lf-quiet" data-home>'+esc(U("lives"))+'</button></div></div>'}
 function titleHtml(){
  const run=saveData.run;
- return '<div class="lf lf-title">'+top({time:""})+'<div class="lf-art is-title" aria-hidden="true">'+(opts.art?.(life.id)||"")+'</div><div class="lf-body"><span class="kicker">'+esc(T(life.kicker))+'</span><h1>'+esc(T(life.title))+'</h1>'+
+ return '<div class="lf lf-title">'+top({time:""})+'<div class="lf-art is-title" aria-hidden="true">'+coverSvg()+'</div><div class="lf-body"><span class="kicker">'+esc(T(life.kicker))+'</span><h1>'+esc(T(life.title))+'</h1>'+
   (saveData.found.length?'<p class="lf-meta">'+esc(U("found",{f:saveData.found.length,t:life.endings.length}))+'</p>':'')+'</div><div class="lf-actions">'+
   (run?btn("resume",U("resume"),"big-btn")+btn("start",U("restart"),"lf-quiet"):btn("start",U("start"),"big-btn"))+'</div></div>'}
 let artGrow={},readFor={},view="title",painted={key:"",n:0},newEls=[],fadeEnd=0,choiceGuard=0,choiceKey="";

@@ -21,7 +21,10 @@ let pairs=0;
  if(Array.isArray(v))v.forEach((x,i)=>walk(x,path+'.'+i));else if(v&&typeof v==='object')for(const k of Object.keys(v))walk(v[k],path+'.'+k);
 })(LIFE,'tokyo');
 // Every string a route shows, including those built by functions: Chinese first, English second, both non-empty.
-const pair=(v,where)=>{if(!Array.isArray(v)||v.length!==2||typeof v[0]!=='string'||typeof v[1]!=='string'||!v[0].trim()||!v[1].trim()||!/[\u4e00-\u9fff]/.test(v[0])&&!/^[\d:●○ ·−]+$/.test(v[0].replace(/[A-Za-z]/g,''))||/[\u4e00-\u9fff]/.test(v[1]))fail('bad bilingual string at '+where+': '+JSON.stringify(v))};
+const pair=(v,where)=>{if(!Array.isArray(v)||v.length!==2||typeof v[0]!=='string'||typeof v[1]!=='string'||!v[0].trim()||!v[1].trim()||!/[\u4e00-\u9fff]/.test(v[0])||/[\u4e00-\u9fff]/.test(v[1]))fail('bad bilingual string at '+where+': '+JSON.stringify(v))};
+const ART=id=>'<svg><defs><linearGradient id="sky-'+id+'"/><filter id="glow"/></defs><rect fill="url(#sky-'+id+')" filter="url(#glow)"/></svg>';
+const artOk=h=>{const a=(h.match(/<div class="lf-art[^>]*>([\s\S]*?)<\/svg>/)||[])[1];if(!a)return false;const ids=[...a.matchAll(/id="([^"]+)"/g)].map(m=>m[1]),refs=[...a.matchAll(/url\(#([^)]+)\)/g)].map(m=>m[1]);
+ return ids.length&&ids.every(i=>i.startsWith('lf-cover-'))&&refs.every(r=>ids.includes(r))};
 const INSTR=/<(?:p|div)[^>]*class="(lf-coach|lf-cue|lf-meter|lf-meta|lf-more)"[^>]*>([\s\S]*?)<\/(?:p|div)>/g;
 const text=h=>h.replace(/<[^>]+>/g,'').replace(/&[a-z#0-9]+;/g,'x').trim();
 const sentences=(t,zh)=>{const m=t.replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,'$1').replace(/\b([ap])\.m\./g,'$1m').replace(zh?/「[^」]*」/g:/“[^”]*”/g,q=>/[。！？.!?][」”]$/.test(q)?'Q'+(zh?'。':'. '):'Q');return (m.match(zh?/[。！？]+/g:/[.!?]+(?=\s|$)/g)||[]).length};
@@ -33,7 +36,7 @@ let seed=7;const rnd=n=>{seed=(seed*1103515245+12345)%2147483648;return Math.flo
 const endings={},stats={runs:0,taps:0,screens:0,maxInstr:0,lost:0,nodRuns:0,shakeRuns:0,secret:0};
 // policy: 'random' | 'careful' (always the clue that breaks the line) | 'sloppy' (always a wrong clue while one is left)
 function play(lang,runs,policy,script={}){
- core.use('tokyo',{v:1,found:[],secret:false,runs,run:null},{track(){},lang:()=>lang});core.playView?.();
+ core.use('tokyo',{v:1,found:[],secret:false,runs,run:null},{track(){},lang:()=>lang,art:ART});core.playView?.();
  const trail=[];
  for(let step=0;step<800;step++){const st=core.s,sc=core.scene();
   if(!LEVEL[st.at]&&sc.kind!=='end')fail('scene with no level: '+st.at);
@@ -44,6 +47,7 @@ function play(lang,runs,policy,script={}){
   if(sc.claim)pair(val(sc.claim,st)[1],st.at+' claim');if(sc.meter)for(const m of val(sc.meter,st))pair(m,st.at+' meter');
   trail.push(st.at);
   const h=core.html().replace(/<details[\s\S]*?<\/details>/g,'');stats.screens++;
+  if(!artOk(h))fail(`${lang} ${st.at}: the cover picture is missing or its ids are not prefixed`);
   const ins=[...h.matchAll(INSTR)].map(m=>text(m[2])).filter(Boolean);stats.maxInstr=Math.max(stats.maxInstr,ins.length);
   if(ins.length>1)fail(`${lang} ${st.at}: ${ins.length} instruction texts in one screen: ${ins.join(' | ')}`);
   for(const t of ins){const n=lang==='zh'?(t.match(/[\u4e00-\u9fff]/g)||[]).length:t.split(/\s+/).filter(w=>/[A-Za-z]/.test(w)).length;if(n>(lang==='zh'?20:12))fail(`${lang} ${st.at}: instruction over the cap: ${t}`)}
@@ -57,6 +61,7 @@ function play(lang,runs,policy,script={}){
     if(size(t,zh)>(zh?24:14))fail(`${lang} ${st.at}: tap line over ${zh?'24 characters':'14 words'}: ${t}`)}
    if(b<g.length-1){st.beat=b+1;continue}}
   const lv=LEVEL[st.at],kinds=firstSeen[lv]||(firstSeen[lv]=new Set());
+  if(script.skip&&st.at===LIFE.start&&/data-lf="skip"/.test(h)){core.skip();continue}
   if(sc.kind==='jump'){kinds.add('jump');if(!(st.at===LIFE.start?st.jumped:st.f['tap_'+st.at]))core.jump();else core.next();continue}
   if(sc.kind==='hub'){kinds.add('hub');const left=val(sc.spots,st).filter(x=>!st.visited.includes(x));if(st.visited.length>=sc.max){core.next();continue}
    const want=script.places?.[st.visited.length];core.visit(want&&left.includes(want)?want:left[rnd(left.length)]);continue}
@@ -97,6 +102,7 @@ for(const lang of ['zh','en'])for(const a of PL)for(const b of PL)if(a!==b)for(c
 for(const nod of [true,false]){const r=play('zh',0,'sloppy',{nod});tally(r);if(r.st.ending!==(nod?'lip':'over'))fail('sloppy '+(nod?'nod':'shake')+' ended '+r.st.ending)}
 // Secret: shake + the letter + asking Yuki.
 {let got=false;for(let k=0;k<200&&!got;k++){const r=play('en',1,'careful',{nod:false,places:['dress','merch'],looks:{dress:[1,0]}});tally(r);got=r.st.secret}if(!got)fail('secret ending unreachable')}
+for(const nod of [true,false]){const r=play('en',2,'careful',{skip:true,nod});tally(r);if(r.trail[0]!=='wake'||r.trail[1]!=='break'||r.st.ending!=='five')fail('a skipped night did not play through: '+r.trail.slice(0,3).join('>')+' '+r.st.ending)}
 // Replay: the opening can be skipped from the second night; the skip lands on the rehearsal with the throat clue kept.
 {core.use('tokyo',{v:1,found:['five'],secret:false,runs:1,run:null},{track(){},lang:()=>'zh'});if(!/data-lf="skip"/.test(core.html()))fail('no skip on a replay');core.skip();
  if(core.s.at!=='break')fail('skip landed on '+core.s.at);core.next();if(!core.s.clues.includes('v1'))fail('skip lost the throat clue')}

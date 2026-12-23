@@ -16,7 +16,7 @@ const PEOPLE={kuro:L("黑泽","Kurosawa"),ken:L("阿健","Ken"),yuki:L("小雪",
 const CLUES={
  v1:{t:L("嗓子不疼","No sore throat"),d:L("彩排时声音是破的，可嗓子一点都不疼。","Your voice cracked at rehearsal, but your throat doesn't hurt at all."),p:L("彩排时一点不疼","No pain at rehearsal"),
   say:L("我的嗓子，一点都不疼。","My throat doesn't hurt at all.")},
- fx3:{t:L("FX-3 旋钮","The FX-3 knob"),d:L("你的声道上，一个叫 FX-3 的旋钮被拧到了底。","On your channel, a knob called FX-3 is turned all the way up."),p:L("你声道上的效果器","An effect on your channel"),
+ fx3:{t:L("FX-3 旋钮","The FX-3 knob"),d:L("你的声道上，一个叫 FX-3 的旋钮被拧到了底。","On your channel, a knob called FX-3 is turned all the way up."),p:L("拧到了底","Turned all the way up"),
   say:s=>s.f.shake?L("小雪拍到了：我的声道上，FX-3 被拧到了底。","Yuki photographed it: FX-3 on my channel, turned all the way up."):L("我亲眼看见：我的声道上，FX-3 被拧到了底。","I saw it myself: FX-3 on my channel, turned all the way up.")},
  alb:{t:L("「18:00 开卖」牌子","The “On sale 18:00” sign"),d:L("商品摊的牌子：「今晚现场专辑 · 18:00 开卖」。","The merch stand's sign: “LIVE TONIGHT album, on sale 18:00”."),p:L("18:00 就在卖","On sale since 18:00"),
   say:L("今晚的现场专辑，18:00 就开卖了。","Tonight's live album went on sale at 18:00.")},
@@ -35,14 +35,14 @@ const ROUND={
   rebut:{v1:L("疼不疼只有你知道，破音可是大家都听见了。","Only you know if it hurts, but everyone heard the crack."),alb:L("专辑是周边，跟你的破音没关系。","The album is merch, nothing to do with the crack."),
    ship:L("到货单是仓库的事，跟你的破音没关系。","A delivery note is a warehouse matter, nothing to do with the crack."),set:L("开场单天天改，跟你的破音没关系。","Running orders change daily, nothing to do with the crack."),
    ear:L("耳返没坏，那破的更是你的嗓子。","The earpiece works, so the crack is your voice all the more.")}},
- 2:{claim:L("是[[莉子给你泡的那杯茶]]伤了嗓子，唱到一半就会哑。","[[The tea Riko made you]] hurt your throat, and you'll crack halfway."),right:["v1"],
+ 2:{claim:L("就算破音是假的，[[莉子那杯茶]]也伤了你，唱到一半就会哑。","Fake crack or not, [[Riko's tea]] hurt you, and you'll crack halfway."),right:["v1"],
   rebut:{alb:L("专辑说明不了那杯茶。","The album says nothing about that tea."),ship:L("到货单也说明不了那杯茶。","The delivery note says nothing about that tea."),
    set:L("开场单也说明不了那杯茶。","The running order says nothing about that tea."),ear:L("耳返好不好，跟那杯茶无关。","The earpiece has nothing to do with the tea.")}},
  3:{claim:L("录音只是[[临时救场]]。","The recording was only [[a last-minute rescue]]."),right:["alb","ship","set"],
   rebut:{v1:L("嗓子疼不疼，跟录音什么时候排的无关。","Whether your throat hurts says nothing about when we booked it."),ear:L("耳返好好的，也说明不了录音。","A working earpiece says nothing about the recording.")}}};
 // What happens when a clue breaks the line. The last round pays off the surprise in two lines.
 const HIT={
- 1:[["ken",L("……是我开的 FX-3，黑泽让我开的。","…I switched on FX-3, because Kurosawa told me to.")],[N,L("阿健低下头，关掉了 FX-3。","Ken bows his head and turns FX-3 off.")]],
+ 1:[["ken",L("……FX-3，是我开的。","…I'm the one who switched on FX-3.")],[N,L("阿健低下头，关掉了 FX-3。","Ken bows his head and turns FX-3 off.")]],
  2:[[N,L("莉子抬起头，眼圈红了。","Riko looks up, her eyes red.")],["riko",L("那杯茶，我自己也喝了。","I drank that tea myself.")]],
  3:[[N,L("这张现场专辑，18:00 就在卖。","This live album was on sale at 18:00.")],[N,L("你的声音，18:28 才破。","Your voice only cracked at 18:28.")]]};
 const cred=s=>s.f.cred??3;
@@ -55,10 +55,11 @@ function duel(n){return {place:"lift",time:n===1?"18:50":n===2?"18:54":"18:57",a
  meter:s=>[n===1&&!s.f.retry1?L("拆穿划线的话 · 可信度 "+pips(s),"Break the underlined words · Credibility "+pips(s)):L("可信度 "+pips(s)+" · 拿错一条 −1","Credibility "+pips(s)+" · wrong clue −1")],
  lines:s=>{if(s.f["retry"+n])return [["kuro",ROUND[n].claim]];
   if(n===1)return [[N,L("18:50，升降台前。","18:50, at the foot of the lift.")],[N,L("黑泽带着赞助商走了过来。","Kurosawa walks over with the sponsors.")],
+   [N,L("音控师阿健也被叫了过来，站在一边。","Ken, the sound engineer, has been called over too.")],["kuro",L("准备好对口型了吧？","Ready to lip-sync?")],
    [N,s.f.shake?L("你又摇了摇头。","You shake your head again."):L("这一次，你摇了摇头。","This time, you shake your head.")],
    [N,L("只要拆穿他，你就能真唱。","Expose him, and you can sing live.")],["kuro",ROUND[1].claim]];
   if(n===2)return [[N,L("黑泽对全员说过「光病了」，现在他得有个病因。","Kurosawa told everyone you were sick, so now he needs a cause.")],
-   [N,L("他转身指向暖场新人莉子。","He turns and points at Riko, the opening act.")],[N,L("彩排前，莉子确实给你泡过一杯蜂蜜茶。","Before rehearsal, Riko did bring you a cup of honey tea.")],["kuro",ROUND[2].claim]];
+   [N,L("他转身指向暖场新人莉子。","He turns and points at Riko, the opening act.")],["kuro",ROUND[2].claim]];
   return [[N,L("黑泽笑了笑，换了个说法。","Kurosawa smiles and changes his story.")],["kuro",ROUND[3].claim]]},
  choices:s=>Object.keys(CLUES).filter(c=>CLUES[c].say&&has(s,c)&&!s.used.includes(c)&&!(s.f["tried"+n]||[]).includes(c)).map(c=>{const C=CLUES[c];
   if(ROUND[n].right.includes(c))return {t:C.say,ev:c,card:c,do:s=>{s.used.push(c);s.f["won"+n]=true},res:[caughtLine,...HIT[n]]};
@@ -84,7 +85,8 @@ const SCENES={
   jump:L("跳上升降台","Jump onto the lift"),coach:L("点一下，跳上去","Tap to jump on"),ring:'[data-lf="jump"]',
   jumpedLines:[[N,L("升降台把你托上舞台，灯一下全亮了。","The lift carries you up, and every light comes on at once.")]],next:"break"},
  break:{place:"stage",time:"18:28",act:1,beats:true,clue:"v1",
-  lines:[[N,L("你一开口，耳返里的声音沙哑、破了。","You start to sing, and your voice cracks in your earpiece.")],
+  lines:[[N,L("彩排前，你喝了口暖场新人莉子泡的蜂蜜茶。","Before rehearsal, you sip honey tea from Riko, the opening act.")],
+   [N,L("你一开口，耳返里的声音沙哑、破了。","You start to sing, and your voice cracks in your earpiece.")],
    [N,L("场馆的音箱里，也是破的。","It cracks in the house speakers too.")],
    [N,L("可你的嗓子一点都不疼。","But your throat doesn't hurt at all.")]],
   next:"offer"},
@@ -146,7 +148,7 @@ const SCENES={
    s.f.misses?[N,L("第一句一出口，全场都安静了。","At your first line, the whole Dome goes quiet.")]:[N,L("副歌一到，五万人跟你一起唱。","At the chorus, fifty thousand voices sing with you.")]],
   next:s=>encoreReady(s)?"encore":"end"},
  lip:{place:"stage",time:"19:00",act:4,beats:true,
-  lines:[[N,L("19:00，录音响起。","At 19:00, the recording starts.")],[N,L("你对着口型，唱完了全场。","You lip-sync the whole show.")],[N,L("散场时，现场专辑卖光了。","By the end, the live album has sold out.")]],
+  lines:s=>[...(s.f.won1?[["kuro",L("破音是阿健的失误，可录音照放，你点过头的。","The crack was Ken's mistake, but the recording stays; you nodded.")]]:[]),[N,L("19:00，录音响起。","At 19:00, the recording starts.")],[N,L("你对着口型，唱完了全场。","You lip-sync the whole show.")],[N,L("散场时，现场专辑卖光了。","By the end, the live album has sold out.")]],
   next:"end"},
  // Three stars: the recording plays the first verse; Yuki pulls it and your real voice takes over. If FX-3 is still on, she
  // plugs your microphone straight into the house, past the sound desk.
@@ -177,7 +179,7 @@ function ending(s){return s.exposed?(s.f.misses?"late":"five"):s.f.shake?"over":
 function epilogue(s,id){const out=[];
  if(id==="five")out.push(L("19:00 整，五万人的副歌传遍了巨蛋。","At 19:00 sharp, fifty thousand voices fill the Dome."),L("当晚，黑泽被撤下了制作人。","That night, Kurosawa is removed as producer."),L("阿健说，以后你的声道只开你的声音。","Ken says your channel will carry only your voice from now on."));
  if(id==="late")out.push(L("晚了五分钟，可每一句都是你自己的声音。","Five minutes late, but every line was your own voice."),L("当晚，黑泽被撤下了制作人。","That night, Kurosawa is removed as producer."));
- if(id==="over")out.push(L("录音一停，你的真声接了上去，全场先愣住，然后尖叫。","The recording stopped, your real voice took over, and the Dome froze, then screamed."),L("第二天的热搜第一：「光盖过了录音」。","Next day's top trend: “Hikari sang over the recording”."));
+ if(id==="over")out.push(L("录音一停，你的真声接了上去，全场先愣住，然后尖叫。","The recording stops, your real voice takes over, and the Dome freezes, then screams."),L("第二天的热搜第一：「光盖过了录音」。","The next day's top trend: “Hikari sang over the recording”."));
  if(id==="lip")out.push(L("完美的对口型，没人听出来。","A perfect lip-sync, and nobody could tell."),L("只有你知道，今晚没有一句是你唱的。","Only you know that not one line tonight was yours."));
  if(s.f.won2)out.push(L("莉子说：谢谢你替我说话。","Riko says: thank you for standing up for me."));
  if(s.secret)out.push(L("那首安可，你只唱给小雪一个人听。","You sang that encore for Yuki alone."));
@@ -188,7 +190,7 @@ function tease(s){
  if(s.exposed&&s.f.misses)return L("每一轮，都有一条线索能当场拆穿他。","In every round, one clue breaks his line on the spot.");
  return L("镜边那封玛戈的信，画着一个月牙。","Margot's letter by the mirror has a crescent moon on it.")}
 const TRUTH=[
- [L("黑泽早把今晚当成录音棚专辑来卖：现场专辑 18:00 就开卖了。","Kurosawa was selling tonight as the studio album: the live album went on sale at 18:00."),"alb"],
+ [L("黑泽早把今晚包装成了录音棚版：现场专辑 18:00 就开卖了。","Kurosawa had packaged tonight as the studio recording: the live album went on sale at 18:00."),"alb"],
  [L("专辑 17:30 就到了货，品名是录音棚版。","The albums arrived at 17:30, listed as the studio version."),"ship"],
  [L("17:00 打印的开场单上，第一首就写着「录音」。","The running order printed at 17:00 already said RECORDING for the first song."),"set"],
  [L("光从不假唱，直接开口要她对口型，一定会被拒绝。","Hikari never lip-syncs, so asking her outright was sure to fail."),null],
@@ -201,7 +203,7 @@ window.ELSEWHERE_LIVES.tokyo={id:"tokyo",start:"wake",title:L("今夜我是东�
  kicker:L("平行人生 · 东京","PARALLEL LIFE · TOKYO"),
  ui:{start:L("登台","Take the stage"),cost:L("（5 分钟）"," (5 min)"),back:L("回后台 →","Back to the wings →"),onward:L("去升降台 →","To the lift →"),again:L("再唱一次这一晚","Live this night again")},
  people:PEOPLE,cards:{yuki:{at:"wake",d:L("舞台监督，跟了你十年。","Your stage manager for ten years.")},
-  kuro:{at:"offer",d:L("带你出道的制作人。","The producer who made you a star.")},ken:{at:"desk",d:L("音控师，怕丢饭碗。","The sound engineer, afraid for his job.")},riko:{at:"riko",d:L("暖场新人，第一次上巨蛋。","The opening act, new to the Dome.")}},
+  kuro:{at:"offer",d:L("带你出道的制作人。","The producer who made you a star.")},ken:{at:"desk",d:L("音控师，怕丢饭碗。","The sound engineer, afraid for his job.")},riko:{at:"break",d:L("暖场新人，第一次上巨蛋。","The opening act, new to the Dome.")}},
  clues:CLUES,scenes:SCENES,endings:ENDINGS,secret:SECRET,truth:TRUTH,ending,epilogue,tease,lookCost:true,coverArt:true,
  places:{merch:L("商品摊","the merch stand"),riko:L("莉子的休息室","Riko's room"),dress:L("你的化妆间","your dressing room")},
  card:{tease:L("东京巨蛋，五万人。开场前半小时，你的声音在耳返里破了，制作人笑着让你对口型。","Tokyo Dome, fifty thousand fans. Half an hour before the show your voice cracks, and your producer smiles and says lip-sync."),
