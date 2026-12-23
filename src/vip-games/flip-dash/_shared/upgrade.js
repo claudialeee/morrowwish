@@ -631,13 +631,13 @@ function end(){if(ended)return;ended=true;crashShow=0;const tShow=+tText(S.t),st
  const pb=bestP[W.lv.id]||0,newBest=!S.cleared&&!W.lv.daily&&pb>0&&pct>pb;if(!W.lv.daily&&W.lv.id)bestP[W.lv.id]=S.cleared?100:Math.max(pb,pct);
  if(!S.cp&&!W.lv.daily){if(S.cleared)fails={id:"",n:0};else fails=fails.id===W.lv.id?{id:fails.id,n:fails.n+1}:{id:W.lv.id,n:1};}
  emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,helped:!!S.af,missed:missedForks(),time:tShow,stars,ghostNew,ghostBest,
-   railBoost:!!S.rb,fork:W.boosts.some(b=>b.rail),checkpoint:!!S.cp,assist:!!S.assist,rewound,air:airOk(S,W),newBest,crashes:crashes.slice(),canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
+   railBoost:!!S.rb,fork:W.boosts.some(b=>b.rail),checkpoint:!!S.cp,assist:!!S.assist,rewound,air:airOk(S,W),newBest,cause:S.cleared?"":S.dead==="laser"?"laser":"block",crashes:crashes.slice(),canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
  if(S.cleared){combo=0;tries[W.lv.id||"#"+idx]=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
   finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars),"第 "+(idx+1)+" 关通过 · "+stars3(stars)),next);}
- else{const line=(S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"))+(newBest?L(" · NEW BEST"," · 新纪录"):"");
+ else{const dLine=(S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"))+(newBest?L(" · NEW BEST"," · 新纪录"):"");
   // Auto-restart (not on guided or daily levels, which have their own ends): every 3rd loss in a row shows the card.
-  if(!guided&&!W.lv.daily&&!S.cp&&fails.id===W.lv.id&&fails.n%3!==0){autoR={t:AUTO_T};deathLab=line;crashShow=AUTO_T;crashY=S.y;toast=null;}
-  else finish(false,line,false);}}
+  if(!guided&&!W.lv.daily&&!S.cp&&fails.id===W.lv.id&&fails.n%3!==0){autoR={t:AUTO_T};deathLab=dLine;crashShow=AUTO_T;crashY=S.y;toast=null;}
+  else finish(false,dLine,false);}}
 const AUTO_T=.6;
 // The auto-restart: the same level again (from its checkpoint when it holds one), as RETRY would start it.
 function restartNow(){if(!autoR)return;const k=idx;autoR=null;forceIdx=k;if(cpSave&&cpSave.idx===k)resumeNext=true;API.init(1);}
