@@ -103,7 +103,7 @@ const SCENES={
    [N,L("里面摆着一个鲸鱼形状的大面包。","Inside sits a big whale-shaped loaf.")],
    [N,L("游客排着队跟它拍照。","Tourists queue to take photos with it.")],
    [N,L("咖啡馆里，他常坐的那个位子今天空着。","In the café, his usual seat is empty today.")],
-   [N,L("九点半你得回去开门。只有午休两小时去打听他。","At 9:30 you must open the shop; only lunch is free to ask about him.")]],next:"plan"},
+   [N,L("九点半你得回去开门。只有午休两小时去打听他。","You open at 9:30, so only lunch is free to ask about him.")]],next:"plan"},
  plan:{place:"street",time:s=>s.visited.length?"14:00":"13:00",act:3,kind:"hub",coach:L("三处只够去两处","Time for two places of three"),
   lines:s=>s.visited.length?[[N,L("还来得及再去一处。","There's time for one more place.")]]:[[N,L("十三点。午休开始了。","One o'clock. Lunch break.")],[N,L("去哪儿问问他？","Where do you ask about him?")]],
   spots:["bakery","cafe","stall"],max:2,after:"work"},
@@ -116,7 +116,7 @@ const SCENES={
    {t:L("排队的游客","The queue of tourists"),res:[[N,L("一个游客问小安，鲸鱼多少钱。小安摇头。","A tourist asks Anne how much the whale costs. Anne shakes her head.")]]}]},
  cafe:{place:"cafe",time:clockAt,act:3,kind:"search",looks:LOOKS,clue:"nine",title:L("咖啡馆","The café"),
   lines:[[N,L("街角的咖啡馆。侍者托马在擦杯子。","The corner café. Thomas the waiter is polishing glasses.")],
-   ["thomas",L("三个月，他每天九点零五分在你橱窗前站三分钟。","For three months he's stood at your window every day at 9:05, for three minutes.")],
+   ["thomas",L("三个月，他每天九点零五分在你橱窗前站三分钟。","Three minutes at your window, every day at 9:05, for three months.")],
    ["thomas",L("然后来我这儿喝杯咖啡。","Then he comes here for a coffee.")]],
   spots:[{t:L("他常坐的位子","His usual seat"),clue:"seat",res:[[N,L("你坐下来。从这里，只看得见你的橱窗。","You sit down. From here you can see one thing: your window.")]]},
    {t:L("菜单","The menu"),res:[[N,L("今日推荐：可颂。旁边有人用铅笔画了一只鲸鱼。","Today's special: croissants. Someone has pencilled a whale beside it.")]]},
@@ -137,7 +137,7 @@ const SCENES={
    [N,L("她朝楼上喊：「好没好，现在就下来！」","She calls upstairs: “Ready or not, come down now!”")],
    [N,L("楼梯上，埃米尔捧着一个烫手的圆面包。","On the stairs stands Émile, holding a round loaf still too hot to hold.")],
    [N,L("是一个地球。巴黎插着一面小旗。","It's a globe, with a little flag stuck in Paris.")],
-   [N,L("三个月，你每天换一本书；他每天烤一个面包回答你。","For three months you changed a book every day; every day he answered with a bread.")]],
+   [N,L("三个月，你每天换一本书；他每天烤一个面包回答你。","Every day you changed a book, and every day he answered with bread.")]],
   choices:[
    {t:L("说出第一句话：「明天早上，一起吃早饭？」","Say your first words: “Breakfast tomorrow?”"),ev:"ask",do:s=>{s.f.asked=true},
     res:s=>s.f.kept&&!s.f.miss?[["emile",L("……你不是要走吗？","…Aren't you leaving?")],[N,L("你掏出口袋里的聘书。","You take the job offer out of your pocket.")],["emile",L("那……六点。我烤好了等你。","Then… six. It'll be baked and waiting.")]]:
@@ -174,6 +174,8 @@ const TRUTH=[
  [L("他没睡，在楼上揉了一整天的面团，等它慢慢发成一个地球。他求姑妈：烤好之前，别让你上去。","He never slept: all day upstairs he shaped a slow dough into a globe, and begged his aunt to keep you off the stairs till it was baked."),null],
  [L("伊莲娜姑妈答应了，也守住了。她守门，也是想先听你自己说出来。","Aunt Hélène agreed and kept her word. She also wanted to hear it from you first."),null]];
 function tease(s){
+ // Holding the ledger but missing a clue: what is left is a clean win on the keep route.
+ if(!s.secret&&s.f.kept&&has(s,"first"))return L("账本你看过了。这次，一条线索也别拿错。","You've seen the ledger. This time, don't miss a single clue.");
  if(!has(s,"jacques"))return L("河边的老雅克，每天傍晚都有一位客人来问同一个问题。","Every evening Old Jacques by the river gets the same question from the same customer.");
  if(!has(s,"sale"))return L("那只鲸鱼面包，你问过它的价钱吗？","That whale loaf: did you ever ask its price?");
  if(!s.f.kept)return L("玛蒂娜太太的聘书，也许值得放进口袋。","Madame Martine's offer might be worth keeping in your pocket.");

@@ -68,6 +68,7 @@ const OK={1:['nine','jacques','seat','martine'],2:['sale','jacques','wall'],3:['
 const seenEnd={},routes=new Set();
 for(let n=0;n<6000;n++){const {s,trail}=play(policy());seenEnd[s.ending]=(seenEnd[s.ending]||0)+1;if(s.secret)seenEnd.first=(seenEnd.first||0)+1;routes.add(s.picks.join('-'));
  const firstDuel=trail.indexOf('duel1');if(firstDuel<0)fail('a run skipped the duel: '+trail.join(' > '));
+ if(s.secret&&s.ending!=='six')fail('the secret opened on a '+s.ending+' run');
  if(trail[0]!=='window'||trail.slice(0,firstDuel).some(at=>LIFE.scenes[at].kind==='end'||at==='lost'))fail('a run ended before level 4')}
 if(LIFE.scenes.window.kind!=='jump'||LIFE.scenes.window.choices)fail('level 1 must be a tap-to-jump scene with no choice');
 for(const e of [...LIFE.endings.map(e=>e.id),'first'])if(!seenEnd[e])fail('ending never reached: '+e);
@@ -89,6 +90,16 @@ for(const offer of ['keep','return'])for(const a of ['bakery','cafe','stall'])fo
 if(JSON.stringify(LIFE.scenes.offer.choices[0].res)===JSON.stringify(LIFE.scenes.offer.choices[1].res))fail('the two offer answers must show different next screens');
 // The secret question only opens on a clean keep-route win (a miss gives four stars, whose epilogue would contradict it).
 {const {s}=play(policy({offer:'keep',place:['stall','cafe'],look:open=>open.includes(2)?2:null,duel:'rand',secret:true}));if(s.secret&&s.ending!=='six')fail('secret with ending '+s.ending)}
+// Keep + ledger + one miss: the secret question must not be offered, and the end screen must point at the clean win.
+{let offered=null;const pol=policy({offer:'keep',place:['stall','cafe'],look:open=>open.includes(2)?2:null});const base=pol.pick;
+ pol.pick=(list,s,sc)=>{const r=roundOf(s.at);if(r==='1'&&!s.f.miss)return list.find(x=>!okFor(r,x.c.card));if(r)return list.find(x=>okFor(r,x.c.card));if(s.at==='reveal')offered=list.some(x=>x.c.ev==='first');return base(list,s,sc)};
+ const {s}=play(pol);if(offered!==false||s.ending!=='globe'||s.secret)fail('a missed clue must close the secret question');if(!/一条线索也别拿错/.test(LIFE.tease(s)[0]))fail('the tease must name the clean win')}
+// Every name card sits on the tap with the person's name, in both languages.
+for(const L of ['zh','en']){LANG=L;core.use('paris',null,{track(){},lang:()=>L});core.jump();core.next();core.pick(0);core.next();if(core.s.at!=='stairdoor')fail('expected the stair door, at '+core.s.at);
+ const c=core.beats().flat().find(l=>l&&l.card==='helene');if(!c||!String(c[1]).includes(T(LIFE.people.helene,L)))fail('Hélène\'s card must sit on the tap naming her ('+L+'): '+JSON.stringify(c))}LANG='zh';
+// Duel claims are one sentence each (the claim sheet hides only a claim shown whole), and the clock never runs backwards.
+for(const n of [1,2,3])for(const t of LIFE.scenes['duel'+n].claim[1])if(!oneSentence(t))fail('claim '+n+' must be one sentence: '+t);
+{const last=LIFE.scenes.duel3.time({f:{miss:3}}).slice(0,5),lost=JSON.stringify(LIFE.scenes.lost.lines({f:{}})).match(/18:4\d/g)||[];if(!lost.length||lost.some(x=>x<last))fail('the lost scene clock runs backwards: '+last+' then '+lost)}
 // The secret needs the keep route, a win and Jacques's ledger.
 {const {s}=play(policy({offer:'keep',place:['stall','cafe'],look:open=>open.includes(2)?2:null,duel:'right',secret:true}));if(!s.secret||s.ending!=='six')fail('the first-book secret must open on keep + ledger + win: '+s.ending)}
 // Each level adds one new thing: L1 jump only; L2 one remembered choice; L3 hub + looks; L4 clue cards with hearts.

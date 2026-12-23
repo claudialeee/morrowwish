@@ -82,7 +82,7 @@ function splitLine(l){
  // A life may set oneSentence:true so a line holding several sentences becomes one tap per sentence (Moon keeps packing).
  if(life&&life.oneSentence){const parts=[];let open=0;
   // A sentence end inside an open quote 「…」 or “…” does not end the tap.
-  for(const x of sentences.map(x=>x.trim()).filter(Boolean)){if(open>0)parts[parts.length-1]+=(zh?"":" ")+x;else parts.push(x);open+=(x.match(/[「“]/g)||[]).length-(x.match(/[」”]/g)||[]).length}
+  for(const x of sentences.map(x=>x.trim()).filter(Boolean)){if(open>0)parts[parts.length-1]+=(zh?"":" ")+x;else parts.push(x);open=Math.max(0,open+(x.match(/[「“]/g)||[]).length-(x.match(/[」”]/g)||[]).length)}
   if(parts.length>1)return parts.flatMap(x=>splitLine([l[0],x.replace(/\u2024/g,".")]))}
  if(size(t)<=cap)return [[l[0],l[1]]];
  // Taps show groups of lines now, so whole sentences pack back into lines up to the cap.
