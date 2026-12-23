@@ -51,7 +51,7 @@ function install(win){
  G.startBattle=function(team,species,opts={},...rest){
   const gentle=!!win.__sbGentleRetry;win.__sbGentleRetry=false;
   const ret=this._returnScene,theme=this._battleTheme;
-  const r=start.call(this,team,species,opts,...rest);const b=this.battle,s=S();doc.getElementById("battle-ui")?.removeAttribute("data-sb-wild");if(!b||!s||storyOpts(opts)||!isWild(b)){/* story-1 (supervisor r3 #5): once open, slot 2 is in every fight (rematch, guardians, trials), not only wild ones */if(b&&s&&rpg(s).slot2){const g0=this;win.queueMicrotask(()=>{if(g0.battle===b&&!b.done)grantSlot2(g0,b,s);});}return r;}
+  const r=start.call(this,team,species,opts,...rest);const b=this.battle,s=S();{const u0=doc.getElementById("battle-ui");u0?.removeAttribute("data-sb-wild");u0?.classList.remove("sb-fp-open");}if(!b||!s||storyOpts(opts)||!isWild(b)){/* story-1 (supervisor r3 #5): once open, slot 2 is in every fight (rematch, guardians, trials), not only wild ones */if(b&&s&&rpg(s).slot2){const g0=this;win.queueMicrotask(()=>{if(g0.battle===b&&!b.done)grantSlot2(g0,b,s);});}return r;}
   const g=this;
   win.queueMicrotask(()=>{
    if(g.battle!==b||b.done||!isWild(b))return;

@@ -14,7 +14,7 @@ export const ambientGames=Object.freeze({
  "muling:bells":{
   zh:"修理暮铃的旧铃铛",en:"Repair Luna's old bell",
   props:[{id:"tongue",asset:"bell-tongue.svg",x:.20,y:.63,w:.12},{id:"pin",asset:"bell-pin.svg",x:.78,y:.64,w:.24},{id:"shell",asset:"bell-shell.svg",x:.49,y:.47,w:.36}],
-  steps:[{piece:"tongue",target:"shell",zh:"将铃舌装入铃身",en:"Fit the clapper into the bell shell"},{piece:"pin",target:"shell",zh:"插入固定销，完成修复",en:"Insert the retaining pin to repair the bell"}]
+  steps:[{piece:"tongue",target:"shell",zh:"将铃锤装入铃身",en:"Fit the clapper into the bell shell"},{piece:"pin",target:"shell",zh:"插入固定销，完成修复",en:"Insert the retaining pin to repair the bell"}]
  }
 });
 export function createAmbientGame(id){

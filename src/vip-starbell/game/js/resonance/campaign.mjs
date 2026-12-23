@@ -2765,8 +2765,8 @@ export const campaign = {
       "before": "library:M-04",
       "operation": "ambient:repair-broken-bell",
       "text": {
-        "zh": "铃舌没了。等找到合适的零件，咱们再修。",
-        "en": "The tongue's gone. We'll mend it when we find the right part."
+        "zh": "铃锤没了。等找到合适的零件，咱们再修。",
+        "en": "The clapper's gone. We'll mend it when we find the right part."
       },
       "action": "repair-bell"
     },

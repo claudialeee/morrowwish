@@ -6362,8 +6362,7 @@ class CaptureBattle {
         const d = e.maxhp * info.dps * dt;
         if(this.resonanceFinale){this.hurtEnemy(e,d,e.x,e.y,true);continue;}
         if (this._firstSafe) { this.hurtEnemy(e, d, e.x, e.y, true); continue; }
-        if (this._vipWild) { this.hurtEnemy(e, d, e.x, e.y, true); continue; } // story-1 (supervisor r3 #8): the W3 finish-pick floor also holds damage over time
-        e.hp = Math.max(0, e.hp - d);
+        e.hp = Math.max(this._vipWild&&this.finishPickFloor?this.finishPickFloor(e, true):0, e.hp - d); // story-1 (supervisor r3 #8, r4 #1): the W3 finish-pick floor also holds damage over time, without hurtEnemy's Ultimate gain or bursts
         if (Math.random() < dt * 3) this.vfx.text(e.x + (Math.random() * 16 - 8), e.y - 18, '-' + Math.max(1, Math.round(e.maxhp * info.dps)), info.color, 10);
         if (e.hp <= 0 && e.alive) { e.alive = false; this._lastDropped = e; this.spawnBurst(e.x, e.y, '💫', info.color, 10); this.game.toast(e.sp.name + ' 倒下了！'); }
       }
