@@ -48,7 +48,8 @@ function guardianBells(S){
  }
  return S.vipGuardianBells;
 }
-const announce=gain=>{if(gain>0){globalThis.__game?.toast?.({zh:"+"+gain+" 铃音",en:"+"+gain+(gain===1?" chime":" chimes")});globalThis.dispatchEvent?.(new CustomEvent("starbell-vip-chimes",{detail:{gain}}));}};
+/* story-1 (FUN-CHECK r8, director 09:0xZ c): the first Chimes ever say what they are for, once */export const CHIMES_FOR=Object.freeze([" · 用来听回忆、在长椅疗伤"," · for memories and healing at Gran's bench"]);
+const announce=gain=>{if(gain>0){const R=globalThis.State?.S?.vipRpg,first=!!R&&!R.chimesTold;if(first){R.chimesTold=1;try{globalThis.State.save?.();}catch{}}globalThis.__game?.toast?.({zh:"+"+gain+" 铃音"+(first?CHIMES_FOR[0]:""),en:"+"+gain+(gain===1?" chime":" chimes")+(first?CHIMES_FOR[1]:"")});globalThis.dispatchEvent?.(new CustomEvent("starbell-vip-chimes",{detail:{gain}}));}};
 export function guardianBest(id){const S=globalThis.State?.S;return S?guardianBells(S)[id]||0:0;}
 // Records a guardian result; returns the previous best. Existing bests pay their chimes the first time this runs.
 export function recordGuardian(id,count){

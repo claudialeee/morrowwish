@@ -217,3 +217,5 @@ html #sb-rpg-card .rc-hint{text-align:center}
 /* story-1 (director 08:4xZ): Fight it goes to the fight; the town map is hidden behind a dark stage until fight 1 starts (npc-world fightFirstGo sets it, wild-loop clears it) */
 html[data-sb-fight-curtain] #stage{background:#14111d!important}
 html[data-sb-fight-curtain] #stage>:not(#panel):not(#battle-ui){visibility:hidden!important}
+/* story-1 (director 09:0xZ b): the live Chimes in wild fight 1 sit where fight 1 showed 躲开 n/2; no other number shares that line */
+#battle-ui #sb-w1-chimes{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 250px);z-index:6;padding:3px 10px;border-radius:12px;background:#fff8e6;border:1px solid #d9b56a;color:#5a4320;font:800 13px/1.3 var(--cb-font-body);white-space:nowrap;pointer-events:none}

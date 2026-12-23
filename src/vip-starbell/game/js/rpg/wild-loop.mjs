@@ -51,7 +51,7 @@ function install(win){
  G.startBattle=function(team,species,opts={},...rest){
   const gentle=!!win.__sbGentleRetry;win.__sbGentleRetry=false;
   const ret=this._returnScene,theme=this._battleTheme;
-  const r=start.call(this,team,species,opts,...rest);const b=this.battle,s=S();{const u0=doc.getElementById("battle-ui");u0?.removeAttribute("data-sb-wild");u0?.classList.remove("sb-fp-open");doc.documentElement?.removeAttribute?.("data-sb-fight-curtain");}if(!b||!s||storyOpts(opts)||!isWild(b)){/* story-1 (supervisor r3 #5): once open, slot 2 is in every fight (rematch, guardians, trials), not only wild ones */if(b&&s&&rpg(s).slot2){const g0=this;win.queueMicrotask(()=>{if(g0.battle===b&&!b.done)grantSlot2(g0,b,s);});}return r;}
+  const r=start.call(this,team,species,opts,...rest);const b=this.battle,s=S();{const u0=doc.getElementById("battle-ui");u0?.removeAttribute("data-sb-wild");u0?.classList.remove("sb-fp-open");doc.documentElement?.removeAttribute?.("data-sb-fight-curtain");doc.getElementById("sb-w1-chimes")?.remove();}if(!b||!s||storyOpts(opts)||!isWild(b)){/* story-1 (supervisor r3 #5): once open, slot 2 is in every fight (rematch, guardians, trials), not only wild ones */if(b&&s&&rpg(s).slot2){const g0=this;win.queueMicrotask(()=>{if(g0.battle===b&&!b.done)grantSlot2(g0,b,s);});}return r;}
   const g=this;
   win.queueMicrotask(()=>{
    if(g.battle!==b||b.done||!isWild(b))return;
@@ -64,7 +64,7 @@ function install(win){
    grantSlot2(g,b,s);
    const n=region==="harbor"?loopIndex(s):0;b._vipWild=n;const ui=doc.getElementById("battle-ui");if(n&&ui)ui.dataset.sbWild=String(n);
    /* story-1: one new thing per fight. Wild fight 2 teaches Skill 1 (the Ultimate button is hidden); wild fight 3 adds the finish pick and losing. */
-   if(n===2){b._vipNoLose=true;/* story-1 (FUN-CHECK r6: "40 s feels long for something this safe") */for(const e of b.enemies||[]){e.maxhp=Math.max(1,Math.round(e.maxhp*W1.hp));e.hp=Math.min(e.hp,e.maxhp);}if(me===lead&&!b._vipSlot2Shown)newSkillLesson(b,"mv-q",SKILL1.lesson(name(me?.qSkill)));}
+   if(n===2){b._vipNoLose=true;if(ui&&!doc.getElementById("sb-w1-chimes")){const c=doc.createElement("div");c.id="sb-w1-chimes";c.setAttribute("role","status");c.textContent=tr(["铃音 0","Chimes 0"]);ui.append(c);}/* story-1 (director 09:0xZ b): the live Chimes start at 0; regional-combat w1Hud updates them *//* story-1 (FUN-CHECK r6: "40 s feels long for something this safe") */for(const e of b.enemies||[]){e.maxhp=Math.max(1,Math.round(e.maxhp*W1.hp));e.hp=Math.min(e.hp,e.maxhp);}if(me===lead&&!b._vipSlot2Shown)newSkillLesson(b,"mv-q",SKILL1.lesson(name(me?.qSkill)));}
    if(n===3){g.toast?.({zh:RISK[0],en:RISK[1]});if(me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk)b._vipSlot2Next=name(sk);}}
    if(gentle)for(const e of b.enemies||[]){e.maxhp=Math.max(1,Math.round(e.maxhp*GENTLE.hp));e.hp=Math.min(e.hp,e.maxhp);e.dmg*=GENTLE.dmg;}
    b._vipGentle=gentle;g.updateSkillLabels?.();
