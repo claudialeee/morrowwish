@@ -429,6 +429,18 @@ class CaptureBattle {
     const en = window.MorrowwishI18n?.get?.() !== 'zh';
     this.hint = en ? step.en : step.zh;
     this._coachHighlight = step.hl;
+    // 3d en 5 (plan rev 5; own play at 093eeafae: held attack out of reach for ~30 s and the line still said "hold"):
+    // in the guided attack step the wild cat is held still, so a cat more than 200 px away never lands a hit. After
+    // 1.5 s out of reach the same card says to walk closer and lights the stick; it goes back once in reach.
+    this._coachFarLine = null;
+    if (c.short && step.key === 'attack') {
+      const me = this.me?.(), n = me && this.nearestEnemy?.(me.x, me.y), far = !!n && Math.hypot(n.x - me.x, n.y - me.y) > 200;
+      c._farT = far ? (c._farT || 0) + dt : 0;
+      if (c._farT > 1.5) { const touch = !!this.game?.isTouch;
+        this._coachFarLine = touch ? (en ? '🏃 Too far: walk closer first' : '🏃 太远了：先拖摇杆走近野猫')
+          : (en ? '🏃 Too far: walk closer with WASD' : '🏃 太远了：按 W A S D 走近野猫');
+        this.hint = this._coachFarLine; this._coachHighlight = touch ? 'battle-touch-joystick' : null; }
+    }
     // advance when the player completes the step
     if(step.done(this)){
       if(step.key==='move'){this._coachAttacked=0;this._coachHits=0;if(c.short)this._coachDodged=false;}

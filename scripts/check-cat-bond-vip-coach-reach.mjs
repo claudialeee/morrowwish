@@ -1,0 +1,38 @@
+// VIP Cat Bond NEXT-ROUND-PLAN rev 5, 3d en 5 ("the out-of-range hint comes late; recheck at 390"). Own play at
+// 093eeafae: in fight 1's guided attack step the wild cat is held still, my cat stood ~300 px away holding attack for
+// ~30 s, and the coach line kept saying "hold to attack" (no hit can land). This runs the real initCoach/tickCoach:
+// out of reach for 1.5 s, the line says walk closer and lights the stick; back in reach, the attack line returns.
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const root = process.env.CB_JS_ROOT || 'src/vip-games/cat-bond/js/';
+let failed = 0;
+const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) failed++; };
+const bctx = vm.createContext({ console, Math, JSON, Date, setTimeout, clearTimeout });
+bctx.window = bctx; bctx.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] }; bctx.addEventListener = () => {};
+vm.runInContext(fs.readFileSync(root + 'battle.js', 'utf8') + '\n;globalThis.__CB=CaptureBattle;', bctx, { filename: 'battle.js' });
+const P = bctx.__CB.prototype;
+for (const lang of ['zh', 'en']) {
+  for (const touch of [true, false]) {
+    bctx.MorrowwishI18n = { get: () => lang }; bctx.State = { S: { battlePrefs: {} }, save() {} };
+    const me = { x: 100, y: 600 }, wild = { x: 100, y: 250, alive: true };
+    const b = Object.create(P);
+    Object.assign(b, { game: { isTouch: touch }, autoMode: false, firstBattleManual: true, team: [{}], t: 0,
+      me: () => me, nearestEnemy: () => wild, enemies: [wild] });
+    b.coach = P.initCoach.call(b);
+    b.coach.i = b.coach.steps.findIndex(s => s.key === 'attack');
+    const attackLine = lang === 'zh' ? b.coach.steps[b.coach.i].zh : b.coach.steps[b.coach.i].en;
+    for (let k = 0; k < 12; k++) { b.t += 0.1; P.tickCoach.call(b, 0.1); }
+    check(b.hint === attackLine, `${lang} ${touch ? 'touch' : 'desktop'}: 1.2 s out of reach, the attack line stays (${b.hint})`);
+    for (let k = 0; k < 6; k++) { b.t += 0.1; P.tickCoach.call(b, 0.1); }
+    check(/^🏃/.test(b.hint || '') && b._coachFarLine === b.hint && (touch ? b._coachHighlight === 'battle-touch-joystick' : true),
+      `${lang} ${touch ? 'touch' : 'desktop'}: 1.8 s out of reach (350 px), the card says walk closer${touch ? ' and lights the stick' : ''} (${b.hint}; ${b._coachHighlight})`);
+    const words = lang === 'zh' ? [...(b.hint || '').replace(/[^\p{Script=Han}]/gu, '')].length : (b.hint || '').replace(/^\S+\s/, '').split(/\s+/).length;
+    check(words <= (lang === 'zh' ? 14 : 8), `${lang}: the line is short (${words})`);
+    check(b.coach.steps[b.coach.i].key === 'attack', `${lang}: still the attack step (it is not skipped)`);
+    me.y = 330; b.t += 0.1; P.tickCoach.call(b, 0.1);
+    check(b.hint === attackLine && !b._coachFarLine, `${lang} ${touch ? 'touch' : 'desktop'}: back in reach (80 px), the attack line returns (${b.hint})`);
+  }
+}
+console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP coach-reach checks passed');
+process.exit(failed ? 1 : 0);

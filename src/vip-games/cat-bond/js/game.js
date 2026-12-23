@@ -1760,7 +1760,7 @@ class Game {
           ?(chinese?(b.autoMode?'💞 合击已就绪！小猫即将释放，也可点击合击。':this.isTouch?'💞 合击已就绪！点右上角「双猫合击！」。':'💞 合击已就绪！按 F 或点击合击。')
             :(b.autoMode?'💞 Duo ready! Your cats will cast, or tap 「Duo attack!」.':this.isTouch?'💞 Duo ready! Tap 「Duo attack!」 at the top right.':'💞 Duo ready! Press F or click 「Duo attack!」.'))
           // The guided first fight says one short line, nothing else (director rev 153: at most 8 words, one at a time).
-          :coach.short?(chinese?step.zh:step.en)
+          :coach.short?(b._coachFarLine||(chinese?step.zh:step.en))
           :(chinese?'操作练习 ':'Practice ')+(coach.i+1)+'/'+coach.steps.length+' · '+(chinese?step.zh:step.en);
         if(coachCard.textContent!==message)coachCard.textContent=message;
         // Above the joystick, never on it: the first fight's practice line asks the player to drag it (day 2).
