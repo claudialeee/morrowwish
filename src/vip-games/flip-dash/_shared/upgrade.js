@@ -893,8 +893,9 @@ draw(){
  const frac=Math.max(0,Math.min(1,S.dist/W.length)),over=!guided&&sec>W.limit,tStr=tText(sec)+" / "+W.limit+L("s"," 秒");
  const hx=P?270:180,hy=P?905:22,nameLine=L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf();
  txt(hx,hy,nameLine,17,"#f2eaff");box(hx-100,hy+(P?18:16),200,6,"#ffffff26",3);box(hx-100,hy+(P?18:16),200*frac,6,"#ffe38a",3);
- // The best-% tick (a 2x12 notch in the fill colour across the track), for a level not yet cleared this session.
- {const bp=bestP[W.lv.id]||0;if(bp>0&&bp<100&&!W.lv.daily)box(hx-101+2*bp,hy+(P?15:13),2,12,"#ffe38a",1);}
+ // The best-% tick (a 2x12 notch in the fill colour across the track) at the best % this session; a cleared level
+ // (best 100) keeps it at the bar's end (drawn at 99%, inside the track).
+ {const bp=Math.min(99,bestP[W.lv.id]||0);if(bp>0&&!W.lv.daily)box(hx-101+2*bp,hy+(P?15:13),2,12,"#ffe38a",1);}
  // fd-8 levels (rule): the live stake instead of the pickup and crash counts. Left: gold against the goal; right: the
  // pace (elapsed - limit x progress), "SLOW" while behind. A goal met gets a ★ and turns cyan. Other levels unchanged.
  const RU=W.lv.rule&&!W.lv.daily;
