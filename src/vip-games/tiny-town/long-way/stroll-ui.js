@@ -91,7 +91,13 @@ const tr=x=>{if(x==null)return '';if(typeof x==='string'||typeof x==='number')re
 const EMO_RE=/(?:[\u{1F000}-\u{1FAFF}]|[\u2600-\u27BF\u2B00-\u2BFF\u2300-\u23FF]\uFE0F|[\u2615\u26F2\u26EA\u26F4\u26F0\u2693\u2728\u23E9\u231B\u23F3\u26A1\u26C4\u26C5\u2614\u2B50\u2705\u274C\u2753\u2754\u2755\u2795])\uFE0F?(?:\u200D(?:[\u{1F000}-\u{1FAFF}]|[\u2600-\u27BF])\uFE0F?)*|\uFE0F|\u200D/gu;
 function deEmoji(x){return String(x==null?'':x).replace(EMO_RE,'').replace(/^\s+/,'').replace(/[ \t]{2,}/g,' ')}
 const esc=s=>(typeof EMOJI!=='undefined'&&!EMOJI?deEmoji(s):String(s==null?'':s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const t=key=>tr(T[key])||key;
+/* tt-10 fix round (scorer A 08:15Z, bar A): Day 1 teaches walk + hold only. The chain and its warnings start on Day 2,
+   the release-timing grade (最佳/早/晚 and the gold arc) on Day 5, and the Day 1 sense set is not shown. DIFFICULTY.md rev 2. */
+const dayN=()=>{try{return P?(+P.dayIndex||0):0}catch(_){return 0}},chOff=()=>dayN()<1,tmOff=()=>dayN()<4;
+const CH_OFF=new Set('chainShort chainKeep chainSame goBrkW goLate goKeep goBrk pcUp pcReset pcStart pcKeep pcNone eveCarry tBreakSense tBreakGap chainEye chainH chainL1 chainL2 duskBrk eveGoalHit eveGoalNear eveGoalMiss tHoldCap tChainOver jNext tCombo chain chainOn tComboIntro tSenseTip eveCombo stayBreak tDaySense tDayX2 tagDay eveTomSense'.split(' '));
+const CH_SUB={gazing:{en:'Watching…',zh:'看着看着…'},cueSoonLate:{en:'{h}.',zh:'{h}。'},actDriftBrk:{en:'🏮 Drift to dusk · skips about {h} h',zh:'🏮 去傍晚 · 跳过约 {h} 小时'},actWaitBrk:{en:'Hold to wait',zh:'按住等待'},actCostBrk:{en:'⏳ +{n} min',zh:'⏳ +{n} 分钟'},actBreak:{en:'Hold to savour',zh:'按住慢慢品'}};
+const TM_SUB={relBest:{en:'Savoured',zh:'品好了'},relBest2:{en:'Savoured',zh:'品好了'},actLetGo:{en:'You can let go',zh:'可以松手了'},pkPast:{en:'You can let go',zh:'可以松手了'},relEarly:{en:'Savoured',zh:'品好了'},relLate:{en:'Savoured',zh:'品好了'},pkHold:{en:'Hold to savour',zh:'按住，慢慢品'},actSavourArc:{en:'Hold to savour',zh:'按住，慢慢品'},tSlip:{en:'Hold a little longer',zh:'再按久一点'},stayArc:{en:'',zh:''},coachLetGo:{en:'',zh:''},pcArc:{en:'',zh:''},tBest:{en:'',zh:''}};
+const t=key=>{if(chOff()){if(CH_OFF.has(key))return '';if(CH_SUB[key])return tr(CH_SUB[key])}if(tmOff()&&TM_SUB[key])return tr(TM_SUB[key]);return tr(T[key])||key};
 const fmt=(key,vars)=>t(key).replace(/\{(\w+)\}/g,(_,k)=>vars[k]!=null?vars[k]:'');
 const T={
   title:{en:'Gone to the Sea',zh:'辞职去海边'},
@@ -179,7 +185,7 @@ const T={
   hint1t:{en:'Follow a cue: tap Go, or tap the map.',zh:'跟着线索走：点「去」，或点地图。'},
   hint2:{en:'Stand still on it to savour. Hold the button to let time pass.',zh:'站在那儿别动就能品味。按住按钮，时间会流过去。'},
   hint3:{en:'Home while the lanterns are lit (about an hour and a half after sunset), with at least two moments savoured.',zh:'趁灯笼亮着回家（日落后约一个半小时），今天至少品味过两个时刻。'},hint3e:{en:'Home under the lanterns, with two moments savoured.',zh:'灯笼下回家，今天品味过两个时刻。'},tHomeShort:{en:'Home under the lanterns, but {k} today: no lantern bonus (savour {need})',zh:'踩着灯笼光到家，可今天只品味了 {n} 个：没有灯笼奖励（要 {need} 个）'},
-  hintClose:{en:'Hide tip',zh:'收起提示'},
+  eveMore:{en:'The day in full',zh:'今天的细节'},hintClose:{en:'Hide tip',zh:'收起提示'},
   // invite
   inviteTitle:{en:'An invitation',zh:'一份邀请'},inviteYes:{en:'I’ll try',zh:'我去看看'},inviteNo:{en:'Maybe not',zh:'再说吧'},
   inviteWhen:{en:'{p} · {w}',zh:'{p} · {w}'},pod0:{en:'at dawn',zh:'清晨'},pod1:{en:'this morning',zh:'上午'},pod2:{en:'around noon',zh:'中午'},pod3:{en:'this afternoon',zh:'下午'},pod4:{en:'toward evening',zh:'傍晚'},inviteChip:{en:'Invite',zh:'邀请'},inviteDoneChip:{en:'Invitation done',zh:'邀请完成'},
@@ -955,7 +961,7 @@ const jDay=()=>(S&&S.jset&&arr(S.jset.senses).length===3)?S.jset:JDEF;
 const JSET={includes:k=>jDay().senses.includes(k),get length(){return jDay().senses.length}};
 // the start card shows the same set before the day: the seed is fixed, so a preview day is the real Day 1
 function jPreview(){if(S&&S.jset)return S.jset;if(P&&(P.dayIndex||0)>0)return null;try{const P0=ST.newGame(seedOf()),S0=ST.newDay(P0);return S0.jset||null}catch(_){return null}}
-const jOn=()=>!!(S&&P&&(P.dayIndex||0)===0&&!S.ended);
+const jOn=()=>false; // tt-10 fix round: the Day 1 sense set is not shown (bar A)
 const jG=k=>CUE_GLYPH[k]||'·'; // glyphs only, one character each: the top bar keeps one row (11a); words go in aria-label
 const jW=k=>tr(T['s_'+k]||{en:k,zh:k}).replace(/^\S+\s/,'');
 function jLine(got,js){got=arr(got);js=js||jDay();return arr(js.senses).map(k=>jG(k)+(got.includes(k)?'✓':'')).join(' ')}
@@ -968,7 +974,7 @@ function jCard(m){if(!m||m.jSet==null)return '';const js=m.jsetDay||JDEF,got=arr
 const tutFrozen=()=>tutOn()&&!(U.hints.tut>0)&&!S.step&&!arr(S.path).length&&!S.dir;
 let actM=null,actHeld=null;const ACT_TAP_MS=450;
 // tt-7b (director 17:43Z): a walk that breaks a live chain warns and needs a confirm
-function goConsent(a){const v=vw();if(v.raw&&v.raw.choice&&a&&a.x!=null&&v.comboLive&&(+v.combo||0)>=1){const c=a.c||{x:a.x,y:a.y},f=chainFate(v,c);if(f==='late'||f==='same'){const pl=Object.values(map.places||{}).find(q=>q.x===a.x&&q.y===a.y),p=a.p||(a.c&&a.c.place?placeName(a.c.place):pl?tr(pl.name):t('actSpot')),n=v.raw.walkWaits?0:(walkMin(v,c)||0);
+function goConsent(a){const v=vw();if(!chOff()&&v.raw&&v.raw.choice&&a&&a.x!=null&&v.comboLive&&(+v.combo||0)>=1){const c=a.c||{x:a.x,y:a.y},f=chainFate(v,c);if(f==='late'||f==='same'){const pl=Object.values(map.places||{}).find(q=>q.x===a.x&&q.y===a.y),p=a.p||(a.c&&a.c.place?placeName(a.c.place):pl?tr(pl.name):t('actSpot')),n=v.raw.walkWaits?0:(walkMin(v,c)||0);
   openModal({type:'walkBrk',a,h:f==='same'?fmt('walkBrkSameH',{p}):n?fmt('walkBrkH',{n}):fmt('walkBrkLateH',{p}),b:fmt(f==='same'?'walkBrkTS':'walkBrkT',{c:+v.combo||1,p}),c:+v.combo||1,p});return}}actGo(a)}
 function actGo(a){let r;try{r=ST.goTo(S,P,a.x,a.y)}catch(_){r={ok:false}}
   if(r&&r.ok!==false){tapMark(a.x,a.y);if(a.c){S.focus=a.c.id;S.focusAway=0;S.lead=a.c.id;S.chosen=a.c.id}lastCaught=null;noteWalk();cueList=cuesNow();renderCues()}
@@ -1141,7 +1147,7 @@ function peakBeat(sv){if(!el.peak)return;if(!(sv&&sv.id)){el.peak.className='nz-
   el.peak.style.setProperty('--f',(f*100).toFixed(1)+'%');el.peak.style.setProperty('--p0',(pk.p0*100).toFixed(1)+'%');el.peak.style.setProperty('--p1',(pk.p1*100).toFixed(1)+'%');
   el.peak.className='nz-peak on'+(hot?' hot':'');const key=sv.id+'|'+sv.startT;
   if(hot&&peakSeen!==key){peakSeen=key;try{tone([1318.5,1567.98],70,true)}catch(_){}
-    if(!U.hints.peakTaught&&actHeld){peakTeach=true;peakFreezeUntil=performance.now()+1500}}
+    if(!U.hints.peakTaught&&actHeld&&!tmOff()){peakTeach=true;peakFreezeUntil=performance.now()+1500}}
   if(peakTeach&&performance.now()>peakFreezeUntil+50&&!hot){peakTeach=false;U.hints.peakTaught=1;persist()}}
 // tt-7 core loop: the release commits the held way. Below 15% it cancels (no time spent); otherwise the way's full time
 // is spent and the label says how it went: 最佳 (in the gold arc), 早了一点 (before it, points scale), 晚了一点 (after it)
@@ -1224,7 +1230,7 @@ function loop(now){
     let evs=[];if(!tutFrozen()&&!(performance.now()<peakFreezeUntil))try{evs=arr(ST.tick(S,P,dt))}catch(e){console.error(e)}slipBeat();
     for(const e of evs)onEvent(e);
     if(view==='game'&&el.walker&&document.body.contains(el.walker)){
-      frameView(dt);if(relFlash&&performance.now()>=relFlash.until){relFlash=null;const b=document.getElementById('nzAct');if(b)b._k=''}{const hn=document.getElementById('nzHint');if(hn)hn.classList.toggle('nz-under',phoneUI()&&!!(toastRoot&&toastRoot.querySelector('.lw-toast:not(.out)')))}actHoldBeat();updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);if(toastLive)placeToasts();leanSlot();if(S.inviteHeldEv){if(!ihT)ihT=now;else if(now-ihT>20000){const e2=S.inviteHeldEv;S.inviteHeldEv=null;onEvent(e2)}}
+      frameView(dt);if(relFlash&&performance.now()>=relFlash.until){relFlash=null;const b=document.getElementById('nzAct');if(b)b._k=''}{const hn=document.getElementById('nzHint');if(hn)hn.classList.toggle('nz-under',phoneUI()&&!!(toastRoot&&toastRoot.querySelector('.lw-toast:not(.out)')))}actHoldBeat();updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);if(toastLive)placeToasts();leanSlot();{const b=document.body;if(b&&b.classList.contains('nz-tmoff')!==tmOff())b.classList.toggle('nz-tmoff',tmOff())}if(S.inviteHeldEv){if(!ihT)ihT=now;else if(now-ihT>20000){const e2=S.inviteHeldEv;S.inviteHeldEv=null;onEvent(e2)}}
       cueTimer+=dt;if(cueTimer>=250||evs.length){cueTimer=0;renderCues()}else renderCueLine();
       if(hintNow===3&&now-hintSince>14000)doneHint(3);
     }
@@ -1278,9 +1284,9 @@ function onEvent(e){
     case 'savoured':{lastCaught={id:e.id,at:performance.now(),t:S.t};if(jOn()&&JSET.includes(e.sense)){S.jSet=arr(S.jSet);if(e.how==='snap'){if(!S.jSet.includes(e.sense)&&!U.hints.jSnap){U.hints.jSnap=1;persist();toast(t('jSnap'),'hint',false,true)}}else if(!S.jSet.includes(e.sense)){S.jSet=S.jSet.concat([e.sense]);persist();if(S.jSet.length===JSET.length)toast(t('jDone'),'catch',false,true)}}tutSavoured();if(S.inviteHeldEv&&P&&P.dayIndex===0){const e2=S.inviteHeldEv;S.inviteHeldEv=null;setTimeout(()=>{if(S&&view==='game')onEvent(e2)},1500)}
       if(!U.hints.comboIntro&&!e.comboBreak&&!comboT)comboT=setTimeout(()=>{comboT=0;if(modal||pendingModal||U.hints.comboIntro)return;U.hints.comboIntro=1;persist();toast(t('tComboIntro'),'hint')},2400);sfx('combo');if(gazeKey||gazeBtn){gazeLock=true;applyGaze()}
       if(e.comboBreak&&(S&&S._lastCombo||0)>=2){const k=e.comboBreak==='sense'?'tBreakSense':'tBreakGap';setTimeout(()=>toast(fmt(k,{s:sw(e.sense)}),'hint',true),1800)}
-      if(S)S._lastCombo=e.combo;if(e.combo===2&&!U.hints.chainCard){U.hints.chainCard=1;persist();pendingModal={type:'chain',s:S}}
+      if(S)S._lastCombo=e.combo;if(e.combo===2&&!chOff()&&!U.hints.chainCard){U.hints.chainCard=1;persist();pendingModal={type:'chain',s:S}}
       toast(fmt('tSavoured',{m:mName(e.id),p:e.points!=null?e.points:''})+(e.combo>1?' · '+fmt('tCombo',{n:e.combo}):'')+(e.daySense?' · '+t('tDayX2'):'')+(e.first?' · '+t('tNew'):''),'catch');
-      if(hintNow===2)doneHint(2);if(hintNow===3&&arr(S&&S.caught).length>=2)doneHint(3);if(!U.hints[3])setTimeout(()=>showHint(3),1200);break}
+      if(hintNow===2)doneHint(2);if(hintNow===3&&arr(S&&S.caught).length>=2)doneHint(3);break} /* tt-10 fix round (H2): the go-home tip waits for sunset */
     case 'grant':{grantToast(e.grant,e.tiles);
       // appeal (hook): the opened way shows on the map at once, marked for a few seconds
       const ts=arr(e.tiles).filter(p=>p&&isFinite(p.x)&&isFinite(p.y));if(ts.length){newWays=ts.map(p=>({x:p.x,y:p.y}));newWaysUntil=performance.now()+9000;tone([523.25,659.25,783.99,1046.5],110,true)}
@@ -1422,13 +1428,16 @@ function inviteHTML(){
     '<div class="lw-row end">'+btn('inviteNo',t('inviteNo'))+btn('inviteYes',t('inviteYes'),'primary')+'</div>';
 }
 const eveDay=m=>m&&m.dayIndex!=null?+m.dayIndex:+(m&&m.day)||0;
-function eveningHTML(){
+let h0x='';
+function eveningHTML(){h0x='';
   const m=eve||{};const firsts=new Set(arr(m.firsts).map(idOf));const sav=arr(m.savoured).map(idOf);
   let h='<p class="lw-eyebrow">'+esc(fmt('eveTitle',{d:(+m.day||0)+1}))+'</p>'+storyHTML(storyOf('evening',Object.assign({dayIndex:+m.day||0},m),P))+
-    '<div class="lw-score"><strong>★ '+esc(m.points!=null?Math.round(m.points):0)+'</strong> '+esc(t('points'))+'</div>'+jCard(m);
-  {const gl=storyCall('goal',m,P),ql=m.quest?storyCall('questLine',m.quest):null;
-    // appeal (replay): a target for tomorrow right under the score
-    if(ql&&(ql.en||ql.zh))h+='<p class="nz-goal"><b>'+esc(tr(ql))+'</b></p>';if(gl&&(gl.en||gl.zh))h+='<p class="nz-goal lw-muted">'+esc(tr(gl))+'</p>'}
+    '<div class="lw-score"><strong>★ '+esc(m.points!=null?Math.round(m.points):0)+'</strong> '+esc(t('points'))+'</div>';
+  /* tt-10 fix round (bar B, screen 069): the card shows one goal line for tomorrow; everything else folds under one line */
+  const h0=h;h='';{const gl=storyCall('goal',m,P),ql=m.quest?storyCall('questLine',m.quest):null;
+    const g1=ql&&(ql.en||ql.zh)?ql:gl&&(gl.en||gl.zh)?gl:null;if(g1)h0x=lean(tr(g1));
+    if(ql&&(ql.en||ql.zh)&&g1!==ql)h+='<p class="nz-goal"><b>'+esc(tr(ql))+'</b></p>';if(gl&&(gl.en||gl.zh)&&g1!==gl)h+='<p class="nz-goal lw-muted">'+esc(tr(gl))+'</p>'}
+  h+=jCard(m);
   h+='<ul class="nz-eve-facts"><li>'+esc(m.lanternHome?t('eveHomeL'):m.homeShort?fmt('eveHomeShort',{n:m.needSavours||2}):t('eveHomeNo'))+'</li>'+(m.late?'<li>'+esc(t('eveLate'))+'</li>':'')+
     (m.goal?'<li class="nz-eve-carry"><b>'+esc(t('eveCarry'))+'</b></li>':'')+(m.goal?'<li class="nz-eve-goal"><b>'+esc(m.goal.hit?fmt('eveGoalHit',{g:m.goal.n,p:(ST.GOAL_PTS||50)}):m.goal.n-(+m.goal.best||0)===1?fmt('eveGoalNear',{b:+m.goal.best||0}):fmt('eveGoalMiss',{b:+m.goal.best||0,g:m.goal.n}))+'</b></li>':'')+
     '<li>'+esc(fmt('eveCombo',{n:m.bestCombo||0}))+'</li><li>'+esc(m.invite&&m.invite.done?(m.inviteSeen===false?t('eveInviteBy'):t('eveInviteOk')):t('eveInviteNo'))+'</li>'+(P&&P.phone&&eveDay(m)===0&&(P.phone.day===eveDay(m)||!P.phone.gone)?'<li>'+esc(P.phone.gone?t('evePhoneOk'):t('evePhoneNo'))+'</li>':'')+
@@ -1452,6 +1461,7 @@ function eveningHTML(){
   const tm=arr(m.tomorrow).length;
   h+='<h3 class="lw-h3">'+esc(fmt('eveTomorrow',{n:tm}))+'</h3>'+(tm?'<p class="lw-muted">'+esc(t('eveTomorrowSub'))+'</p>':'');
   if(m.postcard)h+='<h3 class="lw-h3">'+esc(t('evePostcard'))+'</h3>'+postcardHTML(m.postcard);
+  h=h0+(h0x?'<p class="nz-goal nz-eve-one"><b>'+esc(h0x)+'</b></p>':'')+'<details class="nz-eve-more"><summary>'+esc(t('eveMore'))+'</summary>'+h+'</details>';h0x='';
   return h+'<div class="lw-row end">'+btn('journal',t('journalBtn'))+btn('next',t('nextDay'),'primary')+'</div>';
 }
 function tomorrowList(){try{const Mo=G.LongWayMoments;if(!Mo||!P)return [];const ctx=Mo.dayContext(P.seed,P.dayIndex);const zs=new Set(arr(ST.openZones(P)));
@@ -1500,9 +1510,8 @@ function renderTitle(){
     '<h2>'+esc(t('heroTitle'))+'</h2><p>'+esc(t(P?'heroBack':'heroOne'))+'</p>'+
     ''+
     '<div class="lw-actions">'+btn('start',P?fmt('cont',{d:P.dayIndex+1}):t('start'),'primary')+(P?btn('journal',t('journalBtn')):'')+'</div></div></section>'+
-    // checker 02f3b693 (6c): the start page shows how a day goes (and, on return, what you have found), not empty space
-    '<section class="lw-panel nz-howday"><h3 class="lw-h3">'+esc(t('heroH'))+'</h3><ol><li>'+esc(t('heroS1'))+'</li><li>'+esc(t('heroS2'))+'</li><li>'+esc(t('heroS3'))+'</li></ol>'+
-    (()=>{const js=jPreview();return js?'<p class="nz-eve-pull nz-jgoal" aria-label="'+esc(jAria(js))+'">'+esc(t('jGoal'))+' '+esc(jLine([],js))+'</p>':''})()+(P&&G.LongWayMoments?'<p class="nz-eve-pull">'+esc(fmt('heroFound',{n:Object.keys(P.moments||{}).length,m:arr(G.LongWayMoments.MOMENTS).length}))+'</p>':'')+'</section>';
+    /* tt-10 fix round (bar B, screen 001): the start page keeps one line; the how-a-day box and the sense goal are gone */
+    '';
 }
 function setChrome(){
   const set=(id,txt)=>{if(!EMOJI)txt=deEmoji(txt);const e=document.getElementById(id);if(e&&e.textContent!==txt)e.textContent=txt};

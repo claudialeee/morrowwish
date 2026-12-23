@@ -498,3 +498,7 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 .nz-steps{cursor:pointer;position:relative;padding-right:18px}
 .nz-step-more{position:absolute;right:-4px;bottom:0;min-width:32px;min-height:32px;border:0;background:none;font:inherit;color:inherit;cursor:pointer;opacity:.6;animation:nzStepPulse 1.4s ease-in-out infinite}
 @keyframes nzStepPulse{50%{opacity:.25}}
+/* tt-10 fix round: no gold arc while the timing grade is off (Days 1-4); the evening card folds its detail */
+body.nz-tmoff .nz-peak{display:none!important}
+.nz-eve-more{margin:.6em 0}
+.nz-eve-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--lw-muted,#6b6b6b)}
