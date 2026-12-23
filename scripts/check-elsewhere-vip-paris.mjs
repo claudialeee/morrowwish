@@ -116,7 +116,7 @@ for(const n of [1,2,3])for(const t of LIFE.scenes['duel'+n].claim[1])if(!oneSent
  if(['window','offer','stairdoor','plan','bakery','cafe','stall','work'].some(id=>S[id].timer))fail('no timers before level 4');
  if(Object.values(S).some(sc=>sc.timer))fail('this life has no timed choices')}
 // The reveal (the aunt kept the door at Émile's request; the globe) is planted before it is paid off, and the director's build fixes are on screen.
-{const src=fs.readFileSync(dir+'life-paris.js','utf8');if(/他在睡觉/.test(src.slice(src.indexOf('function duel('),src.indexOf('lost:{'))))fail('the 18:30 duel must not repeat "he is asleep" before the loss line')}
+{const src=fs.readFileSync(dir+'life-paris.js','utf8'),a=src.indexOf('function duel('),b=src.indexOf('const clockAt');if(a<0||b<a)fail('duel() bounds not found');if(/睡|sleep/i.test(src.slice(a,b)))fail('the 18:30 duel must not repeat "he is asleep" (zh or en) before the loss line');if(!src.includes('他下夜班在睡觉。谁也别想上楼。'))fail('the 09:15 aunt line must stay whole')}
 for(const t of ['他下夜班在睡觉。谁也别想上楼。','咖啡馆里，他常坐的那个位子今天空着。','你第一次绕到面包店朝另一条街的橱窗。','招的是圣诞季的临时工，不是接替你的人。','书店九点半才开门，店里只有你一个人在梯子上。','口袋里那张字条，三个月你写了又撕了十几张。','去机场的大巴六点五十开，七点你就不在这条街上了。','他早上求我：烤好之前，别让你上去。','还没好。再等等。']){const parts=t.match(/[^。！？]+[。！？」]*/g);if(!parts.every(p=>seenText.has(p)))fail('plant or reveal line never shown: '+t)}
 // Bar C: the life opens in the homepage's language; with nothing saved, that is Chinese.
 {const d=fs.readFileSync(dir+'dreams.js','utf8');if(!/localStorage\.getItem\("morrowwish\.language"\)/.test(d)||!/return "zh"\}\)\(\);/.test(d)||/nav\.startsWith\("en"\)/.test(d))fail('the Elsewhere page must default to zh like public/lang.js')}
