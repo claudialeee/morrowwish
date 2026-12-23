@@ -40,7 +40,7 @@ check('the ring closes on the impact point (drawn from the time left to impact)'
 check('a dodge made during this lunge is graded at the resolve and keeps the player safe (J1 floor)',()=>{
  assert.match(bj,/if\(f===this\.me\(\)\)this\._sbDodgeAt=this\.t;/);assert.match(rc,/gradeDodge\(/);assert.match(rc,/L\.safe\.add\(me\)/);});
 check('the hit path applies the pounce multiplier and tone before the number is drawn',()=>{assert.match(bj,/pounceHit\?\.\(this,e\)/);});
-check('the HUD counter and the prep card use the 准 0/2 mark',()=>{assert.match(ui,/2 Perfects: \+1 Chime/);assert.match(rc,/T\.hud\(/);assert.doesNotMatch(ui,/Dodge 3: \+1 Chime/);});
+check('the HUD counter keeps the 准 0/2 mark; the prep card names the 3-dodge goal (story-1)',()=>{assert.match(ui,/Dodge 3 lunges to break it/);assert.match(rc,/T\.hud\(/);assert.doesNotMatch(ui,/Dodge 3: \+1 Chime/);});
 check('the first card names the 准 mark (J2/B4), with the same n/2 as the HUD',()=>{assert.match(wc,/准 2\/2/);assert.doesNotMatch(wc,/闪开 3\/3/);});
 check('W3 lever A (Addendum W3-next): lunge share .5 and a 4.5 s W3 lunge period',()=>{assert.match(lc,/export const W3=Object\.freeze\(\{dmg:(?:4\.6|6),lunge:\.5,period:4\.5\}\)/);assert.match(rc,/b\._vipW3\?\.period/);});
 check('pace (plan 1): the boss spirit is resized once when the lessons end, the per-hit cap stays on the old spirit',()=>{
