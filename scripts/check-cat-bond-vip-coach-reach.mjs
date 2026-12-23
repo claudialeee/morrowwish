@@ -43,7 +43,8 @@ for (const lang of ['zh', 'en']) {
   vm.runInContext(fs.readFileSync(root + 'game.js', 'utf8') + '\n;globalThis.__Game=Game;', gctx, { filename: 'game.js' });
   const G = gctx.__Game.prototype;
   for (const lang of ['zh', 'en']) {
-    gctx.MorrowwishI18n = { get: () => lang }; gctx.State = { S: {}, catName: c => c.name };
+    // Day7 rev 2: no Ult goal line in fights 1-4 (catchCount<4), so this later-fight case sets catchCount 4.
+    gctx.MorrowwishI18n = { get: () => lang }; gctx.State = { S: { catchCount: 4 }, catName: c => c.name };
     const me = { x: 100, y: 600, cat: { name: 'Bean' } }, wild = { x: 100, y: 200, alive: true, hp: 50, maxhp: 100 };
     const b = { t: 0, autoMode: false, me: () => me, nearestEnemy: () => wild, enemies: [wild], duoReady: () => true, canUltimate: () => true, vipMood: { mood: 'playful', nerve: 2, shyPips: 0 } };
     const g = Object.create(G); g.isTouch = true;

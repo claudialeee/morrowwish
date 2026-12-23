@@ -4643,10 +4643,11 @@ class CaptureBattle {
     }
     // No auto-cast (director rev 148 item 2, rule H2): the Ultimate scares the wild cat, so it is always the player's
     // tap. The re-armed banner above keeps naming it; nothing automatic fills 🙈.
-    if(this._ultReadyT>=9 && !this._ultAutoFired){
+    // Day7 bar B: fights 1-4 keep to one goal line, so this extra toast only starts once stakes do (catchCount>=4).
+    if(this._ultReadyT>=9 && !this._ultAutoFired && ((window.State?.S?.catchCount)||0)>=4){
       this._ultAutoFired=true;
       const en=window.MorrowwishI18n?.get?.()!=='zh';
-      this.game.toast(en?'Ultimate ready: tap it when you want (it never fires by itself)':'必杀已就绪：想用时点它（不会自动放）');
+      this.game.toast(en?'Ultimate ready: it never fires by itself':'必杀已就绪：它不会自动放');
     }
   }
 
