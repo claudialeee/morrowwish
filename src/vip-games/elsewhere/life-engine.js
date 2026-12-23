@@ -136,7 +136,8 @@ function lineHtml([who,text]){
 const nb=h=>h.replace(/(\S{1,3}——)$/,'<span class="lf-nb">$1</span>').replace(/\[\[(.+?)\]\]/g,'<u>$1</u>');
 const plain=t=>String(t||"").replace(/\[\[|\]\]/g,"");
 const darkCls=place=>life.dark?.includes(place)?" is-dark":"";
-function artHtml(place,you){const f=life.art?.[place];return f?'<div class="lf-art'+darkCls(place)+'" aria-hidden="true"><img src="/elsewhere/life/'+f+'.svg" alt="" width="900" height="540">'+(you?'<span class="lf-you"></span>':'')+'</div>':""}
+// A life without its own scene art (coverArt:true) shows its home-card picture on every scene instead.
+function artHtml(place,you){const f=life.art?.[place],cover=!f&&life.coverArt?opts.art?.(life.id):"";return f||cover?'<div class="lf-art'+darkCls(place)+'" aria-hidden="true">'+(f?'<img src="/elsewhere/life/'+f+'.svg" alt="" width="900" height="540">':cover)+(you?'<span class="lf-you"></span>':'')+'</div>':""}
 let hideClues=0,closeNotes=false,beatPending=false,beatText="",beatCoach=false,beatHold=false;
 // Every line shown this run, for the notes' "Earlier lines", and the names the player has already met.
 const runLog=new WeakMap(),logOf=()=>{let l=runLog.get(s);if(!l)runLog.set(s,l={seen:new Set(),lines:[],met:new Set()});return l};
