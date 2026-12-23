@@ -523,8 +523,8 @@ try{
    const c0=await page.textContent("#coach");
    // Who first? a feed that leaves one order fish a bite from Adult brings both back hungry, with both costs on their tags
    await page.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();for(let i=0;i<p.fish.length;i++)g.full(i);window.__PA_FEAT__.growDays.setStage(0,1);g.feedFish(0);g.feedFish(0);});
-   await page.waitForTimeout(1900);const fz=(await pk()).fish,h=fz.map(f=>f.hunger>=0),tg=(await page.evaluate(()=>window.__PA_FEAT__.growCore.state().tags)).join(" | "),cw2=await page.textContent("#coach");
-   check("grow days: Day 2 Who first? both order fish hungry together; bar B: the coach says the rule once and the tags don't repeat it",h.filter(Boolean).length===2&&!/first: \+10|second: sulks/.test(tg)&&/^One eats first: (orange|green|pink) \+10, (orange|green|pink) sulks 8 s, water −15%/.test(cw2),JSON.stringify({h,tg,cw2}));
+   await page.waitForTimeout(1900);const fz=(await pk()).fish,ro2=await page.evaluate(()=>window.__PA_FEAT__.growDays.roles()),h=fz.map((f,i)=>ro2[i]?.kind==="need"&&f.hunger>=0),tg=(await page.evaluate(()=>window.__PA_FEAT__.growCore.state().tags)).join(" | "),cw2=await page.textContent("#coach");
+   /* the spare fry bubbles on its own (R1 tune), so only the order fish are counted; this failed on vip-98 too (h [true,true,true]) */check("grow days: Day 2 Who first? both order fish hungry together; bar B: the coach says the rule once and the tags don't repeat it",h.filter(Boolean).length===2&&!/first: \+10|second: sulks/.test(tg)&&/^One eats first: (orange|green|pink) \+10, (orange|green|pink) sulks 8 s, water −15%/.test(cw2),JSON.stringify({h,tg,cw2}));
    const sv0=await page.evaluate(()=>window.__PA_DEBUG__.peek().shells),wa=(await pk()).water;await page.evaluate(()=>window.__PA_FEAT__.growCore.feedFish(0));await page.waitForTimeout(5000);const pa=await pk();
    check("grow days: near-Adult first pays +10 shells and the other fish sulks at once: water about −15%",pa.shells-sv0>=10&&pa.sulks===1&&pa.water<=wa-10,JSON.stringify({sh:pa.shells-sv0,sulks:pa.sulks,wa,w:pa.water}));
    await page.waitForTimeout(2000);const sk=await page.evaluate(()=>{const p=window.__PA_DEBUG__.peek(),e=p.ext.growDays;return {tg:window.__PA_FEAT__.growCore.state().tags.join(" | "),c:document.getElementById("coach").textContent,d:[e.sulkN,e.twistUntil,p.t,e.swapOffer,p.stock,e.idle]};});
@@ -543,8 +543,8 @@ try{
    const {ctx:c3,page:p3,errors:e3}=await newPage({save:GS([3,3])});keep(c3);p3.setDefaultTimeout(4000);await p3.click("#overlay .gday[data-i='2']");await p3.waitForTimeout(300);
    const tags=(await p3.evaluate(()=>window.__PA_FEAT__.growCore.state().tags)).join(" | ");
    const q=await p3.evaluate(()=>window.__PA_DEBUG__.peek()),r3=await GD(p3,"roles");for(let i=0;i<q.fish.length;i++)if(r3[i].kind==="need")await GD(p3,"setStage",i,2);
-   await p3.waitForFunction(()=>/wait ~\d+ s/.test(document.getElementById("coach").textContent),null,{timeout:9000}).catch(()=>{});const cw=await p3.textContent("#coach");
-   check("grow days: on Day 3 with the order ready the coach prices the choice: Show now (tip +5) or wait ~n s for +10",/Show now \(tip \+5\), or wait ~\d+ s/.test(cw)&&/\+10/.test(cw),cw);
+   await p3.waitForFunction(()=>/Show now/.test(document.getElementById("coach").textContent),null,{timeout:9000}).catch(()=>{});const cw=await p3.textContent("#coach");
+   /* bar B: the line is 12 words and still prices both sides */check("grow days: on Day 3 with the order ready the coach prices the choice: Show now (+5) or grow the +shells fish (~n s) for +10",/^Ready! Show now: \+5, or grow the \+shells fish \(~\d+ s\): \+10$/.test(cw)&&cw.split(/\s+/).length<=12,cw);
    await p3.waitForTimeout(9500);const bi=r3.findIndex(x=>x.kind==="bonus"),hb=(await p3.evaluate(()=>window.__PA_DEBUG__.peek())).fish[bi].hunger;
    check("grow days: the +shells fish is hungry about 8 s after the order is ready (not at half time)",hb>=0,String(hb));
    check("grow days: the +shells tag carries no \"hungry at\" time (it wakes 8 s after Ready)",/\+shells 0\/2/.test(tags)&&!/after order|hungry at/.test(tags)&&!errors.length&&!e3.length,tags);});
@@ -1051,8 +1051,8 @@ try{
    await fill(si);await page.waitForTimeout(200);const sb=await page.evaluate(()=>window.__PA_DEBUG__.peek());
    check("grow days: Day 3's bonus is a ★ fish (one stage more), and it stays full in the first half of the day",cfg1.bonus==="grow"&&st0.length===1&&sb.fish[st0[0][1]].hunger<0,JSON.stringify({b:cfg1.bonus,st0,h:sb.fish[st0[0]?.[1]]?.hunger}));
    const sh0=(await page.evaluate(()=>window.__PA_DEBUG__.save())).shells;await GD(page,"setRun",{water:95});
-   await page.waitForFunction(()=>/or wait ~\d+ s/.test(document.getElementById("coach").textContent),null,{timeout:9000}).catch(()=>{});const cw=await page.textContent("#coach");
-   check("grow days: with the order ready but the +shells fish not grown, the coach warns what Show now gives up",/or wait ~\d+ s and grow the \+shells fish for \+10/.test(cw),cw);
+   await page.waitForFunction(()=>/or grow the \+shells fish/.test(document.getElementById("coach").textContent),null,{timeout:9000}).catch(()=>{});const cw=await page.textContent("#coach");
+   check("grow days: with the order ready but the +shells fish not grown, the coach warns what Show now gives up",/or grow the \+shells fish \(~\d+ s\): \+10/.test(cw),cw);
    await page.click("#showBtn");await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result");await page.waitForTimeout(200);const c1=await ovl(page),w1=await page.locator("#overlay .g-why").textContent().catch(()=>""),sh1=(await page.evaluate(()=>window.__PA_DEBUG__.save())).shells;
    check("grow days: a clean clear without the bonus still earns 3 stars; the card says the bonus shells were missed",/3 \/ 3 stars/.test(c1)&&/Bonus shells missed: the \+shells fish did not grow/.test(w1),w1+" | "+c1.slice(0,90));
    await page.click("#growRetry");await page.waitForTimeout(300);await fill(si);const st1=await star();await GD(page,"setRun",{time:cfg1.time*.45,water:95});await page.waitForTimeout(500);
