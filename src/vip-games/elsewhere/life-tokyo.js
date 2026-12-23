@@ -20,11 +20,11 @@ const CLUES={
  fx3:{t:L("FX-3 旋钮","The FX-3 knob"),d:L("你的声道上，一个叫 FX-3 的旋钮被拧到了底。","On your channel, a knob called FX-3 is turned all the way up."),p:L("拧到了底","Turned all the way up"),
   say:s=>s.f.shake?L("小雪拍到了：我的声道上，FX-3 被拧到了底。","Yuki photographed it: FX-3 on my channel, turned all the way up."):L("我亲眼看见：我的声道上，FX-3 被拧到了底。","I saw it myself: FX-3 on my channel, turned all the way up.")},
  alb:{t:L("「18:00 开卖」牌子","The “On sale 18:00” sign"),d:L("商品摊的牌子：「今晚现场专辑 · 18:00 开卖」。","The merch stand's sign: “LIVE TONIGHT album, on sale 18:00”."),p:L("18:00 就在卖","On sale since 18:00"),
-  say:L("今晚的现场专辑，18:00 就开卖了。","Tonight's live album went on sale at 18:00.")},
+  say:L("看这块牌子。","Look at this sign.")},
  ship:{t:L("到货单","The delivery note"),d:L("专辑 17:30 到货，品名写着「录音棚版」。","The albums arrived at 17:30, listed as studio version."),p:L("17:30 到的录音棚版","Studio version, in at 17:30"),
-  say:L("专辑 17:30 就到了货，写着录音棚版。","The albums came in at 17:30, marked studio version.")},
+  say:L("看这张到货单。","Look at this delivery note.")},
  set:{t:L("17:00 开场单","The 17:00 running order"),d:L("17:00 打印的开场单，第一首旁边写着「录音」。","A running order printed at 17:00, with RECORDING beside the first song."),p:L("17:00 打印","Printed at 17:00"),
-  say:L("17:00 的开场单上，第一首就写着「录音」。","The 17:00 running order already says RECORDING for song one.")},
+  say:L("看这张开场单。","Look at this running order.")},
  star:{t:L("信上的星","The star on the letter"),d:L("十年前涩谷街头的第一封粉丝信，没有署名，只画着一颗星。","Your first fan letter, from a Shibuya street ten years ago: no name, just a drawn star.")}
 };
 // Each round: Kurosawa's line (the underlined words are what a clue must break), the clues that break it, and how he
@@ -33,7 +33,7 @@ const ROUND={
  1:{claim:L("你嗓子坏了，[[大家都听见了]]。","Your voice is gone, and [[everyone heard it]]."),right:["fx3"],
   rebut:{v1:L("疼不疼只有你知道，破音可是大家都听见了。","Only you know if it hurts, but everyone heard the crack."),alb:L("专辑是周边，跟你的破音没关系。","The album is merch, nothing to do with the crack."),
    ship:L("到货单是仓库的事，跟你的破音没关系。","A delivery note is a warehouse matter, nothing to do with the crack."),set:L("开场单天天改，跟你的破音没关系。","Running orders change daily, nothing to do with the crack.")}},
- 2:{claim:L("就算破音是假的，[[莉子那杯茶]]也伤了你，唱到一半就会哑。","Fake crack or not, [[Riko's tea]] hurt you, and you'll crack halfway."),right:["v1"],
+ 2:{claim:L("就算破音是假的，[[莉子那杯茶]]也伤了你。","Fake crack or not, [[Riko's tea]] hurt you."),right:["v1"],
   rebut:{alb:L("专辑说明不了那杯茶。","The album says nothing about that tea."),ship:L("到货单也说明不了那杯茶。","The delivery note says nothing about that tea."),
    set:L("开场单也说明不了那杯茶。","The running order says nothing about that tea.")}},
  3:{claim:L("录音只是[[临时救场]]。","The recording was only [[a last-minute rescue]]."),right:["alb","ship","set"],
@@ -80,7 +80,6 @@ const SCENES={
    [N,L("你是光，十年来从不假唱。","You are Hikari, and in ten years you have never lip-synced.")],
    [N,L("19:00 开场，还有 40 分钟。","The show starts at 19:00, forty minutes from now.")],
    [N,L("楼下商品摊排着长队：荧光棒，还有今晚的现场专辑。","Downstairs the merch line is long: glow sticks, and tonight's live album.")],
-   [N,L("暖场新人莉子给你泡了杯蜂蜜茶，你喝了一口。","Riko, the opening act, brings you honey tea, and you take a sip.")],
    ["yuki",L("光，彩排了，快上升降台！","Hikari, rehearsal time, get on the lift!")]]),
   jump:L("跳上升降台","Jump onto the lift"),coach:L("点一下，跳上去","Tap to jump on"),ring:'[data-lf="jump"]',
   jumpedLines:[[N,L("升降台把你托上舞台，灯一下全亮了。","The lift carries you up, and every light comes on at once.")]],next:"break"},
@@ -104,7 +103,7 @@ const SCENES={
   next:"desk"},
  desk:{place:"desk",time:"18:33",act:2,beats:true,clue:"fx3",
   lines:s=>s.f.shake?[[N,L("小雪追上你，塞来她的手机。","Yuki catches up and slips you her phone.")],["yuki",L("音控台，我从门缝里拍的。","I shot the sound desk through the door.")],
-   [N,L("照片角落里，音控师阿健低着头。","In the corner of the photo, Ken, the sound engineer, hangs his head.")],["yuki",L("我站你这边。","I'm on your side.")],
+   [N,L("照片角落里，音控师阿健低着头。","In the corner of the photo, Ken, the sound engineer, hangs his head.")],["yuki",L("我站你这边。","I'm on your side.")],["yuki",L("黑泽还在追问莉子，彩排前给你泡的是什么茶。","Kurosawa is grilling Riko about the tea she made you before rehearsal.")],
    [N,L("照片正中，你的声道上 FX-3 被拧到了底。","In the middle, FX-3 on your channel is turned all the way up.")]]:
    [[N,L("黑泽走了，音控台前只剩你和阿健。","Kurosawa leaves you at the sound desk with Ken.")],[N,L("音控师阿健背对着你，假装很忙。","Ken, the sound engineer, keeps his back to you and looks busy.")],
    [N,L("你的声道上，一个 FX-3 旋钮被拧到了底。","On your channel, a knob marked FX-3 is turned all the way up.")]],
