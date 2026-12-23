@@ -1462,10 +1462,10 @@ Object.assign(T.zh,{gMinaAsk:'小米敲门：“我们班要办鱼角，还缺 {
 const gSilUi=(cls)=>h('div',{class:cls},h('span',{class:'small g-sil-kick'},L().gSilKick),fishPortrait(0,true),h('span',{class:'g-sil-cap'},L().gSil));
 /* bar B (PLAN.md, jxianhua 21:38 PST): story text comes one sentence per tap. After the first Day 1 clear, Next opens two story cards,
    the album's silhouette page, then the door notice, each with one Continue button (id growNext, so a touch player's Next keeps working) */
-const growTaleScreen={grow:true,step:0,then:null,render(){const l=L(),st=this.step,t0=performance.now();/* a double tap can't skip a card: taps in the first 400 ms are ignored */
+const growTaleScreen={grow:true,step:0,then:null,render(){const l=L(),st=this.step,t0=performance.now();/* a double tap can't skip a card: taps in the first 250 ms are ignored */
  overlay.replaceChildren(h('div',{class:'card g-tale-card'},h('div',{class:'kicker'},l.gTitle+' · '+tr(l.day,{d:1})),
   st===0?gSilUi('g-sil'):h('p',{class:'g-door'},h('span',{class:'small g-notice-kick'},l.gNoticeKick),h('span',{class:'g-notice'},l.gNotice)),
-  h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'growNext',on:()=>{if(performance.now()-t0<400)return;if(this.step<1){this.step++;this.render();}else this.then?.();}},l.gTaleGo))));
+  h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'growNext',on:()=>{if(performance.now()-t0<250)return;if(this.step<1){this.step++;this.render();}else this.then?.();}},l.gTaleGo))));
  overlay.querySelector('#growNext')?.focus?.();}};
 const gWallUi=n=>h('p',{class:'small g-wall-line'},tr(L().gWall,{n}),h('span',{class:'g-wall','aria-hidden':'true'},...Array.from({length:12},(_,i)=>h('i',{class:i<n?'on':null}))));
 gJ3Open=r=>{const e=r.ext.growDays;if(!e||e.j3)return;const line={n:1,type:1,stage:2};r.cfg.order.fish.push(line);e.j3Line=line;r.cfg.goal+=1;r.stock+=G_J3_FOOD;r.stockMax+=G_J3_FOOD;e.filledLeft=-1;
@@ -1907,8 +1907,8 @@ if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,shells:run.she
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:[],current:run.rules.current,ventOn:false}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 
 /* bar B (PLAN.md): when the order tags 先喂 / 再喂 show, they are the instruction on the fish: the coach line steps aside and the ★3 line hides,
-   so at most 2 instruction texts show; an urgent coach line (food out, a swap) wins and the tags wait 1 s. Registered last, so it runs after every other hud hook */
+   so at most 2 instruction texts show; an urgent coach line (food out, a swap) or a day rule line (twistMsg) wins and the tags wait 1 s. Registered last, so it runs after every other hud hook */
 hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playing'||!r.cfg.order?.fish?.length)return;const ro=growRoles(r);if(!r.fish.some(f=>gPairTag(r,f,ro)))return;
- const c=$('coach'),s3=$('gStar3Hud');if(c.classList.contains('urgent')&&c.textContent){e.pairHideUntil=r.t+1;return;}if(c.textContent)c.textContent='';if(s3)s3.hidden=true;});
+ const c=$('coach'),s3=$('gStar3Hud');if(c.textContent&&(c.classList.contains('urgent')||(e.twistMsg&&e.twistUntil>r.t))){e.pairHideUntil=r.t+1;return;}if(c.textContent)c.textContent='';if(s3)s3.hidden=true;});
 size();setLang(lang,true);choose(0);show(homeFor('grow'));hud();previous=performance.now();requestAnimationFrame(animate);
 })();
