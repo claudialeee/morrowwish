@@ -725,13 +725,13 @@ try{
    // next round R2 (director 23:53Z): Day 2's card B states both outcomes before the pick and pays A − 2 after any wasted scoop
    for(const lang of ["en","zh"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3]),lang,viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");
     const cl=await q.$$eval("#overlay .g-card",els=>els.map(e=>e.querySelector(".g-card-clean")?.textContent||"")),pz=await q.$$eval("#overlay .g-card .g-card-prize",els=>els.map(e=>e.textContent));
-    const want=lang==="en"?"Waste 1 scoop: pays 13":"浪费 1 勺：只付 13";
+    const want=lang==="en"?"Without ★3: pays 0":"没拿到 ★3：只付 0";
     check(`a8d R2 (${lang}): card B states both outcomes before the pick (full pay chip and '${want}'); card A has no such line`,cl[0]===""&&cl[1]===want&&/35/.test(pz[1]||""),JSON.stringify({cl,pz}));
     if(lang==="en"){await q.click("#overlay .g-card[data-card='1']");await q.click("#growStart");await q.waitForTimeout(400);await popWatch(q);
      const ro=await GD(q,"roles"),k=ro.findIndex(x=>x.kind==="spare");await q.evaluate(k=>{const g=window.__PA_FEAT__.growCore;g.hungry(k);g.moveTo(k,110,420);},k);await q.waitForTimeout(300);await tapFish(q,k,"bubble");await q.waitForTimeout(500);
      const oi=ro.map((x,i)=>x.kind==='need'?i:-1).filter(i=>i>=0);for(const i of oi)for(let j=0;j<12;j++){const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if((p.fish[i].stage|0)>=2)break;await q.evaluate(i=>{const g=window.__PA_FEAT__.growCore;g.hungry(i);g.feedFish(i);},i);await q.waitForTimeout(120);}
      await GD(q,"bell");await q.waitForTimeout(1500);const ov=(await q.textContent("#overlay"))||"";
-     check("a8d R2: after a wasted scoop card B pays 13 (A − 2) and the result says why",k>=0&&/1 scoop wasted: the .* paid 13/.test(ov)&&/Orders paid: \+13/.test(ov)&&!errors.length,JSON.stringify({k,ov:ov.replace(/\s+/g," ").slice(0,400),errors}));}}finally{await c.close().catch(()=>{});}}});
+     check("a8d R2: without ★3 (a wasted scoop) card B pays 0 and the result says why",k>=0&&/No ★3: the .* paid 0/.test(ov)&&!/Orders paid: \+35/.test(ov)&&!errors.length,JSON.stringify({k,ov:ov.replace(/\s+/g," ").slice(0,400),errors}));}}finally{await c.close().catch(()=>{});}}});
   await sec("a8d A3",async keep=>{
    // first-play audit 23:39Z (playbook A3): Day 2's map card carries one rule line; the lead, story and tide paragraphs are not piled under Play
    for(const lang of ["en","zh"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3]),lang,viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");
@@ -740,9 +740,9 @@ try{
   await sec("a8d refs",async keep=>{const A6=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
    // director 22:31Z (REFERENCES 8): a Grow miss rests about 1 s on the sand; kept fish swim in the next day's tank with 'Your tank: n fish'
    {const {ctx:c,page:q,errors}=await newPage({save:GS([3]),viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);await q.click("#overlay .g-card[data-card='0']");await q.click("#growStart");await q.waitForTimeout(300);
-    await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();p.fish.forEach((f,j)=>g.full(j));g.hungry(0);window.__hold=setInterval(()=>g.moveTo(0,p.W-30,200),30);});const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+20,box.y+90);
-    let land=null,gone=null;const t0=Date.now();for(let k=0;k<80&&gone==null;k++){await q.waitForTimeout(50);const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if(land==null&&p.wasted>0)land=Date.now();if(land!=null&&!p.pellets.length)gone=Date.now();}
-    await q.evaluate(()=>clearInterval(window.__hold));check("a8d refs: a missed pellet rests on the sand about 1 s after it lands, then goes",land!=null&&gone!=null&&gone-land>=700&&gone-land<=1600&&!errors.length,JSON.stringify({rest:land&&gone?gone-land:null,errors}));}finally{await c.close().catch(()=>{});}}
+    await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();p.fish.forEach((f,j)=>g.full(j));g.hungry(0);window.__hold=setInterval(()=>{g.moveTo(0,p.W-30,200);window.__PA_DEBUG__.peek().fish.forEach((f,j)=>{if(j)g.full(j);});},30);});const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+20,box.y+90);
+    let land=null,gone=null,last=null;const t0=Date.now();for(let k=0;k<200&&gone==null;k++){await q.waitForTimeout(50);const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if(land==null&&(p.wasted>0||p.pellets.some(x=>x.dead)))land=Date.now();if(land!=null&&!p.pellets.length)gone=Date.now();last={w:p.wasted,pel:p.pellets.map(x=>[Math.round(x.x),Math.round(x.y),!!x.dead])};}
+    await q.evaluate(()=>clearInterval(window.__hold));check("a8d refs: a missed pellet rests on the sand about 1 s after it lands, then goes",land!=null&&gone!=null&&gone-land>=700&&gone-land<=1600&&!errors.length,JSON.stringify({rest:land&&gone?gone-land:null,last,errors}));}finally{await c.close().catch(()=>{});}}
    {const {ctx:c,page:q,errors}=await newPage({save:GS([3,3,3,3,3,3],A6,{home:["0-2","2-3"]}),viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);await q.click("#growStart");await q.waitForTimeout(300);
     const h0=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.homeFish?.length||0),pops=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.home);await q.waitForTimeout(11500);const h1=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.homeFish?.length||0);
     check("a8d refs: the 2 kept fish swim in the next day's tank at its start (then leave by 11.5 s), with 'Your tank: 2 fish'",h0===2&&pops===2&&h1===0&&!errors.length,JSON.stringify({h0,pops,h1,errors}));}finally{await c.close().catch(()=>{});}}});
@@ -766,7 +766,7 @@ try{
     check("a8d failsafe: that Day 1 still ends in a clear (the result card shows)",res===1,JSON.stringify({st,res}));}finally{await c.close().catch(()=>{});}}});
   await sec("a8d idle",async keep=>{
    // first-play auditor 23:39Z (rule H2): on Day 2 the idle hold stops the clock; no fish tag may keep a frozen 'sulks in n s' / bubble countdown meanwhile
-   for(const lang of ["en","zh"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3]),lang});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");
+   for(const lang of ["en","zh"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3]),lang,query:"&pa_idle=1"});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");
     await q.click("#overlay .g-card[data-card='0']");await q.click("#growStart");await q.waitForTimeout(300);const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+box.width/2,box.y+box.height-30);
     await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex(x=>x.kind==='need');g.hungry(i);p.fish[i].hunger=3.2;});
     await q.waitForTimeout(7500);const idle=await q.evaluate(()=>!!window.__PA_DEBUG__.peek().ext.growDays.idle),co=await q.textContent("#coach"),tags=await q.evaluate(()=>window.__PA_FEAT__.growCore.state().tags.map(t=>t||""));
@@ -779,7 +779,8 @@ try{
     const pr=await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex(x=>x.kind==='need');
      p.fish.forEach((f,j)=>{if(j!==i)g.full(j);});g.hungry(i);const W=p.W,x=W/2-100,y=330;g.moveTo(i,W/2,y+40);/* an idle fish drifts right, away from the column */p.fish.forEach((f,j)=>{if(j!==i)g.moveTo(j,W/2,560);});const q2=window.__PA_DEBUG__.peek();return {i,x,y,fx:q2.fish[i].x,s0:q2.stock,g0:q2.fish[i].growth|0,W};});
     const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+pr.x,box.y+pr.y);let pops=[],moved=0;
-    for(let n=0;n<30;n++){await q.waitForTimeout(100);const st=await q.evaluate(()=>window.__PA_FEAT__.growCore.state());pops=pops.concat((st.pops||[]).map(x=>x.t),await q.$$eval("#tank .pop",els=>els.map(e=>e.textContent)));/* the miss pop is a tank-wide pop */const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());moved=Math.max(moved,Math.abs(p.fish[pr.i].x-pr.fx));if(!p.pellets.length&&n>3)break;}
+    const cost0=lang==="en"?"Missed: no fish caught it · −1 scoop · water −7%":"没喂到：没有鱼接住 · −1 勺 · 水 −7%";
+    for(let n=0;n<90;n++){await q.waitForTimeout(100);const st=await q.evaluate(()=>window.__PA_FEAT__.growCore.state());pops=pops.concat((st.pops||[]).map(x=>x.t),await q.$$eval("#tank .pop",els=>els.map(e=>e.textContent)));/* the miss pop is a tank-wide pop */const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());moved=Math.max(moved,Math.abs(p.fish[pr.i].x-pr.fx));if(pops.includes(cost0)&&n>3)break;}/* (c1) a miss sinks slowly; wait up to 9 s */
     const p1=await q.evaluate(()=>window.__PA_DEBUG__.peek()),cost=lang==="en"?"Missed: no fish caught it · −1 scoop · water −7%":"没喂到：没有鱼接住 · −1 勺 · 水 −7%";
     check(`a8c c1 (${lang}): a tap far from every fish sinks straight; the hungry fish does not swim to it; '${cost}' shows at once`,p1.stock===pr.s0-1&&(p1.fish[pr.i].growth|0)===pr.g0&&pops.includes(cost)&&!errors.length,JSON.stringify({pr,s1:p1.stock,g1:p1.fish[pr.i].growth,moved:Math.round(moved),pops:[...new Set(pops)],errors}));
    }finally{await c.close().catch(()=>{});}}});

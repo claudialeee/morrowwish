@@ -711,7 +711,7 @@ const G_DAYS=[
 // no sulks and no clouding; the player feeds, grows, picks a food and Shows once each. Replays (Day 1 cleared) use G_DAYS[0].
 const G_WAIT=DEBUG&&q.get('pa_wait')?Number(q.get('pa_wait')):6;// addendum aquarium-8: Days 3-4, seconds from a feed to that order fish's next bubble (the bot sweeps it)
 const G_TRADE_FROM=8,G_RUSH_FROM=5,G_HELP_FREE_DAY=7;// 0-based: Trade from Day 9, the hungry rush from Day 6, the free helper on Day 8 (water order on Day 5)
-const G_TUT={visitor:0,fish:[fy(0,1,2),fy(1,1)],order:{fish:ord([1,0,2])},time:70,calm:1.4,trades:0,bonus:null,food:30,tut:true};
+const G_TUT={visitor:0,fish:[fy(0,1,2),fy(1,1),fy(1)],order:{fish:ord([1,0,2])},time:70,calm:1.4,trades:0,bonus:null,food:30,tut:true};
 const gTutOn=()=>!(DEBUG&&q.get('pa_tut')==='0')&&!(growData().days[0]>0);
 growDay=i=>{const d=i===0&&gTutOn()?G_TUT:G_DAYS[i],place=Math.floor(i/3),pr=placeRules(place);
  return {...d,trades:i<G_TRADE_FROM?0:d.trades,place,fish:d.fish.map(f=>({...f})),order:{fish:d.order.fish.map(o=>({...o})),water:d.order.water||0},
@@ -1177,7 +1177,7 @@ growEnd=(r,reason)=>{
  const bonusOk={nosulk:r.sulks===0,spare:e.filledLeft>=G_SPARE&&r.sulks<=1,water90:gWaterNow(r)>=90,rare:r.fish.some(f=>f.stage>=3),grow:r.fish.some(f=>f.bonusTo&&(f.stage|0)>=f.bonusTo)}[r.cfg.bonus];
  let boardPaid=0;const boardMiss=[],boardLate=[];if(r.cfg.board)for(const c of r.cfg.board){const ok=s.got.slice(c.from,c.to).every((n,j)=>n>=r.cfg.order.fish[c.from+j].n);const secs=G_BOARD[r.index]?.cards[c.k]?.secs,at=e.cardAt?.[c.k];
   // a8 line 3: a card filled after its time pays half, so time (and the coax that buys it) is worth food
-  if(ok&&bell){const late=(secs&&!(at<=secs))||!!e.rescued,cp=G_CLEAN_PAY[r.index],wn=cp&&cp.k===c.k?gWaste(r):0;let pay=late?Math.round(c.reward/2):c.reward;const wcut=wn>0&&pay>cp.pay;if(wcut)pay=cp.pay;boardPaid+=pay;if(wcut)boardLate.push({k:c.k,pay,waste:wn});else if(late)boardLate.push({k:c.k,pay,secs,nb:!!e.rescued});}/* R2: B's clean-play pay *//* 8b bot: the neighbour's scoops also cost half the pay */else boardMiss.push(c);}r.shells+=boardPaid;
+  if(ok&&bell){const late=(secs&&!(at<=secs))||!!e.rescued,cp=G_CLEAN_PAY[r.index],wn=cp&&cp.k===c.k&&!(c2&&!e.swaps&&!e.broke&&!e.rescued&&!(r.index<=2&&gWaste(r)>0))?1:0;/* R2: no ★3 */let pay=late?Math.round(c.reward/2):c.reward;const wcut=wn>0&&pay>cp.pay;if(wcut)pay=cp.pay;boardPaid+=pay;if(wcut)boardLate.push({k:c.k,pay,waste:wn});else if(late)boardLate.push({k:c.k,pay,secs,nb:!!e.rescued});}/* R2: B's clean-play pay *//* 8b bot: the neighbour's scoops also cost half the pay */else boardMiss.push(c);}r.shells+=boardPaid;
  const c3=c2&&!e.swaps&&!e.broke&&!e.rescued&&!(r.index<=2&&gWaste(r)>0),st=(c1?1:0)+(c2?1:0)+(c3?1:0),bonusWon=c1&&!!r.cfg.bonus&&!!bonusOk;if(bonusWon)r.shells+=G_BONUS_SHELLS;// a clean clear is 3 stars; the bonus pays shells
  const dl=gDaily(g),dailyWon=!!dl&&!dl.done&&dl.day===r.index&&st===3;if(dailyWon){r.shells+=G_DAILY_SHELLS;g.daily={date:dl.date};}
  const tipWon=!!e.tip&&c1&&gTipLeft(r)>0;if(tipWon)r.shells+=G_TIP_SHELLS;
@@ -1295,7 +1295,7 @@ const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(
   r.dailyWon?h('p',{class:'small g-daily'},tr(l.gDailyWon,{n:G_DAILY_SHELLS})):null,
   r.tipWon?h('p',{class:'small g-tip'},l.gTipWon):null,
   r.boardPaid?h('p',{class:'small g-board-won'},tr(l.gBoardWon,{s:r.boardPaid})):null,
-  ...(r.boardLate||[]).map(m=>h('p',{class:'small g-board-miss'},m.waste?tr(l.gBoardWaste,{n:m.waste,c:m.o,s:m.pay}):tr(m.nb?l.gBoardNb:l.gBoardLate,{c:m.o,t:m.secs,s:m.pay}))),
+  ...(r.boardLate||[]).map(m=>h('p',{class:'small g-board-miss'},m.waste?tr(l.gBoardWaste,{c:m.o,s:m.pay}):tr(m.nb?l.gBoardNb:l.gBoardLate,{c:m.o,t:m.secs,s:m.pay}))),
   ...(r.boardMiss||[]).map(m=>h('p',{class:'small g-board-miss'},tr(l.gBoardMiss,{o:m.o,s:m.reward}))),
   r.index===0&&canNext?h('p',{class:'small g-tomorrow'},l.gTomorrow):null,
   r.index===0&&canNext?gBoardUi(1,true):null,
@@ -1463,13 +1463,13 @@ gSpareDay=r=>!!(r&&r.mode==='grow'&&r.ext.growDays&&r.index<=2);
 hook('update',(dt,r)=>{for(const f of r.fish)f._bud=null;if(!gSpareDay(r)||r.ended||(r.cfg.tut&&(r.ext.tut?.step|0)<2))return;const ro=growRoles(r),used=new Set();
  r.fish.forEach((f,k)=>{if(f.stray||ro[k]?.kind!=='spare')return;let b=null;r.fish.forEach((o,j)=>{if(ro[j]?.kind!=='need'||used.has(o)||o.sulk>0)return;if(!b||(o.type===f.type)>(b.type===f.type)||((o.type===f.type)===(b.type===f.type)&&Math.hypot(o.x-f.x,o.y-f.y)<Math.hypot(b.x-f.x,b.y-f.y)))b=o;});
   if(!b)return;used.add(b);f._bud=b;const side=f.x<b.x?-1:1,tx=cap(b.x+side*36,24,W-24),ty=cap(b.y,top()+40,H-40),a=Math.min(1,dt*4);f.x+=(tx-f.x)*a;f.y+=(ty-f.y)*a;f.vx=b.vx;f.vy=b.vy;});});
-hook('update',(dt,r)=>{if(!gSpareDay(r)||r.ended)return;const ro=growRoles(r);r.fish.forEach((f,k)=>{if(f.stray||ro[k]?.kind!=='spare')return;f.warned=true;if(f.sulk>0){f.sulk=0;f.hunger=-1;f.content=1;}
+hook('update',(dt,r)=>{if(!gSpareDay(r)||r.ended)return;const ro=growRoles(r);r.fish.forEach((f,k)=>{if(f.stray||ro[k]?.kind!=='spare')return;f.warned=true;if(f.sulk>0){f.sulk=0;f.hunger=-1;f.content=1;}if(f.hunger<0)f.content=Math.min(f.content,1.2);
  if(f.hunger>=0)f.hunger=Math.min(f.hunger,Math.max(0,f.sp.peck+f.sp.starve*r.patience-.5));});});
 hook('fed',f=>{const r=run,e=gSpareDay(r)&&r.ext.growDays;if(!e||!e.roleNow)return;const k=r.fish.indexOf(f);if(e.roleNow[k]!=='spare'||f.stray)return;
  e.spareFed=(e.spareFed|0)+1;addPop(f.x,f.y-f.size-12,L().gWasteSpare,true);sfx('aq_warn');hud();});
 // next round R2 (director 23:53Z): Day 2's card B pays in full only with ★3; with any wasted scoop it pays card A's pay − 2 (a tune inside C9)
-const G_CLEAN_PAY={1:{k:1,pay:13}};
-Object.assign(T.en,{gCardClean:'Waste 1 scoop: pays {s}',gBoardWaste:'{n} scoop wasted: the {c} paid {s}'});Object.assign(T.zh,{gCardClean:'浪费 1 勺：只付 {s}',gBoardWaste:'浪费了 {n} 勺：{c}只付 {s}'});
+const G_CLEAN_PAY={1:{k:1,pay:0}};/* C9 tune: A − 2 = 13 left sloppy B ahead (B adds an album entry), so the no-★3 pay is 0 */
+Object.assign(T.en,{gCardClean:'Without ★3: pays {s}',gBoardWaste:'No ★3: the {c} paid {s}'});Object.assign(T.zh,{gCardClean:'没拿到 ★3：只付 {s}',gBoardWaste:'没拿到 ★3：{c}只付 {s}'});
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.ended&&r.ext.growDays;if(!e)return;
  if(r.index===0&&!r.cfg.tut&&!e.j3&&!e.shown&&r.cfg.order?.fish?.length&&(r.t>=G_J3_AT||e.filledLeft>=0))gJ3Open(r);
  if(r.index<=2&&gWaste(r)!==(e.wasteSeen|0)){e.wasteSeen=gWaste(r);hud();}});
