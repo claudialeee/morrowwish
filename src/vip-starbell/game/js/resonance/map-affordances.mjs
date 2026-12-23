@@ -23,11 +23,12 @@ export function layoutMarkerLabels(items,metrics,measure,W=960,H=540,avoid=[]){
    const tail=5*unit, step=bh+tail+6*unit;
    const rectAt=(x,y)=>({x:clamp(x-bw/2,4,W-bw-4),y:clamp(y-bh/2,4,H-bh-tail-4),w:bw,h:bh});
    const candidates=[];
-   for(let i=0;i<5;i++){const d=i*step;for(const dx of [0,bw/2+8*unit,-bw/2-8*unit,bw+8*unit,-bw-8*unit])candidates.push(rectAt(m.x+dx,m.y-d),rectAt(m.x+dx,m.y+d));}
-   for(let y=bh/2+4;y<H;y+=step)for(let x=bw/2+4;x<W;x+=bw+6*unit)candidates.push(rectAt(x,y));
+   // starbell-8 item 1 (stranger F ad7f921e): a talk bubble stays pinned to its sprite. It only tries spots on or above the NPC,
+   // close to it, so it never jumps below or across the map; when all are taken it overlaps on the sprite instead of floating away.
+   for(let i=0;i<3;i++){const d=i*step;for(const dx of [0,bw/2+8*unit,-bw/2-8*unit])candidates.push(rectAt(m.x+dx,m.y-d));}
    const occupied=[...avoid,...icons],withTail=q=>m.main?{x:q.x-4*unit,y:q.y-21*unit,w:q.w+8*unit,h:q.h+tail+25*unit}:({...q,h:q.h+tail});
    const free=candidates.find(q=>!occupied.some(b=>overlaps(withTail(q),b,1)));if(!free&&m.optional)return null;
-   const rect=free||candidates.reduce((best,q)=>{const score=a=>occupied.reduce((n,b)=>n+Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h+tail,b.y+b.h)-Math.max(a.y,b.y)),0);return score(q)<score(best)?q:best;});
+   const rect=free||candidates.reduce(/* review 8a r1 #3: least overlap among the pinned spots */(best,q)=>{const score=a=>occupied.reduce((n,b)=>n+Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h+tail,b.y+b.h)-Math.max(a.y,b.y)),0);return score(q)<score(best)?q:best;});
    icons.push(withTail(rect));
    return {...m,x:rect.x+rect.w/2,y:rect.y+rect.h/2,origin:[m.x,m.y],bubble:rect,bubbleFont:fs};
   }

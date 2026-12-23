@@ -365,13 +365,7 @@ export const campaign = {
             "en": "Never seen you before — oh, Gran! Your house is this way. Why are you heading for the docks again?"
           }
         },
-        {
-          "speaker": "player",
-          "text": {
-            "zh": "阿婆也……忘了回家的路？",
-            "en": "Gran's forgotten… her way home too?"
-          }
-        },
+        
         {
           "speaker": "qilan",
           "text": {
@@ -391,13 +385,6 @@ export const campaign = {
           "text": {
             "zh": "旧铃房就在前面。我先陪着阿婆，给她画一张回家的图。这回一定画对，让檐灯瞧瞧！",
             "en": "The bell house is just ahead. I'll stay with Gran and draw her a map home. A proper one this time. Alder will see!"
-          }
-        },
-        {
-          "speaker": "player",
-          "text": {
-            "zh": "好，我们去找檐灯。",
-            "en": "Okay. Let's go find Alder."
           }
         }
       ],
@@ -493,8 +480,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "你怎么知道要等它响完再答？",
-            "en": "How did you know to wait for it to finish before answering?"
+            "zh": "你怎么知道，铃会再响一声？",
+            "en": "How did you know the bell would ring a second time?"
           }
         },
         {
@@ -526,16 +513,16 @@ export const campaign = {
       "id": "harbor:H-05",
       "chapter": "harbor",
       "title": {
-        "zh": "小铃往北颤",
-        "en": "The bell trembles north"
+        "zh": "小铃指向北方",
+        "en": "The little bell points north"
       },
       "previous": "harbor:H-04",
       "lines": [
         {
           "speaker": "qilan",
           "text": {
-            "zh": "阿婆到家啦！我把她回家的路画下来了：左转三次，看见风铃就到！一步都没绕！",
-            "en": "Gran's home! I drew her way back: three lefts, then look for the chimes! Not a single wrong turn!"
+            "zh": "（爪子还包着）……阿婆到家了。路是我画的：左转三次，看见风铃就到。我……没绕吧？",
+            "en": "(Her paw is still wrapped.) …Gran's home. I drew the way: three lefts, then the chimes. I… didn't go in circles, did I?"
           }
         },
         {
@@ -548,7 +535,7 @@ export const campaign = {
         {
           "speaker": "jiedeng",
           "text": {
-            "zh": "你的小铃在往北颤——眠根林的古铃在叫它。潮音洞里，还有东西在学铃声。",
+            "zh": "你的小铃一直朝北轻轻颤动——眠根林的古铃在叫它。潮音洞里，还有东西在学铃声。",
             "en": "Your little bell is trembling north. The ancient bell in Rootsleep Forest is calling it. And something in the Tide Cave is copying bells."
           }
         },

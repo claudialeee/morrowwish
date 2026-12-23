@@ -933,7 +933,7 @@ class YardScene {
     // where it must render behind the dome so only its front half peeks out.
     // Match regional dialogue: show the painted setting behind the compact card,
     // not a second set of differently scaled standing characters.
-    const dialogueActive=window.__CAT_BOND_CANONICAL_ACTIVE__&&this.game.worldDialogueOpen?.();
+    /* starbell-9c (scorer B 9b fix 5): the opening warning line keeps the cats in the garden, so they never vanish before the fight */const dialogueActive=window.__CAT_BOND_CANONICAL_ACTIVE__&&this.game.worldDialogueOpen?.()&&!document.getElementById('cb-traveler-encounter');
     for(const e of this.entities){
       if(dialogueActive)continue;
       const using=e._playBuilding&&e._playBuildT>0;

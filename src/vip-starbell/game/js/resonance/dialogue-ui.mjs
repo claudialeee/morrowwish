@@ -1,4 +1,4 @@
-import {mountSkyLookout} from "./sky-lookout.mjs?v=vip-story-28";
+import {mountSkyLookout} from "./sky-lookout.mjs?v=vip-story-45";
 // Host-mounted dialogue controller; no save store and no fallback artwork.
 // The host must resolve approved art, own scene transitions, and call render after gameplay.
 export const hasDialogueChoice=v=>!!(v.current&&!v.choice&&v.current.choices.length&&(v.current.choiceTiming==="beforeAction"||v.cursor===(v.current.choiceAt??v.current.lines.length)));
@@ -42,7 +42,11 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  const persist=r=>{if(!r.ok){panel.dataset.error=r.reason||"save-failed";line.setAttribute("aria-label",lang()==="zh"?"保存或推进失败，请重试":"Unable to save or advance. Retry.");return false}delete panel.dataset.error;line.removeAttribute("aria-label");onPersist(r.state);return true};
  function stop(){(window.StarbellGamePix?.clock||window).clearTimeout(timer);timer=0}
  const lookoutPending=v=>v.current?.id==="sky:S-04"&&(!!lookout?.pending||(v.cursor===0&&!lookout?.pose));
- function next(){const v=engine.view();if(!canAdvance()||lookoutPending(v)||!v.current||!v.lineReady||v.cursor>=v.current.lines.length)return;const l=v.current.lines[v.cursor];if(persist(engine.nextLine())){sessionHistory.push(l);render()}}
+ function nudge(){const b=root.querySelector(".res-visible-next");if(!b)return;b.classList.remove("res-nudge");void b.offsetWidth;b.classList.add("res-nudge");}
+ // Director (d): every 继续 tap answers. A tap that cannot advance yet (a line still waiting on the game) shakes the button instead of doing nothing.
+ /* starbell-9c (director 20:34Z item 2): after the first win, the bell-room aftermath (H-04) and Skye's return (H-05) read on one card each; one Continue plays the card through. */
+ const MERGED=new Set(["harbor:H-04","harbor:H-05"]),merged=v=>MERGED.has(v.current?.id)&&!!window.State?.S?.vipRpg?.firstWin&&!hasDialogueChoice(v);
+ function next(){const v=engine.view();if(merged(v)&&canAdvance()){skip();return;}if(!canAdvance()||lookoutPending(v)||!v.current||!v.lineReady||v.cursor>=v.current.lines.length){nudge();return;}const l=v.current.lines[v.cursor];if(persist(engine.nextLine())){sessionHistory.push(l);render()}}
  let skipping=false;
  function skip(){if(skipping||disposed)return;const start=engine.view();if(!canAdvance()||!start.current||lookoutPending(start))return;skipping=true;stop();try{for(let i=0;i<start.current.lines.length;i++){const v=engine.view();if(disposed||!canAdvance()||v.current?.id!==start.current.id||!v.lineReady||hasDialogueChoice(v)||lookoutPending(v)||v.cursor>=v.current.lines.length)break;const l=v.current.lines[v.cursor];if(!persist(engine.nextLine()))break;sessionHistory.push(l);const after=engine.view();if(after.current?.id!==v.current.id||after.cursor<=v.cursor)break;}}finally{skipping=false;render()}}
  function button(id,fn){const b=el("button");b.type="button";b.addEventListener("click",fn);tools.append(b);buttons[id]=b;return b}
@@ -65,10 +69,11 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  if(choiceVisible)for(const c of s.choices){const b=el("button");b.type="button";b.textContent=c.label[k];b.addEventListener("click",()=>{if(persist(engine.choose(c.id)))render()});choices.append(b)}
  if(l){const actor=campaign.cast[l.speaker],url=l.narration||illustrated?null:resolvePortrait(l.speaker,s.id,v.cursor);if(!url){panel.hidden=false;setPortrait(null);name.textContent=l.narration?s.title[k]:displayName(l.speaker,s,k);line.textContent=l.text[k];if(l.narration||illustrated)delete panel.dataset.missingPortrait;else panel.dataset.missingPortrait=l.speaker}else{panel.hidden=false;setPortrait(url);delete panel.dataset.missingPortrait;name.textContent=displayName(l.speaker,s,k);line.textContent=l.text[k]}}
  else{panel.hidden=false;const last=choiceVisible?s.lines[Math.max(0,v.cursor-1)]:null,url=last&&!illustrated?resolvePortrait(last.speaker,s.id,Math.max(0,v.cursor-1)):null;setPortrait(url);delete panel.dataset.missingPortrait;name.textContent=choiceVisible?(k==="zh"?"你的选择":"Your choice"):s.title[k];line.textContent=choiceVisible?s.title[k]:""}
+ if(l&&merged(v)){panel.dataset.merged="1";name.textContent=s.title[k];line.textContent=s.lines.slice(v.cursor).filter(x=>x?.text).map(x=>(x.narration?"":displayName(x.speaker,s,k)+(k==="zh"?"：":": "))+x.text[k]).join("\n");}else delete panel.dataset.merged;
  for(const id of ["next","skip","auto"])buttons[id].hidden=!!choiceVisible;speedSelect.hidden=!!choiceVisible;
  buttons.next.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.skip.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.auto.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.history.setAttribute("aria-pressed",String(showHistory));
  for(const h of sessionHistory){const p=el("p");p.textContent=(h.narration?s.title[k]:displayName(h.speaker,s,k))+" · "+h.text[k];history.append(p)}
- if(automatic&&l&&!choiceVisible&&!lookoutPending(v))timer=(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(document.getElementById("cb-system-menu")?.hidden!==false)next();else render();},Math.max(850,Math.min(5500,(800+l.text[k].length*48)/speed)));
+ if(automatic&&l&&!merged(v)&&!choiceVisible&&!lookoutPending(v))timer=(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(document.getElementById("cb-system-menu")?.hidden!==false)next();else render();},Math.max(850,Math.min(5500,(800+l.text[k].length*48)/speed)));
  if(s.id==="sky:S-04"||s.id==="epilogue:E-03"||s.id==="finale:B-02")setPortrait(null);
  onRender?.(v,k);
  if(!canAdvance()){stop();buttons.next.disabled=buttons.skip.disabled=buttons.auto.disabled=true;}

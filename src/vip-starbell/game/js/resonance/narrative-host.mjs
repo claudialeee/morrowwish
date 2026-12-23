@@ -1,11 +1,11 @@
-import "./adventure-play.mjs?v=vip-story-28";
+import "./adventure-play.mjs?v=vip-story-45";
 import {companionTalents} from "./companion-talents.mjs";
-import {campaign} from "./campaign.mjs?v=vip-story-28";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-28";
-import {slotImage} from "./vip-art-slots.mjs?v=vip-story-28";
-import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=vip-story-28";
+import {campaign} from "./campaign.mjs?v=vip-story-45";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-45";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-story-45";
+import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=vip-story-45";
 import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
-import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=vip-story-28";
+import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=vip-story-45";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const portraitRoot=new URL("../../assets/npc/",import.meta.url);
 function portrait(id,scene,cursor){
@@ -35,7 +35,7 @@ function install(){
  const stage=document.getElementById("stage"),State=window.State;
  if(!stage||!State||window.CatBondResonance)return;
  let dialogue=null,root=null,slot=null,openedScene=null,scheduled=false,keyExchange=null,libraryReveal=null,deferredDialogue=null,endingSession=null,accountability=null;
- const announce=detail=>{const savedSlot=State.S;queueMicrotask(()=>{if(savedSlot!==State.S)return;window.dispatchEvent(new CustomEvent("cat-bond-resonance-changed",{detail}));if(detail.joined?.length){const names=detail.joined.map(id=>{const n=campaign.cast[id].name;const tier=window.GameData?.STORY_SPECIES?.["story_"+id]?.rarity;return {zh:n.zh+(tier?" · "+tier:""),en:n.en+(tier?" · "+tier:"")};});window.__game?.toast?.({zh:names.map(n=>n.zh).join("、")+" 已加入战队 · 可在队伍中选择出战",en:names.map(n=>n.en).join(", ")+" joined the party · select them in Party"});const talent=detail.joined.map(id=>companionTalents[id]).find(Boolean);if(talent)window.__game?.toast?.({zh:"新专长："+talent.name[0]+" · "+talent.description[0]+"。上阵试试！",en:"New talent: "+talent.name[1]+" · "+talent.description[1]+". Try it in battle!"});if(window.__game?.scene==="yard")window.__game?.rebuildYard?.();}if(detail.left?.length){window.__game?.toast?.({zh:"暮铃暂时离开战队",en:"Luna has temporarily left the party"});}if(detail.trustChanges?.some(c=>!detail.gardenInvites?.includes(c.id))){const names=detail.trustChanges.filter(c=>!detail.gardenInvites?.includes(c.id)).map(c=>({zh:campaign.cast[c.id].name.zh+" "+(c.delta>0?"+":"")+c.delta,en:campaign.cast[c.id].name.en+" "+(c.delta>0?"+":"")+c.delta}));window.__game?.toast?.({zh:"信任变化 · "+names.map(n=>n.zh).join(" / "),en:"Trust changed · "+names.map(n=>n.en).join(" / ")});}if(detail.gardenInvites?.length){const names=detail.gardenInvites.map(id=>campaign.cast[id].name);window.__game?.toast?.({zh:names.map(n=>n.zh).join("、")+"愿意来你的花园做客",en:names.map(n=>n.en).join(", ")+" would like to visit your garden"});}})};
+ const announce=detail=>{const savedSlot=State.S;queueMicrotask(()=>{if(savedSlot!==State.S)return;window.dispatchEvent(new CustomEvent("cat-bond-resonance-changed",{detail}));if(detail.joined?.length){/* director 17686126 #6: no gacha tier in the join line ("Skye · SSR joined the party") *//* starbell-7 (director 08423fd4 #7): one toast, not two stacked over the quest bar and the 野猫 label; no "pick them in Party" (the light wild menu has no team setup) */const talent=detail.joined.map(id=>companionTalents[id]).find(Boolean);window.__game?.toast?.({zh:detail.joined.map(id=>campaign.cast[id].name.zh).join("、")+" 成了你的同伴"+(talent?" · 专长「"+talent.name[0]+"」："+talent.description[0]:""),en:detail.joined.map(id=>campaign.cast[id].name.en).join(", ")+(detail.joined.length>1?" are":" is")+" now your companion"+(talent?" · talent "+talent.name[1]+": "+talent.description[1]:"")});if(window.__game?.scene==="yard")window.__game?.rebuildYard?.();}if(detail.left?.length){window.__game?.toast?.({zh:"暮铃暂时离开战队",en:"Luna has temporarily left the party"});}if(detail.trustChanges?.some(c=>!detail.gardenInvites?.includes(c.id))){const names=detail.trustChanges.filter(c=>!detail.gardenInvites?.includes(c.id)).map(c=>({zh:campaign.cast[c.id].name.zh+" "+(c.delta>0?"+":"")+c.delta,en:campaign.cast[c.id].name.en+" "+(c.delta>0?"+":"")+c.delta}));window.__game?.toast?.({zh:"信任变化 · "+names.map(n=>n.zh).join(" / "),en:"Trust changed · "+names.map(n=>n.en).join(" / ")});}if(detail.gardenInvites?.length){const names=detail.gardenInvites.map(id=>campaign.cast[id].name);window.__game?.toast?.({zh:names.map(n=>n.zh).join("、")+"愿意来你的花园做客",en:names.map(n=>n.en).join(", ")+" would like to visit your garden"});}})};
  const runtime=getSlotRuntime(State);runtime.subscribe(announce);
  function close(){accountability?.dispose();accountability=null;libraryReveal?.dispose();libraryReveal=null;keyExchange?.dispose();keyExchange=null;dialogue?.dispose();dialogue=null;root?.remove();root=null;openedScene=null;slot=null;}
  function show(){
@@ -43,7 +43,7 @@ function install(){
   if(!v.current||game?.scene==="battle"||document.getElementById("cb-finale-result"))return false;
   
   // Regional battle rewards must be acknowledged before the next story overlay.
-  if(document.querySelector('#panel.open #library-battle-ok')){deferredDialogue={owner:State.S,id:v.current.id};return false;}
+  if(document.querySelector('#panel.open #library-battle-ok')||document.getElementById('sb-rpg-card')||window.__sbRpgCardPending){/* review r5 #8: the win card comes first */deferredDialogue={owner:State.S,id:v.current.id};return false;}
   // Cinematic-only scenes have a physical entrance and an approved shot sequence.
   // Reading their dialogue in the journal must never consume the cinematic cursor.
   if(v.current.id==="finale:B-04"&&game?.scene==="map"&&window.WorldMap?.currentRegion==="finale"){void window.CatBondChapterCinematics?.play?.("finale:B-04");return true;}
@@ -214,7 +214,7 @@ function install(){
  window.addEventListener("cat-bond-illustrations-ready",()=>{if(dialogue&&slot===State.S)dialogue.render()});
  // Detect external world/battle commits and slot replacements without a second progression store.
  let observedRoot=State.S,observedRevision=State.S.resonance?.revision??-1,observedView=runtime.view();
- (window.StarbellGamePix?.clock||window).setInterval(()=>{if(deferredDialogue){const pending=deferredDialogue;if(pending.owner!==State.S||pending.id!==runtime.view().current?.id)deferredDialogue=null;else if(!document.querySelector('#panel.open #library-battle-ok')&&window.__game?.scene!=='battle'){deferredDialogue=null;show();}}const revision=State.S.resonance?.revision??-1;if(observedRoot!==State.S||observedRevision!==revision){const sameSlot=observedRoot===State.S,old=observedView;observedRoot=State.S;observedRevision=revision;observedView=runtime.view();refresh();
+ (window.StarbellGamePix?.clock||window).setInterval(()=>{if(deferredDialogue){const pending=deferredDialogue;if(pending.owner!==State.S||pending.id!==runtime.view().current?.id)deferredDialogue=null;else if(!document.querySelector('#panel.open #library-battle-ok')&&!document.getElementById('sb-rpg-card')&&!window.__sbRpgCardPending&&window.__game?.scene!=='battle'){deferredDialogue=null;show();}}const revision=State.S.resonance?.revision??-1;if(observedRoot!==State.S||observedRevision!==revision){const sameSlot=observedRoot===State.S,old=observedView;observedRoot=State.S;observedRevision=revision;observedView=runtime.view();refresh();
   if(sameSlot&&!dialogue&&window.__game?.scene!=="battle"&&old.current?.id===observedView.current?.id&&(old.objective.length>observedView.objective.length||(!old.lineReady&&observedView.lineReady))&&(!old.lineReady||observedView.objective.length===0)&&observedView.lineReady&&observedView.cursor<observedView.current.lines.length)show();
  }},200);
  window.addEventListener("cat-bond-resonance-evidence",event=>{
@@ -224,6 +224,19 @@ function install(){
  window.addEventListener("cat-bond-resonance-support-result",event=>{runtime.support(event.detail)});
  window.addEventListener("cat-bond-resonance-postgame-result",event=>{runtime.postgame(event.detail)});
  // Map and cinematic hosts can present the current scene without granting evidence.
- window.CatBondResonance=Object.freeze({continueFinaleVictory:()=>{const v=runtime.view();if(v.current?.id==="finale:B-03"&&v.objective.length===0&&v.cursor===v.current.lines.length){const r=runtime.finish(runtime.capture());if(!r.ok)return false;}if(runtime.view().current?.id==="finale:B-04"){void window.CatBondChapterCinematics?.play?.("finale:B-04");return true;}return false;},captureAction:runtime.capture,meetTraveler:runtime.meetTraveler,isCurrentAction:runtime.isCurrentAction,exchange:runtime.exchange,initialize:runtime.initialize,npcProfile:runtime.npcProfile,residents:runtime.residents,isMulingFollowing:runtime.follows,view:runtime.view,snapshot:runtime.snapshot,showCurrent:show,close,recordEvidence:runtime.evidence,commitFinaleVictory:runtime.commitFinaleVictory,commitRuinsVictory:runtime.commitRuinsVictory,recordNPC:runtime.recordNPC,ambient:runtime.ambient,completeGardenTrust:runtime.completeGardenTrust,syncGardenTrust:runtime.syncGardenTrust,support:runtime.support,postgame:runtime.postgame,supportProfile:runtime.supportProfile,ambientAvailable:runtime.ambientAvailable});
+ /* starbell-8 line 0 (fight first): before the first win, arriving in Windchime settles the arrival and bell-house beats in the
+   canonical engine (Skye's and Alder's NPC evidence, their lines marked read) so the Belltongue fight is the next step. The talk
+   with Skye and Alder comes after the win instead. Returns true when the beast fight is the current objective. */
+function fightFirst(){
+ if(State.S?.vipRpg?.firstWin||State.S?.resonanceExploration?.location!=="harbor")return false;
+ const who={"harbor:H-01":"qilan","harbor:H-03":"jiedeng"};
+ for(let i=0;i<6;i++){const v=runtime.view(),id=v.current?.id;if(!["harbor:H-01","harbor:H-02","harbor:H-03"].includes(id))break;
+  if(who[id]&&v.objective.some(o=>o.startsWith("npc:"))&&!runtime.recordNPC({sceneId:id,npcId:who[id],region:"harbor",token:runtime.capture()}).ok)return false;
+  for(let k=0;k<12&&runtime.view().cursor<runtime.view().current.lines.length;k++)if(!runtime.nextLine(runtime.capture()).ok)return false;
+  if(!runtime.finish(runtime.capture()).ok)return false;
+  const R=State.S.vipRpg||(State.S.vipRpg={v:1});const late=R.lateTalk||(R.lateTalk=[]);if(!late.includes(id))late.push(id);}
+ const v=runtime.view();return v.current?.id==="harbor:H-04"&&v.objective[0]==="battle:chime-beast";
+}
+window.CatBondResonance=Object.freeze({fightFirst,continueFinaleVictory:()=>{const v=runtime.view();if(v.current?.id==="finale:B-03"&&v.objective.length===0&&v.cursor===v.current.lines.length){const r=runtime.finish(runtime.capture());if(!r.ok)return false;}if(runtime.view().current?.id==="finale:B-04"){void window.CatBondChapterCinematics?.play?.("finale:B-04");return true;}return false;},captureAction:runtime.capture,meetTraveler:runtime.meetTraveler,isCurrentAction:runtime.isCurrentAction,exchange:runtime.exchange,initialize:runtime.initialize,npcProfile:runtime.npcProfile,residents:runtime.residents,isMulingFollowing:runtime.follows,view:runtime.view,snapshot:runtime.snapshot,showCurrent:show,close,recordEvidence:runtime.evidence,commitFinaleVictory:runtime.commitFinaleVictory,commitRuinsVictory:runtime.commitRuinsVictory,recordNPC:runtime.recordNPC,ambient:runtime.ambient,completeGardenTrust:runtime.completeGardenTrust,syncGardenTrust:runtime.syncGardenTrust,support:runtime.support,postgame:runtime.postgame,supportProfile:runtime.supportProfile,ambientAvailable:runtime.ambientAvailable});
 }
 if(document.readyState==="complete")install();else document.addEventListener("DOMContentLoaded",install,{once:true});

@@ -1,11 +1,13 @@
 // VIP 铃谱 Bell Score: spend 铃音 on Echoes of Before vignettes and extra bell-talent points.
-import {chimeState} from "./vip-chimes.mjs?v=vip-story-28";
-import {slotImage} from "./vip-art-slots.mjs?v=vip-story-28";
-import {renderTrials} from "./guardian-trials.mjs?v=vip-story-28";
+import {chimeState} from "./vip-chimes.mjs?v=vip-story-45";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-story-45";
+import {renderTrials} from "./guardian-trials.mjs?v=vip-story-45";
 const done=(S,id)=>(S?.resonance?.completed||[]).includes(id);
 // Names, the Bellkeeper role and anything tying the two cats to the player appear only after library:M-03.
 export const revealed=S=>done(S,"library:M-03");
-export const ECHO_COST=3,EXTRA_COSTS=[4,7];
+// starbell-9b line 3 (director 16:13Z; default sent 19:15Z): the first Chimes-bought point is the hero's third talent point at the end
+// of region 1 and costs 10, a real trade against the 3-Chime memories; the second extra rises to 14.
+export const ECHO_COST=3,EXTRA_COSTS=[7,14];
 const L=(zh,en,anon)=>anon?{zh,en,anon:{zh:anon[0],en:anon[1]}}:{zh,en};
 export const VIGNETTES=[
  {id:"first-bell",scene:"harbor:H-05",gift:true,title:["第一只铃","The first bell"],hint:["打败潮音洞里的学舌兽","Defeat the Mockingtongue in the Tide Cave"],lines:[
@@ -84,11 +86,11 @@ export function renderBellScore(host,{node,button,stat,tr,refresh}){
  const acts=node("div","rb-bell-actions");
  if(pts&&talents?.offers?.().length)acts.append(button(tr("现在选铃纹","Choose a talent"),()=>talents.open()));
  const cost=extraCost(S);
- if(cost!=null){const b=button(tr("多一点铃纹 · "+cost+" 铃音","One more talent point · "+cost+" chimes"),()=>{if(buyExtra(S)){globalThis.__game?.toast?.({zh:"铃纹点 +1",en:"+1 talent point"});refresh();}});b.disabled=c.bal<cost;acts.append(b);}
+ if(cost!=null){const third=(c.extra|0)===0,b=button(third?tr("第三天赋点 · "+cost+" 铃音（你有 "+c.bal+"）","Third talent point · "+cost+" Chimes (you have "+c.bal+")"):tr("多一点铃纹 · "+cost+" 铃音（你有 "+c.bal+"）","One more talent point · "+cost+" chimes (you have "+c.bal+")"),()=>{if(buyExtra(S)){globalThis.__game?.toast?.({zh:"铃纹点 +1",en:"+1 talent point"});refresh();}});b.disabled=c.bal<cost;acts.append(b);}
  else acts.append(node("p","rb-note",tr("铃谱能换的铃纹点都换到了。","You've bought every extra talent point.")));
  if(picks){let armed=false;const b=button(tr("重排铃纹","Reset talents"),()=>{if(!armed){armed=true;b.textContent=tr("再点一次，全部重选","Tap again to choose them all anew");return;}if(talents.respec()){refresh();talents.open();}});acts.append(b);}
  tal.append(acts);host.append(tal);
- host.append(node("h3","",tr("旧日回声","Echoes of Before")),node("p","rb-note",tr("每段 3 铃音。","3 chimes each.")));
+ host.append(node("h3","",tr("旧日回声","Echoes of Before")),node("p","rb-note",tr("每段 3 铃音（你有 "+c.bal+"）。买天赋点会推迟回忆，反过来也一样。","3 chimes each (you have "+c.bal+"). A talent point delays the memories, and the other way round.")));
  const grid=node("div","rb-echoes");
  for(const v of VIGNETTES){
   const owned=c.memories.includes(v.id),open=reached(v,S),card=node("article","rb-echo"+(owned?" is-owned":""));

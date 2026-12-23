@@ -176,7 +176,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.ok(exit.includes('ringGardenCompass(p.x,p.y)')&&exit.includes('if(tryWalkExit())return true;')&&/if\(game\.worldDialogueOpen\?\.\(\)\)return false;if\(!walkGardenExit\(\)\)return crossGardenExit\(\);/.test(exit),'the gate tap shows the trail, walks, then crosses; beside the gate it crosses at once; never during dialogue');
   assert.ok(/game\._yardArrival\?\.callback===crossGardenExit&&!game\.worldDialogueOpen\?\.\(\)\)\{game\._yardArrival=null;crossGardenExit\(\);\}\},GATE_WALK_MS\)/.test(ring),'a long gate walk is cut short');
   assert.ok(/function pointHomeNpc\(id\)\{[^\n]*ringGardenCompass\(hit\.x,hit\.groundY\);if\(approachHomeNpc\(id\)\)return true;/.test(ring),'the talk tap shows the trail and walks to the cat (or talks at once if the cat cannot walk)');
-  assert.ok(/b\.onclick=\(\)=>approachHomeNpc\(npc\.id\)/.test(sg)&&/exitMarker\.onclick=walkGardenExit/.test(sg),'tapping the cat or the gate by hand still works');
+  assert.ok(/b\.onclick=\(\)=>approachHomeNpc\(npc\.id\)/.test(sg)&&/exitMarker\.onclick=tapGardenExit/.test(sg),'tapping the cat or the gate by hand still works (starbell-8c item 3: the gate goes through on one tap)');
 }
 {
   // Luna's hint ladder: concept, method, then the next control glows (never in the echo search). It never acts.
@@ -347,7 +347,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
 }
 {
   // VIP RPG loop: chimes pay improvements once, talents follow their gates, Bell Score spends with rollback and never names before M-03.
-  const C=await import(base+'vip-chimes.mjs?v=vip-story-28'),T=await import(base+'bell-talents.mjs?v=vip-story-28'),B=await import(base+'bell-score.mjs?v=vip-story-28');
+  const C=await import(base+'vip-chimes.mjs?v=vip-story-45'),T=await import(base+'bell-talents.mjs?v=vip-story-45'),B=await import(base+'bell-score.mjs?v=vip-story-45');
   store.clear();slot='slot3';saves.slot3={analyticsJourneyId:'j3',cats:[{uid:'c3',protagonist:true,level:1}],resonance:{completed:[]},vipPuzzleBells:{'puzzle:moonleaf-loop':2}};
   const S3=saves.slot3;
   assert.equal(C.syncChimes(),2,'existing puzzle bests pay once');assert.equal(C.syncChimes(),0,'and never twice');
@@ -370,7 +370,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.equal(C.grantMemory('first-bell'),true);assert.equal(C.grantMemory('first-bell'),false,'the gift is given once');
   assert.equal(B.buyEcho('tide-promise',S3),true);assert.equal(S3.vipChimes.bal,bal-3);assert.equal(B.buyEcho('tide-promise',S3),false,'an echo is bought once');
   assert.equal(B.buyEcho('two-cans',S3),false,'#5 waits for M-03');
-  S3.vipChimes.bal=20;assert.equal(B.extraCost(S3),4);assert.equal(B.buyExtra(S3),true);assert.equal(B.extraCost(S3),7);assert.equal(B.buyExtra(S3),true);
+  S3.vipChimes.bal=30;assert.equal(B.extraCost(S3),7);assert.equal(B.buyExtra(S3),true);assert.equal(B.extraCost(S3),14);assert.equal(B.buyExtra(S3),true);
   assert.equal(B.extraCost(S3),null);assert.equal(B.buyExtra(S3),false,'at most two extra points');assert.equal(S3.vipChimes.bal,9);
   assert.equal(T.points(S3),3,'level 3 plus two extras, one picked');
   S3.vipChimes.extra=9;C.chimeState(S3);assert.equal(S3.vipChimes.extra,2,'extras are capped at two');
@@ -488,4 +488,4 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
 }
 console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar walk then act, bell records per save slot, original emoji with no drawn icons, boss level in the phone top bar.');
 // VIP gameplay upgrades (Bell Tones, Guardian Trials, Six-Land Requests) ride the same VIP gate.
-if(!process.argv[2])for(const t of ['tones','trials','requests','duel-integration','ring-back','story-edges','garden-layout','book-tabs','choice-echoes','story-beats','quest-walk','win-card'])await import(new URL('../src/vip-starbell/tests/'+t+'.test.mjs',import.meta.url).href);
+if(!process.argv[2])for(const t of ['tones','trials','requests','duel-integration','ring-back','story-edges','garden-layout','book-tabs','choice-echoes','story-beats','quest-walk','win-card','wild-loop','loop-core','rule-h','card-before-map','fixes-1930','fix5','bench-9c','taps-9c','scorer-b-9b','review-9c','rule-j','refs-9c','w3-9c','duel-grade-9d','review-9c-r3','j-timing-9d','jlock-label-9d'])await import(new URL('../src/vip-starbell/tests/'+t+'.test.mjs',import.meta.url).href);

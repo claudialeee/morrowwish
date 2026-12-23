@@ -3,8 +3,8 @@
 // The cards come first and turn on their own (a tap turns them sooner); the last one hands over to the opening duel,
 // which answers the far bell (appeal B fix 1). Classic mode has no duel hook, so the cards end in the garden.
 // Their pictures are painted slots (vip-art-slots.mjs); until jxianhua adds them the cards are text only.
-import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-28";
-import {slotImage} from "./vip-art-slots.mjs?v=vip-story-28";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-45";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-story-45";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const tr=(zh,en)=>lang()==="zh"?zh:en;
 function syncHomeLink(){const a=document.getElementById('cb-home');if(!a)return;const label=tr('返回 Morrow Wish','Back to Morrow Wish');a.textContent=tr('← Morrow Wish 首页','← Morrow Wish');a.setAttribute('aria-label',label);}
@@ -57,9 +57,9 @@ function openContext(owner){
   if(step<2){step++;render();play.focus();return;}
   busy=true;play.disabled=true;clearTimeout(autoT);autoAnim?.cancel?.();glow?.cancel?.();
   // One shake, two notes: the near call, then the far answer from across the garden. The card answers at once.
-  body.hidden=false;body.textContent=tr("叮——","Ding—");play.animate?.([{transform:"scale(1)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],{duration:260});
+  /* starbell-9c (scorer B 9b fix 5): one tap is the whole shake; the button says so and the card names the answer when it comes */body.hidden=false;body.textContent=tr("叮——（摇一下就够了）","Ding! (One ring is enough)");label.textContent=tr("听……","Listen…");play.animate?.([{transform:"scale(1)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],{duration:260});
   window.MorrowwishAudio?.note?.(392,.26,.13);pulse(46,62,"#e9b96b");pulse(46,62,"#fff3dc");
-  later(()=>{window.MorrowwishAudio?.note?.(523.25,.3,.12);pulse(72,46,"#a5d6d6");},700);
+  later(()=>{window.MorrowwishAudio?.note?.(523.25,.3,.12);pulse(72,46,"#a5d6d6");body.textContent=tr("叮——！远处有谁回了一声","Ding! Someone far off rang back");},700);
   later(()=>{answered=true;busy=false;play.disabled=false;render();play.focus();},1100);
  };
  skip.onclick=finish;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();finish();}};

@@ -1,0 +1,121 @@
+// VIP Starbell starbell-9b core loop (director 16:13Z lines 2, 3, 5, 6; audit sb-8 lines 2-7).
+// The one resource is Ultimate energy, earned by play. In wild fight 2 the finish is a priced pick: the Ultimate for XP x1.5,
+// or finishing by hand and keeping floor(energy/25) Chimes (at most 4). Wild fight 3 banks its unspent energy the same way.
+// HP carries from wild fight 2 into wild fight 3 through Gran's bench card (three options), never entering below 40%.
+// Pure helpers are exported for tests; install() hooks the game only in the browser.
+const tr=pair=>globalThis.MorrowwishI18n?.get?.()==="zh"?pair[0]:pair[1];
+export const PICK=Object.freeze({at:.12,slow:.6,idle:6,hold:.1,max:4,per:25,xp:1.5});
+export const BANK_MAX=4;
+export const keepOf=ult=>Math.max(0,Math.min(BANK_MAX,Math.floor((+ult||0)/PICK.per)));
+export const CARRY_FLOOR=.4;
+/* starbell-9c item 7 (director 20:13Z): Go now pays +3 Chimes on a win (was +1), so its payoff matches its risk (choice bot: go 179.2 vs rest 179.6). */
+export const BENCH=Object.freeze({rest:.3,go:3});
+// Director 18:58Z: wild fight 3 is the first fight that can be lost and must feel it (mixed play dips below 60% HP).
+/* starbell-9b (director 19:30Z (b), pre-approved): live 390 zh at x1.8 bottomed at 69%, above the <60% bar; the choice bot puts hand, rest and heal at 84-85% W3 at x2.6 / .36 */
+/* starbell-9c W3 tune (director 20:47Z order, once): live mixed W3 at 7eb3a6ffc bottomed near 77% median; x4.6 targets a median under 60% */export const W3=Object.freeze({dmg:4.6,lunge:.36});
+// The HP a cat enters wild fight 3 with: carried fraction, then the bench option, never below 40% (audit line 5).
+export function enterHp(carry,option){const c=Number.isFinite(+carry)?Math.max(0,Math.min(1,+carry)):1;const v=option==="heal"?1:option==="rest"?Math.min(1,c+BENCH.rest):c;return Math.max(CARRY_FLOOR,v);}
+export const TXT=Object.freeze({
+ prep2:["新：收尾时二选一（必杀收尾拿经验，或手动打完留下铃音）","New: choose your finish (Ultimate for XP, or by hand to keep Chimes)"],
+ prep2slot:["这一场还会解锁技能二，开战后点一下试试","This fight also opens your second skill: tap it once to try"],
+ ult:["必杀收尾 · 经验 ×1.5","Ultimate finish · XP ×1.5"],
+ /* scorer B 9b fix 2: the button already says Ultimate; the tag is only the price */ultShort:["经验×1.5","XP ×1.5"],
+ hand:n=>["手动打完 · 留下 "+n+" 铃音","Finish by hand · keep "+n+" Chimes"],
+ handShort:n=>["留 "+n+" 铃音","Keep "+n],
+ idle:["选一个：必杀，或手动打完","Pick one: the Ultimate, or finish by hand"],
+ kept:n=>["留下 "+n+" 铃音","Kept "+n+" Chimes"],
+ xp:["必杀收尾：经验 ×1.5","Ultimate finish: XP ×1.5"],
+ benchTitle:["阿婆的长椅 · 下一场会输的","Gran's bench · the next fight can be lost"],
+ benchHp:p=>["你的猫现在 "+p+"% 血","Your cat is at "+p+"% HP"],
+ /* rule H2: Rest names the HP it really adds (capped at full HP) */
+ /* review r1 #1: "full" only when HP really is full; at the 40% floor Rest adds nothing and says so */
+ rest:(g,full)=>g>0?["歇一下 · 免费 +"+g+"% 血","Rest · +"+g+"% HP, free"]:full?["歇一下 · 免费（血已满）","Rest · free (HP already full)"]:["歇一下 · 免费（这次不加血）","Rest · free (adds no HP this time)"],
+ heal:["摇铃疗伤 · −1 铃音 · 回满血","Ring to heal · −1 Chime · full HP"],
+ go:["直接去 · 赢了多 +"+BENCH.go+" 铃音","Go now · win for +"+BENCH.go+" Chimes"],
+ noChime:["（铃音不够）","(not enough Chimes)"],
+ // rule H3: each bench row names the HP it really starts wild fight 3 with, before the tap
+ enter:p=>[" · 进场 "+p+"% 血"," · start at "+p+"% HP"]
+});
+const rpg=S=>{if(!S.vipRpg||typeof S.vipRpg!=="object")S.vipRpg={v:1};return S.vipRpg;};
+// Which loop fight the next harbor wild fight would be (mirrors wild-loop.loopIndex).
+const nextLoop=S=>{const R=S?.vipRpg;if(!R?.firstWin)return 0;const n=R.wild|0;return n>=2?0:2+n;};
+
+function install(win){
+ const BP=win.Battle?.CaptureBattle?.prototype,doc=win.document;if(!BP||BP.__sbLoopCore)return;BP.__sbLoopCore=true;
+ const S=()=>win.State?.S,save=()=>{try{win.State?.save?.();}catch{}};const chimes=()=>win.StarbellVipChimes;
+ const narrow=()=>(win.innerWidth||390)<=430;/* first-play audit 19:34Z item 2: the long price was cut off in the Ultimate button at 390 too; phones get the short forms */
+ // --- finish pick (wild fight 2) ---
+ // Before the pick opens, a hit cannot take the lone foe from above 12% straight to 0, so the pick always shows.
+ // While it is open, damage over time cannot finish the foe: only the player's own choice does.
+ BP.finishPickFloor=function(e,isDot){
+  if(this._vipWild!==2||!e?.maxhp||this.liveEnemies().length!==1)return 0;
+  /* review r1 #2: a second hit in the same frame (or a foe already under 10%) is held too, so the pick always opens */if(!this._fp)return Math.min(Math.max(0,e.hp),e.maxhp*PICK.hold);
+  return this._fp.open&&isDot?1:0;};
+ const ultBtn=()=>doc.getElementById("ult-btn");
+ const priceTag=b=>{const btn=ultBtn();if(!btn)return;let t=btn.querySelector(".sb-fp-price");if(!t){t=doc.createElement("span");t.className="sb-fp-price";btn.append(t);}t.textContent=tr(narrow()?TXT.ultShort:TXT.ult);btn.classList.add("sb-fp-pulse");};
+ const clearTag=()=>{const btn=ultBtn();btn?.querySelector(".sb-fp-price")?.remove();btn?.classList.remove("sb-fp-pulse");};
+ function openPick(b){
+  const e=b.liveEnemies()[0];const n=keepOf(b.ult);
+  b._fp={open:true,n,at:b.t||0,idleAt:b.t||0,said:false,choice:null,ringAt:-9};
+  b.slowmo=Math.max(b.slowmo||0,PICK.slow);priceTag(b);
+  b.vfx?.text?.(e.x,e.y-82,tr(narrow()?TXT.handShort(n):TXT.hand(n)),"#ffe9a8",18);
+ }
+ function tickPick(b){
+  const f=b._fp;if(!f?.open)return;const e=b.liveEnemies()[0];if(!e)return;f.n=keepOf(b.ult);/* N is live: it follows the meter */
+  if((b.t||0)-f.ringAt>.9){f.ringAt=b.t||0;b.vfx?.ring?.(e.x,e.y,{r0:(e.r||24)+18,vr:0,life:.85,color:"#ffd36b",width:4});b.vfx?.text?.(e.x,e.y-82,tr(narrow()?TXT.handShort(f.n):TXT.hand(f.n)),"#ffe9a8",17);}
+  if(!f.said&&(b.t||0)-f.idleAt>=PICK.idle){f.said=true;b.game?.toast?.({zh:TXT.idle[0],en:TXT.idle[1]});}
+ }
+ const upd=BP.update;
+ BP.update=function(dt){const r=upd.call(this,dt);
+  try{if(this._vipWild===2&&!this.done){if(!this._fp){const es=this.liveEnemies();if(es.length===1&&es[0].hp<=es[0].maxhp*PICK.at+.01)openPick(this);}else tickPick(this);}}catch(err){console.warn("loop-core",err);}
+  return r;};
+ // Any input by the player resets the idle clock; the Ultimate is the "Ultimate finish" choice.
+ for(const m of ["fireBasic","skillQ","skillE","dodge"])if(typeof BP[m]==="function"){const o=BP[m];BP[m]=function(...a){if(this._fp?.open&&(!a[0]||a[0]===this.me?.()))this._fp.idleAt=this.t||0;return o.apply(this,a);};}
+ const ult=BP.ultimate;
+ // The Ultimate finish is castable at any meter while the pick is open; it spends the real energy (so the kept Chimes go).
+ BP.ultimate=function(...a){const f=this._fp;if(!f?.open||f.choice)return ult.apply(this,a);const real=this.ult,cd=this.ultCd;this.ult=100;this.ultCd=0;const ok=ult.apply(this,a);
+  if(ok){f.choice="ult";f.n=0;this._vipXpMult=PICK.xp;clearTag();}else{this.ult=real;this.ultCd=cd;}return ok;};
+ // --- banking, HP carry, the win-card line ---
+ const fin=BP.finish;
+ BP.finish=function(w,...rest){const first=!this.done,loop=this._vipWild,fp=this._fp;
+  if(first&&fp?.open){fp.open=false;clearTag();if(!fp.choice){fp.choice="hand";fp.n=keepOf(this.ult);}}
+  const r=fin.call(this,w,...rest);const s=S();
+  if(first&&s&&loop&&w&&!this._voluntaryFlee){const R=rpg(s);let bank=0,why=null;
+   if(loop===2){bank=fp?.choice==="hand"?fp.n:0;why=fp?.choice||null;
+    const t=(this.team||[]).filter(f=>f?.cat);R.carry={};for(const f of t)R.carry[f.cat.uid]=Math.max(0,Math.min(1,(f.alive?f.hp:0)/Math.max(1,f.maxhp)));R.bench=null;}
+   else if(loop===3){bank=keepOf(this.ult);if(R.bench==="go")bank+=BENCH.go;why="bank";}
+   const C=chimes();let paid=0;if(bank>0&&C)paid=C.bonusChimes("loop:w"+loop,bank);
+   this._vipBank={n:bank,paid,why,loop};win.__sbLastBank=this._vipBank;save();}
+  return r;};
+ // Wild fight 3 enters with the carried HP and the bench option (audit line 5); a gentler retry refills to 70% (line 6).
+ const G=win.Game?.prototype,start=G?.startBattle;
+ if(G&&start&&!G.__sbLoopCoreStart){G.__sbLoopCoreStart=true;G.startBattle=function(...a){const r=start.apply(this,a);const b=this.battle,g=this;
+  win.queueMicrotask(()=>win.queueMicrotask(()=>{if(g.battle!==b||!b||b.done||b._vipWild!==3)return;const R=rpg(S()||{});
+   b._vipW3=W3;for(const e of b.enemies||[])e.dmg*=W3.dmg;
+   for(const f of b.team||[]){if(!f?.cat)continue;const hp=b._vipGentle?Math.max(.7,enterHp(R.carry?.[f.cat.uid],R.bench)):enterHp(R.carry?.[f.cat.uid],R.bench);f.hp=Math.max(1,Math.round(f.maxhp*hp));if(f===b.me?.())b._vipEnterPct=Math.round(100*hp);}}));
+  return r;};}
+ // The win card names the trade in one line above Continue (audit line 4; Chimes counted by the same N as the ring).
+ new win.MutationObserver(()=>{const bank=win.__sbLastBank;if(!bank)return;const card=doc.getElementById("sb-rpg-card");if(!card||card.querySelector(".sb-bank-line"))return;
+  const go=card.querySelector(".rc-go");if(!go)return;const p=doc.createElement("p");p.className="sb-bank-line";p.dataset.kept=String(bank.n);
+  p.textContent=bank.why==="ult"?tr(TXT.xp):tr(TXT.kept(bank.n));(card.querySelector(".rc-hint,.rc-pull")||go).before(p);win.__sbLastBank=null;}).observe(doc.body,{childList:true,subtree:true});
+ // --- prep card notes (wild fight 2) and Gran's bench card (before wild fight 3) ---
+ const panel=doc.getElementById("panel");
+ if(panel)new win.MutationObserver(()=>{if(!panel.classList.contains("open"))return;const card=panel.querySelector(".card"),go=panel.querySelector("#bp-go"),s=S();
+  if(!card||!go||!s||card.dataset.sbLoop||s.resonanceExploration?.location!=="harbor")return;const n=nextLoop(s);if(!n)return;card.dataset.sbLoop=String(n);
+  /* starbell-9c (review r1 #2): slot 2 opens in wild fight 3, so its note sits on that prep card, not on wild fight 2's */
+  const note=t=>{const a=doc.createElement("p");a.className="sub sb-prep-new";a.textContent=tr(t);return a;},top=(...x)=>{const h=card.querySelector("h2");(h?h.after.bind(h):card.prepend.bind(card))(...x);};
+  if(n===2)top(note(TXT.prep2));if(n===3)top(note(TXT.prep2slot));
+  if(n===3&&rpg(s).carry&&!rpg(s).bench)bench(card,go,s);
+ }).observe(panel,{attributes:true,attributeFilter:["class"],childList:true,subtree:true});
+ function bench(card,go,s){
+  const R=rpg(s),me=(s.cats||[]).find(c=>c?.protagonist)||s.cats?.[0],carry=R.carry?.[me?.uid]??1,C=chimes(),bal=C?.chimeState?.()?.bal|0;
+  const box=doc.createElement("div");box.className="sb-bench";box.setAttribute("role","group");
+  const h=doc.createElement("h3");h.textContent=tr(TXT.benchTitle);const p=doc.createElement("p");p.className="sub";p.textContent=tr(TXT.benchHp(Math.round(enterHp(carry,null)*100)));box.append(h,p);
+  const row=(key,label,primary,disabled)=>{const b=doc.createElement("button");b.type="button";b.className="btn "+(primary?"gold":"ghost")+" sb-bench-"+key;b.textContent=label+(disabled?" "+tr(TXT.noChime):"");b.disabled=!!disabled;
+   b.onclick=()=>{if(key==="heal"&&!C?.spendChimes?.(1))return;R.bench=key;save();box.remove();go.hidden=false;go.click?.();};return b;};
+  const at=o=>tr(TXT.enter(Math.round(100*enterHp(carry,o))));box.append(row("rest",tr(TXT.rest(Math.round(100*enterHp(carry,"rest"))-Math.round(100*enterHp(carry,null)),Math.round(100*enterHp(carry,null))>=100))+at("rest"),true),row("heal",tr(TXT.heal)+at("heal"),false,bal<1),row("go",tr(TXT.go)+at(null),false));
+  /* starbell-9b blocker (lane 4, 58ab6e053): #bp-go sits inside a row, and the :has(.sb-bench) rule hides every direct child of the card but the bench, so a bench placed beside #bp-go was hidden with its row and wild fight 3 could not start. The bench is now a direct child of the card. */
+  go.hidden=true;let slot=go;while(slot.parentElement&&slot.parentElement!==card)slot=slot.parentElement;(slot.parentElement===card?slot:go).before(box);
+ }
+}
+if(typeof window!=="undefined"&&window.document)install(window);
