@@ -284,6 +284,44 @@ try{
    check(`grow days: at ${vw}x${vh} ${lg} the Day 12 result card shows every line (${"stars, why, order and bonus rows, shells"}) above its buttons without scrolling, and its title clear of the settings buttons`,m.rows>=4&&m.why&&m.hidden.length===0&&m.underTop===0&&m.scroll<=1&&m.lang===(lg==="zh"?"zh-CN":"en"),JSON.stringify(m));
    const up=await page.evaluate(()=>({line:document.querySelector("#overlay .g-up.g-up-later .g-up-line")?.textContent||"",btns:document.querySelectorAll("#overlay .g-up .g-upb").length,sh:window.__PA_DEBUG__.save().shells}));
    check(`grow days: at ${vw}x${vh} ${lg} on the finale with too few shells the upgrade sheet is one line, the price and the shells you have (no greyed buttons)`,up.btns===0&&up.sh<30&&(lg==="zh"?up.line===`升级：30 贝壳 · 你有 ${up.sh}`:up.line===`Upgrade: 30 shells · you have ${up.sh}`),JSON.stringify(up));});
+  // aquarium-12 (scorer A aquarium-dc41d981 follow-ups): each check fails on dc41d9811 (red-first) unless marked as a guard.
+  await sec("aquarium-12",async keep=>{const A4=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+   const rect=(q,sel)=>q.evaluate(s=>{const e=document.querySelector(s);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom};},sel);
+   const hit=(a,b)=>!!a&&!!b&&a.l<b.r-.5&&b.l<a.r-.5&&a.t<b.b-.5&&b.t<a.b-.5;
+   for(const lang of ["en","zh"]){const o=await newPage({save:GS([3]),lang,viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);
+    await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);
+    const w=await q.evaluate(()=>{const e=document.getElementById("gStar3Hud");return e?{s:e.scrollWidth,c:e.clientWidth,t:e.textContent}:null;});
+    check(`aquarium-12 #1 (${lang} 320x568): the ★3 line in the top bar is shown whole (not cut off)`,!!w&&w.c>0&&w.s<=w.c,JSON.stringify(w));
+    await GD(q,"setRun",{stock:1});await q.waitForTimeout(300);const st1=await q.textContent("#stock");
+    if(lang==="en")check("aquarium-12 #3 (en): one scoop reads '1 scoop', not '1 scoops'",/\b1 scoop\b(?!s)/.test(st1)&&!/\b1 scoops\b/.test(st1),st1);
+    await GD(q,"setRun",{stock:9});await fillDay1(q);await q.waitForTimeout(500);const sb=await rect(q,"#showBtn"),sk=await rect(q,"#stock");
+    check(`aquarium-12 #2 (${lang} 320x568): the Show button is on screen and does not cover the food count`,!!sb&&!!sk&&sb.b<=568&&sb.t>=0&&!hit(sb,sk),JSON.stringify({sb,sk}));
+    await o.ctx.close();}
+   // #4 guard: on Days 1-3 a hungry fish with no order never sulks and does not cloud the water, so 'no need to feed it' is true
+   {const o=await newPage({save:GS([3,3]),query:"&pa_speed=4"});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await q.click("#overlay .gday[data-i='2']");await q.waitForTimeout(400);
+    const ro=await GD(q,"roles"),si=ro.findIndex(r=>r.kind==="spare");const hold=()=>q.evaluate(si=>{const g=window.__PA_FEAT__.growCore,ro=window.__PA_FEAT__.growDays.roles();ro.forEach((r,i)=>{if(i!==si)g.full(i);});},si);
+    await hold();await C(q,"hungry",si);const w0=(await o.peek()).water;let worst={sulk:0,water:w0,coach:""};
+    for(let k=0;k<20;k++){await hold();await q.waitForTimeout(500);const p=await o.peek(),co=await q.textContent("#coach");if(p.state!=="playing")break;worst={sulk:Math.max(worst.sulk,p.fish[si].sulk),water:Math.min(worst.water,p.water),coach:co,hunger:p.fish[si].hunger};}
+    check("aquarium-12 #4 guard: on Day 3 a spare left hungry ~40 game s never sulks and the water does not fall, while the coach says it need not be fed",si>=0&&worst.sulk<=0&&worst.water>=w0-.5&&/no need to feed it/.test(worst.coach),JSON.stringify({si,w0,worst}));
+    await o.ctx.close();}
+   // #5-#7: Day 4 (Kelp Current, order board) at 320x568 and 390
+   for(const lang of ["en","zh"]){const o=await newPage({save:{...GS([3,3,3],A4),shells:60},lang,viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);
+    await q.waitForSelector("#overlay .g-card");const pb=await rect(q,"#overlay .actions.g-start"),hs=await q.evaluate(()=>[...document.querySelectorAll("#overlay .g-helpers, #overlay .g-helpers > *")].map(e=>{const r=e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom,x:(e.textContent||"").slice(0,16)};}));
+    const under=hs.filter(h=>hit(h,pb));
+    check(`aquarium-12 #7 (${lang} 320x568): on the Day 4 board map the pinned Play bar and its bet line cover no helper line or button`,!!pb&&hs.length>0&&!under.length,JSON.stringify({pb,under}));
+    await q.click("#overlay .g-card[data-card='0']");await q.click("#overlay .g-card[data-card='2']");await q.click("#growStart");await q.waitForTimeout(400);
+    const lines=new Set();let c0=null,c1=null;for(let k=0;k<16;k++){const t=await q.textContent("#coach");if(t.trim())lines.add(t.trim());const s3=await q.evaluate(()=>{const e=document.getElementById("gStar3Hud");return e&&!e.hidden&&e.getClientRects().length?e.textContent:"";});
+     const m=s3.match(/(\d+) (s left|秒)/);if(m){if(c0==null)c0={n:+m[1],t:Date.now(),s3};c1={n:+m[1],t:Date.now(),s3};}await q.waitForTimeout(500);}
+    check(`aquarium-12 #5 (${lang}): on Day 4 the top bar counts down the rare order's 12 s full-pay window (seconds fall with the clock)`,!!c0&&c0.n<=12&&!!c1&&c1.n<c0.n&&(lang==="en"?/full pay \d+ s left/:/满额还剩 \d+ 秒/).test(c0.s3),JSON.stringify({c0,c1}));
+    const cur=[...lines].filter(t=>/current|水流/i.test(t)),drop=cur.filter(t=>/Drop it upstream|投在鱼的上游/.test(t)),same=cur.every(t=>lang==="en"?/swims upstream/.test(t):/游到上游再点/.test(t));
+    check(`aquarium-12 #6 (${lang}): every Day 4 current line gives the one rule (tap when the fish swims upstream), none says to drop food upstream`,cur.length>=1&&!drop.length&&same,JSON.stringify(cur));
+    await o.ctx.close();}
+   // #8: a cause pop (a wasted scoop on a full order fish) stays up long enough to read (1.5 s after it rose)
+   {const o=await newPage({save:GS([3])});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);
+    const ro=await GD(q,"roles"),ni=ro.findIndex(r=>r.kind==="need");await C(q,"full",ni);await C(q,"feedFish",ni);await q.waitForTimeout(1500);
+    const pops=(await C(q,"state")).pops.map(x=>x.t||x.text);
+    check("aquarium-12 #8: the cause pop 'Wasted: it was full' is still up 1.5 s after the wasted scoop (it was 0.9 s)",pops.some(t=>/Wasted: it was full/.test(t||"")),JSON.stringify(pops));
+    await o.ctx.close();}});
   // A sale on the finale card redraws the upgrade line with the new shells (the keep row and the line never disagree).
   await sec("finale sale redraws the upgrade line",async keep=>{const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
    const {ctx,page,errors}=await newPage({save:GS([1,1,1,1,1,1,1,1,1,1,1],alb),viewport:{width:390,height:844}});keep(ctx);page.setDefaultTimeout(5000);
@@ -731,7 +769,7 @@ try{
    // next round R1 (director 23:53Z) + rule J: on Days 1-3 a scoop that sinks, or feeds a full fish or a fish with no order, is waste.
    // H3: before the tap the fish with no order says so and a full order fish says it is full. H1: each wasted scoop pops its cause and the HUD flips on it.
    const feedTo=async(q,i,stage)=>{for(let k=0;k<12;k++){const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if((p.fish[i].stage|0)>=stage)break;await q.evaluate(i=>{const g=window.__PA_FEAT__.growCore;g.hungry(i);g.feedFish(i);},i);await q.waitForTimeout(150);}};
-   const TX={en:{rule:"★3: every scoop to an order fish",lost:n=>`★3 gone: ${n} scoop wasted`,spare:"Wasted: it has no order",full:"Wasted: it was full",no:"no order",fu:" · full"},
+   const TX={en:{rule:"★3: feed only order fish",lost:n=>`★3 gone: ${n} scoop${n===1?"":"s"} wasted`,spare:"Wasted: it has no order",full:"Wasted: it was full",no:"no order",fu:" · full"},
     zh:{rule:"★3：每勺都喂给订单鱼",lost:n=>`★3 没了：浪费了 ${n} 勺`,spare:"这勺浪费了：它没点单",full:"这勺浪费了：它吃饱了",no:"没点单",fu:" · 吃饱了"}};
    for(const lang of ["en","zh"]){const X=TX[lang];const {ctx:c,page:q,errors}=await newPage({save:GS([1]),lang,viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);const pre=await q.textContent("#overlay .g-star3").catch(()=>"");
     await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);await popWatch(q);const h0=await q.textContent("#gStar3Hud").catch(()=>""),vis0=await q.locator("#gStar3Hud").isVisible();
