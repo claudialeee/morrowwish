@@ -704,8 +704,10 @@ function turnTell(){const a=turnSoon();s.tellNow=a!==null;if(a===null)return;con
 // Bar B (PLAN.md): while playing, at most 2 instruction texts show at once, the coach row's lines counted first. Board
 // texts are queued with a priority (1 = most urgent) and only the top ones that fit are drawn, at the end of the frame.
 let TQ=null;
-function teach(p,fn,drop){if(TQ)TQ.push([p,fn,drop]);else fn()}
-function teachFlush(){const q=TQ||[];TQ=null;const ct=s.done?"":coachText(),n=ct?ct.split("\n").filter(x=>x.trim()).length:0,room=Math.max(0,2-n);
+// A text whose words are already in the coach row is not drawn again (review 18: the star-3 cause line twice).
+function teach(p,fn,drop,txt){if(TQ)TQ.push([p,fn,drop,txt]);else fn()}
+function teachFlush(){let q=TQ||[];TQ=null;const ct=s.done?"":coachText(),L=ct?ct.split("\n").filter(x=>x.trim()):[],n=L.length,room=Math.max(0,2-n);
+ q=q.filter(e=>!(e[3]&&L.some(l=>l.includes(e[3])))||(e[2]?.(),false));
  q.sort((a,b)=>a[0]-b[0]);q.forEach((e,i)=>i<room?e[1]():e[2]?.());s.texts=n+Math.min(room,q.length)}
 function frame(time){TQ=[];
  // Background, floor tiles, sofas, wall band, border and door: classic drawFrame's own calls.
@@ -781,7 +783,7 @@ function frame(time){TQ=[];
     bad=b=>Math.hypot(b.cx-b.sx,b.cy-b.sy)>40||A.some(([f,r])=>{const [fx,fy]=MIR?[f.y*T,f.x*T]:[f.x*T,f.y*T];return Math.hypot(Math.max(b.x0-fx,0,fx-b.x1),Math.max(b.y0-fy,0,fy-b.y1))<r});
    // The first clear spot (above, below, left, right, then two tiles out); none clear: no label this frame.
    const at=[off(px,py,0,-44),off(px,py,0,48),off(px,py,-96,0),off(px,py,96,0),off(px,py,0,-92),off(px,py,0,96)].find(p=>!bad(labelBox(tr("potSee"),...p,font)));
-   if(at){s.potLabelAt=at;teach(5,()=>{s.potLabelBox=boardLabel(tr("potSee"),...at,font,"#7a4b8c")},()=>{s.potLabels=0;s.potLabelAt=null})}else{s.potLabels=0;s.potPick=null}}}else s.potLabels=0;
+   if(at){s.potLabelAt=at;teach(5,()=>{s.potLabelBox=boardLabel(tr("potSee"),...at,font,"#7a4b8c")},()=>{s.potLabels=0;s.potLabelAt=null;s.potPick=null})}else{s.potLabels=0;s.potPick=null}}}else s.potLabels=0;
  // F1 (plan rev 3): near the x6 fish, before a lure, the fish says what opens it, under the fish (its x6 sits above).
  // Not with a pot label or the flap line up (one teaching line at a time).
  if(s.guard&&!s.guard.taken&&!s.done&&!tutOn()&&!decoyOn()&&!s.potLabels&&!flapLine&&!(s.note&&(s.note.k==="guardLocked"||s.note.k==="guardSee")&&s.time-s.note.t<6)&&Math.hypot(s.guard.x-ca.x,s.guard.y-ca.y)<3)teach(4,()=>boardLabel(tr("guardLure"),...off(s.guard.x*T,s.guard.y*T,0,40),`bold ${Math.round(Math.max(14,14*dotK))}px Nunito, system-ui`,"#923b60"));
@@ -789,8 +791,10 @@ function frame(time){TQ=[];
  if(tutOn()&&!s.done){const t=TUT[s.tut.i],w=s.tut.wait,cx=(w?ca.x:t.at[0]+.5)*T,cy=(w?ca.y:t.at[1]+.5)*T,R=T*.62,pl=1+.12*Math.sin(time*.01)+(s.tut.nudgeT<.4?.3*(1-s.tut.nudgeT/.4):0);
   ctx.save();ctx.fillStyle=w?"#3b2a4026":"#3b2a4052";ctx.beginPath();ctx.rect(0,0,840,588);ctx.moveTo(cx+R,cy);ctx.arc(cx,cy,R,0,Math.PI*2,true);if(w){ctx.moveTo(o.x*T+R,o.y*T);ctx.arc(o.x*T,o.y*T,R,0,Math.PI*2,true)}ctx.fill("evenodd");
   ctx.strokeStyle="#ffcf4d";ctx.lineWidth=6;ctx.shadowColor="#ffcf4d";ctx.shadowBlur=14;ctx.beginPath();ctx.arc(cx,cy,R*.8*pl,0,Math.PI*2);ctx.stroke();ctx.restore()}
+ // Pops share the budget too (review 18 / supervisor 14 must-fix: "Close call! Stop when seen" made a third text): a red
+ // warning comes right after the cat tag, any other pop is the first to give way.
+ {const p=s.pops[0];if(p)teach(p.col==="#ae3e60"?1.5:6,()=>boardLabel(p.text,...off(p.x*T,p.y*T,0,-popLift(p)),`bold ${Math.round(Math.max(22,14*dotK))}px Fredoka,Nunito,system-ui`,p.col),null,p.text)}
  teachFlush();
- for(const p of s.pops.slice(0,1))boardLabel(p.text,...off(p.x*T,p.y*T,0,-popLift(p)),`bold ${Math.round(Math.max(22,14*dotK))}px Fredoka,Nunito,system-ui`,p.col);
  for(let i=fx.length-1;i>=0;i--){const p=fx[i];shape(p.x,p.y,Math.max(1,p.life/8),p.col);p.x+=MIR?p.dy:p.dx;p.y+=MIR?p.dx:p.dy;p.dy+=.07;p.life--;if(p.life<0)fx.splice(i,1)}
 }
 function draw(time){if(!s)return;fit();ctx.save();try{if(TR){ctx.transform(0,1,1,0,0,0);MIR=true}frame(time)}finally{MIR=false;ctx.restore()}}
@@ -846,7 +850,7 @@ function todoDraw(items){const el=todoC;if(!el||!el.getContext)return;const r=el
     ctx.fillStyle=open?"#326a48":"#9a426c";ctx.font="bold 42px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("⌂",0,2)}
    ctx.restore();if(it.st==="done"){const bx=cx+slot*.3,by=cy+ch*.24;shape(bx,by,7,"#3f9a62");ctx.strokeStyle="#fff";ctx.lineWidth=2.2;ctx.lineCap="round";ctx.setLineDash?.([]);ctx.beginPath();ctx.moveTo(bx-3.4,by);ctx.lineTo(bx-.8,by+2.6);ctx.lineTo(bx+3.6,by-2.6);ctx.stroke()}})}
  finally{ctx=keep}}
-function hud(){if(!s)return;setText("hudScore",String(s.score));{const g=goalText();if(hudCache.goal!==g){hudCache.goal=g;setText("hudGoal",g);$("hudGoal")?.setAttribute?.("aria-label",s.got>=CFG.need&&shortBy()?tr("goalAriaPts",{n:shortBy()}):tr("goalAria",{t:g}));$("hudGoal")?.classList?.toggle?.("open",s.got>=CFG.need&&!shortBy())}}{const k=s.done&&s.result?(s.result.stars>=3?"✓":"✗"):s.star3Lost?"✗":"○";if(hudCache.st3!==k+STAGE+lang){hudCache.st3=k+STAGE+lang;setText("hudStar","★3 "+k);$("hudStar")?.setAttribute?.("aria-label",k==="✗"?tr(s.star3Lost?(s.star3Why==="susp"?"star3Susp":"star3Lost"):"star3Missed"):k==="✓"?tr("star3Kept"):STAGE===0?tr("star3Room1"):tr("star3Chip"))}}setText("hudTime",clock(CFG.time-s.time));
+function hud(){if(!s)return;setText("hudScore",String(s.score));{const g=goalText();if(hudCache.goal!==g){hudCache.goal=g;setText("hudGoal",g);$("hudGoal")?.setAttribute?.("aria-label",s.got>=CFG.need&&shortBy()?tr("goalAriaPts",{n:shortBy()}):tr("goalAria",{t:g}));$("hudGoal")?.classList?.toggle?.("open",s.got>=CFG.need&&!shortBy())}}{const k=s.done&&s.result?(s.result.stars>=3?"✓":"✗"):s.star3Lost?"✗":"○";if(hudCache.st3!==k+STAGE+lang){hudCache.st3=k+STAGE+lang;setText("hudStar","★3 "+k);$("hudStar")?.setAttribute?.("aria-label",k==="✗"?tr(s.star3Lost?(s.star3Why==="susp"?"star3Susp":"star3Lost"):"star3Missed"):k==="✓"?tr("star3Kept"):STAGE===0?tr("star3Room1"):tr("star3Chip"))}}setText("hudTime",CFG.noFail?"":clock(CFG.time-s.time));{const b=$("hudTime")?.parentElement;if(b&&b.hidden!==!!CFG.noFail)b.hidden=!!CFG.noFail}/* rooms 1-3 have no time limit, so no clock (supervisor 14) */;
  const f=$("suspFill"),w=Math.round(s.susp)+"%";if(f&&hudCache.susp!==w){hudCache.susp=w;f.style.width=w;$("susp")?.setAttribute?.("aria-valuenow",String(Math.round(s.susp)));setText("suspLabel",tr("suspicion")+" "+w)}
  const hot=s.seen?"1":"0";if(hudCache.hot!==hot){hudCache.hot=hot;$("susp")?.classList?.toggle?.("seen",s.seen)}
  // Coach, until the first move only (then it fades, so it never covers the room in play): the goal, and the controls

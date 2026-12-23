@@ -428,8 +428,29 @@ check('BAR-B (PLAN.md): while playing, at most 2 instruction texts show at once 
  for(const k of Object.keys(T.zh).filter(inPlay)){for(const l of String(T.zh[k]).split('\n'))assert.ok(han(l)<=20,'zh '+k+' is '+han(l)+' Han: '+l);for(const l of String(T.en[k]??'').split('\n'))assert.ok(wd(l)<=12,'en '+k+' is '+wd(l)+' words: '+l)}
  assert.ok(!/旧地重查/.test(JSON.stringify(T.zh)),'no designer term on screen');
  for(const lang of ['zh','en'])for(const st of [0,1,6]){const g=boot({seed:{act:{tut:1,unlocked:8}},lang}),t=g.test;if(st)t.goStage(st);const s=g.s();s.started=true;let max=0,n=0;
-  for(let i=0;i<240;i++){if(i%40===0){const f=s.fish.find(f=>!f.taken);if(f)g.tap(f.x,f.y)}if(i===20)s.note={k:'boxSee',t:s.time};t.step(1/60);g.fonts.length=0;t.draw(1000+i*16);max=Math.max(max,s.texts??9);n++}
-  assert.ok(max<=2,lang+' stage '+st+': '+max+' instruction texts at once')}
+  for(let i=0;i<240;i++){if(i%40===0){const f=s.fish.find(f=>!f.taken);if(f)g.tap(f.x,f.y)}if(i===20)s.note={k:'boxSee',t:s.time};if(i===60)t.pop(s.cat.x,s.cat.y-.6,T[lang].closeAgain,'#ae3e60');t.step(1/60);max=Math.max(max,shownTexts(g,lang).length);n++}
+  assert.ok(max<=2,lang+' stage '+st+': '+max+' texts at once')}
+});
+
+// What a player sees (review 18 / supervisor 14): the coach row's lines plus every word drawn on the board, pops included;
+// only the lettering printed on a sprite is art. Counted from what is drawn, not from the game's own number.
+function shownTexts(g,lang,now=2000){g.fonts.length=0;g.test.draw(now);const c=g.el('coach'),SPRITE=new Set(['扫地机','狗狗','VACUUM','DOG','Z z z']);
+ const word=lang==='zh'?/[\u4e00-\u9fff]/:/[A-Za-z]{2}/,lines=c.hidden||c.classList.contains('off')?[]:String(c.textContent).split('\n').filter(x=>x.trim());
+ return [...lines,...g.fonts.map(f=>String(f[0])).filter(x=>word.test(x)&&!SPRITE.has(x))]}
+check('BAR-B2 (review 18 must-fix): a warning pop joins the 2-text budget; "Stop!" keeps its place; a pop that repeats the coach row is not drawn twice',()=>{
+ for(const lang of ['zh','en']){const g=boot({seed:{act:{tut:1,unlocked:8}},lang}),t=g.test,T=t.strings[lang];t.goStage(1);const s=g.s();s.started=true;s.played=20;t.step(1/60);
+  // A note in the coach row, the cat moving in sight ("Stop!"), a close-call pop and a pot label all want the screen at once.
+  g.tap(s.cat.x+1,s.cat.y);t.step(.2);s.seen=true;s.note={k:'boxSee',t:s.time};s.played=2;t.pop(s.cat.x,s.cat.y-.6,T.closeAgain,'#ae3e60');
+  const a=shownTexts(g,lang);assert.ok(a.length<=2,lang+': '+a.length+' texts: '+JSON.stringify(a));
+  assert.equal(t.catTag(),'letGo','scenario: the cat moves in sight');assert.ok(a.includes(T.letGo),lang+': "Stop!" was pushed out by a lower text: '+JSON.stringify(a));
+  // The star-3 cause line in the coach row and the same words as a pop: drawn once.
+  const g2=boot({seed:{act:{tut:1,unlocked:8}},lang}),t2=g2.test;t2.goStage(1);const s2=g2.s();s2.started=true;s2.played=20;t2.step(1/60);s2.star3Lost=true;s2.star3Why='seen';s2.star3T=s2.played;s2.star3At=s2.time;
+  t2.pop(s2.cat.x,s2.cat.y-.6,T.star3Lost,'#ae3e60');t2.step(1/60);const b=shownTexts(g2,lang);assert.ok(b.filter(x=>x.includes(T.star3Lost)).length<=1,lang+': the cause line shows twice: '+JSON.stringify(b));assert.ok(b.length<=2)}
+});
+
+check('S14-4 (supervisor 14): rooms 1-3 have no time limit, so the HUD shows no clock there; from room 4 it counts down',()=>{
+ for(const st of [0,1,2,3]){const g=boot({seed:{act:{tut:1,unlocked:8}}}),t=g.test;if(st)t.goStage(st);const s=g.s();s.started=true;t.step(.5);t.step(1/60);
+  const v=g.el('hudTime').textContent;if(st<3)assert.equal(v,'','room '+(st+1)+': no clock, got '+v);else assert.match(v,/^1:2\d$/,'room 4 counts down')}
 });
 
 const bad=results.filter(r=>r[0]!=='ok');
