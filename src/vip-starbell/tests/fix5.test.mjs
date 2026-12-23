@@ -9,7 +9,7 @@ check('story-1 (bar A): the guided coach has one lesson, the dodge (no move, att
  assert.match(bj,/const one=\[\{\.\.\.steps\[3\],zh:touch\?'🌀 圈合上时点「闪避」'/);assert.match(bj,/return \{steps:one,i:0,_finishStamped:false,short:true\};\}/);
  assert.doesNotMatch(bj,/const selected=\[steps\[0\],steps\[1\],steps\[3\]\]/);});
 check('the guardian holds still until the dodge lesson by step name, not by a fixed index',()=>{
- assert.doesNotMatch(bj,/this\.coach\.i < 3/);assert.match(bj,/this\._guidedGuardian && this\.coach && \['move','attack'\]\.includes\(this\.coach\.steps\[this\.coach\.i\]\?\.key\)/);
+ assert.doesNotMatch(bj,/this\.coach\.i < 3/);assert.match(bj,/this\._guidedGuardian && this\.coach && \['move','attack','dodge'\]\.includes\(this\.coach\.steps\[this\.coach\.i\]\?\.key\)/);/* story-1 */
  assert.match(bj,/if\(step\.key==='attack'\)\{this\._coachUsedSkill=false;this\._coachDodged=false;\}/);});
 check('fight 1 hides the skill, slot 2, the Ultimate and the Starbell for the whole fight; wild fights keep them',()=>{
  const rule=css.match(/([^{}]*)\{display:none!important\}\s*\/\* starbell-9c fix 5 \*\//);assert.ok(rule,'fix 5 rule');

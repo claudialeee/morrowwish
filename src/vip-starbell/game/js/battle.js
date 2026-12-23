@@ -1802,7 +1802,7 @@ class CaptureBattle {
     // Scorer B 10:46Z: while the guided first fight is still practising (move/attack/skill), the partner walks beside
     // the player instead of fighting the guardian somewhere else on the screen.
     // starbell-9b line 2: while the finish pick is open the partner also walks beside the player, so an idle player never wins it.
-    if ((this._guidedGuardian && this.coach && ['move','attack'].includes(this.coach.steps[this.coach.i]?.key)) || this._fp?.open) { const me = this.me(); if (me && me !== f) {
+    if ((this._guidedGuardian && this.coach && ['move','attack','dodge'].includes(this.coach.steps[this.coach.i]?.key)/* story-1: the ally waits through the dodge practice too */) || this._fp?.open) { const me = this.me(); if (me && me !== f) {
       const tx = me.x + (f.x < me.x ? -52 : 52), ty = me.y + 12, dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
       if (d > 10) { const v = Math.min(d, f.speed * this.moveMul(f) * dt); f.x += dx / d * v; f.y += dy / d * v; f.moving = true; f.face = dx < 0 ? -1 : 1; } else { f.moving = false; f.face = me.face; }
       f.x = clamp(f.x, BATTLE_MARGIN.side, this.W - BATTLE_MARGIN.side); f.y = clamp(f.y, this.topMargin, this.H - this.bottomMargin); return; } }
