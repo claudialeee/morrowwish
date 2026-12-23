@@ -85,7 +85,7 @@ const T={
   target:(a,b)=>"score "+a+" · target "+b,met:(a,b)=>"TARGET BEATEN "+a+"/"+b,newBest:n=>"new best "+n,bestScore:n=>"best score "+n,
   listBest:(a,b)=>a?"best "+a+" · medal "+b:"medal "+b,overtime:"OVERTIME",startOT:"START OVERTIME",otDone:"OVERTIME OVER",
   otDelivered:n=>n+" delivered",otNext:(n,k)=>n+" more for star "+k,otList:a=>a?"best "+a:"stars at 30 · 60 · 100",otMeta:"STARS AT 30 · 60 · 100 PARCELS",
-  otUnlocked:"OVERTIME UNLOCKED: AN ENDLESS SHIFT",need:n=>"3rd star: a day with no returns and "+n+" more points",needClean:"3rd star: the same score with no returns",wrongLost:(n,k)=>n+(n===1?" wrong truck":" wrong trucks")+": star 3 lost"+(k?" · "+k+" sent round":""),need2:n=>n?"2nd star: at most "+n+(n===1?" return":" returns")+" on this day":"2nd star: no returns on this day",need3:"3rd star: a day with no wrong truck",need3late:"3rd star: every express on time",perfect:"PERFECT DAY!",medal:"RUSH MEDAL!",medalNeed:n=>"Rush medal: "+n+(n===1?" more point":" more points")+" · tap NEXT NOW earlier",failHow:(a,b,r,m)=>a+" of "+b+" delivered · "+r+" returns of "+m,tipWrong:"Look at the next box, then flip before it arrives.",tipLate:"Send express boxes first: their timer cannot wait.",preview:(n,name)=>"Next: Day "+n+" · "+name,short:n=>"no returns! "+n+" more points for the 3rd star: tap a chute to drop parcels early",goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
+  otUnlocked:"OVERTIME UNLOCKED: AN ENDLESS SHIFT",need:n=>"3rd star: a day with no returns and "+n+" more points",needClean:"3rd star: the same score with no returns",wrongLost:(n,k)=>n+(n===1?" wrong truck":" wrong trucks")+": star 3 lost"+(k?" · "+k+" sent round":""),need2:n=>n?"2nd star: at most "+n+(n===1?" return":" returns")+" on this day":"2nd star: no returns on this day",need3:"3rd star: a day with no wrong truck",need3late:"3rd star: every express on time",perfect:"PERFECT DAY!",medal:"RUSH MEDAL!",medalNeed:(n,seen)=>"Rush medal: "+n+(n===1?" more point":" more points")+(seen?" · tap NEXT NOW earlier":""),failHow:(a,b,r,m)=>a+" of "+b+" delivered · "+r+" returns of "+m,tipWrong:"Look at the next box, then flip before it arrives.",tipLate:"Send express boxes first: their timer cannot wait.",preview:(n,name)=>"Next: Day "+n+" · "+name,short:n=>"no returns! "+n+" more points for the 3rd star: tap a chute to drop parcels early",goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
  zh:{day:n=>"第 "+n+" 天",stars:n=>n+"/3 星",locked:"未解锁",start:n=>"开始第 "+n+" 天",startDaily:"开始每日线路",daily:"每日线路",dailyDone:"每日线路完成",classic:"经典模式",track:"道岔模式",
   next:"下一天 →",all:"全部关卡",kicker:"玩法说明",
   desc:kb=>"点道岔改方向，它会一直停在那边。把包裹送进同色货车。点入口提前放包裹能加分。三星：零退货并达到目标分。"+(kb?"键盘：1–9 道岔，空格放行，回车提前放。":""),
@@ -97,7 +97,7 @@ const T={
   target:(a,b)=>"得分 "+a+" · 目标 "+b,met:(a,b)=>"达成目标 "+a+"/"+b,newBest:n=>"新纪录 "+n,bestScore:n=>"最高分 "+n,
   listBest:(a,b)=>a?"最高 "+a+" · 奖章 "+b:"奖章 "+b,overtime:"加班",startOT:"开始加班",otDone:"加班结束",
   otDelivered:n=>"送达 "+n+" 件",otNext:(n,k)=>"再送 "+n+" 件拿第 "+k+" 颗星",otList:a=>a?"最高 "+a:"送达 30 · 60 · 100 件得星",otMeta:"送达 30 · 60 · 100 件各得一星",
-  otUnlocked:"已解锁加班：没有尽头的班次",need:n=>"第三颗星：零退货，并再多得 "+n+" 分",needClean:"第三颗星：同样的分数，零退货",wrongLost:(n,k)=>"装错 "+n+" 件：第三颗星没了"+(k?" · 已转回 "+k+" 件":""),need2:n=>n?"第二颗星：这一天最多退货 "+n+" 件":"第二颗星：这一天不能有退货",need3:"第三颗星：一件也不送错",need3late:"第三颗星：加急件全部准时",perfect:"完美的一天！",medal:"冲刺奖章！",medalNeed:n=>"冲刺奖章：再得 "+n+" 分 · 早点按「提前放」",failHow:(a,b,r,m)=>"送达 "+a+"/"+b+" 件 · 退货 "+r+"/"+m+" 件",tipWrong:"先看下一件的颜色，到道岔前拨好。",tipLate:"加急件先送，它的倒计时等不了。",preview:(n,name)=>"下一天：第 "+n+" 天 · "+name,short:n=>"零退货！再得 "+n+" 分拿第三颗星：点入口提前放包裹",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
+  otUnlocked:"已解锁加班：没有尽头的班次",need:n=>"第三颗星：零退货，并再多得 "+n+" 分",needClean:"第三颗星：同样的分数，零退货",wrongLost:(n,k)=>"装错 "+n+" 件：第三颗星没了"+(k?" · 已转回 "+k+" 件":""),need2:n=>n?"第二颗星：这一天最多退货 "+n+" 件":"第二颗星：这一天不能有退货",need3:"第三颗星：一件也不送错",need3late:"第三颗星：加急件全部准时",perfect:"完美的一天！",medal:"冲刺奖章！",medalNeed:(n,seen)=>"冲刺奖章：再得 "+n+" 分"+(seen?" · 早点按「提前放」":""),failHow:(a,b,r,m)=>"送达 "+a+"/"+b+" 件 · 退货 "+r+"/"+m+" 件",tipWrong:"先看下一件的颜色，到道岔前拨好。",tipLate:"加急件先送，它的倒计时等不了。",preview:(n,name)=>"下一天：第 "+n+" 天 · "+name,short:n=>"零退货！再得 "+n+" 分拿第三颗星：点入口提前放包裹",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
 };
 const L=lang=>T[zh(lang)?"zh":"en"];
 const starGlyphs=n=>"★".repeat(clampStars(n))+"☆".repeat(3-clampStars(n));
@@ -199,7 +199,8 @@ TRACK.resultText=lang=>{
   // Every lost star names its reason; a perfect day is 3 stars, and the score target is the separate Rush medal.
   if(stars===3)parts.push(t.perfect);else if(stars===2)parts.push((r.expressLate>0&&!(r.wrong>0))?t.need3late:t.need3);
   if(stars===1&&m.allow2!=null&&(r.returns||0)>m.allow2)parts.push(t.need2(m.allow2));
-  parts.push(sc>=m.target?t.medal:t.medalNeed(m.target-sc));
+  // parcel-9 G6 (2): the card names only controls the player has seen (rule H2/H1): no NEXT NOW tip when it never showed.
+  parts.push(sc>=m.target?t.medal:t.medalNeed(m.target-sc,r.callSeen!==0));
   const nm=maps()[i+1];if(!m.daily&&nm&&!(TRACK.nextYard&&TRACK.nextYard()))parts.push(t.preview(i+2,mapName(nm,lang)));} // its new piece is the picture under the card text (TRACK.nextYard)
  // A failed day (day 3 on): how close it came, and one tip of at most 12 words.
  const cap=(m&&m.maxReturns)||5;
@@ -214,7 +215,7 @@ TRACK.resultText=lang=>{
  // The day's outcome and why it ended come first; the delivered/returns facts share one line, then one line per fact.
  // Under three stars, say the order repeats so a retry can be planned (e15c1dcc gameplay point: the player can get better).
  if(!ot&&!(m&&m.daily)&&stars<3)parts.push(t.sameOrder);
- if(!ot&&!(m&&m.daily)){const why=r.done?(m&&m.passAtCap&&(r.returns|0)>=cap?t.whyCap:t.whyDone(r.total||0,m&&m.noFail?Math.max(cap,10):cap)):t.whyOver(cap),facts=r.done?parts.splice(0,ex?3:2).join(" · "):parts.shift();
+ if(!ot&&!(m&&m.daily)){const why=r.done?(m&&m.passAtCap&&(r.returns|0)>=cap?t.whyCap:t.whyDone(r.total||0,m&&m.noFail?0:cap)):t.whyOver(cap),facts=r.done?parts.splice(0,ex?3:2).join(" · "):parts.shift();
   return {kicker:r.done?t.passed(i+1):t.failed(i+1),title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:[why,facts,...parts].join("\n"),outcome:r.done?"passed":"failed"};}
  return {kicker:ot?t.otDone:r.done?(m&&m.daily?t.dailyDone:t.done(i+1)):t.over,title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:parts.join(" · ")};
 };

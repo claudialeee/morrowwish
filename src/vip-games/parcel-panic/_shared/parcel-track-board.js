@@ -37,7 +37,7 @@ const BELT="#342945",BELT_EDGE="#9a7895",STRIPE="#ffffff14",STRIPE_HOT="#ffffff3
 const font=s=>"800 "+s+"px system-ui,Segoe UI,sans-serif";
 const arrowOf=(dx,dy)=>Math.abs(dx)>=Math.abs(dy)?(dx>0?"→":"←"):(dy>0?"↓":"↑");
 function createMode(api){
- let lastRun="",sameOrder=false,guideOff=0,lastGuide=null,guideSince=0,heldFor=0,sim=null,map=null,edges=[],swIds=[],sdIds=[],spIds=[],trIds=[],pops=[],flash={},tapFx=null,chuteLabel={},needNow=null,holdT=0,starWas=3,starFx=0,lastScore=0,infoT=0,hudAt=null,guide=null,gDone={},riskArm=0,ended=false,truckOuts=0,holds=0,mysteryOk=0,maxStreak=0,hintY=930,outWhy={},callBtn=null,callBtns={},callRing={},lockTag=null,lockRect=null,lockMiss=null,hud2=null,lockClears=0,waitSaid=-9;
+ let callShown=false,lastRun="",sameOrder=false,guideOff=0,lastGuide=null,guideSince=0,heldFor=0,sim=null,map=null,edges=[],swIds=[],sdIds=[],spIds=[],trIds=[],pops=[],flash={},tapFx=null,chuteLabel={},needNow=null,holdT=0,starWas=3,starFx=0,lastScore=0,infoT=0,hudAt=null,guide=null,gDone={},riskArm=0,ended=false,truckOuts=0,holds=0,mysteryOk=0,maxStreak=0,hintY=930,outWhy={},callBtn=null,callBtns={},callRing={},lockTag=null,lockRect=null,lockMiss=null,hud2=null,lockClears=0,waitSaid=-9;
  const zh=()=>window.MorrowwishI18n?.get?.()==="zh"||String(document.documentElement.lang||"").startsWith("zh");
  const t=()=>zh()?T.zh:T.en;
  const L=o=>o==null?"":typeof o==="string"?o:zh()?o.zh:o.en;
@@ -65,6 +65,7 @@ function createMode(api){
   const A=P?{x:20,y:160,w:500,h:map.choice?615:745}:{x:210,y:14,w:540,h:map.choice?620:692};
   const cell=Math.min(A.w/cols,A.h/rows),ox=A.x+(A.w-cols*cell)/2,oy=A.y+(A.h-rows*cell)/2;
   const rw=cv.getBoundingClientRect?cv.getBoundingClientRect().width:0,scale=rw>0?rw/w:1;
+  minTxt=P&&scale<1?Math.ceil(Math.max(12.05/scale,scale>=0.7?14.05/scale:0)):0;
   const toPx=(gx,gy)=>[ox+(gx+.5)*cell,oy+(gy+.5)*cell];
   // Tap zones: a square around each switch and siding, half side 1.6 cells, widened so a side is at least 44 CSS px.
   const half=Math.max(1.6*cell,22/scale);
@@ -79,6 +80,9 @@ function createMode(api){
  function pop(text,x,y,col,size){for(let k=0;k<4&&pops.some(q=>q.life>.5&&Math.abs(q.x-x)<90&&Math.abs(q.y-(1-q.life)*27-y)<24);k++)y-=26;
   pops.push({text,x,y,col,life:1,size});if(pops.length>6)pops.shift();}
  function fitSize(str,size,maxW){c.font=font(size);const w=c.measureText(str).width;return w>maxW&&w>0?Math.max(9,Math.floor(size*maxW/w)):size;}
+ // parcel-9 G13 (D4, plan rev 1): on a phone, board text is drawn at 14 CSS px or more at 390 and 12 or more at 320
+ // (minTxt canvas px, set from the layout scale in G()); a line too long for that wraps (fit2) or is shortened.
+ let minTxt=0;const txt=(x,y,str,size,...r)=>window.txt(x,y,str,Math.max(size==null?20:+size,minTxt),...r);
  function fit(x,y,str,size,col,maxW,align){txt(x,y,str,fitSize(str,size,maxW),col,align||"center");}
  // A long status line wraps onto two lines at full size instead of shrinking (board text stays >= 14 CSS px at 390).
  function fit2(x,y,str,size,col,maxW){if(fitSize(str,size,maxW)>=size)return fit(x,y,str,size,col,maxW);
@@ -173,7 +177,7 @@ function createMode(api){
      // parcel-8 (C 59140b8e #013): the seconds left, in the ring.
      c.globalAlpha=1;txt(rx,y,String(Math.max(1,Math.ceil(left))),Math.max(12,Math.round(rr*1.25)),g.pl.text,"center");}
     c.restore();callRing[id]={x:rx,y,r:rr,fill:fr,ready,colour:ready?COL[1]:g.pl.sub,alpha:ready?1:.6,secs:ready?0:Math.max(1,Math.ceil(left))};}
-   callBtns[id]={x:bx,y:y-bh/2,w:bw,h:bh};if(id===spIds[0])callBtn=callBtns[id];
+   callBtns[id]={x:bx,y:y-bh/2,w:bw,h:bh};callShown=true;if(id===spIds[0])callBtn=callBtns[id];
    if(right)fit(x+pad,y,pick,size,cool?g.pl.sub:g.pl.text,Math.max(30,roomR),"left");else fit(x-pad,y,pick,size,cool?g.pl.sub:g.pl.text,Math.max(30,roomL),"right");
    if(sel()<=2&&!map.daily&&!(s.rushes|0)&&sim.callValue){const v=sim.callValue();if(v>0){const ps=Math.max(g.P?18:14,size-4),pv=t().callPrev(v);const py=y+bh/2+ps*.75;if(right)fit(x+pad,py,pv,ps,COL[1],Math.max(30,roomR),"left");else fit(x-pad,py,pv,ps,COL[1],Math.max(30,roomL),"right");}}chuteLabel[id]=right?[x+pad,y-size*.7,x+pad+lw,y+size*.7]:[x-pad-lw,y-size*.7,x-pad,y+size*.7];}
  }
@@ -347,7 +351,10 @@ function createMode(api){
    // not fit at that size the "N to go" part drops ("Sent 7/8" already says how many are left; no two numbers to add up).
    const mn=Math.max(21,Math.ceil(12.2/(g.scale||1))),tail=" · "+Math.floor(s.score||0)+(map.target?" · "+t().medalAt(map.target):""),
     l2a=t().hud2Done+" "+count(s)+(map.endless?"":" · "+t().hud2Left(Math.max(0,(s.total|0)-(s.delivered|0)))+" · "+starTxt(liveStars(s)))+tail,
-    l2=fitSize(l2a,mn,456)<mn?t().hud2Done+" "+count(s)+(map.endless?"":" · "+starTxt(liveStars(s)))+tail:l2a,
+    // parcel-9 G3: the short forms keep "N to go" so the two numbers still add up: first tighter separators, then no stars
+    // (the stars are also on the goal line under the bar).
+    l2b=l2a.split(" · ").join("·"),l2c=t().hud2Done+" "+count(s)+(map.endless?"":"·"+t().hud2Left(Math.max(0,(s.total|0)-(s.delivered|0))))+tail.split(" · ").join("·"),
+    l2=fitSize(l2a,mn,456)>=mn?l2a:fitSize(l2b,mn,456)>=mn?l2b:l2c,
     s2=fitSize(l2,mn,456);hud2={text:l2,size:s2,css:s2*(g.scale||1)};
    box(30,16,480,96,pl.head,15,pl.headEdge);fit(270,44,l1,22,starFx>0||(s.returns|0)>=(s.maxReturns||5)-1&&!map.noFail?BAD:pl.text,456);txt(270,82,l2,s2,pl.text,"center");goalBar(g,30,116,480);
    const gl=goalText();if(gl){c.font=font(20);const gw=c.measureText(gl).width+28;box(270-gw/2,128,gw,30,INK,10,COL[1]);fit(270,143,gl,20,COL[1],500);}
@@ -532,7 +539,8 @@ function createMode(api){
    case"open":{const tk=(e.nodes||[]).find(id=>node(id).type==="truck");say(t().opened(t().colour[node(tk)?.colour]||""),COL[1],3);sfx("shift");api.vibrate?.(20);break;}
    case"locked":{if(map.id==="m5"&&!gDone.lock){gDone.lock=1;holdT=1;say(t().gLock,COL[1],2.8);sfx("drop");break;}if(pops.some(q=>q.lane&&q.text===t().gLock&&q.life>.8)){sfx("drop");break;}if(!pops.some(q=>q.lock===e.id&&q.life>1)){sfx("drop");say(t().locked((e.left||0).toFixed(1)),g.pl.text);pops[pops.length-1].lock=e.id;}break;}
    case"ramp":{say(t().ramp(Math.round(((e.mul||1)-1)*100)),COL[1],2.4);sfx("shift");break;}
-   case"peak":{say(t().peak(e.left|0),COL[1],2);sfx("shift");api.vibrate?.(20);break;}
+   // parcel-9 G6 (1): the rush line's count is the HUD's "to go" (every box not yet delivered), not boxes still to come.
+   case"peak":{say(t().peak(Math.max(0,(s.total|0)-(s.delivered|0))),COL[1],2);sfx("shift");api.vibrate?.(20);break;}
    case"deliver":{const [x,y]=at(g,e.truck),st=e.streak|0,gain=10+2*Math.min(st,10)+(e.express?30:0);
     if(!g.P)pop((e.express?t().express+" ":"")+"+"+gain,x,y-g.cell*.75,COL[p.colour]||COL[0],g.pl.pop+Math.min(st,12));
     api.burst(x,y,COL[p.colour]||COL[0],15);sfx(st>0&&st%4===0?"perfect":"sort");api.vibrate?.(8);
@@ -566,7 +574,7 @@ function createMode(api){
   if(ended)return;ended=true;lastRun=map.id+"|"+api.seed;
   const s=sim.state,r=sim.result(),done=s.phase==="done";
   // The page's card also counts boxes sent round (forgiven); sim.result() itself is unchanged.
-  window.mwTrackResult=Object.assign({},r,{forgiven:s.forgiven|0});
+  window.mwTrackResult=Object.assign({},r,{forgiven:s.forgiven|0,callSeen:callShown?1:0});
   // Overtime is not a day of the week (dayDone stays 0); its parcels count for the overtime badge. early: parcels called early.
   const ot=!!map.endless,dayDone=done&&!ot,overtime=ot?r.delivered|0:0,early=s.rushes|0;
   window.mwParcelResult={dayDone,stars:r.stars,shift:dayNo(),delivered:r.delivered,perfects:0,trucks:truckOuts,early,overtime,seed:api.seed};
@@ -611,7 +619,7 @@ function createMode(api){
    edges=sim.edges();
    const ids=Object.keys(map.nodes),ty=k=>ids.filter(id=>map.nodes[id].type===k);
    swIds=ty("switch");sdIds=ty("siding");trIds=ty("truck");spIds=(map.spawns&&map.spawns.length?map.spawns:ty("spawn")).slice();
-   pops=[];outWhy={};callBtn=null;callBtns={};callRing={};lockTag=null;lockRect=null;lockClears=0;waitSaid=-9;hintY=930;lastScore=0;infoT=0;hudAt=null;guide=null;guideOff=0;lastGuide=null;guideSince=0;heldFor=0;tapFx=null;needNow=null;holdT=0;starWas=3;starFx=0;gDone={};riskArm=0;ended=false;truckOuts=0;holds=0;mysteryOk=0;maxStreak=0;
+   pops=[];outWhy={};callShown=false;callBtn=null;callBtns={};callRing={};lockTag=null;lockRect=null;lockClears=0;waitSaid=-9;hintY=930;lastScore=0;infoT=0;hudAt=null;guide=null;guideOff=0;lastGuide=null;guideSince=0;heldFor=0;tapFx=null;needNow=null;holdT=0;starWas=3;starFx=0;gDone={};riskArm=0;ended=false;truckOuts=0;holds=0;mysteryOk=0;maxStreak=0;
    if(sim.on)sim.on(onEvent);
    window.mwMiniDelivered=0;
    window.mwMiniStats={delivered:0,streak:0,maxStreak:0,misses:0,clean5:0,clean10:0,express:0,gifts:0,shifts:0,perfects:0,trucks:0,holds:0,mystery:0,wild:0,shiftReached:dayNo(),dayDone:0,stars:0,overtime:0,early:0};

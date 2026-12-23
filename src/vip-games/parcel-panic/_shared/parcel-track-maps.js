@@ -9,7 +9,7 @@ TRACK.MAPS=[
   nodes:{A:{x:2,y:0,type:"spawn"},S1:{x:2,y:3,type:"switch",out:["L1","R1"],start:0},
    L1:{x:0,y:3},R1:{x:4,y:3},T0:truck(0,7,0,3,5),T1:truck(4,7,1,3,5)},
   edges:[["A","S1"],["S1","L1"],["S1","R1"],["L1","T0"],["R1","T1"]],
-  parcels:{count:8,gap:2.6,first:0.6,colours:[0,1],express:0,mystery:0,expressTime:14,squeeze:true},spawns:["A"],
+  parcels:{count:8,gap:3.7,first:0.6,colours:[0,1],express:0,mystery:0,expressTime:14,squeeze:true},spawns:["A"],
   // parcel-8b (director 19:33Z DIFFICULTY 4): Day 1 is 8 boxes and its belt runs 15% faster from the 5th box on.
   rampAfter:4,rampMul:1.15},
 
