@@ -66,7 +66,7 @@ goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main que
 export const PULL=Object.freeze({first:["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗","Skye is hurt · the square's wild cats took Gran's tassel"],
  /* rule J4: the first result card says what comes next (story-1: the first wild fight teaches Skill 1; its Ultimate is hidden) */hint:["下一场：野猫会反击，你会学到一招新技能","Next: wild cats hit back, and you learn a new move"],
  w2:n=>n>0?["铃穗还差 1 根 · 下一场：码头的野猫 · 🔒 回忆还差 "+n+" 铃音","1 tassel cord to go · next: the dock's wild cat · 🔒 memory: "+n+" more Chimes"]:["铃穗还差 1 根 · 下一场：码头的野猫 · 回忆可以听了","1 tassel cord to go · next: the dock's wild cat · a memory is ready to hear"]});
-/* story-1: the first card names the one thing fight 1 taught */export const JDODGE=n=>{const d=Math.min(3,n|0);return d>=3?["躲开 3/3：你打穿了铃舌兽！","Dodged 3/3: you broke through!"]:["躲开 "+d+"/3 · 等圈合上再闪","Dodged "+d+"/3 · dodge as the ring closes"];};
+/* story-1: the first card names the one thing fight 1 taught */export const JDODGE=n=>{const d=Math.min(2,n|0);return d>=2?["躲开 2/2：你打穿了铃舌兽！","Dodged 2/2: you broke through!"]:["躲开 "+d+"/2 · 等圈合上再闪","Dodged "+d+"/2 · dodge as the ring closes"];};
 /* starbell-10: one skill comment on the first card, with the same 准 n/2 as the HUD */export const JMARK=n=>{const d=Math.min(2,n|0);return d>=2?["准 2/2：干净！+1 铃音","Perfect 2/2: clean! +1 Chime"]:["准 "+d+"/2 · 等圈合上再闪","Perfect "+d+"/2 · dodge as the ring closes"];};
 /* starbell-10: a perfect dodge stuns it 3 s and opens the counter; an early one only staggers it */export const LUNGE_DODGE=Object.freeze(["准！它晕住 3 秒，你反击打赢","Perfect! It was stunned 3 s and you countered"]);
 export const LUNGE_EARLY=Object.freeze(["躲开了，但早了：等圈合上再闪","Dodged, but early: wait for the ring"]);

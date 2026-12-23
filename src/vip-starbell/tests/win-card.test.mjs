@@ -68,7 +68,7 @@ check('starbell-5 r7: the card opens on Victory, folds extras into Details, keep
  const rd=f=>fs.readFileSync(fileURLToPath(new URL(f,import.meta.url)),'utf8');const src=rd('../game/js/rpg/win-card.mjs'),rc=rd('../game/js/resonance/regional-combat.mjs'),bt=rd('../game/js/battle.js');
  assert.match(src,/"details","rc-more"/);assert.match(src,/\["胜利！","Victory! "\]/);assert.match(src,/if\(card\.did\)face\.append/);/* starbell-10: the first card folds did into Details (face=more) */assert.match(src,/const F=!!card\.first,face=F\?more:box;/);assert.match(src,/\[data-next-scene\]\[data-quest-kind="main"\]/);assert.match(src,/if\(!goalEl\.isConnected\)/);
  assert.match(rc,/const guidedFirst=b=>!!\(b\._guidedGuardian&&b\._firstSafe\)/);assert.match(rc,/lungeFight=b\.libraryEncounter\?\.bossId==="bellhouse"\|\|\(guidedFirst\(b\)/);assert.ok(!/b\._guidedGuardian\?\.4/.test(rc));
- assert.match(bt,/this\._guidedGuardian&&this\._firstSafe&&\(this\._sbDodges\|0\)<3/);/* story-1: toughness segments replace the one-lunge hold */
+ assert.match(bt,/this\._guidedGuardian&&this\._firstSafe&&\(this\._sbDodges\|0\)<2/);/* story-1: toughness segments replace the one-lunge hold */
 });
 check('Addendum A change 1: the card names what the first-fight lunge answer earned',()=>{
  const S={...hero(2,5),vipRpg:{v:1,firstWin:1}};globalThis.State.S=S;

@@ -2783,7 +2783,7 @@ const UI = {
 
     // first-play audit 19:34Z item 4: one line bridges cozy exploring and the real-time fight
     if(!card.querySelector('.sb-fight-bridge')){const b=document.createElement('p');b.className='sub sb-fight-bridge';b.textContent=en?'Real-time fight: you dodge, your cat attacks by itself.':'实时战斗：你来闪避，猫会自己打。';/* story-1: fight 1 teaches only the dodge */const h=card.querySelector('h2');h?h.after(b):card.prepend(b);}
-    /* rule J2 (Addendum J): the skill mark shows before fight 1 */if(!card.querySelector('.sb-j-prep')){const j=document.createElement('p');j.className='sub sb-j-prep';j.textContent=en?'Dodge 3 lunges to break it':'躲开 3 次扑击，就能打穿它';/* story-1: the fight-1 goal (bar A) *//* starbell-10: the same 准 n/2 as the HUD */(card.querySelector('.sb-fight-bridge')||card.querySelector('h2'))?.after(j);}
+    /* rule J2 (Addendum J): the skill mark shows before fight 1 */if(!card.querySelector('.sb-j-prep')){const j=document.createElement('p');j.className='sub sb-j-prep';j.textContent=en?'Dodge 2 lunges to break it':'躲开 2 次扑击，就能打穿它';/* story-1: the fight-1 goal (bar A) *//* starbell-10: the same 准 n/2 as the HUD */(card.querySelector('.sb-fight-bridge')||card.querySelector('h2'))?.after(j);}
   },
   // VIP guardian prep: clue, Starbell record and mode choice first; team and skills fold into "More".
   condenseGuardianPrep(opts,en){

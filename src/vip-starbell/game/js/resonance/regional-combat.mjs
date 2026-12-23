@@ -433,7 +433,7 @@ function install(){
  const lightWild=region=>region==="harbor"&&!!window.State?.S?.vipRpg?.firstWin&&(window.State.S.vipRpg.wild|0)<2;
  const guidedFirst=b=>!!(b._guidedGuardian&&b._firstSafe);
  /* rule J + starbell-10 (NEXT-ROUND-PLAN rev 2): fight 1 has 4 lunges, the 3rd and 4th lunge twice; 2 perfect dodges earn +1 Chime and break the armour. No hidden HP hold (rule H). */
- const J=Object.freeze({dodges:3/* story-1: dodged lunges that break the 3 toughness segments */,lunges:4,second:.6,glow:.8,tiredAt:.08,hpMul:8,endFailsafe:40,angry:["它更凶了：连扑两次！","Angrier now: it lunges twice!"],tired:["它累坏了：打倒它！","It's worn out: finish it!"]});
+ const J=Object.freeze({dodges:2/* story-1: dodged lunges that break the toughness segments (FUN-CHECK r5: 3 -> 2, fight 1 felt long) */,lunges:4,second:.6,glow:.8,tiredAt:.08,hpMul:8,endFailsafe:40,angry:["它更凶了：连扑两次！","Angrier now: it lunges twice!"],tired:["它累坏了：打倒它！","It's worn out: finish it!"]});
  const GUIDED_LEAD=2.6;/* s: lead-in before the first guided glow, with the line already up */
  /* director 17686126 #2: the decision line is held on screen, just above the player's controls, from the glow until the lunge
     resolves (the old floating text was cut to 11 characters and lasted half a second). The Dodge button pulses meanwhile. */
@@ -450,7 +450,7 @@ function install(){
  /* a sound never breaks a fight: an audio error is swallowed here */const ding=(n,o)=>{try{chime(n,o);}catch{}};
  function pState(b){return b._sbP||(b._sbP={armour:false/* story-1 (bar A: fight 1 teaches one thing): no armour rule, the 3 dodges are the whole lesson */,counterUntil:-1,noPerfect:0,armourShown:false});}
  function pLine(b,pair,ms=2200){const ui=document.getElementById("battle-ui");if(!ui)return;/* D5: one banner at a time; a line raised under the lunge warning waits for it to close */if(document.getElementById("sb-lunge-call")){b._sbPend=[pair,ms];return;}let d=document.getElementById("sb-pounce-line");if(!d){d=document.createElement("div");d.id="sb-pounce-line";d.setAttribute("role","status");ui.append(d);}d._sbPair=[pair,ms];d.textContent=tr(pair);d.classList.add("sb-on");clearTimeout(d._t);d._t=setTimeout(()=>d.classList.remove("sb-on"),ms);}
- function jHud(b,L){const ui=document.getElementById("battle-ui");if(!ui)return;let c=document.getElementById("sb-j-mark");if(!guidedFirst(b)||!L||(!(L.count|0)&&L.phase!=="glow"&&L.phase!=="dash")){c?.remove();return;}if(!c){c=document.createElement("div");c.id="sb-j-mark";c.setAttribute("role","status");ui.append(c);}const t=tr(["躲开 "+Math.min(J.dodges,b._sbDodges|0)+"/"+J.dodges,"Dodged "+Math.min(J.dodges,b._sbDodges|0)+"/"+J.dodges]);/* story-1: the goal is 3 dodges, one counter only */if(c.textContent!==t)c.textContent=t;c.classList.toggle("sb-j-done",(L.perfects|0)>=POUNCE.need);c.classList.toggle("sb-armour",!!pState(b).armour);}
+ function jHud(b,L){const ui=document.getElementById("battle-ui");if(!ui)return;let c=document.getElementById("sb-j-mark");if(!guidedFirst(b)||!L||(!(L.count|0)&&L.phase!=="glow"&&L.phase!=="dash")){c?.remove();return;}if(!c){c=document.createElement("div");c.id="sb-j-mark";c.setAttribute("role","status");ui.append(c);}const t=tr(["躲开 "+Math.min(J.dodges,b._sbDodges|0)+"/"+J.dodges,"Dodged "+Math.min(J.dodges,b._sbDodges|0)+"/"+J.dodges]);/* story-1: the goal is J.dodges dodges, one counter only */if(c.textContent!==t)c.textContent=t;c.classList.toggle("sb-j-done",(L.perfects|0)>=POUNCE.need);c.classList.toggle("sb-armour",!!pState(b).armour);}
  function breakArmour(b){const s=pState(b);if(!s.armour)return;s.armour=false;const me=b.me?.();pLine(b,PT.broke);if(me)b.vfx.text(me.x,me.y-118,tr(["护甲裂开了！","Cracked!"]),TONE.gold,22);chord(1.2);jHud(b,b.regionalCombat?.lunge);}
  function tired(b,e){if(!e?.alive||b._sbTired)return;b._sbTired=true;e.hp=Math.min(e.hp,e.maxhp*J.tiredAt);pLine(b,J.tired);}
  /* the ring closes on the impact point and lands at impact; a dodge made during this lunge is recorded with its lead time */
@@ -464,7 +464,7 @@ function install(){
   if(s.armour&&!armourAfter({perfects:L.perfects|0,since:0}))breakArmour(b);jHud(b,L);
   if(!b._sbJMark&&(L.perfects|0)>=POUNCE.need){b._sbJMark=true;}/* story-1 (supervisor 07:4xZ #1, bar A/B): fight 1 has no Chime bonus, no perfect counter and no centre line for it; the dodge count is the only lesson */
   if(hit)b.vfx.text(me.x,me.y-92,tr(["被扑中了！","Hit!"]),"#ff8a8a",20);/* starbell-10b: the mark lives on the HUD; the float stays short so nothing is cut */
-  /* story-1: a lunge the player dodged (Dodge pressed in this glow, not hit) breaks one toughness segment; after the 3rd the beast is worn out */if(!hit&&L.tap!=null&&(b._sbDodges|0)<J.dodges){b._sbDodges=(b._sbDodges|0)+1;b._sbSegCue=-1;if(me)b.vfx.text(me.x,me.y-118,tr(["韧性碎了一格！","Toughness cracked!"]),TONE.gold,22);if(b._sbDodges>=J.dodges)tired(b,L.e);}jHud(b,L);}
+  /* story-1: a lunge the player dodged (Dodge pressed in this glow, not hit) breaks one toughness segment; after the last one the beast is worn out */if(!hit&&L.tap!=null&&(b._sbDodges|0)<J.dodges){b._sbDodges=(b._sbDodges|0)+1;b._sbSegCue=-1;if(me)b.vfx.text(me.x,me.y-118,tr(["韧性碎了一格！","Toughness cracked!"]),TONE.gold,22);if(b._sbDodges>=J.dodges)tired(b,L.e);}jHud(b,L);}
  /* battle.js calls this on every hit to an enemy: x0.4 grey through the armour, x3 gold in a counter window, else x1 white */
  function pounceHit(b,e){if(!(guidedFirst(b)||b._vipWild))return null;const s=pState(b),st={armour:guidedFirst(b)&&!!s.armour,counter:(b.t||0)<s.counterUntil};
   if(st.armour&&!st.counter&&!s.armourShown){s.armourShown=true;pLine(b,PT.armour,2600);}return {mul:hitMul(st),tone:TONE[hitTone(st)],big:st.counter};}
@@ -480,7 +480,7 @@ function install(){
   const e=(r.lunge&&r.lunge.phase!=="idle"&&r.lunge.e?.alive)?r.lunge.e:b.liveEnemies()[0],me=b.me?.();if(!e||!me)return false;const L=r.lunge||(r.lunge={phase:"idle",next:guidedFirst(b)?GUIDED_LEAD:LUNGE.first,told:false});
   /* starbell-7 (scorer B 08423fd4 #1): the guided lunge is named the moment the lessons end and held through the lead-in, glow and dash, so a still or mashing player sees it. */
   /* starbell-8 item 2 (director 16:07Z): the lunge banner shows only from the wind-up (glow) to the resolve, not through the idle lead-in */
-  if(L.phase==="idle"){if(r.cast)return false;if(guidedFirst(b)&&(b._sbDodges|0)>=J.dodges)return false;/* story-1: the lunges keep coming until 3 are dodged */L.next-=dt;if(L.next>0)return false;
+  if(L.phase==="idle"){if(r.cast)return false;if(guidedFirst(b)&&(b._sbDodges|0)>=J.dodges)return false;/* story-1: the lunges keep coming until J.dodges (2) are dodged */L.next-=dt;if(L.next>0)return false;
    L.phase="glow";L.e=e;L.scale=guidedFirst(b)?ringScale(pState(b).noPerfect):1;if(L.scale<1&&!L.slowShown){L.slowShown=true;b._sbCallHead=PT.slow;}L.t=(guidedFirst(b)?J.glow:LUNGE.glow)/L.scale;L.full=L.t+LUNGE.dash;L.t0=b.t||0;L.tap=null;L.lead=null;L.tx=me.x;L.ty=me.y;L.ox=e.x;L.oy=e.y;L.ring=0;L.safe=new Set();L.safeShown=false;e.pose="windup";L.double=guidedFirst(b)&&(L.count|0)>=2;L.second=false;L.anyHit=false;if(L.double&&!L.angryShown){L.angryShown=true;b.vfx.text(e.x,e.y-84,tr(["连扑两次！","Twice!"]),"#ff9a6a",22);b._sbCallHead=J.angry;/* starbell-10: the full J3 line heads the lunge banner (floats keep 11 characters) */}
    if(!L.told){L.told=true;if(!b._vipWild)/* review s9 r2 #12: the banner alone, one prompt at a time */notice(b,"它发光了——马上扑向你站的地方！点「闪避」或走开。","It glows, then lunges where you stand! Dodge or step away.");}
    b.vfx.text(e.x,e.y-58,tr(["✦ 发光了！","✦ Glowing!"]),"#ffd36b",18);if(guidedFirst(b)||b._vipWild)lungeCall(b,true);return true;}
@@ -503,7 +503,7 @@ function install(){
   // starbell-5: the bell-house rematch uses its glow-then-lunge pattern all fight; the guided first fight gets one real,
   // unprompted lunge after its four lessons (scorer B afa36e3f: "a tutorial wearing a boss costume"), then it can be finished.
   /* review s9 r1 #1: the loop fights (wild 2 and 3) get the glow-then-lunge too, so the +25 dodge / -15 hit Ultimate rule (starbell-9 line 1) and RISK's "when it glows it lunges" are real. */
-  const lungeFight=b.libraryEncounter?.bossId==="bellhouse"||(guidedFirst(b)&&!b.coach&&(b._sbDodges|0)<J.dodges)/* story-1: the lunges keep coming until 3 are dodged */||!!b._vipWild;
+  const lungeFight=b.libraryEncounter?.bossId==="bellhouse"||(guidedFirst(b)&&!b.coach&&(b._sbDodges|0)<J.dodges)/* story-1: the lunges keep coming until J.dodges (2) are dodged */||!!b._vipWild;
   if(lungeFight&&living(b).length&&b.liveEnemies().length&&bellLunge(b,r,dt))return;
   if(guidedFirst(b))return;/* scorer B 9b fix 1 + director fix 5: fight 1 teaches move, attack and dodge only; no guardian bell casts, so no 听铃/回响 there */
   if((r.hazardEnabled===false&&!b.postgameRuins)||!living(b).length||!b.liveEnemies().length)return;
