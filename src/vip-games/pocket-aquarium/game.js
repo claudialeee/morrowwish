@@ -382,8 +382,8 @@ function hud(){
  $('best').textContent=String(!r?best:r.mode==='day'?fin(save.days[r.index+1]?.best):r.mode==='open'?fin(save.open):save.daily?.date===r.cfg.daily?fin(save.daily.best):0);$('bestLbl').textContent=l.best;
  let msg=(r&&r.noRefill)||(!r&&document.body.classList.contains('grow-ui'))?(r&&r.noRefill&&gLevel&&gLevel(r)?l.gHintLevel:l.gHint):l.hint,urgent=false;
  if(r&&state==='playing'){
-  /* rule H2 (scorer A aquarium-9 item 1): on grow days only an order fish (need, bonus, promise) is urged; a hungry fish with no order
-   gets a no-need line, since feeding it is waste (costs ★3) */const ro=r.mode==='grow'&&growRoles&&r.cfg.order?.fish?.length?growRoles(r):null,isOrd=k=>!ro||['need','bonus','promise'].includes(ro[k]?.kind);
+  /* rule H2 (scorer A aquarium-9 item 1): on the days where feeding a fish with no order is waste (gSpareDay: Days 1-3, costs ★3) only an
+   order fish (need, bonus, promise) is urged or named; a hungry spare gets a no-need line */const ro=r.mode==='grow'&&growRoles&&gSpareDay&&gSpareDay(r)&&r.cfg.order?.fish?.length?growRoles(r):null,isOrd=k=>!ro||['need','bonus','promise'].includes(ro[k]?.kind);
   if(r.coachStep===1&&!(r.noRefill&&r.stock<=3)){const f=r.fish.find((f,k)=>f.hunger>=0&&f.sulk<=0&&isOrd(k));if(f){urgent=f.hunger>=f.sp.peck;msg=urgent?tr(l.coachUrgent,{f:l.foods[f.type]}):tr(l.coachFirst,{c:l.colorA[f.type],m:String(f.type+1),f:l.foods[f.type]});}}
   else if(r.coachStep===2)msg=l.coachSecond;
   else if(r.intro>0)msg=r.introText();
@@ -1141,7 +1141,7 @@ hook('hud',r=>{
  r.introText=()=>{const v=gVisitor(r.cfg);return e.twistMsg&&r.t<e.twistUntil?e.twistMsg:e.told?(r.cfg.bonus&&!gBonusMet(r)?tr(e.tip&&gTipLeft(r)>0?L().gShowHowTip:L().gShowHow,{v:v[0],n:Math.max(1,Math.ceil(Math.max(0,r.time-gStarWakeAt(r))+4))}):tr(L().gShowHowNo,{v:v[0]})):gWantsLine(r.cfg);};/* bar B: one sentence; the food count is on the chip */
  // first tip with no bubble showing yet: say to wait for one (a fish eats only while it shows its food bubble); the
  // intro, twist and swap lines and an urgent food warning all win over it
- if(state==='playing'&&r.coachStep===1&&r.stock>3){const c=$('coach'),ro=growRoles(r),m=r.fish.some((f,k)=>f.hunger>=0&&f.sulk<=0&&['need','bonus','promise'].includes(ro[k]?.kind))?l.gTapBubble:l.gWaitBubble;/* rule H2: only an order fish's bubble is the one to tap */if(!c.classList.contains('urgent')&&c.textContent!==m)c.textContent=m;}
+ if(state==='playing'&&r.coachStep===1&&r.stock>3){const c=$('coach'),ro=gSpareDay(r)&&r.cfg.order?.fish?.length?growRoles(r):null,up=k=>r.fish[k].hunger>=0&&r.fish[k].sulk<=0,ord=k=>!ro||['need','bonus','promise'].includes(ro[k]?.kind),m=r.fish.some((f,k)=>up(k)&&ord(k))?l.gTapBubble:r.fish.some((f,k)=>f.sulk<=0&&f.hunger>=f.sp.peck&&ro?.[k]?.kind==='spare')?l.gSpareHungry:l.gWaitBubble;/* rule H2: only an order fish's bubble is the one to tap; a spare's bubble alone is left */if(!c.classList.contains('urgent')&&c.textContent!==m)c.textContent=m;}
  // food that clouds the water: say why, once in a while (the intro, twist and swap lines win over it)
  if(state==='playing'&&e.mudUntil>r.t&&r.stock>3){const c=$('coach'),m=l.gMudWhy;if(!c.classList.contains('urgent')&&c.textContent!==m)c.textContent=m;}
  if(state==='playing'&&r.intro>0){const c=$('coach'),m=r.introText();if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');}
