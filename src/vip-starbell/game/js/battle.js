@@ -7592,7 +7592,7 @@ class CaptureBattle {
     }
     // Ult-ready announcement banner (one-time when the meter first fills).
     // Scorer B afa36e3f #5: never say "ready" while the Ultimate button still shows a cooldown.
-    if(this._ultReadyBanner>0&&!(this.ultCd>0)&&!this.coach&&!this._vipLungeOpen){/* director 17686126 #3: no "Ultimate ready" before lesson 4/4 ends */
+    if(this._ultReadyBanner>0&&!(this.ultCd>0)&&!this.coach&&!this._vipLungeOpen&&!this._fp?.open){/* starbell-10c item 4: not over the finish pick *//* director 17686126 #3: no "Ultimate ready" before lesson 4/4 ends */
       const k=Math.min(1,this._ultReadyBanner/1.4);
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.4); ctx.textAlign='center';
