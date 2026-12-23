@@ -158,7 +158,7 @@ const SCENES={
    [N,route(s)==="chase"?L("她跟你走山路回去，在门牌前站了很久。","She walks back up with you and stands at the tile a long time."):L("她走到门牌前，站了很久。","She goes to the house tile and stands there a long time.")],
    ["marta",L("罗莎说过，小柠檬来的那年，六岁。","Rosa said Little Lemon was six the year she came.")]],next:"reveal"},
  // The reveal plays where you are: at the pier after a clean or near-clean answer, at the tile when she walked up to it herself.
- reveal:{place:s=>route(s)==="chase"&&(s.f.miss||0)<3?"pier":"gate",time:s=>route(s)==="chase"?((s.f.miss||0)>=3?"18:15":"17:30"):((s.f.miss||0)>=3?"20:55":"20:40"),act:4,
+ reveal:{place:s=>(s.f.miss||0)>=3?"gate":route(s)==="chase"?"pier":"terraceNight",time:s=>route(s)==="chase"?((s.f.miss||0)>=3?"18:15":"17:30"):((s.f.miss||0)>=3?"20:55":"20:40"),act:4,
   lines:s=>[[N,L("「门牌上的歪柠檬，是你六岁画的。」","“The wonky lemon on the tile is the one you drew at six.”")],
    [N,L("「那把小椅子，一直是你的。」","“That little chair was always yours.”")]]
    .concat(has(s,"card")&&has(s,"chair")?[[N,L("露琪亚的明信片、吉诺搬的椅子，都是你的。","Lucia's postcard and Gino's chair were both yours.")]]:
@@ -177,7 +177,7 @@ function ending(s){s.secret=has(s,"chair")&&has(s,"card");const clean=!s.f.miss;
 function epilogue(s,id){const out=[];
  if(id==="home")out.push(L("你们赶上了上山的最后一班车。","You catch the last bus up the hill together."),L("八点半，太阳落进海里，你点亮了露台的灯。","At half past eight the sun drops into the sea, and you light the lamp."),
   L("玛尔塔系上围裙，做了罗莎的柠檬面。","Marta ties on her apron and makes Rosa's lemon pasta."));
- if(id==="crates")out.push(L("你们在码头多说了半小时，错过了上山的末班车。","Half an hour more on the pier, and you missed the last bus up."),L("等菜做好时，太阳已经落山了。","By the time dinner is ready, the sun has set."),L("九点，灯亮了。","At nine, the lamp comes on."),
+ if(id==="crates")out.push((s.f.miss||0)>=3?L("你们一起走山路回来时，上山的末班车早就开走了。","You walked up together; the last bus had long gone."):L("你们在码头多说了半小时，错过了上山的末班车。","Half an hour more on the pier, and you missed the last bus up."),L("等菜做好时，太阳已经落山了。","By the time dinner is ready, the sun has set."),L("九点，灯亮了。","At nine, the lamp comes on."),
   L("满桌照样热闹。","The table is just as loud and happy."));
  if(id==="lastboat")out.push(L("玛尔塔把箱子放回了屋里。","Marta carries her case back inside."),L("八点四十五，你们一起点亮了灯，比日落晚一点。","At a quarter to nine you light the lamp together, just after sunset."));
  if(id==="tile")out.push(L("她在门牌下站了很久，才进屋系上围裙。","She stands under the house tile a long time before she ties on her apron."),L("九点多灯才亮起来，晚宴很安静。","The lamp only comes on after nine, and the dinner is quiet."),L("玛尔塔一直坐在你旁边，没说几句话，但很暖。","Marta sits beside you all evening, saying little, but it is warm."));
