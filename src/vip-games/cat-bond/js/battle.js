@@ -479,6 +479,9 @@ class CaptureBattle {
   coachHoldsEnemies() {
     const c = this.coach; if (!c) return false;
     const k = c.steps[c.i]?.key;
+    // C RETURN f54b8d76 item 1: fight 1 (the short coach) holds the wild cat only in the walk step, so from the attack
+    // step on its claws land for real (HP stays floored at 1). The long coach keeps its old holds.
+    if (c.short) return k === 'move';
     return k === 'move' || k === 'attack' || k === 'skill';
   }
 
@@ -490,6 +493,7 @@ class CaptureBattle {
     if(!this.duoReady())return false;
     const d=this.duo,fs=this.team.filter(f=>f.alive&&[d.a.uid,d.b.uid].includes(f.cat.uid));
     this.duoCharge=0;this.duoCd=17;this.duoUses++;
+    const showcaseDuo=!!this._firstDuoShowcase&&this.duoUses===1;
     const x=(fs[0].x+fs[1].x)/2,y=(fs[0].y+fs[1].y)/2;
     const firstColor=this.elemColor(fs[0].element),secondColor=this.elemColor(fs[1].element);
     const mix=d.elementPair;
@@ -556,8 +560,11 @@ class CaptureBattle {
       for(const e of this.liveEnemies().slice()){
         const raw=Math.min(e.maxhp*(.18+(d.tier-1)*.035),
           (fs[0].dmg+fs[1].dmg)*(1.2+.2*d.tier));
-        const damage=raw*Math.max(.8,Math.min(1.2,art.mult||1));
+        let damage=raw*Math.max(.8,Math.min(1.2,art.mult||1));
+        // C RETURN f54b8d76 item 1: fight 2's first Duo (the showcase) visibly empties the Spirit bar, to 8%.
+        if(showcaseDuo)damage=Math.max(damage,e.hp-e.maxhp*.08);
         this.hurtEnemy(e,damage,e.x,e.y,true,true);
+        if(showcaseDuo&&e.alive&&e.hp>e.maxhp*.08)e.hp=Math.max(1,e.maxhp*.08);
         this.vfx.impact(e.x,e.y,hits%2?firstColor:secondColor);hits++;
         e.status=e.status||{};e.tags=e.tags||[];
         // All 21 element pairs use authored statuses; at 60+ trust a
@@ -5186,11 +5193,15 @@ class CaptureBattle {
           if (Math.hypot(tf.x - e.x, tf.y - e.y) < (e.r || 20) + (tf.r || 20) + 8) {
             this.resolveHit(tf, 'wild', { element: e.element }, e.dmg * 0.9, (e.x + tf.x) / 2, (e.y + tf.y) / 2);
             e.swipeCd = 0.8; this.vfx.slash(tf.x, tf.y, Math.atan2(tf.y - e.y, tf.x - e.x), '#ff6b8a', 40, 0.9);
+            // C RETURN f54b8d76 item 1: after its claw lands in fight 1, the wild cat is open for 1 s and takes +50%
+            // (hurtEnemy). A gold ring marks the window; no new text.
+            if (this.firstBattleManual && !this.autoMode) { e._openT = 1.0; this.vfx.ring?.(e.x, e.y, { r0: (e.r || 20) + 26, vr: -40, life: 1.0, color: '#ffd166', width: 3 }); }
             break;
           }
         }
       }
       if (e.staggerT > 0) e.staggerT = Math.max(0, e.staggerT - dt); // 3s break window
+      if (e._openT > 0) e._openT = Math.max(0, e._openT - dt);       // fight 1's post-claw opening (C f54b8d76 item 1)
       if (e._castSlow > 0) e._castSlow = Math.max(0, e._castSlow - dt);
       // Never regenerate partially damaged poise. ONLY a full break unlocks
       // recovery, and the stagger vulnerability must finish before any refill.
@@ -6481,6 +6492,7 @@ class CaptureBattle {
     // Combined vulnerability cap allows stagger (+30%) and armor break (+12%)
     // while preventing status stacking from outgrowing intended skill damage.
     if ((e.staggerT || 0) > 0) vulnerabilityBonus += 0.30;
+    if ((e._openT || 0) > 0) vulnerabilityBonus += 0.50;   // fight 1's 1 s opening after its claw lands
     // Owner 2026-11-26 formula refactor: merged the vulnerableFlat ×1.3 (was applied
     // in resolveHit) into this hurtBucket as +0.30 (Agent C). Single vulnerability
     // channel, single visual tell. Stacks additively in the capped bucket so
