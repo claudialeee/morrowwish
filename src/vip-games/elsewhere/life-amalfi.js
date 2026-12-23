@@ -18,11 +18,11 @@ const CLUES={
   say:L("罗莎让我点灯，请全村吃饭。","Rosa asked me to light the lamp and feed the village."),
   r1:L("信谁都能念，卖房的人也能。","Anyone can read a letter, sellers too."),r2:L("她也给我写过信，这不说明你来过。","She wrote to me too; that doesn't mean you came.")},
  letter:{t:L("没拆的信","The unopened letter"),d:L("酒店公司的收购信，写着「致继承人」。你一直没拆。","A hotel company's offer, addressed “To the heir”. You never opened it."),
-  say:L("这封收购信，我连拆都没拆。","This offer to buy? I never even opened it."),
+  say:L("这封收购信，我连拆都没拆。","I never even opened this offer to buy."),
   r2:L("你没拆信，可你也没来过。","You didn't open it, but you never came either.")},
  mom:{t:L("妈妈的短信","Mum's text"),d:L("「替我问罗莎姨好，你小时候去过的。」","“Say hi to Aunt Rosa for me, you visited her as a kid.”"),
   say:L("我妈说，我小时候来过这儿。","Mum says I came here as a kid."),
-  r1:L("来过又怎样？来过的人也会卖。","So you came once; people who came still sell.")},
+  r1:L("来过一次，也一样会卖。","Coming here once never stopped anyone selling.")},
  list:{t:L("宾客名单","The guest list"),d:L("罗莎的字：吉诺带鱼，露琪亚带蛋糕，广场咖啡馆带酒。","Rosa's hand: Gino brings fish, Lucia the cake, the square's café the wine."),
   say:L("你把罗莎的宾客名单给了我。","You gave me Rosa's guest list."),
   r1:L("名单是我给的，这不说明你不卖。","I gave you that; it doesn't mean you won't sell."),r2:L("名单上没有你的名字。","Your name isn't on that list.")},
@@ -41,22 +41,22 @@ const route=s=>s.f.route==="chase"?"chase":"stay";
 // Dishes: each house you reach brings one, some looks find one more, and staying to cook adds one.
 const HOUSES=["harbor","bakery","square"],EXTRA=["prawn","tart","flower"];
 const dishes=s=>HOUSES.filter(p=>s.visited.includes(p)||s.at===p).length+EXTRA.filter(k=>s.f["x_"+k]).length+(s.f.route==="stay"?1:0);
-const dishLine=(s,name)=>["fx",L("菜 +1："+name[0]+"（共 "+dishes(s)+" 道）","Dish +1: "+name[1]+" ("+dishes(s)+" in all)")];
+const dishLine=(s,name)=>["fx",L("菜 +1："+name[0]+"（共 "+dishes(s)+" 道）","Dish +1: "+name[1]+" ("+dishes(s)+" so far)")];
 const val=(v,s)=>typeof v==="function"?v(s):v;
 // The afternoon clock: the walk to each house is ten minutes, and every look costs twenty.
 const clockAt=s=>{const m=15*60+15+10*(s.visited.length+(SCENES[s.at]?.kind==="search"?1:0))+(s.f.mins||0);return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
 const spot=(t,res,extra={})=>({t,...extra,res:s=>{s.f.mins=(s.f.mins||0)+20;return val(res,s)}});
-const lookLine=[N,L("还有时间看两样，每样二十分钟。","Time for two looks, twenty minutes each.")];
+const lookLine=[N,L("还有时间看两样，有的只是摆设。","Time for two looks; some things are just scenery.")];
 // Who rings at six to say Marta is coming back (two houses of three are always visited, so one of these is always met).
 const caller=s=>s.visited.includes("bakery")?"lucia":s.visited.includes("harbor")?"gino":"cafe";
 // Marta's level-1 memory of your reply, said back to you before her first line.
-const memory=s=>s.f.reply==="no"?["marta",L("你说过不卖，可谁都会这么说。","You said you won't sell, but anyone would say that.")]:
+const memory=s=>s.f.reply==="no"?["marta",L("你说过不卖，可谁都会这么说。","You said you wouldn't sell, but anyone would say that.")]:
  s.f.reply==="cake"?["marta",L("你一来就只想着蛋糕。","All you wanted when you came was cake.")]:["marta",L("你说你还没想好。","You said you hadn't decided.")];
 // A round of level 4: every clue you hold is a card; the right one moves on, a wrong one makes her less sure.
 // Three wrong cards in all, and she goes to look at the house tile herself, so the round can never be lost.
 function round(n){
  const tried=s=>s.f["tried"+n]||[];
- return {place:s=>route(s)==="chase"?"pier":"terraceNight",time:s=>route(s)==="chase"?(n===1?"17:20":"17:25"):(n===1?"20:05":"20:10"),act:4,
+ return {place:s=>route(s)==="chase"?"pier":"terraceNight",time:s=>route(s)==="chase"?(n===1?"17:20":"17:25"):(n===1?"20:25":"20:30"),act:4,
   coach:n===1?L("挑一条线索，回答她的话","Pick the clue that answers her"):L("她换了说法，哪条能回答？","She tries again. Which clue answers this?"),ring:".lf-sheet",
   claim:["marta",n===1?L("你是来卖房子的。","You came here to sell the house."):L("可你根本没来过这儿。","But you've never even been here.")],
   lines:s=>{const again=tried(s).length>0;
@@ -68,7 +68,7 @@ function round(n){
   choices:s=>Object.keys(CLUES).filter(c=>has(s,c)&&!tried(s).includes(c)).map(c=>{const right=c===ANSWER[n],miss=(s.f.miss||0)+1;
    return right?{card:c,ev:c,t:CLUES[c].say,do:s=>{s.f["first"+n]=!tried(s).length},
      res:n===1?[["marta",L("……你连拆都没拆？","…You never even opened it?")],[N,L("她把信封翻过来，封口还粘得好好的。","She turns it over; the flap is still sealed.")],["fx",L("说中了！她信了一半","That answered her! She half believes you")]]:
-      [["marta",L("……你来过？","…You've been here?")],["marta",L("罗莎说过，小柠檬来的那年，六岁。","Rosa said Little Lemon was six the year she came.")],["fx",L("说中了！她看向门牌","That answered her! She looks at the tile")]],go:n===1?"r2":"reveal"}:
+      [["marta",L("……你来过？","…You've been here?")],["marta",L("罗莎说过，小柠檬来的那年，六岁。","Rosa said Little Lemon was six the year she came.")],["fx",L("说中了！她愣住了","That answered her! She goes very still")]],go:n===1?"r2":"reveal"}:
     {card:c,ev:c,t:CLUES[c].say,do:s=>{s.f.miss=miss;s.f["tried"+n]=[...tried(s),c]},
      res:[["marta",CLUES[c]["r"+n]],["fx",miss>=3?L("她不想再听了","She has stopped listening"):L("她更犹豫了","She is even less sure")]],go:miss>=3?"tile":"r"+n}})};
 }
@@ -83,12 +83,12 @@ const SCENES={
    [N,L("现在三点，太阳八点半落山。","It's three now, and the sun sets at half past eight.")],
    ["rosa",L("日落时点亮露台的灯，请全村来吃饭。","Light the terrace lamp at sunset, and ask the whole village to dinner.")]],next:"marta"},
  marta:{place:"terrace",time:"15:05",act:1,clue:"letter",coach:L("你怎么回她？","How do you answer her?"),
-  lines:[["marta",L("晚宴我取消了。","I've cancelled the dinner.")],
-   [N,L("管家玛尔塔放下一封没拆的信。","Marta, the housekeeper, puts down an unopened letter.")],
+  lines:[[N,L("管家玛尔塔放下一封没拆的信。","Marta, the housekeeper, puts down an unopened letter.")],
+   ["marta",L("晚宴我取消了。","I've cancelled the dinner.")],
    ["marta",L("你是来卖房子的吧？","You're here to sell the house, aren't you?")]],
   choices:[
    {t:L("不卖。","I'm not selling."),clue:"list",do:s=>{s.f.reply="no"},
-    res:[["marta",L("……那这个给你。","…Then you'd better have this.")],["fx",L("玛尔塔记住了：你说不卖","Marta will remember: you said you won't sell")],
+    res:[["marta",L("……那这个给你。","…Then you'd better have this.")],["fx",L("玛尔塔记住了：你说不卖","Marta will remember: you said you wouldn't sell")],
      ["marta",L("可五点半的船，我还是要走。","But I'm still taking the half-five boat.")]]},
    {t:L("我还没想好。","I haven't decided yet."),do:s=>{s.f.reply="maybe"},
     res:[["marta",L("至少你说了实话。","At least that's honest.")],["fx",L("玛尔塔记住了：你说了实话","Marta will remember: you were honest")],
@@ -101,21 +101,21 @@ const SCENES={
   lines:[[N,L("她提着箱子回屋了，你的手机一震。","She takes her case indoors, and your phone buzzes.")],
    ["mom",L("替我问罗莎姨好，你小时候去过的。","Say hi to Aunt Rosa for me, you visited her as a kid.")]],next:"plan"},
  // Level 2 (15:15-17:00): two houses of three, every look twenty minutes; any two bring food.
- plan:{place:"map",time:clockAt,act:2,kind:"hub",coach:L("日落前，请两家帮手来。","Before sunset, bring two helpers to dinner."),
-  lines:s=>s.visited.length>=2?[[N,L("山下传来五点的钟声。","Down the hill, the bell strikes five.")]]:s.visited.length?[[N,L("还来得及再去一家。","There's time for one more house.")]]:
+ plan:{place:"map",time:clockAt,act:2,kind:"hub",coach:s=>s.visited.length<2?L("日落前，请两家帮手来。","Before sunset, bring two helpers to dinner."):null,
+  lines:s=>s.visited.length>=2?[[N,L("两家都答应了，你回到别墅。","Both houses said yes, and you head back to the villa.")]]:s.visited.length?[[N,L("还来得及再去一家。","There's time for one more house.")]]:
    [[N,L("玛尔塔把订好的菜全退了。","Marta has cancelled every bit of the food.")],[N,L("三家帮手，只来得及去两家。","Three helpers, and time to visit only two.")]].concat(has(s,"list")?[[N,L("名单上写着，每家会带什么菜。","The guest list says what each house brings.")]]:[]),
   spots:HOUSES,max:2,after:"five"},
  harbor:{place:"harbor",time:clockAt,act:2,kind:"search",looks:2,title:L("渔港","The harbour"),
-  lines:s=>[[N,L("渔港边，吉诺在补渔网。","At the harbour, Gino is mending a net.")],["gino",L("取消？罗莎的晚宴从来没取消过。","Cancelled? Rosa's dinner has never once been cancelled.")],
+  lines:s=>[[N,L("渔港边，吉诺在补渔网。","At the harbour, Gino is mending a net.")],["gino",L("罗莎的晚宴，从来没取消过。","Rosa's dinner has never once been cancelled.")],
    ["gino",L("我去，带一桶烤鱼。","I'll come, with a bucket of grilled fish.")],dishLine(s,L("烤鱼","grilled fish")),lookLine],
   spots:[
-   spot(L("屋檐下的小椅子","The little chair under the eaves"),[[N,L("屋檐下挂着一把小小的儿童椅。","A tiny child's chair hangs under the eaves.")],
+   spot(L("墙上的旧照片","The old photos on the wall"),[[N,L("每年晚宴的合影里，都有一把空着的儿童椅。","Every year's dinner photo has one empty child's chair.")],
     ["gino",L("罗莎每年让我多搬一把小椅子上山。","Every year Rosa had me carry one extra little chair up.")],["gino",L("说是给一个会回来的孩子。","For a child who would come back, she said.")]],{clue:"chair"}),
    spot(L("吉诺的冰柜","Gino's cool box"),s=>{s.f.x_prawn=true;return [[N,L("冰柜里是今早的红虾。","Inside are this morning's red prawns.")],["gino",L("都拿去，罗莎最爱这个。","Take them all; Rosa loved these.")],dishLine(s,L("红虾","red prawns"))]}),
    spot(L("船头的名字","The name on the bow"),[[N,L("船头漆着「罗莎号」，漆掉了一半。","The bow says ROSA, the paint half gone.")]]),
    spot(L("渔网里的猫","The cat in the net"),[[N,L("一只橘猫睡在渔网里，冲你打了个哈欠。","A ginger cat asleep in the net yawns at you.")]])]},
  bakery:{place:"bakery",time:clockAt,act:2,kind:"search",looks:2,title:L("面包房","The bakery"),
-  lines:s=>[[N,L("面包房里全是柠檬的香味。","The bakery smells of lemons.")],["lucia",L("取消？我才不信。","Cancelled? I never believed it.")],
+  lines:s=>[[N,L("面包房里全是柠檬的香味。","The bakery smells of lemons.")],["lucia",L("说取消，我才不信。","I never believed it was cancelled.")],
    ["lucia",L("罗莎的柠檬蛋糕，我早上就烤好了。","I baked Rosa's lemon cake this morning.")],dishLine(s,L("柠檬蛋糕","lemon cake")),lookLine],
   spots:[
    spot(L("墙上的旧明信片","The old postcard on the wall"),[[N,L("墙上钉着一张旧明信片，画着一只歪柠檬。","An old postcard is pinned up, with a wonky lemon on it.")],
@@ -124,7 +124,7 @@ const SCENES={
    spot(L("柜台上的电话本","The phone book on the counter"),[[N,L("电话本翻开着，停在「玛尔塔」那一页。","The phone book lies open at Marta's page.")]]),
    spot(L("面粉袋","The flour sacks"),[[N,L("你靠了一下面粉袋，袖子白了一半。","You lean on a flour sack, and half your sleeve turns white.")]])]},
  square:{place:"square",time:clockAt,act:2,kind:"search",looks:2,title:L("广场","The square"),
-  lines:s=>[[N,L("广场的咖啡馆门口，老板在搬椅子。","Outside the café on the square, the owner is stacking chairs.")],["cafe",L("取消了？那这箱酒给谁喝？","Cancelled? Then who drinks this case of wine?")],
+  lines:s=>[[N,L("广场的咖啡馆门口，老板在搬椅子。","Outside the café on the square, the owner is stacking chairs.")],["cafe",L("取消了，那这箱酒给谁喝？","If it's cancelled, who drinks this case of wine?")],
    ["cafe",L("我带番茄沙拉和酒上山。","I'll bring tomato salad and the wine up.")],dishLine(s,L("番茄沙拉","tomato salad")),lookLine],
   spots:[
    spot(L("告示栏","The noticeboard"),[[N,L("告示是玛尔塔的字：「罗莎的晚宴今年取消。」","A notice in Marta's hand: “Rosa's dinner is cancelled this year.”")],[N,L("你把它揭了下来。","You take it down.")]],{clue:"notice"}),
@@ -138,29 +138,31 @@ const SCENES={
    [N,L("船五点半开，灶上的水也开了。","The boat leaves at half five, and the pot is boiling.")]],
   choices:[
    {t:L("追去码头","Run after her to the pier"),ev:"chase",do:s=>{s.f.route="chase"},
-    res:[[N,L("你关了火，一路跑下山。","You turn off the stove and run down the hill.")],["fx",L("少备一道菜","One dish fewer")]]},
+    res:[[N,L("你关了火，一路跑下山。","You turn off the stove and run down the hill.")],["fx",L("那锅番茄炖菜，没做成","The tomato stew never gets made")]]},
    {t:L("留下备菜","Stay and cook"),ev:"stay",do:s=>{s.f.route="stay"},
     res:s=>[[N,L("你系上罗莎的围裙。","You tie on Rosa's apron.")],[N,L("汽笛又响了一声，船开走了。","The horn sounds again, and the boat pulls away.")],dishLine(s,L("罗莎的番茄炖菜","Rosa's tomato stew"))]}],
   res_timeout:s=>{s.f.route="stay";s.f.froze=true;return [[N,L("你还没拿定主意，船就开走了。","Before you can decide, the boat pulls away.")],
    [N,L("你回到锅前，系上了罗莎的围裙。","You go back to the pot and tie on Rosa's apron.")],dishLine(s,L("罗莎的番茄炖菜","Rosa's tomato stew"))]},
-  next:s=>route(s)==="chase"?"r1":"boat"},
+  next:s=>route(s)==="chase"?"r1":"call"},
  // Level 4: the two lines, at the pier (17:20) or on the terrace after the last boat (20:00).
- boat:{place:"terraceNight",time:"20:00",act:4,
-  lines:s=>{const c=caller(s),who=PEOPLE[c];return [[N,L("六点，"+who[0]+"打来电话。","At six, "+(c==="cafe"?"the café owner":who[1])+" rings.")],
+ call:{place:"kitchen",time:"18:00",act:4,
+  lines:s=>{const c=caller(s),who=PEOPLE[c];return [[N,L("锅里咕嘟咕嘟，"+who[0]+"打来电话。","The pot is bubbling when "+(c==="cafe"?"the café owner":who[1])+" phones.")],
    [c,L("我跟玛尔塔说了，你在做罗莎的菜。","I told Marta you're cooking Rosa's dinner.")],[c,L("她坐八点的末班船回来。","She's coming back on the eight o'clock boat.")],
-   [N,L("灯，你想等她回来一起点。","You want to wait and light the lamp with her.")],[N,L("八点，末班船靠岸了。","At eight, the last boat comes in.")]]},
-  next:"r1"},
+   [N,L("灯，你想等她回来一起点。","You want to wait and light the lamp with her.")]]},
+  next:"boat"},
+ boat:{place:"terraceNight",time:"20:00",act:4,lines:[[N,L("八点，末班船靠岸了。","At eight, the last boat comes in.")],[N,L("你站在露台上，看着她一步一步爬上山。","From the terrace you watch her climb the hill, step by step.")]],next:"r1"},
  r1:round(1),r2:round(2),
  // Three wrong cards: she reads the text herself and goes to the tile. Still a good night, just a slower one.
- tile:{place:s=>route(s)==="chase"?"gate":"terraceNight",time:s=>route(s)==="chase"?"18:10":"20:40",act:4,
+ tile:{place:s=>route(s)==="chase"?"gate":"terraceNight",time:s=>route(s)==="chase"?"18:10":"20:50",act:4,
   lines:s=>[[N,L("玛尔塔没再说话，拿过了你的手机。","Marta says nothing more and takes your phone.")],[N,L("她看见了妈妈那条短信。","She reads your mum's text.")],
    [N,route(s)==="chase"?L("她跟你走山路回去，在门牌前站了很久。","She walks back up with you and stands at the tile a long time."):L("她走到门牌前，站了很久。","She goes to the house tile and stands there a long time.")],
    ["marta",L("罗莎说过，小柠檬来的那年，六岁。","Rosa said Little Lemon was six the year she came.")]],next:"reveal"},
- reveal:{place:"gate",time:s=>route(s)==="chase"?(s.f.miss?"18:15":"17:30"):(s.f.miss?"20:45":"20:15"),act:4,
+ reveal:{place:"gate",time:s=>route(s)==="chase"?(s.f.miss?"18:15":"17:30"):(s.f.miss?"20:55":"20:40"),act:4,
   lines:s=>[[N,L("「门牌上的歪柠檬，是你六岁画的。」","“The wonky lemon on the tile is the one you drew at six.”")],
    [N,L("「那把小椅子，一直是你的。」","“That little chair was always yours.”")]]
-   .concat(has(s,"card")?[[N,L("露琪亚墙上那张明信片，也是你画的。","The postcard on Lucia's wall was yours too.")]]:[])
-   .concat(has(s,"chair")?[[N,L("吉诺每年多搬上山的，就是这一把。","The chair Gino carried up every year was this one.")]]:[])
+   .concat(has(s,"card")&&has(s,"chair")?[[N,L("露琪亚的明信片、吉诺搬的椅子，都是你的。","Lucia's postcard and Gino's chair were both yours.")]]:
+    has(s,"card")?[[N,L("露琪亚墙上那张明信片，也是你画的。","The postcard on Lucia's wall was yours too.")]]:
+    has(s,"chair")?[[N,L("吉诺每年多搬上山的，就是这一把。","The chair Gino carried up every year was this one.")]]:[])
    .concat([["marta",L("你就是小柠檬。","You're Little Lemon.")]]),next:"end"},
  end:{place:"terraceNight",time:s=>({home:"20:30",crates:"21:00",lastboat:"20:45",tile:"21:10"})[s.ending]||"20:30",act:4,kind:"end"}};
 const ENDINGS=[
@@ -174,11 +176,13 @@ function ending(s){s.secret=has(s,"chair")&&has(s,"card");const clean=!s.f.miss;
 function epilogue(s,id){const out=[];
  if(id==="home")out.push(L("你们赶上了上山的最后一班车。","You catch the last bus up the hill together."),L("八点半，太阳落进海里，你点亮了露台的灯。","At half past eight the sun drops into the sea, and you light the lamp."),
   L("玛尔塔系上围裙，做了罗莎的柠檬面。","Marta ties on her apron and makes Rosa's lemon pasta."));
- if(id==="crates")out.push(L("你们在码头多说了半小时，上山的车早走了。","Half an hour more on the pier, and the last bus up had gone."),L("你们抬着箱子走山路回去，灯在日落后才亮。","You carry her case up the path, and the lamp is lit after sunset."),
+ if(id==="crates")out.push(L("你们在码头多说了半小时，上山的车早走了。","Half an hour more on the pier, and the last bus up had gone."),L("你们抬着箱子走山路回去，菜做好时，太阳已经落山了。","You carry her case up the path; by the time dinner is ready, the sun has set."),L("九点，灯亮了。","At nine, the lamp comes on."),
   L("满桌照样热闹。","The table is just as loud and happy."));
- if(id==="lastboat")out.push(L("玛尔塔把箱子放回了屋里。","Marta carries her case back inside."),L("八点四十五，灯亮了，比日落晚一点。","At a quarter to nine the lamp comes on, just after sunset."));
- if(id==="tile")out.push(L("晚宴很简单，几道菜，一盏灯。","The dinner is simple: a few dishes, one lamp."),L("玛尔塔一直坐在你旁边，没说几句话，但很暖。","Marta sits beside you all evening, saying little, but it is warm."));
- out.push(L("村民们举着灯笼上山来了，桌上一共 "+dishes(s)+" 道菜。","The village comes up the hill with lanterns, to "+dishes(s)+" dishes on the table."));
+ if(id==="lastboat")out.push(L("玛尔塔把箱子放回了屋里。","Marta carries her case back inside."),L("八点四十五，你们一起点亮了灯，比日落晚一点。","At a quarter to nine you light the lamp together, just after sunset."));
+ if(id==="tile")out.push(L("她在门牌下站了很久，才进屋系上围裙。","She stands under the house tile a long time before she ties on her apron."),L("九点多，灯才亮起来。晚宴很安静。","The lamp only comes on after nine. It is a quiet dinner."),L("玛尔塔一直坐在你旁边，没说几句话，但很暖。","Marta sits beside you all evening, saying little, but it is warm."));
+ out.push(L("村民们举着灯笼上山来了。","The village comes up the hill with lanterns."),L("桌上一共 "+dishes(s)+" 道菜。","There are "+dishes(s)+" dishes on the table."));
+ if(s.visited.includes("harbor"))out.push(L("吉诺坐回了露台上他的老位子。","Gino sits back down in his old seat on the terrace."));
+ if(s.f.reply==="cake"&&!s.visited.includes("bakery"))out.push(L("露琪亚听说了，还是把柠檬蛋糕送上了山。","Lucia heard, and sent her lemon cake up the hill anyway."));
  out.push(s.f.reply==="no"?L("玛尔塔说：「你说不卖的时候，我差点就信了。」","Marta says: “When you said you wouldn't sell, I nearly believed you.”"):
   s.f.reply==="cake"?L("玛尔塔切下第一块蛋糕给你：「你不是想先吃蛋糕吗？」","Marta cuts you the first slice of cake: “You wanted cake first, didn't you?”"):
   L("玛尔塔说：「你说你还没想好。现在想好了吧？」","Marta says: “You said you hadn't decided. Have you now?”"));
@@ -188,11 +192,11 @@ function epilogue(s,id){const out=[];
  if(s.secret)out.push(L("她从围裙口袋里掏出一张明信片：「给小柠檬。欢迎回家。——罗莎」","From her apron pocket she takes a postcard: “For Little Lemon. Welcome home. — Rosa”"));
  return out}
 function tease(s){
- if(!s.visited.includes("harbor"))return L("渔港的吉诺，每年替罗莎往山上搬一样东西。","Every year Gino at the harbour carried something up the hill for Rosa.");
- if(!s.visited.includes("bakery"))return L("露琪亚面包房的墙上，钉着一张旧明信片。","An old postcard is pinned to the wall of Lucia's bakery.");
- if(!has(s,"chair")||!has(s,"card"))return L("吉诺和露琪亚那里，还有你没看的东西。","Gino and Lucia still have something you didn't look at.");
- if(route(s)==="stay")return L("五点那声汽笛响的时候，你也可以追下山去。","When the five o'clock horn sounded, you could have run after her.");
- if(s.f.miss)return L("她的两句话，各有一条线索能一次答上。","Each of her two lines has one clue that answers it first time.");
+ if(!s.visited.includes("harbor"))return L("渔港的吉诺，每年替罗莎搬一样东西。","Every year, Gino carried something up for Rosa.");
+ if(!s.visited.includes("bakery"))return L("露琪亚面包房的墙上，钉着一张旧明信片。","An old postcard hangs on Lucia's bakery wall.");
+ if(!has(s,"chair")||!has(s,"card"))return L("吉诺和露琪亚那里，还有你没看的东西。","Gino and Lucia still have something you missed.");
+ if(route(s)==="stay")return L("五点汽笛响时，你也可以追下山去。","At the five o'clock horn, you could run after her.");
+ if(s.f.miss)return L("她的两句话，各有一条线索能答上。","One clue answers each of her two lines.");
  return null}
 // Shown after every ending: the whole truth, with the clue that pointed to each part.
 const TRUTH=[

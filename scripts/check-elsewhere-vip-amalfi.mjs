@@ -24,7 +24,10 @@ let pairs=0;
   if(Array.isArray(v))v.forEach((x,i)=>walk(x,path+'.'+i));else if(v&&typeof v==='object')for(const k of Object.keys(v))walk(v[k],path+'.'+k);
 })(LIFE,'amalfi');
 // Sentence ends: zh 。！？ (a closing quote may follow); en . ! ? at a word end. Ellipses at the start are not ends.
-const sentences=t=>isZh(t)?(t.replace(/^……/,'').match(/[。！？]+[」”]*(?=.)/g)||[]).length+1:(t.replace(/^…/,'').match(/[.!?]+["”]?\s+\S/g)||[]).length+1;
+// A sentence end counts only when more text follows it (a quoted sentence closing the line is one sentence).
+const sentences=t=>{const x=t.replace(/^[…]+/,'').trim(),re=isZh(x)?/[。！？]+[」”』]*/g:/[.!?]+["”’]?(?=\s+\S)/g;let n=1,m;while((m=re.exec(x)))if(m.index+m[0].length<x.length)n++;return n};
+// The engine hands back unsplit lines as their [zh,en] pair: read the language being checked.
+const text=v=>Array.isArray(v)?v[LANG==='zh'?0:1]:v;
 const INSTR_ZH=20,INSTR_EN=12;
 const instrOk=(t,where)=>{const n=isZh(t)?zhLen(t):enLen(t);if(n>(isZh(t)?INSTR_ZH:INSTR_EN))fail('instruction too long ('+n+') at '+where+': '+t)};
 // Engine UI strings the player reads as instructions on a screen.
@@ -35,16 +38,17 @@ let screens=0,taps=0;
 function checkScreen(s,first){
   const sc=LIFE.scenes[s.at];if(sc.kind==='end')return;
   for(const L of ['zh','en']){LANG=L;const groups=core.beats();
-    groups.forEach((g,b)=>{taps++;const story=g.filter(l=>l[0]!=='clue'&&l[0]!=='pick'&&l[0]!=='fx'&&typeof l[1]==='string'&&l[1].trim());
+    groups.forEach((g,b)=>{taps++;const story=g.filter(l=>l[0]!=='clue'&&l[0]!=='pick'&&l[0]!=='fx').map(l=>[l[0],text(l[1])]).filter(([,t])=>{if(typeof t!=='string')fail('a line with no '+LANG+' text at '+s.at);return t.trim()});
+      if(g.some(l=>l[0]==='pick'&&sentences(text(l[1]))>1))fail('your own line must be one sentence at '+s.at+': '+text(g.find(l=>l[0]==='pick')[1]));
       // Bar B: one story sentence per tap (your own pick and a feedback chip ride along).
       if(story.length>1)fail('more than one story line in a tap at '+s.at+': '+JSON.stringify(story));
       for(const [,t] of story){if(sentences(t)>1)fail('more than one sentence in a tap at '+s.at+': '+t);const n=isZh(t)?zhLen(t):enLen(t);if(n>(isZh(t)?24:14))fail('line over the per-tap cap at '+s.at+': '+t)}
       // Bar B: at most two instruction texts on a screen. Coach (first night) + the timer cue / clue-sheet heading / looks counter.
-      const last=b===groups.length-1,coach=first&&(g.some(l=>l[0]==='clue')&&s.clues.length===1?1:(last&&sc.coach&&!s.res?1:0));
+      const last=b===groups.length-1,coach=first&&(g.some(l=>l[0]==='clue')&&s.clues.length===1?1:(last&&val(sc.coach,s)&&!s.res?1:0));
       const extra=last&&!s.res?((val(sc.timer,s)&&sc.choices?1:0)+((sc.choices&&core.choicesOf().some(x=>x.c.card))?1:0)+(sc.kind==='search'?1:0)):0;
       if(coach+extra>2)fail('more than two instruction texts on a screen at '+s.at);screens++})}
   LANG='zh';
-  if(sc.coach)for(const t of val(sc.coach,s))instrOk(t,s.at+' coach');
+  if(val(sc.coach,s))for(const t of val(sc.coach,s))instrOk(t,s.at+' coach');
 }
 // ---- exhaustive walk ----
 const snap=()=>JSON.parse(JSON.stringify(core.s)),restore=x=>{const cur=core.s;for(const k of Object.keys(cur))delete cur[k];Object.assign(cur,JSON.parse(JSON.stringify(x)))};
@@ -58,8 +62,8 @@ function actions(){const sc=core.scene(),s=core.s,out=[];
 function act(a){const sc=core.scene();
   if(a[0]==='jump')core.jump();else if(a[0]==='skip')core.skip();else if(a[0]==='visit')core.visit(a[1]);else if(a[0]==='look')core.look(a[1]);
   else if(a[0]==='pick')core.pick(a[1]);else if(a[0]==='timeout')core.pick(sc.timeout??-1,true);else core.next()}
-const endings={},routes=new Set(),lvl1=new Set();let leaves=0,secret=0,cancelTap=Infinity,maxDepth=0;
-let l4=0;const screenSeen=new Set();const memo=new Set(),EXTRA_N=f=>Object.keys(f).filter(k=>/^x_/.test(k)).length;
+const teases=new Set(),endings={},routes=new Set(),lvl1=new Set();let leaves=0,secret=0,cancelTap=Infinity,maxDepth=0;
+let l4=0;const stack=new Set();const screenSeen=new Set();const memo=new Set(),EXTRA_N=f=>Object.keys(f).filter(k=>/^x_/.test(k)).length;
 const feats={1:new Set(),2:new Set(),3:new Set(),4:new Set()};
 function walk(depth,first,trail){
   if(depth>120)fail('a route did not end: '+trail.join(' '));maxDepth=Math.max(maxDepth,depth);
@@ -70,7 +74,8 @@ function walk(depth,first,trail){
   const late=sc.act>=3,lateS=()=>{const o={...s,picks:0,viewed:0,looked:0,clues:[...s.clues].sort(),visited:[...s.visited].sort(),entryClues:0,f:{...s.f,mins:0}};
     for(const k of Object.keys(o))if(/^out_/.test(k))delete o[k];o.f.dishes=sc.act>=4?0:EXTRA_N(o.f);for(const k of Object.keys(o.f))if(/^x_/.test(k))delete o.f[k];for(const k of ['tried1','tried2'])if(o.f[k])o.f[k]=[...o.f[k]].sort();return o};
   // After level 1, a second night plays exactly like a first one (only the first night's coaching differs, checked on the first).
-  const key=JSON.stringify(late?{...lateS(),runs:0}:{...s,picks:0,viewed:0,runs:sc.act>=2?0:s.runs});if(memo.has(key))return;memo.add(key);
+  const key=JSON.stringify(late?{...lateS(),runs:0}:{...s,picks:0,viewed:0,runs:sc.act>=2?0:s.runs});// A state already on the current path is a loop (a route that never ends); a state finished elsewhere is skipped.
+  if(stack.has(key))fail('a route loops forever at '+s.at+': '+trail.slice(-6).join(' '));if(memo.has(key))return;stack.add(key);
   // Every screen of levels 1-3 is checked; in level 4 (the same lines with different cards held) the first 4000 states are.
   // A screen is checked once per distinct content (its lines, result, looks, cards and clue count).
   const skey=JSON.stringify([s.at,first,s.clues.length===1,s.jumped,s.res,s.looked.map(i=>s['out_'+i]),s.entryClues,val(sc.lines,s),sc.choices&&!s.res?core.choicesOf().map(x=>x.c.card||x.i):0]);
@@ -79,19 +84,23 @@ function walk(depth,first,trail){
   const f=feats[sc.act];if(sc.kind==='hub'||sc.kind==='search')f.add('time: houses and looks');if(sc.choices&&!val(sc.timer,s)&&!core.choicesOf().some(x=>x.c.card))f.add('choice');
   if(val(sc.timer,s)&&sc.choices)f.add('timer');if(sc.choices&&core.choicesOf().some(x=>x.c.card))f.add('clue cards');
   if(sc.kind==='end'){leaves++;const e=LIFE.endings.find(x=>x.id===s.ending);if(!e)fail('unknown ending '+s.ending);if(e.stars<3)fail('a losing ending: '+e.id);
+    {const t=LIFE.tease(s);if(t)t.forEach(x=>teases.add(x))}
     endings[e.id]=(endings[e.id]||0)+1;if(s.secret)secret++;routes.add(s.picks.join('-'));
-    for(const L of ['zh','en']){LANG=L;for(const l of LIFE.epilogue(s,s.ending)){const t=l[L==='zh'?0:1];if(!t)fail('empty epilogue line')}}LANG='zh';return}
+    for(const L of ['zh','en']){LANG=L;for(const l of LIFE.epilogue(s,s.ending)){const t=l[L==='zh'?0:1];if(!t)fail('empty epilogue line')}}LANG='zh';stack.delete(key);memo.add(key);return}
   const here=snap();
   for(const a of actions()){restore(here);const before=core.s.at;act(a);
     if(sc.act===1&&LIFE.scenes[core.s.at].act>1)lvl1.add(core.s.at);
     walk(depth+1,first,trail.concat(before+':'+a.join('/')));}
-  restore(here)}
+  restore(here);stack.delete(key);memo.add(key)}
 for(const runs of [0,1]){core.use('amalfi',{v:1,found:[],secret:false,runs,run:null},{lang:()=>LANG,track(){}});walk(0,runs===0,[])}
 // Bar A: level 1 cannot be lost: every level-1 action leads on into level 2 (the hub), never to an ending.
 if([...lvl1].some(id=>id!=='plan'))fail('level 1 leads somewhere other than the hub: '+[...lvl1]);
 // Bar A: each level adds exactly one new thing.
 const seen=new Set();for(const n of [1,2,3,4]){const fresh=[...feats[n]].filter(x=>!seen.has(x));if(fresh.length!==1)fail('level '+n+' must add exactly one new thing, got: '+fresh.join(', '));fresh.forEach(x=>seen.add(x))}
 for(const e of LIFE.endings)if(!endings[e.id])fail('ending never reached: '+e.id);
+// End-screen hints and the tease read as instructions: same limits.
+for(const x of [...LIFE.endings.map(e=>e.hint),LIFE.secret.hint])x.forEach(t=>instrOk(t,'ending hint'));
+for(const t of teases)instrOk(t,'tease');
 if(!secret)fail('secret never reached');
 // Level 1 timing (director fix): Marta's cancel lands within the first 30 s, one line per tap at about 3 s a tap.
 {core.use('amalfi',null,{lang:()=>'zh',track(){}});LANG='zh';let t=0,found=false;
@@ -115,5 +124,5 @@ for(const [id,sc] of Object.entries(LIFE.scenes))if(sc.timer&&id!=='five')fail('
   if(!/window\.ElsewhereLife\?\.has\(id\)/.test(dreams)||!/ElsewhereLife\.open\(id,lifeEl,\{lang:\(\)=>lang/.test(dreams))fail('dreams.js must route lives by id with the page language');
   if(!/localStorage\.getItem\("morrowwish\.language"\)/.test(dreams))fail('Elsewhere reads the homepage language key')}
 // Each level as logic, printed for the evidence log.
-console.log('Elsewhere VIP amalfi life ok:',leaves,'finished routes,',routes.size,'pick vectors, endings',JSON.stringify(endings),'secret',secret,
-  '| screens checked',screens,'taps',taps,'| max depth',maxDepth,'| cancel at tap',cancelTap,'| levels',JSON.stringify(Object.fromEntries(Object.entries(feats).map(([k,v])=>[k,[...v]]))),'|',pairs,'bilingual pairs');
+console.log('Elsewhere VIP amalfi life ok:',leaves,'distinct finished states (routes merged where the rest plays the same),',routes.size,'distinct pick vectors; finished states per ending',JSON.stringify(endings),'secret',secret,
+  '| distinct screens checked',screens/2|0,'(zh+en tap groups',taps+'; level 4 capped at 4000 states)','| max depth',maxDepth,'| cancel at tap',cancelTap,'| levels',JSON.stringify(Object.fromEntries(Object.entries(feats).map(([k,v])=>[k,[...v]]))),'|',pairs,'bilingual pairs');
