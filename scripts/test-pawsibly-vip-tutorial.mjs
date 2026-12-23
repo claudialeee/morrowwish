@@ -1,8 +1,8 @@
 /* VIP Pawsibly act.js: the guided first minute and the opening difficulty (GAMEPLAY-PLAN.md; director changes 1, 2, 5, 6).
-   - Room 1 on a fresh save is the tutorial: walk, freeze, steal, knock, lure, each on one glowing target, one prompt of 8
+   - Room 1 on a fresh save is the tutorial: walk, freeze, steal (sneaking only), each on one glowing target, one prompt of 8
      words or fewer at a time; a tap elsewhere does nothing; the clock is frozen; the freeze step waits and cannot fail.
    - Rooms 1-3 cannot end in a fail: a close call (caught in the act, or full suspicion) costs star 3, never the run; the
-     clock running out ends nothing. A sloppy bot (late taps, 30% wrong taps) clears both, 12 of 12. Room 3 can be lost.
+     clock running out ends nothing. A sloppy bot (late taps, 30% wrong taps) clears each, 12 of 12. Room 4 can be lost.
    - The honest tell: the owner's cone counts only after a tell of at least 0.6 s; a freeze at its first or its last frame
      is safe, and no sighting ever starts without 0.6 s of tell before it. Headless vm run with a fake DOM (1 tile = 84 px). */
 import fs from 'node:fs';
@@ -304,8 +304,8 @@ check('J3: the ↻ turn line comes once by 60 s of a guided run, never during th
  assert.ok(s.time-s.flapT>4,'the flap line waits while another line is fresh');g.test.step(6.2);assert.ok(s.time-s.flapT<4,'then it shows, alone, for 4 s');
  assert.ok(words(g.test.strings.en.tut_flap)<=8,'en flap line is at most 8 words');assert.ok(han(g.test.strings.zh.tut_flap)<=12,'zh flap line is short');
 });
-check('J4: room 2 is the noise room the room 1 card names; the vacuum waits for Day 2 Laundry (room 6)',()=>{
- const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);assert.equal(g.s().vacuum,null,'no vacuum in room 2');assert.equal(g.s().twist,'noise');assert.match(g.test.strings.en.nextRoom2,/noise/);assert.match(g.test.strings.zh.nextRoom2,/响声/);
+check('J4: room 2 is the noise room; the room 1 card names no crash (table rev 4 row 1, scorer C pawsibly-14); the vacuum waits for Day 2 Laundry (room 6)',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);assert.equal(g.s().vacuum,null,'no vacuum in room 2');assert.equal(g.s().twist,'noise');assert.doesNotMatch(g.test.strings.en.nextRoom2,/noise/);assert.doesNotMatch(g.test.strings.zh.nextRoom2,/响声/);
  const h=boot({seed:{act:{tut:1,unlocked:8}}});h.test.goStage(5);assert.ok(h.s().vacuum,'room 6 has the vacuum');
 });
 check('F3 failsafe (round 11): the freeze wait lifts after 3 taps off the cat or 25 s idle; the cat is frozen for the player and the guide goes on',()=>{
@@ -367,6 +367,24 @@ check('R15-3 (review 15): a failsafe freeze stops the cat and says so (R15-1, th
 check('scorer C pawsibly-13: no in-game string carries an emoji glyph (blank box without the emoji font); 「照走」 is gone',()=>{
  const g=boot({});for(const lang of ['en','zh'])for(const [k,v] of Object.entries(g.test.strings[lang]))assert.doesNotMatch(String(v),/\p{Extended_Pictographic}/u,lang+'.'+k+': '+v);
  assert.doesNotMatch(g.test.strings.zh.riskyTap,/照走/,'zh riskyTap reads naturally: '+g.test.strings.zh.riskyTap);
+});
+
+check('scorer C pawsibly-14 (table rev 4 row 1): the room 1 card names no crash: its next-room line is the plain one, no lure or decoy badge',()=>{
+ for(const [lang,want,bad] of [['zh','下一间：再学一招新本事',/响声|引开|打碎|声东击西/],['en','Next room: one new trick to learn',/noise|lure|crash|Decoy/i]]){
+  const g=boot({lang,seed:{act:{tut:1}}});const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);
+  for(const f of s.fish)f.taken=true;s.got=g.test.cfg.need;const d=s.door;s.cat.x=d.x+.5;s.cat.y=d.y+.5;g.tap(d.x+.5,d.y+.5);
+  for(let i=0;i<240&&!s.done;i++)g.test.step(1/60);assert.equal(s.result?.kind,'escape',lang+': scenario: room 1 escaped');
+  const card=[g.el('resultHint').textContent,g.el('resultBadges').textContent].join('\n');
+  assert.ok(card.includes(want),lang+': the next-room line: '+JSON.stringify(card));assert.doesNotMatch(card,bad,lang+': no crash, lure or decoy on the room 1 card: '+JSON.stringify(card))}
+});
+
+check('scorer C pawsibly-14 (table rev 4 row 1): a pot knocked over in room 1 scores nothing and pops no points; room 2 still scores it',()=>{
+ for(const stage of [0,1]){const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(stage);const s=g.s();const o=s.owner;o.mode='dwell';o.t=1e9;o.path=[];o.x=9.5;o.y=0.5;o.base=o.ang=0;
+  const it=s.items.filter(q=>q.state==='shelf').sort((a,b)=>Math.hypot(a.x-s.cat.x,a.y-s.cat.y)-Math.hypot(b.x-s.cat.x,b.y-s.cat.y))[0];assert.ok(it,'scenario: a pot');const sc0=s.score;
+  g.tap(it.x,it.y);if(g.test.hold?.())g.tap(it.x,it.y);for(let i=0;i<900&&!s.items.some(q=>q.state==='broken');i++)g.test.step(1/60);
+  assert.ok(s.items.some(q=>q.state==='broken'),'stage '+stage+': scenario: the pot broke');g.test.step(.5);
+  if(stage===0){assert.equal(s.score,sc0,'room 1: no points for the crash');assert.equal(s.combo,1,'room 1: the knock adds no combo');assert.ok(!s.pops.some(p=>/^\+\d/.test(p.text)),'room 1: no +points pop: '+JSON.stringify(s.pops.map(p=>p.text)))}
+  else assert.ok(s.score>sc0,'room 2: the crash scores')}
 });
 
 check('S13-1 (supervisor): a star 3 loss takes the coach row from an older note at once (the turn line, the x6 note), so the row never says "stop first" after the loss',()=>{

@@ -480,6 +480,34 @@ check('S14-4 (supervisor 14): rooms 1-3 have no time limit, so the HUD shows no 
   const v=g.el('hudTime').textContent;if(st<3)assert.equal(v,'','room '+(st+1)+': no clock, got '+v);else assert.match(v,/^1:2\d$/,'room 4 counts down')}
 });
 
+check('S15-1 (supervisor 15): a walk retargeted mid-step never knocks a vase it brushes (room 1 has no lure lesson; in room 3 it would wake the owner); a tap on the pot still knocks it',()=>{
+ for(const lang of ['en','zh'])for(let x0=2.55;x0<=3.0;x0+=.05){const g=boot({seed:{act:{tut:1}},lang,lessons:false}),s=g.s(),o=s.owner;o.x=9.5;o.y=6.5;o.mode='dwell';o.t=1e9;o.base=o.ang=0;o.path=[];
+  g.tap(9.5,2.5);let k=0;while(s.cat.x<x0&&k++<600)g.test.step(1/60);g.tap(2.5,4.5);for(let i=0;i<120;i++)g.test.step(1/60);
+  assert.equal(s.items.filter(i=>i.state!=='shelf').length,0,lang+' x0 '+x0.toFixed(2)+': a vase fell from a walk');assert.ok(!s.pops.some(p=>/Lured|引开了|Decoy|声东击西/.test(p.text)))}
+ {const g=boot({seed:{act:{tut:1}},lessons:false}),s=g.s(),it=s.items.find(i=>i.shelf);g.tap(it.x,it.y);for(let i=0;i<400&&it.state==='shelf';i++)g.test.step(1/60);assert.notEqual(it.state,'shelf','a tap on the pot knocks it')}
+});
+
+check('R19 (review 19): room 1 teaches no crash anywhere (no "Lured!", no x2, no crash badge or time-bonus line on its card); the guards that only a mutant broke',()=>{
+ for(const lang of ['en','zh']){const g=boot({seed:{act:{tut:1}},lang,lessons:false}),t=g.test,X=t.strings[lang],s=g.s();s.started=true;
+  t.step(1/60);assert.equal(g.el('hudGoal').textContent,lang==='en'?'Fish 0/3':'鱼 0/3','room 1 chip: fish only');
+  const it=s.items.find(i=>!i.shelf);t.noise(it.x,it.y,true);t.step(.05);assert.ok(!s.pops.some(p=>p.text===X.lured),lang+': no "Lured!" in room 1');
+  const f=s.fish.find(f=>!f.taken),sc=s.score,c0=s.combo;assert.equal(s.owner.mode,'investigate','scenario: the owner checks the crash');place(g,f.x,f.y);t.step(1/60);assert.equal(f.taken,true);assert.equal(s.score-sc,150*c0,'no x2 in room 1');assert.ok(!s.pops.some(p=>p.text===X.decoy));assert.equal(s.decoys,0);
+  for(const q of s.fish)q.taken=true;s.got=3;const o=s.owner;o.x=0.5;o.y=0.5;o.mode='dwell';o.t=1e9;o.base=o.ang=Math.PI;place(g,s.door.x+.5,s.door.y+.5);for(let i=0;i<120&&!s.done;i++)t.step(1/60);
+  assert.equal(s.result?.kind,'escape','scenario: escaped');const card=g.el('resultRecap').textContent+'\n'+g.el('resultBadges').textContent+'\n'+g.el('resultHint').textContent;
+  assert.doesNotMatch(card,lang==='en'?/break|crash|Decoy|Clean sweep/i:/打碎|碰倒|声东击西|一扫而空/,lang+': the room 1 card teaches a crash: '+card)}
+ // Priority: in play (coach row hidden) the cat tag and a red warning beat a pot label.
+ {const g=boot({seed:{act:{tut:1,unlocked:8}},lang:'en'}),t=g.test,X=t.strings.en;t.goStage(1);const s=g.s();s.started=true;s.played=2;g.tap(s.cat.x+1,s.cat.y);t.step(.2);s.seen=true;s.note=null;
+  t.pop(s.cat.x,s.cat.y-.6,'Caught in the act!','#ae3e60');const a=shownTexts(g,'en');assert.ok(a.includes('Caught in the act!'),'the red warning shows: '+JSON.stringify(a));assert.ok(!a.includes(X.potSee),'over the pot label')}
+ // The clock's box hides too (not just its digits), rooms 1-3.
+ {const g=boot({seed:{act:{tut:1,unlocked:8}}}),box={hidden:false};g.el('hudTime').parentElement=box;g.s().started=true;g.test.step(.1);assert.equal(box.hidden,true,'the Time label hides with the clock');g.test.goStage(3);g.el('hudTime').parentElement=box;g.s().started=true;g.test.step(.1);assert.equal(box.hidden,false,'room 4 shows it')}
+ // The evidence intro is Day 2 Kitchen's, never the daily room's; Day 2 Laundry names its returning vacuum at the first move.
+ {const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(8);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.1);assert.notEqual(s.note?.k,'intro_evidence','no evidence intro in the daily room')}
+ {const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(5);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.1);assert.equal(s.note?.k,'intro_vacuum','room 6: the vacuum line at the first move')}
+ // The box line never lands the moment the guide ends (review 19: walk, freeze, fish, box).
+ {const g=boot({seed:{act:{}},lessons:false}),s=g.s();let guard=0;while(!g.test.tutorial().done&&guard++<400){const t=g.test.tutorial();if(t.step==='freeze'&&t.wait){g.tap(s.cat.x,s.cat.y)}else if(!(t.step==='freeze'&&t.turned))g.tap(t.target.x+.5,t.target.y+.5);g.test.step(.3)}
+  for(let i=0;i<150;i++){g.test.step(1/60);if(s.note?.k==='boxSee')assert.ok(s.played-s.tutEndT>3,'the box line '+(s.played-s.tutEndT).toFixed(2)+' s after the guide')}}
+});
+
 const bad=results.filter(r=>r[0]!=='ok');
 for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
 if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tap checks failed`);process.exit(1)}
