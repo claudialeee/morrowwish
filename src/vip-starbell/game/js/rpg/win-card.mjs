@@ -59,7 +59,7 @@ export function planCard(S,b,before){
  const r=S?.vipRpg||{},guard=isGuardian(b),first=!r.firstWin&&guard&&(before?.level|0||1)<=1,region=regionOf(b); // supervisor 09:10Z: the first-win memory belongs to the first guardian, not a wild cat
  const key=first?"first":guard?"guardian":null;
  return {growth:growthOf(S,before),memory:key?[...MEMORY[key]]:null,cliff:key?[...CLIFF[key]]:null,
-  talent:points(S)>0&&!first?offers(S).slice(0,2).map(t=>t.id):[], // director 09:38Z: the first win (before 回响 is taught) has no talent pick; the point waits
+  talent:points(S)>0&&!first&&b?._vipWild!==2?offers(S).slice(0,2).map(t=>t.id):[],/* story-1 (FUN-CHECK r2, 3 of 3): wild fight 1 hides the Ultimate, so its card offers no Bell Mark about it; the point waits for wild fight 2 */ // director 09:38Z: the first win (before 回响 is taught) has no talent pick; the point waits
 goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main quest, never a different place */first,did:first?[...DID]:null,waiting:first&&points(S)>0,lunge:b?._vipLunge==="dodge"?[...LUNGE_DODGE]:b?._vipLunge==="early"?[...LUNGE_EARLY]:b?._vipLunge==="hit"?LUNGE_HIT(b._vipLungeLoss|0,b._vipLungePct|0):null,jmark:first&&b?.regionalCombat?.lunge?JDODGE(b._sbDodges|0):null};/* story-1 (bar A, one lesson): fight 1 counts dodges, not perfects */}
 // director CHANGES 1 (Addendum A): the card names what the lunge answer earned.
 export const PULL=Object.freeze({first:["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗","Skye is hurt · the square's wild cats took Gran's tassel"],
