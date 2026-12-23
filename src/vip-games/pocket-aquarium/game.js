@@ -1016,7 +1016,7 @@ function gKeepUi(r){const box=h('div',{class:'g-sheet g-keep',role:'group'});
   box.replaceChildren(h('p',{class:'g-sheet-h'},tr(l.gKeepHead,{n:(g.home||[]).length,m:G_HOME})),...r.keep.map((x,i)=>{const nm=gLineText({n:1,type:x.type,stage:x.stage});
    if(x.done)return h('p',{class:'small g-keep-done','data-keep':i},nm+' · '+(x.done==='sell'?tr(l.gSold,{n:x.price,t:save.shells}):tr(l.gKept,{k:G_FRY_FOOD})));
    return h('div',{class:'g-keep-row','data-keep':i},h('span',{class:'g-keep-name'},nm),
-    h('button',{class:'ghost g-sell',type:'button',on:()=>{if(x.done)return;save.shells+=x.price;x.done='sell';persist();sfx('aq_pick');draw();hud();}},tr(l.gSellBtn,{n:x.price})),
+    h('button',{class:'ghost g-sell',type:'button',on:()=>{if(x.done)return;save.shells+=x.price;x.done='sell';persist();sfx('aq_pick');draw();overlay.querySelector('.g-up')?._draw?.();hud();}},tr(l.gSellBtn,{n:x.price})),
     h('button',{class:'ghost g-keepb',type:'button',disabled:room<=0,on:()=>{const g=growData();if(x.done||(g.home||[]).length>=G_HOME)return;g.home=[...(g.home||[]),x.type+'-'+x.stage];
      g.fry={day:r.index+1,k:(g.fry&&g.fry.day===r.index+1?g.fry.k:0)+1};x.done='keep';persist();sfx('aq_join');draw();}},room>0?tr(l.gKeepBtn,{k:G_FRY_FOOD}):l.gHomeFull));}));};
  draw();return box;}
@@ -1026,14 +1026,14 @@ function gUpUi(r){const box=h('div',{class:'g-sheet g-up',role:'group'});
      under the buttons. On the finale, while no upgrade is affordable, the sheet is one line (price and shells); Days 7-11 keep
      the full sheet with each upgrade's effect and shortfall (a8c line6 H3). */
   box.classList.toggle('g-up-later',!!r.cfg.finale&&!r.up.picked&&!own.length&&save.shells<low);
-  if(box.classList.contains('g-up-later')){box.replaceChildren(h('p',{class:'small g-up-line'},tr(l.gUpLater,{c:low,t:save.shells})));return;}
+  if(box.classList.contains('g-up-later')){box.replaceChildren(h('p',{class:'small g-up-line'},tr(l.gUpLater,{c:low,t:save.shells})));return;}/* a sale on this card redraws it (box._draw) */
   box.replaceChildren(h('p',{class:'g-sheet-h'},tr(l.gUpHead,{t:save.shells})),...G_UPS.map(u=>{const name=l.gUpName[u.id];
    if(r.up.picked===u.id)return h('p',{class:'small g-up-done','data-up':u.id},tr(l.gUpBought,{u:name,c:u.cost,t:save.shells}));
    if(own.includes(u.id))return h('p',{class:'small g-up-done','data-up':u.id},tr(l.gUpOwned,{u:name}));
    const short=Math.max(0,u.cost-save.shells);
    return h('button',{class:'ghost g-upb',type:'button','data-up':u.id,disabled:!!r.up.picked||short>0,on:()=>{const g=growData();if(r.up.picked||save.shells<u.cost||(g.ups||[]).includes(u.id))return;
     save.shells-=u.cost;g.ups=[...(g.ups||[]),u.id];r.up.picked=u.id;persist();sfx('aq_join');draw();hud();}},tr(l.gUp[u.id],{c:u.cost,f:u.food})+(short>0&&!r.up.picked?' · '+tr(l.gUpShort,{n:short}):''));}));};
- draw();return box;}
+ box._draw=draw;draw();return box;}
 hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow'||!r.noRefill||r.cfg.tut)return;const g=growData(),x=gExtraFor(r.index);
  if(x.k){r.stock+=x.k;r.stockMax+=x.k;e.extraFood=x;}r.sludgeW=r.index>G_UP_FROM&&(g.ups||[]).includes('filter')?3.5:7;});
 // The out-of-food swap: while it is offered, a tap on a spare (or bonus) fish gives it to the passer-by for food.
