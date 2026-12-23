@@ -574,7 +574,7 @@ function createMode(api){
   if(ended)return;ended=true;lastRun=map.id+"|"+api.seed;
   const s=sim.state,r=sim.result(),done=s.phase==="done";
   // The page's card also counts boxes sent round (forgiven); sim.result() itself is unchanged.
-  window.mwTrackResult=Object.assign({},r,{forgiven:s.forgiven|0,callSeen:callShown?1:0});
+  window.mwTrackResult=Object.assign({},r,{forgiven:s.forgiven|0,callSeen:callShown?1:0,seed:api.seed});
   // Overtime is not a day of the week (dayDone stays 0); its parcels count for the overtime badge. early: parcels called early.
   const ot=!!map.endless,dayDone=done&&!ot,overtime=ot?r.delivered|0:0,early=s.rushes|0;
   window.mwParcelResult={dayDone,stars:r.stars,shift:dayNo(),delivered:r.delivered,perfects:0,trucks:truckOuts,early,overtime,seed:api.seed};
@@ -613,6 +613,8 @@ function createMode(api){
   init(){
    const MS=TRACK.MAPS||[];
    map=sel()===MS.length&&TRACK.dailyMap?TRACK.dailyMap(api.seed):sel()===MS.length+1&&TRACK.overtimeMap?TRACK.overtimeMap():MS[sel()]||MS[0];
+   // parcel-9 G11: the yard picks taken after earlier days change this day's yard (Days 3-8 only).
+   if(!map.daily&&!map.endless&&TRACK.applyPicks&&TRACK.picksFor)map=TRACK.applyPicks(map,TRACK.picksFor(sel()));
    sim=TRACK.createSim({map,seed:api.seed});
    // A retry of the same day and seed gets the same boxes in the same order: say so for the first seconds.
    sameOrder=lastRun===map.id+"|"+api.seed;

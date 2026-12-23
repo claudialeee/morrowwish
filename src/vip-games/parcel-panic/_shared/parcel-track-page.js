@@ -15,7 +15,10 @@ const okPrev=p=>!!p&&typeof p==="object"&&typeof p.id==="string"&&typeof p.best=
 function read(){
  try{const d=JSON.parse(localStorage.getItem(KEY)||"null");
   if(d&&typeof d==="object"&&d.stars&&typeof d.stars==="object"){const o={v:1,stars:d.stars,best:d.best&&typeof d.best==="object"?d.best:{},plays:Math.max(0,Math.floor(+d.plays||0))};
-   if(okPrev(d.prev))o.prev={id:d.prev.id,best:Math.max(0,Math.floor(d.prev.best)),stars:clampStars(d.prev.stars)};return o;}}catch{}
+   if(okPrev(d.prev))o.prev={id:d.prev.id,best:Math.max(0,Math.floor(d.prev.best)),stars:clampStars(d.prev.stars)};
+   // parcel-9 G11: the yard picks, keyed by the day they first apply to (m3-m8).
+   if(d.picks&&typeof d.picks==="object"){o.picks={};for(const [k,p] of Object.entries(d.picks))if(/^m[3-8]$/.test(k)&&p&&["fast","big","siding"].includes(p.kind)&&(p.colour==null||[0,1,2].includes(p.colour)))o.picks[k]={kind:p.kind,...(p.colour!=null?{colour:p.colour}:{})};}
+   return o;}}catch{}
  return {v:1,stars:{},best:{},plays:0};
 }
 function write(d){try{localStorage.setItem(KEY,JSON.stringify(d));}catch{}}
@@ -59,6 +62,14 @@ const store={
  last:null
 };
 TRACK.store=store;
+// parcel-9 G11 (plan rev 1): the yard pick. picksFor(i): the picks that apply on day index i (taken after earlier days).
+TRACK.picksFor=i=>{if(!TRACK.PICK_ON)return [];const d=read(),P=d.picks||{},out=[];for(let k=2;k<=i&&k<maps().length;k++){const p=P[idOf(k)];if(p)out.push(p);}return out;};
+// The two offers after a cleared Day 2-7 whose next day is open, from the date seed; none otherwise.
+TRACK.pickOffersNow=()=>{const r=window.mwTrackResult,m=r&&mapById(r.mapId),i=m?maps().indexOf(m):-1;
+ if(!TRACK.PICK_ON||!r||!r.done||!m||m.daily||m.endless||i<1||i>6||!store.unlocked(i+1))return [];const nm=maps()[i+1];
+ return TRACK.pickOffers(TRACK.applyPicks(nm,TRACK.picksFor(i)),String(r.seed||"")+"|"+nm.id);};
+TRACK.takePick=p=>{const r=window.mwTrackResult,m=r&&mapById(r.mapId),i=m?maps().indexOf(m):-1;if(i<1||i>6||!p)return;
+ const d=read();d.picks=d.picks||{};d.picks[idOf(i+1)]=p.colour!=null?{kind:p.kind,colour:p.colour}:{kind:p.kind};write(d);};
 if(!Number.isInteger(TRACK.selected))TRACK.selected=store.nextIndex();
 
 // ---- Classic switch ----
@@ -79,7 +90,7 @@ const T={
   desc:kb=>"Tap a switch to turn it: it stays until you tap it again. Send each box to the truck of its colour. Tap a chute to drop boxes early for points. 3 stars: no returns and the target."+(kb?" Keys: 1–9 switches, Space siding, Enter early.":""),
   intro:"Send each box to the truck of its colour.",rule:(cap,medal,n,ex)=>"All "+n+" boxes out"+(cap?", under "+cap+" returns":"")+": pass · ★3: no wrong truck"+(ex?", none late":"")+(medal?" · Medal "+medal:""),lastWhy:m=>"Last try: the returns pile filled up ("+m+" of "+m+").",
   prevBest:(n,y)=>(y?" · yesterday ":" · last ")+n,
-  done:n=>"DAY "+n+" COMPLETE",over:"RETURNS PILE FULL",passed:n=>"DAY "+n+" · PASSED",failed:n=>"DAY "+n+" · FAILED",whyDone:(n,cap)=>n+" out"+(cap?", under "+cap+" returns":"")+": passed",whyCap:"Passed · too many returns: play again for 2★",whyOver:m=>"The returns pile is full ("+m+" of "+m+"): the day ends here.",sameOrder:"Play again: same boxes in the same order.",
+  done:n=>"DAY "+n+" COMPLETE",over:"RETURNS PILE FULL",passed:n=>"DAY "+n+" · PASSED",failed:n=>"DAY "+n+" · FAILED",whyDone:(n,cap,nf)=>n+" out"+(cap?", under "+cap+" returns":"")+": passed"+(nf?" (this day can't be failed)":""),whyCap:"Passed · too many returns: play again for 2★",whyOver:m=>"The returns pile is full ("+m+" of "+m+"): the day ends here.",sameOrder:"Play again: same boxes in the same order.",
   delivered:(a,b)=>a+"/"+b+" delivered",returns:n=>n===1?"1 return":n+" returns",express:(a,b)=>"express on time "+a+"/"+b,
   unlocked:n=>"NEXT: DAY "+n+" UNLOCKED",best:n=>"best "+n+"/3",
   target:(a,b)=>"score "+a+" · target "+b,met:(a,b)=>"TARGET BEATEN "+a+"/"+b,newBest:n=>"new best "+n,bestScore:n=>"best score "+n,
@@ -91,7 +102,7 @@ const T={
   desc:kb=>"点道岔改方向，它会一直停在那边。把包裹送进同色货车。点入口提前放包裹能加分。三星：零退货并达到目标分。"+(kb?"键盘：1–9 道岔，空格放行，回车提前放。":""),
   intro:"把每个包裹送进同色的货车。",rule:(cap,medal,n,ex)=>n+" 件全部放出"+(cap?"，退货少于 "+cap:"")+"：过关 · ★3：不装错车"+(ex?"、不超时":"")+(medal?" · 奖章 "+medal+" 分":""),lastWhy:m=>"上次：退货堆满了（"+m+"/"+m+" 件）。",
   prevBest:(n,y)=>(y?" · 昨天 ":" · 上次 ")+n,
-  done:n=>"第 "+n+" 天完成",over:"退货堆满了",passed:n=>"第 "+n+" 天 · 通过",failed:n=>"第 "+n+" 天 · 未通过",whyDone:(n,cap)=>n+" 件全部放出"+(cap?"，退货少于 "+cap:"")+"：过关",whyCap:"过关 · 退货太多：再来一次拿 2★",whyOver:m=>"退货堆满了（"+m+"/"+m+" 件）：今天到此结束。",sameOrder:"再玩一次：包裹和顺序都不变。",
+  done:n=>"第 "+n+" 天完成",over:"退货堆满了",passed:n=>"第 "+n+" 天 · 通过",failed:n=>"第 "+n+" 天 · 未通过",whyDone:(n,cap,nf)=>n+" 件全部放出"+(cap?"，退货少于 "+cap:"")+"：过关"+(nf?"（这一天不会失败）":""),whyCap:"过关 · 退货太多：再来一次拿 2★",whyOver:m=>"退货堆满了（"+m+"/"+m+" 件）：今天到此结束。",sameOrder:"再玩一次：包裹和顺序都不变。",
   delivered:(a,b)=>"送达 "+a+"/"+b+" 件",returns:n=>"退货 "+n+" 件",express:(a,b)=>"加急准时 "+a+"/"+b,
   unlocked:n=>"已解锁第 "+n+" 天",best:n=>"最佳 "+n+"/3",
   target:(a,b)=>"得分 "+a+" · 目标 "+b,met:(a,b)=>"达成目标 "+a+"/"+b,newBest:n=>"新纪录 "+n,bestScore:n=>"最高分 "+n,
@@ -215,7 +226,7 @@ TRACK.resultText=lang=>{
  // The day's outcome and why it ended come first; the delivered/returns facts share one line, then one line per fact.
  // Under three stars, say the order repeats so a retry can be planned (e15c1dcc gameplay point: the player can get better).
  if(!ot&&!(m&&m.daily)&&stars<3)parts.push(t.sameOrder);
- if(!ot&&!(m&&m.daily)){const why=r.done?(m&&m.passAtCap&&(r.returns|0)>=cap?t.whyCap:t.whyDone(r.total||0,m&&m.noFail?0:cap)):t.whyOver(cap),facts=r.done?parts.splice(0,ex?3:2).join(" · "):parts.shift();
+ if(!ot&&!(m&&m.daily)){const why=r.done?(m&&m.passAtCap&&(r.returns|0)>=cap?t.whyCap:t.whyDone(r.total||0,m&&m.noFail?0:cap,!!(m&&m.noFail))):t.whyOver(cap),facts=r.done?parts.splice(0,ex?3:2).join(" · "):parts.shift();
   return {kicker:r.done?t.passed(i+1):t.failed(i+1),title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:[why,facts,...parts].join("\n"),outcome:r.done?"passed":"failed"};}
  return {kicker:ot?t.otDone:r.done?(m&&m.daily?t.dailyDone:t.done(i+1)):t.over,title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:parts.join(" · ")};
 };

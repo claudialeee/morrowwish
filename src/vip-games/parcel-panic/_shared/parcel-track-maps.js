@@ -137,4 +137,28 @@ TRACK.overtimeMap=()=>{const base=TRACK.MAPS[7],P=base.parcels;
   name:{en:"Overtime · "+base.name.en,zh:"加班 · "+base.name.zh},
   tip:{en:"Overtime: parcels come faster and faster. Five returns end the shift.",zh:"加班：包裹越来越快，退货满五件就下班。"},
   parcels:{...P,count:1000,gap:3.2,ramp:[[0,3.2],[40,1.6],[120,0.5]],speedUp:0.002}};};
+// parcel-9 G11 (NEXT-ROUND-PLAN rev 1): the yard pick. After Days 2-7 the result card offers two upgrades for the next
+// day's yard; the one taken stays for the rest of the run. Offers come from the date seed and the day, so a replay
+// offers the same two. Kinds: a colour's truck back 2 s sooner; a colour's truck holds 1 more; the siding holds 1 more.
+// (The plan's fourth, "NEXT NOW cools 1 s faster", is not offered: the cooldown is 1.0 s, so its line would be false.)
+// TRACK.PICK_ON switches the pick on; off, no card offers it and no day applies one.
+TRACK.PICK_ON=true;
+const PCOL={en:["Cyan","Gold","Pink"],zh:["青色","黄色","粉色"]};
+TRACK.pickText=(p,lang)=>{const z=lang==="zh",c=p.colour!=null?PCOL[z?"zh":"en"][p.colour]:"";
+ return p.kind==="fast"?(z?c+"货车快回 2 秒":c+" truck back 2 s sooner"):p.kind==="big"?(z?c+"货车多装 1 件":c+" truck holds 1 more"):(z?"暂存多一格":"Siding holds 1 more");};
+TRACK.pickChoices=m=>{const out=[],cols=[...new Set(Object.values(m.nodes).filter(n=>n.type==="truck").map(n=>n.colour))].sort();
+ for(const c of cols){out.push({kind:"fast",colour:c});out.push({kind:"big",colour:c});}
+ if(Object.values(m.nodes).some(n=>n.type==="siding"))out.push({kind:"siding"});return out;};
+TRACK.applyPicks=(m,picks)=>{if(!TRACK.PICK_ON||!picks||!picks.length)return m;
+ const c={...m,nodes:Object.fromEntries(Object.entries(m.nodes).map(([k,v])=>[k,{...v}])),picked:picks.slice()};
+ for(const p of picks)for(const n of Object.values(c.nodes)){
+  if(p.kind==="fast"&&n.type==="truck"&&n.colour===p.colour)n.away=Math.max(2,(n.away||0)-2);
+  if(p.kind==="big"&&n.type==="truck"&&n.colour===p.colour)n.cap=(n.cap||3)+1;
+  if(p.kind==="siding"&&n.type==="siding")n.cap=(n.cap||2)+1;}
+ return c;};
+// Two offers of different kinds where the next day allows it (a seeded shuffle of its choices).
+TRACK.pickOffers=(m,seed)=>{if(!TRACK.PICK_ON||!m)return [];const ch=TRACK.pickChoices(m);
+ let h=2166136261;for(const k of String(seed)+"|"+m.id)h=Math.imul(h^k.charCodeAt(0),16777619)>>>0;
+ const r=()=>((h=Math.imul(h^h>>>15,2246822507)+0x9e3779b9>>>0)/4294967296),sh=ch.map(x=>[r(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+ const a=sh[0],b=sh.find(x=>x.kind!==a.kind)||sh[1];return [a,b].filter(Boolean);};
 })();
