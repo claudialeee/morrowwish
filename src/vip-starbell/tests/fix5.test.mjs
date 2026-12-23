@@ -5,9 +5,9 @@ const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'../game');con
 const W=await import(pathToFileURL(path.join(root,'js/rpg/win-card.mjs')).href),L=await import(pathToFileURL(path.join(root,'js/rpg/wild-loop.mjs')).href);
 let n=0;const bad=[];const check=(name,fn)=>{try{fn();n++;}catch(e){bad.push(name+': '+e.message.split('\n')[0]);}};
 const bj=src('js/battle.js'),rc=src('js/resonance/regional-combat.mjs'),wl=src('js/rpg/wild-loop.mjs'),css=src('css/vip-polish.css');
-check('the guided coach has three lessons: move, attack, dodge (no skill lesson)',()=>{
- assert.match(bj,/if\(this\._guidedGuardian\)\{const selected=\[steps\[0\],steps\[1\],steps\[3\]\];/);
- assert.doesNotMatch(bj,/selected\[3\]=/);});
+check('story-1 (bar A): the guided coach has one lesson, the dodge (no move, attack or skill lesson)',()=>{
+ assert.match(bj,/const one=\[\{\.\.\.steps\[3\],zh:touch\?'🌀 圈合上时点「闪避」'/);assert.match(bj,/return \{steps:one,i:0,_finishStamped:false,short:true\};\}/);
+ assert.doesNotMatch(bj,/const selected=\[steps\[0\],steps\[1\],steps\[3\]\]/);});
 check('the guardian holds still until the dodge lesson by step name, not by a fixed index',()=>{
  assert.doesNotMatch(bj,/this\.coach\.i < 3/);assert.match(bj,/this\._guidedGuardian && this\.coach && \['move','attack'\]\.includes\(this\.coach\.steps\[this\.coach\.i\]\?\.key\)/);
  assert.match(bj,/if\(step\.key==='attack'\)\{this\._coachUsedSkill=false;this\._coachDodged=false;\}/);});
@@ -18,7 +18,7 @@ check('fight 1 hides the skill, slot 2, the Ultimate and the Starbell for the wh
 check('fight 1 never fills the Ultimate: the meter stays 0 and the lunge pays a stagger, not a full meter',()=>{
  assert.match(bj,/if\(this\._guidedGuardian&&this\._firstSafe\)\{this\.ult=0;return;\}/);
  assert.doesNotMatch(rc,/gainUlt\?\.\(100\)/);assert.doesNotMatch(rc,/必杀充满/);
- assert.match(rc,/圈合上时闪：它晕住 3 秒 · 被扑中：掉血/);assert.match(rc,/if\(!hit&&L\.tap==null\)\{e\.staggerT=Math\.max\(e\.staggerT\|\|0,guidedFirst\(b\)\?POUNCE\.earlyStagger:LUNGE\.stagger\);\}/);});
+ assert.match(rc,/圈合上时闪，它会晕 3 秒/);/* story-1 bar B: shorter subline */assert.match(rc,/if\(!hit&&L\.tap==null\)\{e\.staggerT=Math\.max\(e\.staggerT\|\|0,guidedFirst\(b\)\?POUNCE\.earlyStagger:LUNGE\.stagger\);\}/);});
 check('the win card names the stagger, never a free Ultimate',()=>{
  for(const s of [...W.LUNGE_DODGE,...W.LUNGE_HIT(30,20)])assert.doesNotMatch(s,/必杀|Ultimate/);
  assert.match(W.LUNGE_DODGE[0],/晕住/);assert.match(W.LUNGE_DODGE[1],/stunned/);});

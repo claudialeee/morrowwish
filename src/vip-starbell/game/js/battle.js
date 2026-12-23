@@ -311,7 +311,7 @@ class CaptureBattle {
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
-    /* starbell-9c fix 5 (director 19:30Z): fight 1 teaches only move, attack and dodge; the skill gets its own first moment in wild fight 2. */if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[3]];selected[0]={...selected[0],hl:touch?'battle-touch-joystick':null,zh:touch?'👋 欢迎！拖动左下摇杆走两步。走近它才打得到':'👋 欢迎！按 WASD／方向键，或点一下地面走过去。走近它才打得到',en:touch?'👋 Welcome! Drag the stick at bottom left to walk. Get close to hit it':'👋 Welcome! WASD, arrow keys, or click the ground to walk. Get close to hit it'};selected[1]={...selected[1],hl:touch?'mv-basic':selected[1].hl,zh:touch?'👊 点右下「毛球出击」，朝铃舌兽攻击一次':'👊 按 J 或按住鼠标，朝铃舌兽攻击一次',en:touch?'👊 Tap Fluff Attack (bottom right) to hit the Belltongue Beast':'👊 Press J or hold the mouse to hit the Belltongue Beast',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'🌀 圈合上时点「闪避」':'🌀 圈合上时按空格「闪避」',en:touch?'🌀 Tap "Dodge" as the ring closes':'🌀 Press Space to "Dodge" as the ring closes'/* starbell-10 plan row 13: the practice names the ring cue */};return {steps:selected,i:0,_finishStamped:false,short:true};}
+    /* starbell-9c fix 5 (skill first taught in wild fight 2); story-1: fight 1 now teaches only the dodge. */if(this._guidedGuardian){/* story-1 (DIFFICULTY.md rev 1, bar A): fight 1 teaches one thing, the dodge; the cat walks in and claws by itself */const one=[{...steps[3],zh:touch?'🌀 圈合上时点「闪避」':'🌀 圈合上时按空格「闪避」',en:touch?'🌀 Tap "Dodge" as the ring closes':'🌀 Press Space to "Dodge" as the ring closes'}];return {steps:one,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
   }
 
@@ -1975,7 +1975,7 @@ class CaptureBattle {
     const pressed = k => K[k] && !this._prevKeys[k];
     // basic attack: left mouse held OR J
     // review s9 r1 #2: phone auto-fire is not a tap, so it never raises the range cue (fight 1 still refuses the far basic, quietly).
-    if (m.down || K['j'] || (this.game.isTouch&&this.game.touchAutoFire)) this.fireBasic(undefined, undefined, !(m.down || K['j']));
+    if (m.down || K['j'] || (this.game.isTouch&&this.game.touchAutoFire) || (this._guidedGuardian&&this._firstSafe&&!this.coach)/* story-1: fight 1 claws by itself */) this.fireBasic(undefined, undefined, !(m.down || K['j']));
     if (pressed('q')) this.skillQ();
     if (pressed('e')) this.skillE();
     if (pressed(' ')) this.dodge();
@@ -2029,7 +2029,7 @@ class CaptureBattle {
 
   guidedFloor(e){
     if(!this._guidedGuardian||!e?.maxhp)return 0;
-    return this.coach?e.maxhp*.15*(this.coach.steps.length-this.coach.i):(this._firstSafe&&!this._postLungeDone)?e.maxhp*.12:0;/* starbell-10: no hidden hold; the armour is visible (regional-combat pounceHit) */
+    return this.coach?e.maxhp*.15*(this.coach.steps.length-this.coach.i):(this._firstSafe&&(this._sbDodges|0)<3)?e.maxhp*[.67,.34,.12][this._sbDodges|0]/* story-1: each dodged lunge breaks one of 3 toughness segments */:0;/* starbell-10: no hidden hold; the armour is visible (regional-combat pounceHit) */
   }
   atGuidedFloor(){if(this.coach?.steps[this.coach.i]?.key==='attack')return false;/* review s9 r3 #1: the attack lesson's own hit is never refused */const e=this.liveEnemies?.()[0];const fl=this.guidedFloor(e);return fl>0&&e.hp<=fl+e.maxhp*.05;}
   floorCue(f){
@@ -2055,7 +2055,7 @@ class CaptureBattle {
     // review s9 r3 #2: the cue runs in every fight; only fight 1 refuses (and dashes in).
     // review s9 r4 #1: a floor-held boss names the lesson first (no 'too far' and no glide toward a beast that cannot drop).
     if (f === this.me() && this._guidedGuardian && this._firstSafe && this.atGuidedFloor()) { if (!auto) this.floorCue(f); return; }
-    if (f === this.me()) { const far = this.rangeCue(f, !!auto); if (far && this._guidedGuardian && this._firstSafe) { if (!auto && this.coach?.steps[this.coach.i]?.key !== 'move') this.dashIn(f); return; } }
+    if (f === this.me()) { const far = this.rangeCue(f, !!auto); if (far && this._guidedGuardian && this._firstSafe) { if ((!auto||!this.coach)/* story-1: after the lesson it walks in by itself */ && this.coach?.steps[this.coach.i]?.key !== 'move') this.dashIn(f); return; } }
     if (this._debug) this._dbgFiringCat = f;   // debug-log: who is actually firing this basic
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me() && this._obs) this._obs.fires++;    // aggression signal
@@ -6441,7 +6441,7 @@ class CaptureBattle {
     const ph=window.SBPounce?.pounceHit?.(this,e);if(ph)scaled*=ph.mul;/* starbell-10: x0.4 through the fight-1 armour, x3 in a counter window */
     if (this._firstSafe && e.maxhp) scaled = Math.min(scaled, (e._sbCapHp||e.maxhp) * .22);/* starbell-10: the cap stays at 22% of the pre-resize spirit */
     // VIP stranger run 09:12Z: the guided first fight needs at least 3 player attacks before it can end.
-    e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(this._guidedGuardian&&this.coach)?e.maxhp*.15*(this.coach.steps.length-this.coach.i-(this.coach.steps[this.coach.i]?.key==='attack'&&!(this._coachAttacked>=1)?1:0)/* review s9 r4 #2: the attack lesson's counted hit may drop one floor */):(this._guidedGuardian&&this._firstSafe&&!this._postLungeDone)?e.maxhp*.12/* starbell-5: it survives until its one unprompted lunge has played */:(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3))?1:0, this.finishPickFloor?this.finishPickFloor(e,isDot):0, e.hp - scaled);
+    e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(this._guidedGuardian&&this.coach)?e.maxhp*.15*(this.coach.steps.length-this.coach.i-(this.coach.steps[this.coach.i]?.key==='attack'&&!(this._coachAttacked>=1)?1:0)/* review s9 r4 #2: the attack lesson's counted hit may drop one floor */):(this._guidedGuardian&&this._firstSafe&&(this._sbDodges|0)<3)?e.maxhp*[.67,.34,.12][this._sbDodges|0]/* starbell-5: it survives until its one unprompted lunge has played */:(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3))?1:0, this.finishPickFloor?this.finishPickFloor(e,isDot):0, e.hp - scaled);
     // VIP (PA 09:38Z): the guided first win lands on a slow-motion final hit.
     if (this._firstSafe && e.hp <= 0 && !this._finalSlowmo) { this._finalSlowmo = true; this.slowmo = Math.max(this.slowmo || 0, 1.1); this.flash = Math.max(this.flash || 0, .25); this.shakeT = Math.max(this.shakeT || 0, .3); this.vfx?.text?.(e.x, e.y - 60, window.MorrowwishI18n?.get?.() !== 'zh' ? 'Final hit!' : '最后一击！', '#fff1b8', 24); }
     // PROGRESS-GATED SPECIAL (playtest P0): charge the enemy's must-dodge special in

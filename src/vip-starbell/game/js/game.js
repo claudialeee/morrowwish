@@ -1729,7 +1729,7 @@ class Game {
       coachCard.hidden=!step||this.battleHelpOpen;
       if(step){
         const chinese=window.MorrowwishI18n?.get?.()==='zh';
-        const text=(chinese?'操作练习 ':'Practice ')+(coach.i+1)+'/'+coach.steps.length+' · '+(chinese?step.zh:step.en);
+        const text=(coach.steps.length===1?(chinese?'练习 · ':'Practice · ')/* story-1: fight 1 has one lesson */:(chinese?'操作练习 ':'Practice ')+(coach.i+1)+'/'+coach.steps.length+' · ')+(chinese?step.zh:step.en);
         /* starbell-9c (scorer B 9b look): a button name in 「」 never breaks across lines (「毛球出 / 击」) */
         if(coachCard.dataset.text!==text){coachCard.dataset.text=text;coachCard.replaceChildren(...text.split(/(「[^」]*」)/).filter(Boolean).map(part=>{if(!part.startsWith('「'))return document.createTextNode(part);const n=document.createElement('span');n.style.whiteSpace='nowrap';n.textContent=part;return n;}));}
       }
