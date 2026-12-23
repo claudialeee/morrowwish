@@ -9,8 +9,8 @@ new vm.Script(source,{filename:'act.js'});
 const SAVE='pawsibly-innocent-save-v1';
 const ALLOWED=new Set(['game_start','cat_fish','cat_vase','cat_caught','cat_level_won','game_complete','game_over','game_retry']);
 // Most checks test the base rules (rooms 3+) on the Kitchen board: rules:'base' undoes the Kitchen and Laundry easing
-// (Day 1 rooms 1-2, pinned by its own check). rules:'room' keeps the room's own tuning.
-const BASE_RULES={riseSit:15,evidenceMul:2,grace:.6,stars:[2400,3600,5000],noFail:false};
+// (Day 1 rooms 1-3, pinned by its own check). rules:'room' keeps the room's own tuning.
+const BASE_RULES={riseSit:15,evidenceMul:2,grace:.6,stars:[2400,3600,5000],noFail:false,fishOnly:false,noGuard:false};// room 1's sneak-only flags off too (the knock, lure and x6 rules are tested on the Kitchen board)
 // windup:false (the default) turns the 0.25 s cone wind-up off, so rule checks time from the sighting itself; the
 // wind-up has its own check (windup:true).
 // tutorial:false (the default) marks the guided first minute as done (test-pawsibly-vip-tutorial.mjs covers it), so room 1
@@ -29,7 +29,7 @@ function boot({tutorial=false,windup=false,rules='base',seed=null,lang='en',widt
  vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:{language:navLang},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
   localStorage:{getItem:key=>saved[key]??null,setItem:(key,value)=>saved[key]=value,removeItem:key=>delete saved[key]},
   requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:(fn,ms)=>timers.push({fn,ms}),clearTimeout:nop},{timeout:2500});
- const test=window.__PAWSIBLY_TEST__;if(!tutorial)test.skipTutorial();if(rules==='base'&&test.stage<=1)Object.assign(test.cfg,BASE_RULES);if(!windup)test.cfg.windup=0;
+ const test=window.__PAWSIBLY_TEST__;if(rules==='base'&&test.stage<=1){Object.assign(test.cfg,BASE_RULES);if(test.stage===0)test.reset()}if(!tutorial)test.skipTutorial();if(!windup)test.cfg.windup=0;
  return {test,s:()=>test.getState(),nodes,listeners,saved,metrics,i18n,timers,el:id=>document.getElementById(id),
   setLang:l=>{current=l;listeners['morrowwish-language-change']({detail:{lang:l}})}};
 }
@@ -214,7 +214,7 @@ check('the result title never says "Clean getaway!" after a sighting or a caught
 const bootStage=(i,o={})=>boot({seed:{act:{unlocked:7,stage:i}},...o});
 check('content: two days x four classic rooms, each with its own chore route and twist; Day 2 is a warier owner',()=>{
  const g=boot();const S=g.test.stages.slice(0,8);assert.equal(g.test.stages.length,9,'8 stages + the daily room');assert.deepEqual(plain(S.map(s=>s.room)),[1,2,3,4,1,2,3,4]);assert.deepEqual(plain(S.map(s=>s.day)),[1,1,1,1,2,2,2,2]);
- assert.deepEqual(plain(S.slice(0,4).map(s=>s.twist)),['','vacuum','nap','creak']);
+ assert.deepEqual(plain(S.slice(0,4).map(s=>s.twist)),['','noise','nap','creak']);
  const routes=new Set(S.map(s=>JSON.stringify(s.chores.map(c=>[c.x,c.y]))));assert.equal(routes.size,8,'every stage has its own route');
  for(let i=0;i<8;i++){const h=bootStage(i),s=h.s();assert.equal(h.test.stage,i);
   for(const c of S[i].chores)assert.ok(s.grid[c.y][c.x]!=='#'&&s.grid[c.y][c.x]!=='S','stop on the floor');
@@ -236,16 +236,16 @@ check('rooms 4-8 are longer: 2 fish out at a time, each one taken brings the nex
 });
 
 check('decoy: a crash sends the owner to check it, and fish taken meanwhile score x2 (a sighting search does not count); first time, a hint',()=>{
- const g=bootStage(0,{rules:'room'}),s=g.s();start(g);const it=s.items.find(i=>!i.shelf);g.test.step(1/60);
+ const g=bootStage(1,{rules:'room'}),s=g.s();start(g);const it=s.items.find(i=>!i.shelf);g.test.step(1/60);
  // the crash: shatter the floor item far from the cat
  place(g,it.x+.3,it.y);for(let i=0;i<120&&it.state!=='broken';i++)g.test.step(1/60);assert.equal(it.state,'broken');assert.equal(s.owner.mode,'investigate');assert.equal(s.owner.lure,true);
  assert.equal(s.note?.k,'lureHint','first-time hint');assert.match(g.test.coach(),/^They went to check the crash\. Grab a fish now: ×2!(\n|$)/);assert.equal(JSON.parse(g.saved[SAVE]).act.lureHint,1);
  const f=s.fish.find(q=>!q.taken),c0=s.combo,sc=s.score;place(g,f.x,f.y);g.test.step(1/60);assert.equal(f.taken,true);assert.equal(s.score-sc,150*c0*2,'double');assert.equal(s.decoys,1);
  assert.ok(s.pops.some(p=>p.text==='Decoy! ×2'));
  // a sighting search is not a decoy
- const h=bootStage(0,{rules:'room'}),t=h.s();start(h);h.test.step(1/60);t.owner.mode='investigate';t.owner.lure=false;const q=t.fish[0],sc2=t.score;place(h,q.x,q.y);h.test.step(1/60);assert.equal(t.score-sc2,150*1,'no double');assert.equal(t.decoys,0);
+ const h=bootStage(1,{rules:'room'}),t=h.s();start(h);h.test.step(1/60);t.owner.mode='investigate';t.owner.lure=false;const q=t.fish[0],sc2=t.score;place(h,q.x,q.y);h.test.step(1/60);assert.equal(t.score-sc2,150*1,'no double');assert.equal(t.decoys,0);
  // the hint shows once per save
- const k=bootStage(0,{rules:'room',seed:{act:{unlocked:7,stage:0,lureHint:1}}}),u=k.s();start(k);const it2=u.items.find(i=>!i.shelf);place(k,it2.x+.3,it2.y);for(let i=0;i<120&&it2.state!=='broken';i++)k.test.step(1/60);
+ const k=bootStage(1,{rules:'room',seed:{act:{unlocked:7,stage:0,lureHint:1}}}),u=k.s();start(k);const it2=u.items.find(i=>!i.shelf);place(k,it2.x+.3,it2.y);for(let i=0;i<120&&it2.state!=='broken';i++)k.test.step(1/60);
  assert.equal(u.pops.some(p=>/check the crash/.test(p.text)),false);
 });
 
@@ -265,19 +265,19 @@ check('Next room: an escape unlocks and offers the next stage; a caught run does
  const g=boot();let s=g.s();start(g);assert.equal(g.test.unlocked(),0);pin(g,0.5,0.5,180);s.got=3;s.score=1600;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);
  for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);assert.equal(s.result.kind,'escape');assert.equal(g.nodes.get('nextResult').hidden,false,'Next shown');
  assert.equal(g.test.unlocked(),1);assert.equal(JSON.parse(g.saved[SAVE]).act.unlocked,1,'saved');
- g.nodes.get('nextResult').onclick();assert.equal(g.test.stage,1);s=g.s();assert.equal(s.done,false);assert.equal(s.twist,'vacuum');assert.equal(JSON.parse(g.saved[SAVE]).act.stage,1);
+ g.nodes.get('nextResult').onclick();assert.equal(g.test.stage,1);s=g.s();assert.equal(s.done,false);assert.equal(s.twist,'noise');assert.equal(JSON.parse(g.saved[SAVE]).act.stage,1);
  assert.match(g.nodes.get('roomTag').textContent,/Day 1 · The Laundry Incident/);
  // Room 2 cannot be lost: full suspicion is a close call there, with no result card.
- start(g);s.susp=99;pin(g,s.cat.x-1,s.cat.y,0);g.test.step(2);assert.equal(s.result,null,'(2 s: the 0.6 s tell comes first)');assert.ok(!s.events.some(e=>e.type==='closeCall'),'a sitting cat never fills suspicion in rooms 1-2');assert.ok(s.susp<100,'never full while sitting: '+s.susp);
- const c3=bootStage(3);const t3=c3.s();start(c3);t3.susp=99;pin(c3,t3.cat.x-1,t3.cat.y,0);c3.test.step(2);assert.equal(t3.result.kind,'caught');assert.equal(c3.nodes.get('nextResult').hidden,true,'no Next after a caught run');
+ start(g);s.susp=99;pin(g,s.cat.x-1,s.cat.y,0);g.test.step(2);assert.equal(s.result,null,'(2 s: the 0.6 s tell comes first)');assert.ok(!s.events.some(e=>e.type==='closeCall'),'a sitting cat never fills suspicion in rooms 1-3');assert.ok(s.susp<100,'never full while sitting: '+s.susp);
+ const c3=bootStage(4);const t3=c3.s();start(c3);t3.susp=99;pin(c3,t3.cat.x-1,t3.cat.y,0);c3.test.step(2);assert.equal(t3.result.kind,'caught');assert.equal(c3.nodes.get('nextResult').hidden,true,'no Next after a caught run');
  const h=boot({seed:{act:{unlocked:1,stage:5}}});assert.equal(h.test.stage,1,'a locked stage in the save falls back to the highest unlocked');
 });
 
 check('vacuum: it patrols, the cat cannot pass it, a bump is heard, and its hum covers a crash next to it',()=>{
- const g=bootStage(1);const s=g.s();start(g);pin(g,0.5,6.5,270);const v=s.vacuum;assert.ok(v);const x0=v.x,y0=v.y;g.test.step(1);assert.ok(Math.hypot(v.x-x0,v.y-y0)>.9,'moves about 1.1 tiles/s');
+ const g=bootStage(5);const s=g.s();start(g);pin(g,0.5,6.5,270);const v=s.vacuum;assert.ok(v);const x0=v.x,y0=v.y;g.test.step(1);assert.ok(Math.hypot(v.x-x0,v.y-y0)>.9,'moves about 1.1 tiles/s');
  place(g,v.x-1.2,v.y);g.test.input.drag(v.x+1,v.y);for(let i=0;i<40;i++)g.test.step(1/60);g.test.input.release();
  assert.ok(Math.hypot(s.cat.x-v.x,s.cat.y-v.y)>=g.test.cfg.vacR,'pushed back');assert.ok(s.events.some(e=>e.type==='bump'));assert.equal(s.owner.mode,'investigate','the bump is heard');
- const h=bootStage(1),t=h.s();start(h);pin(h,0.5,6.5,270);const it=t.items.find(i=>!i.shelf);t.vacuum.x=it.x+1;t.vacuum.y=it.y;h.test.cfg.vacSpeed=0;
+ const h=bootStage(5),t=h.s();start(h);pin(h,0.5,6.5,270);const it=t.items.find(i=>!i.shelf);t.vacuum.x=it.x+1;t.vacuum.y=it.y;h.test.cfg.vacSpeed=0;
  place(h,it.x-.6,it.y);h.test.input.drag(it.x+.3,it.y);for(let i=0;i<120&&it.state!=='broken';i++){h.test.step(1/60);if(it.state==='fall')h.test.input.release()}
  assert.equal(it.state,'broken');assert.ok(t.events.some(e=>e.type==='hummed'));assert.ok(!t.events.some(e=>e.type==='noise'),'no noise: the owner is not drawn');assert.equal(t.owner.mode,'dwell');
 });
@@ -302,9 +302,12 @@ check('the goal is on screen in the opening, with the controls (first room) or t
  const g=boot({seed:{act:{turnSeen:1}}});const s=g.s();const coach=g.nodes.get('coach');const cls=new Set();coach.classList={toggle:(c,on)=>{if(on)cls.add(c);else cls.delete(c)},add(){},remove(){},contains:c=>cls.has(c)};
  g.test.step(1);assert.equal(coach.textContent,'Tap to walk · Stop to act innocent','before the first move: one line');assert.equal(cls.has('off'),false);
  start(g);g.test.step(.1);assert.equal(g.el('todo').hidden,false,'Kitchen: the to-do strip after the first move (plan rev 3)');assert.equal(coach.hidden,true);assert.equal(g.el('todo').getAttribute('aria-label'),'Fish 0/3 · points 0/1600 · then the cat flap','with the goal for a screen reader');
- const h=boot({seed:{act:{unlocked:7,stage:3,turnSeen:1}}}),c2=h.nodes.get('coach'),k=new Set();c2.classList={toggle:(c,on)=>{if(on)k.add(c);else k.delete(c)},add(){},remove(){},contains:c=>k.has(c)};
- h.test.step(.1);assert.equal(c2.textContent,h.test.strings.en.hint_creak,'one twist line');assert.equal(k.has('off'),false);
- start(h);h.test.step(.1);assert.equal(c2.textContent,'New: sitting next to something you just broke looks twice as guilty.','the room\'s new rule comes at the first move, alone in the row');
+ {const r=boot({rules:'room',seed:{act:{turnSeen:1}}});start(r);r.test.step(.1);assert.equal(r.el('todo').getAttribute('aria-label'),'Fish 0/3 · then the cat flap','room 1 (sneak only): fish, then the flap')}
+ const h=boot({rules:'room',seed:{act:{unlocked:7,stage:1,turnSeen:1}}}),c2=h.nodes.get('coach'),k=new Set();c2.classList={toggle:(c,on)=>{if(on)k.add(c);else k.delete(c)},add(){},remove(){},contains:c=>k.has(c)};
+ h.test.step(.1);assert.equal(c2.textContent,h.test.strings.en.hint_noise,'room 2: one line, its one new thing');assert.equal(k.has('off'),false);
+ start(h);h.test.step(.1);assert.equal(c2.textContent,h.test.strings.en.intro_noise,'the room\'s new rule comes at the first move, alone in the row');
+ {const q=boot({rules:'room',seed:{act:{unlocked:7,stage:3,turnSeen:1}}});q.test.step(.1);assert.equal(q.nodes.get('coach').textContent,q.test.strings.en.hint_creak,'room 4: its twist line')}
+ {const q=bootStage(4,{rules:'room'});start(q);q.test.step(.1);assert.equal(q.test.coach().split('\n')[0],q.test.strings.en.intro_evidence,'the evidence rule is taught where it starts (room 5)')}
  h.test.step(6.5);assert.equal(h.el('todo').hidden,false,'then the to-do strip alone');assert.equal(c2.hidden,true);
  const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/^Day 2 · Arms full: the basket blocks half their view$/);
 });
@@ -333,16 +336,18 @@ check('HUD goal chip: one stable line with both counts (fish n/3 and points p/ne
 });
 
 check('Day 1 rooms 1-3 are forgiving (DIFFICULTY.md): sitting seen and next to breakage adds nothing; no evidence; Laundry flap bar 1200; all give 0.9 s',()=>{
- const k=bootStage(0,{rules:'room'}),c=k.test.cfg;assert.equal(c.riseSit,0);assert.equal(c.evidenceMul,1);assert.equal(c.grace,.9);assert.deepEqual([...c.stars],[1500,2000,2600],'Kitchen: a clean tutorial clear (about 2,625) is 3 stars; 3 fish alone (1,200) do not open the flap');assert.equal(c.noFail,true);
+ const k=bootStage(0,{rules:'room'}),c=k.test.cfg;assert.equal(c.riseSit,0);assert.equal(c.evidenceMul,1);assert.equal(c.grace,.9);assert.deepEqual([...c.stars],[1500,2000,2600],'Kitchen: a clean tutorial clear (about 2,625) is 3 stars; 3 fish alone (1,200) do not open the flap');assert.equal(c.noFail,true);assert.equal(c.fishOnly,true,'room 1: the flap opens on fish alone');assert.equal(c.noGuard,true);assert.equal(k.test.shortBy(),0);
  const s=k.s();start(k);const it=s.items.find(i=>!i.shelf);it.state='broken';place(k,it.x+.5,it.y);pin(k,s.cat.x-2,s.cat.y,0);k.test.step(3);
  assert.equal(s.seen,true);assert.equal(Math.round(s.susp),0,'Kitchen: frozen in view next to the mess for 3 s: no suspicion');assert.equal(s.pops.some(p=>p.text==='Right next to the mess!'),false);
- const l=bootStage(1,{rules:'room'}),d=l.test.cfg;assert.equal(d.riseSit,0,'room 2 adds only the vacuum');{const q=bootStage(2,{rules:'room'}).test.cfg;assert.equal(q.noFail,true,'room 3 cannot be lost');assert.equal(q.riseSit,0);assert.equal(q.need,3)}assert.equal(d.evidenceMul,1);assert.equal(d.grace,.9);assert.deepEqual([...d.stars],[1800,3000,4400]);assert.equal(d.noFail,true);
+ const l=bootStage(1,{rules:'room'}),d=l.test.cfg;assert.equal(d.riseSit,0,'room 2 adds only the noise lesson');{const q=bootStage(2,{rules:'room'}).test.cfg;assert.equal(q.noFail,true,'room 3 cannot be lost');assert.equal(q.riseSit,0);assert.equal(q.need,3)}assert.equal(d.evidenceMul,1);assert.equal(d.grace,.9);assert.deepEqual([...d.stars],[1800,3000,4400]);assert.equal(d.noFail,true);
  start(l);l.test.step(.1);assert.equal(l.el('todo').getAttribute('aria-label'),'Fish 0/3 · points 0/1200 · then the cat flap');
- // Moving in view past 0.9 s is caught in the act, which in rooms 1-2 is a close call (star 3 lost, the run goes on); 0.7 s then still is not.
+ // Moving in view past 0.9 s is caught in the act, which in rooms 1-3 is a close call (star 3 lost, the run goes on); 0.7 s then still is not.
  const m=bootStage(0,{rules:'room'}),u=m.s();start(m);pin(m,2.5,0.5,0);place(m,4.5,0.5);m.test.input.drag(6.5,0.5);m.test.step(.7);m.test.input.release();m.test.step(.5);assert.equal(u.strikes,0,'700 ms reaction: no strike');
  const n=bootStage(0,{rules:'room'}),v=n.s();start(n);pin(n,2.5,0.5,0);place(n,4.5,0.5);n.test.input.drag(6.5,0.5);n.test.step(1);assert.equal(v.result,null,'never stopping is not a fail in room 1');assert.ok(v.events.some(e=>e.type==='inTheAct')&&v.events.some(e=>e.type==='closeCall'),'it is a close call');assert.equal(v.star3Lost,true,'and costs star 3');
- // Room 3 onwards: the base rules.
- const b=bootStage(3,{rules:'room'}).test.cfg;assert.equal(b.riseSit,15);assert.equal(b.evidenceMul,2);assert.equal(b.grace,.6);
+ // Room 4 (director 06:37Z, softened): caught, 90 s, 6 fish and creaks; sitting seen, evidence and the reaction time as room 3.
+ {const b=bootStage(3,{rules:'room'}).test.cfg;assert.equal(b.noFail,false);assert.equal(b.time,90);assert.equal(b.need,6);assert.equal(b.riseSit,0);assert.equal(b.evidenceMul,1);assert.equal(b.grace,.9);assert.ok(!b.fishOnly&&!b.noGuard)}
+ // Day 2 (room 5 on): the base rules.
+ {const b=bootStage(4,{rules:'room'}).test.cfg;assert.equal(b.riseSit,15);assert.equal(b.evidenceMul,2);assert.equal(b.grace,.6)}
 });
 
 check('cone wind-up (the honest tell): the cone must stay on the cat 0.6 s before it is a sighting (a flick never counts); "!" over the owner and a deeper cone meanwhile; touching the owner waits for it too',()=>{
@@ -520,7 +525,7 @@ check('Day 2 twists of their own: lights out, arms full, a dog, over the shoulde
 });
 
 check('guarded fish: one per room on the owner\'s longest stop; locked (with a hint) unless the owner is checking a crash, then x6; a sweep needs it',()=>{
- for(let i=0;i<8;i++){const s=bootStage(i,{rules:'room'}).s(),g=s.guard,t=s.grid[Math.floor(g.y)][Math.floor(g.x)];assert.ok(t!=='#'&&t!=='S','floor '+i);
+ assert.equal(bootStage(0,{rules:'room'}).s().guard,null,'room 1 (sneak only) has no x6 fish: it needs a lure');for(let i=1;i<8;i++){const s=bootStage(i,{rules:'room'}).s(),g=s.guard,t=s.grid[Math.floor(g.y)][Math.floor(g.x)];assert.ok(t!=='#'&&t!=='S','floor '+i);
   assert.ok(![...s.fish,...s.queue,...s.items].some(q=>Math.hypot(q.x-g.x,q.y-g.y)<.5),'not on another fish or item '+i)}
  const h=boot();const s=h.s();start(h);const g=s.guard;pin(h,0.5,0.5,180);s.owner.mode='dwell';s.owner.t=1e9;s.owner.lure=false;const sc=s.score,got=s.got;place(h,g.x,g.y);h.test.step(1/60);
  assert.equal(g.taken,false);assert.equal(s.score,sc);assert.ok(s.events.some(e=>e.type==='guardLocked'));assert.equal(s.note?.k,'guardLocked');assert.match(h.test.coach(),/Lure the owner first: crash a pot/,'the hint is in the coach row (F1: lure wording)');
@@ -553,7 +558,7 @@ check('daily room: unlocked by the finale, seeded by the UTC date (layout, a twi
  assert.equal(s.result.kind,'escape');assert.ok(JSON.parse(z.saved['pawsibly-innocent-save-v1']).act.best['daily-'+d.daily],'best under daily-YYYYMMDD');
  assert.match(z.nodes.get('resultBadges').textContent,/A new daily room comes tomorrow\.$/);assert.equal(z.nodes.get('dailyResult').hidden,true);
  // Any card once the daily is open: a line and a button that goes there.
- {const y=boot({seed:{act:{unlocked:8,stage:3}}}),q=y.s();start(y);q.susp=99;pin(y,q.cat.x-1,q.cat.y,0);y.test.step(1);assert.equal(q.result.kind,'caught');assert.match(y.nodes.get('resultBadges').textContent,/Today's daily room is open/);
+ {const y=boot({seed:{act:{unlocked:8,stage:4}}}),q=y.s();start(y);q.susp=99;pin(y,q.cat.x-1,q.cat.y,0);y.test.step(1);assert.equal(q.result.kind,'caught');assert.match(y.nodes.get('resultBadges').textContent,/Today's daily room is open/);
   const b=y.nodes.get('dailyResult');assert.equal(b.hidden,false);assert.equal(b.textContent,'Daily room');b.onclick();assert.equal(y.test.stage,8)}
  // Different dates give different rooms over a week.
  const fin=new Set();for(let k=0;k<7;k++){const q=g.test.dailyStage(20261221+k);fin.add(q.room+q.d2+q.chores[0].x)}assert.ok(fin.size>=4,'varies by date: '+fin.size);

@@ -9,7 +9,9 @@ import assert from 'node:assert/strict';
 const FILE=process.env.PAWSIBLY_ACT_FILE||'src/vip-games/pawsibly-innocent/act.js';
 const source=fs.readFileSync(FILE,'utf8');
 const SAVE='pawsibly-innocent-save-v1';
-function boot({seed={act:{tut:1}},lang='en',tall=false,measure=false}={}){
+// lessons: room 1 is sneak only (no pot labels, no x6 fish, flap on fish alone); most checks here test the knock, lure and
+// x6 cues on the Kitchen board, so they turn those back on. lessons:false keeps room 1 as players get it.
+function boot({seed={act:{tut:1}},lang='en',tall=false,measure=false,lessons=true}={}){
  const nop=()=>{},nodes=new Map(),listeners={},saved={};
  if(seed)saved[SAVE]=JSON.stringify(seed);
  const fonts=[],strokes=[];const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText(t){return {width:measure?String(t).length*parseFloat(String(this.font).match(/(\d+)px/)?.[1]||16)*.56:40}}},{get(o,k){if(k==='fillText')return t=>fonts.push([String(t),String(o.font)]);if(k==='stroke'||k==='strokeRect')return ()=>strokes.push([k,String(o.strokeStyle)]);return o[k]??nop}});
@@ -23,7 +25,7 @@ function boot({seed={act:{tut:1}},lang='en',tall=false,measure=false}={}){
  vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:{language:'en-US'},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
   localStorage:{getItem:k=>saved[k]??null,setItem:(k,v)=>saved[k]=v,removeItem:k=>delete saved[k]},
   requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:()=>1,clearTimeout:nop},{timeout:2500});
- const test=window.__PAWSIBLY_TEST__;test.cfg.windup=0;
+ const test=window.__PAWSIBLY_TEST__;test.cfg.windup=0;if(lessons&&test.stage===0&&test.cfg.fishOnly){test.cfg.fishOnly=false;test.cfg.noGuard=false;test.reset()}
  const ev=(x,y)=>({pointerId:1,pointerType:'touch',clientX:x,clientY:y,preventDefault:nop});
  const down=(x,y)=>listeners['board:pointerdown'](ev(x,y)),move=(x,y)=>listeners['board:pointermove'](ev(x,y)),up=(x,y)=>listeners['board:pointerup'](ev(x,y));
  // A tap at world point (wx,wy), with optional finger jitter (dx,dy) in px between down and up.
@@ -206,10 +208,10 @@ check('R7-1: a second tap on a counter (solid tile, no vase) goes; it is matched
  g.tap(3.5,3.5);assert.equal(g.test.hold(),true,'held');const x=s.cat.x,y=s.cat.y;g.tap(3.5,3.5);assert.equal(g.test.hold(),false,'second tap on the same counter goes');g.test.step(1);assert.ok(Math.hypot(s.cat.x-x,s.cat.y-y)>.3,'the cat moved');
 });
 check('R7-5: on a room\'s first tap the risky line is not overwritten by the room intro',()=>{
- for(const st of [3,7]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();const c=s.cat;
+ for(const st of [1,4,7]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();const c=s.cat;
   // The owner stands one tile off the cat (the close zone makes the tile between them risky); first tap only.
   let done=false;for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]]){const tx=Math.floor(c.x)+dx/2,ty=Math.floor(c.y)+dy/2;if(tx<0||ty<0||tx>9||ty>6)continue;pin(g,c.x+dx,c.y+dy,Math.atan2(-dy,-dx)/DEG);if(!g.test.riskOf([{x:tx+.5,y:ty+.5}])[0])continue;g.tap(tx+.5,ty+.5);if(g.test.hold()){done=true;break}}
-  assert.ok(done,'stage '+st+': a risky first tap');assert.equal(s.started,true);const intro=st===3?/New: sitting next to something you just broke/:/Knock the vase on the locked door/;
+  assert.ok(done,'stage '+st+': a risky first tap');assert.equal(s.started,true);const intro=st===1?/New: crash a pot/:st===4?/New: sitting next to something you just broke/:/Knock the vase on the locked door/;
   assert.match(g.test.coach(),/You'd be seen: tap again to go/,'stage '+st);assert.match(g.test.coach(),intro,'stage '+st+': the room intro shows with the hold');
   const w=g.test.walk().dest;g.tap(w.x,w.y);assert.equal(g.test.hold(),false);g.test.step(.2);assert.match(g.test.coach(),intro,'and stays after the go');assert.doesNotMatch(g.test.coach(),/tap again to go/,'no stale risky line once walking')}
 });
@@ -222,10 +224,13 @@ check('R7-4: the Freeze label follows the cat moving, arrow keys included; still
  g.test.input.key('ArrowRight',true);g.test.step(.3);assert.equal(g.el('freezeLabel').textContent,'Freeze','keys moving');g.test.input.key('ArrowRight',false);g.test.step(.1);assert.equal(g.el('freezeLabel').textContent,'Stopped ✓');
  pin(g,8.5,6.5,180);place(g,1.5,6.5);g.tap(5.5,6.5);g.test.step(.2);assert.equal(g.test.hold(),true);assert.equal(g.el('freezeLabel').textContent,'Stopped ✓','held, still');
 });
-check('R7-3: in the tutorial only the knock step\'s own pot is labelled',()=>{
- const g=boot({seed:{act:{}}});g.test.step(.5);g.test.draw(1000);assert.equal(g.test.potLabels(),0,'walk step: no pot labels');
- let guard=0;while(g.test.tutorial().step!=='knock'&&guard++<400){const t=g.test.tutorial();if(t.step==='freeze'&&t.wait){const c=g.s().cat;g.tap(c.x,c.y)}else if(!(t.step==='freeze'&&t.turned))g.tap(t.target.x+.5,t.target.y+.5);g.test.step(.3)}
- assert.equal(g.test.tutorial().step,'knock');g.test.draw(2000);assert.equal(g.test.potLabels(),1,'knock step: just its pot');
+check('R7-3 (director 06:37Z): room 1 teaches sneaking only: the guide is walk, stop, fish; no pot is ever labelled, no x6 fish, no lure hint, the flap opens on fish alone',()=>{
+ const g=boot({seed:{act:{}},lessons:false}),s=g.s();g.test.step(.5);const seen=[];let guard=0,labels=0;
+ while(!g.test.tutorial().done&&guard++<400){const t=g.test.tutorial();if(seen.at(-1)!==t.step)seen.push(t.step);if(t.step==='freeze'&&t.wait){const c=g.s().cat;g.tap(c.x,c.y)}else if(!(t.step==='freeze'&&t.turned))g.tap(t.target.x+.5,t.target.y+.5);g.test.step(.3);g.test.draw(1000+guard*16);labels+=g.test.potLabels()}
+ assert.deepEqual(seen,['walk','freeze','fish'],'the guide steps');assert.equal(labels,0,'no pot label in the guide');assert.equal(s.guard,null,'no x6 fish');
+ for(let i=0;i<120;i++){g.test.step(1/20);g.test.draw(3000+i*50);labels+=g.test.potLabels()}assert.equal(labels,0,'no pot label after the guide either');
+ assert.equal(g.test.shortBy(),0,'no points gate');const it=s.items.find(i=>!i.shelf);g.test.noise(it.x,it.y,true);assert.notEqual(s.note?.k,'lureHint','a crash in room 1 teaches nothing');
+ assert.equal(JSON.stringify(g.test.todo().items.map(i=>i.k).filter(k=>k!=='fish')),'["flap"]','the strip: fish, then the flap (no pot slot)');
 });
 check('R7-2: in the box, "go now" only when the exits stay unseen for the next 1.2 s (an owner walking up says wait)',()=>{
  let bad=0,go=0;for(const st of [0,1,2,3]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);g.test.cfg.windup=.6;const s=g.s(),b=s.boxes[0];if(!b)continue;place(g,b.x+.5,b.y+.5);s.started=true;

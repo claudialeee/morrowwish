@@ -1,7 +1,7 @@
 /* VIP Pawsibly act.js: the guided first minute and the opening difficulty (GAMEPLAY-PLAN.md; director changes 1, 2, 5, 6).
    - Room 1 on a fresh save is the tutorial: walk, freeze, steal, knock, lure, each on one glowing target, one prompt of 8
      words or fewer at a time; a tap elsewhere does nothing; the clock is frozen; the freeze step waits and cannot fail.
-   - Rooms 1-2 cannot end in a fail: a close call (caught in the act, or full suspicion) costs star 3, never the run; the
+   - Rooms 1-3 cannot end in a fail: a close call (caught in the act, or full suspicion) costs star 3, never the run; the
      clock running out ends nothing. A sloppy bot (late taps, 30% wrong taps) clears both, 12 of 12. Room 3 can be lost.
    - The honest tell: the owner's cone counts only after a tell of at least 0.6 s; a freeze at its first or its last frame
      is safe, and no sighting ever starts without 0.6 s of tell before it. Headless vm run with a fake DOM (1 tile = 84 px). */
@@ -52,9 +52,9 @@ check('a fresh save opens room 1 as the tutorial: a live board and one short pro
 
 check('each verb once on its target, in order; every prompt within 8 words or 12 characters',()=>{
  for(const lang of ['en','zh']){const g=boot({lang});const seen=playTutorial(g);const steps=[...new Set(seen.map(x=>x[0]))];
-  assert.deepEqual(steps,['walk','freeze','fish','knock','lure'],lang+' step order (rule J: the last fish and the flap are live play)');
+  assert.deepEqual(steps,['walk','freeze','fish'],lang+' step order: sneaking only (director 06:37Z; rule J: the last fish and the flap are live play)');
   for(const [,q] of seen)for(const p of (q||'').split('\n'))if(p)assert.ok(lang==='en'?words(p)<=8:han(p)<=12,lang+' line too long: '+p);
-  const s=g.s();assert.equal(s.got,2,'two fish taken under guidance');assert.ok(s.decoys>=1,'the lure fish scored as a decoy');assert.equal(s.done,false,'the room goes on, live');assert.equal(g.test.cfg.need,4,'the guided run needs 4 fish');
+  const s=g.s();assert.equal(s.got,1,'one fish taken under guidance');assert.equal(s.done,false,'the room goes on, live');assert.equal(g.test.cfg.need,3,'the guided run needs 3 fish');
   assert.equal(JSON.parse(g.saved[SAVE]).act.tut,1,'the tutorial is saved as done');}
 });
 
@@ -85,12 +85,12 @@ function sloppyRun(stage,seedN){const r=rng(seedN);const g=boot({seed:{act:{tut:
   else g.tap(st.door.x+.5,st.door.y+.5)}
  return s()}
 
-check('rooms 1-2 cannot end in a fail: the sloppy bot (late taps, 30% wrong) clears each 12 of 12',()=>{
- for(const stage of [0,1]){const kinds=[];let closes=0;for(let n=1;n<=12;n++){const st=sloppyRun(stage,n*97+stage);kinds.push(st.result?.kind||'running');closes+=st.events.filter(e=>e.type==='closeCall').length}
+check('rooms 1-3 cannot end in a fail: the sloppy bot (late taps, 30% wrong) clears each 12 of 12',()=>{
+ for(const stage of [0,1,2]){const kinds=[];let closes=0;for(let n=1;n<=12;n++){const st=sloppyRun(stage,n*97+stage);kinds.push(st.result?.kind||'running');closes+=st.events.filter(e=>e.type==='closeCall').length}
   assert.deepEqual(kinds,Array(12).fill('escape'),'stage '+stage+': '+kinds.join(','));}
 });
 
-check('a close call in rooms 1-2 takes star 3 at once, says so, and the run goes on; the clock ends nothing',()=>{
+check('a close call in rooms 1-3 takes star 3 at once, says so, and the run goes on; the clock ends nothing',()=>{
  const g=boot({seed:{act:{tut:1}}}),s=g.s();const o=s.owner;o.x=4.5;o.y=6.5;o.mode='dwell';o.t=1e9;o.base=Math.PI;o.ang=Math.PI;o.path=[];
  s.cat.x=2.5;s.cat.y=6.5;g.test.input.drag(0.6,6.5);for(let i=0;i<240&&!s.events.some(e=>e.type==='closeCall');i++)g.test.step(1/60);
  assert.ok(s.events.some(e=>e.type==='closeCall'),'a close call');assert.ok(s.pops.some(p=>/star 3 lost/.test(p.text)),'pop: Seen moving: star 3 lost');
@@ -144,7 +144,7 @@ check('the tutorial runs only on a truly fresh save',()=>{
  assert.equal(boot({seed:{act:{unlocked:2}}}).test.tutorial(),null,'a save with rooms unlocked skips it');
  assert.ok(boot({seed:{act:{}}}).test.tutorial(),'an empty save gets it');
 });
-check('rooms 1-2 after 0:00: the run goes on and its timers still age (a second close call still shows its pop)',()=>{
+check('rooms 1-3 after 0:00: the run goes on and its timers still age (a second close call still shows its pop)',()=>{
  const g=boot({seed:{act:{tut:1}}}),s=g.s(),c=g.test.cfg;g.tap(s.cat.x+1,s.cat.y);g.test.step(.2);s.time=c.time-.5;g.test.step(1);
  assert.equal(s.done,false,'no fail at 0:00');assert.ok(s.time>c.time,'the clock keeps counting under the hood');
  s.susp=150;g.test.step(1/60);assert.equal(s.closeCalls,1);g.test.step(2);s.susp=150;g.test.step(1/60);assert.equal(s.closeCalls,2);
@@ -169,10 +169,10 @@ check('F1: the freeze prompt names both the cat and the Freeze button, the two t
  for(const lang of ['en','zh']){const g=boot({lang}),p=g.test.strings[lang].tut_freeze;assert.ok(lang==='en'?/cat/.test(p)&&/Freeze/.test(p)&&words(p)<=8:/小猫/.test(p)&&/定住/.test(p)&&han(p)<=12,lang+': '+p)}
 });
 check('F2: the guarded fish is explained on first approach, before any failed grab; a tap on it while locked says why at once',()=>{
- for(const lang of ['en','zh']){const g=boot({lang,seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);const gd=s.guard;assert.ok(gd,'room 1 has a guarded fish');
+ for(const lang of ['en','zh']){const g=boot({lang,seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);const gd=s.guard;assert.ok(gd,'room 2 (make a noise) has the x6 fish');
   s.cat.x=gd.x-3;s.cat.y=gd.y;g.test.step(1/60);assert.equal(s.note?.k,'guardSee',lang+': the note shows on approach');assert.match(g.coach(),lang==='en'?/The ×6 fish by the owner: crash a pot/:/主人身边的 ×6 鱼：先碰倒花盆/);
   assert.ok(g.test.strings[lang].guardSee.includes('👁'),'it carries the eye mark the board shows')}
- const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);assert.equal(s.note?.k,'guardLocked','a tap on the locked fish explains it before the cat gets there');
+ const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);assert.equal(s.note?.k,'guardLocked','a tap on the locked fish explains it before the cat gets there');
 });
 check('F3: the first tutorial walk crosses at least 3 tiles, so the trip reads as a walk, not a nudge',()=>{
  const g=boot(),s=g.s(),t=g.test.tutorial();assert.ok(Math.hypot(t.target.x+.5-s.cat.x,t.target.y+.5-s.cat.y)>=3,'target '+JSON.stringify(t.target));
@@ -188,13 +188,13 @@ check('F6: the result time is the real time played, tutorial included',()=>{
  s.got=s.fish.length;s.score=5000;for(const f of s.fish)f.taken=true;s.cat.x=s.door.x+.5;s.cat.y=s.door.y+.5;s.susp=0;for(let i=0;i<120&&!s.done;i++)g.test.step(1/60);
  assert.equal(s.result?.kind,'escape');assert.ok(s.result.recap.t>=played,'recap time '+s.result.recap.t+' ≥ played '+played);
 });
-check('F7: in rooms 1-2 being seen moving costs star 3 at once (the star line says keep still while watched), with the pop',()=>{
- for(const st of [0,1]){const g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(st);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.1);g.test.cfg.windup=0;
+check('F7: in rooms 1-3 being seen moving costs star 3 at once (the star line says keep still while watched), with the pop',()=>{
+ for(const st of [0,1,2]){const g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(st);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.1);g.test.cfg.windup=0;
   const o=s.owner;o.x=s.cat.x+2;o.y=s.cat.y;o.mode='dwell';o.t=1e9;o.base=o.ang=Math.PI;o.path=[];g.test.input.drag(s.cat.x,s.cat.y+3);g.test.step(.3);
   assert.ok(s.sightings>=1,'stage '+st+': seen');assert.equal(s.star3Lost,true,'stage '+st+': star 3 lost');assert.ok(s.pops.some(p=>p.text===g.test.strings.en.star3Lost),'the pop')}
 });
 check('F8: a hint stays on screen 6 s',()=>{
- const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);g.test.step(5.5);assert.match(g.coach(),/Lure the owner first: crash a pot/);
+ const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);g.test.step(5.5);assert.match(g.coach(),/Lure the owner first: crash a pot/);
 });
 
 check('a restart clears the cancelled-trip ring; the lost-star tip names the cause in both languages',()=>{
@@ -202,8 +202,8 @@ check('a restart clears the cancelled-trip ring; the lost-star tip names the cau
  assert.match(g.test.strings.en.tipClose,/saw you move/);assert.match(g.test.strings.zh.tipClose,/被看见/);
 });
 
-// Supervisor round (e0aa1423d): what the tutorial teaches ("stopped = innocent") must hold in rooms 1-2 too (rule H2).
-check('rooms 1-2: a freeze at the first or the last tell frame keeps star 3; being seen moving loses it, with a pop naming movement',()=>{
+// Supervisor round (e0aa1423d): what the tutorial teaches ("stopped = innocent") must hold in rooms 1-3 too (rule H2).
+check('rooms 1-3: a freeze at the first or the last tell frame keeps star 3; being seen moving loses it, with a pop naming movement',()=>{
  // Room 1 geometry; room 2 runs the same noFail code (asserted below).
  for(const st of [0])for(const at of ['first','last','late']){const g=boot({seed:{act:{tut:1,unlocked:1,turnSeen:1}}});g.test.goStage(st);const s=g.s(),c=g.test.cfg;g.tap(s.cat.x+1,s.cat.y);g.test.step(.5);
   const o=s.owner;o.x=s.cat.x+3.2;o.y=s.cat.y;o.mode='dwell';o.t=1e9;o.base=o.ang=Math.PI;o.path=[];g.test.input.drag(s.cat.x+3,s.cat.y);
@@ -220,13 +220,13 @@ check('room 4+: suspicion passing the 3-star line says so at once, and the resul
  assert.equal(s.result.kind,'escape');assert.equal(s.result.stars,2);assert.equal(s.result.star3Why,'susp');
 });
 check('the goal line shows a check once the points are met, never a clamped number under a larger score',()=>{
- for(const lang of ['en','zh']){const g=boot({lang,seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);s.score=99999;g.test.step(1/60);
+ for(const lang of ['en','zh']){const g=boot({lang,seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);s.score=99999;g.test.step(1/60);
   const gl=g.el('todo').getAttribute('aria-label');assert.match(gl,lang==='en'?/points ✓/:/分 ✓/);assert.doesNotMatch(gl,/(\d+)\/\1/);assert.equal(g.test.todo().items.at(-2).p,g.test.todo().items.at(-2).pts,'the pot bar is full')}
 });
 
-check('rooms 1-2: a frozen cat re-sighted again and again keeps star 3 (no peak rule there); full suspicion costs it and says suspicion everywhere',()=>{
- for(const st of [0,1]){const g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(st);const s=g.s(),c=g.test.cfg;g.tap(s.cat.x+1,s.cat.y);g.test.step(.5);
-  s.susp=60;s.peak=60;g.test.step(1/60);assert.equal(s.star3Lost,false,st+': a 60% peak alone costs nothing in rooms 1-2');
+check('rooms 1-3: a frozen cat re-sighted again and again keeps star 3 (no peak rule there); full suspicion costs it and says suspicion everywhere',()=>{
+ for(const st of [0,1,2]){const g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(st);const s=g.s(),c=g.test.cfg;g.tap(s.cat.x+1,s.cat.y);g.test.step(.5);
+  s.susp=60;s.peak=60;g.test.step(1/60);assert.equal(s.star3Lost,false,st+': a 60% peak alone costs nothing in rooms 1-3');
   for(const f of s.fish)f.taken=true;s.got=s.fish.length;s.score=99999;s.susp=0;s.cat.x=s.door.x+.5;s.cat.y=s.door.y+.5;for(let i=0;i<120&&!s.done;i++)g.test.step(1/60);
   assert.equal(s.result.kind,'escape');assert.equal(s.result.stars,3,st+': 3 stars despite the peak')}
  const g=boot({seed:{act:{tut:1,turnSeen:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.5);s.susp=150;g.test.step(1/60);
@@ -237,8 +237,8 @@ check('rooms 1-2: a frozen cat re-sighted again and again keeps star 3 (no peak 
 
 // Supervisor round 2 (7ddd9a25f): play the star line exactly as written. The bot taps fish, vases and the flap; when the
 // tell starts it freezes at a random point inside it (0-0.5 s), and while it is watched it keeps still. It must keep star 3.
-check('rooms 1-2: a bot that obeys the star line ("Watched? Keep still") keeps star 3 in every run, en tag says Stop! when it moves watched',()=>{
- let runs=0,lost=[],tells=0,escapes=0;for(const st of [0,1])for(let seed=1;seed<=12;seed++){const r=rng(seed*31+st),g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(st);const s=g.s();
+check('rooms 1-3: a bot that obeys the star line ("Watched? Keep still") keeps star 3 in every run, en tag says Stop! when it moves watched',()=>{
+ let runs=0,lost=[],tells=0,escapes=0;for(const st of [0,1,2])for(let seed=1;seed<=12;seed++){const r=rng(seed*31+st),g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(st);const s=g.s();
   let mode='go',wait=0,t=0;const pick=()=>{const opts=[...s.fish.filter(f=>!f.taken).map(f=>[f.x,f.y]),...s.items.filter(i=>i.state==='shelf').map(i=>[i.x,i.y])];if(s.got>=g.test.cfg.need&&!g.test.shortBy())opts.push([s.door.x+.5,s.door.y+.5]);return opts[Math.floor(r()*opts.length)]};
   for(let f=0;f<60*90&&!s.done;f++){const watched=s.seen||s.pending!==null;
    if(watched&&mode!=='hold'){g.test.input.freeze();g.test.input.release();mode='hold'}
@@ -258,8 +258,8 @@ check('scorer F point 5: each fish taken pops its new count where it was taken',
 });
 
 // Supervisor round 3 (e86f6649d) and director 20:33Z ship lines.
-check('rooms 1-2: a cat that sits still while the owner re-sights it again and again (up close, wary) never fills suspicion and keeps star 3',()=>{
- for(const st of [0,1]){const g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(st);const s=g.s(),o=s.owner;g.tap(s.cat.x+1,s.cat.y);g.test.step(1);
+check('rooms 1-3: a cat that sits still while the owner re-sights it again and again (up close, wary) never fills suspicion and keeps star 3',()=>{
+ for(const st of [0,1,2]){const g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(st);const s=g.s(),o=s.owner;g.tap(s.cat.x+1,s.cat.y);g.test.step(1);
   let sightings=0;for(let round=0;round<14;round++){o.x=s.cat.x+.9;o.y=s.cat.y;o.mode='dwell';o.t=1e9;o.path=[];o.base=o.ang=Math.PI;for(let i=0;i<90;i++)g.test.step(1/60);
    o.base=o.ang=0;for(let i=0;i<40;i++)g.test.step(1/60);sightings=s.sightings}
   assert.ok(sightings>=8,st+': re-sighted '+sightings+' times');assert.equal(s.star3Lost,false,st+': star 3 kept ('+s.star3Why+')');assert.ok(s.peak<100,st+': peak '+s.peak.toFixed(1))}
@@ -282,8 +282,8 @@ check('the result card has one primary button: Next, with Retry secondary; Retry
  assert.equal(s.result.kind,'escape');assert.equal(g.el('nextResult').hidden,false);assert.equal(g.el('retryResult').cls.has('secondary'),true,'Retry is secondary next to Next');
 });
 
-check('J1: the guided room 1 needs 4 fish, and the owner is back on the route right after the lure step (no long look)',()=>{
- const g=boot(),s=g.s();assert.equal(g.test.cfg.need,4,'guided run');playTutorial(g);assert.equal(g.test.tutorial().done,true);
+check('J1: the guided room 1 needs 3 fish, and the owner is back on the route right after the guide (no long look)',()=>{
+ const g=boot(),s=g.s();assert.equal(g.test.cfg.need,3,'guided run');playTutorial(g);assert.equal(g.test.tutorial().done,true);
  const o=s.owner;assert.ok(o.mode!=='look'||o.t<=1+1e-9,'a look in progress ends within 1 s: '+o.mode+' '+o.t);let live=false;for(let i=0;i<60*4&&!live;i++){g.test.step(1/60);live=o.mode==='walk'}assert.ok(live,'back on the route within 4 s (one normal look at most): '+o.mode);
  const r=boot({seed:{act:{tut:1}}});assert.equal(r.test.cfg.need,3,'a replay of room 1 keeps 3');
 });
@@ -301,10 +301,10 @@ check('J3: the ↻ turn line comes once by 60 s of a guided run, never during th
  assert.ok(s.time-s.flapT>4,'the flap line waits while another line is fresh');g.test.step(6.2);assert.ok(s.time-s.flapT<4,'then it shows, alone, for 4 s');
  assert.ok(words(g.test.strings.en.tut_flap)<=8,'en flap line is at most 8 words');assert.ok(han(g.test.strings.zh.tut_flap)<=12,'zh flap line is short');
 });
-check('J4: room 2 is the vacuum room the room 1 card names',()=>{
- const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);assert.ok(g.s().vacuum,'room 2 has the vacuum');assert.match(g.test.strings.en.nextRoom2,/vacuum/);assert.match(g.test.strings.zh.nextRoom2,/吸尘器/);
+check('J4: room 2 is the noise room the room 1 card names; the vacuum waits for Day 2 Laundry (room 6)',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);assert.equal(g.s().vacuum,null,'no vacuum in room 2');assert.equal(g.s().twist,'noise');assert.match(g.test.strings.en.nextRoom2,/noise/);assert.match(g.test.strings.zh.nextRoom2,/响声/);
+ const h=boot({seed:{act:{tut:1,unlocked:8}}});h.test.goStage(5);assert.ok(h.s().vacuum,'room 6 has the vacuum');
 });
-
 check('F3 failsafe (round 11): the freeze wait lifts after 3 taps off the cat or 25 s idle; the cat is frozen for the player and the guide goes on',()=>{
  for(const mode of ['taps','idle']){const g=boot(),s=g.s();const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);const t1=g.test.tutorial();g.tap(t1.target.x+.5,t1.target.y+.5);
   for(let i=0;i<80&&!g.test.tutorial().wait;i++)g.test.step(.05);assert.equal(g.test.tutorial().wait,true,mode+': scenario waits');
@@ -348,17 +348,14 @@ check('R14-3 (review 14): "Cat froze for you" shows only while the cat is still 
  assert.equal(bad,0,'frames with the line on a moving cat');assert.ok(shown>0,'and it does show');
 });
 check('R14-4/5 (review 14): skipping the last guide step still says so, and a failsafe freeze gives no reward (K1, K3)',()=>{
- {const g=boot(),X=g.test.strings.en;let guard=0;while(g.test.tutorial().step!=='lure'&&guard++<200){const t=g.test.tutorial();g.test.step(1/60);if(t.step==='freeze'&&t.wait){const c=g.s().cat;g.tap(c.x,c.y);g.test.step(.5);continue}if(t.step==='freeze'&&t.turned){g.test.step(.2);continue}g.tap(t.target.x+.5,t.target.y+.5);for(let i=0;i<60&&g.test.tutorial()?.step===t.step&&!g.test.tutorial()?.wait;i++)g.test.step(.1)}
-  assert.equal(g.test.tutorial().step,'lure','scenario: the lure step');for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.1)}assert.equal(g.test.tutorial().done,true,'skipped');assert.equal(g.coach(),X.tutSkipped,'the last skip says so')}
+ {const g=boot(),X=g.test.strings.en;let guard=0;while(g.test.tutorial().step!=='fish'&&guard++<200){const t=g.test.tutorial();g.test.step(1/60);if(t.step==='freeze'&&t.wait){const c=g.s().cat;g.tap(c.x,c.y);g.test.step(.5);continue}if(t.step==='freeze'&&t.turned){g.test.step(.2);continue}g.tap(t.target.x+.5,t.target.y+.5);for(let i=0;i<60&&g.test.tutorial()?.step===t.step&&!g.test.tutorial()?.wait;i++)g.test.step(.1)}
+  assert.equal(g.test.tutorial().step,'fish','scenario: the last step (the fish)');for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.1)}assert.equal(g.test.tutorial().done,true,'skipped');assert.equal(g.coach(),X.tutSkipped,'the last skip says so')}
  for(const mode of ['taps','idle']){const g=boot();const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);const b=g.test.audio.asked().bonus||0;
   if(mode==='taps'){for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.2)}}else g.test.step(26);for(let i=0;i<60*10&&g.test.tutorial().step==='freeze';i++)g.test.step(1/60);
   assert.equal(g.test.tutorial().step,'fish');assert.equal(g.test.audio.asked().bonus||0,b,mode+': a failsafe freeze plays no reward')}
 });
 
-check('R15-1/3 (review 15): skipping the knock also skips the lure prompt (no "they went to look" with no crash); a failsafe freeze stops the cat and says so',()=>{
- {const g=boot(),X=g.test.strings.en;let guard=0;while(g.test.tutorial().step!=='knock'&&guard++<200){const t=g.test.tutorial();g.test.step(1/60);if(t.step==='freeze'&&t.wait){const c=g.s().cat;g.tap(c.x,c.y);g.test.step(.5);continue}if(t.step==='freeze'&&t.turned){g.test.step(.2);continue}g.tap(t.target.x+.5,t.target.y+.5);for(let i=0;i<60&&g.test.tutorial()?.step===t.step&&!g.test.tutorial()?.wait;i++)g.test.step(.1)}
-  assert.equal(g.test.tutorial().step,'knock','scenario: the knock step');for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.1)}
-  assert.equal(g.test.tutorial().done,true,'the lure step goes with the knock');assert.equal(g.coach(),X.tutSkipped);for(let i=0;i<40;i++){g.test.step(.1);assert.notEqual(g.coach(),X.tut_lure,'never the lure prompt')}}
+check('R15-3 (review 15): a failsafe freeze stops the cat and says so (R15-1, the knock skip, went with the knock step)',()=>{
  {const g=boot(),s=g.s(),X=g.test.strings.en;const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);const t1=g.test.tutorial();g.tap(t1.target.x+.5,t1.target.y+.5);
   for(let k=0;k<4;k++){g.tap(9.5,0.5)}let shown=0,moved=0;const p0={x:s.cat.x,y:s.cat.y};for(let i=0;i<60*3;i++){g.test.step(1/60);if(g.coach()===X.tutFroze)shown++}
   assert.ok(shown>0,'the line shows');assert.ok(Math.hypot(s.cat.x-p0.x,s.cat.y-p0.y)<.6,'the cat froze where it was')}
