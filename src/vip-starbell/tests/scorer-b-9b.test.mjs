@@ -13,7 +13,7 @@ check('B fix 1: the Starbell rule is a pointer on the bell button when it first 
  assert.match(css,/#sb-echo-tip\{position:absolute;right:86px;bottom:var\(--cb-echo-bottom,178px\);/);});
 check('B fix 2: one lunge float on the player, none piled on the boss',()=>{
  assert.match(rc,/if\(!guidedFirst\(b\)&&!b\._vipWild\)b\.vfx\.text\(L\.tx,L\.ty-60,/);
- assert.match(rc,/if\(hit\)b\.vfx\.text\(me\.x,me\.y-92,tr\(\["被扑中了 · "\+PT\.hud/);/* starbell-10: the grade (准！/早了) floats on the player; a hit names the 准 mark */assert.match(rc,/b\.vfx\.text\(me\.x,me\.y-70,tr\(PT\.perfect\),TONE\.gold,28\)/);
+ assert.match(rc,/if\(hit\)b\.vfx\.text\(me\.x,me\.y-92,tr\(\["被扑中了！","Hit!"\]\)/);/* starbell-10b: the grade (准！/早了) floats on the player; a hit float stays short (the 准 mark is on the HUD) */assert.match(rc,/b\.vfx\.text\(me\.x,me\.y-70,tr\(PT\.perfect\),TONE\.gold,28\)/);
  assert.doesNotMatch(rc,/好闪避！打倒它！|它累了，现在打倒它！/);});
 check('B fix 2: the finish-pick tag fits its button; the combo badge sits clear of the enemy card on phones',()=>{
  assert.deepEqual(lc.TXT.ultShort,['经验×1.5','XP ×1.5']);

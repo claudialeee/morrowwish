@@ -153,8 +153,9 @@ class VFX {
     if(alive.length>=5)return;
     const nearby=alive.find(e=>Math.hypot(e.x-x,e.y-y)<42&&e.life>.4);
     if(nearby)return;
-    this.fx.push({type:'text',x,y,str:clean.slice(0,11),color:color||'#fff',
-      size:Math.min(14,Math.max(10,size||12)),life:.52,max:.52});
+    /* starbell-10b (supervisor #4): a callout is never cut mid-word; a long one (up to 22) draws smaller, and the draw keeps it on screen */
+    this.fx.push({type:'text',x,y,str:clean.slice(0,22),color:color||'#fff',
+      size:Math.min(clean.length>11?12:14,Math.max(10,size||12)),life:.52,max:.52});
   }
   // orbiting glyph for charge/buff
   orb(x, y, color, n) {
