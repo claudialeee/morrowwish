@@ -834,12 +834,12 @@ try{
     let cs=[],late=[];await hold(si,true);for(let k=0;k<24;k++){await q.waitForTimeout(500);const past=await hold(si,false),t=(await q.textContent("#coach")).trim();cs.push(t);if(past)late.push(t);}
     let c2="";await hold(ni,true);for(let k=0;k<16&&!urg.test(c2);k++){await q.waitForTimeout(500);await hold(ni,false);c2=(await q.textContent("#coach")).trim();}
     check(`rule H2 (${lang}): on Day 3 a hungry fish with no order is never urged (the coach says it need not be fed); a hungry order fish still is`,si>=0&&ni>=0&&late.length>=3&&cs.every(t=>!urg.test(t))&&late.slice(-3).every(t=>t===ok)&&urg.test(c2)&&!errors.length,JSON.stringify({si,ni,cs:[...new Set(cs)],late:late.length,c2,errors}));}finally{await c.close().catch(()=>{});}
-   // the Day 1 lesson's first tip (coachStep 1) also names only an order fish: its spare green fry, hungry alone, is never urged
-   {const {ctx:c,page:q,errors}=await newPage({save:GS([]),query:"&pa_tut=1"});try{q.setDefaultTimeout(4000);await q.click("#growStart");await q.waitForTimeout(400);
+   // Day 1 before its first star, unguided (coachStep 1, the first tip) also names only an order fish: a spare, hungry alone, is never urged
+   if(lang==="en"){const {ctx:c,page:q,errors}=await newPage({save:GS([])});try{q.setDefaultTimeout(4000);await q.click("#growStart");await q.waitForTimeout(400);
     const ro=await GD(q,"roles"),si=ro.findIndex(x=>x.kind==="spare");let cs=[];
     if(si>=0){await q.evaluate(i=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();p.fish.forEach((f,j)=>{if(j!==i)g.full(j);});g.hungry(i);},si);
      for(let k=0;k<16;k++){await q.waitForTimeout(500);await q.evaluate(i=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();p.fish.forEach((f,j)=>{if(j!==i)g.full(j);});},si);cs.push((await q.textContent("#coach")).trim());}}
-    check("rule H2: in the Day 1 lesson a hungry spare fry alone is never urged, named or 'waited for': the tip says it need not be fed",si>=0&&cs.length&&cs.every(t=>!/wants .* now|Feed it|Hungry: .* bubble|tap a bubble|wait for a bubble/i.test(t))&&cs.slice(-3).every(t=>t==="A fish with no order is hungry: no need to feed it")&&!errors.length,JSON.stringify({si,cs:[...new Set(cs)],errors}));}finally{await c.close().catch(()=>{});}}}});
+    check("rule H2: on an uncleared Day 1 (first tip) a hungry spare alone is never urged, named or 'waited for': the tip says it need not be fed",si>=0&&cs.length&&cs.every(t=>!/wants .* now|Feed it|Hungry: .* bubble|tap a bubble|wait for a bubble/i.test(t))&&cs.slice(-3).every(t=>t==="A fish with no order is hungry: no need to feed it")&&!errors.length,JSON.stringify({si,cs:[...new Set(cs)],errors}));}finally{await c.close().catch(()=>{});}}}});
   await sec("a8d R2",async keep=>{
    // next round R2 (director 23:53Z): Day 2's card B states both outcomes before the pick and pays A − 2 after any wasted scoop
    for(const lang of ["en","zh"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3]),lang,viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");
