@@ -1912,9 +1912,9 @@ if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,shells:run.she
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:[],current:run.rules.current,ventOn:false}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 
 /* bar B (PLAN.md): when the order tags 先喂 / 再喂 show, they are the instruction on the fish: the coach line steps aside and the ★3 line hides,
-   so at most 2 instruction texts show; an urgent coach line (food out, a swap) or the day's opening rule line (cloud, tip, promise, ★, coax, current: up to 7 s) wins, and so does a tank-wide pop (900 ms); the tags wait 0.5 s and the wait is checked without it, so they never flash. Registered last, so it runs after every other hud hook */
+   so at most 2 instruction texts show; an urgent coach line (food out, a swap) or a day or event line while it is on the coach (rules, promise, twist, rush: 4-8 s; not the repeating murky/sulk nags) wins, and so does a tank-wide pop (900 ms); the tags wait 0.5 s and the wait is checked without it, so they never flash. Registered last, so it runs after every other hud hook */
 hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playing'||!r.cfg.order?.fish?.length)return;const ro=growRoles(r);if(!r.fish.some(f=>gPairTag(r,f,ro,true)))return;
- const c=$('coach'),s3=$('gStar3Hud');const l=L(),rule=e.twistMsg&&e.twistUntil>r.t&&[l.gCloudRule,l.gPromiseRule,e.starRule,l.gCoaxRule,l.gCurrentR,l.gCurrentL,tr(l.gTipRule,{v:(gVisitor(r.cfg)||[])[0],n:G_TIP_S})].includes(e.twistMsg)&&c.textContent===e.twistMsg,pop=performance.now()-gWideLive<900;
+ const c=$('coach'),s3=$('gStar3Hud');const l=L(),rule=e.twistMsg&&e.twistUntil>r.t&&![l.gMurky,l.gSulkWater].includes(e.twistMsg)&&c.textContent===e.twistMsg,pop=performance.now()-gWideLive<900;
  if(pop||c.textContent&&(c.classList.contains('urgent')||rule)){e.pairHideUntil=r.t+.5;return;}if(c.textContent)c.textContent='';if(s3)s3.hidden=true;});
 size();setLang(lang,true);choose(0);show(homeFor('grow'));hud();previous=performance.now();requestAnimationFrame(animate);
 })();
