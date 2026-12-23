@@ -1627,6 +1627,20 @@ class Game {
     // C RETURN c5a5e4dd item 1: fight 1 teaches attack only. Its skill and Ultimate buttons and the Ultimate meter are hidden
     // (the director: hidden, not dimmed; a dimmed button invites a dead tap).
     document.documentElement.classList.toggle('cb-f1-attack-only',!!b.firstBattleManual);
+    // C HOLD 1dfde586 (day10): during fight 1's FIRST 「！」 the Move stick's nub pulses backwards, away from the wild cat
+    // (a visual cue, no text), unless the player's finger is on the stick.
+    {
+      const me=b.me?.(),e=b.firstBattleManual?(b.liveEnemies?.()||[])[0]:null;
+      const cue=!!(e&&me&&!e._f1FirstDone&&b.warnCue?.(e,me));
+      const pad=document.getElementById('battle-touch-joystick'),nub=pad?.querySelector?.('.battle-touch-nub');
+      b._f1StickBack=cue;
+      if(pad)pad.classList.toggle('cb-stick-back',cue);
+      if(nub&&!this.joystick?.active){
+        if(cue){const d=Math.hypot(me.x-e.x,me.y-e.y)||1,k=33*(.55+.45*Math.sin((b.t||0)*14));
+          nub.style.transform='translate('+((me.x-e.x)/d*k).toFixed(1)+'px,'+((me.y-e.y)/d*k).toFixed(1)+'px)';this._stickBackShown=true;}
+        else if(this._stickBackShown){nub.style.transform='translate(0px,0px)';this._stickBackShown=false;}
+      }
+    }
     this.syncBattleModeUI();
     // wild HP + player active HP shown on canvas; here we update the control bar
     // Always-visible, compact ENEMY health bar. Canvas world HP floats with

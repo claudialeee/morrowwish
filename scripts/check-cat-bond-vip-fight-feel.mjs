@@ -134,12 +134,12 @@ function play(policy, secs = 15, rangeGap = 80) {
 {
   const t = play('trade'), r = play('read'), g = play('range'), long = play('trade', 60);
   console.log(`  range (stands off at 80 px, never reacts) 15 s: lowest HP ${(100 * g.low / g.max).toFixed(1)}%, openings ${g.opens}`);
-  check(g.lost >= 0.15 && g.opens === 0, `standing off at range gets pounced, not rewarded: lost ${(100 * g.lost).toFixed(1)}% (≥ 15%), openings ${g.opens} (0)`);
-  for (const gapR of [130, 160, 190]) { const q = play('range', 15, gapR); check(q.lost >= 0.15 && q.opens === 0, `standing off at ${gapR} px is not safe either: lost ${(100 * q.lost).toFixed(1)}% (≥ 15%), openings ${q.opens}`); }
+  check(g.lost >= 0.10 && g.opens <= 1, `standing off at range gets pounced, not rewarded: lost ${(100 * g.lost).toFixed(1)}% (≥ 10%), openings ${g.opens} (only day10's free first whiff)`);
+  for (const gapR of [130, 160, 190]) { const q = play('range', 15, gapR); check(q.lost >= 0.10 && q.opens <= 1, `standing off at ${gapR} px is not safe either: lost ${(100 * q.lost).toFixed(1)}% (≥ 10%; day10's free first whiff removes one claw), openings ${q.opens}`); }
   console.log(`  trade 15 s: lowest HP ${(100 * t.low / t.max).toFixed(1)}%, 「！」 ${t.bangs}, openings ${t.opens} | read 15 s: lowest HP ${(100 * r.low / r.max).toFixed(1)}%, 「！」 ${r.bangs}, openings ${r.opens} | trade 60 s: lowest ${long.low.toFixed(1)} HP`);
   check(t.bangs >= 5 && r.bangs >= 5, `every strike winds up under the 「！」 cue first (trade ${t.bangs}, read ${r.bangs} cues in 15 s)`);
   check(t.lost >= 0.25, `doing badly costs visible HP: standing in its claws loses ${(100 * t.lost).toFixed(1)}% in 15 s (≥ 25%)`);
-  check(t.opens === 0 && r.opens >= 4, `doing well opens it: stepping back on the 「！」 gives ${r.opens} openings in 15 s, trading gives ${t.opens}`);
+  check(t.opens === 1 && r.opens >= 4, `doing well opens it: stepping back on the 「！」 gives ${r.opens} openings in 15 s, trading gives ${t.opens} (only the free first whiff, day10)`);
   check(r.lost < t.lost / 2, `reading the 「！」 costs far less HP than trading (${(100 * r.lost).toFixed(1)}% vs ${(100 * t.lost).toFixed(1)}%)`);
   check(long.low >= 1, `fight 1 still cannot be lost: 60 s standing in its claws leaves ${long.low.toFixed(1)} HP (≥ 1)`);
 }
@@ -168,7 +168,7 @@ function play(policy, secs = 15, rangeGap = 80) {
   const css = fs.readFileSync(DIR + 'css/style.css', 'utf8');
   check(/html\.cb-f1-attack-only #mv-basic,html\.cb-f1-attack-only #mv-q,html\.cb-f1-attack-only #mv-e,html\.cb-f1-attack-only #ult-btn,html\.cb-f1-attack-only #ult-wrap\{visibility:hidden!important;pointer-events:none!important\}/.test(css), 'the CSS hides #mv-basic (毛球出击), #mv-q, #mv-e, #ult-btn and #ult-wrap (not dimmed) under that class');
   check(/html\.cb-f1-attack-only #battle-ui \.move-bar\{pointer-events:none!important\}/.test(css) && /#mv-lock,html\.cb-f1-attack-only #battle-ui \.move-bar>#mv-dodge\{pointer-events:auto!important\}/.test(css), 'fight 1: touches on the hidden cells pass through the bar to the canvas (attack); Lock and Dodge stay tappable');
-  check(/vip3-day9b-20261223/.test(fs.readFileSync(DIR + 'index.html', 'utf8')), 'the cache tag is bumped to vip3-day9b');
+  check(/vip3-day10a-20261223/.test(fs.readFileSync(DIR + 'index.html', 'utf8')), 'the cache tag is bumped to vip3-day10a');
   const me = b.me(); me.cd.q = 0; me.cd.e = 0; b.ultCd = 0;
   check(b.skillQ() === false && b.skillE() === false && b.ultimate() === false && me.cd.q === 0 && me.cd.e === 0, 'fight 1: Q, E and R (keys or buttons) do nothing; no cooldown starts');
   check(b.coach.steps.every(st => !st.hl || !/^mv-(basic|q|e)$|^ult-btn$/.test(st.hl)), `fight 1's coach points at no hidden button (${b.coach.steps.map(st => st.key + ':' + st.hl).join(', ')})`);
@@ -191,6 +191,30 @@ function play(policy, secs = 15, rangeGap = 80) {
   const r = play('read', 60); check(r.opens >= 2, `a player who steps back on the 「！」 sees the gold ring ${r.opens}× in fight 1 (≥ 2)`);
   const b2 = fight(1, { team: ['tangyuan', 'doudou'], species: 'nietu', duo: true }); game.updateBattleUI();
   b2.me().cd.q = 0; check(!document.documentElement.classList.contains('cb-f1-attack-only') && b2.skillQ() !== false, 'fight 2: the skills are back (class off; Q casts)');
+}
+// Day10 (scorer C HOLD 1dfde586): on fight 1's FIRST 「！」 the claw always whiffs, even on a player who stands still, the
+// gold ring opens (×1.6), and the Move stick's nub pulses backwards during that 「！」 (no text). From strike 2 on, it is the read.
+{
+  const b = fight(0); b.coach.i = b.coach.steps.findIndex(s => s.key === 'attack');
+  const me = b.me(), e = b.liveEnemies()[0], touch = (e.r || 20) + (me.r || 20);
+  const pad = document.getElementById('battle-touch-joystick'), nub = makeEl('nub'); pad.querySelector = () => nub;
+  game.joystick = Object.assign(game.joystick || {}, { active: false });
+  let hp0 = me.hp, firstLoss = null, secondLoss = null, ringAfterFirst = false, cueSeen = false, cueBack = false, cueAfter = false, strikes = 0;
+  for (let k = 0; k < 60 * 12 && strikes < 2; k++) {
+    me.x = e.x - touch; me.y = e.y;                     // stands still in its face, holding attack, never reacts
+    const s0 = e._f1Strikes || 0; b.update(1 / 60); game.updateBattleUI();
+    if (pad.classList.contains('cb-stick-back')) { cueSeen = true; const m = /translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(nub.style.transform || ''); if (m && +m[1] < -5) cueBack = true; }
+    if ((e._f1Strikes || 0) > s0) {
+      strikes++;
+      if (strikes === 1) { firstLoss = hp0 - me.hp; ringAfterFirst = (e._openT || 0) > 0.9 && (e._opens || 0) === 1; hp0 = me.hp; }
+      else { secondLoss = hp0 - me.hp; cueAfter = cueAfter || pad.classList.contains('cb-stick-back'); }
+    } else if (strikes === 1 && pad.classList.contains('cb-stick-back')) cueAfter = true;
+  }
+  check(strikes >= 1 && firstLoss !== null && firstLoss < me.maxhp * 0.02 && ringAfterFirst, `fight 1's first strike whiffs on a player who stands still (lost ${firstLoss?.toFixed(1)} HP at it) and opens the gold ring (ring ${ringAfterFirst})`);
+  check(cueSeen && cueBack, `during the first 「！」 the Move stick lights and its nub pulses backwards, away from the cat (seen ${cueSeen}, back ${cueBack})`);
+  check(strikes >= 2 && secondLoss >= me.maxhp * 0.05 && !cueAfter, `from strike 2 on it is the player's read: standing still the second claw lands (-${secondLoss?.toFixed(1)} HP) and the stick cue does not return`);
+  const b2 = fight(1, { team: ['tangyuan', 'doudou'], species: 'nietu', duo: true }); const e2 = b2.liveEnemies()[0];
+  check(!e2._f1FirstDone && !b2.firstBattleManual, 'fight 2 has no free whiff (fight 1 only)');
 }
 // Item 2: fight 4's steer line is the mood read only; fight 5's carries the Ultimate-finish 🙈 rule.
 for (const [cc, lang] of [[3, 'zh'], [3, 'en'], [4, 'zh'], [4, 'en']]) {

@@ -5205,13 +5205,18 @@ class CaptureBattle {
         if (!armed && e.swipeCd <= 0) { if (near1) e.swipeCd = 0.7; }          // idle: wind up once my cat comes near
         else if (armed && e.swipeCd <= 0) {                                      // the strike resolves this frame
           let landed = false;
+          // C HOLD 1dfde586 (day10): fight 1's FIRST strike always whiffs, even on a player who stands still, and opens the
+          // gold ring, so a masher sees the loop once; from the second 「！」 on, it is the player's own read.
+          // It is spent only on a strike that resolves near my cat (one that would land or pounce), never on one I already left.
+          const firstFree = !e._f1FirstDone && near1; if (firstFree) e._f1FirstDone = true;
           // Supervisor day8 r2/r3: a cat that kept its distance through the wind-up gets POUNCED: the wild cat lunges
           // up to 160 px, which covers the whole 200 px wind-up band, so no standing-off spot is safe.
-          if (!e._f1Touched && near1 && !reach1 && !(me1.inv > 0)) {
+          if (!firstFree && !e._f1Touched && near1 && !reach1 && !(me1.inv > 0)) {
             const d = Math.hypot(me1.x - e.x, me1.y - e.y), stop = (e.r || 20) + (me1.r || 20), go = Math.min(160, d - stop);
             if (go > 0) { e.x += (me1.x - e.x) / d * go; e.y += (me1.y - e.y) / d * go; this.vfx.burst?.(e.x, e.y, { count: 6, color: '#ff6b8a', speed: 120, life: .25, r: 2 }); }
           }
-          for (const tf of this.team) {
+          if (firstFree) this.vfx.slash(e.x, e.y, me1 ? Math.atan2(me1.y - e.y, me1.x - e.x) : 0, '#ffd166', 34, 0.6);   // the claw swings at air
+          else for (const tf of this.team) {
             if (!tf.alive || tf.inv > 0) continue;
             if (Math.hypot(tf.x - e.x, tf.y - e.y) < (e.r || 20) + (tf.r || 20) + 8) {
               const hp0 = tf.hp;
@@ -5229,7 +5234,7 @@ class CaptureBattle {
           const read1 = (e._f1Touched && !inReach1) || dodged1;
           e._f1Touched = false; e._warnUntil = 0;                                   // the 「！」 clears as the strike resolves
           if (near1) e._f1Strikes = (e._f1Strikes || 0) + 1;                       // C day8: the bar holds until 2 strikes
-          if (!landed && near1 && read1) { e._openT = 1.0; e._opens = (e._opens || 0) + 1; this.vfx.ring?.(e.x, e.y, { r0: (e.r || 20) + 26, vr: -40, life: 1.0, color: '#ffd166', width: 3 }); }
+          if (!landed && (firstFree || (near1 && read1))) { e._openT = 1.0; e._opens = (e._opens || 0) + 1; this.vfx.ring?.(e.x, e.y, { r0: (e.r || 20) + 26, vr: -40, life: 1.0, color: '#ffd166', width: 3 }); }
           e.swipeCd = near1 ? 1.6 : 0;                                            // 0.9 s quiet, then the next 0.7 s wind-up
         }
       } else {

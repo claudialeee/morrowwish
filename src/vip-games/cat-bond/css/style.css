@@ -5277,3 +5277,5 @@ html.cb-f1-attack-only #mv-basic,html.cb-f1-attack-only #mv-q,html.cb-f1-attack-
    canvas and attacks (hold the right side), instead of a dead spot. Lock and Dodge stay tappable. */
 html.cb-f1-attack-only #battle-ui .move-bar{pointer-events:none!important}
 html.cb-f1-attack-only #battle-ui .move-bar>#mv-lock,html.cb-f1-attack-only #battle-ui .move-bar>#mv-dodge{pointer-events:auto!important}
+/* C HOLD 1dfde586 (day10): fight 1's first 「！」 lights the Move stick while its nub pulses backwards (no text). */
+#battle-ui.touch-manual #battle-touch-joystick.cb-stick-back{border-color:#ffd166!important;box-shadow:0 0 0 4px #ffd16680,0 0 18px #ffd166b0!important}
