@@ -1,5 +1,7 @@
 // ui.js — all overlay panels & menus. Talks to State + Game.
 
+// story-1 (director 08:2xZ): the fight-1 motive box; keep equal to guardianMotives.harbor in js/resonance/regional-combat.mjs (pinned by tests/story-1).
+const FIRST_MOTIVE=['星铃碎后，黑雾凝成了铃舌兽。','When the Star Bell broke, the mist became the Belltongue Beast.'];
 const UI = {
   game: null,
   openCatUid: null,
@@ -2776,7 +2778,7 @@ const UI = {
   },
   trimFirstPrep(en,opts={}){
     if(State.S?.battlePrefs?.manualTutorialSeen)return;const card=document.querySelector('#panel .card');if(!card)return;card.classList.add('cb-first-prep');
-    /* story-1 (director 07:46Z ruling a): fight 1 has no prep card; the practice ring is its only lesson. Before the first win the only guardian is the bell room. */if(opts.regionalGuardian&&!State.S?.vipRpg?.firstWin){card.style.visibility='hidden';card.dataset.sbAutoGo='1';setTimeout(()=>{const go=document.getElementById('bp-go');if(go&&!go.disabled)go.click();},0);return;}
+    /* story-1 (director 07:46Z ruling a): fight 1 has no prep card; the practice ring is its only lesson. Before the first win the only guardian is the bell room. */if(opts.regionalGuardian&&!State.S?.vipRpg?.firstWin){/* director 08:2xZ: the signed motive line (STORY-OUTLINE section 2) is one narration box right before fight 1, one tap, outside the fight; the same words as guardianMotives.harbor in regional-combat.mjs */for(const el of card.children)el.hidden=true;const m=document.createElement('p');m.className='sb-motive';m.setAttribute('role','button');m.tabIndex=0;m.textContent=en?FIRST_MOTIVE[1]:FIRST_MOTIVE[0];const tap=document.createElement('span');tap.className='sb-motive-tap';tap.setAttribute('aria-hidden','true');tap.textContent='▸';m.append(tap);card.append(m);card.dataset.sbAutoGo='1';const go1=e=>{if(card.dataset.sbGone)return;card.dataset.sbGone='1';e?.preventDefault?.();e?.stopPropagation?.();const go=document.getElementById('bp-go');if(go&&!go.disabled)go.click();};card.addEventListener('click',go1,true);m.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')go1(e);});m.focus?.();return;}
     for(const el of card.querySelectorAll('.capture-mode-picker,#battle-difficulty-details,.prebattle-quick-select,#bp-duo-hint,#battle-team-details,#battle-prep-skills,#bp-matchup,.prebattle-squad,#bp-cancel'))el.hidden=true; // director 09:38Z: the × still closes it
     // VIP stranger run 09:12Z: at most 2 lines: the title and the clue's first sentence.
     for(const p of card.querySelectorAll('p.sub')){if(p.dataset.guardianClue==='true'){const t=p.textContent.trim(),m=t.match(/^.*?[。.!！](\s|$)/);p.textContent=(m?m[0]:t).trim();}else p.hidden=true;}
