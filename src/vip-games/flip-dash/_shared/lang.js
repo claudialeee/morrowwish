@@ -8,7 +8,10 @@ let lang=(()=>{let explicit=null;
  try{const q=new URLSearchParams(location.search).get("lang");if(q==="zh"||q==="en")explicit=q;}catch(_){}
  if(explicit){try{localStorage.setItem(KEY,explicit)}catch(_){}return explicit;}
  try{const saved=localStorage.getItem(KEY);if(saved==="zh"||saved==="en")return saved;}catch(_){}
- return "zh"; // Simplified Chinese is the first-visit default; saved or URL-selected choices take priority.
+ // First visit: an English browser (navigator.language en-*) opens in English; every other browser keeps the
+ // Simplified Chinese default. Saved or URL-selected choices take priority, and the toggle still switches.
+ try{if(/^en\b/i.test(navigator.language||""))return "en";}catch(_){}
+ return "zh";
 })();
 // Prevent a first-paint language mismatch on all game pages.
 try{document.documentElement.lang=lang==="zh"?"zh-CN":"en";}catch(_){}

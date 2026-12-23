@@ -7,7 +7,7 @@
 // - public rail segments box(x,y,w,15,"#79ecff",6) (upright box(x,y,15,h,...)) and rail dashes;
 // - the #304 laser pieces (beam/warning box, core, "!", countdown bar) in any rectangle, while a laser is in view;
 // - the #304 shield pickup (while a shield is in view) and the held-shield ring at the runner (while shielded);
-// - the HUD bar template (track 200x6 "#ffffff26" and its "#ffe38a" fill);
+// - the HUD bar template (track 200x6 "#ffffff26" and its "#ffe38a" fill) and its best-% tick (2x12, the fill colour);
 // - the best-run ghost with the public/ghost.js look (body 18 "#d9e6ff" and eye 4 "#192b55" at alpha .33, the 13 px
 //   "#b4d1ff" BEST GHOST label at .8) at the place state.ghost says, its label in its slot;
 // - text in a reviewed size/colour (LEVELS_TEXT_STYLES), in the run's language, clear of the original labels (status
@@ -39,7 +39,7 @@ import fs from 'node:fs';
 // locks beats every zoneAt turn RX0 k0 k1 (rule zones: a gravity lock drops taps; an auto-flip beat flips gravity at
 // x + k*every*speed; turn is the shared flip physics, RX0 the runner's world x at the start of a step).
 export const LEVELS_WINDOW=['mwMiniStats','addEventListener','FDVIP','FD_LEVELS','__flipDashLevels','__fdModeName'];
-export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart skin skins objectsView index id x y vy dir
+export const LEVELS_NAMES=`FD_LEVELS mkFrom mkTo quiet lmk lmk0 mark late flipSafeIn crashN guideOn hintOn narW bud lsee lnear lkind lshow stOn lq story nar letter hook sty narOn nz lt tgL q idleW IDLE_T byTap lab steady st FDGRAVITY_SKINS __flipDashLevels levelStart skin skins objectsView index id x y vy dir
  cleared stars got total shieldTouched boss speed boost timeLimit length objects plat wall block star laser from w dy
  period y0 y1 on off phase body glow eye trail need starsGot starsTotal time
  ceil tShow __fdModeName
@@ -60,13 +60,18 @@ export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart
  fails assist slow
  fork railBoost rb resetAssist midCp open msg room wide tw font measureText width easy guide guideOn guided helpN helpUntil doomed flipSafe safe shift snaps bgT bgS T S0 D autoK crashN crashX goal ok rescue s0 A J RXn coach RXc rw arcD arcEnd arcJob arcRun arcSeen arcStart arcX1 k2 nx pre q tx
  rewound
- crash crashes wallXs RXd rewind lastStars mark ry crashShow crashY`;
+ crash crashes wallXs RXd rewind lastStars mark ry crashShow crashY arcT p2 hw hx ownN nowN nowX q2 hl again ownX plan l2 l2st sx sy j q3 hx win teachN teachOK tapWin base gain o1 on slow nowT hadWin RU gOk pOk pace G lvF ok tm T n2 fork forkDone RXf fk teach inW nowOn ya y0 gx gy lvC Set af gold has helped new rule forkTap lane missedForks missed lead teachRep teachWait t0 x0 tw lostG lostT lz RXk RXh left gold preR hitCost pt tOn pen goldGone untap wn cueUp lq timeGone gd fkP airOk air airGone lostA spQ autoR forceIdx API tries tried deathLab AUTO_T restartNow dLine tn tid tgtY tgtT stepSaid stepOff stepHits offSaid step bestP pb newBest bp tx ty u v`;
 
 // Reviewed text styles (size + colour): the #304 / Dash styles already in the classic VIP, plus the teaching line
 // "20#e0faff" (GRAVITY-SPEC.md). A new style fails and is printed for review.
 // The levels status line, drawn in the public status slot (same place and style as the public status line).
 export const STATUS_TEXTS=['TAP TO FLIP GRAVITY','KEEP MOVING','点击翻转重力','继续前进'];
-export const LEVELS_TEXT_STYLES=['20#e0faff','17#f2eaff','18#f2eaff','19#f2eaff','26#ffe38a','26#9ff8ff','26#d8d2f0','20#fff4b8',
+export const LEVELS_TEXT_STYLES=[
+ // Story chapter 1 (review 33): the narrator line in the name row, shrunk to fit (11-16 px); bar B (review 34): the boss meter in the top band, upright 15 px.
+ '11#f2eaff','12#f2eaff','13#f2eaff','14#f2eaff','15#f2eaff','16#f2eaff','15#ffb6c8',
+ // Review 36: sideways a long toast line (a story letter) fits 400 px right of the BEST GHOST tag, shrunk to 11-16 px.
+ '11#bff2ff','12#bff2ff','13#bff2ff','14#bff2ff','15#bff2ff','16#bff2ff',
+ '20#e0faff','17#f2eaff','18#f2eaff','19#f2eaff','26#ffe38a','26#9ff8ff','26#d8d2f0','20#fff4b8',
  '21#9ff8ff','18#ffd0dc','17#ffb2c4','20#bff2ff','22#bff2ff','19#ffe38a','24#9ff8ff','21#ffb6c8','17#ffe38a','16#ffe38a',
  '17#d8d2f0','16#d8d2f0','17#9ff8ff','16#9ff8ff','20#ffe38a','36#ffffff','30#ffffff','16#cfe9ff','15#ffe38a','17#ffffffcc','22#ffffffa8',
  // Levels HUD (reviewed at merge): boost label, time, boss meter, notices, star count, FINISH.
@@ -74,7 +79,8 @@ export const LEVELS_TEXT_STYLES=['20#e0faff','17#f2eaff','18#f2eaff','19#f2eaff'
  // The guided crash flash "CRASH · REWIND" at the crash spot (flip-dash-5), in the notice pink.
  '24#ffb6c8'];
 // Text content: the classic VIP text alphabet plus "/" and the star glyphs ★☆ (stars are text).
-const TEXT=/^[A-Za-z0-9 \u4e00-\u9fff\u3001-\u3003\u300c\u300d\uff01\uff08\uff09\uff0c\uff1a\uff1f·!?+=\-:.,'()×→「」%\/★☆]+$/;
+// Story lines (director-signed chapter 1): straight quotes, 『』 and the dash ——.
+const TEXT=/^[A-Za-z0-9 \u4e00-\u9fff\u3001-\u3003\u300c\u300d\u300e\u300f\u2014"\uff01\uff08\uff09\uff0c\uff1a\uff1f·!?+=\-:.,'()×→「」%\/★☆]+$/;
 // The colours of the reviewed #304 pieces (laser, shield, HUD bar, #304 text and bursts), which public does not draw.
 // Draw calls and effects may use public colours and these; skins only public colours.
 const V304_COLOURS=new Set(['#ff4f74','#fff0f4','#ffe1e8','#ffd0dc','#8fe3ff55','#8fe3ff','#bff2ff','#bff2ffcc','#ffffff26','#ffe38a',
@@ -251,6 +257,8 @@ export function runLevelsPass(d){
     ['best-run ghost (public ghost.js)',()=>{if(!gk)return false;gseen[gk]=(gseen[gk]||0)+1;if(gk==='label'&&!P)added.push({...boxOf(c),what:'BEST GHOST label'});return true;}],
     ['HUD bar',()=>{if(!(b&&h===6&&r===3&&A===1))return false;if(col==='#ffffff26'&&w===200){tracks.push(x+','+y);added.push({...boxOf(c),what:'HUD bar'});return true;}
      return col==='#ffe38a'&&w>=0&&w<=200&&tracks.includes(x+','+y);}],
+    // The best-% tick (director 22:31Z, REFERENCES 6): a 2x12 notch in the fill colour, 3 px above a drawn track, inside it.
+    ['HUD best tick',()=>b&&w===2&&h===12&&r===1&&A===1&&col==='#ffe38a'&&tracks.some(t=>{const [tx,ty]=t.split(',').map(Number);return y===ty-3&&x>tx&&x<tx+198;})],
     ['text',()=>{if(c.fn!=='txt'||typeof c.args[2]!=='string'||!TEXT.test(c.args[2])||c.args[2]==='!'||!(A>0&&A<=1))return false;
      const st=c.args[3]+c.args[4];if(!LEVELS_TEXT_STYLES.includes(st)){out.unknownStyles.add(st);fail(where+' levels text style '+st+' is not reviewed (LEVELS_TEXT_STYLES): '+JSON.stringify(c.args[2]));return true;}
      if(lang==='zh'?/[A-Za-z]{3,}/.test(c.args[2]):/[\u3000-\u9fff\uff00-\uffef]/.test(c.args[2]))fail(where+' levels text is not in the run language ('+lang+'): '+JSON.stringify(c.args[2]));
