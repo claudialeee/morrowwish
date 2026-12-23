@@ -388,6 +388,17 @@ check('R14-6/7/9/12/13 (review 14): warnings survive a pop burst; only a crash p
  {const g=boot(),s=g.s(),t=g.test;s.started=true;t.step(.1);const live=g.el('todoLive');assert.equal(live.textContent,'Fish 0/3 · points 0/1000 · then the cat flap'.replace('1000',String(Math.ceil(t.cfg.stars[0]/t.cfg.flap))),'a live region carries the goal')}
 });
 
+check('R15-2/4/5 (review 15): only a crash lures (a creak or a bump never turns on the decoy); a crash that wakes a nap lures with its cue; the live goal region speaks only while the strip shows; a routine pop never pushes out a warning',()=>{
+ {const g=boot({seed:{act:{tut:1,unlocked:8}}}),t=g.test;let st=-1;for(let i=0;i<8&&st<0;i++){t.goStage(i);if(t.getState().creaks.length)st=i}const s=t.getState();s.started=true;s.played=10;
+  pin(g,9.5,6.5,90);const b=s.creaks[0];place(g,b.x-.5,b.y+.5);t.input.drag(b.x+.5,b.y+.5);for(let i=0;i<60;i++)t.step(1/60);t.input.release();assert.ok(s.events.some(e=>e.type==='creak'));assert.notEqual(s.owner.lure,true,'a creak is no decoy')}
+ {const g=boot({seed:{act:{tut:1,unlocked:8}}}),t=g.test;let st=-1;for(let i=0;i<8&&st<0;i++){t.goStage(i);if(t.getState().owner.mode==='nap')st=i}assert.ok(st>=0,'a nap room');const s=t.getState();s.started=true;s.played=10;
+  const vase=s.items.find(i=>!i.shelf);place(g,vase.x-1,vase.y);t.input.drag(vase.x,vase.y);for(let i=0;i<180&&vase.state!=='broken';i++){t.step(1/60);if(vase.state==='fall')t.input.release()}assert.equal(vase.state,'broken');t.step(.05);
+  if(s.owner.mode==='investigate'&&s.owner.lure)assert.ok(s.pops.some(p=>p.text===t.strings.en.lured),'a waking lure says so')}
+ {const g=boot({seed:{act:{}}}),t=g.test;t.step(.1);assert.equal(g.el('todoLive').textContent,'','guide: the live goal region stays quiet')}
+ {const g=boot(),s=g.s(),t=g.test;s.started=true;t.pop(2.5,2.5,'+50');for(const w of ['a','b','c'])t.pop(4.5,4.5,w,'#ae3e60');t.pop(3.5,3.5,'+75');assert.equal(['a','b','c'].filter(w=>s.pops.some(p=>p.text===w)).length,3,'warnings kept over a routine pop')}
+ {const html=fs.readFileSync(new URL('../src/vip-games/pawsibly-innocent/index.html',import.meta.url),'utf8');assert.match(html,/id="todoLive"[^>]*aria-live="polite"/,'the live region is in the markup')}
+});
+
 const bad=results.filter(r=>r[0]!=='ok');
 for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
 if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tap checks failed`);process.exit(1)}

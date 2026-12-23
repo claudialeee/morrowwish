@@ -344,7 +344,7 @@ check('R14-1 (review 14): a skipped walk step still runs the freeze failsafe (4 
 check('R14-3 (review 14): "Cat froze for you" shows only while the cat is still (H2)',()=>{
  const g=boot(),X=g.test.strings.en;const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);const t1=g.test.tutorial();g.tap(t1.target.x+.5,t1.target.y+.5);g.test.step(.05);
  for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.02)}let bad=0,shown=0;for(let i=0;i<60*8;i++){g.test.step(1/60);if(g.coach()===X.tutFroze){shown++;if(!g.test.innocent())bad++}}
- assert.equal(bad,0,'frames with the line on a moving cat');
+ assert.equal(bad,0,'frames with the line on a moving cat');assert.ok(shown>0,'and it does show');
 });
 check('R14-4/5 (review 14): skipping the last guide step still says so, and a failsafe freeze gives no reward (K1, K3)',()=>{
  {const g=boot(),X=g.test.strings.en;let guard=0;while(g.test.tutorial().step!=='lure'&&guard++<200){const t=g.test.tutorial();g.test.step(1/60);if(t.step==='freeze'&&t.wait){const c=g.s().cat;g.tap(c.x,c.y);g.test.step(.5);continue}if(t.step==='freeze'&&t.turned){g.test.step(.2);continue}g.tap(t.target.x+.5,t.target.y+.5);for(let i=0;i<60&&g.test.tutorial()?.step===t.step&&!g.test.tutorial()?.wait;i++)g.test.step(.1)}
@@ -352,6 +352,15 @@ check('R14-4/5 (review 14): skipping the last guide step still says so, and a fa
  for(const mode of ['taps','idle']){const g=boot();const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);const b=g.test.audio.asked().bonus||0;
   if(mode==='taps'){for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.2)}}else g.test.step(26);for(let i=0;i<60*10&&g.test.tutorial().step==='freeze';i++)g.test.step(1/60);
   assert.equal(g.test.tutorial().step,'fish');assert.equal(g.test.audio.asked().bonus||0,b,mode+': a failsafe freeze plays no reward')}
+});
+
+check('R15-1/3 (review 15): skipping the knock also skips the lure prompt (no "they went to look" with no crash); a failsafe freeze stops the cat and says so',()=>{
+ {const g=boot(),X=g.test.strings.en;let guard=0;while(g.test.tutorial().step!=='knock'&&guard++<200){const t=g.test.tutorial();g.test.step(1/60);if(t.step==='freeze'&&t.wait){const c=g.s().cat;g.tap(c.x,c.y);g.test.step(.5);continue}if(t.step==='freeze'&&t.turned){g.test.step(.2);continue}g.tap(t.target.x+.5,t.target.y+.5);for(let i=0;i<60&&g.test.tutorial()?.step===t.step&&!g.test.tutorial()?.wait;i++)g.test.step(.1)}
+  assert.equal(g.test.tutorial().step,'knock','scenario: the knock step');for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.1)}
+  assert.equal(g.test.tutorial().done,true,'the lure step goes with the knock');assert.equal(g.coach(),X.tutSkipped);for(let i=0;i<40;i++){g.test.step(.1);assert.notEqual(g.coach(),X.tut_lure,'never the lure prompt')}}
+ {const g=boot(),s=g.s(),X=g.test.strings.en;const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);const t1=g.test.tutorial();g.tap(t1.target.x+.5,t1.target.y+.5);
+  for(let k=0;k<4;k++){g.tap(9.5,0.5)}let shown=0,moved=0;const p0={x:s.cat.x,y:s.cat.y};for(let i=0;i<60*3;i++){g.test.step(1/60);if(g.coach()===X.tutFroze)shown++}
+  assert.ok(shown>0,'the line shows');assert.ok(Math.hypot(s.cat.x-p0.x,s.cat.y-p0.y)<.6,'the cat froze where it was')}
 });
 
 const bad=results.filter(r=>r[0]!=='ok');
