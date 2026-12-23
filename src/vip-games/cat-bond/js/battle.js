@@ -358,7 +358,7 @@ class CaptureBattle {
         zh: touch ? '👋 拖动左下摇杆，走两步' : '👋 按 W A S D 走两步',
         en: touch ? '👋 Drag the stick to walk' : '👋 Press W A S D to walk',
         done: b => b._coachMoved },
-      { key: 'attack', hl: 'mv-basic',
+      { key: 'attack', hl: null,   // day9 (PA): 毛球出击 is hidden in fight 1; holding the right side / left-click attacks
         zh: touch ? '👊 按住右边空白处，一直攻击' : '👊 按住鼠标左键，一直攻击',
         en: touch ? '👊 Hold the right side to attack' : '👊 Hold left-click to attack',
         done: b => (b.team || []).length > 1 ? (b._coachAttacked || 0) >= 3 : (b._coachHits || 0) >= 1 },
@@ -4626,6 +4626,7 @@ class CaptureBattle {
   }
 
   gainUlt(n, actor=null) {
+    if (this.firstBattleManual) return;   // day9: fight 1 has no Ultimate (button and meter hidden), so no charge or 'ready' sting
     const before = this.ult;
     this.ult = Math.min(100, this.ult + n);
     // Trait system: onResourceGained for 金豆 电力共享 (shares ult to lowest-ult ally).

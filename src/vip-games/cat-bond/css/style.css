@@ -5265,9 +5265,10 @@ html[lang^="zh"] #battle-ui .move.is-new::after{content:'新'}
    befriend card is the only text while it is open. */
 body:has(#toasts .toast-battle) #battle-steer{visibility:hidden}
 body:has(#cb-befriend) #battle-steer,body:has(#cb-befriend) #battle-coach-card,body:has(#cb-befriend) #toasts .toast-battle{visibility:hidden}
-/* C RETURN c5a5e4dd item 1: fight 1 teaches attack only. The two skills, the Ultimate button and its meter are hidden
-   (not dimmed); the grid keeps its cells, so Attack, Lock and Dodge do not move. */
-html.cb-f1-attack-only #mv-q,html.cb-f1-attack-only #mv-e,html.cb-f1-attack-only #ult-btn,html.cb-f1-attack-only #ult-wrap{visibility:hidden!important;pointer-events:none!important}
+/* C RETURN c5a5e4dd item 1 (PA list): fight 1 teaches attack only. 毛球出击, the two skills, the Ultimate button and its
+   meter are hidden (not dimmed); holding the right side (touch) or left-click attacks. Grid cells are kept, so Lock and
+   Dodge do not move. */
+html.cb-f1-attack-only #mv-basic,html.cb-f1-attack-only #mv-q,html.cb-f1-attack-only #mv-e,html.cb-f1-attack-only #ult-btn,html.cb-f1-attack-only #ult-wrap{visibility:hidden!important;pointer-events:none!important}
 /* C RETURN c5a5e4dd (#11/#23 at 390×844: the bottom of 「战斗奖励与详情」 and the 战斗评级 box cut at the buttons): phones up
    to 900 px tall get day5c's smaller cat art too, which frees about 50 px so the last box sits above the buttons. */
 @media (max-height:900px) and (max-width:600px){#panel>.card.cr-split #cr{width:128px!important;height:100px!important;margin:2px auto!important}

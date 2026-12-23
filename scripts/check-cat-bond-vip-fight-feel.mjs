@@ -166,9 +166,11 @@ function play(policy, secs = 15, rangeGap = 80) {
   game.updateBattleUI();
   check(document.documentElement.classList.contains('cb-f1-attack-only'), 'fight 1: <html> has cb-f1-attack-only (skills, Ultimate button and meter hidden)');
   const css = fs.readFileSync(DIR + 'css/style.css', 'utf8');
-  check(/html\.cb-f1-attack-only #mv-q,html\.cb-f1-attack-only #mv-e,html\.cb-f1-attack-only #ult-btn,html\.cb-f1-attack-only #ult-wrap\{visibility:hidden!important;pointer-events:none!important\}/.test(css), 'the CSS hides #mv-q, #mv-e, #ult-btn and #ult-wrap (not dimmed) under that class');
+  check(/html\.cb-f1-attack-only #mv-basic,html\.cb-f1-attack-only #mv-q,html\.cb-f1-attack-only #mv-e,html\.cb-f1-attack-only #ult-btn,html\.cb-f1-attack-only #ult-wrap\{visibility:hidden!important;pointer-events:none!important\}/.test(css), 'the CSS hides #mv-basic (毛球出击), #mv-q, #mv-e, #ult-btn and #ult-wrap (not dimmed) under that class');
   const me = b.me(); me.cd.q = 0; me.cd.e = 0; b.ultCd = 0;
   check(b.skillQ() === false && b.skillE() === false && b.ultimate() === false && me.cd.q === 0 && me.cd.e === 0, 'fight 1: Q, E and R (keys or buttons) do nothing; no cooldown starts');
+  check(b.coach.steps.every(st => !st.hl || !/^mv-(basic|q|e)$|^ult-btn$/.test(st.hl)), `fight 1's coach points at no hidden button (${b.coach.steps.map(st => st.key + ':' + st.hl).join(', ')})`);
+  b.ult = 0; b.gainUlt(100); check(b.ult === 0, `fight 1: the Ultimate meter does not charge (${b.ult})`);
   const e = b.liveEnemies()[0];
   P.hurtEnemy.call(b, e, e.maxhp * 5, e.x, e.y, false);
   check(e.alive && e.hp >= 1 && !(e._f1Strikes > 0), `a hit of 5× its whole bar before any strike leaves the bar at ${e.hp.toFixed(1)} (≥ 1)`);
