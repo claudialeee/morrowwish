@@ -363,6 +363,13 @@ check('R15-1/3 (review 15): skipping the knock also skips the lure prompt (no "t
   assert.ok(shown>0,'the line shows');assert.ok(Math.hypot(s.cat.x-p0.x,s.cat.y-p0.y)<.6,'the cat froze where it was')}
 });
 
+check('S13-1 (supervisor): a star 3 loss takes the coach row from an older note at once (the turn line, the x6 note), so the row never says "stop first" after the loss',()=>{
+ for(const k of ['turnSee','guardSee']){const g=boot({seed:{act:{tut:1,unlocked:1,turnSeen:1}}});const s=g.s(),c=g.test.cfg,X=g.test.strings.en;g.tap(s.cat.x+1,s.cat.y);g.test.step(.5);
+  const o=s.owner;o.x=s.cat.x+3.2;o.y=s.cat.y;o.mode='dwell';o.t=1e9;o.base=o.ang=Math.PI;o.path=[];s.note={k,t:s.time};g.test.input.drag(s.cat.x+3,s.cat.y);
+  for(let i=0;i<240&&!s.star3Lost;i++)g.test.step(1/60);assert.equal(s.star3Lost,true,k+': scenario: seen moving');g.test.step(.1);assert.equal(g.coach(),X.star3Lost,k+': the cause line at once');
+  g.test.input.release();s.note={k:'boxSee',t:s.time};g.test.step(.1);assert.equal(g.coach(),X.boxSee,k+': a newer note still shows')}
+});
+
 const bad=results.filter(r=>r[0]!=='ok');
 for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
 if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tutorial checks failed`);process.exit(1)}

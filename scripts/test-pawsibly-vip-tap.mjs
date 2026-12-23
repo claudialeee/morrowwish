@@ -9,10 +9,10 @@ import assert from 'node:assert/strict';
 const FILE=process.env.PAWSIBLY_ACT_FILE||'src/vip-games/pawsibly-innocent/act.js';
 const source=fs.readFileSync(FILE,'utf8');
 const SAVE='pawsibly-innocent-save-v1';
-function boot({seed={act:{tut:1}},lang='en',tall=false}={}){
+function boot({seed={act:{tut:1}},lang='en',tall=false,measure=false}={}){
  const nop=()=>{},nodes=new Map(),listeners={},saved={};
  if(seed)saved[SAVE]=JSON.stringify(seed);
- const fonts=[],strokes=[];const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){if(k==='fillText')return t=>fonts.push([String(t),String(o.font)]);if(k==='stroke'||k==='strokeRect')return ()=>strokes.push([k,String(o.strokeStyle)]);return o[k]??nop}});
+ const fonts=[],strokes=[];const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText(t){return {width:measure?String(t).length*parseFloat(String(this.font).match(/(\d+)px/)?.[1]||16)*.56:40}}},{get(o,k){if(k==='fillText')return t=>fonts.push([String(t),String(o.font)]);if(k==='stroke'||k==='strokeRect')return ()=>strokes.push([k,String(o.strokeStyle)]);return o[k]??nop}});
  const rect=tall?{left:0,top:0,width:390,height:557}:{left:0,top:0,width:840,height:588};
  function element(id){const attrs={};return{id,style:{setProperty:nop},classList:{add:nop,remove:nop,toggle:nop,contains:()=>false},hidden:false,disabled:false,textContent:'',appendChild:nop,replaceChildren(...k){this.textContent=k.map(n=>n.textContent).join('')},
   setAttribute:(k,v)=>attrs[k]=String(v),getAttribute:k=>attrs[k]??null,attrs,querySelectorAll:()=>[],focus:nop,setPointerCapture:nop,
@@ -397,6 +397,27 @@ check('R15-2/4/5 (review 15): only a crash lures (a creak or a bump never turns 
  {const g=boot({seed:{act:{}}}),t=g.test;t.step(.1);assert.equal(g.el('todoLive').textContent,'','guide: the live goal region stays quiet')}
  {const g=boot(),s=g.s(),t=g.test;s.started=true;t.pop(2.5,2.5,'+50');for(const w of ['a','b','c'])t.pop(4.5,4.5,w,'#ae3e60');t.pop(3.5,3.5,'+75');assert.equal(['a','b','c'].filter(w=>s.pops.some(p=>p.text===w)).length,3,'warnings kept over a routine pop')}
  {const html=fs.readFileSync(new URL('../src/vip-games/pawsibly-innocent/index.html',import.meta.url),'utf8');assert.match(html,/id="todoLive"[^>]*aria-live="polite"/,'the live region is in the markup')}
+});
+
+check('R16-1/2/3 (review 16): the lure hint waits for a real crash; a creak during a crash lure keeps the decoy',()=>{
+ {const g=boot({seed:{act:{tut:1,unlocked:8}}}),t=g.test,s=g.s();s.started=true;s.played=10;t.noise(3.5,3.5);t.step(.05);assert.notEqual(s.note?.k,'lureHint','a creak or bump does not say "they went to check the crash"');
+  t.noise(3.5,3.5,true);t.step(.05);assert.equal(s.note?.k,'lureHint','the first real crash still gets the hint')}
+ {const g=boot({seed:{act:{tut:1,unlocked:8}}}),t=g.test,s=g.s();s.started=true;s.played=10;t.noise(3.5,3.5,true);assert.equal(s.owner.lure,true,'scenario: a crash lures');t.noise(5.5,3.5);assert.equal(s.owner.lure,true,'a creak during the lure keeps the decoy');
+  const g2=boot({seed:{act:{tut:1,unlocked:8}}}),s2=g2.s();s2.started=true;g2.test.noise(5.5,3.5);assert.notEqual(s2.owner.lure,true,'a creak alone is still no decoy')}
+});
+
+check('R16-3 (review 16): a full queue of warnings (or "Lured!") is never pushed out by a routine pop',()=>{
+ {const g=boot(),s=g.s(),t=g.test;s.started=true;for(const w of ['a','b','c','d'])t.pop(4.5,4.5,w,'#ae3e60');t.pop(3.5,3.5,'+75');assert.equal(['a','b','c','d'].filter(w=>s.pops.some(p=>p.text===w)).length,4,'four warnings kept');assert.equal(s.pops.some(p=>p.text==='+75'),false)}
+ {const g=boot(),s=g.s(),t=g.test,L=t.strings.en.lured;s.started=true;for(const w of ['a','b','c'])t.pop(4.5,4.5,w,'#ae3e60');t.pop(4.5,4.5,L,'#2c7753');t.pop(3.5,3.5,'+75');assert.equal(s.pops.some(p=>p.text===L),true,'"Lured!" kept');assert.equal(s.pops.filter(p=>p.text.length===1).length,3)}
+});
+
+check('S13-2 (supervisor): the pot label box never covers a fish or the x6 fish (landscape, 390 and 320 portrait; real text widths, edge clamp)',()=>{
+ for(const [tall,w,h] of [[false,840,588],[true,390,557],[true,320,457]])for(const lang of ['en','zh']){const g=boot({tall,lang,measure:true});if(tall){g.el('board').getBoundingClientRect=()=>({left:0,top:0,width:w,height:h});g.listeners['resize']?.()}
+  const s=g.s(),t=g.test;s.started=true;let n=0;
+  for(let y=0;y<7;y++)for(let x=0;x<10;x++){s.played=0;place(g,x+.5,y+.5);t.draw(2000);if(!s.potLabels)continue;const b=s.potLabelBox;assert.ok(b,'the label box is recorded');n++;
+   for(const f of [...s.fish.filter(f=>!f.taken),...(s.guard&&!s.guard.taken?[s.guard]:[])]){const [fx,fy]=tall?[f.y*84,f.x*84]:[f.x*84,f.y*84];
+    assert.ok(Math.hypot(Math.max(b.x0-fx,0,fx-b.x1),Math.max(b.y0-fy,0,fy-b.y1))>=30,w+' '+lang+': label box '+[b.x0,b.y0,b.x1,b.y1].map(Math.round)+' covers a fish at '+[f.x,f.y]+' (cat '+[x,y]+')')}}
+  assert.ok(n>10,'scenario: the label showed')}
 });
 
 const bad=results.filter(r=>r[0]!=='ok');
