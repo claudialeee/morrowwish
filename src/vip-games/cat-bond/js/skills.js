@@ -383,7 +383,7 @@
     // low (stays ranged-weak → control-legal, never a nuke) and the suppression comes from volume,
     // not a single big hit. Role-gated to dps/control (backline suppression/zoning) — tanks/fighters
     // barrage removed per V4 owner 2026-11-26.
-    dash:   { kind: 'dash',       power: 1.35, cd: 4.0, vfx: 'beam',   nameKey: 'rush', descZh: '带电般冲刺撞击，侧后方突袭更狠。' },
+    dash:   { kind: 'dash',       power: 1.35, cd: 4.0, vfx: 'beam',   nameKey: 'rush', descZh: '全速冲刺撞击，从侧面或背后突袭更狠。' },
     shield: { kind: 'buff',       power: 0,    cd: 7.0, vfx: 'ring',   nameKey: 'ward', descZh: '展开元素护罩，短时减伤。', shield: true },
     heal:   { kind: 'heal',       power: 0,    cd: 7.5, vfx: 'orb',    nameKey: 'heal', descZh: '安抚自身，回复斗志。' },
   };
@@ -1485,7 +1485,8 @@
     if(selected)cat.awakenedSkill=selected.id;
     if(!cat.skillEdited&&(previous[2]===prevDefault[2]||previous[2]==null)){
       cat.loadout=previous;
-      if(selected)cat.loadout[2]=selected.id;
+      // Remember what it replaced, so the result card can say so (scorer A at b239f6ae zh #045: a slot changed unexplained).
+      if(selected){cat.awakenReplaced=previous[2]&&previous[2]!==selected.id?previous[2]:null;cat.loadout[2]=selected.id;}
       cat.autoSkillLoadout=cat.loadout.slice();
     }
     return selected;

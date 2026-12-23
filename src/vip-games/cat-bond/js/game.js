@@ -28,8 +28,10 @@ class Game {
     this.touchAutoFire=false; // manual phone players can focus on moving and skill timing
     this._worldTouch = null; // map: tap to walk / drag to pan
     this.resize();
-    window.addEventListener('resize', () => {this.resize();if(this.battle)this.syncBattleControlHelp?.();});
-    window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 100));
+    const refit=()=>{if(this.battle&&typeof requestAnimationFrame==='function')requestAnimationFrame(()=>this.fitSkillNames());};
+    window.addEventListener('resize', () => {this.resize();if(this.battle)this.syncBattleControlHelp?.();refit();});
+    document.fonts?.ready?.then?.(refit);document.fonts?.addEventListener?.('loadingdone',refit);
+    window.addEventListener('orientationchange', () => setTimeout(() => {this.resize();refit();}, 100));
     window.addEventListener('morrowwish-language-change',()=>{
       if(this.scene==='battle'){
         this.syncBattleControlHelp();this.syncBattleModeUI();
@@ -368,8 +370,10 @@ class Game {
     const S=State.S;
     if(!S||(S.catchCount||0)<1)return null;
     if(!S.firstAdventureTour&&(S.catchCount||0)<=2){
+      // A fight after the first capture already counts as the guide's fight step.
+      const seen=[...((S.petCount||0)>0?['pet']:[]),...((S.catchCount||0)>=2?['battle']:[])];
       S.firstAdventureTour={
-        step:(S.petCount||0)>0?1:0,done:false,skipped:false
+        step:seen.includes('pet')?(seen.includes('battle')?2:1):0,seen,done:false,skipped:false
       };
       State.save();
     }
@@ -379,14 +383,40 @@ class Game {
   completeFirstAdventureStep(kind){
     const tour=this.firstAdventureTour();
     if(!tour||tour.done||tour.skipped)return false;
-    const kinds=['pet','battle','duo','workshop','map'];
-    const step=Math.max(0,Math.min(5,Number(tour.step)||0));
-    if(kinds[step]!==kind)return false;
-    tour.step=step+1;
+    // Step 4/5 is 培养, the fish sink (cb-8 line 5; director 16:25Z replaced 「派猫去工坊」). The workshop keeps one
+    // idle-cat line after befriend 4 (maybeWorkshopNudge).
+    const kinds=['pet','battle','duo','train','map'];
+    // The guide follows the player (stranger at fe2be84e: it asked for a fight they had already
+    // had twice). Anything done out of order is remembered, and done steps are skipped.
+    const seen=Array.isArray(tour.seen)?tour.seen:(tour.seen=[]);
+    if(kinds.includes(kind)&&!seen.includes(kind))seen.push(kind);
+    let step=Math.max(0,Math.min(5,Number(tour.step)||0));
+    const current=kinds[step]===kind;
+    let moved=false;const ticked=[];
+    while(step<kinds.length&&seen.includes(kinds[step])){
+      metric('bond_first_tour_step',{step:kinds[step],number:step+1});
+      ticked.push(kinds[step]);step++;moved=true;
+    }
+    if(!moved){State.save();return false;}
+    tour.step=step;
     State.save();
-    metric('bond_first_tour_step',{step:kind,number:step+1});
     this.refreshFirstQuest();
-    return true;
+    // Say which steps were just ticked off, so moving past one never looks like a skip
+    // (stranger at 72dbbc751: "jumped from 1/5 to 3/5 without me petting anything").
+    const names={pet:['摸摸新伙伴','Pet your new friend'],battle:['找野猫打一场','Find a wild cat'],
+      duo:['双猫合击','Duo attack'],train:['培养','Train'],map:['去地图逛逛','Explore the map']};
+    if(ticked.length&&this.scene!=='battle'){
+      const zh=window.MorrowwishI18n?.get?.()==='zh';
+      // One natural line for everything just ticked, never a list of skipped steps or system text (director 16:31Z,
+      // day5 item 3; scorer A at 817b7664 zh #035, en #032: 「跳过「找野猫打一场」」 read like system text).
+      const did={pet:['摸过小猫','petted a kitten'],battle:['和野猫打过','fought a wild cat'],duo:['用过双猫合击','used a Duo attack'],
+        train:['培养过猫','trained a cat'],map:['去过地图','explored the map']};
+      const now=ticked.filter(k=>k===kind),before=ticked.filter(k=>k!==kind);
+      const parts=[...now,...before].map(k=>did[k][zh?0:1]);
+      const list=zh?parts.join('、'):parts.length>1?parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1]:parts[0];
+      this.toast(zh?(before.length?'你已经'+list+'啦 ✓':'✓ '+names[kind][0]+'：做到啦'):(before.length?'You already '+list+' ✓':'✓ '+names[kind][1]+': done'));
+    }
+    return current;
   }
 
   finishFirstAdventureTour(skipped=false){
@@ -415,8 +445,11 @@ class Game {
     if(!tour||tour.done||tour.skipped||this.scene!=='yard')return;
     switch(Math.max(0,Math.min(5,Number(tour.step)||0))){
       case 0: {
+        // The player pets; the guide never pets for them (scorer A at b814fdd2 en 034: "marked Pet as done, though I
+        // never petted anything"). The kitten waves and the line says where to tap.
         const kitten=this.yard?.entities?.find(e=>e?.cat);
-        if(kitten)this.petCat(kitten);
+        if(kitten){kitten.emote?.('👋',1.6);kitten._guidePet=true;const zh=window.MorrowwishI18n?.get?.()==='zh';
+          this.toast(zh?'👆 点一下庭院里的'+State.catName(kitten.cat)+'，摸摸它':'👆 Tap '+State.catName(kitten.cat)+' in the yard to pet it');}
         else window.UI?.openCatHub?.('solo');
         break;
       }
@@ -429,14 +462,32 @@ class Game {
         break;
       }
       case 2: window.UI?.openCatHub?.('duo');break;
-      case 3: window.UI?.onTab?.('work');break;
+      case 3: {
+        // Opens the cat that most needs a level (the lowest below Lv 5, else the first), with 一键升级 lit.
+        const cats=State.S.cats||[],pick=cats.filter(c=>c.level<5).sort((a,b)=>a.level-b.level)[0]||cats[0];
+        if(pick&&window.UI?.navigateTo)UI.navigateTo(()=>UI.openCatDetail(pick));else window.UI?.onTab?.('cats');
+        break;
+      }
       case 4: this.openWorldMap();break;
       case 5: this.finishFirstAdventureTour();break;
     }
   }
 
+  // The workshop is not orphaned when 培养 takes its guide step (director 16:25Z): the first time a cat is idle in the
+  // yard after befriend 4, one guide line says where idle cats can go. Shown once per save.
+  maybeWorkshopNudge(){
+    const S=State.S;
+    if(!S||S.workshopNudged||(S.catchCount||0)<4||this.scene!=='yard'||!window.Raising?.isBusy)return;
+    if(document.getElementById('panel')?.classList.contains('open')||document.querySelector('.modal.open,#battle-mode-prompt:not([hidden])'))return;
+    const idle=(S.cats||[]).find(c=>!Raising.isBusy(c.uid));if(!idle)return;
+    S.workshopNudged=true;State.save();
+    const zh=window.MorrowwishI18n?.get?.()==='zh';
+    this.toast(zh?'💡 空闲的猫可以去工坊：'+State.catName(idle)+' 正闲着，点下面的「工坊」派它干活。'
+      :'💡 Idle cats can work in the Workshop: '+State.catName(idle)+' is free. Tap Workshop below to send it.');
+  }
   refreshFirstQuest(){
     this.refreshYardSurprise();
+    this.maybeWorkshopNudge();
     const hint=document.getElementById('first-quest');
     if(!hint)return;
     const english=window.MorrowwishI18n?.get?.()!=='zh';
@@ -479,15 +530,32 @@ class Game {
       return;
     }
     if(duoPreviewReady){
-      hint.classList.remove('is-tour');
+      // This card is a tour card every time it shows. Removing is-tour on each refresh and re-adding it only on a
+      // rebuild left the card at pointer-events:none, so 「去草丛」 taps fell through to the canvas (scorer A at b239f6ae
+      // en 025-026; go-bush probe red in zh and en).
+      hint.classList.add('is-tour');
       // Phones have no F key: touch players get tap wording only.
       const label=this.isTouch
-        ?(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Tap Duo when the battle begins.'
+        ?(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Tap Duo attack when the battle begins.'
           :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后点双猫合击！')
-        :(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Press F or tap Duo when the battle begins.'
+        :(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Press F or tap Duo attack when the battle begins.'
           :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后按 F 或点双猫合击！');
-      if(hint.textContent!==label)hint.textContent=label;
-      hint.dataset.guideKey='first-duo-hunt';
+      // A real guide card with its own button (scorer A at 94a31cc6: this read as a toast, and the bush was the target).
+      const key='first-duo-hunt-'+(english?'en':'zh')+(this.isTouch?'-t':'');
+      if(hint.dataset.guideKey!==key){
+        hint.classList.add('is-tour');
+        hint.innerHTML='<div class="cb-guide-head"><span class="cb-guide-progress">'+(english?'NEXT':'下一步')+'</span></div>'+
+          '<strong class="cb-guide-title">💞 '+(english?'Your duo is ready':'双猫搭档就绪')+'</strong>'+
+          '<p class="cb-guide-message">'+(this.isTouch?(english?'Tap the glowing bush: both cats fight, then tap 「Duo attack!」 at the top right.':'点发光的草丛，两只猫一起出战，开战后点右上角「双猫合击！」。')
+            :(english?'Click the glowing bush: both cats fight. Press F or click 「Duo attack!」 at the top right.':'点发光的草丛，两只猫一起出战，开战后按 F 或点右上角「双猫合击！」。'))+'</p>'+
+          '<button type="button" class="cb-guide-action">'+(english?'Go to the bush':'去草丛')+' <span aria-hidden="true">›</span></button>';
+        hint.dataset.guideKey=key;
+        // Always visibly acts (scorer A at b814fdd2 zh 031: "seemed to do nothing"): the bush tap, or the grass search.
+        hint.querySelector('.cb-guide-action').onclick=()=>{const h=this.yard?.hide;window.MorrowwishAudio?.effect?.('pet');
+          if(h&&!h.found)this.yardTap(h.spot.x,h.spot.y);
+          if(!(h&&h.found)&&!document.getElementById('panel')?.classList.contains('open')&&this.scene!=='battle')document.getElementById('fab-seek')?.click();};
+      }
+      void label;
       highlight(null);
       return;
     }
@@ -511,10 +579,10 @@ class Game {
         zhText:'带两只猫一起上场，「双猫合击」攒满了就点它，两只猫一起放大招。',
         enText:'Take two cats into a fight. When Duo fills up, tap it for a team move.',
         zhAction:'看看搭档',enAction:'See your duo',target:'[data-tab="cats"]'},
-      {icon:'🧶',zhTitle:'派猫去工坊',enTitle:'Send cats to work',
-        zhText:'点下面的「工坊」，派猫咪去干活，能赚金币和小鱼。',
-        enText:'Tap Workshop below and send cats to work for coins and fish.',
-        zhAction:'去工坊',enAction:'Open workshop',target:'[data-tab="work"]'},
+      {icon:'🐠',zhTitle:'培养',enTitle:'Train',
+        zhText:'🐠3 → 升 1 级 · 下一场更快。打开一只猫，点「⬆ 一键升级」。',
+        enText:'🐠3 → +1 level · next fight faster. Open a cat and tap "⬆ One-tap Level Up".',
+        zhAction:'去培养',enAction:'Train a cat',target:'[data-tab="cats"]'},
       {icon:'🗺️',zhTitle:'去地图逛逛',enTitle:'Explore the map',
         zhText:portal?'点底部的「地图」，去别的地方，能遇到更多猫。':'点右边的「地图」，去别的地方，能遇到更多猫。',
         enText:portal?'Tap Map at the bottom to visit new places and meet more cats.'
@@ -863,7 +931,7 @@ class Game {
       // found the hiding wild cat → open capture prep
       const sp = {...this.yard.hide.species,
         encounterLevel:this.yard.hide.level||1,encounterRoll:this.yard.hide.encounterRoll};
-      this.yard.hide.found = true;
+      this.yard.hide.found = true;this._lastBushSpot=this.yard.hide.spot?{x:this.yard.hide.spot.x,y:this.yard.hide.spot.y}:null;
       window.MorrowwishAudio?.effect?.('discover');
       this.spawnFoundFx(this.yard.hide.spot);
       this.yard.hide = null;
@@ -881,12 +949,15 @@ class Game {
         life: 1, ch: '✨', color: '#ffd36b', size: 14 + Math.random() * 8,
       });
     }
-    this.toast('✨ 找到了一只野生猫猫！');
+    // No toast here: the capture-prep panel that opens next already says 发现野生猫猫 and a toast covered that title (scorer A at 72dbbc75).
   }
 
   petCat(entity) {
     window.MorrowwishAudio?.effect?.('pet');
     this.yard.petEntity(entity);
+    for(const e of this.yard.entities||[])e._guidePet=false;
+    // A reaction on the pet itself (scorer C at 4c118f80 #050/#051: "petting gave no reaction").
+    entity.emote?.('💗',1.6);
     const cat = entity.cat;
     const previous=new Set(window.Skills?.learnableSkills(cat).map(sk=>sk.id)||[]);
     // 撸猫 only raises 亲密(affinity) + joy — NEVER XP/level. Levels come from winning
@@ -1002,6 +1073,16 @@ class Game {
     this.updateBattleUI();
     // Display current battle state, including keyboard P toggles.
     this.touchAutoFire=this.isTouch&&!this.battle.autoMode&&!this.battle.coach;
+    // The skill-slot change is named when it shows up in a fight (director 16:31Z, day5 item 6; scorer A at 817b7664 zh
+    // #038: 炽焰冲 "turned into 烈焰罩 with no explanation"): once, with the button marked.
+    {const c=this.battle.me?.()?.cat;
+      if(c?.awakenReplaced&&!c.awakenNoted&&!opts.masteryChallenge&&window.Skills?.skillById){
+        const old=Skills.skillById(c.awakenReplaced)?.name,neu=Skills.skillById(c.loadout?.[2])?.name;
+        if(old&&neu){c.awakenNoted=true;State.save();const zh=window.MorrowwishI18n?.get?.()==='zh',bt=this.battle;
+          document.getElementById('mv-e')?.classList.add('is-new');
+          setTimeout(()=>{if(this.battle===bt&&!bt.done)this.toast(zh?'✨ 新招式「'+neu+'」换下了「'+old+'」，就在这个按键上；可在技能搭配里换回'
+            :'✨ New move "'+neu+'" replaced "'+old+'" on this button. Swap back in skill loadout');},1400);
+          setTimeout(()=>document.getElementById('mv-e')?.classList.remove('is-new'),9000);}}}
     // DEBUG 🐛 button: reveal + reset only when ?debug=1 (battle._debugAvailable). Hidden otherwise,
     // and reset to its un-pressed state each new battle so recording is opt-in per fight.
     const dbgBtn=document.getElementById('btn-debug');
@@ -1012,7 +1093,8 @@ class Game {
     // No damage, movement, or timer runs until the player starts or skips.
     const firstBattleHelp=()=>{
       if(this.scene!=='battle'||!this.battle)return;
-      if(!this.battle.autoMode&&this.battle.coach)this.showFirstManualTutorial();
+      // The first fight's short move-and-dodge step runs in play: no 「准备开战」 panel before it.
+      if(!this.battle.autoMode&&this.battle.coach&&!this.battle.coach.short)this.showFirstManualTutorial();
       else if(this.battle.autoMode&&!State.S.battlePrefs?.tutorialSeen&&(State.S.catchCount||0)===0){
         this.battleTutorial={step:0,auto:true};
         this.setBattleHelpVisible(true);
@@ -1024,12 +1106,13 @@ class Game {
     // replaying the adventure guide arms it again.
     const tourBattle=!opts.masteryChallenge&&this.completeFirstAdventureStep('battle');
     const prefs=State.S.battlePrefs||(State.S.battlePrefs={});
+    // Guided first 60 s (director rev 153; first-play audit at 4827075b8 #1: cards before the fight taught every button
+    // away from its moment): no paused card before the fight. The in-play coach teaches each verb on its lit control;
+    // the full button list stays one tap away under 「?」.
     if(!opts.masteryChallenge&&!prefs.buttonGuideSeen&&(tourBattle||(State.S.catchCount||0)===0)){
-      this.showBattleButtonGuide(()=>{
-        State.S.battlePrefs={...(State.S.battlePrefs||{}),buttonGuideSeen:true};State.save();
-        firstBattleHelp();
-      });
-    }else firstBattleHelp();
+      State.S.battlePrefs={...(State.S.battlePrefs||{}),buttonGuideSeen:true};State.save();
+    }
+    firstBattleHelp();
   }
 
   // The *actual equipped* skill for the currently controlled cat. Used by
@@ -1074,6 +1157,24 @@ class Game {
     return {name,desc,extra,key:data.key,icon:sk?this.skillIcon(sk):data.icon,skill:sk,slot};
   }
 
+  // Phone skill names never break inside a word ("Ultimat / e"): CSS keeps words whole, and a name
+  // still wider or taller than its button steps its font down (not below 7px) until it fits.
+  fitSkillNames(){
+    // Not gated on touch (jxianhua, three builds: "Ultimat/e" still broke; a narrow window without touch skipped this).
+    if(typeof document==='undefined'||!document.querySelectorAll)return;
+    const over=n=>n.scrollWidth>n.clientWidth+0.5||n.scrollHeight>n.clientHeight+1;
+    for(const n of document.querySelectorAll('#battle-ui .move-bar .move .mv-name')){
+      for(const k of ['font-size','overflow-wrap','white-space','word-break'])n.style.removeProperty(k);
+      if(!n.clientWidth)continue;
+      // Only the phone layouts wrap names; the desktop/tablet one-line ellipsis is left alone.
+      const cs=getComputedStyle(n);if(cs.whiteSpace==='nowrap')continue;
+      // One word ("Ultimate", "Dodge") stays on one line and only ever shrinks; it is never split.
+      const oneWord=/^[A-Za-z'’-]+$/.test(n.textContent.trim());
+      if(oneWord){n.style.setProperty('white-space','nowrap','important');n.style.setProperty('word-break','keep-all','important');}
+      let size=parseFloat(cs.fontSize)||9.5;
+      for(let i=0;i<16&&size>6.5&&over(n);i++){size=Math.max(6.5,size-0.5);n.style.setProperty('font-size',size+'px','important');}
+    }
+  }
   updateSkillLabels(){
     const b=this.battle;if(!b)return;
     const ids=[['mv-basic','basic'],['mv-q','q'],['mv-e','e'],
@@ -1098,6 +1199,8 @@ class Game {
       if(newMove&&tag)tag.textContent=window.MorrowwishI18n?.get?.()==='zh'?'新':'NEW';
       if(!newMove&&tag)tag.remove();
     }
+    this.fitSkillNames();
+    if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>this.fitSkillNames());
     if(this._battleHoveredSkill)this.showBattleSkillTooltip(this._battleHoveredSkill);
     if(!document.getElementById('battle-skill-guide')?.hidden)this.refreshBattleSkillGuide();
   }
@@ -1281,7 +1384,8 @@ class Game {
     const helpBtn=document.getElementById('battle-help-toggle');
     if(helpBtn){
       // Narrow phones keep only the "?" so the Manual/Auto toggle beside it has room; aria-label carries the meaning.
-      const narrow=window.innerWidth<=360;
+      // Phones up to 480 px too (stranger at fe2be84e: en "Contro" was cut off by the Auto toggle at 390 px).
+      const narrow=window.innerWidth<=480;
       const label=narrow?'?':(english?'? Controls':'? 操作');
       if(helpBtn.textContent!==label)helpBtn.textContent=label;
       helpBtn.classList.toggle('cb-help-compact',narrow);
@@ -1298,25 +1402,15 @@ class Game {
     if(!host||!this.battle){onDone?.();return;}
     const shown=el=>!!el&&!el.hidden&&el.getClientRects().length>0;
     const touch=!!this.isTouch;
-    const duoBtn=document.getElementById('duo-burst');
+    // Three cards, the controls the first fight's practice uses; the rest stays one tap away under "?"
+    // (stranger at cf7fcaeb5: "a 9-card battle guide … I wouldn't remember it all").
     const list=[
       {target:'#mv-basic',zh:touch?'左边滑动走位，右边按住就会一直攻击。':'W A S D 走位，按住鼠标左键（或 J）攻击。',
         en:touch?'Slide on the left to move. Hold the right side to keep attacking.':'WASD to move. Hold left-click (or J) to attack.'},
-      {target:'#mv-q,#mv-e',zh:touch?'技能一、技能二：点一下就放，用完等它转好再用。':'技能一、技能二：按 Q、E 放技能，用完等它转好再用。',
-        en:touch?'Skill 1 and Skill 2: tap to cast, then wait for them to recharge.':'Skill 1 and Skill 2: press Q or E, then wait for them to recharge.'},
-      {target:'#mv-dodge',zh:touch?'闪避：野猫要打你时点它，躲开这一下。':'闪避：野猫要打你时按空格，躲开这一下。',
-        en:touch?'Dodge: tap it when an attack is coming to slip away.':'Dodge: press Space when an attack is coming to slip away.'},
-      {target:'#ult-btn',zh:touch?'必杀：能量条满了再点，这招最猛。':'必杀：能量条满了按 R，这招最猛。',
-        en:touch?'Ultimate: tap it when the meter is full. It hits hardest.':'Ultimate: press R when the meter is full. It hits hardest.'},
-      shown(duoBtn)
-        ?{target:'#duo-burst',zh:touch?'双猫合击：两只猫都在场，攒满了点它一起放大招。':'双猫合击：两只猫都在场，攒满了按 F 一起放大招。',
-          en:touch?'Duo: with two cats on the field, tap it when full for a team move.':'Duo: with two cats on the field, press F when full for a team move.'}
-        :{target:'#battle-squad-rail',zh:'这是你的队伍。带两只猫上场，会多出「双猫合击」，攒满就点。',
-          en:'This is your team. Bring two cats and a Duo button appears. Tap it when full.'},
-      {target:'#mv-lock',touchOnly:true,zh:'锁定：点它换一个要打的野猫。',en:'Lock: tap it to switch which wild cat you aim at.'},
-      {target:'#btn-auto',zh:'自动战斗：打开后猫咪自己打，随时能关掉。',en:'Auto: turn it on and your cats fight by themselves. Turn it off anytime.'},
-      {target:'#btn-flee',zh:'撤退：打不过就点它，回庭院歇一歇。',en:'Retreat: tap it to leave the fight and go back to the yard.'},
-      {target:'#battle-help-toggle',zh:'忘了怎么打？点「?」随时再看说明。',en:'Forgot something? Tap ? to see the controls again.'}
+      {target:'#mv-q,#mv-e,#ult-btn',zh:touch?'技能和必杀：亮起就点一下，用完等它转好。':'技能和必杀：按 Q、E、R 放出，用完等它转好。',
+        en:touch?'Skills and Ultimate: tap one when it lights up, then wait for it to recharge.':'Skills and Ultimate: press Q, E or R, then wait for them to recharge.'},
+      {target:'#mv-dodge',zh:(touch?'闪避：野猫要打你时点它，躲开这一下。':'闪避：野猫要打你时按空格，躲开这一下。')+'其余按钮随时点「?」查看。',
+        en:(touch?'Dodge: tap it when an attack is coming to slip away.':'Dodge: press Space when an attack is coming to slip away.')+' Tap ? anytime for the other buttons.'}
     ].filter(step=>(!step.touchOnly||touch)&&shown(document.querySelector(step.target.split(',')[0])));
     if(!list.length){onDone?.();return;}
     let card=document.getElementById('battle-guide');
@@ -1377,7 +1471,7 @@ class Game {
       if(!flow.auto){
         const title=document.getElementById('battle-help-title');
         if(title)title.textContent=en?'Ready to fight?':'准备开战';
-        const phone=en?'Drag on the left to move. Hold the right side to attack. Tap skills and Dodge. Tap Duo when ready.'
+        const phone=en?'Drag on the left to move. Hold the right side to attack. Tap skills and Dodge. Tap Duo attack when ready.'
           :'左侧滑动移动，右侧长按攻击。点击技能与闪避，合击亮起即可释放。';
         const desktop=en?'WASD to move, mouse / J to attack, Q / E for skills, Space to dodge, R for Ultimate, F for Duo.'
           :'WASD 移动，鼠标或 J 攻击，Q / E 技能，空格闪避，R 必杀，F 合击。';
@@ -1543,9 +1637,13 @@ class Game {
         total+=Math.max(0,enemy.hp||0);
       }
       const pct=max?Math.max(0,Math.min(100,100*total/max)):0;
-      fill.style.width=pct.toFixed(1)+'%';
+      fill.style.width=(total>0?Math.max(5,pct):0).toFixed(1)+'%';
       const en=window.MorrowwishI18n?.get?.()!=='zh';
-      hpbar.setAttribute('aria-label',en?'Enemy health':'野猫血量');
+      hpbar.setAttribute('aria-label',en?'Wild cat spirit: empty it to befriend':'野猫斗志：打空就收服');
+      // One clear bar per wild cat (scorer A at 72dbbc75: two unlabelled bars, which one befriends?): this one is named.
+      const spiritLabel=document.getElementById('battle-spirit-label');
+      const spiritText=en?'Spirit · empty = befriend':'斗志 · 打空就收服';
+      if(spiritLabel&&spiritLabel.textContent!==spiritText)spiritLabel.textContent=spiritText;
       hpbar.setAttribute('aria-valuenow',String(Math.round(pct)));
     }
     // Live POISE HUD uses a separate, visibly thicker meter. Display only:
@@ -1592,7 +1690,7 @@ class Game {
     if (hint && hint.textContent !== b.hint) hint.textContent = b.hint;
     if (hint) hint.classList.toggle('coach-hint', !!b.coach);   // highlight the coaching line
     // First-fight coach: pulse the control the tutorial is currently teaching.
-    const hl = b.coach ? b._coachHighlight : null;
+    const hl = b.coach ? b._coachHighlight : (b._goalHl || null);
     for(const id of ['mv-q','mv-e']){
       const el=document.getElementById(id);if(!el)continue;
       const active=!b.autoMode&&!!b._stalled&&!b.ultCinematic&&!b.duoCinematic;
@@ -1601,7 +1699,7 @@ class Game {
       else el.removeAttribute('data-guard-label');
     }
     if (this._coachHlPrev !== hl) {
-      for (const id of ['mv-basic','mv-q','mv-e','mv-dodge','ult-btn']) {
+      for (const id of ['mv-basic','mv-q','mv-e','mv-dodge','ult-btn','battle-touch-joystick','duo-burst']) {
         const el = document.getElementById(id); if (el) el.classList.toggle('coach-pulse', id === hl);
       }
       this._coachHlPrev = hl;
@@ -1623,12 +1721,17 @@ class Game {
             b.duoField.remaining.toFixed(1)+(zh?'秒':'s');
         }else{
           const absent=[b.duo.a,b.duo.b].find(cat=>!b.team.some(f=>f.alive&&f.cat.uid===cat.uid));
-          duoLabel.textContent=absent?(zh?State.catName(absent)+' 已离场':State.catName(absent)+' off field'):b.duoReady()
-            ?'💞 '+(zh?'双猫合击 · ':'Duo Ultimate · ')+b.duo.name+'！'
-            :'💞 '+(zh?'双猫合击 · ':'Duo Ultimate · ')+Math.floor(b.duoCharge)+'%';
+          // After a cast the charge can refill before the 17 s cooldown ends; a greyed "100%" read as a dead button
+          // (scorer A at 72dbbc75: en #45 "stayed at 100%"), so a cooling duo says so.
+          duoLabel.textContent=absent?(zh?State.catName(absent)+' 已离场':State.catName(absent)+' off field'):b.duoCd>0
+            ?'💞 '+(zh?'双猫合击 · 冷却 '+Math.ceil(b.duoCd)+'秒':'Duo attack · cooldown '+Math.ceil(b.duoCd)+'s'):b.duoReady()
+            // Short and matching the hint "Tap Duo" (stranger at cf7fcaeb5: the long move name was cut to "Blossomfire…").
+            // The coach line names this label (director RETURN on 4c118f80: en "no button is labelled 'Duo'").
+            ?'💞 '+(zh?'双猫合击！':'Duo attack!')
+            :'💞 '+(zh?'双猫合击 · ':'Duo attack · ')+Math.floor(b.duoCharge)+'%';
           duoButton.setAttribute('aria-label',absent?(zh?State.catName(absent)+' 已退场，双猫合击暂不可用':State.catName(absent)+' is off field; duo unavailable'):
-            zh?'双猫合击，当前充能'+Math.floor(b.duoCharge)+'%，快捷键 F'
-              :'Duo ultimate, '+Math.floor(b.duoCharge)+'% charged, shortcut F');
+            zh?'双猫合击 · '+b.duo.name+'，当前充能'+Math.floor(b.duoCharge)+'%，快捷键 F'
+              :'Duo ultimate · '+b.duo.name+', '+Math.floor(b.duoCharge)+'% charged, shortcut F');
           duoButton.title=absent?(zh?State.catName(absent)+' 已退场，双猫合击暂不可用':State.catName(absent)+' is off field; duo unavailable'):(zh?'双猫合击 · 充能达到100%后释放（电脑F键）':'Duo Ultimate · Cast at 100% charge (F on desktop)');
         }
       }
@@ -1646,14 +1749,24 @@ class Game {
     if(coachCard){
       const coach=b.coach,step=coach?.steps?.[coach.i];
       const showcase=!!b._firstDuoShowcase&&!b.duoUses&&b.duoReady();
-      coachCard.hidden=(!step&&!showcase)||this.battleHelpOpen;
-      if(step||showcase){
+      // After the practice lines, the same card keeps the ONE next goal on screen for the rest of the fight
+      // (GAMEPLAY-PLAN addendum, day4: criterion 2 returned because the player did not always know what to do next).
+      const goal=!step&&!showcase?this.battleGoalLine(b):'';
+      coachCard.hidden=(!step&&!showcase&&!goal)||this.battleHelpOpen;
+      coachCard.classList.toggle('is-goal',!!goal);
+      if(step||showcase||goal){
         const chinese=window.MorrowwishI18n?.get?.()==='zh';
-        const message=showcase
-          ?(chinese?(b.autoMode?'💞 合击已就绪！小猫即将释放，也可点击合击。':this.isTouch?'💞 合击已就绪！点右侧合击按钮。':'💞 合击已就绪！按 F 或点击合击。')
-            :(b.autoMode?'💞 Duo ready! Your cats will cast, or tap Duo.':this.isTouch?'💞 Duo ready! Tap Duo on the right.':'💞 Duo ready! Press F or click Duo.'))
+        const message=goal?goal:showcase
+          ?(chinese?(b.autoMode?'💞 合击已就绪！小猫即将释放，也可点击合击。':this.isTouch?'💞 合击已就绪！点右上角「双猫合击！」。':'💞 合击已就绪！按 F 或点击合击。')
+            :(b.autoMode?'💞 Duo ready! Your cats will cast, or tap 「Duo attack!」.':this.isTouch?'💞 Duo ready! Tap 「Duo attack!」 at the top right.':'💞 Duo ready! Press F or click 「Duo attack!」.'))
+          // The guided first fight says one short line, nothing else (director rev 153: at most 8 words, one at a time).
+          :coach.short?(chinese?step.zh:step.en)
           :(chinese?'操作练习 ':'Practice ')+(coach.i+1)+'/'+coach.steps.length+' · '+(chinese?step.zh:step.en);
         if(coachCard.textContent!==message)coachCard.textContent=message;
+        // Above the joystick, never on it: the first fight's practice line asks the player to drag it (day 2).
+        const stick=document.getElementById('battle-touch-joystick'),sr=stick&&stick.offsetParent?stick.getBoundingClientRect():null,
+          host=coachCard.offsetParent?.getBoundingClientRect?.();
+        coachCard.style.bottom=sr&&host&&sr.height?Math.round(host.bottom-sr.top+8)+'px':'';
       }
     }
     // team slots: hp + active highlight
@@ -1687,7 +1800,99 @@ class Game {
     });
   }
 
+  // The one next goal during a fight, in priority order. Empty while a card, the capture or a cinematic owns the screen.
+  // 「效果一般」: which cat in this fight, and which element, beats the wild cat; or that none does.
+  counterLine(b,zh){
+    const S=window.Skills;if(!S?.effectiveness||!S?.elementOf||!b?.wild)return '';
+    const wildEl=S.elementOf(b.wild.id);
+    const name={fire:zh?'火':'Fire',water:zh?'水':'Water',grass:zh?'草':'Nature',elec:zh?'电':'Lightning',dark:zh?'暗':'Shadow',light:zh?'光':'Light'};
+    const need=['fire','water','grass','elec','dark','light'].filter(a=>S.effectiveness(a,wildEl)>1);
+    const team=(b.team||[]).filter(f=>f.alive&&f.cat),me=b.me?.();
+    const c=team.find(f=>f!==me&&S.effectiveness(S.elementOf(f.cat.species),wildEl)>1);
+    const needStr=need.map(e=>name[e]).join('/');
+    if(c){const el=name[S.elementOf(c.cat.species)];
+      return zh?'🎯 效果一般：点上方「'+State.catName(c.cat)+'」，换它的 '+el+'系 来打':'🎯 Not very effective: tap '+State.catName(c.cat)+' at the top to switch to its '+el+' moves';}
+    return zh?'🎯 效果一般：这队没有克制'+name[wildEl]+'系的猫（要 '+needStr+'系）· 继续打也能收服，只是慢':'🎯 Not very effective: no cat here beats '+name[wildEl]+' (needs '+needStr+') · keep going, it just takes longer';
+  }
+  // Guided first 60 s (director rev 153): every goal line that names a control lights that control, a skill is taught
+  // the first time one is ready, and an idle player is told the next verb on its lit button (no auto-action).
+  battleGoalLine(b){
+    if(b)b._goalHl=null;
+    const base=this._battleGoalLineInner(b);
+    if(!base||!b||b.autoMode)return base;
+    const zh=window.MorrowwishI18n?.get?.()==='zh',me=b.me?.();
+    if(/^💞/.test(base)){b._goalHl='duo-burst';return base;}
+    if(/^💥/.test(base)){b._goalHl='ult-btn';return base;}
+    if(/^🏃/.test(base)){b._goalHl=this.isTouch?'battle-touch-joystick':null;return base;}
+    // Only the plain goal line yields, and the replacement keeps the goal words (director day5d amber): retry, one-more,
+    // counter and almost-empty lines always stay.
+    const isDefaultGoal=/^🎯 (打空斗志，再按心情|Empty its spirit, then pick)/.test(base);
+    if(!isDefaultGoal)return base;
+    const prefs=State.S.battlePrefs||(State.S.battlePrefs={});
+    if(b._coachUsedSkill&&!prefs.skillUsed){prefs.skillUsed=true;State.save();}
+    if(!prefs.skillUsed&&me?.cd){const slot=me.cd.q<=0?'q':me.cd.e<=0?'e':null;
+      if(slot){const name=this.battleSkillInfo(slot,me)?.name||'';b._goalHl='mv-'+slot;
+        return zh?'✨ 点亮起的「'+name+'」打空斗志':'✨ Tap the lit 「'+name+'」 to empty its spirit';}}
+    // Idle 6 s (no move, no hit): name the next verb on its lit button.
+    const sig=me?Math.round(me.x/8)+','+Math.round(me.y/8)+','+(b._coachAttacked||0):'';
+    if(!this._idle||this._idle.b!==b||this._idle.sig!==sig)this._idle={b,sig,t:b.t};
+    if(b.t-this._idle.t>6){b._goalHl='mv-basic';return zh?'👊 按住右边空白处攻击，打空斗志':'👊 Hold the right side to empty its spirit';}
+    return base;
+  }
+  _battleGoalLineInner(b){
+    if(!b||b.done||b.befriendPick||b.captureSeq||b.ultCinematic||b.duoCinematic||this.battleGuide){if(b)b._meFarOutline=false;return '';}
+    const zh=window.MorrowwishI18n?.get?.()==='zh',M=window.CBBefriend?.MOODS?.[b.vipMood?.mood];
+    const mood=M?(zh?M.zh:M.en):'';
+    const manual=!b.autoMode;
+    const me=b.me?.(),near=me&&b.nearestEnemy?.(me.x,me.y),far=near&&Math.hypot(near.x-me.x,near.y-me.y)>200;
+    // YOUR cat's reach, even while the partner's hits land (director 16:31Z, day5 item 4; scorer A at 817b7664 en 035:
+    // Mochi stood far off while Bean hit, and nothing said so). Far for 2.5 s → the line, and battle draws an outline.
+    // Updated before the Duo/Ultimate lines return, so the outline never sticks (supervisor at b081f4322).
+    if(!this._meFar||this._meFar.b!==b)this._meFar={b,since:null};
+    this._meFar.since=far?(this._meFar.since??b.t):null;
+    // About 1.5 s, not 4 (director day5b item 4; en #045: "the hint only appeared after a few seconds").
+    b._meFarOutline=manual&&far&&b.t-this._meFar.since>1.5;
+    if(manual&&b.duoReady?.())return zh?'💞 合击已就绪：点右上角「双猫合击！」':'💞 Duo ready: tap 「Duo attack!」 at the top right';
+    // The Ultimate's cost is said before it is used (director rev 120): it scares the wild cat, and a cat it turns
+    // Shy gives no S.
+    // Rule H2 (playbook rev 4): the warning comes true when the player does the warned thing, so it says whether THIS
+    // Ultimate fills the last 🙈 (then no S) or only one more.
+    if(manual&&b.canUltimate?.()){const m=b.vipMood;
+      // Supervisor item 6: fight 1's S line says no Ultimate, so its ready line says the cost (rule J2).
+      if(m&&m.pinned)return zh?'💥 必杀已就绪：用它收尾就没有 S':'💥 Ultimate ready: finishing with it costs the S';
+      if(!m)return zh?'💥 必杀已就绪：点「必杀技」':'💥 Ultimate ready: tap Ultimate';
+      if(m.mood==='shy')return zh?'💥 必杀已就绪：它已经害羞了，再用也不会更糟':'💥 Ultimate ready: it is already Shy, another one changes nothing';
+      const left=m.nerve-(m.shyPips||0);
+      // Only a FINISHING Ultimate fills a pip (rev 148 item 5), so the line says "收尾".
+      return left<=1?(zh?'💥 必杀已就绪：用它收尾很快，但会吓到它 · 拿不到 S':'💥 Ultimate ready: a fast finish, but it scares it · no S')
+        :(zh?'💥 必杀已就绪：用它收尾会吓它一下（🙈 '+((m.shyPips||0)+1)+'/'+m.nerve+'，满了就拿不到 S）':'💥 Ultimate ready: finishing with it makes it flinch (🙈 '+((m.shyPips||0)+1)+'/'+m.nerve+'; full = no S)');}
+    // Out of range (scorer A at 94a31cc6: held attack did nothing for 15 s and nothing said so): when no hit has
+    // landed for 3.5 s and the nearest wild cat is far, the goal is to walk closer.
+    const hpNow=(b.enemies||[]).reduce((a,e)=>a+(e.alive?Math.max(0,e.hp):0),0);
+    if(!this._goalHp||this._goalHp.b!==b||Math.abs(this._goalHp.hp-hpNow)>.01)this._goalHp={b,hp:hpNow,t:b.t};
+    if(manual&&far&&b.t-this._goalHp.t>1.5)return zh?'🏃 太远了，靠近野猫一点再打':'🏃 Too far: walk closer to the wild cat';
+    if(b._meFarOutline)return zh?'🏃 '+State.catName(me.cat)+' 离太远，打不到：'+(this.isTouch?'拖左边摇杆':'用 WASD')+'走近野猫'
+      :'🏃 '+State.catName(me.cat)+' is too far to hit: '+(this.isTouch?'drag the left stick':'use WASD')+' toward the wild cat';
+    const retry=(b._befriendTries||[]).length>0;
+    if(retry)return zh?'🎯 再打空斗志，这次按心情选'+(mood?'（现在：'+mood+'）':''):'🎯 Empty its spirit again, then pick by mood'+(mood?' (now: '+mood+')':'');
+    // The bar can look empty before it is (scorer C at 4c118f80 en #026: "looked empty but no befriend prompt").
+    if((b.enemies||[]).some(e=>e.alive&&e.hp>0&&e.hp/e.maxhp<.12))return zh?'🎯 再打一下就能收服！':'🎯 One more hit to befriend!';
+    // Name what works (director day5b item 2; en #026-#029: "couldn't tell which element would beat it").
+    if(b._weakAt!=null&&b.t-b._weakAt<4)return this.counterLine(b,zh)||(zh?'🎯 效果一般：它的属性抗你的招，斗志掉得慢。换个技能或继续打':'🎯 Not very effective: its element resists your moves, so spirit drops slowly. Try another skill or keep hitting');
+    if(b.captureReady)return zh?'🎯 斗志快空了！再打几下就能收服':'🎯 Spirit almost empty! A few more hits';
+    return zh?'🎯 打空斗志，再按心情选收服方式'+(mood?'（现在：'+mood+'）':''):'🎯 Empty its spirit, then pick by its mood'+(mood?' (now: '+mood+')':'');
+  }
+
   // show/clear a cooldown overlay on a move button
+  denyCooldownTap(btn,cd){
+    if(!btn)return;
+    const zh=window.MorrowwishI18n?.get?.()==='zh';
+    btn.dataset.cdNote=zh?'冷却中 '+cd.toFixed(1)+'秒':'Cooling '+cd.toFixed(1)+'s';
+    btn.classList.remove('cd-denied');void btn.offsetWidth;btn.classList.add('cd-denied');
+    clearTimeout(btn._cdDeniedTimer);
+    btn._cdDeniedTimer=setTimeout(()=>btn.classList.remove('cd-denied'),900);
+  }
+
   renderCd(id, cd) {
     const el = document.getElementById(id); if (!el) return;
     let ov = el.querySelector('.cd');
@@ -1712,6 +1917,8 @@ class Game {
       State.S.firstDuoShowcasePending=false;
       metric('bond_first_duo_showcased',{uses:b.duoUses});
     }
+    // A Duo used in a fight ticks the guide's Duo step (scorer A at 817b7664 en #032: "see your duo" after using it).
+    if(win&&b.duoUses>0&&!b.masteryChallenge)this.completeFirstAdventureStep('duo');
     const fromMap = this._returnScene === 'map';
     // Fold this battle's observations into the persistent adaptive-AI profile so
     // enemies evolve to the player's habits over time. (Save happens below.)
@@ -1894,8 +2101,13 @@ class Game {
       window.MorrowwishAudio?.effect?.('end_fail');
       metric('game_over', { level: (State.S.catchCount || 0) + 1, rarity: b.wild.rarity,
         region:b._analyticsRegion });
-      this._lastBattleLost = true;   // a subsequent battle counts as a retry
-      this.toast('💨 野生猫猫跑掉了…下次再来！');
+      // A runaway is a misread, not a combat loss: the next fight is not a retry (supervisor at b081f4322).
+      if(!b.vipRunaway)this._lastBattleLost = true;   // a subsequent battle counts as a retry
+      if(b.vipRunaway){
+        // Day5 P1: it hid in the grass and comes back on the next visit (world.js startHideAndSeek).
+        State.S.vipRunaway={id:b.wild.id,spot:this.yard?.hide?.spot||this._lastBushSpot||null};
+        this.toast(window.MorrowwishI18n?.get?.()==='zh'?'🌿 它躲回草丛了 · 下次再来，还是它':'🌿 It hid in the grass · come back and it will be there');
+      }else this.toast('💨 野生猫猫跑掉了…下次再来！');
       if (!backToMap) document.getElementById('yard-actions').classList.remove('hidden');
       State.save();   // persist the adaptive-AI profile folded in above, even on a loss
       UI.openBattleRecoveryResult?.(recovery,b);
@@ -1999,6 +2211,47 @@ class Game {
     }
   }
 
+  // Battle notices sit below every top block (enemy bar, cat cards, Ultimate and Duo panels), centred,
+  // so they never cover a portrait or a name (stranger at cf7fcaeb5: "Found a wild cat!" over the
+  // enemy name, 「必杀 · 喵爪旋风！」 over the second card's name).
+  placeBattleToast(wrap){
+    const ui=document.getElementById('battle-ui'),base=wrap.offsetParent?.getBoundingClientRect?.();
+    if(!ui||!base)return;
+    const skip=new Set(['toasts','battle-coach-card','battle-help','battle-guide','battle-touch-joystick','cb-befriend']);
+    let low=0;
+    for(const el of ui.querySelectorAll('.battle-topbar,#battle-squad-rail,#team-slots,#duo-burst,#battle-ui > *')){
+      if(skip.has(el.id)||el.hidden||!el.getClientRects().length)continue;
+      const r=el.getBoundingClientRect();
+      if(r.height&&r.top-base.top<base.height*.3&&r.bottom-base.top<base.height*.45)low=Math.max(low,r.bottom-base.top);
+    }
+    if(!low)return;
+    const set=(k,v)=>wrap.style.setProperty(k,v,'important');
+    set('top',Math.round(low+6)+'px');set('left','50%');set('right','auto');set('transform','translateX(-50%)');
+    set('width','min(calc(100% - 24px),340px)');set('max-height','44px');
+  }
+  // Yard toasts: just below the guide card, and over the tab bar while a panel is open, so they never cover a panel title
+  // (scorer A at 72dbbc75: the bond-task toast sat on the guide card edge, the found-cat toast on the prep title).
+  placeYardToast(wrap) {
+    if(!wrap||this.scene==='battle'||!wrap.firstElementChild)return;
+    const base=wrap.offsetParent?.getBoundingClientRect?.();if(!base)return;
+    const panel=document.getElementById('panel'),tab=document.getElementById('tabbar');
+    const resultCard=panel?.classList.contains('open')&&panel.querySelector('.capture-result-actions')?panel.querySelector('.card'):null;
+    if(resultCard){
+      // Above the result card, never over its buttons (director RETURN on 4c118f80: zh 044 / en #39).
+      // Below the buttons, in the card's empty space, clear of the title too (scorer A at b814fdd2 en 032).
+      const c=resultCard.getBoundingClientRect(),h=wrap.offsetHeight||36,act=panel.querySelector('.capture-result-actions')?.getBoundingClientRect();
+      const below=act?act.bottom+12:0;
+      wrap.style.top=Math.round((act&&below+h<=Math.min(c.bottom,window.innerHeight)-8?below:Math.max(60,c.top-h-6))-base.top)+'px';return;
+    }
+    if(panel?.classList.contains('open')&&panel.dataset.mandatory!=='true'&&tab?.offsetParent){
+      // Just above the tab bar, never on it (scorer A at 94a31cc6: the bond-quest toast covered the bottom tabs).
+      const t=tab.getBoundingClientRect(),h=wrap.offsetHeight||36;
+      wrap.style.top=Math.round(t.top-base.top-h-6)+'px';return;
+    }
+    const g=document.getElementById('first-quest'),r=g&&g.offsetParent&&g.textContent.trim()?g.getBoundingClientRect():null;
+    wrap.style.top=r&&r.height?Math.round(r.bottom-base.top+6)+'px':'';
+  }
+
   toast(msg) {
     const wrap = document.getElementById('toasts');if(!wrap)return;
     const localized=!!msg&&typeof msg==='object'&&('zh' in msg||'en' in msg);
@@ -2015,7 +2268,8 @@ class Game {
       // Ordinary attack/skill/chain messages have their own animations and
       // counters. Repeating each name as a toast hid the cats and hit points.
       const routine=/技能[:：]|[Ss]kill[:：]|毛球散射|疾扑冲刺|连击|[Cc]ombo|连携|[Cc]hain|效果一般|效果拔群|Skill activated/i.test(message);
-      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下/.test(message);
+      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下|心情变了|Mood changed|不太对|Not quite|完美！它完全信任|Perfect! It trusts|它跟你走了|It comes along|一定成功|Sure thing|答应跟你走|agrees to come|缩了一下|flinched|新招式|New move/.test(message);
+      this._battleToastLong=/心情变了|Mood changed|不太对|Not quite|缩了一下|flinched|新招式|New move/.test(message);
       if(routine&&!important)return;
       const now=performance.now();
       if(!important&&now-(this._lastCombatNoticeAt||0)<950)return;
@@ -2037,11 +2291,26 @@ class Game {
         window.addEventListener('morrowwish-language-change',wrap._mwToastLocaleListener);
       }
     }
+    // One fixed slot while a panel is open (director day5b item 5; scorer A at b081f432 en 034/036/039: toasts over
+    // 「A new friend joined!」, the cat page and the Level Up button): the notice sits inside the card, in the flow,
+    // above its content, so it can never cover a title or a button.
+    if(!battle){const panel=document.getElementById('panel'),card=panel?.classList.contains('open')?panel.querySelector('.card'):null;
+      if(card){let slot=card.querySelector(':scope > .card-toast');
+        if(slot?.textContent===message)return;
+        if(!slot){slot=document.createElement('div');slot.className='card-toast';slot.setAttribute('role','status');
+          const close=card.querySelector(':scope > .card-close');close?close.after(slot):card.prepend(slot);}
+        slot.textContent=message;clearTimeout(this._cardToastT);this._cardToastT=setTimeout(()=>slot.remove(),2800);
+        wrap.replaceChildren();return;}}
     // One toast at a time everywhere, and a repeat of the one on screen is dropped (stranger at 0546cf38: stacked hints).
     if(!battle){if(wrap.lastElementChild?.textContent===message)return;wrap.replaceChildren();}
+    // Never on top of the guide banner (stranger at fe2be84e: the two stacked at the top): sit just below it.
+    if(!battle)for(const k of ['top','left','right','transform','width','max-height'])wrap.style.removeProperty(k);
     el.textContent=message;wrap.appendChild(el);
-    setTimeout(()=>{if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},battle?850:1600);
-    setTimeout(()=>el.remove(),battle?1250:2100);
+    if(!battle){this.placeYardToast(wrap);requestAnimationFrame(()=>this.placeYardToast(wrap));setTimeout(()=>this.placeYardToast(wrap),350);}
+    if(battle)this.placeBattleToast(wrap);
+    const long=battle&&this._battleToastLong;this._battleToastLong=false;
+    setTimeout(()=>{if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},battle?(long?2400:850):1600);
+    setTimeout(()=>el.remove(),battle?(long?2800:1250):2100);
   }
 }
 

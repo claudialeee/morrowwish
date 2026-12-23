@@ -50,7 +50,8 @@ function check(){
   const E=en();
   // One toast per batch so a big first fight does not bury the screen.
   window.UI?.game?.toast?.(lines.length===1?(E?'Bond Quest done · ':'羁绊任务完成 · ')+lines[0]
-   :(E?lines.length+' Bond Quests done · open Journal':'完成 '+lines.length+' 个羁绊任务 · 打开手账查看'));
+   // Confirm only (scorer A at 94a31cc6): the Journal tab's dot already points there.
+   :(E?'✓ '+lines.length+' Bond Quests done':'✓ 完成 '+lines.length+' 个羁绊任务'));
   window.State.save?.();window.UI?.game?.refreshHUD?.();refreshDot();
  }
  return lines.length;

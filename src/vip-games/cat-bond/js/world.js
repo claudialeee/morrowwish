@@ -77,6 +77,8 @@ class CatEntity {
   update(dt, mouse) {
     this.t += dt;
     if (this.pettedGlow > 0) this.pettedGlow -= dt;
+    // Guide step 1/5 (director at b239f6ae5, zh 390: the target wandered and two taps missed): it holds still until petted.
+    if (this._guidePet) return;
     if (this.groomT > 0) this.groomT -= dt;
     if (this.pounceT > 0) this.pounceT -= dt;
     this.timer -= dt;
@@ -128,7 +130,7 @@ class CatEntity {
     this.x += this.walkVX*step;
     this.y += this.walkVY*step;
 
-    const leftBound=Math.min(56,this.W*.22),rightBound=this.W-leftBound;
+    const leftBound=Math.min(56,this.W*.22),rightBound=Math.max(leftBound+40,Math.min(this.W-leftBound,this.rightLimit??Infinity));
     const groundTop=Math.min(this.H*.54,this.H-88),groundBottom=Math.max(groundTop+20,this.H-72);
     if(this.x<leftBound){this.x=leftBound;this.vx=Math.abs(this.vx);this.walkVX=Math.max(0,this.walkVX);}
     if(this.x>rightBound){this.x=rightBound;this.vx=-Math.abs(this.vx);this.walkVX=Math.min(0,this.walkVX);}
@@ -150,6 +152,9 @@ class CatEntity {
     return 'neutral';
   }
   draw(ctx) {
+    if (this._guidePet) { const p = .55 + .45 * Math.abs(Math.sin(this.t * 5));
+      ctx.save(); ctx.globalAlpha = p; ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(this.x, this.y - 18, 46 + 4 * p, 40 + 4 * p, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
     const sp = GameData.speciesById(this.cat.species);
     // One draw size for every resident: a y-based depth scale made a kitten near the
     // horizon up to 17% smaller than one at the front, so the same cats looked randomly
@@ -239,9 +244,14 @@ class CatEntity {
   }
 }
 
+// Name tags drawn this frame (reset in World.draw) so two cats standing close never print
+// their tags on top of each other (stranger at fe2be84e: 「汤圆 L·奶酥 Lv.2」 collided).
+let YARD_TAGS = [];
 function roundTag(ctx, x, y, text) {
   ctx.font = 'bold 11px sans-serif';
   const w = ctx.measureText(text).width + 12;
+  for (let k = 0; k < 6 && YARD_TAGS.some(r => Math.abs(r.x - x) < (r.w + w) / 2 + 2 && Math.abs(r.y - y) < 18); k++) y -= 18;
+  YARD_TAGS.push({ x, y, w });
   ctx.fillStyle = 'rgba(20,12,30,0.75)';
   roundRectPath(ctx, x - w / 2, y - 9, w, 16, 8); ctx.fill();
   ctx.fillStyle = '#ffe9f2';
@@ -680,6 +690,12 @@ class YardScene {
         if(safe(candidate)&&!available.length){this.bushes.push(candidate);available.push(candidate);}
       }
     }
+    // A cat that ran off from a befriend card comes back at the same bush on the next visit, the same breed (so the
+    // same nerve): a runaway costs time, never the cat (director, day5 P1 condition 2).
+    const back=!first&&State.S.vipRunaway&&GameData.speciesById?.(State.S.vipRunaway.id);
+    if(back){sp=back;const rs=State.S.vipRunaway.spot;State.S.vipRunaway=null;
+      // The nearest bush that is free now, so a cat standing on the old bush does not send it to a random one.
+      if(rs)spot=(this.bushes.filter(safe).length?this.bushes.filter(safe):this.bushes).slice().sort((a,b)=>Math.hypot(a.x-rs.x,a.y-rs.y)-Math.hypot(b.x-rs.x,b.y-rs.y))[0]||spot;}
     const pool=available.length?available:this.bushes;
     spot=spot&&safe(spot)?spot:(first?pool[Math.floor(pool.length/2)]:pool[Math.floor(Math.random()*pool.length)]);
     const roster=State.S.cats||[];
@@ -702,7 +718,11 @@ class YardScene {
     // The first CrazyGames encounter is already highlighted by a dedicated
     // first-quest card. A redundant toast overlaps it on narrow portrait screens.
     // The first encounter is already named by the first-quest card; a toast repeats it on top (stranger at 449c9f1f).
-    if(!first)this.game.toast(sighting);
+    // Not while a panel is open or the guide banner already holds the goal (scorer A at 94a31cc6: 「草丛里有只野猫在探头…点它！」
+    // covered the prep title and made a second goal next to the banner).
+    const doc=typeof document!=='undefined'?document:null,fq=doc?.getElementById?.('first-quest');
+    const busy=!!doc?.getElementById?.('panel')?.classList?.contains('open')||!!(fq&&!fq.hidden&&fq.textContent?.trim());
+    if(!first&&!busy)this.game.toast(sighting);
     return true;
   }
   // spawn the hiding wild cat at whichever bush is closest to (x,y)
@@ -720,12 +740,23 @@ class YardScene {
     // The same walls and ground band CatEntity.update clamps every cat to.
     const lo=Math.min(56,W*.22),hi=W-lo;
     const top=Math.min(H*.54,H-88),bottom=Math.max(top+20,H-72);
-    const movable=this.entities.filter(e=>!e._buildTarget&&!(e._playBuildT>0)&&
-      e.y-h.spot.y>=-150&&e.y-h.spot.y<=120);
+    // Cats near the bush take a slot. The band is wide enough that two cats standing together just
+    // above the bush separate at once, but cats elsewhere in the yard keep wandering.
+    // A cat that already holds a slot for this hide keeps it with some slack, so one outward step
+    // at the edge of the band does not drop it out and reshuffle the others.
+    const reach=gap+2*TAG_SPACING,BAND_UP=230,BAND_DOWN=150,SLACK=TAG_SPACING/2;
+    const movable=this.entities.filter(e=>{
+      if(e._buildTarget||e._playBuildT>0)return false;
+      const s=e._seekHide===h?SLACK:0,dy=e.y-h.spot.y;
+      return dy>=-BAND_UP-s&&dy<=BAND_DOWN+s&&Math.abs(e.x-h.spot.x)<=reach+s;
+    });
+    for(const e of this.entities)if(e._seekHide===h&&!movable.includes(e))e._seekHide=null;
     if(!movable.length)return;
-    // Columns outside the bush zone on each side, TAG_SPACING apart, inside the walls.
-    const columns=dir=>{const out=[];for(let x=h.spot.x+dir*gap;x>=lo&&x<=hi;x+=dir*TAG_SPACING)out.push(x);
-      if(!out.length){const edge=dir>0?hi:lo;if(Math.abs(edge-h.spot.x)>=gap)out.push(edge);}return out;};
+    // Columns outside the bush zone on each side, TAG_SPACING apart, inside the walls and inside the
+    // reach band, so a slotted cat never lands outside the band and drops out of its slot.
+    const columns=dir=>{const out=[];
+      for(let k=0;gap+k*TAG_SPACING<=reach+1e-6;k++){const x=h.spot.x+dir*(gap+k*TAG_SPACING);if(x<lo||x>hi)break;out.push(x);}
+      if(!out.length){const edge=dir>0?hi:lo,d=Math.abs(edge-h.spot.x);if(d>=gap&&d<=reach+1e-6)out.push(edge);}return out;};
     const cols={'-1':columns(-1),'1':columns(1)};
     const sides={'-1':[],'1':[]};
     for(const e of movable){
@@ -740,10 +771,12 @@ class YardScene {
       const list=sides[dir],xs=cols[dir];if(!list.length||!xs.length)continue;
       list.sort((p,q)=>p.y-q.y);
       const rows=Math.ceil(list.length/xs.length);
-      const rowBase=Math.max(top,Math.min(list[0].y,bottom-34*(rows-1)));
+      // Rows stay inside the ground band and inside the hide band, so no row pushes a cat out of it.
+      const rowBase=Math.max(top,h.spot.y-BAND_UP,Math.min(list[0].y,bottom-34*(rows-1),h.spot.y+BAND_DOWN-34*(rows-1)));
       for(let r=0;r<rows;r++){
         const row=list.slice(r*xs.length,(r+1)*xs.length).sort((p,q)=>Math.abs(p.x-h.spot.x)-Math.abs(q.x-h.spot.x));
         row.forEach((e,c)=>{
+          e._seekHide=h;
           e.x+=(xs[c]-e.x)*Math.min(1,dt*6);e.x=Math.max(lo,Math.min(hi,e.x));
           // A slotted cat holds its column: any sideways walk would drift it toward the next tag.
           e.vx=0;e.walkVX=0;
@@ -757,6 +790,16 @@ class YardScene {
   }
   update(dt) {
     const mouse = this.game.mouse;
+    // Cats stay left of the right-hand button column, name tag included (feedback ledger r7: 汤圆 stood behind
+    // the side buttons on the seek screen and its 「汤圆 Lv.2」 tag was cut off by them).
+    this._fabT=(this._fabT||0)-dt;
+    if(this._fabT<=0){this._fabT=.5;
+      const doc=typeof document!=='undefined'?document:null;
+      const col=doc?.getElementById?.('yard-actions'),cv=this.game?.canvas||doc?.querySelector?.('#stage canvas');
+      const r=col&&col.offsetParent&&col.getClientRects().length?col.getBoundingClientRect():null,c=cv?.getBoundingClientRect?.();
+      this._rightLimit=r&&c&&c.width&&r.left>c.left+c.width*.5?(r.left-c.left)*(this.game?.W||c.width)/c.width-44:null;
+    }
+    for(const e of this.entities)e.rightLimit=this._rightLimit;
     // A cat heading to a structure steers itself first, then runs normal motion.
     for(const e of this.entities){
       if(e._buildTarget)this.stepBuildTarget(e,dt);
@@ -877,6 +920,7 @@ class YardScene {
     }
     if (this.hide && !this.hide.found) drawables.push({ y: this.hide.spot.y + 0.1, kind: 'hide', ref: this.hide });
     drawables.sort((a, b) => a.y - b.y);
+    YARD_TAGS = [];
     for (const d of drawables) {
       if (d.kind === 'bush') this.drawBush(ctx, d.ref);
       else if (d.kind === 'building') this.drawBuilding(ctx, d.ref);
@@ -1389,6 +1433,11 @@ class YardScene {
     for (let k = 0; k < 24; k++) this.petParticles.push({ x: gx, y: gy, vx: Math.random() * 180 - 90, vy: -60 - Math.random() * 90, life: 1.1, ch: Math.random() < 0.6 ? '🪙' : '✨', color: '#f6d781', size: 13 + Math.random() * 8 });
   }
   handleTap(px, py) {
+    // The guide's ringed cat takes any tap near it, unless the tap is closer to the wild cat's bush.
+    const guided = this.entities.find(e => e._guidePet);
+    if (guided) { const d = Math.hypot(px - guided.x, py - (guided.y - 18));
+      const dh = this.hide && !this.hide.found ? Math.hypot(px - this.hide.spot.x, py - this.hide.spot.y) : Infinity;
+      if (d < 80 && d < dh) return { type: 'cat', entity: guided }; }
     // The visible wild-cat encounter is the primary first-run action. Its
     // bush must win over an overlapping golden visitor or resource bubble;
     // otherwise a correct tap can collect loot instead of starting the fight.

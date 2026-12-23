@@ -65,6 +65,14 @@ function makeCat(speciesId, opts = {}) {
 }
 
 function xpToNext(level) { return 20 + level * level * 8; }
+// 培养 / 一键升级 price (VIP cb-8 line 5: 小鱼干 is the fish sink). Below Lv 5 one 培养 is 🐠3 for exactly one level,
+// so the payoff shows in the next fight; from Lv 5 the old rule stands (3 fish per 20 + 12×level XP).
+function levelUpCost(cat) {
+  const needed = Math.max(0, xpToNext(cat.level) - (cat.xp || 0));
+  if (cat.level < 5) return { fish: 3, xp: needed };
+  const per = 20 + cat.level * 12, sets = Math.max(1, Math.ceil(needed / per));
+  return { fish: sets * 3, xp: sets * per };
+}
 
 // display name: player nickname if set, else species name
 function catName(cat) {
@@ -306,7 +314,7 @@ function setDifficulty(mode) {
 
 window.State = {
   get S() { return S; },
-  makeCat, addXp, xpToNext, catPower, bondTier, catName,
+  makeCat, addXp, xpToNext, levelUpCost, catPower, bondTier, catName,
   save, load, hardReset, applyIdle, dailyAvailable, claimDaily,
   difficulty, difficultyMult, setDifficulty, DIFFICULTY_MULTS,
   HEALTH_REGEN_MS, FISH_HEAL_FRACTION, catHpFraction, setBattleHealth,

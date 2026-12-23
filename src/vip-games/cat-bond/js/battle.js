@@ -48,6 +48,8 @@ class CaptureBattle {
     this.W = game.W; this.H = game.H;
     this.topMargin = this.H<540&&this.W>this.H ? Math.max(58,Math.min(105,this.H*.26)) : Math.max(85,Math.min(238,this.H*.40));
     this.bottomMargin = this.H<540&&this.W>this.H ? Math.max(38,Math.min(64,this.H*.15)) : Math.max(54,Math.min(112,this.H*.16));
+    // Touch portrait: the fight stays above the joystick and buttons (stranger at cf7fcaeb5: "couldn't see my cat").
+    if(game.isTouch&&this.H>this.W)this.bottomMargin=Math.max(this.bottomMargin,Math.min(this.H*.3,200));
     this.wild = wildSpecies;
     this.rar = GameData.RARITY[wildSpecies.rarity];
     this.rarIdx = ['N', 'R', 'SR', 'SSR'].indexOf(wildSpecies.rarity);
@@ -249,6 +251,11 @@ class CaptureBattle {
     // Auto unlocks once that battle ends (battlePrefs.firstBattleDone). Returning players keep their mode.
     const firstPrefs=window.State?.S?.battlePrefs||{};
     this.firstBattleManual=!firstPrefs.firstBattleDone&&(window.State?.S?.catchCount||0)===0;
+    // VIP pacing (scorer A at 94a31cc6: the first solo fight took ~37 s, "felt like a grind", the closest anyone came to
+    // leaving): the very first wild cat has 60% spirit, so the guided fight ends in about 20 s.
+    if(this.firstBattleManual)for(const e of this.enemies||[])e.hp=e.maxhp=Math.max(1,Math.round(e.maxhp*.6));
+    // Fight 3 no longer than fight 1 (scorer A at b814fdd2, en: Almond "became a grind").
+    else if((window.State?.S?.catchCount||0)===2&&!this.masteryChallenge)for(const e of this.enemies||[])e.hp=e.maxhp=Math.max(1,Math.round(e.maxhp*.5));
     this.autoMode = !this.firstBattleManual&&!!firstPrefs.autoBattle;
     if(this.firstBattleManual)this.autoUsed=false;
     this.commandTarget = null;    // commander focus-fire locked enemy {id}
@@ -264,6 +271,9 @@ class CaptureBattle {
     this.particles = [];
     this.floaters = [];                  // damage numbers
     this.vfx = new VFX();                // juicy skill effects
+    // Numbers that would rise into a wild cat's name/HP card pop beside it instead, on the side away
+    // from its mood bubble (stranger at cf7fcaeb5: damage numbers sat on the enemy nameplate).
+    {const text=this.vfx.text.bind(this.vfx);this.vfx.text=(x,y,str,color,size)=>{[x,y]=this.clearOfEnemyCard(x,y);return text(x,y,str,color,size);};}
     this.t = 0;
     this.done = false; this.result = null;
     // DEBUG COMBAT LOG — opt-in per fight via the 🐛 button (shown only when ?debug=1 is in the URL,
@@ -331,6 +341,41 @@ class CaptureBattle {
     if (!S) return null;
     if (S.battlePrefs?.manualTutorialSeen || this.autoMode || this._firstDuoShowcase) return null; // first manual battle, even after auto battles
     const touch = !!this.game.isTouch;
+    // The very first fight (nothing befriended yet) gets one short guided step instead of the
+    // optional 5-part drill: move once, then dodge once (stranger at fe2be84e never moved or
+    // dodged because the drill sat behind an opt-in button). No extra panel; it runs in play.
+    if (this.firstBattleManual) return { short: true, i: 0, _finishStamped: false, steps: [
+      // Guided first 60 s (director rev 153): one verb at a time, on its highlighted control, each line at most
+      // 8 words, and the next line waits for the previous verb's first success. No paused card before the fight.
+      { key: 'move', hl: touch ? 'battle-touch-joystick' : null,
+        zh: touch ? '👋 拖动左下摇杆，走两步' : '👋 按 W A S D 走两步',
+        en: touch ? '👋 Drag the stick to walk' : '👋 Press W A S D to walk',
+        done: b => b._coachMoved },
+      { key: 'attack', hl: 'mv-basic',
+        zh: touch ? '👊 按住右边空白处，一直攻击' : '👊 按住鼠标左键，一直攻击',
+        en: touch ? '👊 Hold the right side to attack' : '👊 Hold left-click to attack',
+        done: b => (b.team || []).length > 1 ? (b._coachAttacked || 0) >= 3 : (b._coachHits || 0) >= 1 },
+      // The first 「！」: the world runs at 25% with Dodge lit until the first dodge (director rev 153 change 1).
+      { key: 'dodge', hl: 'mv-dodge',
+        zh: touch ? '🌀 看到「！」点闪避' : '🌀 看到「！」按空格闪避',
+        en: touch ? '🌀 See "!"? Tap Dodge' : '🌀 See "!"? Press Space',
+        done: b => b._coachDodged },
+      // Rule J3 (director 22:07Z cond. 2): the harder step after the lesson is the next 「！」 at full speed. Done when a
+      // fresh cue has come and gone (dodged or not); _stepCueAt marks its fight time for the probe.
+      { key: 'dodge2', hl: 'mv-dodge',
+        zh: '🌀 这次不慢了，自己闪',
+        en: '🌀 No slow now: dodge it yourself',
+        done: b => { const me = b.me?.(), cue = !!me && (b.enemies || []).some(e => b.warnCue(e, me));
+          const p = b._cue2 || 0;
+          if (p === 0 && !cue) b._cue2 = 1;
+          else if (p === 1 && cue) { b._cue2 = 2; b._stepCueAt = b.t; }
+          // Failsafe (PA 22:44Z): the step lifts after 10 s on screen even if no fresh cue comes.
+          return (p === 2 && !cue) || (b.coach?._stepT || 0) > 10; } },
+      { key: 'finish', hl: null,
+        zh: '🎉 打空斗志，就能交朋友',
+        en: '🎉 Empty its spirit to befriend it',
+        done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
+    ] };
     // Each step: {key, zh, en, done(battle)} — advances when done() is true.
     const steps = [
       { key: 'move', hl: null,
@@ -374,15 +419,20 @@ class CaptureBattle {
     // held during move/attack/skill) resume instead of standing frozen forever.
     c._stepT = (c._stepStarted === c.i) ? (c._stepT || 0) + dt : 0;
     c._stepStarted = c.i;
-    if (step.key !== 'finish' && c._stepT > 12) { c.i++; c._stepStarted = -1; return; }
-    if (step.key === 'finish' && !c._finishStamped) { this._coachFinishAt = this.t; c._finishStamped = true; }
+    if (step.key !== 'finish' && c._stepT > (c.short ? 25 : 12)) { c.i++; c._stepStarted = -1; return; }
+    if (step.key === 'finish' && !c._finishStamped) { this._coachFinishAt = this.t; c._finishStamped = true;
+      // Failsafe (b2-sloppy zh on 837618426: 3/6 second fights never ended): the befriend card can open inside the 2.6 s
+      // finish line, so the tutorial counts as seen when the finish line starts, never only after it ends.
+      if (window.State && State.S) { State.S.tutorialDone = true;
+        State.S.battlePrefs = { ...(State.S.battlePrefs || {}), manualTutorialSeen: true, tutorialSeen: true }; State.save?.(); } }
     // show the coaching line + highlight the relevant control
     const en = window.MorrowwishI18n?.get?.() !== 'zh';
     this.hint = en ? step.en : step.zh;
     this._coachHighlight = step.hl;
     // advance when the player completes the step
     if(step.done(this)){
-      if(step.key==='move')this._coachAttacked=0;
+      if(step.key==='move'){this._coachAttacked=0;this._coachHits=0;if(c.short)this._coachDodged=false;}
+      if(c.short&&step.key==='attack')this._coachDodged=false;
       if(step.key==='attack')this._coachUsedSkill=false;
       if(step.key==='skill')this._coachDodged=false;
       c.i++;
@@ -400,6 +450,13 @@ class CaptureBattle {
 
   // Early coach steps (move/attack/skill) keep enemies from firing so a first-
   // timer can learn the controls unpressured. Returns true while enemies hold.
+  // The one 「！」 predicate (director 21:50Z, rule H2): the cue drawn over a wild cat, the coach's first-dodge slow and
+  // the VIP counted close dodge all call this, so they cannot drift apart.
+  warnCue(e, me) {
+    me = me || this.me?.();
+    return !!e && e.alive && !e.frozen && (e.telegraph > 0 || (!!me && e.swipeCd != null && e.swipeCd > 0 && e.swipeCd < .7 &&
+      Math.hypot(e.x - me.x, e.y - me.y) < 170 && !this.coachHoldsEnemies?.()));
+  }
   coachHoldsEnemies() {
     const c = this.coach; if (!c) return false;
     const k = c.steps[c.i]?.key;
@@ -652,6 +709,7 @@ class CaptureBattle {
     const shortLandscape=H<540&&W>H;
     this.topMargin=shortLandscape?Math.max(58,Math.min(105,H*.26)):Math.max(85,Math.min(238,H*.40));
     this.bottomMargin=shortLandscape?Math.max(38,Math.min(64,H*.15)):Math.max(54,Math.min(112,H*.16));
+    if(this.game?.isTouch&&H>W)this.bottomMargin=Math.max(this.bottomMargin,Math.min(H*.3,200));
     if(this.topMargin+this.bottomMargin>H-96)this.topMargin=Math.max(36,H-this.bottomMargin-96);
     const minX=Math.min(BATTLE_MARGIN.side,W*.15),maxX=Math.max(minX,W-minX);
     for(const f of [...this.team,...this.enemies]){
@@ -3094,6 +3152,7 @@ class CaptureBattle {
     } else if (kind === 'aoe') {
       this.lobAoe(f, aim, sk, f.dmg * pow, col);
     } else if (kind === 'dash') {
+      this.dashCallout(f,col);
       this.dashLunge(f, aim, sk, f.dmg * pow * 1.5, col);
     } else if (kind === 'leap') {
       this.leapSlam(f, aim, sk, f.dmg * pow * 1.7, col);
@@ -3261,6 +3320,8 @@ class CaptureBattle {
     const l=Math.hypot(ox,oy)||1, k=Math.min(1,reach/l); ox*=k; oy*=k;
     b.tx=clamp(f.x+ox,BATTLE_MARGIN.side,this.W-BATTLE_MARGIN.side);
     b.ty=clamp(f.y+oy,this.topMargin,this.H-this.bottomMargin);
+    // Launch origin: in-flight tracking re-applies the reach cap from here.
+    b.ox=f.x;b.oy=f.y;
     const angle=Math.atan2(b.ty-f.y,b.tx-f.x);
     b.sx=f.x+Math.cos(angle)*16;b.sy=f.y+Math.sin(angle)*16;
     b.height=66+Math.min(42,Math.hypot(b.tx-b.sx,b.ty-b.sy)*.13);
@@ -3298,6 +3359,12 @@ class CaptureBattle {
         const k=Math.min(1,step*trackRate);
         b.tx += (tgt.x - b.tx) * k;
         b.ty += (tgt.y - b.ty) * k;
+        // Tracking may follow the target, but never past the skill's reach from the
+        // launch origin or off the battle arena, the same bounds launchUmbralLob uses.
+        const rx=b.tx-b.ox, ry=b.ty-b.oy, rd=Math.hypot(rx,ry), cap=b._reach||340;
+        if(rd>cap){b.tx=b.ox+rx*cap/rd;b.ty=b.oy+ry*cap/rd;}
+        b.tx=clamp(b.tx,BATTLE_MARGIN.side,this.W-BATTLE_MARGIN.side);
+        b.ty=clamp(b.ty,this.topMargin,this.H-this.bottomMargin);
       }
       if(b.age+1e-8<b.flight){keep.push(b);continue;}
       this.impactUmbralLob(b);
@@ -3865,7 +3932,7 @@ class CaptureBattle {
     b._impactAt.set(target,elapsed);
     b._impactCount=(b._impactCount||0)+1;
     const first=last==null,color=b.col||'#cde9ff';
-    target.hitWhite=Math.max(target.hitWhite||0,first?.085:.055);
+    target.hitWhite=Math.max(target.hitWhite||0,first?.12:.09);   // every hit flashes the target (director rev 157)
     target.hitSquash=Math.max(target.hitSquash||0,first?.14:.075);
     // Draw-only micro recoil: the target never leaves the beam's collision area.
     target._recoilX=(target._recoilX||0)+Math.cos(b.aim)*(first?3:1.4);
@@ -3901,6 +3968,13 @@ class CaptureBattle {
     return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
   }
 
+  // Your own dash or pounce says it fired (scorer A at 817b7664 en #012: "Tapping Dash Pounce showed no clear
+  // effect"). The starter 疾扑冲刺 has no learned skill and takes skillE's classic-pounce path, so it is called there too.
+  dashCallout(f,col){
+    if(f!==this.me?.())return;const en=window.MorrowwishI18n?.get?.()!=='zh';
+    this.floater(f.x,f.y-70,'💨 '+(en?'Dash!':'冲刺！'),'#ffe08a',18,true);
+    this.vfx?.ring?.(f.x,f.y-10,{color:col||'#ffd36b',r:46});
+  }
   skillE(f, aim) {
     f = f || this.me(); if (f.cd.e > 0) return false;
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
@@ -3926,7 +4000,9 @@ class CaptureBattle {
       this.vfx.shockwave(f.x,f.y,col);
       this.vfx.burst(f.x,f.y,{count:12,color:col,angle:aim+Math.PI,spread:1.2,speed:220});
       this.regularSkillAccent(f,f.element,aim);
+      this.dashCallout(f,col);
     }
+    if(sk&&sk.kind==='pounce')this.dashCallout(f,col);
     this.gainUlt(6,f);
     this.markMoveSeen(f,sk);
     // The dash animation is the feedback: no blocking combat toast.
@@ -3935,7 +4011,8 @@ class CaptureBattle {
   dodge(f) {
     f = f || this.me(); if (f.dodgeCd > 0) return false;
     if(f===this.me())window.MorrowwishAudio?.effect?.('combat_dodge');
-    if (f === this.me()) this._coachDodged = true;         // coach: step 4
+    // Supervisor item 3: the coach's dodge counts only at a 「！」 (the same warnCue), so an early tap cannot skip the slowed lesson.
+    if (f === this.me() && (!this.coach?.short || (this.enemies || []).some(e => this.warnCue(e, f)))) this._coachDodged = true;         // coach: step 4
     // Owner 2026-11-27: _obs.dodges was READ at battle.js:5642 (forcedFloor
     // smash-teach gate: hp>=0.85 && noDodges) but NEVER incremented, so the
     // gate permanently thought the player had not dodged — breaking the entire
@@ -4334,6 +4411,18 @@ class CaptureBattle {
   // (Playtest: the ult felt identical whether it wiped the field or did nothing.)
   _ultConsequence(f,skill,color,total,kos,hits){
     const en=window.MorrowwishI18n?.get?.()!=='zh';
+    // VIP onboarding (scorer A at 94a31cc6: the first Ultimates read "-5, a letdown" after their build-up): in the first
+    // three encounters an Ultimate always takes at least 30% of the wild cat's spirit, never the last point (the capture
+    // and the befriend pick stay the player's), and says so with one big number. Fight 3 included (director, day4d: no
+    // longer than fight 1).
+    if((window.State?.S?.catchCount||0)<3&&!this.masteryChallenge){
+      const e=this.lockedEnemy?.()||this.nearestEnemy?.(f.x,f.y);
+      if(e&&e.alive&&e.maxhp>0){
+        const extra=Math.min(Math.max(0,e.maxhp*.3-total),Math.max(0,e.hp-1));
+        if(extra>0){e.hp-=extra;total+=extra;}
+        this.floater(e.x,e.y-34,'-'+Math.round(total),color,30,true);
+      }
+    }
     const nm=window.CatBondI18n?.translate?.(skill.name)||skill.name;
     let txt=(skill.name?nm+'  ':'')+'-'+Math.round(total);
     if(kos>0) txt+=(en?'   KO ×':'   收服×')+kos;
@@ -4531,11 +4620,12 @@ class CaptureBattle {
       this._ultReadyBanner=1.2; this._ultRemindT=0;
       window.MorrowwishAudio?.effect?.('ready');
     }
-    if(this._ultReadyT>=9 && !this._ultAutoFired){          // failsafe auto-cast so the payoff is never missed
+    // No auto-cast (director rev 148 item 2, rule H2): the Ultimate scares the wild cat, so it is always the player's
+    // tap. The re-armed banner above keeps naming it; nothing automatic fills 🙈.
+    if(this._ultReadyT>=9 && !this._ultAutoFired){
       this._ultAutoFired=true;
       const en=window.MorrowwishI18n?.get?.()!=='zh';
-      this.game.toast(en?'Auto-unleashing your ultimate!':'自动释放必杀技！');
-      this.ultimate();
+      this.game.toast(en?'Ultimate ready: tap it when you want (it never fires by itself)':'必杀已就绪：想用时点它（不会自动放）');
     }
   }
 
@@ -4632,7 +4722,24 @@ class CaptureBattle {
     // Energy dissipates as physical impact sparks, never floating emoji stickers.
     this.vfx.burst(x,y,{count:n||12,color:color||'#ffd36b',speed:150,life:.45,r:3});
   }
+  // A number that would rise into a live wild cat's name/HP card moves beside the card, on the side
+  // away from its mood bubble (stranger at cf7fcaeb5: damage numbers sat on the enemy nameplate).
+  clearOfEnemyCard(x,y){
+    const e=(this.enemies||[]).find(o=>o&&o.alive&&Math.abs(o.x-x)<60&&y>o.y-108&&y<o.y-20);
+    if(!e)return [x,y];
+    const bubble=e.x>(this.W||0)*.75?-1:1;
+    return [Math.max(44,Math.min((this.W||9999)-44,e.x-bubble*78)),Math.max(y,e.y-46)];
+  }
+  // Outgoing hit text never sits on your own cats (scorer A at b239f6ae zh #011-#012: "It wasn't clear who was dealing
+  // damage"): it lifts above the cat it would cover.
+  clearOfTeam(x,y){
+    for(const t of this.team||[])if(t.alive&&Math.abs(x-t.x)<44&&y>t.y-78&&y<t.y+12)y=t.y-84;
+    return [x,y];
+  }
   floater(x,y,text,color,size,prio){
+    [x,y]=this.clearOfEnemyCard(x,y);
+    if(!prio)[x,y]=this.clearOfTeam(x,y);
+    x=Math.max(40,Math.min((this.W||390)-40,x));   // never cut at the screen edge (scorer A at b814fdd2 en #040)
     // Cap on-screen numerals. When full, drop the oldest NON-priority entry first so
     // important numbers (damage taken on YOUR cats — incl. allies) are never shifted
     // out by the active cat's own outgoing-damage spam. (Ally hits showed no number.)
@@ -4733,6 +4840,12 @@ class CaptureBattle {
     else this.tickUltReminder(dt);     // re-arm "press R" + failsafe auto-cast (not during the cinematic)
     // perfect-dodge bullet-time: slow the WORLD but keep input responsive
     if (this.slowmo > 0) { this.slowmo -= dt; dt *= 0.35; }
+    { const c=this.coach,st=c?.short&&c.steps[c.i];
+      this._coachSlow=false;
+      if(st&&st.key==='dodge'&&!this._coachDodged&&!this.autoMode){const me=this.me?.();
+        this._coachSlow=!!me&&(this.enemies||[]).some(e=>this.warnCue(e,me));
+        // Capped at 3 s of fight time (about 4.7 s real), and the step-skip timer keeps running (director day5d 2).
+        if(this._coachSlow&&(c._coachSlowT||0)<3){c._coachSlowT=(c._coachSlowT||0)+dt;dt*=0.25;}else this._coachSlow=false;}}
     // HITSTOP: a true near-freeze of the SIMULATION (actors/projectiles/AI) on a solid
     // hit — the classic "weight" beat. Crucially the VFX layer keeps running at real
     // time (this._vfxDt below) so impact sparks SNAP outward *during* the freeze (the
@@ -5012,7 +5125,7 @@ class CaptureBattle {
       // the wild cat FLEEING (neutral "got away", not a scored defeat) — result='flee' already
       // renders that screen. An over-levelled fight the player genuinely can't win still ends
       // here, honestly, as the prey escaping rather than a silent clock-loss at full HP.
-      if (this.t > 85 && !this.done) { this._timeCapLoss = true; this.finish(false); }
+      if (this.t > 85 && !this.done) this.timeCap();
     }
     // First-fight coach: while teaching move/attack/skill, enemies stand down so a
     // brand-new player can learn the controls without taking damage.
@@ -6158,8 +6271,9 @@ class CaptureBattle {
     else if (elem < 1) this.vfx.text(x, y - 14, '↓', '#9aa8ba', 11);
     const effLabel = window.Skills?.effectivenessLabel?.(elem);
     if (effLabel && this.t-(e._effLabelAt||-99) > 1) {
-      e._effLabelAt = this.t;
-      this.vfx.text(e.x, e.y - 64, effLabel, elem >= 1.5 ? '#ff9f6b' : '#9aa8ba', 14);
+      e._effLabelAt = this.t;if(elem<=.5)this._weakAt=this.t;
+      const [lx,ly]=this.clearOfTeam(Math.max(52,Math.min((this.W||390)-52,e.x)), Math.max(this.topMargin||0,e.y - 64));
+      this.vfx.text(lx, ly, effLabel, elem >= 1.5 ? '#ff9f6b' : '#9aa8ba', 14);
     }
     // Owner 2026-11-26 '完全删' + supervisor punch list #4 cleanup: basic-tag tension
     // branch fully removed (was ×1+0.10/tag cap +0.30, OR ×0.7 unmarked). Debug stash
@@ -6413,7 +6527,10 @@ class CaptureBattle {
     if (!isDot && !fromDuo && e.maxhp) scaled = this.applyAttributeDefense(scaled, e);
     // Let the player finish movement/attack/skill/dodge practice before
     // an allied AI cat can accidentally end the only guided encounter.
-    const lessonPending=this.coach&&this.coach.steps[this.coach.i]?.key!=='finish';
+    // Supervisor item 2: the J3 full-speed step holds the wild cat at 1 spirit for at most its 10 s failsafe (without the
+    // hold the cat falls before the step's 「！」 comes: guided60 zh on 10cfe52d0, stepCue null).
+    const ck=this.coach&&this.coach.steps[this.coach.i]?.key;
+    const lessonPending=!!ck&&ck!=='finish'&&!(ck==='dodge2'&&(this.coach._stepT||0)>10);
     e.hp = Math.max(lessonPending?1:0, e.hp - scaled);
     // CAST-INTERRUPT accumulator: damage dealt while an enemy is winding up a heavy
     // counts toward cancelling it (checked in the AI telegraph tick).
@@ -6483,8 +6600,9 @@ class CaptureBattle {
     // Skill-aware numbers: a POISE/stagger critical produces a gold snap
     // even if hardcore damage modifiers keep its numeric damage modest.
     const critNumber=hitTier==='crit',strongNumber=hitTier==='heavy';
-    const big=critNumber?21:strongNumber?17:
-      this.combo>=15?18:this.combo>=6?15:13;
+    // Every hit number is at least 16 px (director rev 157; first-play audit at 4827075b8 #2: -4 to -8 hits were hard to see).
+    const big=critNumber?22:strongNumber?19:
+      this.combo>=15?20:this.combo>=6?18:16;
     const numberColor=critNumber?'#ffe2a2':strongNumber?'#fff0cf':
       this.combo>=15?'#ffd36b':'#fff';
     // CONTINUOUS damage (beam / DoT) ticks 8×/sec — one tiny "-2" floater per tick reads as
@@ -6559,7 +6677,7 @@ class CaptureBattle {
     }
     // priority floater so damage taken on ANY of your cats (active or ally) is never
     // dropped by the active cat's own outgoing-number spam. Slightly larger + red.
-    this.floater(f.x, f.y - 26, '-' + Math.round(dmg), '#ff5a7a', 15, true);
+    this.floater(f.x, f.y - 26, '-' + Math.round(dmg), '#ff5a7a', 16, true);
     this.gainUlt(4);
     if (f.hp <= 0) {
       if (f.bond && f.bond.reviveOnce && !f.revived) {
@@ -6582,6 +6700,7 @@ class CaptureBattle {
   resolveHit(target, side, skill, dmg, x, y, proj) {
     if (!target || !target.alive) return { blocked: false, reflected: false, dealt: 0 };
     if ((target.inv || 0) > 0 || (target.flash || 0) > 0) return { blocked: false, reflected: false, dealt: 0 };
+    if (side === 'me' && this.coach && this.enemies?.includes(target)) this._coachHits = (this._coachHits || 0) + 1;   // guided first fight: a hit landed
     if (this._debug) {
       this._dbgResolveBreakdown = {
         incoming: dmg,
@@ -6856,8 +6975,31 @@ class CaptureBattle {
     return dmg;
   }
 
+  // Encounters 1-2 cannot be lost (playbook B2; core-loop audit, section 2 line 7).
+  earlyNoLoss() { return (window.State?.S?.catchCount || 0) < 2 && !this.masteryChallenge; }
+  // The 85 s backstop. Early on it opens the befriend card (the wild cat is worn out) instead of a "got away" loss.
+  timeCap() {
+    if (this.earlyNoLoss()) {
+      for (const e of this.enemies || []) if (e.alive) { e.hp = 0; e.alive = false; e.captured = true; this._lastDropped = e; }
+      if (!this.captureSeq) this.startCaptureSeq();
+      return;
+    }
+    this._timeCapLoss = true; this.finish(false);
+  }
+
   onFaint(f) {
     f = f || this.me();
+    // Early fights: the cat sits up at 1 HP, the fight slows for 2 s, and the coach says what to do.
+    if (this.earlyNoLoss() && f && !f._reinforcement) {
+      f.alive = true; f.hp = Math.max(1, f.hp || 0); f.inv = Math.max(f.inv || 0, 2);
+      this.slowmo = Math.max(this.slowmo || 0, 2);
+      this.vfx?.text?.(f.x, f.y - 40, '💫', '#c9b6ff', 16);
+      if (!this._floorSaidAt || this.t - this._floorSaidAt > 6) {
+        this._floorSaidAt = this.t;
+        this.game?.toast?.(window.MorrowwishI18n?.get?.() === 'zh' ? '🌀 先闪避，再打' : '🌀 Dodge first, then hit');
+      }
+      return;
+    }
     f.alive = false;
     // A faint shakes the cat: a temporary % stat penalty (via affinityStatMult) that
     // lingers ~3 min of real time into its NEXT battles, until it's comforted/bonds up.
@@ -7311,6 +7453,7 @@ class CaptureBattle {
 
     // wild pack — draw every live enemy (back-to-front by y)
     const sorted = this.liveEnemies().slice().sort((a, b) => a.y - b.y);
+    this._enemyTagQueue=[];
     for (const e of sorted) {
       // Telegraph warning — distinct shapes so the player can read the threat:
       //   nova    = a RADIAL ring that fills as it charges (dodge outward / away)
@@ -7483,8 +7626,11 @@ class CaptureBattle {
         ctx.restore();
       }
       const elemSym = this.elemSymbol(e.element);
-      this.hpTag(ctx, e.x, e.y - 78, e.hp / e.maxhp, GameData.RARITY[e.sp.rarity].color,
-        `${elemSym} ${e.sp.name} Lv.${e.level}`, {current:e.poise,max:e.poiseMax,stagger:e.staggerT,recovering:e.poiseRecovering});
+      // VIP: the wild cat's card is drawn after the team, so a fighter walking under it never covers its name
+      // (director at 72dbbc75: 汤圆 sat over 奶酥's card mid-fight).
+      {const tag=[e.x, e.y - 78, e.hp / e.maxhp, GameData.RARITY[e.sp.rarity].color,
+        `${elemSym} ${e.sp.name} Lv.${e.level}`, {current:e.poise,max:e.poiseMax,stagger:e.staggerT,recovering:e.poiseRecovering}];
+      tag.enemy=e;(this._enemyTagQueue||(this._enemyTagQueue=[])).push(tag);}
       // Compact status grid BELOW the HP + poise card. Lift the card to reserve
       // two rows between its bottom edge and the cat's head.
       if (e.status) {
@@ -7609,6 +7755,49 @@ class CaptureBattle {
       }
     }
 
+    // Over the fighters, but see-through where one of your cats is underneath (scorer A at 94a31cc6, zh #22: the wild
+    // cat's label kept covering my own cat), so neither the name nor your cat disappears.
+    if(!this._tagHud||this.t-this._tagHud.t>.3){
+      const cr=ctx.canvas?.getBoundingClientRect?.(),boxes=[];
+      // The Ultimate meter, the 🐠 chip and the steer line too (scorer A at 817b7664 en 035-038: the card sat on the Duo panel).
+      if(cr)for(const id of ['battle-squad-rail','duo-burst','ult-wrap','battle-fish','battle-steer']){const el=document.getElementById(id);
+        if(el&&!el.hidden&&el.offsetParent){const r=el.getBoundingClientRect();if(r.width&&r.height)boxes.push([r.left-cr.left,r.top-cr.top,r.right-cr.left,r.bottom-cr.top]);}}
+      this._tagHud={t:this.t,boxes};}
+    // Your cat is never lost under the party cards (scorer A at b814fdd2 zh 025: "moved blindly"): a pulsing ▲ under
+    // the box points at it. Drawing only; positions are untouched so the fight plays the same.
+    {const me=this.me?.();if(me?.alive)for(const [l,tp,r,bt] of this._tagHud.boxes)
+      if(me.x>l-24&&me.x<r+24&&me.y-58<bt&&me.y>tp-40){const p=.6+.4*Math.abs(Math.sin(this.t*8));
+        ctx.save();ctx.globalAlpha=p;ctx.font='bold 22px system-ui, sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#5a3b16';
+        ctx.strokeText('▲',me.x,bt+22);ctx.fillStyle='#ffd36b';ctx.fillText('▲',me.x,bt+22);ctx.restore();break;}}
+    // Wind-up cue (scorer A at b814fdd2 en 008-009: the lunge had no warning): a pulsing ring and 「！」 while
+    // a wild cat winds up, or just before a close swipe.
+    {const me=this.me?.();
+      this._warnBangs=[];
+      for(const e of this.enemies||[]){if(!e.alive||e.frozen)continue;
+        // The 「！」 the tutorial names, with the ring, held at least 0.6 s (scorer A at b239f6ae zh 025: ring only).
+        const warn=this.warnCue(e,me);
+        if(warn)e._warnUntil=Math.max(e._warnUntil||0,this.t+.6);
+        if(!(warn||this.t<(e._warnUntil||0)))continue;const p=.55+.45*Math.abs(Math.sin(this.t*16));
+        ctx.save();ctx.globalAlpha=.85*p;ctx.strokeStyle='#ff4d6d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y-14,40+6*p,0,Math.PI*2);ctx.stroke();ctx.restore();
+        // The 「！」 itself is drawn last, over the glow, the name card and the floaters (scorer A at 817b7664 zh 010:
+        // "I couldn't see a ！ inside the glow"): see drawWarnBangs.
+        (this._warnBangs||(this._warnBangs=[])).push(e);}}
+    if(this._enemyTagQueue?.length){
+      const mine=(this.team||[]).filter(t=>t.alive);
+      // Never under the party cards or the Duo panel (scorer A/C at 4c118f80, en #36/#37/#44): the card is pushed
+      // below any HUD box it would slide under. Battle world coords are the canvas's CSS pixels.
+      for(const a of this._enemyTagQueue){let [x,y]=a;
+        {const W0=ctx.canvas.clientWidth||this.W||390;x=Math.max(58,Math.min(W0-58,x));}   // fully on screen (en #040)
+        const hits=(x,y)=>this._tagHud.boxes.find(([l,t,r,b])=>x+56>l&&x-56<r&&y-23<b&&y+29>t);
+        // Beside the box first, so the card does not land on the wild cat itself; below it if there is no room.
+        // Repeated: a card pushed below the Ultimate meter can land on the Duo panel under it (day5 duo-tag probe).
+        for(let k=0,box;k<6&&(box=hits(x,y));k++){const [l,,r,b]=box,W=ctx.canvas.clientWidth||this.W||390;
+          const side=(l+r)/2<W/2?r+58:l-58;
+          if(side-56>=0&&side+56<=W&&!hits(side,y))x=side;else y=b+27;}
+        a[0]=x;a[1]=y;if(a.enemy)a.enemy._tagAt=[x,y,this.t];
+        const under=mine.some(t=>Math.abs(t.x-x)<60&&t.y-48<y+29&&t.y+10>y-23);
+        ctx.save();if(under)ctx.globalAlpha*=.5;this.hpTag(ctx,...a);ctx.restore();}
+      this._enemyTagQueue.length=0;}
     for(const v of this.skillStrokes)if(v.kind==='waterPierce'||v.kind==='shadowBindHit')window.CatBondSkillFX?.draw(ctx,v,this.t);
     window.CatBondTraitFX?.drawFront(ctx,this);
     this.vfx.draw(ctx,'contact');
@@ -7616,6 +7805,7 @@ class CaptureBattle {
     for(const v of this.skillStrokes){
       if(v.kind==='ultimate')window.CatBondUltVFX?.draw(ctx,v,W,H,this.t,'front');
     }
+    this.drawDuoFieldLabel?.(ctx);
     // particles & floaters
     for (const q of this.particles) { ctx.save(); ctx.globalAlpha = Math.max(0, q.life); ctx.fillStyle = q.color; ctx.font = `${q.size}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(q.ch, q.x, q.y); ctx.restore(); }
     for(const fl of this.floaters){
@@ -7630,7 +7820,19 @@ class CaptureBattle {
       ctx.restore();
     }
 
-    // Capture-ready finisher banner (one-time pop when a wild cat enters subdue range).
+    this.drawMeRing(ctx);
+    this.drawDuoNotice(ctx);
+    this.drawWarnBangs(ctx);
+    // Your own cat out of reach (day5 item 4): a dashed outline and an arrow toward the nearest wild cat.
+    if(this._meFarOutline){const me=this.me?.(),n=me&&this.nearestEnemy?.(me.x,me.y);
+      if(me?.alive&&n){ctx.save();ctx.setLineDash([7,5]);ctx.lineWidth=3;ctx.strokeStyle='#ffd36b';ctx.globalAlpha=.6+.4*Math.abs(Math.sin(this.t*6));
+        ctx.beginPath();ctx.arc(me.x,me.y-16,38,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+        const a=Math.atan2(n.y-me.y,n.x-me.x),ax=me.x+Math.cos(a)*54,ay=me.y-16+Math.sin(a)*54;
+        ctx.translate(ax,ay);ctx.rotate(a);ctx.fillStyle='#ffd36b';ctx.strokeStyle='#5a3b16';ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-6,-8);ctx.lineTo(-6,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}}
+    // Capture-ready finisher banner (one-time pop when a wild cat enters subdue range). Never once the befriend card
+    // or the 收服成功 sequence is up (scorer A at b081f432 zh 018/035: it sat on 「收服成功」).
+    if(this._captureBanner>0&&(this.captureSeq||this.befriendPick||this.befriendResult))this._captureBanner=0;
     if(this._captureBanner>0){
       const k=Math.min(1,this._captureBanner/1.2),pop=1+0.2*Math.sin((1-k)*Math.PI);
       const en=window.MorrowwishI18n?.get?.()!=='zh';
@@ -7638,7 +7840,19 @@ class CaptureBattle {
       ctx.font='900 '+((this.game.isTouch?26:36)*pop)+'px system-ui, sans-serif';
       ctx.fillStyle='#ffd36b'; ctx.shadowColor='#ff9b3c'; ctx.shadowBlur=18;
       // Says how (stranger at 0546cf38: 「收服它！」 gave no instruction; attacking is what finishes it).
-      ctx.fillText(en?'Keep attacking to tame it!':'继续攻击，收服它！',W/2,this.topMargin+70);
+      // Fits inside the screen (stranger at fe2be84e: it ran off both edges at 390 px).
+      // Its own lane with a backing, so damage numbers and the combo badge never mix into it (stranger at cf7fcaeb5).
+      // Never across a wild cat's card (scorer A at 72dbbc75: en #42 covered "Cheddar"): drop below the cards if needed.
+      // Nor across your own cat or a wild cat's body (first-play audit at 4827075b8 zh390 027; day5c 320 shot: it sat on
+      // 汤圆): the first lane from the top that clears every card and every cat.
+      const bs=(this.game.isTouch?26:36)*1.2;
+      const blocks=[...this.liveEnemies().map(e=>[e.y-108,e.y+24]),...(this.team||[]).filter(t=>t.alive).map(t=>[t.y-78,t.y+16])];
+      const clear=y=>blocks.every(([t,b])=>y+bs*.4<t||y-bs*.8>b);
+      let cy=this.topMargin+70;
+      for(let y=cy,end=this.H-this.bottomMargin-40-bs;y<=end;y+=8)if(clear(y)){cy=y;break;}
+      this._captureBannerY=cy;
+      this.textPill(ctx,en?'Keep attacking to tame it!':'继续攻击，收服它！',W/2,cy,(this.game.isTouch?26:36)*pop,Math.max(120,W-32));
+      ctx.fillText(en?'Keep attacking to tame it!':'继续攻击，收服它！',W/2,cy,Math.max(120,W-32));
       ctx.restore();
     }
     // CAPTURE sequence overlay (你不是打死它，是收服它): the subdued wild cat is no
@@ -7681,14 +7895,22 @@ class CaptureBattle {
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.5); ctx.textAlign='center';
       ctx.font='900 '+((this.game.isTouch?24:34)*pop)+'px system-ui, sans-serif';
       ctx.fillStyle=this._ultResultColor; ctx.shadowColor=this._ultResultColor; ctx.shadowBlur=20;
-      ctx.fillText(this._ultResultText,W/2,this.topMargin+104);
+      // Next lane down when the capture line is up (stranger at cf7fcaeb5: 「继续攻击」 and 「喵爪旋风」 stacked).
+      const ultY=this._captureBanner>0?(this._captureBannerY??this.topMargin+70)+((this.game.isTouch?26:36)*1.2)+12:this.topMargin+104;
+      this.textPill(ctx,this._ultResultText,W/2,ultY,(this.game.isTouch?24:34)*pop,W-24);
+      ctx.fillText(this._ultResultText,W/2,ultY,W-24);
       ctx.restore();
     }
     // Guard guidance is rendered on Q/E controls, not over the arena.
     // Compact combo badge instead of huge layered text across the cats.
-    if(this.combo>=2){
+    // The badge steps aside while a centre banner is up, so the two never stack.
+    if(this.combo>=2&&!(this._captureBanner>0)&&!(this._ultResultBanner>0&&!this.ultCinematic&&!this.duoCinematic)){
       ctx.save();
-      const x=W-56,y=Math.max(this.topMargin+60,115);
+      // Never under an enemy's name/HP card (stranger at fe2be84e: the label covered the combo):
+      // try the right, then the left, then lower down until the badge sits clear.
+      const hits=(bx,by)=>(this.enemies||[]).some(e=>e&&e.alive&&Math.abs(e.x-bx)<92&&by>e.y-118&&by<e.y+50);
+      let x=W-56,y=Math.max(this.topMargin+60,115);
+      if(hits(x,y)){const spots=[[56,y],[W-56,y+80],[56,y+80]];const ok=spots.find(([sx,sy])=>!hits(sx,sy));if(ok)[x,y]=ok;}
       ctx.globalAlpha=.67+.25*Math.max(0,this.comboT)/1.3;
       ctx.fillStyle='rgba(45,58,64,.54)';
       ctx.beginPath();ctx.roundRect(x-32,y-17,65,29,12);ctx.fill();
@@ -7753,10 +7975,58 @@ class CaptureBattle {
   // the skill name. Three acts over ~3s: wind-up → impact → afterglow.
 
 
+  // A soft backing behind a centre banner line: the arena's damage numbers stay readable around it, not through it.
+  textPill(ctx,str,x,y,size,maxW){
+    ctx.save();ctx.shadowBlur=0;ctx.globalAlpha*=.8;
+    const w=Math.min(maxW||Infinity,ctx.measureText(str).width)+24,h=size*1.3;
+    ctx.fillStyle='rgba(45,58,64,.58)';ctx.beginPath();ctx.roundRect(x-w/2,y-size*.95,w,h,h/2);ctx.fill();
+    ctx.restore();
+  }
+  // Dodge cue (director 16:31Z, day5 item 2): a big, high-contrast 「！」 on a red disc above the name card and clear of
+  // the glow, held at least 0.6 s before the lunge. Drawn over everything in the arena.
+  // Your own cat keeps a ring drawn over every effect (director day5b item 7; zh 032: "couldn't find my own cat").
+  drawMeRing(ctx){
+    const me=this.me?.();if(!me?.alive||this.done||this.ultCinematic||this.duoCinematic?.t>0)return;
+    ctx.save();ctx.globalAlpha=1;ctx.lineWidth=5;ctx.strokeStyle='rgba(255,255,255,.95)';
+    ctx.beginPath();ctx.ellipse(me.x,me.y+4,34,12,0,0,Math.PI*2);ctx.stroke();
+    ctx.lineWidth=2.5;ctx.strokeStyle='#ff9f3d';ctx.beginPath();ctx.ellipse(me.x,me.y+4,34,12,0,0,Math.PI*2);ctx.stroke();
+    // A small pointer above the head, the same orange.
+    const ty=me.y-74;ctx.fillStyle='#ff9f3d';ctx.strokeStyle='#fff';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(me.x-8,ty-9);ctx.lineTo(me.x+8,ty-9);ctx.lineTo(me.x,ty);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.restore();
+  }
+  // The Duo cut-in slows everything; say so (director day5b item 6; zh 024: "briefly thought it had frozen").
+  drawDuoNotice(ctx){
+    const v=this.duoCinematic;if(!(v?.t>0))return;
+    const en=window.MorrowwishI18n?.get?.()!=='zh',W=ctx.canvas.clientWidth||this.W||390;
+    const txt=en?'💞 Duo attack… time slows down':'💞 双猫合击中…战斗放慢';
+    ctx.save();ctx.globalAlpha=1;ctx.font='800 15px system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    const w=Math.min(W-24,ctx.measureText(txt).width+28),y=(this.topMargin||0)+40;
+    ctx.fillStyle='rgba(255,250,240,.95)';ctx.strokeStyle='#e3a8c8';ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect?ctx.roundRect(W/2-w/2,y-15,w,30,15):ctx.rect(W/2-w/2,y-15,w,30);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#6a3a5a';ctx.fillText(txt,W/2,y,w-16);ctx.restore();
+    this._duoNoticeAt=this.t;
+  }
+  drawWarnBangs(ctx){
+    const list=this._warnBangs;if(!list?.length)return;
+    for(const e of list){
+      const pulse=1+.12*Math.abs(Math.sin(this.t*10)),r=21*pulse;
+      const cy=Math.max((this.topMargin||0)*.5+r+4,e.y-128);
+      ctx.save();ctx.globalAlpha=1;ctx.shadowColor='rgba(60,10,20,.45)';ctx.shadowBlur=6;
+      ctx.fillStyle='#e8173f';ctx.beginPath();ctx.arc(e.x,cy,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+      ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
+      ctx.font='900 '+Math.round(30*pulse)+'px system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.lineWidth=4;ctx.strokeStyle='#5a0a1c';ctx.strokeText('！',e.x+1,cy+1);ctx.fillStyle='#fff';ctx.fillText('！',e.x+1,cy+1);
+      ctx.restore();
+    }
+    list.length=0;
+  }
   hpTag(ctx, x, y, frac, color, label, poise=null) {
     // Enemy health cards show a WIDER, THICKER poise meter than HP.
     // Display-only: restored warm gold poise; red while staggered/broken.
-    const w=86,h=6,poiseW=96,poiseH=5,cardW=poise?poiseW+10:w+14;
+    // VIP: the spirit (HP) bar is the one that befriends, so it is the big bar; poise is a thin secondary line
+    // (scorer A at 72dbbc75: two bars, which one empties to befriend?).
+    const w=96,h=8,poiseW=72,poiseH=3,cardW=poise?w+10:w+14;
     ctx.save();
     ctx.fillStyle='rgba(255,250,239,.94)';
     ctx.strokeStyle='rgba(114,124,101,.28)';
@@ -7775,7 +8045,7 @@ class CaptureBattle {
       const broken=(poise.stagger||0)>0;
       const shattered=(poise.current||0)<=0;
       const amount=shattered?0:Math.max(0,Math.min(1,poise.current/poise.max));
-      const yy=y+5;
+      const yy=y+8;
       ctx.fillStyle=(broken||shattered)?'rgba(210,95,90,.19)':'rgba(205,161,65,.24)';
       rr(ctx,x-poiseW/2,yy,poiseW,poiseH,5);ctx.fill();
       if(amount>0){
@@ -7788,10 +8058,10 @@ class CaptureBattle {
         ctx.strokeStyle='#df847d';ctx.lineWidth=1.6;
         rr(ctx,x-poiseW/2,yy,poiseW,poiseH,5);ctx.stroke();
       }
-      ctx.textAlign='center';ctx.font='800 10px system-ui, sans-serif';
-      ctx.fillStyle=(broken||shattered)?'#ae534b':'#90641e';
+      ctx.textAlign='center';ctx.font=(broken||shattered)?'800 10px system-ui, sans-serif':'700 9px system-ui, sans-serif';
+      ctx.fillStyle=(broken||shattered)?'#ae534b':'rgba(144,100,30,.75)';
       ctx.fillText(broken?('虚弱 '+poise.stagger.toFixed(1)+'s'):
-        (shattered?'破防':(poise.recovering?'恢复中':'韧性')),x,y+29);
+        (shattered?'破防':(poise.recovering?'恢复中':'韧性')),x,y+25);
     }
     ctx.restore();
   }
