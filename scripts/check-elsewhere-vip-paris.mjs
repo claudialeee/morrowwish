@@ -128,8 +128,8 @@ if(LIFE.groupN!==1||LIFE.oneSentence!==true)fail('Paris must set groupN:1 and on
 if(/groupN|oneSentence/.test(fs.readFileSync(dir+'life-moon.js','utf8')))fail('Moon must not set the one-line options');
 // Name cards land on the tap that names the person.
 {core.use('paris',null,{track(){},lang:()=>'zh'});LANG='zh';const g=core.beats().flat().find(l=>l&&l.card==='emile');if(!g||!String(g[1]).includes('埃米尔'))fail('Émile\'s name card must sit on the tap that names him: '+JSON.stringify(g))}
-// Rule H1 (scorer A, 11:09Z 12-23): after a wrong clue in any duel round, the first screen the tap opens shows your card
-// and Helene's one-sentence reason, zh and en, before the heart line. The tap handler moves s.beat to the first new beat
+// Rule H1 (scorer A, 11:09Z 12-23): after a wrong clue in any duel round, the tap opens on your card (never on the bare
+// heart line), and the next tap renders Helene's one-sentence reason, zh and en, before the heart line. The tap handler moves s.beat to the first new beat
 // (life-engine.js: queue(), s.beat=min(beats before the pick, beats after - 1)); this replays that on the real beats and html().
 let h1=0;const h1Rounds=new Set(),esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 for(const pol of [policy({offer:'keep',place:['bakery','cafe'],look:open=>open[0],duel:'wrong'}),policy({offer:'return',place:['cafe','stall'],look:()=>null,duel:'wrong'}),policy({offer:'keep',place:['stall','cafe'],look:()=>null,duel:'rand'}),policy({offer:'keep',place:['cafe','bakery'],look:open=>open[0],duel:'rand'})]){
@@ -147,6 +147,8 @@ for(const pol of [policy({offer:'keep',place:['bakery','cafe'],look:open=>open[0
      if(iWhy<0)fail(`H1: round ${r} miss (${x.c.card}, ${L}) never shows the reason "${head}" after the tap`);
      if(iFx>=0&&all.slice(b,b+iFx).map(txt).join(' ').indexOf(head)<0)fail(`H1: round ${r} miss (${x.c.card}, ${L}) shows the heart line before the reason`);
      if(!core.html().includes(esc(txt(first)).slice(0,8)))fail(`H1: round ${r} miss (${x.c.card}, ${L}): the rendered screen is not the first new beat`);
+     // The reason itself renders: step to the screen that holds it and read the html.
+     const iR=all.findIndex((g,k)=>k>=b&&txt(g).includes(head));core.s.beat=iR;if(!core.html().includes(esc(head)))fail(`H1: round ${r} miss (${x.c.card}, ${L}): the reason "${head}" is not in the rendered html`);core.s.beat=b;
      if(L==='zh'&&zsize(why)>20)fail('H1: reason over 20 Han: '+why)}
     LANG='zh';h1++;h1Rounds.add(r)}
    continue}
