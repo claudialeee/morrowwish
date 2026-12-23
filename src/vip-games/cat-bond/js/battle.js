@@ -455,7 +455,8 @@ class CaptureBattle {
     }
     // C RETURN be8bef06 item 2 (rule H1): when the lesson holds the spirit at its last sliver, say why at once.
     if (c.short && step.key === 'dodge' && this._coachHeldAt != null && this.t - this._coachHeldAt < 4) {
-      this.hint = en ? '🌀 Not yet: dodge its pounce' : '🌀 它还不服：躲开这一扑'; this._coachHighlight = 'mv-dodge'; }
+      this.hint = en ? '🌀 Not yet: dodge its pounce' : '🌀 它还不服：躲开这一扑'; this._coachHighlight = 'mv-dodge'; this._coachHeldLine = this.hint; }
+    else this._coachHeldLine = null;   // supervisor day13 #3: the visible coach card shows it (#battle-hint is hidden)
     // advance when the player completes the step
     if(step.done(this)){
       if(step.key==='move'){this._coachAttacked=0;this._coachHits=0;if(c.short)this._coachDodged=false;}
@@ -4051,9 +4052,11 @@ class CaptureBattle {
     // The dash animation is the feedback: no blocking combat toast.
     return true;
   }
+  // Rev 10: Dodge is hidden in fights 1-2, unless the long 5-step coach runs there and teaches it (supervisor day13 #4).
+  dodgeHidden() { return !!this.noDodgeFight && !this.autoMode && !(this.coach?.steps || []).some(s => s.key === 'dodge'); }
   dodge(f) {
     f = f || this.me(); if (f.dodgeCd > 0) return false;
-    if (f === this.me() && this.noDodgeFight && !this.autoMode) return false;   // rev 10: hidden in fights 1-2
+    if (f === this.me() && this.dodgeHidden()) return false;   // rev 10: hidden in fights 1-2
     if(f===this.me())window.MorrowwishAudio?.effect?.('combat_dodge');
     // Supervisor item 3: the coach's dodge counts only at a 「！」 (the same warnCue), so an early tap cannot skip the slowed lesson.
     if (f === this.me() && (!this.coach?.short || (this.enemies || []).some(e => this.warnCue(e, f)))) this._coachDodged = true;         // coach: step 4
@@ -5271,10 +5274,12 @@ class CaptureBattle {
           // up to 160 px, which covers the whole 200 px wind-up band, so no standing-off spot is safe.
           // Plan rev 10 (PA day13, C: "Took -1 anyway; damage is trivial"): in fight 3 only a read escapes. A cat that was
           // knocked or drifted out of reach without stepping away or dodging is pounced too, so mashing pays the cost.
-          const readNow = (e._f1Touched && e._f1Stepped) || (!!me1 && (me1.dodgeCd || 0) > 0.2);
+          // Supervisor day13 #2: in fight 3 my own step away is a read from any distance in the band (a ranged cat that backs
+          // off on the 「！」 is not pounced); with no away input, standing off or being knocked out of reach is pounced.
+          const readNow = ((teach || e._f1Touched) && e._f1Stepped) || (!!me1 && (me1.dodgeCd || 0) > 0.2);
           // Fight 3: only a dodge's i-frames protect my cat from the cost; hit i-frames from other blows do not.
           const safe1 = !!me1 && me1.inv > 0 && (!teach || (me1.dodgeCd || 0) > 0.2);
-          if (teach && !firstFree && near1 && !reach1 && !safe1 && (!e._f1Touched || !readNow)) {
+          if (teach && !firstFree && near1 && !reach1 && !safe1 && !readNow) {
             const d = Math.hypot(me1.x - e.x, me1.y - e.y), stop = (e.r || 20) + (me1.r || 20), go = Math.min(160, d - stop);
             if (go > 0) { e.x += (me1.x - e.x) / d * go; e.y += (me1.y - e.y) / d * go; this.vfx.burst?.(e.x, e.y, { count: 6, color: '#ff6b8a', speed: 120, life: .25, r: 2 }); }
           }
@@ -5296,7 +5301,7 @@ class CaptureBattle {
           // dodged in the last second. Standing off at range gets pounced instead; hit i-frames alone open nothing.
           const inReach1 = !!me1 && Math.hypot(me1.x - e.x, me1.y - e.y) < (e.r || 20) + (me1.r || 20) + 8;
           const dodged1 = !!me1 && (me1.dodgeCd || 0) > 0.2;
-          const read1 = (e._f1Touched && e._f1Stepped && !inReach1) || dodged1;   // day11: my own step away, or a dodge
+          const read1 = ((teach || e._f1Touched) && e._f1Stepped && !inReach1) || dodged1;   // day11: my own step away, or a dodge
           e._f1Touched = false; e._f1Stepped = false; e._warnUntil = 0;                                   // the 「！」 clears as the strike resolves
           if (near1) e._f1Strikes = (e._f1Strikes || 0) + 1;                       // per-wild-cat strike count (scorer hook)
           if (!landed && firstFree) { this._f1NowT = 1.0; this._f1LessonLine = window.MorrowwishI18n?.get?.() !== 'zh' ? 'Hit it now!' : '\u73b0\u5728\u6253\uff01'; }

@@ -5288,7 +5288,7 @@ html.cb-no-dodge #battle-ui .move-bar>#mv-dodge,html.cb-no-dodge #mv-dodge{visib
 #panel>.card.cr-split.cr-tight #cr{width:112px!important;height:84px!important;margin:0 auto!important}
 #panel>.card.cr-split.cr-tight .cr-sil canvas{width:44px;height:34px}
 #panel>.card.cr-split.cr-tight button.cr-sil{min-height:40px;padding:2px 4px}
-#panel>.card.cr-split.cr-tight .skill-reveal-card small,#panel>.card.cr-split.cr-tight .battle-recovery p,#panel>.card.cr-split.cr-tight .battle-recovery-team{display:none}
+#panel>.card.cr-split.cr-tight .skill-reveal-card small,#panel>.card.cr-split.cr-tight .battle-recovery.is-casual p,#panel>.card.cr-split.cr-tight .battle-recovery-team{display:none}
 #panel>.card.cr-split.cr-tight .battle-recovery,#panel>.card.cr-split.cr-tight .skill-reveal-card{margin:6px 0;padding:8px 10px}
 #panel>.card.cr-split.cr-tighter .cr-sil-row{display:none}
 #panel>.card.cr-split.cr-tightest #cr{width:88px!important;height:66px!important}

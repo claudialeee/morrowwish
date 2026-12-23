@@ -3220,7 +3220,7 @@ const UI = {
         :(en?'Returning to the yard restores all HP.':'已返回庭院，所有猫咪恢复满血。');
     const rows=(recovery.team||[]).map(c=>'<span class="battle-recovery-cat"><strong>'+
       this.battlePrepEsc(c.name)+'</strong> '+c.before+'% → <b>'+c.after+'%</b></span>').join('');
-    return '<section class="battle-recovery" aria-label="'+(en?'Post-battle recovery':'战后回血')+'">'+
+    return '<section class="battle-recovery'+(casual?' is-casual':'')+'" aria-label="'+(en?'Post-battle recovery':'战后回血')+'">'+
       '<strong class="battle-recovery-title">'+heading+'</strong>'+
       '<p>'+detail+'</p>'+(rows?'<div class="battle-recovery-team">'+rows+'</div>':'')+'</section>';
   },

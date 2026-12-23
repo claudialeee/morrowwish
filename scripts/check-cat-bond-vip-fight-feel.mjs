@@ -417,6 +417,39 @@ for (const lang of ['zh', 'en']) {
   b.tickCoach(1 / 60);
   check(!(b._ultResultBanner > 0) && /它还不服：躲开这一扑|Not yet: dodge its pounce/.test(b.hint), `${lang} fight 3: a lesson-held cast shows no centre banner; the coach line says 「${b.hint}」`);
 }
+// Supervisor day13 #2: in fight 3 a step away from range (60-120 px, a ranged basic's distance) on the 「！」 is a read:
+// no pounce, no cost, the ring opens. (With no away input, standing off is still pounced: Item 1a above.)
+for (const gap of [60, 90, 120]) {
+  const b = F3(); toStep(b, 'finish'); const me = b.me(), e = b.liveEnemies()[0];
+  const K = game.keys = game.keys || {}; for (const k in K) K[k] = false;
+  let res = null;
+  for (let k = 0; k < 60 * 20 && res === null; k++) {
+    const bang = P.warnCue.call(b, e, me), open = (e._openT || 0) > 0;
+    K['a'] = bang && !open && e._f1LessonRead;                 // after the lesson: hold away for the whole wind-up
+    if (!K['a']) { me.x = e.x - gap; me.y = e.y; }
+    const s0 = e._f1Strikes || 0, c0 = b._clawCosts || 0, o0 = e._opens || 0; tick(b);
+    if ((e._f1Strikes || 0) > s0 && e._f1FirstDone && (e._f1Strikes || 0) >= 3) res = { cost: (b._clawCosts || 0) > c0, ring: (e._opens || 0) > o0 };
+    if (e.hp < e.maxhp * 0.5) e.hp = e.maxhp * 0.9;
+  }
+  K['a'] = false;
+  check(res && !res.cost && res.ring, `fight 3: stepping away from ${gap} px on the 「！」 is a read: no pounce or cost, the ring opens (${JSON.stringify(res)})`);
+}
+// Supervisor day13 #3: the 「它还不服」 line reaches the VISIBLE coach card (#battle-hint is display:none).
+for (const lang of ['zh', 'en']) {
+  sandbox.window.MorrowwishI18n = { get: () => lang, set() {}, t: x => x };
+  const b = F3(); toStep(b, 'dodge'); b._coachHeldAt = b.t; b.tickCoach(1 / 60); game.updateBattleUI();
+  const card = document.getElementById('battle-coach-card'), txt = card.textContent || '', han = (txt.match(/[\u4e00-\u9fff]/g) || []).length;
+  check(!card.hidden && /它还不服：躲开这一扑|Not yet: dodge its pounce/.test(txt) && han <= 20, `${lang} fight 3: the coach card itself shows 「${txt}」 (${han} Han)`);
+}
+sandbox.window.MorrowwishI18n = { get: () => 'en', set() {}, t: x => x };
+// Supervisor day13 #4: a catchCount-0 fight that runs the long 5-step coach (fight 1 left early) keeps Dodge, which it teaches.
+{
+  State.S.catchCount = 0; State.S.battlePrefs = { firstBattleDone: true }; State.S.fish = 5;
+  const cats = [Object.assign(State.makeCat('tangyuan', { affinity: 40 }), { level: 1 })]; State.S.cats = cats;
+  game.startBattle(cats, GameData.speciesById('doudou')); const b = game.battle; game.updateBattleUI(); const m = b.me(); m.dodgeCd = 0;
+  const long = !!b.coach && !b.coach.short && b.coach.steps.some(s => s.key === 'dodge');
+  check(long && !document.documentElement.classList.contains('cb-no-dodge') && b.dodge() !== false, `the long coach (it has a Dodge step) keeps Dodge on screen and working (long ${long})`);
+}
 sandbox.window.MorrowwishI18n = { get: () => 'en', set() {}, t: x => x };
 // Item 2: fight 4's steer line is the mood read only; fight 5's carries the Ultimate-finish 🙈 rule.
 for (const [cc, lang] of [[3, 'zh'], [3, 'en'], [4, 'zh'], [4, 'en']]) {

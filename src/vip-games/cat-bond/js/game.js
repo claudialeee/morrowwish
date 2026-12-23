@@ -1629,7 +1629,7 @@ class Game {
     // (the director: hidden, not dimmed; a dimmed button invites a dead tap).
     document.documentElement.classList.toggle('cb-f1-attack-only',!!b.firstBattleManual);
     // Plan rev 10 (director condition 1): Dodge is hidden in fights 1-2 and first appears in fight 3's lesson.
-    document.documentElement.classList.toggle('cb-no-dodge',!!b.noDodgeFight&&!b.autoMode);
+    document.documentElement.classList.toggle('cb-no-dodge',!!b.dodgeHidden?.());
     // C HOLD 1dfde586 (day10): during fight 1's FIRST 「！」 the Move stick lights and its nub pulses backwards, away from the
     // wild cat (a visual cue, no text). Set here; syncTouchBattleUI (via syncBattleModeUI below) paints the nub.
     {
@@ -1782,7 +1782,7 @@ class Game {
           ?(chinese?(b.autoMode?'💞 合击已就绪！小猫即将释放，也可点击合击。':this.isTouch?'💞 合击已就绪！点右上角「双猫合击！」。':'💞 合击已就绪！按 F 或点击合击。')
             :(b.autoMode?'💞 Duo ready! Your cats will cast, or tap 「Duo attack!」.':this.isTouch?'💞 Duo ready! Tap 「Duo attack!」 at the top right.':'💞 Duo ready! Press F or click 「Duo attack!」.'))
           // The guided first fight says one short line, nothing else (director rev 153: at most 8 words, one at a time).
-          :coach.short?(b._coachFarLine||(chinese?step.zh:step.en))
+          :coach.short?(b._coachFarLine||b._coachHeldLine||(chinese?step.zh:step.en))
           :(chinese?'操作练习 ':'Practice ')+(coach.i+1)+'/'+coach.steps.length+' · '+(chinese?step.zh:step.en);
         if(coachCard.textContent!==message)coachCard.textContent=message;
         // Above the joystick, never on it: the first fight's practice line asks the player to drag it (day 2).
@@ -2326,7 +2326,7 @@ class Game {
         if(slot?.textContent===message)return;
         if(!slot){slot=document.createElement('div');slot.className='card-toast';slot.setAttribute('role','status');
           const close=card.querySelector(':scope > .card-close');close?close.after(slot):card.prepend(slot);}
-        slot.textContent=message;clearTimeout(this._cardToastT);this._cardToastT=setTimeout(()=>{slot.remove();window.UI?.fitResultCard?.(true);},2800);
+        slot.textContent=message;clearTimeout(this._cardToastT);this._cardToastT=setTimeout(()=>{slot.remove();window.UI?.fitResultCard?.();},2800);   // refit from scratch once it goes
         window.UI?.fitResultCard?.(true);   // C #021/#057: the toast takes room from the result card's body
         wrap.replaceChildren();return;}}
     // One toast at a time everywhere, and a repeat of the one on screen is dropped (stranger at 0546cf38: stacked hints).
