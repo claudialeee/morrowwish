@@ -60,7 +60,7 @@ const T={
 en:{title:'Pocket Aquarium',home:'MORROW WISH',goal:'GOAL',score:'SCORE',scoreWord:'Score',time:'TIME',hearts:'HEARTS',water:'WATER',best:'Best',food:'Food {n}/{m}',restart:'Restart',pause:'Pause',
  foods:['Shrimp','Algae','Plankton'],colorA:['an orange','a green','a pink'],
  places:['Tide Pool','Kelp Current','Shy Shallows','Spring Tide'],
- placeRule:['Still water. Learn what each bubble means.','A current carries food sideways. Drop it upstream of the fish.','Shy fish only notice food dropped close to them.','Fish get hungry in waves. Keep some food in hand.'],
+ placeRule:['still water. Learn each bubble.','a current pulls food sideways. Drop it upstream.','shy fish. Drop food close to them.','fish get hungry in waves. Keep food in hand.'],
  menuKicker:'A KEEPER’S JOURNEY · 12 DAYS',menuTitle:'Pocket Aquarium',menuLead:'A fish with a coloured bubble is hungry. Pick the food of that colour and tap just ahead of the fish. Food that reaches the sand is wasted.',
  next:'Next: Day {d} · {p}',goalLine:'{g} feeds in {t}s',startDay:'PLAY DAY {d}',replayAll:'PLAY DAY {d} AGAIN',
  open:'Open Tank',daily:'Daily Tide',logbook:'Logbook',locked:'Clear Day 3 to unlock',openLead:'Endless: a new fish joins every 25 seconds and the water changes every 30. How long can you keep them all happy?',dailyLead:'One tide a day, the same for everyone today.',
@@ -75,14 +75,14 @@ en:{title:'Pocket Aquarium',home:'MORROW WISH',goal:'GOAL',score:'SCORE',scoreWo
  newBest:'New best!',festivalTitle:'The Reef Is Celebrating!',festivalText:'Every fish in the tank is fed and happy. Your pocket aquarium is complete — Open Tank and Daily Tide are always waiting.',
  coachFirst:'Hungry: a {c} bubble with {m}. Pick {f}, tap just ahead',coachSecond:'Feed right as the bubble appears for Quick; sand food clouds water',
  hint:'Pick a food, find its bubble, tap just ahead of that fish',
- shellsWon:'+{n} shells',shellsHave:'Shells: {n}',hungry:'Hungry!',quick:'Quick!',miss:'Wasted',sulk:'Sulking',wave:'Feeding time!',newFish:'A new fish joins!',hungryFood:'Hungry! {f}!',saveFood:'Food is short today: feed the fish shouting “Hungry!” first.',combo:'Combo',emptyPop:'Out of food!',coachUrgent:'A fish wants {f} now. Feed it before it sulks!',coachLow:'Food is running low and refills slowly. Make each drop count.',placeNow:'Now: {p}.',currentBack:'The current is back.',failHintFood:'The tray ran empty, so hungry fish went without. Food refills slowly: save it for the fish shouting “Hungry!”.',journeyTitle:'Journey complete!',journeyText:'You looked after the tank for all twelve days. Three stars on Day 12 brings the reef festival. Open Tank and Daily Tide are always waiting.',foodGroup:'Food',
+ shellsWon:'+{n} shells',shellsHave:'Shells: {n}',hungry:'Hungry!',quick:'Quick!',miss:'Wasted',sulk:'Sulking',wave:'Feeding time!',newFish:'A new fish joins!',hungryFood:'Hungry! {f}!',saveFood:'Food is short today: feed the fish shouting “Hungry!” first.',combo:'Combo',emptyPop:'Out of food!',coachUrgent:'A fish wants {f} now. Feed it before it sulks!',coachLow:'Food is running low and refills slowly. Make each drop count.',placeNow:'{p}: ',currentBack:'The current is back.',failHintFood:'The tray ran empty, so hungry fish went without. Food refills slowly: save it for the fish shouting “Hungry!”.',journeyTitle:'Journey complete!',journeyText:'You looked after the tank for all twelve days. Three stars on Day 12 brings the reef festival. Open Tank and Daily Tide are always waiting.',foodGroup:'Food',
  codexTitle:'Logbook',codexUnknown:'Not met yet',bestOpen:'Open Tank best: {n}',bestDaily:'Today’s tide best: {n}',
  fish:[['Orange fish','Steady swimmer. Eats shrimp.'],['Green fish','Slow grazer that stays full longer. Eats algae.'],['Pink fish','Quick, and soon hungry again. Eats plankton.']],
  credit:'Music: Connecting Rainbows · FreePD (CC0)',tankLabel:'Aquarium: tap to drop food'},
 zh:{title:'口袋水族馆',home:'MORROW WISH',goal:'目标',score:'得分',scoreWord:'得分',time:'时间',hearts:'心情',water:'水质',best:'最高',food:'鱼食 {n}/{m}',restart:'重开本天',pause:'暂停',
  foods:['虾粒','海藻','浮游生物'],colorA:['橙色','绿色','粉色'],
  places:['潮池','海藻流','浅滩','大潮'],
- placeRule:['水很平静，先认清每种气泡的意思。','水流会把鱼食往旁边带，要投在鱼的上游。','这里的鱼胆子小，鱼食要投在它身边才会发现。','鱼会一阵一阵地一起饿，手里留点鱼食。'],
+ placeRule:['水很平静，先认清每种气泡。','水流带偏鱼食，要投在鱼的上游。','鱼胆子小，鱼食要投在它身边。','鱼会一阵阵一起饿，手里留点鱼食。'],
  menuKicker:'饲养员的十二天',menuTitle:'口袋水族馆',menuLead:'鱼头顶冒出彩色气泡，就是饿了。选同色的鱼食，点在鱼的前方。落到沙子上的鱼食就浪费了。',
  next:'下一站：第 {d} 天 · {p}',goalLine:'{t} 秒内喂食 {g} 次',startDay:'开始第 {d} 天',replayAll:'再玩第 {d} 天',
  open:'自由鱼缸',daily:'每日潮汐',logbook:'图鉴',locked:'通过第 3 天后解锁',openLead:'没有终点，每 25 秒来一条新鱼，每 30 秒换一种水况。你能让大家开心多久？',dailyLead:'每天一片潮水，今天所有人玩的都一样。',
@@ -97,7 +97,7 @@ zh:{title:'口袋水族馆',home:'MORROW WISH',goal:'目标',score:'得分',scor
  newBest:'新纪录！',festivalTitle:'海底庆典！',festivalText:'鱼缸里每条鱼都吃得饱饱的，开开心心。你的口袋水族馆已经圆满了。自由鱼缸和每日潮汐随时等你回来。',
  coachFirst:'{c}气泡、标着 {m} 的鱼饿了：选{f}，点在它前方',coachSecond:'气泡刚冒出就喂到算“及时”；落沙的鱼食弄浑水',
  hint:'选鱼食 → 找同色气泡 → 点在那条鱼前方',
- shellsWon:'+{n} 枚贝壳',shellsHave:'贝壳：{n}',hungry:'饿坏了！',quick:'及时！',miss:'浪费了',sulk:'闹脾气',wave:'开饭啦！',newFish:'来了一条新鱼！',hungryFood:'饿坏了！要{f}',saveFood:'今天鱼食紧张：先喂喊“饿坏了”的鱼。',combo:'连击',emptyPop:'鱼食用完了！',coachUrgent:'有条鱼急着要{f}，快喂，不然要闹脾气了！',coachLow:'鱼食快没了，补得很慢，每一颗都要投准。',placeNow:'现在是{p}。',currentBack:'水流又来了。',failHintFood:'鱼食用光了，饿着的鱼没得吃。鱼食补得很慢，先留给喊“饿坏了”的鱼。',journeyTitle:'十二天旅程完成！',journeyText:'这十二天你都把鱼缸照顾好了。第 12 天拿到三颗星，还能看到海底庆典。自由鱼缸和每日潮汐随时等你。',foodGroup:'鱼食',
+ shellsWon:'+{n} 枚贝壳',shellsHave:'贝壳：{n}',hungry:'饿坏了！',quick:'及时！',miss:'浪费了',sulk:'闹脾气',wave:'开饭啦！',newFish:'来了一条新鱼！',hungryFood:'饿坏了！要{f}',saveFood:'今天鱼食紧张：先喂喊“饿坏了”的鱼。',combo:'连击',emptyPop:'鱼食用完了！',coachUrgent:'有条鱼急着要{f}，快喂，不然要闹脾气了！',coachLow:'鱼食快没了，补得很慢，每一颗都要投准。',placeNow:'{p}：',currentBack:'水流又来了。',failHintFood:'鱼食用光了，饿着的鱼没得吃。鱼食补得很慢，先留给喊“饿坏了”的鱼。',journeyTitle:'十二天旅程完成！',journeyText:'这十二天你都把鱼缸照顾好了。第 12 天拿到三颗星，还能看到海底庆典。自由鱼缸和每日潮汐随时等你。',foodGroup:'鱼食',
  codexTitle:'图鉴',codexUnknown:'还没遇见',bestOpen:'自由鱼缸最高：{n}',bestDaily:'今日潮汐最高：{n}',
  fish:[['橙色小鱼','游得稳稳当当，爱吃虾粒。'],['绿色小鱼','慢悠悠的，吃饱能撑很久，爱吃海藻。'],['粉色小鱼','游得快，饿得也快，爱吃浮游生物。']],
  credit:'音乐：《Connecting Rainbows》· FreePD（CC0）',tankLabel:'鱼缸：点击投放鱼食'}};
@@ -385,7 +385,7 @@ function hud(){
   if(r.coachStep===1&&!(r.noRefill&&r.stock<=3)){const f=r.fish.find(f=>f.hunger>=0&&f.sulk<=0);if(f){urgent=f.hunger>=f.sp.peck;msg=urgent?tr(l.coachUrgent,{f:l.foods[f.type]}):tr(l.coachFirst,{c:l.colorA[f.type],m:String(f.type+1),f:l.foods[f.type]});}}
   else if(r.coachStep===2)msg=l.coachSecond;
   else if(r.intro>0)msg=r.introText();
-  else if(r.placeNote>0)msg=tr(l.placeNow,{p:l.places[r.place]})+' '+l.placeRule[r.place];
+  else if(r.placeNote>0)msg=tr(l.placeNow,{p:l.places[r.place]})+l.placeRule[r.place];/* bar B: one line, at most 20 Han / 12 words */
   else{let u=null;for(const f of r.fish)if(f.sulk<=0&&f.hunger>=f.sp.peck&&(!u||f.hunger-f.sp.peck>u.hunger-u.sp.peck))u=f;
    if(u&&!(r.noRefill&&r.stock<=0)){msg=tr(l.coachUrgent,{f:l.foods[u.type]});urgent=true;}else if(r.stock<=3)msg=r.noRefill?(r.stock<=0?l.gFoodOut:l.gFoodLow):l.coachLow;}
  }
@@ -1133,7 +1133,7 @@ hook('hud',r=>{
  // The live budget: bites the order still needs against the food left, so every spare feed is a visible spend (short form at 360 px and below).
  if(o.fish.length&&!s.filled&&r.index>1){let need=0;growRoles(r).forEach((ro,i)=>{if(ro.kind==='need')need+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));});
   const sp=r.stock-need,nar=innerWidth<=360,t=$('stock').textContent+' · '+tr(sp>=0?(nar?l.gBudgetN:l.gBudget):(nar?l.gBudgetShortN:l.gBudgetShort),{k:need,s:sp,n:-sp});if($('stock').textContent!==t)$('stock').textContent=t;}
- r.introText=()=>{const v=gVisitor(r.cfg);return e.twistMsg&&r.t<e.twistUntil?e.twistMsg:e.told?(r.cfg.bonus&&!gBonusMet(r)?tr(e.tip&&gTipLeft(r)>0?L().gShowHowTip:L().gShowHow,{v:v[0],n:Math.max(1,Math.ceil(Math.max(0,r.time-gStarWakeAt(r))+4))}):tr(L().gShowHowNo,{v:v[0]})):tr(L().gWants,{v:v[0],o:gOrderText(r.cfg)})+' '+tr(L().gFoodDay,{n:r.stockMax})+'';};
+ r.introText=()=>{const v=gVisitor(r.cfg);return e.twistMsg&&r.t<e.twistUntil?e.twistMsg:e.told?(r.cfg.bonus&&!gBonusMet(r)?tr(e.tip&&gTipLeft(r)>0?L().gShowHowTip:L().gShowHow,{v:v[0],n:Math.max(1,Math.ceil(Math.max(0,r.time-gStarWakeAt(r))+4))}):tr(L().gShowHowNo,{v:v[0]})):tr(L().gWants,{v:v[0],o:gOrderText(r.cfg)});};/* bar B: one sentence; the food count is on the chip */
  // first tip with no bubble showing yet: say to wait for one (a fish eats only while it shows its food bubble); the
  // intro, twist and swap lines and an urgent food warning all win over it
  if(state==='playing'&&r.coachStep===1&&r.stock>3){const c=$('coach'),m=r.fish.some(f=>f.hunger>=0&&f.sulk<=0)?l.gTapBubble:l.gWaitBubble;if(!c.classList.contains('urgent')&&c.textContent!==m)c.textContent=m;}
