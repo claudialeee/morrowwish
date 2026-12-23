@@ -39,7 +39,7 @@ import fs from 'node:fs';
 // locks beats every zoneAt turn RX0 k0 k1 (rule zones: a gravity lock drops taps; an auto-flip beat flips gravity at
 // x + k*every*speed; turn is the shared flip physics, RX0 the runner's world x at the start of a step).
 export const LEVELS_WINDOW=['mwMiniStats','addEventListener','FDVIP','FD_LEVELS','__flipDashLevels','__fdModeName'];
-export const LEVELS_NAMES=`FD_LEVELS late lq story nar letter hook sty narOn nz lt tgL q idleW IDLE_T byTap lab steady st FDGRAVITY_SKINS __flipDashLevels levelStart skin skins objectsView index id x y vy dir
+export const LEVELS_NAMES=`FD_LEVELS late flipSafeIn crashN guideOn hintOn narW bud lsee lnear lkind lshow stOn lq story nar letter hook sty narOn nz lt tgL q idleW IDLE_T byTap lab steady st FDGRAVITY_SKINS __flipDashLevels levelStart skin skins objectsView index id x y vy dir
  cleared stars got total shieldTouched boss speed boost timeLimit length objects plat wall block star laser from w dy
  period y0 y1 on off phase body glow eye trail need starsGot starsTotal time
  ceil tShow __fdModeName

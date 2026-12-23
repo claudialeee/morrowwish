@@ -485,6 +485,8 @@ autoK=r.k;win=null;fork=null;teachWait=false;rewound=true;GH=null;arcD=null;arcT
  else{say("REWOUND · TAP TO FLIP","倒回来了 · 点击翻转",1.6);toast.rw=1;}}
 const doomed=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,false,null);if(T.dead)return true;if(T.cleared)return false;}return false;};
 const flipSafe=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,i===0,null);if(T.dead)return false;if(T.cleared)return true;}return true;};
+// A flip k steps from now is safe for n steps (the prompt keeps a margin: a tap lands a frame or two after it is seen).
+const flipSafeIn=(S0,W,k,n)=>{const T=clone(S0);for(let i=0;i<k;i++){step(T,W,STEP,false,null);if(T.dead)return false;if(T.cleared)return true;}return flipSafe(T,W,n);};
 // rescue(D): from the newest snapshot at least 0.3 s before the crashed state D (8 at most), the fewest no-tap steps k
 // (0-44) before one flip after which no tap clears or passes 0.6 s beyond D: {s,k}; none: {s: the oldest tried, k:-1}.
 const rescue=D=>{const goal=D.t+.6;let last=null,n=0;
@@ -563,14 +565,10 @@ const stars3=a=>{let n=0,s="";for(const v of a)if(v)n++;for(let i=0;i<a.length;i
 const tText=t=>(Math.ceil(t*10-1e-6)/10).toFixed(1);
 // Director 19:01Z item 4: on fd-8 levels the status line under the board explains the stake in words (DOM, so ✓ fits):
 // 金星 3 (目标 4) · 比目标慢 0.4 秒. The board HUD keeps the short form (比目标慢 0.4 秒, director 21:01Z line 5).
-function status(){if(!S)return;if(W.lv.rule&&!W.lv.daily){const G=W.lv.rule.gold,ok=S.got>=G,pace=S.t-W.limit*Math.min(1,S.dist/W.length);
-  // Rule J2: the star-3 condition on the HUD (at most 8 words), then ✓ once the mid-air star is caught.
-  const air=!W.lv.rule.air?"":airOk(S,W)?L("  ·  MID-AIR STAR ✓","  ·  空中接星 ✓"):L("  ·  ★3: UNDER "+W.limit+"s + MID-AIR STAR","  ·  ★3："+W.limit+" 秒内 + 空中接星");
-  // A met number is always ✓ (director 21:01Z line 1); a helped run says its cap beside it.
-  info(L("GOLD "+S.got+" (GOAL "+G+")"+(ok?" ✓":"")+(S.af?" · helped: 1 star max":"")+"  ·  "+(pace<=0?tText(-pace)+"s AHEAD OF GOAL":tText(pace)+"s BEHIND GOAL"),
-   "金星 "+S.got+"（目标 "+G+"）"+(ok?" ✓":"")+(S.af?" · 有帮助：最多 1 星":"")+"  ·  "+(pace<=0?"比目标快 "+tText(-pace)+" 秒":"比目标慢 "+tText(pace)+" 秒"))+air);return;}
- info(L("LEVEL "+(idx+1)+" · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+tText(S.t)+"s",
- "第 "+(idx+1)+" 关 · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+tText(S.t)+" 秒"));}
+function status(){if(!S)return;
+ // Bar B (jxianhua 21:38 PST): the status line under the board names the level only. The live gold, pace and time
+ // are on the board HUD (not stacked top and bottom), and the star-3 rule is on the level card.
+ info(L("LEVEL "+(idx+1)+" · "+nameOf(),"第 "+(idx+1)+" 关 · "+nameOf()));}
 window.addEventListener("morrowwish-language-change",()=>{if(!running&&S&&window.__fdModeName?.()==="levels")status();});
 // A notice (1.4 s unless life says otherwise); then: an optional notice shown when this one ends.
 function say(en,cn,life,then){toast={en,cn,life:life||1.4,then:then||null};}
@@ -652,7 +650,7 @@ window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get lastStars(){re
    else if(k==="boosts")v.w=o.w;else if(k==="stars")v.got=!!S.sg[i];else if(k==="shields")v.got=!!S.hg[i];else if(k==="texts")v.text=L(o.en,o.cn);view.push(v);}
   return{index:idx,id:W.lv.id,t:S.t,x:RX,y:S.y,vy:S.vy,dir:S.dir,dead:!!S.dead,cause:S.dead,cleared:S.cleared,stars:{got:S.got,total:W.stars.length},
    shieldTouched:S.shieldTouched,shield:S.shield,invuln:S.invuln,ghost:GH&&!GH.cleared&&!GH.dead?{x:PX+GH.dist,y:GH.y}:null,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1)*(W.lv.step&&!stepOff&&PX+S.dist>=W.lv.step.x?W.lv.step.k:1),boost:S.boostT,again:nowN,nowOn,win:win?[Math.round(win.a),Math.round(win.b)]:null,slow:!!(win&&teachN<3&&!teachOK),l2,l2st,plan:arcT&&arcT[1]?[Math.round(arcT[0][0]),Math.round(arcT[1][0])]:null,
-   ground:S.g,flips:S.flips,length:W.length,timeLimit:W.limit,fromCheckpoint:!!S.cp,clearance:S.clr<FAR?S.clr:null,objectsView:view};},
+   ground:S.g,flips:S.flips,guideOn,crashN:crashes.length,length:W.length,timeLimit:W.limit,fromCheckpoint:!!S.cp,clearance:S.clr<FAR?S.clr:null,objectsView:view};},
  skins:FDGRAVITY_SKINS,levels,demo:DEMO,
  // Boss checkpoint: hasCheckpoint() says whether the level last played holds one; resumeCheckpoint() makes the next
  // start of that level (window.start(), the result card's FROM CHECKPOINT) begin from it. Both false without one.
@@ -710,12 +708,15 @@ tick(dt){
  // on it clears; at 12 steps it came at the last safe step, and a tap a step late crashed. A flip counts as safe for
  // 24 steps (0.4 s), so two walls close together (the L01 run-out) get a prompt each.
  if(guided){
-  if(guideOn){if(pending>0){guideOn=false;if(toast&&toast.gd)toast=null;}}
-  else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,30)&&flipSafe(S,W,24)){
+  // Scorer A flip-dash-10 item 2 (H2, en #033-034): the prompt goes the moment a tap would no longer save the runner, so
+  // it is never up while tapping cannot avoid the hit (the rewind and the auto flip follow, as before).
+  if(guideOn){if(pending>0||!flipSafeIn(S,W,3,24)){guideOn=false;if(toast&&toast.gd)toast=null;}}
+  else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,30)&&flipSafeIn(S,W,3,24)){
    const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;
    say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);toast.gd=1;if(Array.isArray(W.lv.guide)){tgtY=S.g==="f"?CEIL:FLOOR;tgtT=0;}}
-  // Slow to 20% only in the last 12 steps (as before): a prompt alone never changes the pace of a player who taps in time.
-  if(guideOn&&doomed(S,W,12))dt*=.2;
+  // Slow to 20% in the last 12 steps a tap still saves (it was the last 12 steps before the crash, when a tap no longer
+  // could): a prompt alone never changes the pace of a player who taps in time.
+  if(guideOn&&!flipSafeIn(S,W,15,24))dt*=.2;
   // Director 19:01Z item 1 (A3): the teaching try runs at 30% from the first tap until one in-window tap succeeds.
   if((win||teachWait)&&teachN<3&&!teachOK)dt*=.3;}
  // fd-8 teaching forks: slow to 30% with the prompt from lead px (default 300) before the fork until the player taps or it passes.
@@ -827,7 +828,7 @@ draw(){
   // The BOOST label sits on the boosted rail itself, every 120 px along the stretch (it was one label mid-lane, and a
   // stranger could not tell which rail it meant).
   const lab=L("BOOST","加速");for(let x=b.x+40;x<b.x+b.w-20;x+=120)for(const ry of b.rail==="f"?[430]:b.rail==="c"?[118]:[118,430]){
-   const [bx,by]=at(x,ry);if(P?by>130&&by<NEAR:ahead(bx,lab,16))labels.push([bx,by,lab,16]);}}
+   const [bx,by]=at(x,ry);if(P?by>130&&by<NEAR:ahead(bx,lab,16))labels.push([bx,by,lab,16,0,0,"b"]);}}
  // Path hint (see arcStart): the public rail dash, drawn twice over so it reads on the board, along the planned path.
  // The path's two tap points, labelled like any lane label (cleared before the runner reaches them).
  // The teaching try: a dot where the ball will be when the window opens (the mid-column point to tap at).
@@ -870,12 +871,26 @@ draw(){
  // A label with a lane (the two-wall TAP labels) shows only while the ball is on that side, and upright it sits on
  // the ball's side, so it never reads "tap now" beside the far wall (director 17:12Z item 3).
  for(const o of W.texts){if(o.coach||o.lane&&o.lane!==S.g)continue;const lab=L(o.en,o.cn),[x,y]=P?[o.lane?at(o.x,o.lane==="f"?340:196)[0]:270,960-sxOf(o.x)]:[sxOf(o.x),Math.max(120,Math.min(420,o.y))];
-  if(P?y>130&&y<NEAR:x-textW(lab,20)/2<990&&ahead(x,lab,20))labels.push([x,y,lab,20]);}
+  if(P?y>130&&y<NEAR:x-textW(lab,20)/2<990&&ahead(x,lab,20))labels.push([x,y,lab,20,0,0,o.mark?"m":"t"]);}
  {const fx=W.length+PX;if(on(fx)){const s=sxOf(fx);
   for(let y=104;y<432;y+=64){if(P){const X=mapX(y);if(920-s>=TOP&&960-s<=BOT)line(X,960-s,X,920-s,"#85e9ff35",4);}else line(s,y,s+40,y,"#85e9ff35",4);}
-  const [x,y]=P?[270,960-s-30]:[s,268],lab=L("FINISH","终点");if(P?y>130&&y<NEAR:ahead(x,lab,24))labels.push([x,y,lab,24]);}}
+  const [x,y]=P?[270,960-s-30]:[s,268],lab=L("FINISH","终点");if(P?y>130&&y<NEAR:ahead(x,lab,24))labels.push([x,y,lab,24,0,0,"f"]);}}
  // The flip target keeps its spot every frame (no blinking); a label that would sit on it (a BOOST label, a text) is skipped.
- const tgL=labels.find(q=>q[5]);for(const q of labels)if(!tgL||q===tgL||Math.abs(q[0]-tgL[0])>=70||Math.abs(q[1]-tgL[1])>=34)txt(q[0],q[1],q[2],q[3],q[4]||"#e0faff");
+ // Bar B (jxianhua 21:38 PST, plan/PLAN.md): at most 2 instruction texts on screen at once. The hint row (a toast,
+ // the crash line or the coach line) comes first; then the fork side marks, the lane labels and FINISH (nearest the
+ // runner first); then the narrator line, the generic status line, the BOOST rail tags and the ghost label.
+ // Symbols ((·), the target) do not count and always draw.
+ const tOn=!!(toast&&toast.life>1e-6),RXc=PX+S.dist;let coach=null;
+ if(!tOn&&!(crashShow>0))for(const o of W.texts)if(o.coach&&RXc>=o.from&&RXc<=o.x+200)coach=o;
+ const hintOn=tOn||crashShow>0||!!coach,tn=tries[W.lv.id||"#"+idx]||1,sty=W.lv.story,narW=!!(sty&&sty.nar&&tn<=1&&!W.lv.daily&&S.t<5);
+ let bud=hintOn?1:2;
+ const tgL=labels.find(q=>q[5]),lsee=labels.filter(q=>!tgL||q===tgL||Math.abs(q[0]-tgL[0])>=70||Math.abs(q[1]-tgL[1])>=34),
+  lnear=q=>P?Math.abs(q[1]-750):Math.abs(q[0]-PX),lkind=k=>lsee.filter(q=>q[6]===k).sort((a,b)=>lnear(a)-lnear(b)),lshow=new Set();
+ for(const q of [...lkind("m"),...lkind("t"),...lkind("f")])if(bud>0){lshow.add(q);bud--;}
+ const narOn=narW&&bud>0;if(narOn)bud--;
+ const stOn=!hintOn&&bud>0;if(stOn)bud--;
+ for(const q of lkind("b"))if(bud>0){lshow.add(q);bud--;}
+ for(const q of lsee)if(!q[6]||lshow.has(q))txt(q[0],q[1],q[2],q[3],q[4]||"#e0faff");
  // A guided crash, held 0.5 s (see tick): the flash beside the runner where it hit, sideways 90 px off the rail it hit,
  // upright 70 px below the runner row (the block it hit is above it), so it never covers the runner or the block.
  // It stays 1 s into the rewound run, at the same place on screen (the crash height, beside the runner row).
@@ -887,7 +902,7 @@ draw(){
  // ghost.js slot upright (270,105); sideways that slot holds the level name, so it goes under the status line.
  if(running&&GH&&!GH.cleared&&!GH.dead){const [gx,gy]=at(PX+GH.dist,GH.y);
   if(P?gy-18>=TOP&&gy+18<=BOT:gx>-18&&gx<978){c.save();c.globalAlpha=.33;circ(gx,gy,18,"#d9e6ff");circ(gx+5,gy-5,4,"#192b55");c.globalAlpha=.8;
-   txt(P?270:480,P?105:60,L("BEST GHOST","最佳纪录残影"),13,"#b4d1ff");c.restore();}}
+   if(bud>0){bud--;txt(P?270:480,P?105:60,L("BEST GHOST","最佳纪录残影"),13,"#b4d1ff");}c.restore();}}
  // Runner and trail: the public template in the chosen colours.
  const [px,pyS]=P?[mapX(S.y),750]:[PX,S.y];
  if(P){glow(px,pyS,73,sk.glowP);circ(px,pyS,22,sk.body);circ(px+8,pyS-5,5,sk.eye);for(let i=0;i<3;i++)circ(px-28-i*15,pyS+(i%2?5:-5),4.5-i,sk.trail);}
@@ -896,10 +911,8 @@ draw(){
  // The public status line, in its public slot.
  // One hint line at a time (director 19:01Z item 6, scorer E zh: "stacked on top of each other"): a toast first, then
  // the crash line (shown at once: a crash clears the toast), then the coach line; the status line only when none is up.
- const tOn=!!(toast&&toast.life>1e-6);let coach=null;const RXc=PX+S.dist;
- if(!tOn&&!(crashShow>0))for(const o of W.texts)if(o.coach&&RXc>=o.from&&RXc<=o.x+200)coach=o;
  const stLine=sec<6?L("TAP TO FLIP GRAVITY","点击翻转重力"):L("KEEP MOVING","继续前进");
- if(!tOn&&!(crashShow>0)&&!coach){if(P)txt(270,46,stLine,19,"#f2eaff");
+ if(stOn){if(P)txt(270,46,stLine,19,"#f2eaff");
  else txt(480,36,stLine,20,"#e0faff");}
  // Plan (e): the coach line for what is coming sits in its own row off the lanes, from 700 px before its x (or its own from:) until 200
  // px after it (its target sits about 130 px after it): upright between the status row and the lane tops (y 70),
@@ -914,7 +927,7 @@ draw(){
  // then level, bar and boss meter in three separate rows under the lanes.
  // On guided levels (star 3 = no crash) the time never turns pink.
  const frac=Math.max(0,Math.min(1,S.dist/W.length)),over=!guided&&sec>W.limit,tStr=tText(sec)+" / "+W.limit+L("s"," 秒");
- const hx=P?270:180,hy=P?905:22,tn=tries[W.lv.id||"#"+idx]||1,sty=W.lv.story,narOn=!!(sty&&sty.nar&&tn<=1&&!W.lv.daily&&S.t<5),
+ const hx=P?270:180,hy=P?905:22,
   nameLine=narOn?L(sty.nar.en,sty.nar.cn):L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf()+(tn>1&&!guided&&!W.lv.daily?L(" · TRY "+tn," · 第 "+tn+" 次"):"");
  // Story chapter 1 (director 05:28Z): the level's narrator line takes the name row for the first 5 s of its first try,
  // shrunk to fit (500 px upright, 330 sideways; 11 px at the least).
@@ -934,7 +947,8 @@ draw(){
  // Crashes this run (guided levels), beside the pickup count, so a crash shows on the HUD until the end.
  if(crashes.length)txt(P?128:936,P?46:36,"× "+crashes.length,18,"#ffb6c8");
  txt(P?466:730,P?46:36,tStr,P?16:18,over?"#ffb6c8":"#f2eaff");}
- if(S.ba>=0)txt(P?270:180,P?946:60,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?16:17,"#ffb6c8");
+ // The boss meter: upright in the top band over the HUD row (bar B: numbers are not stacked top and bottom).
+ if(S.ba>=0)txt(P?270:180,P?20:60,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?15:17,"#ffb6c8");
  if(toast&&toast.life>1e-6){c.globalAlpha=Math.min(1,toast.life*2);
   // Fit the line to the board: shrink the font past 500 px (portrait) / 560 px (landscape) and keep it inside the right edge.
   const msg=L(toast.en,toast.cn),room=P?500:560,wide=z=>{c.font="800 "+z+"px system-ui,Segoe UI,sans-serif";const m=c.measureText&&c.measureText(msg);return m&&m.width||0;};

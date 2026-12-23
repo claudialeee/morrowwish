@@ -58,7 +58,7 @@ window.FD_LEVELS=[
   {t:"text",x:8350,y:320,en:"+1 GOLD",cn:"+1 金星",mark:true},
   // The run-out: two walls 300 px apart at the level's own speed. The words are in the one hint row only (director
   // 19:01Z item 6: no floating TAP labels on the field; scorer E read them as places to tap).
-  {t:"text",x:8810,y:250,en:"TWO WALLS: TAP, THEN TAP AGAIN",cn:"两面墙：点一下，再点一下"},
+  {t:"text",x:8810,y:250,en:"WALL ON YOUR SIDE? FLIP TO THE OTHER",cn:"墙在哪边，就翻到另一边"},
   {t:"wall",x:8640,from:"floor",n:1},
   {t:"wall",x:8940,from:"ceil",n:1}
  ]},
@@ -149,7 +149,7 @@ window.FD_LEVELS=[
   {t:"wall",x:10593,from:"ceil",n:1},
   {t:"block",x:11105,y:430}
  ]},
- {id:"L04",story:{nar:{en:"A flip borrows the core's light. A letter pays it back.",cn:"老人们说：核心靠信发光。翻转借它的光，送到的信把光还回去。"},letter:{en:"Letter: \"Someone guards the wall of light.\"",cn:"信：『光墙那边，有人在守门。』"},hook:{en:"Next: the Warden knows your name",cn:"下一关：守门者知道你的名字"}},name:{en:"Rail Rider",cn:"滑轨骑士"},forkSave:1.4,speed:330,timeLimit:35.2,length:13200,boss:false,objects:[
+ {id:"L04",story:{nar:{en:"The core lives on letters. Each one you bring lights it.",cn:"核心靠信发光。每送到一封信，它就亮一点。"},letter:{en:"Letter: \"Someone guards the wall of light.\"",cn:"信：『光墙那边，有人在守门。』"},hook:{en:"Next: the Warden knows your name",cn:"下一关：守门者知道你的名字"}},name:{en:"Rail Rider",cn:"滑轨骑士"},forkSave:1.4,speed:330,timeLimit:35.2,length:13200,boss:false,objects:[
   {t:"text",x:555,y:250,en:"LAND ON THE RAIL AND RIDE IT",cn:"落到滑轨上，跟着走"},
   {t:"plat",x:1413,y:268,w:990,dy:0,period:0},
   {t:"star",x:1875,y:238},
@@ -205,7 +205,7 @@ window.FD_LEVELS=[
   {t:"star",x:12260,y:126},
   {t:"star",x:12390,y:126}
  ]},
- {id:"L05",story:{nar:{en:"Warden: \"Go back, Qing.\" How does it know my name?",cn:"守门者：『小青，回去。』它怎么知道我的名字？"},letter:{late:1,en:"The light turns gold. The Warden was Ajin, the carrier before me.",cn:"光散成了金色。守门者是阿金，上一个送信的光。"},hook:{en:"Ajin: \"Stay away from the core. It takes back sparks that borrow more than they pay.\"",cn:"阿金：『别去核心。借得比还得多的火花，都会被它收回。』"}},name:{en:"Laser Boss: Warden",cn:"激光首领：守门者"},intro:{en:"THE WARDEN GUARDS THE FIRST GATES · READ ITS BLINK",cn:"守门者把守第一道关 · 看懂它的闪烁"},defeat:{en:"THE WARDEN FALLS · TWIN EYES WATCH FROM LEVEL 10",cn:"守门者倒下了 · 第 10 关的双眼在盯着你"},speed:340,timeLimit:45,length:16320,boss:true,objects:[
+ {id:"L05",story:{nar:{en:"Warden: \"Go back, Qing.\" How does it know my name?",cn:"守门者：『小青，回去。』它怎么知道我的名字？"},letter:{late:1,en:"The light turns gold. The Warden was Ajin, the carrier before me.",cn:"光散成了金色。守门者是阿金，上一个送信的光。"},hook:{en:"Ajin: \"Stay away from the core. It takes sparks back.\"",cn:"阿金：『别去核心。它会把火花收回去。』"}},name:{en:"Laser Boss: Warden",cn:"激光首领：守门者"},intro:{en:"THE WARDEN GUARDS THE FIRST GATES · READ ITS BLINK",cn:"守门者把守第一道关 · 看懂它的闪烁"},defeat:{en:"THE WARDEN FALLS · TWIN EYES WATCH FROM LEVEL 10",cn:"守门者倒下了 · 第 10 关的双眼在盯着你"},speed:340,timeLimit:45,length:16320,boss:true,objects:[
   {t:"text",x:565,y:250,en:"LASER BOSS · GET THROUGH EVERY GATE",cn:"激光首领 · 冲过每一道门"},
   {t:"wall",x:1517,from:"floor",n:1},
   {t:"star",x:1993,y:410},
