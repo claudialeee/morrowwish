@@ -811,18 +811,18 @@ try{
    const shown=q=>q.evaluate(()=>{const vis=e=>e&&e.getClientRects().length&&getComputedStyle(e).display!=="none"&&getComputedStyle(e).visibility!=="hidden"&&e.textContent.trim();
     const co=document.getElementById("coach"),s3=document.getElementById("gStar3Hud"),tg=window.__PA_FEAT__.growCore.state().tags.filter(t=>/先喂|再喂|快冒泡了|要闹脾气了|feed first|bubble soon|sulks soon/.test(t||""));
     return {coach:vis(co)?co.textContent.trim():"",s3:vis(s3)?s3.textContent.trim():"",tg,n:(vis(co)?1:0)+(vis(s3)?1:0)+tg.length};});
-   for(const [vw,vh] of [[390,844],[320,568]]){const {ctx:c,page:q,errors}=await newPage({save:GS([3,3]),lang:"zh",viewport:{width:vw,height:vh}});try{
+   for(const [vw,vh] of [[390,844],[320,568],[320,460]]){const {ctx:c,page:q,errors}=await newPage({save:GS([3,3]),lang:"zh",viewport:{width:vw,height:vh}});try{
     await q.click("#overlay .gday[data-i='2']");await q.waitForTimeout(400);
     await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles();p.fish.forEach((f,i)=>g.full(i));ro.forEach((x,i)=>{if(x.kind==='need')g.hungry(i);});});
     const sy0=(await q.locator("#sea").boundingBox()).y;const fr=[];for(let k=0;k<8;k++){await q.waitForTimeout(500);fr.push({...(await shown(q)),sy:(await q.locator("#sea").boundingBox()).y});}const pair=fr.filter(f=>f.tg.some(t=>/先喂/.test(t)));
     check(`bar B symptom (zh ${vw}x${vh}, Day 3): a hungry order pair shows one 先喂 tag beside the coach line and the ★3 line is really gone (at most 2 texts every 0.5 s; the tank does not move)`,pair.length>0&&pair.every(f=>!f.s3&&f.tg.length===1)&&fr.every(f=>f.n<=2&&Math.abs(f.sy-sy0)<.5)&&!errors.length,JSON.stringify({fr,errors}));}finally{await c.close().catch(()=>{});}}
    // symptom (supervisor round 3): Day 3's taught pause at 390 and 320 zh: the two labels apart and off every tag, coach blank, ★3 really hidden, no soon-line
-   for(const [vw,vh] of [[390,844],[320,568]]){const {ctx:c,page:q,errors}=await newPage({save:GS([3,3]),lang:"zh",viewport:{width:vw,height:vh}});try{
+   for(const [vw,vh] of [[390,844],[320,568],[320,460]]){const {ctx:c,page:q,errors}=await newPage({save:GS([3,3]),lang:"zh",viewport:{width:vw,height:vh}});try{
     await q.click("#overlay .gday[data-i='2']");await q.waitForTimeout(400);const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+5,box.y+5);
     await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles();p.fish.forEach((f,i)=>{if(ro[i].kind==='need'){g.hungry(i);g.feedFish(i);}});});
     let st=null;for(let k=0;k<10&&!(st&&st.teach);k++){await q.waitForTimeout(300);st=await q.evaluate(()=>window.__PA_FEAT__.growCore.state());}
-    const sh=await shown(q),T=st&&st.teach,hit=T?(st.placed||[]).filter(p=>Math.abs(p.y-T.wy)<14&&Math.abs(p.x-T.wx)<p.hw+T.whw||Math.abs(p.y-T.fy)<14&&Math.abs(p.x-T.fx)<p.hw+T.fhw):[];
-    check(`bar B symptom (zh ${vw}x${vh}, Day 3 pause): the two choice labels sit apart and both off every fish tag; coach blank, ★3 hidden, no soon-line`,!!T&&Math.abs(T.wy-T.fy)>=22&&!hit.length&&!sh.coach&&!sh.s3&&!sh.tg.length&&!errors.length,JSON.stringify({T,hit,sh,errors}));}finally{await c.close().catch(()=>{});}}});
+    const sh=await shown(q),sy1=(await q.locator("#sea").boundingBox()).y,T=st&&st.teach,hit=T?(st.placed||[]).filter(p=>Math.abs(p.y-T.wy)<14&&Math.abs(p.x-T.wx)<p.hw+T.whw||Math.abs(p.y-T.fy)<14&&Math.abs(p.x-T.fx)<p.hw+T.fhw):[];
+    check(`bar B symptom (zh ${vw}x${vh}, Day 3 pause): the two choice labels sit apart and both off every fish tag; coach blank, ★3 hidden, no soon-line, the tank does not move`,!!T&&Math.abs(T.wy-T.fy)>=22&&!hit.length&&!sh.coach&&!sh.s3&&!sh.tg.length&&Math.abs(sy1-box.y)<.5&&!errors.length,JSON.stringify({T,hit,sh,sy:[box.y,sy1],errors}));}finally{await c.close().catch(()=>{});}}});
   await sec("a8d R2",async keep=>{
    // next round R2 (director 23:53Z): Day 2's card B states both outcomes before the pick and pays A − 2 after any wasted scoop
    for(const lang of ["en","zh"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3]),lang,viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");
