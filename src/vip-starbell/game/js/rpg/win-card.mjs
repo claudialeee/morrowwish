@@ -124,18 +124,19 @@ export function showWinCard(doc,card,onDone){
  const go=el(doc,"button","rc-go",tr(["继续","Continue"]));go.type="button";let pickTalent=null;
  // scorer B afa36e3f #3/#8: a clear win beat, then rewards, one memory line and one Next; everything else folds into Details.
  const more=el(doc,"details","rc-more");more.append(el(doc,"summary",null,tr(["详情","Details"])));
+ /* starbell-10 (scorer B 9d zh 044 / en 042: "a wall of text"): the first card shows at most 4 lines on its face: the win with its reward, the level-up, the 准 mark with its skill comment, and what gets harder next (J4). The rest folds into Details. */const F=!!card.first,face=F?more:box;
  if(card.result){const t=String(card.result.title||"");box.append(el(doc,"h2",null,/胜利|Victory/i.test(t)?t:tr(["胜利！","Victory! "])+t));if(card.result.reward)box.append(el(doc,"div","rc-small",card.result.reward));for(const line of card.result.lines||[])if(line)more.append(el(doc,"div","rc-small",line));if(card.result.node)more.append(card.result.node);}
  if(card.growth){const g=card.growth;
   if(!card.result)box.append(el(doc,"h2",null,tr(["胜利！这一战的成长","Victory! What this fight gave you"])));
   box.append(el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));
-  if(g.gains?.length)(zh()?box:more).append(el(doc,"div","rc-small rc-gains",g.gains.map(tr).join(" · ")));/* starbell-7b (director fix 7): the en card is shorter; stat gains fold into Details */
+  if(g.gains?.length)(zh()&&!F?box:more).append(el(doc,"div","rc-small rc-gains",g.gains.map(tr).join(" · ")));/* starbell-7b (director fix 7): the en card is shorter; stat gains fold into Details */
   const bar=el(doc,"div","rc-bar"),fill=el(doc,"div","rc-fill");bar.append(fill);box.append(bar);
-  if(card.did)box.append(el(doc,"div","rc-line",tr(card.did)));if(card.lunge)box.append(el(doc,"div","rc-line rc-lunge",tr(card.lunge)));if(card.jmark)box.append(el(doc,"div","rc-line rc-jmark",tr(card.jmark)));/* review r7 #2: what you just did stays on the face */
-  if(card.waiting)(zh()?box:more).append(el(doc,"div","rc-small",tr(WAITING)));/* review 7b r3 #1: zh keeps the earned point on the face (director 09:42Z); only en folds it *//* starbell-7 #7: the waiting point folds under Details (shorter card) */
+  if(card.did)face.append(el(doc,"div","rc-line",tr(card.did)));if(card.lunge)face.append(el(doc,"div","rc-line rc-lunge",tr(card.lunge)));if(card.jmark)box.append(el(doc,"div","rc-line rc-jmark",tr(card.jmark)));/* review r7 #2: what you just did stays on the face */
+  if(card.waiting)(zh()&&!F?box:more).append(el(doc,"div","rc-small",tr(WAITING)));/* review 7b r3 #1: zh keeps the earned point on the face (director 09:42Z); only en folds it *//* starbell-7 #7: the waiting point folds under Details (shorter card) */
   more.append(el(doc,"div","rc-small",tr(["下一个铃纹：升到 Lv."+(g.level+1)+"，还差 "+g.left+" 经验","Next Bell Talent: reach Lv."+(g.level+1)+", "+g.left+" XP to go"])));
   if(card.unlock)more.append(el(doc,"div","rc-small rc-unlock",tr(["下一个解锁：","Next unlock: "])+tr(card.unlock)));
   requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width=Math.round(100*g.xp/Math.max(1,g.next))+"%";}));}
- if(card.memory)box.append(el(doc,"div","rc-who",tr(["回忆","A memory"])),el(doc,"div","rc-line",tr(card.memory)));
+ if(card.memory)face.append(el(doc,"div","rc-who",tr(["回忆","A memory"])),el(doc,"div","rc-line",tr(card.memory)));
  if(card.talent.length){const T=Object.fromEntries(PATHS.flatMap(p=>p.talents.map(t=>[t.id,{...t,path:p}])));
   box.append(el(doc,"div","rc-who",tr(["暮铃给小铃调音：选一个铃纹","Luna tunes your bell: pick a Bell Talent"])),el(doc,"div","rc-small",tr(ECHO_EXPLAIN)));
   const row=el(doc,"div","rc-picks");let chosen=null;
@@ -143,17 +144,16 @@ export function showWinCard(doc,card,onDone){
    b.append(el(doc,"b",null,tr(t.name)+" · "+tr(t.path.name)),el(doc,"span","rc-small",tr(t.text)));
    b.onclick=()=>{chosen=id;for(const x of row.children)x.setAttribute("aria-pressed",String(x===b));go.disabled=false;go.focus();};row.append(b);}
   box.append(row);go.disabled=true;go.dataset.talent="1";pickTalent=()=>chosen&&pick(chosen);}
- if(card.payoff)box.append(el(doc,"div","rc-line rc-payoff",tr(card.payoff)));if(card.cliff)box.append(el(doc,"div","rc-line",tr(card.cliff)));
+ if(card.payoff)face.append(el(doc,"div","rc-line rc-payoff",tr(card.payoff)));if(card.cliff)face.append(el(doc,"div","rc-line",tr(card.cliff)));
  // The goal names the live main-quest step when the map shows one, so card and quest pill agree.
  const liveGoal=()=>((doc.querySelector('[data-next-scene][data-quest-kind="main"]')||doc.querySelector(".rw-next"))?.textContent||"").replace(/^\s*(主线下一步：|Main quest next: )/,"").replace(/\s*›\s*$/,"").trim();/* v31 card1: read the visible main-quest button first; .rw-next can be stale behind it */
  const goalText=()=>tr(["下一步：","Next: "])+(liveGoal()||tr(card.goal).replace(/^下一步：|^Next: /,""));
  if(card.side)more.append(el(doc,"div","rc-small rc-side",tr(card.side)));
- if(more.children.length>1)box.append(more);
- const goalEl=el(doc,"div","rc-goal",goalText());box.append(goalEl);
+ const goalEl=el(doc,"div","rc-goal",goalText());face.append(goalEl);
  // The map redraws its quest bar a moment after the fight ends: keep the card's Next in step with it.
  const sync=()=>{if(!goalEl.isConnected){(doc.defaultView||globalThis).clearInterval(timer);return;}/* review r6 #3: stop once another card replaced this one */const t=goalText();if(goalEl.textContent!==t)goalEl.textContent=t;};const timer=(doc.defaultView||globalThis).setInterval(sync,300);
  go.onclick=()=>{if(go.disabled)return;(doc.defaultView||globalThis).clearInterval(timer);pickTalent?.();close();};
- if(card.hint)box.append(el(doc,"div","rc-small rc-hint",tr(card.hint)));if(card.pull)box.append(el(doc,"div","rc-line rc-pull",tr(card.pull)));/* starbell-9b line 4: the last line names the next fight and its story payoff, above the one Continue */
+ if(card.hint)box.append(el(doc,"div","rc-small rc-hint",tr(card.hint)));if(card.pull)face.append(el(doc,"div","rc-line rc-pull",tr(card.pull)));if(more.children.length>1)box.append(more);/* starbell-9b line 4: the last line names the next fight and its story payoff, above the one Continue */
  box.append(go);go.focus({preventScroll:true});return {close};
 }
 // One choice, one primary button: the button stays disabled until a pick (no default pick).

@@ -12,7 +12,7 @@ check('r1 #1: Rest says "already full" only at full HP; at the 40% floor it says
  assert.ok(Math.round(100*lc.enterHp(.997,null))>=100,'r2 #4: a shown 100% is full');
  for(const c of [0,.05,.1,.105,.12,.165,.5,.98,1]){const g=Math.round(100*lc.enterHp(c,'rest'))-Math.round(100*lc.enterHp(c,null));assert.ok(g>=0&&Math.round(100*lc.enterHp(c,null))+g===Math.round(100*lc.enterHp(c,'rest')),'carry '+c);}});
 check('r1 #2: the slot-2 note is on the wild fight 3 prep card, not wild fight 2',()=>{
- assert.match(lcs,/if\(n===2\)top\(note\(TXT\.prep2\)\);if\(n===3\)top\(note\(TXT\.prep2slot\)\);/);});
+ assert.match(lcs,/if\(n===3\)top\(note\(TXT\.prep2slot\)\);/);assert.doesNotMatch(lcs,/top\(note\(TXT\.prep2\)\)/);/* starbell-10 plan (scorer B 9d): the wild-1 "choose your finish" note is gone */});
 check('r1 #3: the Starbell tip leaves with the bell at every removal',()=>{
  assert.equal((rc.match(/getElementById\("cb-echo-bell"\)\?\.remove\(\);document\.getElementById\("sb-echo-tip"\)\?\.remove\(\);/g)||[]).length,3);});
 check('r1 #4: in fight 1 the Q, E and F keys obey the hidden buttons for the player cat',()=>{

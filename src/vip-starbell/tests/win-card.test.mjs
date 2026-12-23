@@ -66,7 +66,7 @@ check('starbell-5: a wild cat in a region carries the regional kit but is no gua
 });
 check('starbell-5 r7: the card opens on Victory, folds extras into Details, keeps the did line on the face and reads the visible main-quest button; only the first coached guardian fight gets the scripted lunge',()=>{
  const rd=f=>fs.readFileSync(fileURLToPath(new URL(f,import.meta.url)),'utf8');const src=rd('../game/js/rpg/win-card.mjs'),rc=rd('../game/js/resonance/regional-combat.mjs'),bt=rd('../game/js/battle.js');
- assert.match(src,/"details","rc-more"/);assert.match(src,/\["胜利！","Victory! "\]/);assert.match(src,/if\(card\.did\)box\.append/);assert.match(src,/\[data-next-scene\]\[data-quest-kind="main"\]/);assert.match(src,/if\(!goalEl\.isConnected\)/);
+ assert.match(src,/"details","rc-more"/);assert.match(src,/\["胜利！","Victory! "\]/);assert.match(src,/if\(card\.did\)face\.append/);/* starbell-10: the first card folds did into Details (face=more) */assert.match(src,/const F=!!card\.first,face=F\?more:box;/);assert.match(src,/\[data-next-scene\]\[data-quest-kind="main"\]/);assert.match(src,/if\(!goalEl\.isConnected\)/);
  assert.match(rc,/const guidedFirst=b=>!!\(b\._guidedGuardian&&b\._firstSafe\)/);assert.match(rc,/lungeFight=b\.libraryEncounter\?\.bossId==="bellhouse"\|\|\(guidedFirst\(b\)/);assert.ok(!/b\._guidedGuardian\?\.4/.test(rc));
  assert.match(bt,/this\._guidedGuardian&&this\._firstSafe&&!this\._postLungeDone/);
 });

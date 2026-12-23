@@ -9,5 +9,5 @@ check('the next fight-1 glow starts 4.0 s after this one started (glow at its ri
  assert.match(rc,/L\.next=guidedFirst\(b\)\?Math\.max\(\.4,POUNCE\.period-\(J\.glow\/\(L\.scale\|\|1\)\+LUNGE\.dash\)-\(L\.double\?J\.second\+LUNGE\.dash:0\)\):\(b\._vipW3\?\.period\|\|LUNGE\.period\);/);
  const LG=.8,DS=.28,P=4,S=.6;assert.ok(P-(LG+DS)-(S+DS)>=.4,'a double still leaves a real gap');assert.ok(P-(LG/.4+DS)-(S+DS)>=.4,'and so does a slowed ring');});
 check('Dodge is ready for the second dash of a double lunge',()=>{assert.match(rc,/if\(L\.double&&!L\.second\)\{L\.second=true;me\.dodgeCd=0;/);});
-check('the failsafes count from the end of the lessons (review 9d #1)',()=>{assert.match(rc,/if\(guidedFirst\(b\)&&!b\.coach&&b\._sbJT0==null\)b\._sbJT0=b\.t\|\|0;/);assert.match(rc,/const since=\(b\.t\|\|0\)-b\._sbJT0;/);});
+check('the failsafes count from the end of the lessons (review 9d #1)',()=>{assert.match(rc,/if\(guidedFirst\(b\)&&!b\.coach&&b\._sbJT0==null\)\{b\._sbJT0=b\.t\|\|0;/);assert.match(rc,/const since=\(b\.t\|\|0\)-b\._sbJT0;/);});
 console.log('j-timing-9d: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

@@ -6439,7 +6439,7 @@ class CaptureBattle {
     // VIP stranger run on dc752ca6c / director F1-F2: no single hit (a skill cut-in) may end the guided fight; each takes at most 22% HP,
     // and while the coach runs the guardian keeps 15% HP per step still to do, so partner hits cannot empty it before the player acts.
     const ph=window.SBPounce?.pounceHit?.(this,e);if(ph)scaled*=ph.mul;/* starbell-10: x0.4 through the fight-1 armour, x3 in a counter window */
-    if (this._firstSafe && e.maxhp) scaled = Math.min(scaled, e.maxhp * .22);
+    if (this._firstSafe && e.maxhp) scaled = Math.min(scaled, (e._sbCapHp||e.maxhp) * .22);/* starbell-10: the cap stays at 22% of the pre-resize spirit */
     // VIP stranger run 09:12Z: the guided first fight needs at least 3 player attacks before it can end.
     e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(this._guidedGuardian&&this.coach)?e.maxhp*.15*(this.coach.steps.length-this.coach.i-(this.coach.steps[this.coach.i]?.key==='attack'&&!(this._coachAttacked>=1)?1:0)/* review s9 r4 #2: the attack lesson's counted hit may drop one floor */):(this._guidedGuardian&&this._firstSafe&&!this._postLungeDone)?e.maxhp*.12/* starbell-5: it survives until its one unprompted lunge has played */:(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3))?1:0, this.finishPickFloor?this.finishPickFloor(e,isDot):0, e.hp - scaled);
     // VIP (PA 09:38Z): the guided first win lands on a slow-motion final hit.
@@ -7394,7 +7394,8 @@ class CaptureBattle {
       const tagOffset=e.visualKind==="forge-guardian"?Math.min(118,Math.max(88,this.H*.23)):Math.max(94,Math.round(this.catScale('enemy')*99)+(e.regionalEnemy?10:0));
       // Phones: a boss's name, level, HP and poise already sit in the top bar; the arena tag would cover the sprite.
       const bossOnPhone=this.W<600&&e.isBoss;
-      if(!e.finaleActor&&!bossOnPhone)this.hpTag(ctx, e.x, Math.max(26,e.y-tagOffset), e.hp / e.maxhp, GameData.RARITY[e.sp.rarity].color,
+      /* starbell-10 (scorer B 9d zh 059, D5): on a phone a tag that would sit under the top HUD and party cards is drawn below the cat instead */let tagY=Math.max(26,e.y-tagOffset);if(this.W<600&&tagY-23<(this.topMargin||0))tagY=e.y+56;
+      if(!e.finaleActor&&!bossOnPhone)this.hpTag(ctx, e.x, tagY, e.hp / e.maxhp, GameData.RARITY[e.sp.rarity].color,
         `${elemSym} ${combatLabel} Lv.${e.level}`, {current:e.poise,max:e.poiseMax,stagger:e.staggerT,recovering:e.poiseRecovering});
       // Finale locks, shields and copied memories use the dedicated objective HUD, not collectible-cat labels.
       // Compact status grid BELOW the HP + poise card. Lift the card to reserve

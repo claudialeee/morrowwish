@@ -104,7 +104,7 @@ function install(win){
   if(!card||!go||!s||card.dataset.sbLoop||s.resonanceExploration?.location!=="harbor")return;const n=nextLoop(s);if(!n)return;card.dataset.sbLoop=String(n);
   /* starbell-9c (review r1 #2): slot 2 opens in wild fight 3, so its note sits on that prep card, not on wild fight 2's */
   const note=t=>{const a=doc.createElement("p");a.className="sub sb-prep-new";a.textContent=tr(t);return a;},top=(...x)=>{const h=card.querySelector("h2");(h?h.after.bind(h):card.prepend.bind(card))(...x);};
-  if(n===2)top(note(TXT.prep2));if(n===3)top(note(TXT.prep2slot));
+  /* starbell-10 (scorer B 9d en 049): no rules line before the fight; each finish names its cost on its own control (H3) */if(n===3)top(note(TXT.prep2slot));/* starbell-10 plan item 15 (rows 48-52): the first wild fight starts from the walk itself, once per save; a retry still shows this card */if(n===2&&!rpg(s).w1Go&&go&&!go.disabled){rpg(s).w1Go=1;save();card.style.visibility="hidden";win.setTimeout(()=>go.click?.(),0);return;}
   if(n===3&&rpg(s).carry&&!rpg(s).bench)bench(card,go,s);
  }).observe(panel,{attributes:true,attributeFilter:["class"],childList:true,subtree:true});
  function bench(card,go,s){

@@ -22,7 +22,8 @@ check('wiring: wild fight 3 banks its unspent energy, +1 for Go now; HP carries 
 const wc=src('js/rpg/win-card.mjs'),nw=src('js/resonance/npc-world.mjs'),bs=src('js/resonance/bell-score.mjs');
 check('line 4: win-card story pull after fight 1 and wild fight 2, last above Continue; the late talk ends on the goal line',()=>{
  assert.match(wc,/first:\["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗"/);assert.match(wc,/hint:\["下一场：野猫会反击，被扑中会掉必杀"/);/* rule J4 replaces the Chimes hint; the finish pick on the wild fight 2 prep card teaches Chimes */assert.match(wc,/铃穗还差 1 根 · 下一场：码头的野猫/);
- assert.match(wc,/if\(card\.pull\)box\.append\(el\(doc,"div","rc-line rc-pull",tr\(card\.pull\)\)\);[^\n]*\n box\.append\(go\);/);
+ assert.match(wc,/const F=!!card\.first,face=F\?more:box;/);/* starbell-10: the first card folds the pull into Details; every later card keeps it on the box, just above Continue */
+ assert.match(wc,/if\(card\.pull\)face\.append\(el\(doc,"div","rc-line rc-pull",tr\(card\.pull\)\)\);if\(more\.children\.length>1\)box\.append\(more\);[^\n]*\n box\.append\(go\);/);
  /* starbell-9c (director 20:43Z): the replay is cut; its goal is on the quest bar (tests/taps-9c) */assert.doesNotMatch(nw,/cb-late-talk/);});
 check('line 3: third talent point 7 (70% bank, director 19:16Z), second extra 14, priced beside the memory and the balance',()=>{assert.match(bs,/EXTRA_COSTS=\[7,14\]/);assert.match(bs,/第三天赋点 · "\+cost\+" 铃音（你有 "\+c\.bal\+"）/);assert.match(bs,/每段 3 铃音（你有 "\+c\.bal\+"）/);});
 console.log('loop-core: '+n+' passed');

@@ -72,6 +72,15 @@ html .toast.toast-battle{background:#fffbea!important;backdrop-filter:none!impor
 #battle-ui #sb-j-mark{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 250px);z-index:6;padding:3px 10px;border-radius:12px;background:#fff8e6;border:1px solid #d9b56a;color:#5a4320;font:800 13px/1.3 var(--cb-font-body);white-space:nowrap;pointer-events:none}
 #battle-ui #sb-j-mark.sb-j-done{background:#ffe9a8;border-color:#c99a2e}
 .battle-enemy-track{position:relative}
+/* starbell-10 plan item 9 (en 011): the attack button sits on an opaque plate with a dark edge, so the flower art never shows through its label */
+#stage #battle-ui.on.touch-battle .move#mv-basic{background:#fff8ea!important;border:2px solid #8a6a3a!important;box-shadow:0 2px 8px rgba(40,28,10,.45)!important;opacity:1!important}
+#stage #battle-ui.on.touch-battle .move#mv-basic .mv-name,#stage #battle-ui.on.touch-battle .move#mv-basic .mv-k{color:#4a2f55!important}
+/* starbell-10 plan item 15: the main-story button on the town map pulses with a hand until wild 1 is won */
+@keyframes sbMainPulse{0%,100%{box-shadow:0 0 0 0 rgba(224,169,74,.75)}50%{box-shadow:0 0 0 9px rgba(224,169,74,0)}}
+@keyframes sbMainHand{0%,100%{transform:translate(0,0)}50%{transform:translate(-4px,-4px)}}
+[data-quest-kind="main"].sb-main-pulse{position:relative;animation:sbMainPulse 1.2s ease-out infinite;border-color:#e0a94a!important}
+[data-quest-kind="main"].sb-main-pulse::after{content:"👆";position:absolute;right:-6px;bottom:-18px;font-size:24px;pointer-events:none;animation:sbMainHand .9s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){[data-quest-kind="main"].sb-main-pulse,[data-quest-kind="main"].sb-main-pulse::after{animation:none}}
 /* Garden hotspots: when the garden layer is inactive (map, battle) its hidden buttons drop out of layout instead of
    sitting past the phone edge, and the facility button's art-anchored x (world.js, up to ~91% on a cropped
    portrait garden) is clamped so the whole button and its label stay on screen. Wide screens are unchanged. */
@@ -191,4 +200,4 @@ html #sb-rpg-card .rc-hint{text-align:center}
 /* starbell-10 (NEXT-ROUND-PLAN rev 2): the lock label is gone. One centre line at a time says the armour, 准/早了, 反击, the cracked armour and the slowed ring; the HUD mark goes grey while the armour is on */#battle-ui #sb-pounce-line{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:8;width:max-content;max-width:calc(100% - 40px);box-sizing:border-box;padding:6px 14px;border-radius:14px;background:#2b2116e6;color:#fff4cf;font:800 16px/1.3 var(--cb-font-body);text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
 #battle-ui #sb-pounce-line.sb-on{opacity:1}
 #battle-ui:not(.on) #sb-pounce-line{display:none}
-#battle-ui #sb-j-mark.sb-armour{border-color:#a9a9b4;background:#f1f0f4}
+#battle-ui #sb-j-mark.sb-armour{border-color:#a9a9b4;background:#f1f0f4}/* starbell-10 (scorer B 9d en 054, D5): the stake line wraps to two lines at 390/320 instead of being cut off */html #battle-ui #sb-lunge-call span{white-space:normal!important}html #battle-ui #sb-lunge-call{white-space:normal!important;width:max-content!important}

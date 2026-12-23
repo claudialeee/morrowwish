@@ -43,4 +43,12 @@ check('the hit path applies the pounce multiplier and tone before the number is 
 check('the HUD counter and the prep card use the 准 0/2 mark',()=>{assert.match(ui,/2 Perfects: \+1 Chime/);assert.match(rc,/T\.hud\(/);assert.doesNotMatch(ui,/Dodge 3: \+1 Chime/);});
 check('the first card names the 准 mark (J2/B4), with the same n/2 as the HUD',()=>{assert.match(wc,/准 2\/2/);assert.doesNotMatch(wc,/闪开 3\/3/);});
 check('W3 lever A (Addendum W3-next): lunge share .5 and a 4.5 s W3 lunge period',()=>{assert.match(lc,/export const W3=Object\.freeze\(\{dmg:4\.6,lunge:\.5,period:4\.5\}\)/);assert.match(rc,/b\._vipW3\?\.period/);});
+check('pace (plan 1): the boss spirit is resized once when the lessons end, the per-hit cap stays on the old spirit',()=>{
+ assert.match(rc,/hpMul:8/);assert.match(rc,/e\._sbCapHp=e\.maxhp;e\.maxhp\*=J\.hpMul;e\.hp\*=J\.hpMul;/);assert.match(bj,/\(e\._sbCapHp\|\|e\.maxhp\) \* \.22/);});
+check('pace (plan 1): the 4th lunge leaves it worn out (visible line), never a hidden HP floor',()=>{assert.match(rc,/tiredAt:\.08/);assert.match(rc,/e\.hp=Math\.min\(e\.hp,e\.maxhp\*J\.tiredAt\);pLine\(b,J\.tired\);/);});
+check('a chime never throws inside the lunge resolve (only g4/c5/e5 exist)',()=>{assert.doesNotMatch(rc,/"g5"/);assert.match(rc,/const ding=\(n,o\)=>\{try\{chime\(n,o\);\}catch\{\}\};/);});
+{const wr=fs.readFileSync(new URL('../game/js/resonance/world-runtime.mjs',import.meta.url),'utf8'),css=fs.readFileSync(new URL('../game/css/vip-polish.css',import.meta.url),'utf8');
+check('item 15: the main-story button pulses with a hand on the town map from the fight-1 win until wild 1 is won',()=>{assert.match(wr,/if\(w\.location==="harbor"&&State\.S\?\.vipRpg\?\.firstWin&&!\(State\.S\.vipRpg\.wild\|0\)\)button\.classList\.add\("sb-main-pulse"\);/);assert.match(css,/\[data-quest-kind="main"\]\.sb-main-pulse::after\{content:"👆"/);assert.match(css,/prefers-reduced-motion:reduce\)\{\[data-quest-kind="main"\]\.sb-main-pulse/);});
+check('item 15: the first wild fight starts from the walk, once per save (no extra prep tap)',()=>{assert.match(lc,/if\(n===2&&!rpg\(s\)\.w1Go&&go&&!go\.disabled\)\{rpg\(s\)\.w1Go=1;save\(\);/);});
+check('item 9: the attack button has an opaque plate with a dark edge in touch battles',()=>{assert.match(css,/#stage #battle-ui\.on\.touch-battle \.move#mv-basic\{background:#fff8ea!important;border:2px solid #8a6a3a!important/);});}
 console.log('pounce-10: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

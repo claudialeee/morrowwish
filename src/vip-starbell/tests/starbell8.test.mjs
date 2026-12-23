@@ -46,7 +46,7 @@ await check('item 9: en plain words for Cache, Lantern and the out-of-tune bell'
 await check('item 10 (B1): no wild-cat "Challenge" label in Windchime before the first win',()=>{assert.match(wr,/&&\(reg!=="harbor"\|\|State\.S\?\.vipRpg\?\.firstWin\)\)\{\/\* starbell-8 item 10/);});
 const nwl=src('js/resonance/npc-world.mjs');
 await check('line 0: the garden warning is one line, opens only after the bell card, and fight 1 starts with the bell card closed',()=>{
- assert.match(nwl,/\["暮铃","Luna","小心——铃声把它引来了！","Careful! The bell drew it here!","迎战","Fight it"\]/);
+ assert.match(nwl,/\["暮铃","Luna","小心——铃声会把它引来！","Careful! The bell will draw it here!","迎战","Fight it"\]/);
  assert.match(nwl,/const intro=document\.getElementById\("cb-player-first-intro"\),busy=/);
  assert.match(nwl,/function fightFirstGo\(\)\{const g=window\.__game;closeBellCard\(\);/);
  assert.match(wr,/fightFirst\?\.\(\)\)\{window\.CatBondTitlePrologue\?\.dispose\?\.\(\);document\.getElementById\("cb-player-first-intro"\)\?\.remove\(\);/);});

@@ -32,17 +32,17 @@ function openContext(owner){
  // GAMEPLAY-PLAN (b): the first screen is the playable bell (verb 1 on a glowing target, about 1 s after Play).
  // The two lore cards (0, 1) are not shown in the first minute; their lines stay here for the story book.
  let step=2,answered=false,busy=false,disposed=false,timers=[],autoT=0,autoAnim=null,glow=null;
- const AUTO=[3600,3600,0,2500]; // ms a card stays before it turns by itself; 0 = waits for the player (the bell)
+ /* starbell-10 (plan row 1, A1/A2): the two story cards turn by themselves in 1.8 s each, so the bell is the first input before 5 s, with 17 Han characters / 12 words before it */const AUTO=[1800,1800,0,2500]; // ms a card stays before it turns by itself; 0 = waits for the player (the bell)
  const later=(fn,ms)=>timers.push(window.setTimeout(()=>{if(!disposed&&owner===window.State.S)fn();},ms));
  function render(){
   const card=answered?3:step;
   title.textContent=[tr("很久以前","Long ago"),tr("后来","And then"),tr("爪子里的小铃","A bell in your paw"),""][card];
-  body.textContent=[tr("很久以前，中央星铃响一声，六地的猫就记得回家的路。","Long ago, one toll of the Star Bell reminded every cat in six lands of the way home."),tr("后来，它的铃舌碎成了两半。","Then its tongue broke in two."),"",tr("你只摇了一下，却响了两声","You rang once. It rang twice")][card];
+  body.textContent=[tr("星铃一响，猫就记得回家。","One toll of the Star Bell led cats home."),tr("后来，它碎了。","Then it broke."),"",tr("你只摇了一下，却响了两声","You rang once. It rang twice")][card];
   label.textContent=[tr("后来呢？","And then?"),tr("睁开眼睛","Open your eyes"),tr("点它摇一下","Tap to ring"),tr("去找回铃的猫","Find who rang back")][card];
   title.hidden=!title.textContent;body.hidden=!body.textContent;
   skip.textContent=tr("跳过","Skip");skip.hidden=card===2;bell.hidden=card!==2;bell.style.width=bell.style.maxWidth=card===2?"56px":"26px";bell.style.height=bell.style.maxHeight=card===2?"60px":"28px";
   play.style.minHeight=card===2?"88px":"44px";play.style.minWidth=card===2?"160px":"";play.style.fontSize=card===2?"18px":"14px";
-  glow?.cancel?.();glow=card===2?play.animate?.([{boxShadow:"0 0 0 0 #e9b96bcc"},{boxShadow:"0 0 0 14px #e9b96b00"}],{duration:1200,iterations:Infinity}):null;arts.forEach((a,i)=>{if(a)a.style.display=card===i?"block":"none";});
+  glow?.cancel?.();glow=card>=2?play.animate?.(/* starbell-10 (scorer B 9d zh 003): the next tap after the far answer glows too */[{boxShadow:"0 0 0 0 #e9b96bcc"},{boxShadow:"0 0 0 14px #e9b96b00"}],{duration:1200,iterations:Infinity}):null;arts.forEach((a,i)=>{if(a)a.style.display=card===i?"block":"none";});
   root.style.background=card<2?"#2c2635f5":"#fff8e9f5";root.style.color=title.style.color=body.style.color=card<2?"#f6ecd8":"#443b2d";arm(card);}
  // Each card turns by itself after AUTO[card] ms; the thin bar under the buttons shows when.
  function arm(card){clearTimeout(autoT);autoAnim?.cancel?.();fuseFill.style.width="0";fuse.hidden=!AUTO[card];if(busy||disposed||!AUTO[card])return;

@@ -587,7 +587,7 @@ function install(){
   const button=B(label,()=>{if(State.S!==owner||current().view().current?.id!==id||game.scene!=="map"||dialoguePaused()||game.battle||explorer?.puzzle||ceremony||current().world().cargo||pending)return;
    if(travel){travelTo(destination);return;}
    action();});
-  button.dataset.nextScene=id;button.dataset.questKind="main";if(pending){button.dataset.walking="true";button.disabled=true;}
+  button.dataset.nextScene=id;button.dataset.questKind="main";/* starbell-10 plan item 15: from the fight-1 win until wild 1 is won, the main-story button pulses with a hand on the town map */if(w.location==="harbor"&&State.S?.vipRpg?.firstWin&&!(State.S.vipRpg.wild|0))button.classList.add("sb-main-pulse");if(pending){button.dataset.walking="true";button.disabled=true;}
   button.setAttribute('aria-label',label);button.title=tr('小星铃带路：走过去，接着做下一步','Your little bell leads the way: walk there and carry on');container.append(button);
  }
  function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];}

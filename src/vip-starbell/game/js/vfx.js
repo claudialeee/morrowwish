@@ -223,7 +223,8 @@ class VFX {
         // No circular muzzle stamp; the directional cone is the visual cue.
       } else if (e.type === 'text') {
         ctx.fillStyle = e.color; ctx.font = `bold ${e.size}px sans-serif`; ctx.textAlign = 'center';
-        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.strokeText(e.str, e.x, e.y); ctx.fillText(e.str, e.x, e.y);
+        /* starbell-10 (scorer B 9d zh 035, D5): a float near the edge is pulled inside the screen, never cut off */const tw=ctx.measureText(e.str).width,cw=ctx.canvas.clientWidth||ctx.canvas.width,tx=Math.max(tw/2+4,Math.min(cw-tw/2-4,e.x));
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.strokeText(e.str, tx, e.y); ctx.fillText(e.str, tx, e.y);
       } else if (e.type === 'orb') {
         const a=e.baseA+(1-k)*6,rad=e.rad*k,x=e.x+Math.cos(a)*rad,y=e.y+Math.sin(a)*rad;
         ctx.strokeStyle=e.color;ctx.lineWidth=2*k+1;ctx.beginPath();

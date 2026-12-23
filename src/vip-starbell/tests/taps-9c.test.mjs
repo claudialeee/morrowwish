@@ -7,8 +7,8 @@ let n=0;const bad=[];const check=(name,fn)=>{try{fn();n++;}catch(e){bad.push(nam
 const ui=src('js/resonance/dialogue-ui.mjs'),npc=src('js/resonance/npc-world.mjs'),css=src('css/vip-polish.css');
 check('H-04 and H-05 merge into one card with one Continue after the first win',()=>{
  assert.match(ui,/const MERGED=new Set\(\["harbor:H-04","harbor:H-05"\]\),merged=v=>MERGED\.has\(v\.current\?\.id\)&&!!window\.State\?\.S\?\.vipRpg\?\.firstWin&&!hasDialogueChoice\(v\);/);
- assert.match(ui,/function next\(\)\{const v=engine\.view\(\);if\(merged\(v\)&&canAdvance\(\)\)\{skip\(\);return;\}/);
- assert.match(ui,/if\(l&&merged\(v\)\)\{panel\.dataset\.merged="1";name\.textContent=s\.title\[k\];line\.textContent=s\.lines\.slice\(v\.cursor\)\.filter\(x=>x\?\.text\)\.map\(x=>\(x\.narration\?"":displayName\(x\.speaker,s,k\)\+\(k==="zh"\?"：":": "\)\)\+x\.text\[k\]\)\.join\("\\n"\);\}else delete panel\.dataset\.merged;/);
+ assert.match(ui,/function next\(\)\{const v=engine\.view\(\);if\(merged\(v\)&&canAdvance\(\)\)\{if\(mPage<mPages\(v\.current,v\)\.length-1\)\{mPage\+\+;render\(\);return;\}skip\(\);return;\}/);/* starbell-10: at most 2 boxes of 3 lines; the 2nd tap ends the scene */
+ assert.match(ui,/return rest\.length<=3\?\[rest\]:\[rest\.slice\(0,3\),rest\.slice\(3\)\.slice\(-3\)\];/);assert.match(ui,/\+\(mPage<pages\.length-1\?"\\n▼":""\);/);
  assert.match(ui,/if\(automatic&&l&&!merged\(v\)&&/);
  assert.match(css,/\.res-host \.res-dialogue\[data-merged\] \.res-line\{white-space:pre-line;/);});
 check('director 20:43Z: the Skye/Alder replay is cut (it contradicted H-05) and its goal moved to the quest bar after wild fight 2',()=>{
