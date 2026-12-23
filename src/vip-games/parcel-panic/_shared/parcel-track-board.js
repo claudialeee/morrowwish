@@ -179,7 +179,10 @@ function createMode(api){
     c.restore();callRing[id]={x:rx,y,r:rr,fill:fr,ready,colour:ready?COL[1]:g.pl.sub,alpha:ready?1:.6,secs:ready?0:Math.max(1,Math.ceil(left))};}
    callBtns[id]={x:bx,y:y-bh/2,w:bw,h:bh};callShown=true;if(id===spIds[0])callBtn=callBtns[id];
    if(right)fit(x+pad,y,pick,size,cool?g.pl.sub:g.pl.text,Math.max(30,roomR),"left");else fit(x-pad,y,pick,size,cool?g.pl.sub:g.pl.text,Math.max(30,roomL),"right");
-   if(sel()<=2&&!map.daily&&!(s.rushes|0)&&sim.callValue){const v=sim.callValue();if(v>0){const ps=Math.max(g.P?18:14,size-4),pv=t().callPrev(v);const py=y+bh/2+ps*.75;if(right)fit(x+pad,py,pv,ps,COL[1],Math.max(30,roomR),"left");else fit(x-pad,py,pv,ps,COL[1],Math.max(30,roomL),"right");}}chuteLabel[id]=right?[x+pad,y-size*.7,x+pad+lw,y+size*.7]:[x-pad-lw,y-size*.7,x-pad,y+size*.7];}
+   if(sel()<=2&&!map.daily&&!(s.rushes|0)&&sim.callValue){const v=sim.callValue();if(v>0){const ps=Math.max(g.P?18:14,size-4),pv=t().callPrev(v);const py=y+bh/2+ps*.75,room=Math.max(30,right?roomR:roomL),px=right?x+pad:x-pad,al=right?"left":"right";
+     // parcel-9 (G13 clamp vs D5): a preview too long for its room at the clamped size wraps at the comma instead of running off the board.
+     const cut=pv.search(/，|, /);if(minTxt&&cut>0&&fitSize(pv,ps,room)<minTxt){const sz=Math.max(ps,minTxt);fit(px,py,pv.slice(0,cut+1).replace(/[，,]$/,""),sz,COL[1],room,al);fit(px,py+sz*1.15,pv.slice(cut+1).trim(),sz,COL[1],room,al);}
+     else fit(px,py,pv,ps,COL[1],room,al);}}chuteLabel[id]=right?[x+pad,y-size*.7,x+pad+lw,y+size*.7]:[x-pad-lw,y-size*.7,x-pad,y+size*.7];}
  }
  function drawScans(g){
   const pl=g.pl,cell=g.cell,bw=.56*cell;
