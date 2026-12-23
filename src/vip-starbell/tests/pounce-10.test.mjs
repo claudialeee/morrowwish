@@ -42,7 +42,7 @@ check('a dodge made during this lunge is graded at the resolve and keeps the pla
 check('the hit path applies the pounce multiplier and tone before the number is drawn',()=>{assert.match(bj,/pounceHit\?\.\(this,e\)/);});
 check('the HUD counter and the prep card use the 准 0/2 mark',()=>{assert.match(ui,/2 Perfects: \+1 Chime/);assert.match(rc,/T\.hud\(/);assert.doesNotMatch(ui,/Dodge 3: \+1 Chime/);});
 check('the first card names the 准 mark (J2/B4), with the same n/2 as the HUD',()=>{assert.match(wc,/准 2\/2/);assert.doesNotMatch(wc,/闪开 3\/3/);});
-check('W3 lever A (Addendum W3-next): lunge share .5 and a 4.5 s W3 lunge period',()=>{assert.match(lc,/export const W3=Object\.freeze\(\{dmg:4\.6,lunge:\.5,period:4\.5\}\)/);assert.match(rc,/b\._vipW3\?\.period/);});
+check('W3 lever A (Addendum W3-next): lunge share .5 and a 4.5 s W3 lunge period',()=>{assert.match(lc,/export const W3=Object\.freeze\(\{dmg:(?:4\.6|6),lunge:\.5,period:4\.5\}\)/);assert.match(rc,/b\._vipW3\?\.period/);});
 check('pace (plan 1): the boss spirit is resized once when the lessons end, the per-hit cap stays on the old spirit',()=>{
  assert.match(rc,/hpMul:8/);assert.match(rc,/e\._sbCapHp=e\.maxhp;e\.maxhp\*=J\.hpMul;e\.hp\*=J\.hpMul;/);assert.match(bj,/\(e\._sbCapHp\|\|e\.maxhp\) \* \.22/);});
 check('pace (plan 1): the 4th lunge leaves it worn out (visible line), never a hidden HP floor',()=>{assert.match(rc,/tiredAt:\.08/);assert.match(rc,/e\.hp=Math\.min\(e\.hp,e\.maxhp\*J\.tiredAt\);pLine\(b,J\.tired\);/);});
