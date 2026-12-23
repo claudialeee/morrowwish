@@ -643,7 +643,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
    // r4 #3: short tags on the fish that matter (order, ★, ♥, ready); a spare has none unless it is rare
    // E f38b1837 #2: a fish with no bubble says when it comes (a sulking one, how long it sulks), without a tap
    // aquarium-8 #1/#2/#6 (E e66cf41e): a tag's countdown is the fish's real timer, an event fish says what it waits for, one countdown on screen
-   const wait=run.ext.growDays&&ro&&ro.kind!=='ready'&&ro.kind!=='spare'?(gBubN(run,f)===-1?' · '+l.gBubEvent:gCd&&gCd.k===k?' · '+(gCd.kind==='pre'?tr(l.gPreSulk,{n:gCd.n}):tr(l.gBubIn,{n:gCd.n})):f.sulk>0?' · '+l.gSulking:''):'';
+   const wait=run.ext.growDays&&ro&&ro.kind!=='ready'&&ro.kind!=='spare'?(gBubN(run,f)===-1?'':/* director 12:18Z: 订单备齐后冒泡 is a rule, said by the coach; the tag keeps +贝壳 0/2 */gCd&&gCd.k===k?' · '+(gCd.kind==='pre'?tr(l.gPreSulk,{n:gCd.n}):tr(l.gBubIn,{n:gCd.n})):f.sulk>0?' · '+l.gSulking:''):'';
    const full=f.stray&&run.ext.growDays?(run.t<(run.ext.growDays.strayTold??1e9)?l.gStrayTag:l.gStrayShort):(!ro?tagText(f):ro.kind==='need'?nm+role+gWhoTag(run,f)+gPairTag(run,f,roles):ro.kind==='bonus'?l.gBonusTag+' '+nm:ro.kind==='promise'?'♥ '+nm:gSpareDay&&gSpareDay(run)&&ro.kind==='spare'?l.gNoOrderTag:s0>=3&&ro.kind!=='ready'?l.growTags[3]:'')+wait+(gSpareDay&&gSpareDay(run)&&ro&&ro.kind==='need'&&f.hunger<0&&f.sulk<=0&&!(gCd&&gCd.k===k)?' · '+l.gFullTag:'');
    const short=full;
    lastTags[k]=full;let done=false;
@@ -1382,7 +1382,7 @@ const G_SOON=3;
 function gCountdownPick(r,fs,roles){if(r&&r.ext&&r.ext.growDays&&r.ext.growDays.idle)return null;{const T=r&&r.ext&&r.ext.growDays&&r.ext.growDays.coachTeach;if(T&&!T.go&&!r.ext.growDays.coaxTaught)return null;}/* the Day 3 teach pause holds the fish's timer, so no soon-line *//* auditor 23:39Z rule H2: while the idle hold stops the clock no countdown shows (it could not come true) */let pre=null,bub=null;fs.forEach((f,k)=>{const ro=roles[k];if(!ro||ro.kind==='ready'||ro.kind==='spare')return;
   const p=f.hunger>=0?gPreSulkN(r,f):0;if(p>0&&p<=G_SOON&&(!pre||p<pre.n))pre={k,n:p,kind:'pre'};const b=gBubN(r,f);if(b>0&&b<=G_SOON&&(!bub||b<bub.n))bub={k,n:b,kind:'bub'};});return pre||bub;}
 /* bar B: one instruction tag at a time: the soon-line gives way to a 先喂 tag on another fish */
-function gOneCd(r,fs,roles){if(!(r&&r.mode==='grow'&&r.ext.growDays&&roles))return null;const cd=gCountdownPick(r,fs,roles);return cd&&fs.some((g,j)=>j!==cd.k&&gPairTag(r,g,roles))?null:cd;}
+function gOneCd(r,fs,roles){if(!(r&&r.mode==='grow'&&r.ext.growDays&&roles))return null;const cd=gCountdownPick(r,fs,roles);/* on the ★3 days (1-3) only the urgent 要闹脾气了 shows, so the ★3 line is not pushed off for a mere bubble */if(cd&&cd.kind!=='pre'&&r.index<=2)return null;return cd&&fs.some((g,j)=>j!==cd.k&&gPairTag(r,g,roles))?null:cd;}
 const gTeachK=r=>{const e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coachTeach;return T&&!T.go&&!e.coaxTaught&&state==='playing'?T.k:-1;};
 // aquarium-8 #2: every hungry pair of order fish is labelled: the one that sulks sooner first (the Who-first round keeps its own labels)
 function gPairTag(r,f,roles){const e=r&&r.ext.growDays;if(!e||!roles||r.cfg.tut||f.hunger<0||f.sulk>0||(e.who&&!e.who.done)||performance.now()-gWideLive<900)return '';
@@ -1518,7 +1518,7 @@ hook('draw',c=>{const e=run&&run.mode==='grow'&&run.ext.growDays;if(!e||!e.homeF
 const gCoax=(r,x,y)=>{const e=r.ext.growDays,l=L();let best=null,bd=31;
  for(const f of r.fish){if(f.sulk>0||f.hunger>=0)continue;const d=Math.min(Math.hypot(x-f.x,y-f.y)-f.size,gBubD(f,x,y));if(d<bd){bd=d;best=f;}}
  if(!best)return false;const k=r.fish.indexOf(best),kind=r.cfg.order?.fish?.length?growRoles(r)[k].kind:'spare';if(kind==='ready')return false;
- const bn=gBubN(r,best);if(bn===-1){addPop(best.x,Math.max(top()+10,best.y-best.size-12),l.gBubEvent,true);sfx('aq_empty');hud();return true;}
+ const bn=gBubN(r,best);if(bn===-1){addPop(best.x,Math.max(top()+10,best.y-best.size-12),l.gBubLater,true);sfx('aq_empty');hud();return true;}
  const n=bn||Math.max(1,Math.ceil(best.content)),can=r.index>=G_COAX_FROM&&!r.cfg.tut&&r.stock>=2;
  if(can&&e.coaxArm&&e.coaxArm.f===best&&r.t-e.coaxArm.t<=G_COAX_ARM){r.stock--;if(r.stock<=0)r.dryAt=r.t;e.coaxN++;e.coaxSaved+=n;e.coaxArm=null;best.content=0;
   addPop(best.x,Math.max(top()+10,best.y-best.size-12),l.gCoaxed);sfx('aq_pick',best.type);hud();return true;}
