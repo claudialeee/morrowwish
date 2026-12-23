@@ -10,7 +10,7 @@
 const L=(zh,en)=>[zh,en];
 const N=null;// narrator
 const has=(s,c)=>s.clues.includes(c);
-const PEOPLE={vic:L("维克","Vic"),aisha:L("艾莎","Aisha"),hassan:L("哈桑","Hassan"),ali:L("舅公的信","Uncle Ali's letter"),you:L("你","You")};
+const PEOPLE={vic:L("维克","Vic"),aisha:L("艾莎","Aisha"),hassan:L("哈桑","Hassan"),ali:L("舅公的信","Great-uncle Ali's letter"),you:L("你","You")};
 // Which clues break which claim. Round 3 exists only if you kept every rope at 10:00.
 const RIGHT={1:["sprout"],2:["route","log","photo"],3:["draft","lamp","floats"]};
 const CLUES={
@@ -23,26 +23,26 @@ const CLUES={
  route:{t:L("手绘航线","The pencil route"),d:L("海图背面，舅公用铅笔画了一条线，正穿过标着「礁」的缺口。","On the back of the chart, Ali drew a pencil line straight through the gap marked “reef”."),
   say:L("舅公在海图背面画了线，正穿过缺口。","Ali drew a line on the chart, right through the gap."),
   hit:[["hassan",L("……这是阿里的笔迹。","…That's Ali's hand.")],["hassan",L("他画的线，从没错过。","His lines were never wrong.")]]},
- log:{t:L("试航日志","The trial log"),d:L("涨潮时走礁缺口，12 次，一次没碰底。缺口 4 米深。","Through the reef gap at high tide, 12 times, never touched bottom. The gap is 4 m deep."),
+ log:{t:L("试航日志","The trial log"),d:L("舅公夜里独自试航，涨潮时走缺口 12 次，一次没碰底，缺口 4 米深。","Ali sailed alone at night: 12 times through the gap at high tide, never touching bottom, 4 m deep."),
   say:L("舅公试航走过 12 次缺口，涨潮时 4 米深。","Ali crossed the gap 12 times on trials, four metres deep at high tide."),
-  hit:[["hassan",L("十二次，一次也没碰底？","Twelve times, and never touched bottom?")],["hassan",L("那就够深了。","Then it's deep enough.")]]},
- photo:{t:L("1985 年的照片","The 1985 photo"),d:L("小船穿过礁缺口，背后的礁五颜六色。背面写着「家门口，1985」。","A small boat crossing the reef gap, the reef behind it full of colour. On the back: “Home, 1985.”"),
+  hit:[["hassan",L("他夜里一个人去了十二次？","He went alone at night, twelve times?")],["hassan",L("那就够深了。","Then it's deep enough.")]]},
+ photo:{t:L("1985 年的照片","The 1985 photo"),d:L("小船穿过礁缺口，背后的礁五颜六色，背面写着「家门口，1985」。","A small boat crosses the reef gap before a reef full of colour; on the back, “Home, 1985.”"),
   say:L("1985 年，有条小船穿过了这个缺口。","In 1985 a small boat crossed this very gap."),
   hit:[["hassan",L("……这张照片，我以为早丢了。","…I thought this photo was lost.")],["hassan",L("那时候，那片礁还是彩色的。","Back then, the reef still had its colours.")]]},
  boy:{t:L("掌舵的男孩","The boy at the helm"),d:L("1985 年照片里掌舵的男孩，咧着嘴笑，左手少了半截小指。","The grinning boy at the helm in the 1985 photo is missing half a little finger.")},
- engines:{t:L("柴油机","The diesels"),d:L("两台柴油机转得很卖力。岛慢，不是发动机的错。","Both diesels are working hard. The engines aren't why the island is slow."),
+ engines:{t:L("柴油机","The diesels"),d:L("两台柴油机转得很卖力，岛慢不是发动机的错。","Both diesels are working hard; the engines aren't why the island is slow."),
   say:L("柴油机好好的，不是发动机的问题。","The diesels are fine; it isn't the engines."),
   miss:{1:[["vic",L("那就更该剪绳子了。","Then all the more reason to cut the ropes.")]],3:[["vic",L("发动机好，不代表船不进水。","Good engines don't mean no leak.")]]}},
- lamp:{t:L("浮力灯","The buoyancy lights"),d:L("海图室里一排浮力灯，全是绿的。舅公写着：绿，就是浮得好好的。","A row of buoyancy lights in the chart room, all green. Ali's note: green means floating fine."),
+ lamp:{t:L("浮力灯","The buoyancy lights"),d:L("海图室的浮力灯全是绿的，舅公写着：绿，就是浮得好好的。","The chart-room buoyancy lights are all green; Ali's note says green means floating fine."),
   say:L("浮力灯一直是绿的。","The buoyancy lights have been green all day."),
   hit:[["hassan",L("绿灯，就是浮得好好的。","Green means she floats fine.")],["vic",L("……那它为什么这么慢？","…Then why is it so slow?")]]},
- draft:{t:L("吃水线","The waterline"),d:L("吃水线记录：三年来，每天都在同一格。岛没有在沉。","The waterline log: the same mark every day for three years. The island is not sinking."),
+ draft:{t:L("吃水线","The waterline"),d:L("三年来，吃水线每天都在同一格，岛没有在沉。","The waterline sat on the same mark every day for three years: the island isn't sinking."),
   say:L("吃水线三年没变，岛没在沉。","The waterline hasn't moved in three years, so it isn't sinking."),
   hit:[["vic",L("那它为什么这么慢？","Then why is it so slow?")],["aisha",L("因为它在拖东西。","Because it's towing something.")],[N,L("维克第一次没接话。","For once, Vic has no answer.")]]},
- floats:{t:L("浮岛图纸","The float plans"),d:L("岛底十二个浮箱，各自独立。坏一个，也沉不了。","Twelve separate floats under the island. Lose one and it still won't sink."),
+ floats:{t:L("浮岛图纸","The float plans"),d:L("岛底十二个浮箱各自独立，坏一个也沉不了。","Twelve separate floats under the island: lose one and it still won't sink."),
   say:L("岛底十二个浮箱，坏一个也沉不了。","Twelve floats underneath: lose one and it still floats."),
   hit:[["hassan",L("阿里造东西，总会留一手。","Ali always built with something to spare.")],["vic",L("……好吧，不撤。","…Fine, nobody leaves.")]]},
- clip:{t:L("旧剪报","An old clipping"),d:L("2016 年：海水变暖，北环礁的珊瑚白了。舅公在旁边写：我的泻湖。","2016: warm water, the northern atoll's coral turns white. Ali wrote beside it: my lagoon.")}
+ clip:{t:L("旧剪报","An old clipping"),d:L("2016 年北环礁的珊瑚白了，舅公在旁边写：我的泻湖。","In 2016 the northern atoll's coral turned white; beside it Ali wrote: my lagoon.")}
 };
 const MISS={1:[["vic",L("这可说明不了绳子有用。","That doesn't prove the ropes matter.")]],2:[["hassan",L("这跟海图有什么关系？","What has that to do with the chart?")]],3:[["vic",L("这能说明岛没在沉？","And that proves it isn't sinking?")]]};
 const CLAIM={1:["vic",L("岛底只是旧绳子，剪了就快。","Those are just old ropes; cut them and we're fast.")],2:["hassan",L("海图上那是礁，过不去。","The chart says reef, so we can't get through.")],3:["vic",L("岛在下沉，客人得先撤。","The island is sinking, so the guests must leave first.")]};
@@ -51,7 +51,6 @@ const dots=n=>"●".repeat(Math.max(0,n))+"○".repeat(Math.max(0,3-n));
 const trustLine=s=>["fx",["哈桑的信任 "+dots(trust(s)),"Hassan's trust "+dots(trust(s))]];
 const lost=s=>s.f.cut?"lostCut":"lostKeep";
 function duel(n){return {place:"bridge",time:["15:30","16:30","17:30"][n-1],act:4,
- coach:n===1?L("出示能拆穿这句话的线索","Show the clue that breaks this claim"):null,
  claim:CLAIM[n],
  lines:s=>s.f["try"+n]?[CLAIM[n]]:
   n===1?[[N,L("15:30，驾驶台，客人们挤在门口。","15:30, on the bridge, with guests crowding the door.")],CLAIM[1],["hassan",L("我只信证据。","I go by evidence.")],[N,L("拿错一样，他就少信你一分。","Show the wrong thing and he trusts you less.")],trustLine(s)]:
@@ -59,7 +58,7 @@ function duel(n){return {place:"bridge",time:["15:30","16:30","17:30"][n-1],act:
   [[N,L("17:30，维克冲进驾驶台。","At 17:30 Vic bursts onto the bridge.")],["vic",L("你一根都不肯剪，岛这么慢，肯定在进水！","No rope cut and still this slow: we must be taking water!")],CLAIM[3],[N,L("撤客人要一个钟头，就赶不上涨潮了。","Moving the guests takes an hour, and you'd miss the tide.")]],
  choices:s=>{const held=s.clues.filter(c=>CLUES[c].say&&!s.used.includes(c)&&!s.f["no"+n+c]);
   const wrong=(c,res)=>({do:s=>{s.f.trust=trust(s)-1;s.f.wrong=true;s.f["try"+n]=true;if(c)s.f["no"+n+c]=true;if(trust(s)<=0)s.f.lostAt=n},
-   res:s=>[...res,trustLine(s),["fx",trust(s)<=0?L("哈桑不再信你了。","Hassan no longer believes you."):L("他少信你一分，又耗掉十分钟。","He trusts you less, and ten minutes are gone.")]]});
+   res:s=>[...res,trust(s)<=0?["fx",L("哈桑不再信你了","Hassan no longer believes you")]:["fx",["哈桑的信任 "+dots(trust(s))+"，又耗掉十分钟","Hassan's trust "+dots(trust(s))+", and ten minutes gone"]]]});
   if(!held.length)return [{t:L("……","…"),ev:"silent",...wrong(null,[[N,L("你一时说不出话。","You can't find the words.")]])}];
   return held.map(c=>RIGHT[n].includes(c)?{t:CLUES[c].say,ev:c,card:c,do:s=>{s.used.push(c);s.f["won"+n]=true},
     res:s=>[...(typeof CLUES[c].hit==="function"?CLUES[c].hit(s):CLUES[c].hit),["fx",L("拆穿了！","That breaks it!")]]}:
@@ -81,7 +80,7 @@ const SCENES={
       ["ali",L("「孩子，我长大的那片泻湖，这些年褪了色。」","“Kid, the lagoon I grew up in has lost its colour.”")],
    ["ali",L("「还有，别剪岛底的绳子。」","“And don't cut the ropes under the island.”")]],next:"slow"},
  slow:{place:"deck",time:"09:20",act:1,
-  lines:[[N,L("泻湖口只在今天 18:30 涨潮时开。","The lagoon mouth opens only at today's 18:30 high tide.")],
+  lines:[[N,L("泻湖口只在今天 18:30 涨潮时开一刻钟。","The lagoon mouth opens for a quarter hour at today's 18:30 high tide.")],
    [N,L("可岛比说明书慢了一半。","But the island is half as fast as the manual says.")],
    ["vic",L("这速度到不了，得剪掉岛底的旧绳子。","At this speed we won't make it, so the old ropes underneath must go.")],
    ["aisha",L("别剪，原因我答应过阿里不说。","Don't; I promised Ali not to say why.")],
@@ -91,14 +90,13 @@ const SCENES={
   lines:[[N,L("10:00，维克拿来一把剪绳刀。","At 10:00 Vic brings a rope knife.")],["vic",L("先剪一根试试，看快不快。","Cut one to try, and see if it's faster.")],["aisha",L("一根也别剪。","Not one.")]],
   choices:[
    {t:L("剪一根试试：岛快一点，多半小时找证据","Cut one: a little faster, half an hour more to search"),ev:"cut",use:true,clue:"sprout",do:s=>{s.f.cut=true},
-    res:[[N,L("你割断一根，断绳浮了上来。","You cut one, and the loose rope floats up.")],[N,L("绳子上挂满了五颜六色的小东西。","It is covered in small, colourful things.")],
+    res:[[N,L("你割断一根，浮上来的断绳挂满五颜六色的小东西。","You cut one; it floats up covered in small, colourful things.")],
      ["vic",L("海草而已。","Just seaweed.")],[N,L("艾莎按住你的刀，转身走了。","Aisha pushes your knife down and walks away.")],[N,L("岛快了一点，你多出半小时。","The island is a little faster: half an hour gained.")],["fx",L("艾莎记住了。","Aisha will remember that.")]]},
    {t:L("一根都不剪：慢，但艾莎在看着","Cut none: slower, and Aisha is watching"),ev:"keep",use:true,clue:"sprout",do:s=>{s.f.keep=true},
-    res:[["vic",L("各位，新主人让我们迟到了。","Everyone, the new owner is making us late.")],[N,L("艾莎掀开甲板上的小窗，让你往下看。","Aisha lifts a small hatch in the deck for you.")],
-     [N,L("绳子上挂满了五颜六色的小芽。","The ropes are covered in colourful buds.")],["aisha",L("谢谢你，往后我帮你。","Thank you, and from now on I'm with you.")],["fx",L("艾莎记住了。","Aisha will remember that.")]]}],
+    res:[[N,L("艾莎掀开甲板小窗：下面的绳子挂满五颜六色的小芽。","Aisha lifts a deck hatch: the ropes below are covered in colourful buds.")],["vic",L("各位，新主人让我们迟到了。","Everyone, the new owner is making us late.")],["aisha",L("谢谢你，往后我帮你。","Thank you, and from now on I'm with you.")],["fx",L("艾莎记住了。","Aisha will remember that.")]]}],
   next:"deck"},
  // Level 3: three places, time for two; every look costs half an hour. Each place hands over one clue at the door.
- deck:{place:"deck",time:s=>["11:00","13:00","15:00"][Math.min(s.visited.length,2)],act:3,kind:"hub",coach:s=>s.visited.length?null:L("挑两个地方找证据","Pick two places to search"),
+ deck:{place:"deck",time:s=>["11:00","13:00","15:00"][Math.min(s.visited.length,2)],act:3,kind:"hub",coach:L("挑两个地方找证据","Pick two places to search"),
   lines:s=>s.visited.length>=2?[[N,L("15:00，汽笛响了两声：该去驾驶台了。","At 15:00 the horn sounds twice: time for the bridge.")]]:s.visited.length?[[N,L("13:00，还来得及再去一个地方。","It's 13:00, with time for one more place.")]]:
    [["hassan",L("我是船长哈桑，只照海图开。","I'm Hassan, the captain, and I sail by the chart.")],[N,L("他握舵的左手，少了半截小指。","His left hand on the wheel is missing half a little finger.")],
     ["hassan",L("近路是礁，远路照这速度赶不上。","The short way is reef; the long way, at this speed, is too slow.")],
@@ -132,8 +130,8 @@ const SCENES={
   lines:s=>s.f.cut?[[N,L("艾莎一个人坐在船尾，没看你。","Aisha sits alone at the stern and doesn't look at you.")]]:has(s,"draft")?[["aisha",L("吃水线你自己找到了，我就不多说了。","You found the waterline yourself, so I needn't say a word.")]]:[["aisha",L("等一下，有件事我能说。","Wait, there's one thing I can tell you.")]],
   next:s=>s.f.cut||has(s,"draft")?"duel1":"tip"},
  tip:{place:"deck",time:"15:15",act:3,clue:"draft",
-  // The clue is added on entry, so "already had it" means it was not new here.
-  lines:s=>[!(s.entryClues||[]).length?["aisha",L("吃水线你也看到了，三年没变过一格。","You saw the waterline too: not a line in three years.")]:["aisha",L("我每天都量吃水线，三年没变过一格。","I measure the waterline daily, and it hasn't moved in three years.")]],next:"duel1"},
+  // Only reached without the waterline (gather skips it otherwise).
+  lines:[["aisha",L("我每天都量吃水线，三年没变过一格。","I measure the waterline daily, and it hasn't moved in three years.")]],next:"duel1"},
  // Level 4: the showdown. The claim stays on screen; a wrong clue costs one point of Hassan's trust.
  duel1:duel(1),duel2:duel(2),duel3:duel(3),
  // With one rope already cut, Vic has had his way tried once and lets the gap go: no third round.
@@ -143,10 +141,10 @@ const SCENES={
   choices:[
    {t:L("哈桑，开过去吧。","Hassan, take us through."),ev:"steer",res:[["hassan",L("坐稳了。","Hold on.")]]},
    {t:L("哈桑，照片里掌舵的男孩是你吧？","Hassan, the boy at the helm is you, isn't he?"),ev:"photo",if:s=>has(s,"boy"),do:s=>{s.secret=true},
-    res:[["hassan",L("……这是我。","…That's me.")],["hassan",L("那年我十二岁，是阿里让我掌的舵。","I was twelve, and Ali let me steer.")],["hassan",L("三十多年没走这条路了。","More than thirty years since I came this way.")],[N,L("他关掉自动舵，亲手握住了舵轮。","He switches off the autopilot and takes the wheel himself.")]]}],
+    res:[["hassan",L("……这是我。","…That's me.")],["hassan",L("那年我十二岁，是阿里让我掌的舵。","I was twelve, and Ali let me steer.")],["hassan",L("四十年没走这条路了。","Forty years since I came this way.")],[N,L("他关掉自动舵，亲手握住了舵轮。","He switches off the autopilot and takes the wheel himself.")]]}],
   next:"lagoon"},
- lagoon:{place:"lagoon",time:s=>s.f.wrong||s.f.cut?"18:29":"18:30",act:4,
-  lines:s=>[s.f.wrong||s.f.cut?[N,L("18:29，岛擦着落日挤进了缺口。","At 18:29 the island squeezes through with the last of the sun.")]:[N,L("18:30，日落正点，岛开进了泻湖。","At 18:30, sunset on the dot, the island sails into the lagoon.")],
+ lagoon:{place:"lagoon",time:s=>s.f.wrong?"18:44":"18:30",act:4,
+  lines:s=>[s.f.wrong?[N,L("18:44，泻湖口快合上了，岛擦着落日挤了进去。","At 18:44, as the mouth closes, the island squeezes in with the last sun.")]:[N,L("18:30，日落正点，岛开进了泻湖。","At 18:30, sunset on the dot, the island sails into the lagoon.")],
    [N,L("你低头看玻璃地板。","You look down through the glass floor.")],[N,L("水下是一片白色的死礁。","Below lies a dead white reef.")],
    s.f.cut?[N,L("艾莎没看你，潜下去解开了第一根绳子。","Without a look at you, Aisha dives and unties the first rope.")]:[N,L("艾莎潜下去，解开了第一根绳子。","Aisha dives and unties the first rope.")],
    ["aisha",L("岛底那三千根绳子，挂的是珊瑚苗。","Those three thousand ropes carry coral seedlings.")],
@@ -156,13 +154,13 @@ const SCENES={
   lines:[["vic",L("够了，全剪。","Enough, cut them all.")],[N,L("岛一下子轻了，绕远路也来得及。","The island is suddenly light, fast enough for the long way.")],
    [N,L("18:30，准时进湖，客人们鼓掌。","At 18:30 it enters the lagoon on time, and the guests applaud.")],[N,L("你低头看玻璃地板，湖底白茫茫一片。","Through the glass floor, the lagoon bed is white.")],
    ["aisha",L("那些绳子上，挂的是珊瑚苗。","Those ropes carried coral seedlings.")],["aisha",L("舅公想把一片礁送回家。","Ali wanted to bring a reef home.")]],next:"end"},
- lostKeep:{place:"sea",time:"18:30",act:4,
-  lines:s=>[s.f.lostAt===1?["aisha",L("要剪，先剪我。","You'll have to cut me first.")]:["hassan",L("我还是照海图，走远路。","I'm sticking to the chart and the long way.")],
-   [N,L("岛慢慢地绕着外礁走。","The island crawls round the outer reef.")],[N,L("18:30，泻湖口在远处合上了。","At 18:30, far away, the lagoon mouth closes.")],
+ lostKeep:{place:"sea",time:"18:45",act:4,
+  lines:s=>[s.f.lostAt===1?["aisha",L("要剪，先剪我。","You'll have to cut me first.")]:s.f.lostAt===3?["vic",L("所有客人先撤，一个都不能留！","Everyone off first, every last guest!")]:["hassan",L("我还是照海图，走远路。","I'm sticking to the chart and the long way.")],
+   [N,L("岛慢慢地绕着外礁走。","The island crawls round the outer reef.")],[N,L("18:45，泻湖口在远处合上了。","At 18:45, far away, the lagoon mouth closes.")],
    [N,L("夜里，艾莎拉你潜到岛底。","That night Aisha takes you diving under the island.")],
    ["aisha",L("这三千根绳子，挂的是珊瑚苗。","These three thousand ropes carry coral seedlings.")],
    [N,L("月光下，你们把绳子一根根系在外礁上。","By moonlight, you tie the ropes to the outer reef, one by one.")]],next:"end"},
- end:{place:"lagoon",time:"19:00",act:4,kind:"end"}
+ end:{place:s=>s.f.lostAt&&!s.f.cut?"sea":"lagoon",time:"19:00",act:4,kind:"end"}
 };
 const ENDINGS=[
  {id:"home",stars:5,t:L("回家的礁","The Reef Comes Home"),hint:L("一根绳子都不剪，每一轮都当场拆穿。","Cut no rope, and break every claim on the first try.")},
@@ -174,11 +172,11 @@ function ending(s){if(s.f.lostAt)return s.f.cut?"empty":"moonlit";return !s.f.cu
 function epilogue(s,id){const out=[];
  if(id==="home")out.push(L("客人们隔着玻璃地板，看珊瑚苗一棵棵落到白礁上。","Through the glass floor the guests watch the seedlings settle on the white reef."),
   L("维克摘下胸牌：「明年首航，绳子我来系。」","Vic takes off his badge: “Next year's voyage, I'll tie the ropes.”"),L("艾莎说：「阿里说过，你会亲眼看见的。」","Aisha says: “Ali said you'd see it for yourself.”"));
- if(id==="sunset")out.push(s.f.cut?L("你把剪断的那根绳子系了回去。艾莎一晚上没跟你说话。","You tie the cut rope back on. Aisha doesn't speak to you all evening."):L("你拿错过一次证据，岛只差一分钟就赶不上了。","One wrong clue, and the island made it with a minute to spare."),
+ if(id==="sunset")out.push(s.f.cut?L("你把剪断的绳子系了回去，可艾莎一晚上没跟你说话。","You tie the cut rope back on, but Aisha doesn't speak to you all evening."):L("你拿错过证据，岛只差一分钟就赶不上了。","Wrong clues cost time: the island made it with a minute to spare."),
   L("湖底的白礁上，第一批珊瑚苗落了下去。","The first seedlings settle on the white reef."));
  if(id==="moonlit")out.push(L("你们错过了涨潮，可外礁上多了三千根绳子。","You missed the tide, but the outer reef has three thousand new ropes."),L("一年后，外礁上冒出了第一片彩色。","A year later, the first colour shows on the outer reef."));
- if(id==="empty")out.push(L("掌声很响，五星好评一条接一条。","The applause is loud. Five-star reviews pour in."),L("湖底还是白的。剪断的绳子，漂在远路上。","The lagoon is still white. The cut ropes drift along the long way."));
- if(s.secret)out.push(L("三十多年后，哈桑亲手掌舵，又一次穿过了家门口。","More than thirty years on, Hassan steered by hand through the gap he called home."));
+ if(id==="empty")out.push(L("掌声很响，五星好评一条接一条。","The applause is loud, and five-star reviews pour in."),L("湖底还是白的，剪断的绳子漂在远路上。","The lagoon stays white, and the cut ropes drift along the long way."));
+ if(s.secret)out.push(L("四十年后，哈桑亲手掌舵，又一次穿过了家门口。","Forty years on, Hassan steered by hand through the gap he called home."));
  return out}
 function tease(s){
  if(!s.visited.includes("suite"))return L("舅公的套房里，挂着一张 1985 年的照片。","In Ali's suite hangs a photo from 1985.");
@@ -191,17 +189,17 @@ const TRUTH=[
  [L("泻湖是舅公长大的地方，那里的礁早已白化。他造岛，是为了把礁送回家。","The lagoon was where Ali grew up, and its reef had bleached. He built the island to bring a reef home."),"clip"],
  [L("他只告诉了艾莎，要她别说：他想让你到了，亲眼看见。","He told only Aisha, and asked her to keep quiet: he wanted you to see it when you arrived."),null],
  [L("维克不是坏人。他以为那些只是旧压舱绳，还以为岛慢是在进水。","Vic was no villain. He thought they were old ballast ropes, and that a slow island must be leaking."),null],
- [L("礁缺口涨潮时 4 米深，舅公试航走过 12 次。海图却还标着「礁」。","At high tide the reef gap is 4 m deep; Ali crossed it 12 times. The chart still said “reef”."),"log"],
+ [L("礁缺口涨潮时 4 米深，舅公夜里独自试航走过 12 次。海图却还标着「礁」。","At high tide the reef gap is 4 m deep; Ali crossed it alone at night 12 times. The chart still said “reef”."),"log"],
  [L("吃水线三年没变：岛不是在沉，是在拖东西。","The waterline never moved: the island wasn't sinking, it was towing."),"draft"],
- [L("1985 年跟舅公穿过缺口的男孩，就是哈桑。","The boy who crossed the gap with Ali in 1985 was Hassan."),"photo"]];
+ [L("1985 年跟舅公穿过缺口的男孩，就是哈桑。","The boy who crossed the gap with Ali in 1985 was Hassan."),"boy"]];
 const ART="maldives-cover";
 window.ELSEWHERE_LIVES=window.ELSEWHERE_LIVES||{};
 window.ELSEWHERE_LIVES.maldives={id:"maldives",start:"plane",perTap:1,
  title:L("你继承了一座会航行的私人海岛。今天首航。","You inherit a private island that sails. Today is its maiden voyage."),
  kicker:L("平行人生 · 马尔代夫","PARALLEL LIFE · MALDIVES"),
  ui:{looks:L("还有时间看 %n 样（每样半小时）","Time for %n more looks (30 min each)"),look1:L("还有时间看 1 样（半小时）","Time for 1 more look (30 min)"),
-  back:L("回甲板 →","Back to the deck →"),onward:L("去驾驶台 →","To the bridge →"),again:L("再开一次首航","Sail the maiden voyage again")},
- people:PEOPLE,cards:{vic:{at:"letter",d:L("新来的经理，只想首航准时。","The new manager. He only wants to arrive on time.")},aisha:{at:"slow",d:L("潜水员，跟了舅公三年。","The diver. Three years at Ali's side.")},hassan:{at:"deck",d:L("船长，只信海图。","The captain. He trusts the chart.")}},
+  back:L("回甲板 →","Back to the deck →"),onward:L("去驾驶台 →","To the bridge →"),again:L("再开一次首航","Sail the maiden voyage again"),truth:L("这一天真正发生了什么","What really happened that day")},
+ people:PEOPLE,cards:{vic:{at:"letter",d:L("新来的经理，只想首航准时。","The new manager, who only wants to arrive on time.")},aisha:{at:"slow",d:L("潜水员，跟了舅公三年。","The diver, three years at Ali's side.")},hassan:{at:"deck",d:L("船长，只信海图。","The captain, who trusts the chart.")}},
  clues:CLUES,scenes:SCENES,endings:ENDINGS,secret:SECRET,truth:TRUTH,ending,epilogue,tease,
  places:{chart:L("海图室","the chart room"),engine:L("机舱","the engine room"),suite:L("舅公的套房","Ali's suite")},
  card:{tease:L("舅公留给你一座会航行的浮岛。日落前要开进他的泻湖，可岛慢了一半，经理要剪掉岛底的绳子。","Your great-uncle left you an island that sails. It must reach his lagoon by sunset, but it is half as fast as it should be, and the manager wants to cut the ropes underneath."),
