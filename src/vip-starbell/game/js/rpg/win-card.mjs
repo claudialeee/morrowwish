@@ -33,7 +33,7 @@ export const CHAPTER=Object.freeze({
   go:["你信我，我就一步都没绕——下回也一样！","You trusted me, and I didn't take one wrong turn. Next time too!"]},
  joined:["栖蓝加入了队伍！战斗里点她的头像，就能换她上场。","Skye joined your team! In a fight, tap her portrait to switch her in."],
  question:["下一座古铃在眠根林。暮铃的铃坠，为什么会回答你的铃？","The next bell is in Rootsleep. Why does Luna's pendant answer your bell?"],
- lands:[["风铃镇","Windchime"],["眠根林","Rootsleep"],["千灯城","Lantern City"],["月镜书库","Moonmirror"],["云脊群岛","Skyspine"],["星坠原","Starfall"]]});
+ lands:[["风铃镇","Windchime"],["眠根林","Rootsleep"],["千灯城","Lantern City"],["云脊群岛","Skyspine"],["月镜书库","Moonmirror"],["星坠原","Starfall"]]/* story-1: canon order (campaign.mjs regions: harbor, forest, forge, sky, library, starfall) */});
 
 // Skye, after the bell-room fight: hurt and refusing (director 09:38Z: the card's state wins). H-05 opens on that hurt; Alder's praise turns her, and she joins once, in H-05.
 export const SKYE=Object.freeze({
