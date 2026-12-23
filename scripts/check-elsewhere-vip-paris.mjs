@@ -128,4 +128,28 @@ if(LIFE.groupN!==1||LIFE.oneSentence!==true)fail('Paris must set groupN:1 and on
 if(/groupN|oneSentence/.test(fs.readFileSync(dir+'life-moon.js','utf8')))fail('Moon must not set the one-line options');
 // Name cards land on the tap that names the person.
 {core.use('paris',null,{track(){},lang:()=>'zh'});LANG='zh';const g=core.beats().flat().find(l=>l&&l.card==='emile');if(!g||!String(g[1]).includes('埃米尔'))fail('Émile\'s name card must sit on the tap that names him: '+JSON.stringify(g))}
-console.log('elsewhere vip paris: OK ('+pairs+' string pairs, '+taps+' taps checked, '+routes.size+' routes, endings '+JSON.stringify(seenEnd)+', lunch routes '+pairsDone.length+')');
+// Rule H1 (scorer A, 11:09Z 12-23): after a wrong clue in any duel round, the first screen the tap opens shows your card
+// and Helene's one-sentence reason, zh and en, before the heart line. The tap handler moves s.beat to the first new beat
+// (life-engine.js: queue(), s.beat=min(beats before the pick, beats after - 1)); this replays that on the real beats and html().
+let h1=0;const h1Rounds=new Set(),esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+for(const pol of [policy({offer:'keep',place:['bakery','cafe'],look:open=>open[0],duel:'wrong'}),policy({offer:'return',place:['cafe','stall'],look:()=>null,duel:'wrong'}),policy({offer:'keep',place:['stall','cafe'],look:()=>null,duel:'rand'}),policy({offer:'keep',place:['cafe','bakery'],look:open=>open[0],duel:'rand'})]){
+ core.use('paris',{v:1,found:[],secret:false,runs:0,run:null},opts);
+ for(let step=0;step<300&&core.scene().kind!=='end';step++){const sc=core.scene();
+  if(sc.kind==='jump'){if(!core.s.jumped)core.jump();else core.next();continue}
+  if(sc.kind==='hub'){if(core.s.visited.length>=sc.max){core.next();continue}core.visit(pol.place(val(sc.spots,core.s).filter(p=>!core.s.visited.includes(p)),core.s));continue}
+  if(sc.kind==='search'){const open=sc.spots.map((p,i)=>i).filter(i=>!core.s.looked.includes(i));const i=core.lookLeft()>0&&open.length?pol.look(open,core.s):null;if(i==null)core.next();else core.look(i);continue}
+  if(sc.choices&&!core.s.res){const list=core.choicesOf(),x=pol.pick(list,core.s,sc),r=roundOf(core.s.at),n0=core.beats().length;core.pick(x.i);
+   if(r&&!okFor(r,x.c.card)){const all=core.beats(),b=Math.min(n0,all.length-1);core.s.beat=b;const cause=x.c.res(core.s)[0];if(cause[0]!=='helene')fail('a wrong card must answer with Helene\'s reason');
+    for(const L of ['zh','en']){LANG=L;const txt=g=>g.map(l=>T(l[1],L)).join(' '),first=all[b]||[],seen=all.slice(b).map(txt).join(' '),why=T(cause[1],L);
+     if(first.length&&first.every(l=>l[0]==='fx'))fail(`H1: round ${r} miss (${x.c.card}, ${L}) opens on the bare heart line`);
+     const head=why.match(L==='zh'?/[^。！？]+[。！？]?/:/[^.!?]+[.!?]?/)[0].trim();
+     const iWhy=seen.indexOf(head),iFx=all.slice(b).findIndex(g=>g.some(l=>l[0]==='fx'));
+     if(iWhy<0)fail(`H1: round ${r} miss (${x.c.card}, ${L}) never shows the reason "${head}" after the tap`);
+     if(iFx>=0&&all.slice(b,b+iFx).map(txt).join(' ').indexOf(head)<0)fail(`H1: round ${r} miss (${x.c.card}, ${L}) shows the heart line before the reason`);
+     if(!core.html().includes(esc(txt(first)).slice(0,8)))fail(`H1: round ${r} miss (${x.c.card}, ${L}): the rendered screen is not the first new beat`);
+     if(L==='zh'&&zsize(why)>20)fail('H1: reason over 20 Han: '+why)}
+    LANG='zh';h1++;h1Rounds.add(r)}
+   continue}
+  core.next()}}
+if(h1<3||![1,2].every(r=>h1Rounds.has(String(r))))fail('H1 probe saw too few misses: '+h1+' in rounds '+[...h1Rounds]);
+console.log('elsewhere vip paris: OK ('+pairs+' string pairs, H1 '+h1+' wrong-clue screens show the reason (rounds '+[...h1Rounds].sort()+'), '+taps+' taps checked, '+routes.size+' routes, endings '+JSON.stringify(seenEnd)+', lunch routes '+pairsDone.length+')');

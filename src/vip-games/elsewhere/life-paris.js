@@ -61,9 +61,11 @@ function duel(n){return {place:"stairs",time:s=>"18:"+String(30+5*(n-1)+(s.f.mis
   out.push(["helene",ROUNDS[n].claim]);return out},
  // Every clue you hold is a card; one wrong card costs a heart and that round asks again.
  choices:s=>Object.keys(CLUES).filter(c=>has(s,c)&&!s.f["t"+n+c]).map(c=>({t:SAY[c],card:c,ev:c,
-  do:s=>{if(ROUNDS[n].ok.includes(c)){s.f["r"+n]=true;s.used.push(c)}else{s.f.miss=(s.f.miss||0)+1;s.f["t"+n+c]=true}},
+  do:s=>{if(ROUNDS[n].ok.includes(c)){s.f["r"+n]=true;s.used.push(c)}else{s.f.miss=(s.f.miss||0)+1;s.f.pend=c}},
   res:s=>s.f["r"+n]?[["helene",HIT[c]],["fx",L("说中了","That landed")]]:[["helene",MISS[c]],["fx",hearts(s)>0?L("可信度 −1","One heart lost"):L("可信度用完了","No hearts left")]]})),
- next:s=>hearts(s)<=0?"lost":!s.f["r"+n]?"duel"+n:n<rounds(s)?"duel"+(n+1):"reveal"}}
+ // Rule H1: a wrong card is marked tried only on Continue (as Tokyo's retry), so the miss screen keeps its lines and the
+ // first beat after the pick is your card and her answer (the cause), not the bare heart line.
+ next:s=>{if(s.f.pend){s.f["t"+n+s.f.pend]=true;s.f.pend=null}return hearts(s)<=0?"lost":!s.f["r"+n]?"duel"+n:n<rounds(s)?"duel"+(n+1):"reveal"}}}
 
 // The lunch hour: each look costs half an hour; two places fit in two hours.
 const clockAt=s=>{const m=13*60+s.visited.length*60+s.looked.length*30;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
