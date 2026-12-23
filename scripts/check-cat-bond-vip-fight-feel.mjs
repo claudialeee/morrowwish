@@ -450,6 +450,35 @@ sandbox.window.MorrowwishI18n = { get: () => 'en', set() {}, t: x => x };
   const long = !!b.coach && !b.coach.short && b.coach.steps.some(s => s.key === 'dodge');
   check(long && !document.documentElement.classList.contains('cb-no-dodge') && b.dodge() !== false, `the long coach (it has a Dodge step) keeps Dodge on screen and working (long ${long})`);
 }
+// Supervisor day13 r2 #3: after that coach finishes (this.coach goes null), Dodge stays on screen and working.
+{
+  const b = game.battle; b.coach = null; b._coachHighlight = null; game.updateBattleUI(); const m = b.me(); m.dodgeCd = 0;
+  check(!document.documentElement.classList.contains('cb-no-dodge') && b.dodge() !== false, `after the long coach ends, Dodge stays on screen and working`);
+}
+// Supervisor day13 r2 #2: away input in the 0.9 s quiet time before the 「！」 is not a read. Wander away for 4 frames while
+// no 「！」 shows, then stand still at 100 px through the whole 「！」: no gold ring (it is pounced or clawed instead).
+{
+  const b = F3(); toStep(b, 'finish'); const me = b.me(), e = b.liveEnemies()[0];
+  const K = game.keys = game.keys || {}; for (const k in K) K[k] = false;
+  let res = null, quiet = 0;
+  for (let k = 0; k < 60 * 20 && res === null; k++) {
+    const bang = P.warnCue.call(b, e, me), q = e._f1LessonRead && !bang && e.swipeCd >= 0.7;
+    if (!q) quiet = 0; K['a'] = q && quiet++ < 4;
+    if (!K['a']) { me.x = e.x - 100; me.y = e.y; }
+    const s0 = e._f1Strikes || 0, o0 = e._opens || 0; tick(b);
+    if ((e._f1Strikes || 0) > s0 && e._f1FirstDone && (e._f1Strikes || 0) >= 3) res = { ring: (e._opens || 0) > o0 };
+    if (e.hp < e.maxhp * 0.5) e.hp = e.maxhp * 0.9;
+  }
+  K['a'] = false;
+  check(res && !res.ring, `fight 3: away input only before the 「！」, then standing still, opens no ring (${JSON.stringify(res)})`);
+}
+// Supervisor day13 r2 #1: a staggered cat that is switched out still recovers (every team cat's stagger counts down).
+{
+  const b = fight(2, { team: ['tangyuan', 'doudou'] }); toStep(b, 'finish');
+  const a = b.team[0]; a._clawStagger = 0.5; b.active = 1;
+  for (let k = 0; k < 60; k++) b.update(1 / 60);
+  check(b.team.length >= 2 && !(a._clawStagger > 0), `fight 3: a switched-out cat's stagger ends within 1 s (left ${a._clawStagger})`);
+}
 sandbox.window.MorrowwishI18n = { get: () => 'en', set() {}, t: x => x };
 // Item 2: fight 4's steer line is the mood read only; fight 5's carries the Ultimate-finish 🙈 rule.
 for (const [cc, lang] of [[3, 'zh'], [3, 'en'], [4, 'zh'], [4, 'en']]) {

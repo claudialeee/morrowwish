@@ -4053,7 +4053,8 @@ class CaptureBattle {
     return true;
   }
   // Rev 10: Dodge is hidden in fights 1-2, unless the long 5-step coach runs there and teaches it (supervisor day13 #4).
-  dodgeHidden() { return !!this.noDodgeFight && !this.autoMode && !(this.coach?.steps || []).some(s => s.key === 'dodge'); }
+  // Supervisor day13 r2: a coach that teaches Dodge keeps it on for the rest of the fight (this.coach goes null at the end).
+  dodgeHidden() { if ((this.coach?.steps || []).some(s => s.key === 'dodge')) this._coachTaughtDodge = true; return !!this.noDodgeFight && !this.autoMode && !this._coachTaughtDodge; }
   dodge(f) {
     f = f || this.me(); if (f.dodgeCd > 0) return false;
     if (f === this.me() && this.dodgeHidden()) return false;   // rev 10: hidden in fights 1-2
@@ -4898,7 +4899,7 @@ class CaptureBattle {
     // holding its wind-up, one line says to push away, the stick pulses away, and play resumes only on an away input.
     if (this._f1Freeze) { this.tickF1Freeze(dt); return; }
     if (this._f1NowT > 0) { this._f1NowT = Math.max(0, this._f1NowT - dt); if (!this._f1NowT) this._f1LessonLine = null; }
-    { const m = this.me?.(); if (m && m._clawStagger > 0) m._clawStagger = Math.max(0, m._clawStagger - dt); }   // fight 3's cost
+    for (const m of this.team || []) if (m && m._clawStagger > 0) m._clawStagger = Math.max(0, m._clawStagger - dt);   // fight 3's cost (supervisor day13 r2: every team cat, a switched-out cat too)
     const realDt = dt;                 // unscaled frame time for cinematic timers
     // Trait system: per-frame poll for traits that need position/stillness/field
     // checks. Each team cat gets its trait polled; trait effect/condition decides
@@ -5258,7 +5259,8 @@ class CaptureBattle {
         if (teach && armed && near1 && !this._f1LessonDone && !this._f1Freeze && e.swipeCd > 0 && e.swipeCd < 0.6 && this.warnCue(e, me1)) this._f1Freeze = e;
         // C RETURN 1dfde586 part (b) (day11): a read is MY input stepping away (stick or keys pointing away from the wild cat)
         // during the wind-up, or a dodge. Hit knockback that shoves the wild cat out of reach while I mash does not count.
-        if (armed && me1 && (me1._mvx || me1._mvy)) {
+        // Supervisor day13 r2: only while the 「！」 shows (swipeCd < 0.7); away input in the 0.9 s quiet time is not a read.
+        if (armed && e.swipeCd < 0.7 && me1 && (me1._mvx || me1._mvy)) {
           const ax = me1.x - e.x, ay = me1.y - e.y, al = Math.hypot(ax, ay) || 1, ml = Math.hypot(me1._mvx, me1._mvy) || 1;
           if ((me1._mvx * ax + me1._mvy * ay) / (al * ml) > 0.3) e._f1Stepped = true;
         }
