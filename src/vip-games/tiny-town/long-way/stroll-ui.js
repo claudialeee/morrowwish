@@ -1341,8 +1341,8 @@ function renderJournal(){
   const p=P||{moments:{},people:{},gear:[],postcards:[],catches:{}};
   const found=Object.keys(p.moments||{}).filter(id=>MOM[id]).length;
   let h='<div class="lw-bar"><span class="lw-bar-title">'+esc(t('jTitle'))+'</span><span class="lw-bar-btns">'+btn('jBack',t('back'))+'</span></div>'+
-    '<div class="lw-stats">'+[[t('jDays'),p.days||0],[t('jBest'),p.best||0],[t('jFound'),found+'/'+MOMENTS.length],[t('jPcs'),arr(p.postcards).length]].map(([k,v])=>'<div class="lw-stat"><span class="k">'+esc(k)+'</span><span class="v">'+esc(v)+'</span></div>').join('')+'</div>'+
-    '<div class="lw-tabs" role="tablist">'+['moments','people','gear','postcards'].map(id=>'<button type="button" role="tab" class="lw-tab" data-act="jTab" data-id="'+id+'" aria-selected="'+(jTab===id)+'">'+esc(t('j'+id[0].toUpperCase()+id.slice(1)))+'</button>').join('')+'</div>';
+    '<div class="lw-stats">'+[[t('jDays'),p.days||0],...(chOff()?[]:[[t('jBest'),p.best||0]]),[t('jFound'),found+'/'+MOMENTS.length],...(chOff()?[]:[[t('jPcs'),arr(p.postcards).length]])].map(([k,v])=>'<div class="lw-stat"><span class="k">'+esc(k)+'</span><span class="v">'+esc(v)+'</span></div>').join('')+'</div>'+
+    '<div class="lw-tabs" role="tablist">'+['moments','people','gear'].concat(chOff()?[]:['postcards']).map(id=>'<button type="button" role="tab" class="lw-tab" data-act="jTab" data-id="'+id+'" aria-selected="'+(jTab===id)+'">'+esc(t('j'+id[0].toUpperCase()+id.slice(1)))+'</button>').join('')+'</div>';
   h+='<section class="lw-panel">';
   const open=openZoneSet();
   if(jTab==='moments'){
@@ -1395,7 +1395,7 @@ function postcardHTML(pc){
   if(!who&&typeof o.id==='string'){const mm=o.id.match(/^invite-([a-z_]+)-/);if(mm&&personById(mm[1]))who=mm[1]}
   const cap=o.title?tr(o.title):who&&personById(who)?personName(who):day!=null?fmt('jPostcard',{d:(+day)+1,n:ms.length||o.count||5}):tr(o.name)||String(o.id||'');
   return '<figure class="lw-postcard"><img src="'+SCENE+'" alt="" loading="lazy"><figcaption><small>'+esc(t('postcardFrom'))+'</small><strong>'+esc(cap)+'</strong>'+
-    (ms.length?'<span>'+esc(ms.map(id=>MOM[id].icon||'★').join(' '))+'</span>':'')+(o.points!=null?'<span class="lw-muted">★ '+esc(o.points)+' '+esc(t('points'))+'</span>':'')+'</figcaption></figure>';
+    (ms.length?'<span>'+esc(ms.map(id=>MOM[id].icon||'★').join(' '))+'</span>':'')+(o.points!=null&&!chOff()?'<span class="lw-muted">★ '+esc(o.points)+' '+esc(t('points'))+'</span>':'')+'</figcaption></figure>';
 }
 
 /* ---------- modals ---------- */
@@ -1435,7 +1435,8 @@ let h0x='';
 function eveningHTML(){h0x='';
   const m=eve||{};const firsts=new Set(arr(m.firsts).map(idOf));const sav=arr(m.savoured).map(idOf);
   let h='<p class="lw-eyebrow">'+esc(fmt('eveTitle',{d:(+m.day||0)+1}))+'</p>'+storyHTML(storyOf('evening',Object.assign({dayIndex:+m.day||0},m),P))+
-    '<div class="lw-score"><strong>★ '+esc(m.points!=null?Math.round(m.points):0)+'</strong> '+esc(t('points'))+'</div>';
+    /* director 08:2xZ (A reading a): before Day 6 no shown number may hang on an untaught rule (chain, ×2, timing): no score */
+    ((+m.day||0)<5?'':'<div class="lw-score"><strong>★ '+esc(m.points!=null?Math.round(m.points):0)+'</strong> '+esc(t('points'))+'</div>');
   /* tt-10 fix round (bar B, screen 069): the card shows one goal line for tomorrow; everything else folds under one line */
   const h0=h;h='';{const gl=storyCall('goal',m,P),ql=m.quest?storyCall('questLine',m.quest):null;
     const g1=ql&&(ql.en||ql.zh)?ql:gl&&(gl.en||gl.zh)?gl:null;if(g1)h0x=lean(tr(g1));
@@ -1463,7 +1464,7 @@ function eveningHTML(){h0x='';
     h+='<p class="nz-eve-pull">'+(ts?esc(fmt('eveTomSense',{s:(CUE_GLYPH[ts]?CUE_GLYPH[ts]+' ':'')+t('s_'+ts)}))+'<br>':'')+(all?esc(fmt('eveFound',{n:Object.keys(P.moments||{}).length,m:all})):'')+'</p>'}
   const tm=arr(m.tomorrow).length;
   h+='<h3 class="lw-h3">'+esc(fmt('eveTomorrow',{n:tm}))+'</h3>'+(tm?'<p class="lw-muted">'+esc(t('eveTomorrowSub'))+'</p>':'');
-  if(m.postcard)h+='<h3 class="lw-h3">'+esc(t('evePostcard'))+'</h3>'+postcardHTML(m.postcard);
+  if(m.postcard&&(+m.day||0)>=5)h+='<h3 class="lw-h3">'+esc(t('evePostcard'))+'</h3>'+postcardHTML(m.postcard);
   h=h0+(h0x?'<p class="nz-goal nz-eve-one"><b>'+esc(h0x)+'</b></p>':'')+'<details class="nz-eve-more"><summary>'+esc(t('eveMore'))+'</summary>'+h+'</details>';h0x='';
   return h+'<div class="lw-row end">'+btn('journal',t('journalBtn'))+btn('next',t('nextDay'),'primary')+'</div>';
 }
