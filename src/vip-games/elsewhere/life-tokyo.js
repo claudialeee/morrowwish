@@ -5,8 +5,8 @@
  * Levels: 1 backstage (tap, jump; cannot be lost), 2 after rehearsal (a choice that is remembered; cannot be lost),
  * 3 the search (each look costs 5 minutes, two of three places; cannot be lost), 4 the face-off at the lift (show the clue
  * that breaks the underlined words; a wrong one costs credibility; only a nod plus credibility 0 loses).
- * The surprise (the album went on sale before the voice cracked) is planted at 0:10, found on a sign during the search
- * begins, and paid off in the last round. Signed v2 build fixes (OUTLINE-VERDICTS 07:11Z): one cause for the crack (no old
+ * The surprise (the album went on sale before the voice cracked) is planted at 0:10, can be found on a sign at the merch
+ * stand during the search, and is paid off in the last round. Signed v2 build fixes (OUTLINE-VERDICTS 07:11Z): one cause for the crack (no old
  * earpiece), the 18:00 sign is found at the merch stand (not handed over), and no crescent letter. */
 (()=>{"use strict";
 const L=(zh,en)=>[zh,en];
@@ -40,7 +40,7 @@ const ROUND={
   rebut:{v1:L("嗓子疼不疼，跟录音什么时候排的无关。","Whether your throat hurts says nothing about when we booked it.")}}};
 // What happens when a clue breaks the line. The last round pays off the surprise in two lines.
 const HIT={
- 1:[["ken",L("……FX-3，是我开的。","…I'm the one who switched on FX-3.")],[N,L("阿健低下头，跑回音控台关掉了 FX-3。","Ken hangs his head and runs back to switch FX-3 off.")]],
+ 1:[["ken",L("……FX-3，是我开的。","…I'm the one who switched on FX-3.")],[N,L("阿健低下头，掏出钥匙跑回音控台，关掉了 FX-3。","Ken hangs his head, takes out his key and runs to switch FX-3 off.")]],
  2:[[N,L("莉子抬起头，眼圈红了。","Riko looks up, her eyes red.")],["riko",L("那杯茶，我自己也喝了。","I drank that tea myself.")]],
  3:{alb:[[N,L("这张现场专辑，18:00 就在卖。","This live album was on sale at 18:00.")],[N,L("你的声音，18:28 才破。","Your voice only cracked at 18:28.")]],
   ship:[[N,L("这批专辑，17:30 就到了货。","These albums arrived at 17:30.")],[N,L("你的声音，18:28 才破。","Your voice only cracked at 18:28.")]],
@@ -61,7 +61,7 @@ function duel(n){return {place:"lift",time:n===1?"18:50":n===2?"18:54":"18:57",a
    [N,L("他转身指向暖场新人莉子。","He turns and points at Riko, the opening act.")],["kuro",ROUND[2].claim]];
   return [[N,L("黑泽笑了笑，换了个说法。","Kurosawa smiles and changes his story.")],["kuro",ROUND[3].claim]]},
  choices:s=>Object.keys(CLUES).filter(c=>CLUES[c].say&&has(s,c)&&!s.used.includes(c)&&!(s.f["tried"+n]||[]).includes(c)).map(c=>{const C=CLUES[c];
-  if(ROUND[n].right.includes(c))return {t:C.say,ev:c,card:c,do:s=>{s.used.push(c);s.f["won"+n]=true},res:[caughtLine,...(n===3?HIT[3][c]:HIT[n])]};
+  if(ROUND[n].right.includes(c))return {t:C.say,ev:c,card:c,do:s=>{s.used.push(c);s.f["won"+n]=true},res:[caughtLine,...((n===3?HIT[3][c]:HIT[n])||[])]};
   return {t:C.say,ev:c,card:c,do:s=>{s.f.cred=Math.max(0,cred(s)-1);s.f.miss=true;s.f.misses=(s.f.misses||0)+1;s.f["tried"+n]=[...(s.f["tried"+n]||[]),c]},
    res:s=>[["kuro",ROUND[n].rebut[c]||L("这说明不了什么。","That proves nothing.")],["fx",L("这一条他接住了。","He has an answer for that one.")],lostLine(s)]}}),
  next:s=>{if(s.f.miss){s.f.miss=false;if(cred(s)<=0)return s.f.shake?"over":"lip";s.f["retry"+n]=true;return "duel"+n}
@@ -87,7 +87,7 @@ const SCENES={
   next:"offer"},
  // Level 2: one choice, and it is remembered. Both answers lead to the same clue.
  offer:{place:"stage",time:"18:30",act:2,beats:true,coach:L("点头，还是摇头？","Nod, or shake your head?"),
-  lines:[[N,L("你不敢再唱，制作人黑泽笑着拍拍你的肩。","Afraid to sing again, you feel producer Kurosawa pat your shoulder.")],
+  lines:[[N,L("你不敢再唱，制作人黑泽笑着拍拍你的肩。","You freeze, and producer Kurosawa smiles and pats your shoulder.")],
    ["kuro",L("放录音，你对口型，点头就行。","We'll play the recording and you lip-sync, so just nod.")]],
   choices:[
    {t:L("点头","Nod"),do:s=>{s.f.nod=true},
@@ -98,13 +98,13 @@ const SCENES={
      [N,L("他锁上音控室的门，走了。","He locks the sound booth and walks off.")]]}],
   next:"desk"},
  desk:{place:"desk",time:"18:33",act:2,beats:true,clue:"fx3",
-  lines:s=>s.f.shake?[[N,L("小雪追上你，塞来她的手机。","Yuki catches up and slips you her phone.")],["yuki",L("音控台，我从门缝里拍的。","I shot the sound desk through the door.")],
-   [N,L("照片角落里，音控师阿健低着头。","In the corner of the photo, Ken, the sound engineer, hangs his head.")],["yuki",L("我站你这边。","I'm on your side.")],["yuki",L("黑泽还在追问莉子，彩排前给你泡的是什么茶。","Kurosawa is grilling Riko about the tea she made you before rehearsal.")],
+  lines:s=>s.f.shake?[[N,L("小雪追上你，塞来她的手机。","Yuki catches up and slips you her phone.")],["yuki",L("我站你这边。","I'm on your side.")],["yuki",L("黑泽还在追问暖场的莉子，彩排前给你泡的是什么茶。","Kurosawa is grilling Riko, the opening act, about the tea she made you.")],
+   ["yuki",L("音控台，我从门缝里拍的。","I shot the sound desk through the door.")],[N,L("照片角落里，音控师阿健低着头。","In the corner of the photo, Ken, the sound engineer, hangs his head.")],
    [N,L("照片正中，你的声道上 FX-3 被拧到了底。","In the middle, FX-3 on your channel is turned all the way up.")]]:
    [[N,L("黑泽走了，音控台前只剩你和阿健。","Kurosawa leaves you at the sound desk with Ken.")],[N,L("音控师阿健背对着你，假装很忙。","Ken, the sound engineer, keeps his back to you and looks busy.")],
    [N,L("你的声道上，一个 FX-3 旋钮被拧到了底。","On your channel, a knob marked FX-3 is turned all the way up.")]],
   next:"plan"},
- // Level 3: three places, time for two; each look costs five minutes. The search opens on the stand's sign.
+ // Level 3: three places, time for two; each look costs five minutes. The 18:00 sign is one look at the merch stand.
  plan:{place:"backstage",time:s=>s.visited.length?"18:45":"18:35",act:3,kind:"hub",
   lines:s=>s.visited.length?[[N,L("还来得及再去一处。","There's time for one more place.")]]:
    [[N,L("没人告诉过你，FX-3 是什么。","Nobody ever told you what FX-3 does.")],[N,L("离开场还有 25 分钟，三个地方只来得及去两处。","Twenty-five minutes left: three places, time for two.")]],
@@ -125,7 +125,7 @@ const SCENES={
    {t:L("莉子的茶壶","Riko's teapot"),res:[[N,L("一壶蜂蜜茶，她给自己也倒了一杯。","A pot of honey tea, and she poured herself a cup.")]]},
    {t:L("镜子","The mirror"),res:[[N,L("镜子边上，贴满了你的海报。","Your posters line the edge of her mirror.")]]}]},
  dress:{place:"dress",time:clockAt,act:3,kind:"search",looks:LOOKS,
-  lines:[[N,L("你回到自己的化妆间。","You go back to your own dressing room.")],[N,L("离开场只剩一点时间了。","There's little time left before the show.")]],
+  lines:[[N,L("你回到自己的化妆间。","You go back to your own dressing room.")],[N,L("化妆台上，堆满了花和卡片。","Your dressing table is piled with flowers and cards.")]],
   spots:[
    {t:L("演出服","Your stage costume"),res:[[N,L("今晚的演出服挂着，领口缝着你的名字。","Tonight's costume hangs ready, your name stitched in the collar.")]]},
    {t:L("抽屉里的粉丝信","The fan letter in the drawer"),clue:"star",res:[[N,L("这是十年前涩谷街头，你收到的第一封粉丝信。","It's your first fan letter, from a Shibuya street ten years ago.")],[N,L("没有署名，只画着一颗星。","There's no name, only a drawn star.")]]},

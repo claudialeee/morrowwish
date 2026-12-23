@@ -44,6 +44,7 @@ function play(lang,runs,policy,script={}){
    for(const t of [...LIFE.epilogue(st,st.ending),...(LIFE.tease(st)?[LIFE.tease(st)]:[])])pair(t,'ending '+st.ending);return {st,trail}}
   for(const l of [...(val(sc.lines,st)||[]),...(st.res||[]),...st.looked.flatMap(i=>st['out_'+i]||[])])if(l&&l[0]!=='clue'&&l[0]!=='pick')pair(l[1],st.at);
   if(sc.choices&&!st.res)for(const {c} of core.choicesOf())pair(val(c.t,st),st.at+' choice');
+  if(st.at==='duel3'&&st.res&&st.f.won3){stats.payoffs=(stats.payoffs||0)+1;if(!JSON.stringify(st.res).includes('18:28'))fail('the last round must pay off the surprise (18:28)')}
   if(sc.claim)pair(val(sc.claim,st)[1],st.at+' claim');if(sc.meter)for(const m of val(sc.meter,st))pair(m,st.at+' meter');
   trail.push(st.at);
   const h=core.html().replace(/<details[\s\S]*?<\/details>/g,'');stats.screens++;
@@ -104,8 +105,10 @@ for(const nod of [true,false]){const r=play('zh',0,'sloppy',{nod});tally(r);if(r
 {let got=false;for(let k=0;k<200&&!got;k++){const r=play('en',1,'careful',{nod:false,places:['dress','merch'],looks:{dress:[1,0]}});tally(r);got=r.st.secret}if(!got)fail('secret ending unreachable')}
 for(const nod of [true,false]){const r=play('en',2,'careful',{skip:true,nod});tally(r);if(r.trail[0]!=='wake'||r.trail[1]!=='break'||r.st.ending!=='five')fail('a skipped night did not play through: '+r.trail.slice(0,3).join('>')+' '+r.st.ending)}
 // Signed build fixes: one cause for the crack (no earpiece clue), the 18:00 sign is found at the merch stand, no crescent.
-{const src=fs.readFileSync(dir+'life-tokyo.js','utf8');if(/☾|玛戈|Margot/.test(src))fail('the cross-life crescent and Margot are cut');if(LIFE.clues.ear||/耳返被扔|旧耳返/.test(src))fail('the broken voice has one cause: no old earpiece');
- if(LIFE.scenes.plan.clue)fail('the 18:00 sign is found, not handed over on entering the search');if(!LIFE.scenes.merch.spots.some(x=>x.clue==='alb'))fail('the 18:00 sign must be found at the merch stand')}
+{const src=fs.readFileSync(dir+'life-tokyo.js','utf8');if(/☾|玛戈|Margot/.test(src))fail('the cross-life crescent and Margot are cut');if(LIFE.clues.ear||/耳返被扔|旧耳返|old earpiece|earpiece in the bin/i.test(src))fail('the broken voice has one cause: no old earpiece');
+ if(LIFE.scenes.plan.clue)fail('the 18:00 sign is found, not handed over on entering the search');if(!LIFE.scenes.merch.spots.some(x=>x.clue==='alb'))fail('the 18:00 sign must be found at the merch stand');
+ for(const [id,sc] of Object.entries(LIFE.scenes))if(sc.clue==='alb')fail('the 18:00 sign is never an entry clue: '+id);
+ if(/18:00/.test(JSON.stringify(LIFE.scenes.plan)))fail('the search hub must not name the 18:00 sign')}
 // The title screen (shown when a saved night resumes) uses the same prefixed cover as the scenes.
 {const eng=fs.readFileSync(dir+'life-engine.js','utf8'),th=(eng.match(/function titleHtml\(\)\{[\s\S]*?\n\}/)||[''])[0];if(!/coverSvg\(\)/.test(th)||/opts\.art\?\.\(life\.id\)\|\|""/.test(th))fail('the title screen must use the prefixed cover')}
 // Replay: the opening can be skipped from the second night; the skip lands on the rehearsal with the throat clue kept.
@@ -120,5 +123,6 @@ const dreams=fs.readFileSync(dir+'dreams.js','utf8'),idx=fs.readFileSync(dir+'in
 if(!/K=new Set\(\["morrowwish\.language"/.test(idx))fail('bar C: the VIP page must share the homepage language key unprefixed');
 if(/navigator\.language/.test(dreams)||!/getItem\("morrowwish\.language"\)[\s\S]{0,200}return "zh"\}\)\(\);/.test(dreams))fail('bar C: with no saved choice the game must open in Chinese');
 if(!/<script defer src="\/elsewhere\/life-tokyo\.js[^"]*"><\/script>\s*<script defer src="\/elsewhere\/life-engine\.js/.test(idx))fail('index.html must load life-tokyo.js before the engine');
+if(!stats.payoffs)fail('no last-round payoff was ever shown');
 console.log(`Elsewhere VIP tokyo: ${pairs} bilingual pairs; ${stats.runs} nights (${careful} careful) all end; endings ${JSON.stringify(endings)}, secret ${stats.secret}; `+
- `lost (★1) ${stats.lost}, only after a nod at credibility 0; level 1 never loses; ${stats.taps} taps one sentence each; ${stats.screens} screens, at most ${stats.maxInstr} instruction text; bar C homepage language`);
+ `lost (★1) ${stats.lost}, only after a nod at credibility 0; level 1 never loses; 18:28 payoff on ${stats.payoffs} last-round screens; ${stats.taps} taps one sentence each; ${stats.screens} screens, at most ${stats.maxInstr} instruction text; bar C homepage language`);
