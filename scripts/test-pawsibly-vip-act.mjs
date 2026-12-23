@@ -230,9 +230,9 @@ check('rooms 3-8 are longer: 2 fish out at a time, each one taken brings the nex
  const n=s.fish[2],d=Math.hypot(n.x-s.cat.x,n.y-s.cat.y);for(const q of s.queue)assert.ok(Math.hypot(q.x-s.cat.x,q.y-s.cat.y)<=d+1e-9,'it is the farthest queued spot');
  assert.ok(s.events.some(e=>e.type==='fishOut'));
  // 5 fish and plenty of points: still shut; the 6th opens it.
- s.got=5;s.score=5000;s.susp=0;place(g,s.door.x+.5,s.door.y+.5);g.test.step(.1);assert.equal(s.done,false);assert.equal(g.test.coach(),'6 fish open the cat flap\nFish 5/6 · points ✓ · then the cat flap','the hint line sits above the goal line, which stays');
+ s.got=5;s.score=5000;s.susp=0;place(g,s.door.x+.5,s.door.y+.5);g.test.step(.1);assert.equal(s.done,false);assert.equal(g.test.coach(),'6 fish open the cat flap','the hint takes the coach row');assert.equal(g.el('todo').getAttribute('aria-label'),'Fish 5/6 · points ✓ · then the cat flap','the goal stays in the strip');
  s.got=6;g.test.step(.1);assert.equal(s.result?.kind,'escape');
- g.test.step(0);const z=bootStage(6,{lang:'zh',storedLang:'zh',rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,/\n鱼 0\/6 · 分 0\/2000 · 然后去猫门$/);
+ g.test.step(0);const z=bootStage(6,{lang:'zh',storedLang:'zh',rules:'room'});z.test.step(.1);assert.equal(z.el('todo').getAttribute('aria-label'),'鱼 0/6 · 分 0/2000 · 然后去猫门');
 });
 
 check('decoy: a crash sends the owner to check it, and fish taken meanwhile score x2 (a sighting search does not count); first time, a hint',()=>{
@@ -300,13 +300,13 @@ check('creaky floorboards: stepping on one is heard every time (not while standi
 
 check('the goal is on screen in the opening, with the controls (first room) or the room twist; after the first move the goal line stays (under the board)',()=>{
  const g=boot({seed:{act:{turnSeen:1}}});const s=g.s();const coach=g.nodes.get('coach');const cls=new Set();coach.classList={toggle:(c,on)=>{if(on)cls.add(c);else cls.delete(c)},add(){},remove(){},contains:c=>cls.has(c)};
- g.test.step(1);assert.equal(coach.textContent,'Tap to walk · Stop to act innocent\nFish 0/3 · points 0/1600 · then the cat flap','before the first move');assert.equal(cls.has('off'),false);
- start(g);g.test.step(.1);assert.equal(coach.textContent,'Fish 0/3 · points 0/1600 · then the cat flap','Kitchen: the goal line after the first move');assert.equal(cls.has('off'),false,'it does not fade');
+ g.test.step(1);assert.equal(coach.textContent,'Tap to walk · Stop to act innocent','before the first move: one line');assert.equal(cls.has('off'),false);
+ start(g);g.test.step(.1);assert.equal(g.el('todo').hidden,false,'Kitchen: the to-do strip after the first move (plan rev 3)');assert.equal(coach.hidden,true);assert.equal(g.el('todo').getAttribute('aria-label'),'Fish 0/3 · points 0/1600 · then the cat flap','with the goal for a screen reader');
  const h=bootStage(2),c2=h.nodes.get('coach'),k=new Set();c2.classList={toggle:(c,on)=>{if(on)k.add(c);else k.delete(c)},add(){},remove(){},contains:c=>k.has(c)};
- h.test.step(.1);assert.equal(c2.textContent,'The owner is napping. A crash, or brushing past, wakes them.\nFish 0/6 · points 0/2000 · then the cat flap','one twist line, then the goal line');assert.equal(k.has('off'),false);
- start(h);h.test.step(.1);assert.equal(c2.textContent,'New: sitting next to something you just broke looks twice as guilty.\nFish 0/6 · points 0/2000 · then the cat flap','the room\'s new rule comes at the first move, over the goal line');
- h.test.step(6.5);assert.equal(c2.textContent,'Fish 0/6 · points 0/2000 · then the cat flap','then the goal line alone');
- const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/^Day 2 · Arms full: the basket blocks half their view\n/);
+ h.test.step(.1);assert.equal(c2.textContent,'The owner is napping. A crash, or brushing past, wakes them.','one twist line');assert.equal(k.has('off'),false);
+ start(h);h.test.step(.1);assert.equal(c2.textContent,'New: sitting next to something you just broke looks twice as guilty.','the room\'s new rule comes at the first move, alone in the row');
+ h.test.step(6.5);assert.equal(h.el('todo').hidden,false,'then the to-do strip alone');assert.equal(c2.hidden,true);
+ const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/^Day 2 · Arms full: the basket blocks half their view$/);
 });
 
 check('touch: the target is lifted 44 CSS px above the finger while the cat is far, and is the finger itself up close; a mouse drags to the pointer',()=>{
@@ -337,7 +337,7 @@ check('Day 1 rooms 1-2 are forgiving: Kitchen sitting seen and next to breakage 
  const s=k.s();start(k);const it=s.items.find(i=>!i.shelf);it.state='broken';place(k,it.x+.5,it.y);pin(k,s.cat.x-2,s.cat.y,0);k.test.step(3);
  assert.equal(s.seen,true);assert.equal(Math.round(s.susp),0,'Kitchen: frozen in view next to the mess for 3 s: no suspicion');assert.equal(s.pops.some(p=>p.text==='Right next to the mess!'),false);
  const l=bootStage(1,{rules:'room'}),d=l.test.cfg;assert.equal(d.riseSit,8);assert.equal(d.evidenceMul,1);assert.equal(d.grace,.9);assert.deepEqual([...d.stars],[1800,3000,4400]);assert.equal(d.noFail,true);
- l.test.step(.1);assert.match(l.nodes.get('coach').textContent,/\nFish 0\/3 · points 0\/1200 · then the cat flap$/);
+ start(l);l.test.step(.1);assert.equal(l.el('todo').getAttribute('aria-label'),'Fish 0/3 · points 0/1200 · then the cat flap');
  // Moving in view past 0.9 s is caught in the act, which in rooms 1-2 is a close call (star 3 lost, the run goes on); 0.7 s then still is not.
  const m=bootStage(0,{rules:'room'}),u=m.s();start(m);pin(m,2.5,0.5,0);place(m,4.5,0.5);m.test.input.drag(6.5,0.5);m.test.step(.7);m.test.input.release();m.test.step(.5);assert.equal(u.strikes,0,'700 ms reaction: no strike');
  const n=bootStage(0,{rules:'room'}),v=n.s();start(n);pin(n,2.5,0.5,0);place(n,4.5,0.5);n.test.input.drag(6.5,0.5);n.test.step(1);assert.equal(v.result,null,'never stopping is not a fail in room 1');assert.ok(v.events.some(e=>e.type==='inTheAct')&&v.events.some(e=>e.type==='closeCall'),'it is a close call');assert.equal(v.star3Lost,true,'and costs star 3');
@@ -397,7 +397,7 @@ check('every string has en and zh; telemetry uses only existing event names',()=
  const g=boot();const {en,zh}=g.test.strings;assert.deepEqual(Object.keys(en).sort(),Object.keys(zh).sort());
  for(const k of Object.keys(en)){assert.ok(en[k].trim(),'en '+k);assert.ok(zh[k].trim(),'zh '+k)}
  for(const k of Object.keys(en))if(!['flap','back'].includes(k))assert.notEqual(en[k],zh[k],'zh is translated: '+k);
- g.test.step(.02);assert.equal(g.nodes.get('coach').textContent,'Tap to walk · Stop to act innocent\nFish 0/3 · points 0/1600 · then the cat flap');g.setLang('zh');g.test.step(.02);assert.equal(g.nodes.get('coach').textContent,'点地板走过去 · 停下就是装无辜\n鱼 0/3 · 分 0/1600 · 然后去猫门');
+ g.test.step(.02);assert.equal(g.nodes.get('coach').textContent,'Tap to walk · Stop to act innocent');g.setLang('zh');g.test.step(.02);assert.equal(g.nodes.get('coach').textContent,'点地板走过去 · 停下就是装无辜');start(g);g.test.step(.02);assert.equal(g.el('todo').getAttribute('aria-label'),'鱼 0/3 · 分 0/1600 · 然后去猫门');
  assert.equal(g.nodes.get('resultClassic').textContent,'经典版');
  const names=source.match(/metric\("([a-z_]+)"/g).map(m=>m.slice(8,-1));for(const n of names)assert.ok(ALLOWED.has(n),'event '+n);
  assert.ok(!/[▮▯]/.test(source),'no box glyphs');
@@ -462,14 +462,14 @@ check('stars need mischief: even a flawless fish-only run is short of a star, so
 });
 check('the flap opens only for a run that clears the room: 3 fish and enough points for a star; short, it says how many points are missing',()=>{
  const g=boot();const s=g.s();start(g);const C=g.test.cfg,need=Math.ceil(C.stars[0]/C.flap);assert.equal(need,1600);
- pin(g,0.5,0.5,180);s.got=3;s.score=1000;s.susp=0;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);g.test.step(.5);assert.equal(g.test.coach(),'Not enough mischief: 600 more points\nFish 3/3 · points 1000/1600 · then the cat flap','says how many: '+g.test.coach());
+ pin(g,0.5,0.5,180);s.got=3;s.score=1000;s.susp=0;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);g.test.step(.5);assert.equal(g.test.coach(),'Not enough mischief: 600 more points','says how many: '+g.test.coach());assert.equal(g.el('todo').getAttribute('aria-label'),'Fish 3/3 · points 1000/1600 · then the cat flap');
  g.test.input.release();g.test.step(1);assert.equal(s.done,false,'3 fish but short of a star: shut');
  s.score=need-1;g.test.step(.5);assert.equal(s.done,false,'one point short: still shut');
  s.score=need;g.test.step(.1);assert.equal(s.done,true);assert.equal(s.result.kind,'escape');assert.equal(s.result.stars,1,'every escape is at least one star');assert.equal(g.test.unlocked(),1);
- const z=boot({lang:'zh',storedLang:'zh'}),t=z.s();start(z);pin(z,0.5,0.5,180);t.got=3;t.score=1500;place(z,9.5,6.5);z.test.step(.2);assert.equal(z.test.coach(),'捣乱还不够：还差 100 分\n鱼 3/3 · 分 1500/1600 · 然后去猫门');
+ const z=boot({lang:'zh',storedLang:'zh'}),t=z.s();start(z);pin(z,0.5,0.5,180);t.got=3;t.score=1500;place(z,9.5,6.5);z.test.step(.2);assert.equal(z.test.coach(),'捣乱还不够：还差 100 分');
  const w=boot();const u=w.s();start(w);pin(w,0.5,0.5,180);u.got=3;for(const f of u.fish)f.taken=true;if(u.guard)(u.guard.taken=true);for(const i of u.items)i.state='broken';u.score=1000;u.time=C.time-61;place(w,9.5,6.5);w.test.step(.1);
  assert.equal(u.done,true,'a full sweep counts its time bonus toward the star');assert.equal(u.result.bonus,600);assert.ok(u.result.stars>=1);
- const k=boot();k.test.step(.1);assert.match(k.nodes.get('coach').textContent,/\nFish 0\/3 · points 0\/1600 · then the cat flap$/,'the opening names the points bar');
+ const k=boot();start(k);k.test.step(.1);assert.equal(k.el('todo').getAttribute('aria-label'),'Fish 0/3 · points 0/1600 · then the cat flap','the strip names the points bar');
 });
 check('route stops stay readable at 320 px: every stop dot at least 3.4 CSS px, the next stop 5.5, the path line 2',()=>{
  const g=boot({width:320,height:568,rect:{left:0,top:0,width:302,height:431}});g.test.draw(1500);const r=g.test.route();

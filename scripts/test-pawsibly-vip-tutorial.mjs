@@ -96,8 +96,8 @@ check('a close call in rooms 1-2 takes star 3 at once, says so, and the run goes
  assert.ok(s.events.some(e=>e.type==='closeCall'),'a close call');assert.ok(s.pops.some(p=>/star 3 lost/.test(p.text)),'pop: Seen moving: star 3 lost');
  g.test.step(2);g.test.input.release();assert.equal(s.done,false,'not caught');assert.equal(s.star3Lost,true,'star 3 is gone');
  s.time=g.test.cfg.time-0.05;g.test.step(1);assert.equal(s.done,false,'the clock running out ends nothing in room 1');
- assert.ok(/Seen moving: star 3 lost/.test(g.coach()),'the lost star stays on screen: '+JSON.stringify(g.coach()));
- const g2=boot({seed:{act:{tut:1,turnSeen:1}}});g2.tap(1.5,4.5);g2.test.step(.5);assert.ok(/★3: don't get seen moving/.test(g2.coach()),'before any close call the room 1 star rule shows: '+JSON.stringify(g2.coach()));
+ assert.ok(/Seen moving: star 3 lost/.test(g.coach()),'the cause holds the row: '+JSON.stringify(g.coach()));g.test.step(6);assert.equal(g.el('hudStar').textContent,'★3 ✗','then the lost star stays on the top bar');
+ const g2=boot({seed:{act:{tut:1,turnSeen:1}}});g2.tap(1.5,4.5);g2.test.step(.5);assert.equal(g2.el('hudStar').textContent,'★3 ○','before any close call the star 3 chip is open');assert.equal(g2.el('hudStar').getAttribute('aria-label'),"★3: don't get seen moving",'and names the room 1 rule');
 });
 
 check('room 3 is the first room that can be lost',()=>{
@@ -220,7 +220,7 @@ check('room 3+: suspicion passing the 3-star line says so at once, and the resul
 });
 check('the goal line shows a check once the points are met, never a clamped number under a larger score',()=>{
  for(const lang of ['en','zh']){const g=boot({lang,seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);s.score=99999;g.test.step(1/60);
-  assert.match(g.coach(),lang==='en'?/points ✓/:/分 ✓/);assert.doesNotMatch(g.coach(),/(\d+)\/\1/)}
+  const gl=g.el('todo').getAttribute('aria-label');assert.match(gl,lang==='en'?/points ✓/:/分 ✓/);assert.doesNotMatch(gl,/(\d+)\/\1/);assert.equal(g.test.todo().items.at(-2).p,g.test.todo().items.at(-2).pts,'the pot bar is full')}
 });
 
 check('rooms 1-2: a frozen cat re-sighted again and again keeps star 3 (no peak rule there); full suspicion costs it and says suspicion everywhere',()=>{
@@ -321,7 +321,7 @@ check('F5 failsafe (supervisor re-check): the freeze step before the turn also m
  for(const mode of ['taps','idle']){const g=boot(),s=g.s();const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);assert.equal(g.test.tutorial().step,'freeze',mode+': scenario');
   if(mode==='taps'){for(let k=0;k<3;k++){g.tap(9.5,0.5);g.test.step(.3)}assert.equal(g.test.tutorial().turned,false,'3 taps: not yet');g.tap(9.5,0.5)}else{g.test.step(20);assert.equal(g.test.tutorial().turned,false,'20 s: not yet');g.test.step(6)}
   for(let i=0;i<60*8&&g.test.tutorial().step==='freeze';i++)g.test.step(1/60);assert.equal(g.test.tutorial().step,'fish',mode+': on to the fish');assert.equal(s.done,false);assert.equal(s.star3Lost,false)}
- const g=boot();const pops=()=>g.test.audio.count().bonus||0;const b=pops();for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.2)}assert.equal(g.test.tutorial().step,'freeze');assert.equal(pops(),b,'a skipped step plays no reward sound');
+ const g=boot();const pops=()=>g.test.audio.asked().bonus||0;const b=pops();for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.2)}assert.equal(g.test.tutorial().step,'freeze');assert.equal(pops(),b,'a skipped step plays no reward sound');
 });
 
 check('K1/H1 (plan rev 3): each guide failsafe says why in one line: a lifted freeze says the cat froze for you, a skipped step says it was skipped, then the guide goes on',()=>{

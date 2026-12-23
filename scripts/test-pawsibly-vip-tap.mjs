@@ -316,6 +316,27 @@ check('S2 (supervisor re-check): while the turn line shows, the cat in a box car
  assert.equal(g.test.catTag(),null,'no box tag under the turn line');g.test.step(6.2);s.note=null;assert.match(String(g.test.catTag()),/^box/,'the box tag is back after it');
 });
 
+check('To-do strip (plan rev 3 s1, F4): in play the coach row is a strip of the room fish, pot and flap sprites, not the goal sentence; each fish, the pot and the flap tick with a chime and a squash; queued fish are outlines',()=>{
+ const g=boot(),s=g.s(),t=g.test;s.started=true;t.step(.2);const td=t.todo();assert.ok(td,'a strip');
+ assert.equal(td.items.filter(i=>i.k==='fish').length,t.cfg.need,'one fish per fish the flap needs');assert.equal(td.items.slice(-2).map(i=>i.k).join(),'pot,flap');
+ assert.equal(g.el('todo').hidden,false,'the strip shows in play');assert.equal(g.el('coach').hidden,true,'the goal sentence is gone');
+ assert.match(String(g.el('todo').getAttribute('aria-label')),/Fish 0\/3/,'a screen reader still gets the goal sentence');
+ const tick=()=>t.audio.asked().tick||0,b=tick();const f=s.fish.find(q=>!q.taken);place(g,f.x,f.y);t.step(.3);assert.equal(s.got,1,'scenario: a fish taken');
+ const i0=t.todo().items[0];assert.equal(i0.st,'done');assert.ok(i0.squash>0,'it squashes');assert.equal(tick(),b+1,'and chimes');t.step(1);assert.equal(t.todo().items[0].squash,0,'the squash settles');
+ const pot=()=>t.todo().items.at(-2),flap=()=>t.todo().items.at(-1);assert.notEqual(pot().st,'done');assert.equal(flap().st,'shut');
+ s.items[0].state='broken';t.step(.2);assert.equal(pot().st,'done','the first knock ticks the pot');assert.equal(tick(),b+2);assert.ok(pot().p<pot().pts,'its bar still shows the points the flap needs');
+ for(const it of s.items)it.state='broken';s.score=9999;t.step(.2);assert.equal(pot().p,pot().pts,'points met: the bar is full');
+ for(const q of s.fish)q.taken=true;s.got=t.cfg.need;t.step(.2);assert.equal(flap().st,'open','the flap opens');assert.ok(flap().squash>0,'it squashes');assert.equal(tick(),b+2+t.cfg.need,'the last fish and the flap each chime');
+ // A hint takes the row for its few seconds, then the strip comes back.
+ s.note={k:'turnSee',t:s.time};t.step(.1);assert.equal(g.el('coach').hidden,false);assert.equal(g.el('todo').hidden,true);t.step(6.5);s.note=null;t.step(.1);assert.equal(g.el('todo').hidden,false);
+ // F4: in the wave rooms the fish still to come out show as outlines.
+ const w=boot({seed:{act:{tut:1,unlocked:8}}});let st=-1;for(let i=2;i<8&&st<0;i++){w.test.goStage(i);if(w.s().queue.length)st=i}assert.ok(st>=0,'a wave room');
+ const v=w.s();v.started=true;w.test.step(.1);const fi=w.test.todo().items.filter(i=>i.k==='fish');
+ const out=v.fish.filter(q=>!q.taken).length+(v.guard&&!v.guard.taken?1:0);assert.ok(out<w.test.cfg.need,'scenario: some fish still queued');assert.equal(fi.filter(i=>i.st==='live').length,out,'fish on the floor show full');assert.equal(fi.filter(i=>i.st==='queued').length,w.test.cfg.need-out,'the rest are outlines');
+ // The strip is not on during the guide (the prompt owns the row).
+ const n=boot({seed:{act:{}}});n.test.step(.1);assert.equal(n.el('todo').hidden,true,'guide: no strip');
+});
+
 const bad=results.filter(r=>r[0]!=='ok');
 for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
 if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tap checks failed`);process.exit(1)}

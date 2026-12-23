@@ -38,6 +38,8 @@ html.pi-tall .act-field canvas{aspect-ratio:588/840}
 /* The play-music prompt lives in the menu (change 11): any first tap starts the music anyway (cat-music.js). */
 #musicPermission{display:none!important}
 .act-coach[hidden]{display:none}
+.act-todo{flex:1;min-width:0;height:44px;display:block;background:#48364e;border-radius:14px}
+.act-todo[hidden]{display:none}
 .act-coach{white-space:pre-line;transition:opacity .45s}
 .act-coach.off{opacity:0}
 .overlay,.act-menu{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:12px;background:#5c41568f;border-radius:20px;backdrop-filter:blur(2px)}

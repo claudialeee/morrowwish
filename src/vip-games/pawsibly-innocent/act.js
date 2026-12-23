@@ -158,7 +158,7 @@ function actCat(){const k=Math.floor(Number(actSave().cat));return k>=0&&k<catsO
 const unlocked=()=>{const a=actSave(),n=Math.max(0,Math.min(STAGES.length-1,Math.floor(Number(a.unlocked))||0));return Number(a.best["day2-room-4"]?.stars)>0?STAGES.length-1:n};
 setStage(Math.min(Math.floor(Number(actSave().stage))||0,unlocked()));
 // ---- canvas, orientation -----------------------------------------------------------------------------------------------
-const c=$("board"),ctx=c.getContext("2d");
+const c=$("board");let ctx=c.getContext("2d");
 let TR=false,MIR=false,tagFont=13,guideFont=16,dotK=1;
 const SW=()=>TR?588:840,SH=()=>TR?840:588;
 const reduceMotion=!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
@@ -214,6 +214,7 @@ const paw=(()=>{
   souvenir:(a,o,t)=>{notes(a,o,t,[523,659,784,1047],.11,{v:.1,dur:.3});tone(a,o,t+.44,784,.6,{v:.07})},
   milk:(a,o,t)=>{for(let i=0;i<3;i++)tone(a,o,t+i*.11,700+i*60,.06,{v:.1,to:420})},
   light:(a,o,t)=>{hiss(a,o,t,.02,{f:2000,v:.25,att:.001});tone(a,o,t+.03,1400,.03,{type:"square",v:.04});tone(a,o,t+.06,175,.7,{v:.08,att:.1})},
+  tick:(a,o,t)=>{notes(a,o,t,[1568,2093],.05,{type:"triangle",v:.07,dur:.12})},
   bonus:(a,o,t)=>{notes(a,o,t,[1175,1568],.08,{type:"triangle",v:.12,dur:.25})},
   // Endings and menus
   escape:(a,o,t)=>{notes(a,o,t,[392,523,659,784,659,784,1047],.085,{type:"triangle",v:.11,dur:.16})},
@@ -242,7 +243,8 @@ const paw=(()=>{
 // the public game (cat-music.js sets .16 the same way). Not verified on a real iPhone; see FINDINGS.md.
 let duckT=null,duckBase=null;
 function duck(){const m=$("catRecordedMusic");if(!m||m.paused!==false)return;if(duckBase===null)duckBase=m.volume;m.volume=duckBase*.35;clearTimeout(duckT);duckT=setTimeout(()=>{if(duckBase!==null)m.volume=duckBase;duckBase=null},1200)}
-function audio(type){if(type==="spotted"||type==="huh"||type==="caught")duck();if(!paw.play(type))window.MorrowwishAudio?.effect(type)}
+const asked={};
+function audio(type){asked[type]=(asked[type]||0)+1;if(type==="spotted"||type==="huh"||type==="caught")duck();if(!paw.play(type))window.MorrowwishAudio?.effect(type)}
 // ---- verbatim from classic/game.js: draw helpers and sprites ------------------------------------------------------------
 let s=null;
 function shape(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
@@ -468,7 +470,7 @@ function tutStep(dt){const T0=s.tut;if(!tutOn())return false;T0.t+=dt;T0.nudgeT+
 // Rooms 1-2 cannot be lost (B2): a close call (caught in the act, or full suspicion) stops the cat, drops suspicion to 50 and
 // takes star 3 for this run, saying so once (director change 1); the run goes on.
 function closeCall(why="move"){s.pending=null;s.susp=Math.min(s.susp,50);stopWalk();if(tutOn())return;s.closeCalls++;lose3(why);s.events.push({type:"closeCall",t:s.time})}
-function lose3(why){if(tutOn())return;const first=!s.star3Lost;s.star3Lost=true;if(first)s.star3Why=why;if(s.time-s.closeSaid>1.5){s.closeSaid=s.time;addPop(s.cat.x,s.cat.y-.6,tr(!first?"closeAgain":why==="susp"?"star3Susp":"star3Lost"),"#ae3e60")}}
+function lose3(why){if(tutOn())return;const first=!s.star3Lost;s.star3Lost=true;if(first){s.star3Why=why;s.star3T=s.played}if(s.time-s.closeSaid>1.5){s.closeSaid=s.time;addPop(s.cat.x,s.cat.y-.6,tr(!first?"closeAgain":why==="susp"?"star3Susp":"star3Lost"),"#ae3e60")}}
 // ---- simulation ----------------------------------------------------------------------------------------------------------
 function wantVel(){let dx=0,dy=0;
  if(walking()){const p=input.path[0];dx=p.x-s.cat.x;dy=p.y-s.cat.y;const d=Math.hypot(dx,dy);if(d<1e-6)return [0,0];const sp=CFG.speed*(input.path.length===1&&!p.poke?Math.min(1,d/.35):1);return [dx/d*sp,dy/d*sp]}
@@ -583,7 +585,7 @@ function landmark(p){let best=null,bd=1.6;const consider=(x,y,key)=>{const d=Mat
 function nearEvidence(){return s.items.some(it=>(it.state==="broken"||it.state==="fall")&&Math.hypot(it.x-s.cat.x,it.y-s.cat.y)<CFG.evidence)}
 // Every sighting is a new doubt, and the owner grows warier: each sighting raises the sitting rise by CFG.wary (up to CFG.waryMax x).
 function spotted(){s.sightings++;s.doubt=0;s.searched=false;s.evidenceSaid=false;s.combo=CFG.comboKeep?Math.max(1,Math.floor(s.combo*CFG.comboKeep)):1;s.clean=false;s.bang=s.time;s.pending=0;s.sitT=0;s.jumped=false;s.spot={t:s.time,place:landmark(s.cat),moving:!innocent()};if(CFG.noFail&&!innocent())lose3("move");audio("spotted");s.events.push({type:"spotted",t:s.time})}
-function update(dt){if(!s||s.done)return;if(s.started)s.played+=dt;if(s.tut)s.tut.ck=(s.tut.ck||0)+dt;
+function update(dt){if(!s||s.done)return;if(s.started)s.played+=dt;if(s.tut)s.tut.ck=(s.tut.ck||0)+dt;if(s.todo)s.todo.ck+=dt;
  for(const n of s.noises)n.t+=dt;s.noises=s.noises.filter(n=>n.t<1);for(const p of s.pops)p.t+=dt;s.pops=s.pops.filter(p=>p.t<1.1);
  if(!s.started)return;
  stepPath(dt);if(tutStep(dt))return;
@@ -788,13 +790,38 @@ function ghostClear(cells,hz){const o=s.owner;
   return cells.some(c=>Math.hypot(c.x-g.x,c.y-g.y)<CFG.near+.5||inView(c.x,c.y,g.x,g.y,a,half+sw)||inView(c.x,c.y,g.x,g.y,g.ang,half))};
  if(hit(o))return false;for(let k=0;k<hz;k+=STEP*4){for(let j=0;j<4;j++)stepOwner(STEP,g,true);if(hit(g))return false}return true}
 const calmTag=k=>k==="innocent"||k==="tutWaits"||k==="boxGo"||k==="boxWait";
+// To-do strip (plan rev 3 s1): in play the coach row is the room's to-do list drawn with the board's own sprites (fish, pot,
+// flap; no new art), Untitled Goose Game style: each fish the flap needs, then the pot (it ticks at the first knock; its bar fills
+// with the points the flap still needs), then the flap (green once open). Fish still to come out of a wave are outlines (F4).
+// Each tick chimes and squashes. A hint, a guide prompt or a risky hold takes the row for its few seconds.
+const todoC=$("todo");let todoX=null;
+function todoItems(){const need=CFG.need,got=Math.min(s.got,need),left=s.fish.filter(f=>!f.taken).length+(s.guard&&!s.guard.taken?1:0),live=Math.min(need-got,left),out=[];
+ for(let i=0;i<need;i++)out.push({k:"fish",st:i<got?"done":i<got+live?"live":"queued"});
+ const sb=shortBy();out.push({k:"pot",st:s.broken>0||s.items.some(i=>i.state==="broken")?"done":"live",p:sb?ptsNow():clearBase(),pts:clearBase()});
+ out.push({k:"flap",st:s.done&&s.result&&s.result.kind==="escape"?"done":s.got>=need&&!sb?"open":"shut"});return out}
+const sqK=i=>{const T2=s.todo,t0=T2&&T2.sq[i];return t0===undefined?0:Math.max(0,1-(T2.ck-t0)/.35)};
+function todoSync(items){const T2=s.todo||(s.todo={st:[],sq:[],ck:0});items.forEach((it,i)=>{const was=T2.st[i],up=it.st==="done"||it.st==="open";
+ if(up&&was!==undefined&&was!==it.st&&was!=="done"){T2.sq[i]=T2.ck;audio("tick")}T2.st[i]=it.st})}
+function todoDraw(items){const el=todoC;if(!el||!el.getContext)return;const r=el.getBoundingClientRect?.()||{width:240,height:44},cw=r.width||240,ch=r.height||44,dpr=Math.min(3,window.devicePixelRatio||1),W=Math.round(cw*dpr),H=Math.round(ch*dpr);
+ if(el.width!==W)el.width=W;if(el.height!==H)el.height=H;const x2=todoX||(todoX=el.getContext("2d"));if(!x2)return;const keep=ctx;ctx=x2;
+ try{ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);const n=items.length,slot=Math.min(44,(cw-8)/n),cy=ch/2,x0=(cw-slot*n)/2;
+  items.forEach((it,i)=>{const cx=x0+slot*(i+.5),q=sqK(i);ctx.save();ctx.translate(cx,cy);ctx.scale(1+.3*q,1-.25*q);
+   if(it.k==="fish"){const k=Math.min(slot-3,32)/63;ctx.scale(k,k);ctx.translate(-8,0);
+    if(it.st==="queued"){ctx.rotate(-.2);ctx.scale(1.12,1.12);ctx.strokeStyle="#cdb8d8";ctx.lineWidth=2.4/k;ctx.setLineDash?.([4/k,3/k]);ctx.beginPath();ctx.ellipse(0,0,21,11,0,0,Math.PI*2);ctx.moveTo(14,0);ctx.lineTo(35,-16);ctx.lineTo(33,16);ctx.closePath();ctx.stroke()}
+    else fishDraw(0,0,0)}
+   else if(it.k==="pot"){const k=Math.min(slot-6,ch-10)/66;ctx.save();ctx.scale(k,k);ctx.translate(0,4);vaseDraw(0,0,false,0);ctx.restore();
+    if(it.p<it.pts){const w=slot-10,f=Math.max(0,Math.min(1,it.p/it.pts));round(-w/2,ch/2-8,w,5,2.5,"#6c5873");if(f>0)round(-w/2,ch/2-8,w*f,5,2.5,"#ffcf4d")}}
+   else{const open=it.st!=="shut",k=Math.min(slot-4,ch-8)/66;ctx.scale(k,k);round(-32,-33,64,66,20,open?"#8fba9c":"#d997aa");round(-26,-27,52,54,15,open?"#e0f5db":"#ffcbda");
+    ctx.fillStyle=open?"#326a48":"#9a426c";ctx.font="bold 42px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("⌂",0,2)}
+   ctx.restore();if(it.st==="done"){const bx=cx+slot*.3,by=cy+ch*.24;shape(bx,by,7,"#3f9a62");ctx.strokeStyle="#fff";ctx.lineWidth=2.2;ctx.lineCap="round";ctx.setLineDash?.([]);ctx.beginPath();ctx.moveTo(bx-3.4,by);ctx.lineTo(bx-.8,by+2.6);ctx.lineTo(bx+3.6,by-2.6);ctx.stroke()}})}
+ finally{ctx=keep}}
 function hud(){if(!s)return;setText("hudScore",String(s.score));{const g=goalText();if(hudCache.goal!==g){hudCache.goal=g;setText("hudGoal",g);$("hudGoal")?.setAttribute?.("aria-label",s.got>=CFG.need&&shortBy()?tr("goalAriaPts",{n:shortBy()}):tr("goalAria",{t:g}));$("hudGoal")?.classList?.toggle?.("open",s.got>=CFG.need&&!shortBy())}}{const k=s.star3Lost?"✗":s.done&&s.result&&s.result.kind==="escape"?"✓":"○";if(hudCache.st3!==k+STAGE+lang){hudCache.st3=k+STAGE+lang;setText("hudStar","★3 "+k);$("hudStar")?.setAttribute?.("aria-label",k==="✗"?tr(s.star3Why==="susp"?"star3Susp":"star3Lost"):k==="✓"?tr("star3Kept"):STAGE===0?tr("star3Room1"):tr("star3Chip"))}}setText("hudTime",clock(CFG.time-s.time));
  const f=$("suspFill"),w=Math.round(s.susp)+"%";if(f&&hudCache.susp!==w){hudCache.susp=w;f.style.width=w;$("susp")?.setAttribute?.("aria-valuenow",String(Math.round(s.susp)));setText("suspLabel",tr("suspicion")+" "+w)}
  const hot=s.seen?"1":"0";if(hudCache.hot!==hot){hudCache.hot=hot;$("susp")?.classList?.toggle?.("seen",s.seen)}
  // Coach, until the first move only (then it fades, so it never covers the room in play): the goal, and the controls
  // in the first room, or the room's twist (Day 2: the warier owner) elsewhere.
  {const fb=$("freezeBtn");if(fb){const on=!!(input.path||input.drag)&&!s.done,mv=!s.done&&!innocent(),glow=tutOn()&&s.tut.wait;if(hudCache.fz!==on){hudCache.fz=on;fb.disabled=!on}if(hudCache.fzm!==mv){hudCache.fzm=mv;setText("freezeLabel",tr(mv?"freeze":"stopped"))}if(hudCache.fzg!==glow){hudCache.fzg=glow;fb.classList?.toggle?.("glow",glow)}}}
- const coach=$("coach");if(coach){{const pr=tutOn();if(hudCache.pr!==pr){hudCache.pr=pr;coach.classList?.toggle?.("prompt",pr)}}const txt=s.done?"":coachText();if(txt)setText("coach",txt);const off=!txt;if(hudCache.coachOff!==off){hudCache.coachOff=off;coach.classList?.toggle?.("off",off);coach.setAttribute?.("aria-hidden",String(off))}}}
+ const coach=$("coach");if(coach){{const pr=tutOn();if(hudCache.pr!==pr){hudCache.pr=pr;coach.classList?.toggle?.("prompt",pr)}}const txt=s.done?"":coachText();if(txt)setText("coach",txt);const strip=!!todoC&&!tutOn()&&!txt;if(hudCache.strip!==strip){hudCache.strip=strip;coach.hidden=strip;if(todoC)todoC.hidden=!strip}{const items=todoItems();todoSync(items);if(strip)todoDraw(items);const gl=goalLine();if(todoC&&hudCache.todoA!==gl){hudCache.todoA=gl;todoC.setAttribute?.("aria-label",gl)}}const off=!txt&&!strip;if(hudCache.coachOff!==off){hudCache.coachOff=off;coach.classList?.toggle?.("off",off);coach.setAttribute?.("aria-hidden",String(off))}}}
 // The coach row under the board (never over the room): the tutorial prompt, else a 4 s hint, else the room's opening line
 // before the first move, else the goal line; rooms 1-2 add the star rule (change 1).
 // While held, any fresh note (a rule, a guard, the flap, an intro) shows above the risky line, so no one-time note is lost
@@ -804,7 +831,8 @@ function coachText(){const st=STAGES[STAGE];if(input.hold&&!s.done){const n=s.no
  // At most one hint line (a 4 s note, or before the first move the room's twist in short), then the goal line, always;
  // rooms 1-2 add the star rule when no hint shows. It fits the row at 320x568 (change 7).
  const hint=s.note&&s.time-s.note.t<6?tr(s.note.k,s.note.v||{}):!s.started&&!s.tut?(st.day===2?dayTag(STAGE)+" · "+tr("c_"+st.d2):tr(st.twist&&st.twist!=="vacuum"?"hint_"+st.twist:"coach")):"";
- return (hint?hint+"\n":"")+goalLine()+(CFG.noFail&&!hint?"\n"+tr(s.star3Lost?(s.star3Why==="susp"?"star3Susp":"star3Lost"):STAGE===0?"star3Room1":"starLine",{pts:CFG.stars[2]}):"")}
+ // Star 3 lost: its cause holds the row for 8 s (H1), then the HUD chip keeps the ✗.
+ return hint||(s.star3Lost&&s.star3T!==undefined&&s.played-s.star3T<8?tr(s.star3Why==="susp"?"star3Susp":"star3Lost"):"")}
 function translateUI(){hudCache={};document.documentElement.lang=lang==="zh"?"zh-CN":"en";
  const set=(id,k)=>{const el=$(id);if(el)el.textContent=tr(k)};
  set("menuButtonLabel","menu");set("menuResume","resume");set("menuRestart","restart");set("menuClassic","classic");set("resultClassic","classic");
@@ -875,9 +903,9 @@ function tick(now){if(lastT===null)lastT=now;const dt=Math.min(.1,Math.max(0,(no
 fresh();translateUI();
 // Deterministic test seam: step(dt) advances in fixed 1/60 s steps, exactly like the live loop.
 window.__PAWSIBLY_TEST__={walk:()=>input.path?{path:input.path.map(p=>({x:p.x,y:p.y})),dest:input.dest&&{...input.dest},wait:input.wait,risky:riskOf(input.path)}:null,innocent:()=>innocent(),shortBy:()=>shortBy(),coach:()=>coachText(),
- tutorial:()=>s.tut?{step:s.tut.done?"done":TUT[s.tut.i].k,i:s.tut.i,done:s.tut.done,wait:s.tut.wait,turned:s.tut.turned,target:tutTarget(),nudges:s.tut.nudges}:null,skipTutorial(){actSave().tut=1;saveGame();fresh();return s},
+ todo:()=>s?{items:todoItems().map((it,i)=>({...it,squash:sqK(i)}))}:null,tutorial:()=>s.tut?{step:s.tut.done?"done":TUT[s.tut.i].k,i:s.tut.i,done:s.tut.done,wait:s.tut.wait,turned:s.tut.turned,target:tutTarget(),nudges:s.tut.nudges}:null,skipTutorial(){actSave().tut=1;saveGame();fresh();return s},
  pop:(x,y,t)=>addPop(x,y,t),potLabels:()=>s.potLabels||0,potPick:()=>s.potPick||null,routes:(tx,ty)=>{const from=tileOf(s.cat),to={x:tx,y:ty};return {short:catPath(from,to,keepOff()),safe:routeTo(from,to)}},riskOf:p=>riskOf(p),turnSoon:()=>turnSoon(),hold:()=>input.hold,getState:()=>s,step(dt){const n=Math.round(dt/STEP);for(let i=0;i<n;i++)update(STEP);hud();return s},catTag:()=>catTag(innocent()||!!(s&&s.done)),windupK:()=>windupK(),input:act,rooms:ROOMS,
  get room(){return ROOM},get chores(){return CHORES},get stage(){return STAGE},stages:STAGES,goStage,unlocked,cfg:CFG,strings:TX,reset:()=>{fresh();return s},sees,recap:()=>recapText(s.result?.recap),noise,bark:()=>bark(),dogNose:()=>dogNose(),path:(a,b)=>bfs(a,b),draw:t=>draw(t),route:()=>routeView(),cues:()=>paw.cues(),dailyStage,
- audio:{state:()=>paw.state(),count:()=>({...paw.count}),render:type=>paw.render(type)}};
+ audio:{asked:()=>({...asked}),state:()=>paw.state(),count:()=>({...paw.count}),render:type=>paw.render(type)}};
 requestAnimationFrame(tick);
 })();
