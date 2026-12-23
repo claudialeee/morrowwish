@@ -502,7 +502,7 @@ function addPop(x,y,text,col="#805875"){const near=a=>Math.hypot(a.x-x,a.y-y)<1.
  if(col==="#ae3e60")s.pops.unshift(p);else s.pops.push(p)}
 // A hint line (in the coach row under the board, never on the room) for 4 s.
 function note(k,v){s.note={k,v,t:s.time}}
-function action(){if(s.clean)s.combo=Math.min(CFG.comboMax,s.combo+1);s.clean=true}
+function action(){if(CFG.fishOnly)return;/* room 1 (table rev 4 row 1): no chain, the score is the fish alone */if(s.clean)s.combo=Math.min(CFG.comboMax,s.combo+1);s.clean=true}
 function landingFor(it,dx,dy){const t=tileOf(it),ok=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&ownerPass(x,y);
  const far={x:Math.floor(it.x+dx*.95),y:Math.floor(it.y+dy*.95)};if((far.x!==t.x||far.y!==t.y)&&ok(far.x,far.y))return {x:far.x+.5,y:far.y+.5};
  const n=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>ok(t.x+a,t.y+b)).sort((A,B)=>(B[0]*dx+B[1]*dy)-(A[0]*dx+A[1]*dy))[0];
@@ -679,7 +679,7 @@ function recapText(r){if(!r)return "";
 const swept=()=>s.fish.every(f=>f.taken)&&!s.queue.length&&(!s.guard||s.guard.taken)&&s.items.every(i=>i.state==="broken");
 // The flap opens only for a run that clears the room: leaving now must earn at least one star (room 1, sneak only: fish alone). Mindless rushes (3 fish and
 // out) never reach it (Q1 supervisor), so every escape is a clear. shortBy() is how many base points are still missing.
-const clearBase=()=>Math.ceil(CFG.stars[0]/CFG.flap),timeBonusNow=()=>swept()?CFG.timeBonus*Math.max(0,Math.floor(CFG.time-s.time)):0,
+const clearBase=()=>Math.ceil(CFG.stars[0]/CFG.flap),timeBonusNow=()=>!CFG.fishOnly&&swept()?CFG.timeBonus*Math.max(0,Math.floor(CFG.time-s.time)):0,
  shortBy=()=>CFG.fishOnly?0:!CFG.noFail||s.items.some(it=>it.state==="shelf"||it.state==="fall")?Math.max(0,clearBase()-s.score-timeBonusNow()):0; // failsafe (rooms 1-3 have no clock): nothing left to knock over, no points gate
 function finish(kind){if(tutOn()){s.tut.done=true;actSave().tut=1;saveGame();s.events.push({type:"tutorialDone",t:s.time})}s.done=true;input.drag=null;input.keys.clear();const base=s.score,bonus=kind==="escape"?timeBonusNow():0,
  final=kind==="escape"?Math.round((base+bonus)*CFG.flap):base,stars=kind==="escape"?(STAGE===0&&CFG.noFail?(s.star3Lost?2:3):Math.max(CFG.noFail?1:0,Math.min(starsFor(final),(CFG.noFail||s.peak<CFG.star3Susp)&&!s.star3Lost?3:2))):0;

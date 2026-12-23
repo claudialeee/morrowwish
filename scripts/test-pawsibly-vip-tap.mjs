@@ -508,6 +508,20 @@ check('R19 (review 19): room 1 teaches no crash anywhere (no "Lured!", no x2, no
   for(let i=0;i<150;i++){g.test.step(1/60);if(s.note?.k==='boxSee')assert.ok(s.played-s.tutEndT>3,'the box line '+(s.played-s.tutEndT).toFixed(2)+' s after the guide')}}
 });
 
+check('scorer C pawsibly-15 gate 4: room 1 played out (tap all 7 pots, take all 4 fish, leave by the flap) scores exactly 4×150 with no sweep or time bonus; room 2 still pays it',()=>{
+ for(const stage of [0,1]){const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(stage);const s=g.s();s.started=true;
+  const away=()=>{const o=s.owner;o.x=0.5;o.y=0.5;o.mode='dwell';o.t=1e9;o.base=o.ang=Math.PI;o.path=[]};
+  const go=(x,y,done)=>{for(let k=0;k<6&&!done();k++){away();g.tap(x,y);if(g.test.hold())g.tap(x,y);for(let i=0;i<900&&!done()&&(g.test.walk()||i<5);i++){away();g.test.step(1/60)}for(let i=0;i<30&&!done();i++){away();g.test.step(1/60)}}};
+  for(const it of s.items)go(it.x,it.y,()=>it.state!=='shelf');for(let i=0;i<60;i++){away();g.test.step(1/60)}
+  for(let n=0;n<12;n++){const f=[...s.fish,...(s.guard?[s.guard]:[])].find(f=>!f.taken);if(!f)break;go(f.x,f.y,()=>f.taken)}
+  if(stage===1&&s.guard)s.guard.taken=true;/* control only: the ×6 guard fish sits by the parked owner */
+  go(s.door.x+.5,s.door.y+.5,()=>s.done);
+  if(stage===0){assert.equal(s.items.length,7,'room 1 has 7 pots');assert.equal(s.items.filter(i=>i.state==='broken').length,7,'all 7 pots broken');assert.equal(s.got,4,'all 4 fish taken');assert.equal(g.test.cfg.fish,150,'a fish is 150');
+   assert.equal(s.result?.kind,'escape','out by the flap');assert.equal(s.result.base,4*150,'room 1 score is exactly the fish: '+s.result.base);assert.equal(s.result.bonus||0,0,'room 1: no sweep or time bonus');
+   assert.doesNotMatch(g.test.recap(),/时间奖励|time bonus/i,'room 1 card names no time bonus: '+g.test.recap())}
+  else{assert.equal(s.result?.kind,'escape','room 2: scenario: out by the flap');assert.ok(s.items.every(i=>i.state==='broken')&&s.result.bonus>0,'room 2: a full sweep still pays the time bonus (scenario check): '+JSON.stringify({bonus:s.result.bonus,time:s.time,limit:g.test.cfg.time,shelf:s.items.filter(i=>i.state!=='broken').length,fish:s.fish.filter(f=>!f.taken).length,q:s.queue.length,guard:s.guard&&s.guard.taken}))}}
+});
+
 const bad=results.filter(r=>r[0]!=='ok');
 for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
 if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tap checks failed`);process.exit(1)}
