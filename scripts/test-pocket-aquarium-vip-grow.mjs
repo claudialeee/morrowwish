@@ -312,13 +312,13 @@ try{
     check(`aquarium-12 #7 (${lang} 320x568): on the Day 4 board map the pinned Play bar and its bet line cover no helper line or button`,!!pb&&hs.length>0&&!under.length,JSON.stringify({pb,under}));
     await q.click("#overlay .g-card[data-card='0']");await q.click("#overlay .g-card[data-card='2']");await q.click("#growStart");await q.waitForTimeout(400);
     const lines=new Set();let c0=null,c1=null;const bad=[];for(let k=0;k<16;k++){const t=await q.textContent("#coach");if(t.trim())lines.add(t.trim());
-     const s3=await q.evaluate(()=>{const e=document.getElementById("gStar3Hud");return e?{t:e.textContent,h:e.hidden,v:getComputedStyle(e).visibility,sw:e.scrollWidth,cw:e.clientWidth}:{t:"",h:true};});
-     const m=s3.t.match(lang==="en"?/^(\d+) s full pay: (orange|green|pink|mixed)$/:/^(橙鱼|绿鱼|粉鱼|混合)单：满额还剩 (\d+) 秒$/),n=m?+(lang==="en"?m[1]:m[2]):null;
-     if(n!=null){if(c0==null)c0={n,s3:s3.t};c1={n,s3:s3.t};}if(n==null||s3.h||s3.v!=="visible"||!(s3.cw>0&&s3.sw<=s3.cw))bad.push({k,...s3});
+     const s3=await q.evaluate(()=>{const e=document.getElementById("gStar3Hud");if(!e)return {t:"",h:true};const cs=getComputedStyle(e),rg=document.createRange();rg.selectNodeContents(e);const room=e.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);return {t:e.textContent,h:e.hidden,v:cs.visibility,sw:e.scrollWidth,cw:e.clientWidth,tw:Math.round(rg.getBoundingClientRect().width*10)/10,room};});
+     const m=s3.t.match(lang==="en"?/^(\d+) s full pay: (orange|green|pink|mixed)$/:/^(橙鱼|绿鱼|粉鱼|混合)单满额还剩 (\d+) 秒$/),n=m?+(lang==="en"?m[1]:m[2]):null;
+     if(n!=null){if(c0==null)c0={n,s3:s3.t};c1={n,s3:s3.t};}if(n==null||s3.h||s3.v!=="visible"||!(s3.cw>0&&s3.sw<=s3.cw&&s3.tw<=s3.room-2))bad.push({k,...s3});/* at least 2 px spare: a sub-pixel overflow ellipsizes */
      if(k===4){const ro=await GD(q,"roles");const oi=ro.findIndex(r=>r.kind==="need");if(oi>=0)await C(q,"feedFish",oi);}/* a fed order fish waits for its next bubble (the bubble countdown must not hide the full-pay line) */
      await q.waitForTimeout(500);}
     check(`aquarium-12 #5 (${lang} 320x568): on Day 4 the top bar counts down the rare order's 12 s full-pay window (seconds fall with the clock)`,!!c0&&c0.n<=12&&!!c1&&c1.n<c0.n,JSON.stringify({c0,c1}));
-    check(`aquarium-12 #5b (${lang} 320x568): for 8 s of that window the countdown is on screen every sample (not hidden by a bubble countdown or a pair tag) and shown whole`,bad.length===0,JSON.stringify(bad.slice(0,4)));
+    check(`aquarium-12 #5b (${lang} 320x568): for 8 s of that window the countdown is on screen every sample (not hidden by a bubble countdown or a pair tag) and shown whole with 2 px to spare`,bad.length===0,JSON.stringify(bad.slice(0,4)));
     const cur=[...lines].filter(t=>/current|水流/i.test(t)),drop=cur.filter(t=>/Drop it upstream|投在鱼的上游/.test(t)),same=cur.every(t=>lang==="en"?/swims upstream/.test(t):/游到上游再点/.test(t));
     check(`aquarium-12 #6 (${lang}): every Day 4 current line gives the one rule (tap when the fish swims upstream), none says to drop food upstream`,cur.length>=1&&!drop.length&&same,JSON.stringify(cur));
     await o.ctx.close();}
@@ -357,6 +357,16 @@ try{
     const seen=await q.waitForFunction(()=>[...document.querySelectorAll("#tank .pop")].some(e=>/^Missed: no fish caught it/.test(e.textContent)),null,{timeout:10000,polling:50}).then(()=>true,()=>false);
     await q.waitForTimeout(1500);const up=await q.$$eval("#tank .pop",els=>els.map(e=>[e.textContent,getComputedStyle(e).opacity]));
     check("aquarium-12 #13: the miss pop 'Missed: no fish caught it …' is still up 1.5 s after it rose (it was 0.9 s)",seen&&up.some(([t,a])=>/^Missed: no fish caught it/.test(t)&&+a>.3),JSON.stringify({seen,up}));
+    await o.ctx.close();}
+   // #14 (supervisor round 2): with reduced motion the long cause pop does not float (it fades in place) and is still up at 1.5 s
+   {const o=await newPage({save:GS([3])});keep(o.ctx);const q=o.page;await q.emulateMedia({reducedMotion:"reduce"});q.setDefaultTimeout(5000);await q.waitForSelector("#overlay .g-card");await q.click("#overlay .g-card[data-card='1']");await q.click("#growStart");await q.waitForTimeout(300);
+    const pr=await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex(x=>x.kind==='need');
+     p.fish.forEach((f,j)=>{if(j!==i)g.full(j);});g.hungry(i);const W=p.W,x=W/2-100,y=330;g.moveTo(i,W/2,y+40);p.fish.forEach((f,j)=>{if(j!==i)g.moveTo(j,W/2,560);});return {x,y};});
+    const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+pr.x,box.y+pr.y);
+    const seen=await q.waitForFunction(()=>[...document.querySelectorAll("#tank .pop")].some(e=>/^Missed: no fish caught it/.test(e.textContent)),null,{timeout:10000,polling:50}).then(()=>true,()=>false);
+    const an=await q.$$eval("#tank .pop",els=>els.filter(e=>/^Missed/.test(e.textContent)).map(e=>getComputedStyle(e).animationName));
+    await q.waitForTimeout(1500);const up=await q.$$eval("#tank .pop",els=>els.map(e=>[e.textContent,getComputedStyle(e).opacity]));
+    check("aquarium-12 #14: with reduced motion the miss pop fades in place (no float) and is still up at 1.5 s",seen&&an.length>0&&an.every(a=>a!=="floatLong"&&a!=="float")&&up.some(([t,a])=>/^Missed/.test(t)&&+a>.3),JSON.stringify({seen,an,up}));
     await o.ctx.close();}});
   // A sale on the finale card redraws the upgrade line with the new shells (the keep row and the line never disagree).
   await sec("finale sale redraws the upgrade line",async keep=>{const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
