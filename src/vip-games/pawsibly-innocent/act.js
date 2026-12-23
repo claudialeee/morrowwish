@@ -489,7 +489,12 @@ function collide(p,r){const hits=[];for(let it=0;it<3;it++){const x0=Math.floor(
 // above it, counted in screen rows (k), so the stacking holds on the transposed portrait board too.
 // Pops rise from 46 px above their anchor (clear of the cat) in rows one font height + 6 apart, picked by current height.
 const popStep=()=>Math.max(28,Math.round(Math.max(22,14*dotK))+6),popLift=p=>46+p.t*30+(p.k||0)*popStep();
-function addPop(x,y,text,col="#805875"){const near=a=>Math.hypot(a.x-x,a.y-y)<1.4,hs=s.pops.filter(p=>p.t<1.1&&near(p)).map(popLift);let k=s.fish.some(f=>!f.taken&&near(f))?1:0;while(hs.some(h=>Math.abs(46+k*popStep()-h)<popStep()-2))k++;s.pops.push({x,y,text,col,t:0,k})}
+// F5 (plan rev 3): one pop floats at a time; the rest wait their turn (the front one runs faster while others wait, at
+// most 4 kept). A pop by a fish or the x6 fish rises one step, clear of its label.
+// The newest is always kept.
+function addPop(x,y,text,col="#805875"){const near=a=>Math.hypot(a.x-x,a.y-y)<1.4;const k=s.fish.some(f=>!f.taken&&near(f))||s.guard&&!s.guard.taken&&near(s.guard)?1:0;if(s.pops.length>=4)s.pops.splice(1,1);const p={x,y,text,col,t:0,k};
+ // A warning (red: caught in the act, star 3 lost, evidence) never waits: it goes to the front (H1, the cause at once).
+ if(col==="#ae3e60")s.pops.unshift(p);else s.pops.push(p)}
 // A hint line (in the coach row under the board, never on the room) for 4 s.
 function note(k,v){s.note={k,v,t:s.time}}
 function action(){if(s.clean)s.combo=Math.min(CFG.comboMax,s.combo+1);s.clean=true}
@@ -587,7 +592,7 @@ function nearEvidence(){return s.items.some(it=>(it.state==="broken"||it.state==
 // Every sighting is a new doubt, and the owner grows warier: each sighting raises the sitting rise by CFG.wary (up to CFG.waryMax x).
 function spotted(){s.sightings++;s.doubt=0;s.searched=false;s.evidenceSaid=false;s.combo=CFG.comboKeep?Math.max(1,Math.floor(s.combo*CFG.comboKeep)):1;s.clean=false;s.bang=s.time;s.pending=0;s.sitT=0;s.jumped=false;s.spot={t:s.time,place:landmark(s.cat),moving:!innocent()};if(CFG.noFail&&!innocent())lose3("move");audio("spotted");s.events.push({type:"spotted",t:s.time})}
 function update(dt){if(!s||s.done)return;if(s.started)s.played+=dt;if(s.tut)s.tut.ck=(s.tut.ck||0)+dt;if(s.todo)s.todo.ck+=dt;
- for(const n of s.noises)n.t+=dt;s.noises=s.noises.filter(n=>n.t<1);for(const p of s.pops)p.t+=dt;s.pops=s.pops.filter(p=>p.t<1.1);
+ for(const n of s.noises)n.t+=dt;s.noises=s.noises.filter(n=>n.t<1);if(s.pops.length)s.pops[0].t+=dt*(s.pops.length>1?1.6:1);s.pops=s.pops.filter(p=>p.t<1.1);
  if(!s.started)return;
  stepPath(dt);
  // F3 (plan rev 3): the first route ever drawn with stripes gets one line on what they mean (saved, once); it waits for
@@ -767,7 +772,7 @@ function frame(time){
  if(tutOn()&&!s.done){const t=TUT[s.tut.i],w=s.tut.wait,cx=(w?ca.x:t.at[0]+.5)*T,cy=(w?ca.y:t.at[1]+.5)*T,R=T*.62,pl=1+.12*Math.sin(time*.01)+(s.tut.nudgeT<.4?.3*(1-s.tut.nudgeT/.4):0);
   ctx.save();ctx.fillStyle=w?"#3b2a4026":"#3b2a4052";ctx.beginPath();ctx.rect(0,0,840,588);ctx.moveTo(cx+R,cy);ctx.arc(cx,cy,R,0,Math.PI*2,true);if(w){ctx.moveTo(o.x*T+R,o.y*T);ctx.arc(o.x*T,o.y*T,R,0,Math.PI*2,true)}ctx.fill("evenodd");
   ctx.strokeStyle="#ffcf4d";ctx.lineWidth=6;ctx.shadowColor="#ffcf4d";ctx.shadowBlur=14;ctx.beginPath();ctx.arc(cx,cy,R*.8*pl,0,Math.PI*2);ctx.stroke();ctx.restore()}
- for(const p of s.pops)boardLabel(p.text,...off(p.x*T,p.y*T,0,-popLift(p)),`bold ${Math.round(Math.max(22,14*dotK))}px Fredoka,Nunito,system-ui`,p.col);
+ for(const p of s.pops.slice(0,1))boardLabel(p.text,...off(p.x*T,p.y*T,0,-popLift(p)),`bold ${Math.round(Math.max(22,14*dotK))}px Fredoka,Nunito,system-ui`,p.col);
  for(let i=fx.length-1;i>=0;i--){const p=fx[i];shape(p.x,p.y,Math.max(1,p.life/8),p.col);p.x+=MIR?p.dy:p.dx;p.y+=MIR?p.dx:p.dy;p.dy+=.07;p.life--;if(p.life<0)fx.splice(i,1)}
 }
 function draw(time){if(!s)return;fit();ctx.save();try{if(TR){ctx.transform(0,1,1,0,0,0);MIR=true}frame(time)}finally{MIR=false;ctx.restore()}}
@@ -912,7 +917,7 @@ fresh();translateUI();
 // Deterministic test seam: step(dt) advances in fixed 1/60 s steps, exactly like the live loop.
 window.__PAWSIBLY_TEST__={walk:()=>input.path?{path:input.path.map(p=>({x:p.x,y:p.y})),dest:input.dest&&{...input.dest},wait:input.wait,risky:riskOf(input.path)}:null,innocent:()=>innocent(),shortBy:()=>shortBy(),coach:()=>coachText(),
  todo:()=>s?{items:todoItems().map((it,i)=>({...it,squash:sqK(i)}))}:null,tutorial:()=>s.tut?{step:s.tut.done?"done":TUT[s.tut.i].k,i:s.tut.i,done:s.tut.done,wait:s.tut.wait,turned:s.tut.turned,target:tutTarget(),nudges:s.tut.nudges}:null,skipTutorial(){actSave().tut=1;saveGame();fresh();return s},
- pop:(x,y,t)=>addPop(x,y,t),potLabels:()=>s.potLabels||0,potPick:()=>s.potPick||null,routes:(tx,ty)=>{const from=tileOf(s.cat),to={x:tx,y:ty};return {short:catPath(from,to,keepOff()),safe:routeTo(from,to)}},riskOf:p=>riskOf(p),turnSoon:()=>turnSoon(),hold:()=>input.hold,getState:()=>s,step(dt){const n=Math.round(dt/STEP);for(let i=0;i<n;i++)update(STEP);hud();return s},catTag:()=>catTag(innocent()||!!(s&&s.done)),windupK:()=>windupK(),input:act,rooms:ROOMS,
+ pop:(x,y,t,c)=>addPop(x,y,t,c),potLabels:()=>s.potLabels||0,potPick:()=>s.potPick||null,routes:(tx,ty)=>{const from=tileOf(s.cat),to={x:tx,y:ty};return {short:catPath(from,to,keepOff()),safe:routeTo(from,to)}},riskOf:p=>riskOf(p),turnSoon:()=>turnSoon(),hold:()=>input.hold,getState:()=>s,step(dt){const n=Math.round(dt/STEP);for(let i=0;i<n;i++)update(STEP);hud();return s},catTag:()=>catTag(innocent()||!!(s&&s.done)),windupK:()=>windupK(),input:act,rooms:ROOMS,
  get room(){return ROOM},get chores(){return CHORES},get stage(){return STAGE},stages:STAGES,goStage,unlocked,cfg:CFG,strings:TX,reset:()=>{fresh();return s},sees,recap:()=>recapText(s.result?.recap),noise,bark:()=>bark(),dogNose:()=>dogNose(),path:(a,b)=>bfs(a,b),draw:t=>draw(t),route:()=>routeView(),cues:()=>paw.cues(),dailyStage,
  audio:{asked:()=>({...asked}),state:()=>paw.state(),count:()=>({...paw.count}),render:type=>paw.render(type)}};
 requestAnimationFrame(tick);

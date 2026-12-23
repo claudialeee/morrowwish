@@ -263,12 +263,12 @@ check('rooms 1-2: a cat that sits still while the owner re-sights it again and a
    o.base=o.ang=0;for(let i=0;i<40;i++)g.test.step(1/60);sightings=s.sightings}
   assert.ok(sightings>=8,st+': re-sighted '+sightings+' times');assert.equal(s.star3Lost,false,st+': star 3 kept ('+s.star3Why+')');assert.ok(s.peak<100,st+': peak '+s.peak.toFixed(1))}
 });
-check('pops: one pop per pickup; pops at one spot never overlap each other and start clear of the cat',()=>{
+check('pops: one pop per pickup, queued (plan rev 3 F5: one floats at a time, so none overlap) and clear of the cat',()=>{
  const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);const x=s.cat.x,y=s.cat.y,P=s.pops;P.length=0;
  const step=28,lift=p=>46+p.t*30+(p.k||0)*step;let worst=1e9;
  for(let n=0;n<8;n++){s.pops.push;g.test.step(n%2?.37:.11);/* add one like a pickup, a decoy and a note would */
-  const add=g.test.getState().pops;const before=add.length;g.test.pop(x,y,'+150 · Fish '+n+'/3');assert.equal(add.length,before+1);
-  for(let f=0;f<6;f++){g.test.step(1/60);const near=s.pops.filter(p=>Math.hypot(p.x-x,p.y-y)<1.4);for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++)worst=Math.min(worst,Math.abs(lift(near[i])-lift(near[j])))}}
+  const add=g.test.getState().pops;const before=add.length;g.test.pop(x,y,'+150 · Fish '+n+'/3');assert.equal(add.length,Math.min(before+1,4),'queued (F5: at most 4 kept)');assert.equal(add.at(-1).text,'+150 · Fish '+n+'/3','the newest is kept');
+  for(let f=0;f<6;f++){g.test.step(1/60);const near=s.pops.slice(0,1).filter(p=>Math.hypot(p.x-x,p.y-y)<1.4);/* F5: only the front pop floats */for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++)worst=Math.min(worst,Math.abs(lift(near[i])-lift(near[j])))}}
  assert.ok(worst>=step-2,'closest two pops '+worst.toFixed(1)+' px apart');assert.ok(Math.min(...s.pops.map(lift))>=46,'every pop starts 46 px above its anchor, clear of the cat');
  const f=g.s().fish.find(f=>!f.taken),n0=s.pops.length;g.test.input.tap(f.x,f.y);if(g.test.hold())g.test.input.tap(f.x,f.y);for(let i=0;i<300&&!f.taken;i++)g.test.step(1/60);
  assert.equal(s.pops.filter(p=>/Fish \d\/3/.test(p.text)&&/^\+/.test(p.text)).length>=1,true,'the pickup is one pop');

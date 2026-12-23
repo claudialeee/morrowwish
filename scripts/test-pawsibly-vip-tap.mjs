@@ -359,6 +359,15 @@ check('F3 (plan rev 3): the first time ever a route shows stripes, one line says
   assert.equal(g2.test.coach(),X.riskyTap,lang+': once only')}
 });
 
+check('F5 (plan rev 3): one floating pop at a time (the next waits its turn), and a pop by the x6 fish rises clear of its label',()=>{
+ const g=boot(),s=g.s(),t=g.test;s.started=true;s.played=10;const texts=['+150','Lured!','Phew!'];t.pop(2.5,2.5,texts[0]);t.pop(6.5,3.5,texts[1]);t.pop(4.5,5.5,texts[2]);
+ const shown=()=>{g.fonts.length=0;t.draw(2000);return g.fonts.map(f=>f[0]).filter(x=>texts.includes(x))};
+ assert.equal(shown().join(),'+150','only the first pop floats');t.step(.6);assert.equal(shown().join(),'+150','still one');
+ let seen=[];for(let i=0;i<240;i++){t.step(1/60);const n=shown();assert.ok(n.length<=1,'never two at once: '+n);if(n[0]&&seen.at(-1)!==n[0])seen.push(n[0])}assert.equal(seen.join(),texts.join(),'each one in turn');assert.equal(s.pops.length,0,'all done');
+ t.pop(2.5,2.5,'+150');const red=t.strings.en.star3Lost;t.pop(4.5,4.5,red,'#ae3e60');assert.equal(s.pops[0].text,red,'a warning goes first (H1)');s.pops.length=0;
+ const gd=s.guard;t.pop(gd.x,gd.y,'+900');assert.ok(s.pops.at(-1).k>=1,'by the x6 fish the pop is lifted over its label');
+});
+
 const bad=results.filter(r=>r[0]!=='ok');
 for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
 if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tap checks failed`);process.exit(1)}
