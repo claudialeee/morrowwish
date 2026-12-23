@@ -39,7 +39,7 @@ function openingEncounter(api){
  /* starbell-8 line 0 (director 16:13Z/16:36Z, fight first): the bell's ring wakes the Belltongue Beast, so the garden talk is one
     warning line and the first fight starts from here. Skye and Alder talk after the win. */
  const lines=[
- ["暮铃","Luna","小心——有东西被铃声惊醒了！","Careful! The bell woke something!","迎战","Fight it"]/* starbell-10 (scorer B 9d en 004, H2): said before it appears, so the line is true */
+ ["暮铃","Luna","喵——小心，有东西被铃声惊醒了！","Mew, careful! The bell woke something!","迎战","Fight it"]/* story-1 (director 06:04Z fix 3): her first word says she is a cat *//* starbell-10 (scorer B 9d en 004, H2): said before it appears, so the line is true */
  ];
 
  const letter=document.createElement("blockquote");letter.className="cb-opening-letter-inline";Object.assign(letter.style,{margin:"4px 0",padding:"8px 10px",background:"#fff3d9",color:"#563d29",border:"1px solid #c9a974",borderRadius:"5px",fontSize:"clamp(13px,2vmin,17px)",lineHeight:"1.45"});body.insertBefore(letter,controls);
