@@ -28,6 +28,8 @@ await check('item 3: an exit-sign tap gives a pressed state at once and changes 
  assert.match(sg,/exitMarker\.onclick=tapGardenExit;/);assert.match(sg,/function tapGardenExit\(e\)\{[\s\S]*?m\.classList\.add\('sg-exit-tapped'\);\}game\._yardArrival=null;/);assert.match(sg,/const gate=gardenExit\(\);if\(gate&&Math\.hypot\(x-gate\.x,y-gate\.y\)<30\)return tapGardenExit\(\);/);assert.doesNotMatch(sg.match(/function tapGardenExit[\s\S]*?return true;\}/)[0],/yardWalkTo/);
  assert.match(css,/\.sg-chapter-exit\.sg-exit-tapped\{animation:sbExitTap/);});
 const bj=src('js/battle.js'),wl=src('js/rpg/wild-loop.mjs');
+// story-1 (dd734b2d5): a far tap in fight 1 still dashes in only outside the move lesson; once the coach is gone the cat also walks in on auto-fire.
+const FAR_TAP=/if \(f === this\.me\(\)\) \{ const far = this\.rangeCue\(f, !!auto\); if \(far && this\._guidedGuardian && this\._firstSafe\) \{ if \(\(!auto\|\|!this\.coach\)(?:\/\*[^*]*\*\/)? && this\.coach\?\.steps\[this\.coach\.i\]\?\.key !== 'move'\) this\.dashIn\(f\); return; \} \}/;
 await check('item 4: a press on the stick ring walks the cat in the move lesson, and one hold never finishes two lessons',()=>{
  assert.match(bj,/else if \(joy && joy\.active && f === this\.me\(\) && this\._guidedGuardian && this\.coach\?\.steps\[this\.coach\.i\]\?\.key === 'move'\)/);
  assert.match(bj,/if\(step\.key==='move'\)\{this\._coachAttacked=0;this\._coachNeedRelease=!!this\.game\.mouse\?\.down;\}/);
@@ -36,9 +38,10 @@ await check('item 4: a press on the stick ring walks the cat in the move lesson,
 await check('item 5: the new slot-2 button (守护) gets a one-line lesson in its first fight, until tapped or the fight ends',()=>{
  assert.match(wl,/newSkillLesson\(b,"mv-e",SLOT2\.lesson\(b\._vipSlot2\)\)/);/* starbell-9c fix 5: slot 2 is taught in wild fight 3 */assert.match(wl,/lesson:n=>\["新按钮「"\+n\+"」：点一下试试它","New button "\+n\+": tap it once to try it"\]/);
  assert.match(wl,/r=fin\.call\(this,w,\.\.\.rest\);this\._vipLessonDone\?\.\(\);/);assert.match(css,/#sb-new-skill\{position:absolute/);});
-await check('item 6: the first 听铃 / 回响! is explained in one line, once per save',()=>{
- assert.match(rc,/const ECHO_TELL=\["星铃：守卫铃响第一声时显示「听铃」，变成「回响！」时点它回应"/);
- assert.match(rc,/if\(\(state==="armed"\|\|state==="now"\)&&!b\._echoTold\)\{b\._echoTold=true;const R=window\.State\?\.S\?\.vipRpg;if\(R&&!R\.echoTold\)/);});
+await check('item 6 (scorer B 9b fix 1, b288d02c1): the 听铃 / 回响! rule is one short pointer on the bell while it arms, in the first two Starbell fights of a save, never a mid-fight toast',()=>{
+ assert.match(rc,/const ECHO_TIP=\{armed:\["听铃：等它变成「回响！」再点","Listen: wait for Ring!, then tap"\],now:\["现在点星铃！","Tap the Starbell now!"\]\}/);
+ assert.match(rc,/if\(\(state==="armed"\|\|state==="now"\)&&!b\.done&&!b\._echoTipOn&&\(R\?\.echoTips\|0\)<2\)\{b\._echoTipOn=true;if\(R\)\{R\.echoTips=\(R\.echoTips\|0\)\+1;try\{window\.State\.save\?\.\(\);\}catch\{\}\}\}/);
+ assert.match(rc,/\*\/echoTip\(b,state\);\n  btn\.querySelector\("\.cb-echo-name"\)/);assert.doesNotMatch(rc,/b\.game\?\.toast\?\.\(\{zh:ECHO_TELL\[0\]/);/* review r1 #2, r2 #1-2: nothing in this file reads the old ECHO_TELL line (at most its unused declaration remains) */assert.ok((rc.match(/ECHO_TELL/g)||[]).length<=1,'ECHO_TELL is read again');});
 const nw=src('js/resonance/npc-world.mjs'),bt=src('js/resonance/bell-tones.mjs');
 await check('item 7: Luna no longer points at an unmarked fish cake',()=>{assert.doesNotMatch(nw,/花园里有块鱼饼，带上吧/);assert.doesNotMatch(nw,/There's a fish cake in the garden/);});
 await check('item 8: a 你 / You tag sits on the player cat in Windchime before the first win',()=>{assert.match(wr,/if\(reg==="harbor"&&!State\.S\?\.vipRpg\?\.firstWin\)\{const yp=project\(explorer\.position,explorer\.routeSegment\),t=tr\("你","You"\)/);});
@@ -46,36 +49,37 @@ await check('item 9: en plain words for Cache, Lantern and the out-of-tune bell'
 await check('item 10 (B1): no wild-cat "Challenge" label in Windchime before the first win',()=>{assert.match(wr,/&&\(reg!=="harbor"\|\|State\.S\?\.vipRpg\?\.firstWin\)\)\{\/\* starbell-8 item 10/);});
 const nwl=src('js/resonance/npc-world.mjs');
 await check('line 0: the garden warning is one line, opens only after the bell card, and fight 1 starts with the bell card closed',()=>{
- assert.match(nwl,/\["暮铃","Luna","小心——铃声会把它引来！","Careful! The bell will draw it here!","迎战","Fight it"\]/);
+ /* starbell-10c item 14 (7420eddb0) and story-1 06:04Z fix 3 (659ae8f3d): the line is true before the beast shows, and her first word says she is a cat */assert.match(nwl,/\["暮铃","Luna","喵——小心，有东西被铃声惊醒了！","Mew, careful! The bell woke something!","迎战","Fight it"\]/);assert.doesNotMatch(nwl,/The bell will draw it here!/);
  assert.match(nwl,/const intro=document\.getElementById\("cb-player-first-intro"\),busy=/);
  assert.match(nwl,/function fightFirstGo\(\)\{const g=window\.__game;closeBellCard\(\);/);
  assert.match(wr,/fightFirst\?\.\(\)\)\{window\.CatBondTitlePrologue\?\.dispose\?\.\(\);document\.getElementById\("cb-player-first-intro"\)\?\.remove\(\);/);});
 await check('starbell-9 range cue: a basic fired from beyond reach shows the reach ring and a "too far" line',()=>{
- assert.match(bj,/if \(f === this\.me\(\)\) \{ const far = this\.rangeCue\(f, !!auto\); if \(far && this\._guidedGuardian && this\._firstSafe\) \{ if \(!auto && this\.coach\?\.steps\[this\.coach\.i\]\?\.key !== 'move'\) this\.dashIn\(f\); return; \} \}/);
+ assert.match(bj,FAR_TAP);
  assert.match(bj,/rangeCue\(f,quiet\)\{[\s\S]*?if\(d<=reach\)return false;if\(quiet\)return true;[\s\S]*?vfx\?\.ring\?\.\(f\.x,f\.y,\{r0:reach[\s\S]*?'Too far: get closer':'太远：走近一点'/);});
 await check('starbell-9 line 1: loop fights have no passive Ultimate charge; a clean lunge dodge is +25 and a hit is -15',()=>{
  assert.match(bj,/if \(!this\._vipWild\) this\.gainUlt\(8 \* dt\);/);
  assert.match(rc,/if\(b\._vipWild\)\{const u0=b\.ult\|\|0;if\(hit\)b\.ult=Math\.max\(0,u0-15\);else b\.gainUlt\?\.\(25\);/);});
 await check('starbell-9 item 5: an Ultimate tap before the meter is full says why and how to fill it',()=>{assert.match(bj,/必杀还没充满（'\+pct\+'\/100）：出招和闪避会充能/);assert.match(bj,/Ultimate not full yet \('\+pct\+'\/100\): attack and dodge to fill it/);});
-await check('director 18:03Z lines 1-3: far taps refused in fight 1, one-meaning exit sign, Continue pinned at 320',()=>{
- assert.match(bj,/if \(f === this\.me\(\)\) \{ const far = this\.rangeCue\(f, !!auto\); if \(far && this\._guidedGuardian && this\._firstSafe\) \{ if \(!auto && this\.coach\?\.steps\[this\.coach\.i\]\?\.key !== 'move'\) this\.dashIn\(f\); return; \} \}/);
- assert.match(bj,/走近它才打得到/);
+await check('director 18:03Z lines 1-3: far taps refused in fight 1, one-meaning exit sign, Continue pinned at 320 (fight 1 now teaches one loop, dodge then claw: story-1 dd734b2d5, round 11 f2283b550)',()=>{
+ assert.match(bj,FAR_TAP);
+ assert.match(bj,/const one=\[\{\.\.\.steps\[3\],zh:touch\?'🌀 圈合上时闪避，再点「毛球出击」反击':'🌀 圈合上时按空格闪避，再按 J 反击',en:touch\?'🌀 Dodge as the ring closes, then tap Fluff Attack':'🌀 Space to dodge as the ring closes, then J to counter'\}\];(?:\/\*[^*]*\*\/)?return \{steps:one,i:0,_finishStamped:false,short:true\};/);assert.doesNotMatch(bj,/走近它才打得到/);
  assert.match(sg,/after=won&&!v\?\.ending&&v\?\.current\?\.chapter==='harbor';/);assert.match(sg,/!\(after\|\|\(before&&won\)\)/);
  assert.match(css,/\.sg-chapter-exit\{min-height:44px!important/);assert.match(css,/#sb-rpg-card \.rc-box>\.rc-go\{position:sticky;bottom:0/);});
 await check('director 18:03Z line 7: the Duo-ready line waits for its visible button and never stacks on a new-skill lesson',()=>{const gj=src('js/game.js');
  assert.match(gj,/const btn=document\.getElementById\('duo-burst'\),shown=btn&&!btn\.hidden&&btn\.getClientRects\(\)\.length>0/);
  assert.match(gj,/if\(b0\.duoUses>0\)return;[^\n]*?if\(!b0\.duoReady\?\.\(\)\|\|!shown\|\|document\.getElementById\('sb-new-skill'\)\|\|performance\.now\(\)-\(this\._lastCombatNoticeAt\|\|0\)<950\)\{if\(\(b0\._duoSayTries=\(b0\._duoSayTries\|0\)\+1\)<40\)setTimeout\(say,500\);return;\}/);});
-await check('director 18:03Z line 7b: the lunge stake text matches the meter (full only in fight 1; +25 / -15 in loop fights)',()=>{
- assert.match(rc,/c\.textContent=tr\(guidedFirst\(b\)\?\["圈合上时闪：它晕住 3 秒[^\]]*\]:(?:\/\*[^*]*\*\/)?b\._vipWild\?\["躲开：必杀最多 \+25 · 被扑中：掉血，必杀最多 −15","Dodge it: up to \+25 Ultimate · Get hit: lose HP and up to 15 Ultimate"\]/);});
+await check('director 18:03Z line 7b: the lunge stake text matches the meter (none in fight 1 and wild fight 2, which have no Ultimate; later loop fights say a dodge charges it and a hit drains it, with no numbers: story-1 FUN-CHECK r6)',()=>{
+ assert.match(rc,/c\.hidden=guidedFirst\(b\)\|\|b\._vipWild===2;/);
+ assert.match(rc,/c\.textContent=tr\(guidedFirst\(b\)\|\|b\._vipWild===2\?\["",""\]:(?:\/\*[^*]*\*\/)?b\._vipWild\?\["躲开：必杀充能 · 被扑中：掉血，必杀减少","Dodge it: charges the Ultimate · Get hit: lose HP and some Ultimate"\]/);assert.doesNotMatch(rc,/必杀最多 \+25|up to \+25 Ultimate/);});
 await check('review s9 r1: auto-fire never raises the range cue; loop fights get the lunge; depart-phase garden still reaches fight 1',()=>{
  assert.match(bj,/this\.fireBasic\(undefined, undefined, !\(m\.down \|\| K\['j'\]\)\);/);assert.match(bj,/this\.fireBasic\(f,aim,true\);/);
  assert.match(rc,/const lungeFight=[^;]*\|\|!!b\._vipWild;/);assert.match(rc,/if\(guidedFirst\(b\)\|\|b\._vipWild\)lungeCall\(b,true\);/);
  assert.match(sg,/function pointGardenExit\(\)\{const p=gardenExit\(\);if\(!p\)return departToFight\(\);/);assert.match(sg,/!v\.openingMet[^;]*;leaveFade\(\);return game\.openWorldMap\('harbor'\)===true;\}/);});
 await check('starbell-9 lane 18:30Z: a far tap in fight 1 dashes in (glide only, no contact hit)',()=>{
  assert.match(bj,/dashIn\(f\)\{[\s\S]*?go=d-reach\+10;if\(go<=0\)return false;[\s\S]*?f\._dashIn=true;/);assert.match(bj,/if \(f\.pounce && !f\._dashIn\) \{/);});
-await check('review s9 r2: fight-1-only refusal, no dash overshoot, own-cat lunge stake in loop fights, dash-in is not a dodge, floor refusal',()=>{
+await check('review s9 r2: fight-1-only refusal, no dash overshoot, own-cat lunge stake in loop fights and fight 1, dash-in is not a dodge, floor refusal',()=>{
  assert.match(bj,/if \(f\.dashT > 0 && !mx && !my && !f\._dashIn\)/);assert.match(bj,/this\._guidedGuardian && this\._firstSafe && this\.atGuidedFloor\(\)/);
- assert.match(rc,/const meHit=!L\.safe\.has\(me\)&&Math\.hypot\(me\.x-L\.tx,me\.y-L\.ty\)<=LUNGE\.radius;if\(b\._vipWild\)hit=meHit;/);assert.match(rc,/\(f\.dashT>0&&!f\._dashIn\)\)L\.safe\.add\(f\)/);});
+ /* review 9c r3 #3 (7b340a4c3): fight 1 also counts only the player's own cat */assert.match(rc,/const meHit=!L\.safe\.has\(me\)&&Math\.hypot\(me\.x-L\.tx,me\.y-L\.ty\)<=LUNGE\.radius;if\(b\._vipWild\|\|guidedFirst\(b\)\)hit=meHit;/);assert.match(rc,/\(f\.dashT>0&&!f\._dashIn\)\)L\.safe\.add\(f\)/);});
 await check('review s9 r3: the cue runs in every fight; the attack lesson hit is never floor-refused',()=>{assert.match(bj,/atGuidedFloor\(\)\{if\(this\.coach\?\.steps\[this\.coach\.i\]\?\.key==='attack'\)return false;/);});
 await check('review s9 r4: floor named before range, attack-lesson hit drops one floor, lunge pinned to its lunger',()=>{
  assert.match(bj,/this\.atGuidedFloor\(\)\) \{ if \(!auto\) this\.floorCue\(f\); return; \}\n    if \(f === this\.me\(\)\) \{ const far = this\.rangeCue/);

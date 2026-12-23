@@ -14,11 +14,17 @@ check('fix 3: Gran\'s wild fights fold Help, Auto/Manual, Retreat and the region
  assert.match(rc,/else ui\.classList\.remove\("sb-more-open"\)/);assert.match(rc,/morrowwish-language-change",\(\)=>\{moreLabel\(/);});
 check('fix 2: Auto/Manual stays changeable in the wild fights (inside the corner button)',()=>{
  assert.match(css,/\[data-sb-first=wild\]\.sb-more-open #btn-auto/);assert.match(css,/\[data-sb-first=wild\]\.sb-more-open #cb-region-combat\{display:flex!important\}/);});
-check('fix 7: the en first-win card is shorter (short lines; stat gains fold into Details in en)',()=>{
- assert.match(wc,/"First fight, and you drove off the beast!"/);assert.match(wc,/"You dodged the lunge: Ultimate full"/);
- assert.match(wc,/\(zh\(\)\?box:more\)\.append\(el\(doc,"div","rc-small rc-gains"/);assert.doesNotMatch(wc,/You just fought your first battle/);});
+check('fix 7: the en first-win card is shorter (short lines; stat gains fold into Details in en, and on the first card in zh too)',()=>{
+ assert.match(wc,/"First fight, and you drove off the beast!"/);
+ // starbell-9c fix 5 (97250eeff) and starbell-10 (abbfad2a2): fight 1 has no Ultimate, so the dodge line names the 3 s stun, never a full Ultimate.
+ assert.match(wc,/export const LUNGE_DODGE=Object\.freeze\(\["准！它晕住 3 秒，你反击打赢","Perfect! It was stunned 3 s and you countered"\]\);/);assert.doesNotMatch(wc,/Ultimate full/);
+ // starbell-10 item 8 (71293c723): the first card keeps at most 4 lines on its face, so its stat gains fold into Details in both languages.
+ assert.match(wc,/const F=!!card\.first,face=F\?more:box;/);assert.match(wc,/\(zh\(\)&&!F\?box:more\)\.append\(el\(doc,"div","rc-small rc-gains"/);assert.doesNotMatch(wc,/You just fought your first battle/);});
 const nh=src('js/resonance/narrative-host.mjs'),wl=src('js/rpg/wild-loop.mjs');
 check('fix 7 (from vip9-starbell-region1 e3c905843): one join toast, with no "pick them in Party" hint',()=>{assert.doesNotMatch(nh,/pick them in Party before a fight/);assert.match(nh,/const talent=detail\.joined\.map\(id=>companionTalents\[id\]\)/);});
-check('fix 7 (from 135d433f9): shorter en Gran line that keeps her contradiction; en folds the waiting talent point into Details, zh keeps it (review r3 #1, #3)',()=>{assert.match(wl,/"Gran: \\"I can't find my way home, but I saw the mist take my doorbell's tongue\. And the wild cats took my tassel\.\\""/);assert.match(wc,/if\(card\.waiting\)\(zh\(\)\?box:more\)\.append\(/);});
+check('fix 7 (from 135d433f9, story-1 4bbdbf526 rulings c, d): Gran is met on Skye\'s card with one short line and no doorbell tongue; the first card folds the waiting talent point into Details (starbell-10 item 8)',()=>{
+ assert.match(wl,/meet:\["回家的路我想不起来了……广场上的野猫还叼走了我的铃穗。","I can't remember my way home… and the square's wild cats took my tassel\."\]/);assert.doesNotMatch(wl,/doorbell's tongue|cliff:\[/);
+ assert.match(wc,/box\.append\(face\(GRAN_ART,SKYE\.gran,GRAN\.meet\)/);
+ assert.match(wc,/waiting:first&&points\(S\)>0/);assert.match(wc,/if\(card\.waiting\)\(zh\(\)&&!F\?box:more\)\.append\(el\(doc,"div","rc-small",tr\(WAITING\)\)\);/);});
 check('residual from starbell-7 (from 87173fe3a): the cooldown badge sits on the button corner, clear of Dodge and two-line names',()=>{assert.match(css,/\.move \.cd\{top:-7px!important;bottom:auto!important;left:auto!important;right:-5px!important;transform:none!important/);});
 if(failed){console.log(failed+' failed');process.exit(1);}console.log('starbell7b: '+n+' passed');
