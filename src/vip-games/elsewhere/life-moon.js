@@ -173,8 +173,8 @@ const SCENES={
  crane:{place:"lobby",time:"16:50",act:1,beats:true,coach:L("你怎么接他的话？","How do you answer him?"),
   // Director 07:09Z: the opening is on screen by 0:30, in the lobby, not only in words.
   lines:s=>(s.f.skipped?[]:[[N,L("大堂的横幅写着：今晚开业。","Lobby banner: OPENING TONIGHT.")]]).concat(s.f.skipped?[[N,L("一个男人冲你笑了。笑得特别客气。","A man smiles at you. Very nicely.")],
-   ["crane",L("维克多·克兰：规矩你知道，今晚出一点安全事故，第七条，酒店归我。","Victor Crane: you know the terms, one safety incident tonight, Clause 7, and the hotel is mine.")]]:[
-   ["crane",L("维克多·克兰：第七条，今晚出事故，酒店归我。","Victor Crane: one incident, Clause 7, your hotel's mine.")]]),
+   ["crane",L("我是维克多·克兰，规矩你知道，今晚出一点安全事故，第七条，酒店归我。","I'm Victor Crane, and you know the terms: one safety incident tonight, Clause 7, and the hotel is mine.")]]:[
+   ["crane",L("我是维克多·克兰，第七条，今晚出事故，酒店归我。","I'm Victor Crane: one incident, Clause 7, your hotel's mine.")]]),
   choices:[
    {t:L("祝您住得开心。","Enjoy your stay."),do:s=>{s.f.charm=true},
     res:[["crane",L("不用看风景，我住九号套房，明天看矿。","No view needed: Suite 9, mine tour tomorrow.")],["fx",L("克兰记住了","Crane will remember that.")]]},
@@ -305,14 +305,14 @@ const SCENES={
  caught:{place:"lobbyNight",time:s=>s.f.r3?"22:30":"22:10",act:4,
   // Reversal 2, every night: the 05:40 line from the arrivals board. He knew of the dust since dawn and hid it; the rider needs proof, and now there is some.
   lines:[[N,L("克兰放下了杯子。","Crane sets down his glass.")],["crane",L("隐瞒？那也得有人证明。","Hiding it? Someone would have to prove that.")],
-   ["hale",L("海尔调回八点的到港屏：「05:40 货运 · V. 克兰」那一行亮了起来。","Hale brings back the eight o'clock arrivals board: the line “05:40 cargo · V. Crane” lights up.")],
+   [N,L("海尔调回八点的到港屏：「05:40 货运 · V. 克兰」那一行亮了起来。","Hale brings back the eight o'clock arrivals board: the line “05:40 cargo · V. Crane” lights up.")],
    [N,L("天亮就到，带着面罩，住进没有窗的九号套房：他一早就知道，却一个字也没说。","In at dawn, with a visor, into windowless Suite 9: he knew all along and said nothing.")],["hale",L("月球管理局的人在路上了，先生。","The Lunar Authority is on its way, sir.")],
    ["crane",L("……这下面，真的有很多氦-3。","…There really is a lot of helium-3 down there.")]],
   next:s=>bellReady(s)?"bell":"end"},
  walks:{place:"lobbyNight",time:s=>s.f.r3?"22:30":"22:10",act:4,
   // Rule H1: the first line says why he walks, with the true score.
   lines:s=>[(()=>{const h=Math.min(s.hits,need(s)),n=need(s);return ["fx",s.f.backed?[`你放过了他。进展 ${h} / ${n}。`,`You let him go. Progress ${h} / ${n}.`]:[`他走了。进展 ${h} / ${n}：还差 ${n-h} 样。`,`He walks. Progress ${h} / ${n}: ${n-h} short.`]]})(),["crane",L("晚安。明天见——在我的酒店，或者你的。","Good night. See you tomorrow—in my hotel, or yours.")],
-   ["hale",L("海尔调回八点的到港屏：「05:40 货运 · V. 克兰」那一行亮了起来。","Hale brings back the eight o'clock arrivals board: the line “05:40 cargo · V. Crane” lights up.")],
+   [N,L("海尔调回八点的到港屏：「05:40 货运 · V. 克兰」那一行亮了起来。","Hale brings back the eight o'clock arrivals board: the line “05:40 cargo · V. Crane” lights up.")],
    [N,L("他天亮就到了，一早就知道，只是今晚你还证明不了。","He was here by dawn and knew all along; tonight you just can't prove it.")],[N,L("他飘回九号套房。那间没有窗的房间。","He floats off to Suite 9. The room with no window.")]],
   next:s=>bellReady(s)?"bell":"end"},
  bell:{place:"lobbyNight",time:s=>s.f.r3?"22:45":"22:30",act:4,
