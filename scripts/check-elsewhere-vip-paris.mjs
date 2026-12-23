@@ -93,7 +93,10 @@ if(JSON.stringify(LIFE.scenes.offer.choices[0].res)===JSON.stringify(LIFE.scenes
 // Keep + ledger + one miss: the secret question must not be offered, and the end screen must point at the clean win.
 {let offered=null;const pol=policy({offer:'keep',place:['stall','cafe'],look:open=>open.includes(2)?2:null});const base=pol.pick;
  pol.pick=(list,s,sc)=>{const r=roundOf(s.at);if(r==='1'&&!s.f.miss)return list.find(x=>!okFor(r,x.c.card));if(r)return list.find(x=>okFor(r,x.c.card));if(s.at==='reveal')offered=list.some(x=>x.c.ev==='first');return base(list,s,sc)};
- const {s}=play(pol);if(offered!==false||s.ending!=='globe'||s.secret)fail('a missed clue must close the secret question');if(!/一条线索也别拿错/.test(LIFE.tease(s)[0]))fail('the tease must name the clean win')}
+ const {s}=play(pol);if(offered!==false||s.ending!=='globe'||s.secret)fail('a missed clue must close the secret question');const t=LIFE.tease(s);if(!/一条线索也别拿错/.test(t[0])||!/miss a single clue/.test(t[1]))fail('the tease must name the clean win')}
+// Keep + ledger + a clean win, but the other question asked: the tease points at the first-bread question, not at clues.
+{const pol=policy({offer:'keep',place:['stall','cafe'],look:open=>open.includes(2)?2:null,duel:'right'});const base=pol.pick;pol.pick=(list,s,sc)=>s.at==='reveal'?list.find(x=>x.c.ev==='ask'):base(list,s,sc);
+ const {s}=play(pol);const t=LIFE.tease(s);if(s.ending!=='six'||s.secret||!/第一个面包/.test(t[0])||!/first bread/.test(t[1]))fail('a clean winner holding the ledger must be pointed at the first-bread question: '+JSON.stringify(t))}
 // Every name card sits on the tap with the person's name, in both languages.
 for(const L of ['zh','en']){LANG=L;core.use('paris',null,{track(){},lang:()=>L});core.jump();core.next();core.pick(0);core.next();if(core.s.at!=='stairdoor')fail('expected the stair door, at '+core.s.at);
  const c=core.beats().flat().find(l=>l&&l.card==='helene');if(!c||!String(c[1]).includes(T(LIFE.people.helene,L)))fail('Hélène\'s card must sit on the tap naming her ('+L+'): '+JSON.stringify(c))}LANG='zh';

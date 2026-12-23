@@ -103,7 +103,7 @@ const SCENES={
    [N,L("里面摆着一个鲸鱼形状的大面包。","Inside sits a big whale-shaped loaf.")],
    [N,L("游客排着队跟它拍照。","Tourists queue to take photos with it.")],
    [N,L("咖啡馆里，他常坐的那个位子今天空着。","In the café, his usual seat is empty today.")],
-   [N,L("九点半你得回去开门。只有午休两小时去打听他。","You open at 9:30, so only lunch is free to ask about him.")]],next:"plan"},
+   [N,L("九点半你得回去开门。只有午休两小时去打听他。","You open at 9:30, so only your two-hour lunch is free to ask.")]],next:"plan"},
  plan:{place:"street",time:s=>s.visited.length?"14:00":"13:00",act:3,kind:"hub",coach:L("三处只够去两处","Time for two places of three"),
   lines:s=>s.visited.length?[[N,L("还来得及再去一处。","There's time for one more place.")]]:[[N,L("十三点。午休开始了。","One o'clock. Lunch break.")],[N,L("去哪儿问问他？","Where do you ask about him?")]],
   spots:["bakery","cafe","stall"],max:2,after:"work"},
@@ -137,7 +137,7 @@ const SCENES={
    [N,L("她朝楼上喊：「好没好，现在就下来！」","She calls upstairs: “Ready or not, come down now!”")],
    [N,L("楼梯上，埃米尔捧着一个烫手的圆面包。","On the stairs stands Émile, holding a round loaf still too hot to hold.")],
    [N,L("是一个地球。巴黎插着一面小旗。","It's a globe, with a little flag stuck in Paris.")],
-   [N,L("三个月，你每天换一本书；他每天烤一个面包回答你。","Every day you changed a book, and every day he answered with bread.")]],
+   [N,L("三个月，你每天换一本书；他每天烤一个面包回答你。","For three months, each day you changed a book and he answered with bread.")]],
   choices:[
    {t:L("说出第一句话：「明天早上，一起吃早饭？」","Say your first words: “Breakfast tomorrow?”"),ev:"ask",do:s=>{s.f.asked=true},
     res:s=>s.f.kept&&!s.f.miss?[["emile",L("……你不是要走吗？","…Aren't you leaving?")],[N,L("你掏出口袋里的聘书。","You take the job offer out of your pocket.")],["emile",L("那……六点。我烤好了等你。","Then… six. It'll be baked and waiting.")]]:
@@ -175,7 +175,8 @@ const TRUTH=[
  [L("伊莲娜姑妈答应了，也守住了。她守门，也是想先听你自己说出来。","Aunt Hélène agreed and kept her word. She also wanted to hear it from you first."),null]];
 function tease(s){
  // Holding the ledger but missing a clue: what is left is a clean win on the keep route.
- if(!s.secret&&s.f.kept&&has(s,"first"))return L("账本你看过了。这次，一条线索也别拿错。","You've seen the ledger. This time, don't miss a single clue.");
+ if(!s.secret&&s.f.kept&&has(s,"first"))return s.f.miss?L("账本你看过了。这次，一条线索也别拿错。","You've seen the ledger. This time, don't miss a single clue."):
+  L("账本你看过了。下次，问问他第一个面包。","You've seen the ledger. Next time, ask about the first bread.");
  if(!has(s,"jacques"))return L("河边的老雅克，每天傍晚都有一位客人来问同一个问题。","Every evening Old Jacques by the river gets the same question from the same customer.");
  if(!has(s,"sale"))return L("那只鲸鱼面包，你问过它的价钱吗？","That whale loaf: did you ever ask its price?");
  if(!s.f.kept)return L("玛蒂娜太太的聘书，也许值得放进口袋。","Madame Martine's offer might be worth keeping in your pocket.");
