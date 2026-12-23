@@ -11,8 +11,8 @@ const PEOPLE={margot:L("玛戈（录音）","Margot (recording)"),hale:L("海尔
 // Round 1: Crane fights back only against the dust-type proof (small print here; dock glass and blueprint have their own rebuttals).
 // Evidence: strong ones prove Crane knew; weak ones only prove the dust was real (which everyone knows after 21:00).
 const CLUES={
- m1:{t:L("录音的后半句","The rest of Margot's tape"),d:L("「……别让他把钥匙塞进你手里。他那种人，要的就是百叶窗打开。」","“…don't let him put the key in your hand. A man like that wants the shutters open.”")},
- c1:{t:L("玛戈的字条","Margot's note"),d:L("「如果窗户关上了，别跟它们较劲。」","“If the windows close, don't fight them.”")},
+ m1:{t:L("录音的后半句","The rest of Margot's tape"),d:L("「……别让他劝你用那把钥匙。他那种人，出了事从不自己动手。」","“…Don't let him talk you into using that key. A man like that never does the deed himself.”")},
+ c1:{t:L("玛戈的字条","Margot's note"),d:L("「替我照顾好客人。——玛戈」","“Look after my guests. — M.”")},
  c2:{p:L("他早知道要躲开玻璃","He knew to hide from the glass"),t:L("九号套房","Suite 9"),d:L("克兰订了全酒店唯一没有窗的房间，在岩层下面。","Crane booked the only room with no window, deep under the rock."),strong:true,
   say:L("没有窗的九号套房，是你自己挑的。","You chose Suite 9. No window. Under the rock."),
   hit:[["crane",L("我……喜欢睡得黑一点。","I… like a dark room.")],[N,L("他的手指在杯沿上停住了。","His finger stops on the rim of his glass.")]]},
@@ -26,7 +26,7 @@ const CLUES={
   // Whoever is still on your side pulls the satellite's own log: Ella if you kept her trust, otherwise Hale.
   hit:s=>[["crane",L("例行维护而已。","Routine maintenance.")],ellaOn(s)?["ella",L("我从天文台网络调出了你们卫星的原始数据。早上五点半，它就看见了尘埃流。","I pulled your satellite's raw feed from the observatory network. It saw the swarm at 05:30 this morning.")]:
    ["hale",L("我向月球管理局要了贵公司卫星的原始记录，先生。刚发来：早上五点半，它就看见了尘埃流。","I asked the Lunar Authority for your satellite's raw log, sir. It just arrived: it saw the swarm at 05:30 this morning.")]]},
- c6:{p:L("隐瞒危险，合同作废","Hiding danger voids the contract"),t:L("第七条和附则","Clause 7 and its rider"),d:L("开业当晚出任何安全事故，酒店归克兰矿业。附则：明知危险而隐瞒的一方，合同作废。","Any safety incident on opening night, and the hotel goes to Crane Mining. Rider: a party who hides a known danger voids the contract."),strong:true,
+ c6:{p:L("隐瞒危险，合同作废","Hiding danger voids the contract"),t:L("第七条和附则","Clause 7 and its rider"),d:L("开业当晚出任何安全事故，酒店归克兰矿业。附则：明知危险而隐瞒的一方，合同作废，但得有人证明。","Any safety incident on opening night, and the hotel goes to Crane Mining. Rider: a party proven to have hidden a known danger voids the contract."),strong:true,
   say:L("第七条的附则：明知危险还隐瞒，合同作废。","Clause 7 has a rider: hide a known danger and the contract is void."),
   hit:[["crane",L("合同就是合同。","A contract is a contract.")],["hale",L("那附则也算合同，先生。","Then so is the rider, sir.")]]},
  s1:{p:L("他亲手压下了预警","He held the warning himself"),t:L("克兰的平板","Crane's tablet"),d:L("05:30「尘埃流，21:00 经过酒店。」05:31 克兰回复：「压着。不发公告。」","05:30: “SWARM OVER HOTEL 21:00.” 05:31, Crane: “HOLD. NO PUBLIC WARNING.”"),strong:true,
@@ -67,17 +67,17 @@ const CALL={
  A:{c4:{say:L("一整天？小字写着六点才开始维护。早上它一直醒着。","All day? The small print says maintenance started at six. All morning it was awake."),
    hit:s=>[ellaOn(s)?["ella",L("我从天文台网络调出了它的原始数据。早上五点半，它就看见了尘埃流。","I pulled its raw feed from the observatory network. It saw the swarm at 05:30 this morning.")]:
     ["hale",L("我向月球管理局要了贵公司卫星的原始记录，先生。刚发来：早上五点半，它就看见了尘埃流。","I asked the Lunar Authority for your satellite's raw log, sir. It just arrived: it saw the swarm at 05:30 this morning.")],
-    has(s,"c3")?["hale",L("十分钟后，您登上了五点四十的货运飞船。行李里有一副防尘面罩。","Ten minutes later you boarded the 05:40 cargo shuttle. With a dust visor in your bag.")]:
-     ["hale",L("十分钟后，您登上了五点四十的货运飞船。码头工的登船记录上写着。","Ten minutes later you boarded the 05:40 cargo shuttle. The dock crew logged it.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]},
+    has(s,"c3")?["hale",L("五点四十您就到港了，行李里还有一副防尘面罩。","You docked at 05:40, with a dust visor in your bag.")]:
+     ["hale",L("五点四十您就到港了，比晚宴早十四个小时，码头工记下了。","You docked at 05:40, fourteen hours before the gala, and the dock crew logged it.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]},
   s1:{say:L("一无所知？05:31，你在自己的平板上回了一句：「压着。不发公告。」","Knew nothing? At 05:31 you answered on your own tablet: “HOLD. NO PUBLIC WARNING.”"),
-   hit:[[N,L("你把平板举起来。几位还没走的客人凑了过来。","You hold up the tablet. A few guests who haven't left lean in.")],["hale",L("十分钟后，您登上了五点四十的货运飞船，先生。","Ten minutes later you boarded the 05:40 cargo shuttle, sir.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]}},
+   hit:[[N,L("你把平板举起来。几位还没走的客人凑了过来。","You hold up the tablet. A few guests who haven't left lean in.")],["hale",L("九分钟后，五点四十，您就到港了，先生。","Nine minutes later, at 05:40, you docked here, sir.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]}},
  B:{c6:{say:L("附则不管罚款。明知危险而隐瞒，合同作废。","The rider isn't about fines. Hide a known danger and the contract is void."),
    hit:[["hale",L("而您是知道的，先生。五点半就知道了。","And you did know, sir. Since 05:30.")],[N,L("克兰第一次把酒杯放下了。","For the first time, Crane puts his glass down.")]]},
   s1:{say:L("疏忽？05:31，你亲手打了一句：「压着。不发公告。」","Sloppy? At 05:31 you typed it yourself: “HOLD. NO PUBLIC WARNING.”"),
    hit:[[N,L("你把平板举起来。几位还没走的客人凑了过来。","You hold up the tablet. A few guests who haven't left lean in.")],["hale",L("那不叫疏忽，先生。那叫隐瞒。","That isn't sloppy, sir. That's hiding it.")],[N,L("克兰第一次把酒杯放下了。","For the first time, Crane puts his glass down.")]]}},
  C:{c4:{say:L("等确认？六点钟，你把卫星直接切进了「维护」。","Waiting on confirmation? At six you switched your satellite into “maintenance”."),
-   hit:s=>[["hale",L("没人会关掉卫星来等确认，先生。","Nobody waits for confirmation by switching the satellite off, sir.")],has(s,"c3")?["hale",L("而五点四十，您已经带着防尘面罩上了货运飞船。","And at 05:40 you were on the cargo shuttle with a dust visor.")]:
-    ["hale",L("而五点四十，您已经上了货运飞船。码头工记下了。","And at 05:40 you were on the cargo shuttle. The dock crew logged it.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]},
+   hit:s=>[["hale",L("没人会关掉卫星来等确认，先生。","Nobody waits for confirmation by switching the satellite off, sir.")],has(s,"c3")?["hale",L("而五点四十，您已经带着防尘面罩到港了。","And at 05:40 you had already docked, with a dust visor.")]:
+    ["hale",L("而五点四十，您已经到港了，码头工记下了。","And at 05:40 you had already docked; the dock crew logged it.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]},
   c6:{say:L("压着预警，附则就叫它明知危险而隐瞒。合同作废。","Holding a warning is what the rider calls hiding a known danger. The contract is void."),
    hit:[["hale",L("您刚才自己承认了，先生。","You just said so yourself, sir.")],[N,L("克兰第一次把酒杯放下了。","For the first time, Crane puts his glass down.")]]}}};
 const callOf=(s,c)=>CALL[bluffOf(s)]?.[c];
@@ -161,20 +161,20 @@ const SCENES={
  wake:{place:"suite",time:"16:40",act:1,kind:"jump",beats:true,skip:{to:"crane",clue:"c1",if:s=>s.runs>0},
   lines:[[N,L("你的月球酒店，今晚开业。","Your Moon hotel opens tonight.")]],
   jump:L("起床（跳一下）","Get up (jump)"),coach:L("点一下，跳起来","Tap to jump"),ring:'[data-lf="jump"]',
-  jumpedLines:[[N,L("咚，重力只有六分之一。","Bonk: one-sixth gravity.")],
-   ["hale",L("玛戈女士把金钥匙留给了您。","Margot left you her golden key.")]],next:"tape"},
+  jumpedLines:[[N,L("咚，重力只有六分之一。","Bonk: one-sixth gravity.")]],next:"tape"},
  tape:{place:"suite",time:"16:44",act:1,kind:"jump",beats:true,clue:"c1",
-  lines:[["hale",L("它能解除每一道安全锁。","It overrides every safety lock.")],
-   ["hale",L("「如果窗户关上了，别跟它们较劲。」","“If the windows close, don't fight them.”")]],
+  lines:[["hale",L("玛戈女士的金钥匙，能解除每一道安全锁。","Margot's golden key overrides every safety lock.")],
+   ["hale",L("她还留了张字条：「替我照顾好客人。」","Her note: “Look after my guests.”")]],
   jump:L("播放玛戈的录音","Play Margot's recording"),coach:L("点下面的「播放玛戈的录音」","Tap “Play Margot's recording” below"),ring:'[data-lf="jump"]',
-  jumpedLines:[["margot",L("今晚会有个人对你笑得特别客气。","A man will smile at you tonight.")],
+  jumpedLines:[["margot",L("今晚会有个人对你笑得特别客气。","A man will smile at you.")],
    ["margot",L("别让他——","Don't let him—")],
-   ["hale",L("客人里藏着一位匿名点评人。","An anonymous critic is among the guests.")]],next:"crane"},
+   ["hale",L("客人里藏着一位匿名点评人。","One guest is an anonymous critic.")]],next:"crane"},
  // Crane walks in: the scene moves to the lobby, and how you meet him changes how he treats you.
  crane:{place:"lobby",time:"16:50",act:1,beats:true,coach:L("你怎么接他的话？","How do you answer him?"),
-  lines:s=>s.f.skipped?[[N,L("一个男人冲你笑了。笑得特别客气。","A man smiles at you. Very nicely.")],
+  // Director 07:09Z: the opening is on screen by 0:30, in the lobby, not only in words.
+  lines:s=>(s.f.skipped?[]:[[N,L("大堂的横幅写着：今晚开业。","Lobby banner: OPENING TONIGHT.")]]).concat(s.f.skipped?[[N,L("一个男人冲你笑了。笑得特别客气。","A man smiles at you. Very nicely.")],
    ["crane",L("维克多·克兰：规矩你知道，今晚出一点安全事故，第七条，酒店归我。","Victor Crane: you know the terms, one safety incident tonight, Clause 7, and the hotel is mine.")]]:[
-   ["crane",L("维克多·克兰：第七条，今晚出事故，酒店归我。","Victor Crane: one incident, Clause 7, and your hotel's mine.")]],
+   ["crane",L("维克多·克兰：第七条，今晚出事故，酒店归我。","Victor Crane: one incident, Clause 7, your hotel's mine.")]]),
   choices:[
    {t:L("祝您住得开心。","Enjoy your stay."),do:s=>{s.f.charm=true},
     res:[["crane",L("不用看风景，我住九号套房，明天看矿。","No view needed: Suite 9, mine tour tomorrow.")],["fx",L("克兰记住了","Crane will remember that.")]]},
@@ -187,8 +187,8 @@ const SCENES={
   // A skipped opening keeps Hale naming Ella: the replay needs her before Crane blames "your astronomer".
   // elsewhere-8b: three lines, the same on every night (Hale names Ella before Crane blames her).
   lines:[["hale",L("那位是天文学家艾拉。","That's Ella, our astronomer.")],
-   [N,L("哐——所有百叶窗砸了下来。","CLANG: every shutter slams down.")],
-   ["crane",L("是你的天文学家干的，用钥匙打开。","Your astronomer did that: use the key.")],
+   [N,L("哐——穹顶没事，是所有百叶窗砸了下来。","CLANG: the shutters slam down, not the dome.")],
+   ["crane",L("是你的天文学家干的，用钥匙打开。","Your astronomer did it: use the key.")],
    ["margot",L("「别让他——」","“Don't let him—”")]],
   choices:[
    {t:L("用金钥匙打开百叶窗","Open the shutters with the golden key"),do:s=>{s.f.override=true},
@@ -202,7 +202,7 @@ const SCENES={
    {t:L("质问艾拉：是你关的？","Confront Ella: did you do this?"),do:s=>{s.f.hurt=true},
     res:[[N,L("「我碰都没碰！」她抱起笔记本走了，门锁上了。","“I didn't touch it!” She grabs her notebook and leaves. The door locks.")],["fx",L("艾拉记住了","Ella will remember that.")]]},
    {t:L("用上线索：玛戈的字条","Use a clue: Margot's note"),use:"c1",do:s=>{s.f.note=true},
-    res:[[N,L("你想起那张字条：别跟窗户较劲。","You remember the note: don't fight the windows.")],
+    res:[[N,L("你想起那张字条：照顾好客人，可没说要开窗。","You remember the note: look after the guests, nothing about windows.")],
      ["crane",L("随你。客人八点到。","Suit yourself. Guests land at eight.")],
      [N,L("百叶窗一直关着。克兰的笑僵了一下。","The shutters stay shut. Crane's smile slips.")]]}],
   res_timeout:[[N,L("你还在犹豫。克兰没了兴致。","You hesitate. Crane loses interest.")],
@@ -243,14 +243,16 @@ const SCENES={
    .concat(s.visited.length?[[N,L("克兰已经在里面了。他笑着走了，抽屉没关严。","Crane is already inside. He leaves, smiling; a drawer is ajar.")]]:[])
    .concat(s.f.drawer?[["hale",L("您要找的合同，在第二个抽屉。","The contract you asked about is in the second drawer.")]]:[]).concat([lookLine(s)]),
   spots:[
-   {t:L("第二个抽屉","The second drawer"),clue:"c6",free:s=>s.f.drawer||s.visited.length>0,res:[[N,L("贷款合同。第七条：开业夜出事故，酒店归克兰。","The loan. Clause 7: one incident tonight and the hotel is Crane's.")],[N,L("下面的小字附则：明知危险而隐瞒，合同作废。","Below, a small-print rider: hide a known danger and the contract is void.")],[N,L("玛戈在旁边画了个笑脸。","Margot has drawn a smiley beside it.")]]},
+   {t:L("第二个抽屉","The second drawer"),clue:"c6",free:s=>s.f.drawer||s.visited.length>0,res:[[N,L("贷款合同。第七条：开业夜出事故，酒店归克兰。","The loan. Clause 7: one incident tonight and the hotel is Crane's.")],[N,L("下面的小字附则：明知危险而隐瞒，合同作废，但得有人证明。","Below, a small-print rider: hide a known danger and the contract is void, if someone proves it.")],[N,L("玛戈在旁边画了个笑脸。","Margot has drawn a smiley beside it.")]]},
    {t:L("穹顶设计图","The dome blueprint"),clue:"c8",res:[[N,L("百叶窗旁边有玛戈的笔迹。「穹顶一听见尘埃，窗就会自己关上。千万别拦着它。」","Margot's handwriting, beside the shutters. “When the dome hears dust, the windows close themselves. Never stop them.”")]]},
    {t:L("墙上的老照片","The old photos"),clue:"b2",res:[[N,L("年轻的玛戈和另一位女宇航员，笑得很傻。背面：「B 和我，第一次登月。」","Young Margot and another astronaut, grinning like fools. On the back: “B. and me, first landing.”")]]},
    {t:L("桌上的录音机","The recorder on the desk"),clue:"m1",res:[[N,L("录音机里还存着凌晨三点那段。这一次，它放完了。","The 3 a.m. file is still on the recorder. This time it plays through.")],
-    ["margot",L("……别让他把钥匙塞进你手里。他那种人，要的就是百叶窗打开。","…Don't let him put the key in your hand. A man like that wants the shutters open.")]]},
+    ["margot",L("……别让他劝你用那把钥匙。他那种人，出了事从不自己动手。","…Don't let him talk you into using that key. A man like that never does the deed himself.")]]},
    {t:L("塑料仙人掌","The plastic cactus"),res:[[N,L("标签：「唯一在月球上养不死的东西。——玛戈」","Label: “The only thing I couldn't kill on the Moon. — M.”")]]}]},
  shuttle:{place:"dock",time:"20:00",act:2,clue:"b3",
-  lines:s=>[[N,L("八点，四十位客人飘了进来。网红琪琪在直播。","Eight sharp: forty guests float in. Kiki the influencer is streaming.")],
+  // Director 07:09Z: the 05:40 line sits mid-list, so reversal 2 is found at 22:00, not shown here.
+  lines:s=>[[N,L("到港屏滚过今天的班次：04:10 补给 · 05:15 冰块 · 05:40 货运 · V. 克兰 · 06:30 鲜花 · 19:50 客人。","The arrivals board scrolls today's flights: 04:10 supplies · 05:15 ice · 05:40 cargo · V. Crane · 06:30 flowers · 19:50 guests.")],
+   [N,L("八点，四十位客人飘了进来，网红琪琪在直播。","Eight sharp: forty guests float in, and Kiki the influencer is streaming.")],
    [N,L("白发老太太冲海尔笑：「泰迪！我是贝尔。」","A white-haired woman beams at Hale: “Teddy! I'm Bell.”")]]
    .concat(s.f.override?[]:[[N,L("穹顶的百叶窗，已经自己升起来了。","The Dome's shutters have lifted by themselves. Earth is back.")]]),
   next:"gala"},
@@ -258,8 +260,8 @@ const SCENES={
   lines:s=>(s.f.sorry?[["juno",L("和好了？那么，晚宴放哪？","Made up? Right, so where's the gala?")]]:[[N,L("贝尔太太顺手按开墙上一块暗板，看了眼开关。","Mrs. Bell presses a blank wall panel and eyes the switch behind it.")],["juno",L("我是舞台总监朱诺，九点开席，晚宴放哪？","I'm Juno, stage director: dinner's at nine, where do we hold it?")]]
    .concat(s.f.override?[[N,L("控制台上，红字还亮着：安全锁已解除。","On the console, the red line still glows: SAFETY OVERRIDE.")]]:[]))
    .concat(has(s,"m1")&&!s.f.override?[["crane",L("百叶窗再卡住，就用你的钥匙。坏了什么，我来赔。","If the shutters stick, use your key. Any damage, I'll pay for it myself.")],
-    [N,L("你想起录音：他那种人，要的就是百叶窗打开。","You hear the tape again: a man like that wants the shutters open.")]]:
-    has(s,"m1")?[[N,L("录音说别让他把钥匙塞给你。红字说，你已经让了。","The tape said: don't take his key. The red line says you already did.")]]:
+    [N,L("你想起录音：别让他劝你用那把钥匙。","You hear the tape again: don't let him talk you into the key.")]]:
+    has(s,"m1")?[[N,L("录音让你别听他的，可红字说你已经用了钥匙。","The tape said not to listen to him, but the red line says you already used the key.")]]:
     s.f.lobby||s.f.sorry?[]:[["crane",L("晚宴放在地球穹顶吧，香槟我请。","The gala goes in the Earth Dome, surely, champagne on me.")]])
    .concat(s.f.lobby?[["juno",L("克兰跟客人都说了地球穹顶，没地球他们不下去。","Crane promised every guest the Earth Dome. Without Earth, they won't go down.")]]:[]),
   choices:[
@@ -301,12 +303,17 @@ const SCENES={
   next:"duel1"},
  duel1:duel(1),duel2:duel(2),duel3:duel(3),
  caught:{place:"lobbyNight",time:s=>s.f.r3?"22:30":"22:10",act:4,
-  lines:[[N,L("克兰放下了杯子。","Crane sets down his glass.")],["hale",L("月球管理局的人在路上了，先生。","The Lunar Authority is on its way, sir.")],
+  // Reversal 2, every night: the 05:40 line from the arrivals board. He knew of the dust since dawn and hid it; the rider needs proof, and now there is some.
+  lines:[[N,L("克兰放下了杯子。","Crane sets down his glass.")],["crane",L("隐瞒？那也得有人证明。","Hiding it? Someone would have to prove that.")],
+   ["hale",L("海尔调回八点的到港屏：「05:40 货运 · V. 克兰」那一行亮了起来。","Hale brings back the eight o'clock arrivals board: the line “05:40 cargo · V. Crane” lights up.")],
+   [N,L("天亮就到，带着面罩，住进没有窗的九号套房：他一早就知道，却一个字也没说。","In at dawn, with a visor, into windowless Suite 9: he knew all along and said nothing.")],["hale",L("月球管理局的人在路上了，先生。","The Lunar Authority is on its way, sir.")],
    ["crane",L("……这下面，真的有很多氦-3。","…There really is a lot of helium-3 down there.")]],
   next:s=>bellReady(s)?"bell":"end"},
  walks:{place:"lobbyNight",time:s=>s.f.r3?"22:30":"22:10",act:4,
   // Rule H1: the first line says why he walks, with the true score.
-  lines:s=>[(()=>{const h=Math.min(s.hits,need(s)),n=need(s);return ["fx",s.f.backed?[`你放过了他。进展 ${h} / ${n}。`,`You let him go. Progress ${h} / ${n}.`]:[`他走了。进展 ${h} / ${n}：还差 ${n-h} 样。`,`He walks. Progress ${h} / ${n}: ${n-h} short.`]]})(),["crane",L("晚安。明天见——在我的酒店，或者你的。","Good night. See you tomorrow—in my hotel, or yours.")],[N,L("他飘回九号套房。那间没有窗的房间。","He floats off to Suite 9. The room with no window.")]],
+  lines:s=>[(()=>{const h=Math.min(s.hits,need(s)),n=need(s);return ["fx",s.f.backed?[`你放过了他。进展 ${h} / ${n}。`,`You let him go. Progress ${h} / ${n}.`]:[`他走了。进展 ${h} / ${n}：还差 ${n-h} 样。`,`He walks. Progress ${h} / ${n}: ${n-h} short.`]]})(),["crane",L("晚安。明天见——在我的酒店，或者你的。","Good night. See you tomorrow—in my hotel, or yours.")],
+   ["hale",L("海尔调回八点的到港屏：「05:40 货运 · V. 克兰」那一行亮了起来。","Hale brings back the eight o'clock arrivals board: the line “05:40 cargo · V. Crane” lights up.")],
+   [N,L("他天亮就到了，一早就知道，只是今晚你还证明不了。","He was here by dawn and knew all along; tonight you just can't prove it.")],[N,L("他飘回九号套房。那间没有窗的房间。","He floats off to Suite 9. The room with no window.")]],
   next:s=>bellReady(s)?"bell":"end"},
  bell:{place:"lobbyNight",time:s=>s.f.r3?"22:45":"22:30",act:4,
   lines:s=>[[N,L("贝尔太太一个人坐在吧台，点了「老样子」。酒保居然知道是什么。","Mrs. Bell sits alone at the bar and orders “the usual”. The barman somehow knows what that is.")]]
@@ -315,7 +322,7 @@ const SCENES={
    {t:L("问她：您到底是谁？","Ask her: who are you, really?"),do:s=>{s.secret=true},
     res:s=>[["bell",L("玛戈的老搭档——这座穹顶是我们俩一起造的。还有，今晚的匿名点评人。","Margot's old crewmate. We built this dome together. And tonight's anonymous critic.")],
      ["bell",L("她让我来看看，你会不会跟窗户较劲。","She asked me to see whether you'd fight the windows.")],
-     has(s,"m1")?["bell",L("录音你听完了？那你知道她怕的是什么。","You heard the whole tape? Then you know what she was afraid of.")]:["bell",L("那段录音？她后半句是：「别让他把钥匙塞进你手里。」","That recording? The rest of it was: “Don't let him put the key in your hand.”")]].concat(s.f.bellSaved?
+     has(s,"m1")?["bell",L("录音你听完了？那你知道她怕的是什么。","You heard the whole tape? Then you know what she was afraid of.")]:["bell",L("那段录音？她后半句是：「别让他劝你用那把钥匙。」","That recording? The rest of it was: “Don't let him talk you into that key.”")]].concat(s.f.bellSaved?
      [["bell",L("今晚，开关是我替你扳的。玛戈会知道你僵住了。","Tonight I threw the switch for you. Margot will hear that you froze.")],
       [N,L("她递给你一张土星的明信片：「下次，别跟窗户较劲。——M」","She hands you a postcard from Saturn: “Next time, don't fight the windows. — M.”")]]:s.f.override?
      [["bell",L("你较劲了，用钥匙把它们撬开了。可最后，你还是让每个人平安回了房间。","You did. You forced them open with the key. But in the end you got everyone safely to bed.")],
@@ -339,7 +346,7 @@ SCENES.hold={place:"domeShut",time:"21:00",act:3,timer:10,timeout:-1,
   [N,L("头顶传来密密的噼啪声，像碎石落在鼓面上。声音越来越密。黑暗里，有只杯子倒了。","Overhead, a dense pattering, like gravel on a drum. It keeps growing. Somewhere in the dark, a glass tips over.")],
   [N,L("一位老先生抓住你的袖子：「我们能下楼吗？到岩层下面去？」","An old man grips your sleeve: “Can we go downstairs? Under the rock?”")],
   ["crane",L("用钥匙。四十位客人飞来看地球，你却把他们关在柜子里。","Use the key. Forty guests flew here for Earth and you've put them in a cupboard.")],
-  [N,L("如果窗户关上了，别跟它们较劲。","If the windows close, don't fight them.")]].concat(has(s,"m1")&&!s.f.override?[[N,L("还有录音的后半句：别让他把钥匙塞进你手里。","And the rest of the tape. Don't let him put the key in your hand.")]]:[]),
+  [N,L("字条说：替我照顾好客人。","The note said: look after my guests.")]].concat(has(s,"m1")&&!s.f.override?[[N,L("还有录音的后半句：别让他劝你用那把钥匙。","And the rest of the tape: don't let him talk you into the key.")]]:[]),
  choices:[
   {t:L("稳住。谁也别碰百叶窗。","Hold steady. Nobody touches the shutters."),ev:"hold",do:s=>{s.f.held=true},
    res:[[N,L("你稳住声音，聊起了甜点。噼啪声越来越密，到了顶，又慢慢稀了。","You keep your voice level and talk about dessert. The pattering thickens, peaks, and thins.")],
@@ -429,7 +436,7 @@ function postcard(s,id){const P=(zh,en,lz,le)=>({t:L(zh,en),d:L(lz,le)});
  if(id==="quiet"&&s.f.stream)return P("月球最不正经的皇家舞会","The Moon's Most Ridiculous Royal Gala",s.f.left?"琪琪的视频里，一半是天花板上的流星，一半是老板钻出门去追人。播放量破了百万。":s.f.panic?"琪琪的视频里，一半是天花板上的流星，一半是灯灭后尖叫着往外跑的客人。播放量破了百万。":"琪琪的视频里，一半是天花板上的流星，一半是你跟克兰在大堂里的那场对质。播放量破了百万。",s.f.left?"Kiki's video is half shooting stars on the ceiling, half the owner slipping out the door after someone. A million views by lunch.":s.f.panic?"Kiki's video is half shooting stars on the ceiling, half a guest running out screaming when the lights died. A million views by lunch.":"Kiki's video is half shooting stars on the ceiling, half your stand-off with Crane in the lobby. A million views by lunch.");
  if(id==="quiet")return s.f.venue!=="dome"?P("月球最不正经的皇家舞会","The Moon's Most Ridiculous Royal Gala","琪琪把没有窗的晚宴剪成了一支搞笑视频，播放量破了百万。","Kiki cuts the windowless gala into a comedy clip. A million views by lunch."):
   s.f.released?P("银河巡回舞会，从月球启航","The Galaxy's Traveling Gala Begins","那道裂纹成了酒店的标志。客人说这是全宇宙最惊险的舞会。","The crack becomes the hotel's logo. Guests call it the most thrilling gala in the galaxy."):
-  P("窗户先知道","The Windows Knew First","第二天，你把玛戈的字条裱在穹顶控制台上方，下面添了一行自己的字：「别跟它们较劲。」","Next morning you frame Margot's note above the Dome console, and add a line of your own beneath it: “Don't fight them.”");
+  P("窗户先知道","The Windows Knew First","第二天，你把玛戈的字条裱在穹顶控制台上方，下面添了一行自己的字：「窗户关上，就让它关着。」","Next morning you frame Margot's note above the Dome console, and add a line of your own beneath it: “If the windows close, let them.”");
  if(id==="saved")return P("地球是你的卧室夜灯","Earth as Your Bedroom Night-Light","第二天早上，你在套房里看了一整场地球日出。走廊对面，九号套房没有窗。","Next morning you watch a whole Earthrise from your suite. Across the hall, Suite 9 has no window.");
  if(id==="reopen")return P("拥有一片永远温暖的月球海滩","A Forever-Warm Beach on the Moon",s.f.watched?"重建时，碎掉的穹顶改成了一片室内海滩。新玻璃，厚了三倍。":"重建时，裂开的穹顶改成了一片室内海滩。新玻璃，厚了三倍。",s.f.watched?"In the rebuild, the shattered dome becomes an indoor beach. New glass, three times thicker.":"In the rebuild, the cracked dome becomes an indoor beach. New glass, three times thicker.");
  return P("全宇宙最轻飘飘的泡泡派对","The Floatiest Bubble Party in the Universe","礼品店卖得最好的是泡泡机。至少，客人们还在笑。","The gift shop's best seller is a bubble machine. At least the guests are still laughing.")}
@@ -448,14 +455,14 @@ function tease(s){
 const TRUTH=[
  [L("一股彗星尘埃流，九点整扫过酒店。玻璃穹顶会裂，岩层下的宴会厅不会。","A comet-dust swarm crossed the hotel at nine. The glass dome could crack; the ballroom under the rock could not."),"c7"],
  [L("克兰的卫星早上五点半就看见了它，却什么都没发布。六点起，它又「维护」到十点。所以预报一直是「晴」。","Crane's satellite saw it at 05:30 a.m. and published nothing; from six it was “in maintenance” until ten. So the forecast stayed “clear”."),"c4"],
- [L("五点半，卫星看见尘埃流。五点四十，克兰带着防尘面罩登上了货运飞船。他是最早知道的人。","At 05:30 his satellite saw the swarm. At 05:40 Crane boarded the cargo shuttle with a dust visor in his bag. He was the first to know."),"c3"],
+ [L("五点半，卫星看见尘埃流。五点四十，克兰带着防尘面罩到港，比谁都早。他是最早知道的人。","At 05:30 his satellite saw the swarm. At 05:40 Crane docked with a dust visor in his bag, before anyone else. He was the first to know."),"c3"],
  [L("05:31，克兰回了自己卫星一句：「压着。不发公告。」","At 05:31 Crane answered his own satellite: “HOLD. NO PUBLIC WARNING.”"),"s1"],
- [L("第七条：出一次安全事故，酒店就归他。他需要客人坐在打开的玻璃下面。","Clause 7: one safety incident and the hotel was his. He needed guests under open glass."),"c6"],
+ [L("第七条：出一次安全事故，酒店就归他。附则说隐瞒危险合同作废，可得有人证明。他以为没人证明得了，只要你亲手打开玻璃，事故就算你的。","Clause 7: one safety incident and the hotel was his. The rider voids it for hiding a danger, but only if proven. He thought nobody could prove it: if you opened the glass yourself, the incident was yours."),"c6"],
  [L("所以他订了唯一没有窗的房间：九号套房。","So he booked the only room with no window: Suite 9."),"c2"],
  [L("下午五点，第一批尘埃落下。玛戈的传感器关上了百叶窗。尘埃过去，窗又自己打开。那不是破坏，是酒店在保护你。九点，主流到了。","At five the first dust fell and Margot's sensors shut the windows. When it passed, they opened again. Not sabotage: the hotel protecting you. At nine the main swarm arrived."),"c8"],
  [s=>s.f.ella?L("克兰说是艾拉干的，劝你用金钥匙打开它们。艾拉一直看着那团尘埃，而你问了她。","Crane blamed Ella and urged you to use the golden key. Ella had been watching the dust all along, and you asked her."):L("克兰说是艾拉干的，劝你用金钥匙打开它们。艾拉一直看着那团尘埃，只是没人问她。","Crane blamed Ella and urged you to use the golden key. Ella had been watching the dust all along; nobody asked her."),"c5"],
  [L("玛戈不知道尘埃流，但她了解克兰的老手段。让新主人自己用钥匙解除安全锁，出了事，责任在你。","Margot didn't know about the swarm, but she knew Crane's habits. He gets the new owner to unlock the safety with the key. Then whatever happens is your doing."),"m1"],
- [L("「如果窗户关上了，别跟它们较劲。」玛戈说的就是字面意思。","“If the windows close, don't fight them.” Margot meant it literally."),"c1"],
+ [L("「替我照顾好客人。」对玛戈来说，这也包括别去拦她的窗户。","“Look after my guests.” To Margot, that included leaving her windows alone."),"c1"],
  [L("艾拉 16:58 登录控制台，是去查船体传感器。她看见了尘埃。两分钟后，百叶窗自己关了。","Ella logged in at 16:58 to check the hull sensors. She had seen the dust. Two minutes later the shutters closed on their own."),"c9"]];
 window.ELSEWHERE_LIVES=window.ELSEWHERE_LIVES||{};
 window.ELSEWHERE_LIVES.moon={id:"moon",start:"wake",title:L("你是月球第一家五星级酒店的主人。今晚开业。","You own the Moon's first five-star hotel. It opens tonight."),
@@ -463,7 +470,7 @@ window.ELSEWHERE_LIVES.moon={id:"moon",start:"wake",title:L("你是月球第一�
  places:{dock:L("码头","the dock"),screen:L("大堂屏幕","the lobby screen"),office:L("玛戈的办公室","Margot's office"),suite9:L("九号套房","Suite 9")},
  // Criterion 2: each place says what it holds before you go.
  placeHint:{dock:L("乘客和行李","passengers and luggage"),screen:L("天气和客人名单","weather and guest list"),office:L("玛戈的文件","Margot's papers"),suite9:L("克兰的房间","Crane's room")},placeIf:{suite9:s=>!!s.runs},clueIf:{s1:s=>!!s.runs},
- card:{tease:L("你继承了月球酒店，今晚开业。下午五点，所有百叶窗突然砸下。那个握着你贷款的人，笑着让你用金钥匙打开它们。","You inherit a hotel on the Moon. It opens tonight. At five every shutter slams down. The man who holds your loan smiles and tells you to force them open."),
+ card:{tease:L("你接手了月球酒店，今晚开业。下午五点，所有百叶窗突然砸下。那个握着你贷款的人，笑着让你用金钥匙打开它们。","You take over a hotel on the Moon. It opens tonight. At five every shutter slams down. The man who holds your loan smiles and tells you to force them open."),
   tag:L("月球 · 悬疑","THE MOON · MYSTERY")},tease,
  lie1,lookCost:true,endNotes:s=>[].concat(s.f.called?[L("★ 当场拆穿","★ Called it")]:[]).concat(s.runs?[]:[L("下一次：九号套房能进了","Next time: Suite 9 opens")]),
  dark:["blackout"],art:{blackout:"moon-ballroom",suite9:"moon-suite9",suite:"moon-suite",dome:"moon-dome",domeShut:"moon-dome-shut",dock:"moon-dock",lobby:"moon-lobby",map:"moon-map",screen:"moon-screen",lobbyNight:"moon-lobby-night",office:"moon-office",ballroom:"moon-ballroom"},need};

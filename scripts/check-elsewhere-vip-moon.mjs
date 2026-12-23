@@ -93,7 +93,7 @@ const said=re=>seen.some(x=>re.test(String(x).replace(/\[\[|\]\]/g,"")));
 let s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'c2','c4']);
 if(s.ending!=='five'||!s.f.called)fail('calling the satellite bluff with the small print should earn five stars: '+s.ending);
 if(!s.secret)fail('Mrs. Bell should be askable with b1+b3+b4');
-if(!said(/my satellite was in maintenance all day/i)||!said(/boarded the 05:40 cargo shuttle/))fail('round 2 must be Crane\'s satellite bluff, and the call must say how he knew in time');
+if(!said(/my satellite was in maintenance all day/i)||!said(/docked at 05:40|at 05:40, you docked|at 05:40 you had already docked/))fail('round 2 must be Crane\'s satellite bluff, and the call must say how he knew in time');
 if(said(/sloppy, not criminal/))fail('the bluff line must stay frozen after you call it (it swapped under the answer)');
 if(!JSON.stringify(val(LIFE.scenes.plan.lines,{f:{},visited:[],runs:0})).includes('a fine pattering'))fail('17:00 needs the pattering that 20:00 says has stopped');
 // Two honest clues still catch him, but without the lie caught the critic gives four stars.
@@ -138,7 +138,7 @@ if(!s.f.override||!s.f.late||!said(/Nothing covers the glass now/)||!said(/two m
  if(/telescope off|关掉望远镜/.test(src)||/头盔/.test(src))fail('satellite wording and 防尘面罩 in both languages');}
 s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 2, 0, 'c6','c4']);
 if(s.clues.includes('c3')||said(/dust visor in your bag|with a dust visor\./))fail('Hale must not name a visor nobody found');
-if(!said(/The dock crew logged it/))fail('without the visor, Hale cites the dock crew');
+if(!said(/dock crew logged it/i))fail('without the visor, Hale cites the dock crew');
 // The 21:05 blackout: freezing and following Crane each get their own line on every ending they reach.
 s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'timeout', 'timeout','timeout','drop']);
 if(s.ending!=='saved'||!said(/you froze and a guest ran screaming/)||said(/left a room full of guests/))fail('a blackout timeout needs its own review line on a saved night: '+s.ending);
@@ -154,13 +154,13 @@ if(!/\.lf-strip\.is-dark::after\{[^}]*background:#05070f;opacity:\.8\}/.test(fs.
 if(!/@media \(max-width:360px\)\{\n \.brand-divider,\.brand,html\[data-mw-settings-game="elsewhere"\] body \.top a\.brand\{display:none\}/.test(fs.readFileSync(dir+'dreams.css','utf8')))fail('at 360 px and below the brand must stay hidden under the 44 px settings buttons');
 // The rest of Margot's tape is found mid-game in her office and changes 20:15 and 21:00.
 s=tour([2, 1, 'office',3,0,'leave', 'screen',1,'leave', 'tape', 'c6','c4']);
-if(!s.clues.includes('m1')||!said(/Any damage, I'll pay for it myself/)||!said(/a man like that wants the shutters open/)||s.f.venue!=='ball')fail('the tape must pay off at 20:15 (Crane\'s offer, a way below despite his promise): '+s.f.venue);
+if(!s.clues.includes('m1')||!said(/Any damage, I'll pay for it myself/)||!said(/don't let him talk you into the key/)||s.f.venue!=='ball')fail('the tape must pay off at 20:15 (Crane\'s offer, a way below despite his promise): '+s.f.venue);
 {const ev=LIFE.scenes.gala.choices.find(x=>/playing Margot's tape/.test(x.t[1]));if(!ev||ev.if({f:{lobby:true},clues:[]})||!ev.if({f:{lobby:true},clues:['m1']}))fail('the tape choice needs the lobby promise and the tape')}
 if(!JSON.stringify(LIFE.scenes.hold.lines({f:{},clues:['m1']})).includes('And the rest of the tape'))fail('the tape answers Crane at 21:00');
 {const r=JSON.stringify(LIFE.scenes.bell.choices[0].res({f:{},clues:['m1'],secret:true}));if(/The rest of it was/.test(r)||!/heard the whole tape/.test(r))fail('Bell must not re-quote a tape you heard')}
 {const src=fs.readFileSync(dir+'life-moon.js','utf8');if(/left you two things|留了两样东西|笑得很好看|guessed Crane's play/.test(src)||!/she knew Crane's habits/.test(src)||!/笑得特别客气/.test(src)||!/three things/.test(src))fail('3 a.m. timeline and wording nits');}
 // 320 zh stranger: the 05:40 shuttle left at 05:40; one sound word for the 17:00 dust; replay starts at the top.
-{const src=fs.readFileSync(dir+'life-moon.js','utf8');if(/今早五点四十，坐货运飞船来的|He came on the 05:40|噼啪声早停了/.test(src))fail('05:40 means departure everywhere; the 17:00 dust stays a sand sound')}
+{const src=fs.readFileSync(dir+'life-moon.js','utf8');if(/登上了五点四十|上了货运飞船|boarded the 05:40|on the cargo shuttle|噼啪声早停了/.test(src))fail('05:40 means his arrival everywhere (director 07:15Z); the 17:00 dust stays a sand sound')}
 if(!/if\(k==="again"\)[^\n]*scrollIntoView\?\.\(\{block:"start",behavior:"instant"\}\)/.test(eng))fail('Live this night again starts at the top of the scene');
 // 390 en stranger: the recap follows your path, 21:05 is readable in time, no sticky hover on touch.
 {const row=LIFE.truth.find(([,c])=>c==='c5');if(typeof row[0]!=='function'||!/you asked her/.test(row[0]({f:{ella:true}})[1])||!/nobody asked her/.test(row[0]({f:{}})[1]))fail('the Ella truth row must follow whether you asked her')}
@@ -176,7 +176,7 @@ if(!/choiceGuard=Date\.now\(\)\+150;/.test(eng)||/Date\.now\(\)<choiceGuard\)ret
 // elsewhere-7b: effect chips stack one per line, so a popped chip never covers the next.
 if(!/\.lf-line\.is-fx\{display:table;/.test(fs.readFileSync(dir+'life-engine.css','utf8')))fail('effect chips must stack, one per line');
 // Logic: no key offer once the key holds the shutters open; honest endings note; looks read right.
-{const g=JSON.stringify(LIFE.scenes.gala.lines({f:{override:true},clues:['m1']}));if(/use your key/.test(g)||!/you already did/.test(g))fail('Crane must not offer the key at 20:15 after the override')}
+{const g=JSON.stringify(LIFE.scenes.gala.lines({f:{override:true},clues:['m1']}));if(/use your key/.test(g)||!/you already used the key/.test(g))fail('Crane must not offer the key at 20:15 after the override')}
 if(/10 endings|10 种结局/.test(dreams)||!/Every life has several endings/.test(dreams))fail('the lobby must not promise 10 endings');
 if(!/look1:\["还能看 1 样","1 look left"\]/.test(eng)||!/free:\["（免费，不占次数）","\(free: does not use a look\)"\]/.test(eng))fail('1 look left, and a free look is marked');
 // Pacing: the second room has two looks.
