@@ -482,8 +482,8 @@ class CaptureBattle {
   // the VIP counted close dodge all call this, so they cannot drift apart.
   warnCue(e, me) {
     me = me || this.me?.();
-    return !!e && e.alive && !e.frozen && (e.telegraph > 0 || (!!me && e.swipeCd != null && e.swipeCd > 0 && e.swipeCd < .7 &&
-      Math.hypot(e.x - me.x, e.y - me.y) < (this.firstBattleManual || this.readFight ? 200 : 170) && !this.coachHoldsEnemies?.()));   // fight 1: its pounce band
+    return !!e && e.alive && !e.frozen && (e.telegraph > 0 || (!!me && this.readFight && !!e._cueNear && e.swipeCd > 0 && e.swipeCd < .7 && !this.coachHoldsEnemies?.()) || (!!me && e.swipeCd != null && e.swipeCd > 0 && e.swipeCd < .7 &&
+      Math.hypot(e.x - me.x, e.y - me.y) < (this.readFight ? 260 : this.firstBattleManual ? 200 : 170) && !this.coachHoldsEnemies?.()));   // fight 1: its pounce band; day14: fight 3's is 260 (a ranged cat sees its 「！」)
   }
   coachHoldsEnemies() {
     const c = this.coach; if (!c) return false;
@@ -2150,7 +2150,7 @@ class CaptureBattle {
   // actions accept an optional fighter + aim so ALLIES can use them too.
   fireBasic(f, aim) {
     f = f || this.me(); if (f.cd.basic > 0) return;
-    if (f._clawStagger > 0) return;   // plan rev 10 (fight 3): staggered by a tanked claw, no attack
+    if (f._clawStagger > 0 || this.teamStaggered?.(f)) return;   // plan rev 10 (fight 3): staggered by a tanked claw, no attack; day14: the partner pauses too
     if (this._debug) this._dbgFiringCat = f;   // debug-log: who is actually firing this basic
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me() && this._obs) this._obs.fires++;    // aggression signal
@@ -3006,7 +3006,7 @@ class CaptureBattle {
   skillQ(f, aim) {
     f = f || this.me(); if (f.cd.q > 0) return false;
     if (this.firstBattleManual && f === this.me()) return false;   // fight 1 teaches attack only (scorer C day8): no skills
-    if (f._clawStagger > 0) return false;
+    if (f._clawStagger > 0 || this.teamStaggered?.(f)) return false;
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me()) this._coachUsedSkill = true;      // coach: step 3
     const sk = f.qSkill;
@@ -4020,7 +4020,7 @@ class CaptureBattle {
   skillE(f, aim) {
     f = f || this.me(); if (f.cd.e > 0) return false;
     if (this.firstBattleManual && f === this.me()) return false;   // fight 1: attack only
-    if (f._clawStagger > 0) return false;
+    if (f._clawStagger > 0 || this.teamStaggered?.(f)) return false;
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     const sk = f.eSkill;
     if(sk&&(sk.kind==='heal'||sk.kind==='buff')){
@@ -4054,6 +4054,9 @@ class CaptureBattle {
   }
   // Rev 10: Dodge is hidden in fights 1-2, unless the long 5-step coach runs there and teaches it (supervisor day13 #4).
   // Supervisor day13 r2: a coach that teaches Dodge keeps it on for the rest of the fight (this.coach goes null at the end).
+  // Director 22:49Z (day14 #3): while my active cat is staggered by a tanked claw in fight 3, the partner cat pauses its
+  // attacks and skills too, so tanking costs time and not just HP.
+  teamStaggered(f) { if (!this.readFight) return false; const m = this.me?.(); return !!m && m !== f && m._clawStagger > 0; }
   dodgeHidden() { if ((this.coach?.steps || []).some(s => s.key === 'dodge')) this._coachTaughtDodge = true; return !!this.noDodgeFight && !this.autoMode && !this._coachTaughtDodge; }
   dodge(f) {
     f = f || this.me(); if (f.dodgeCd > 0) return false;
@@ -4070,7 +4073,7 @@ class CaptureBattle {
     if (f === this.me() && this._obs) this._obs.dodges = (this._obs.dodges || 0) + 1;
     // A real escape tool now: a LONG i-frame dash that travels AWAY from danger,
     // plus a short bullet-time on every use so it actually buys breathing room.
-    f.dodgeCd = 1.2; f.dashT = 0.32; f.inv = 0.5;
+    f.dodgeCd = 1.2; f.dashT = 0.32; f.inv = 0.5; f._dodgeT = this.t;   // rule H: when this dodge began
     // Pick the dash direction: honor the player's held movement if any; otherwise
     // flee the nearest incoming shot (or the nearest enemy) instead of lurching
     // toward the aim reticle (which points AT the enemy — the old useless behavior).
@@ -5246,10 +5249,12 @@ class CaptureBattle {
       const f1Strike = (this.firstBattleManual || this.readFight) && !this.autoMode && !coachHold && !(e._beamRoot > 0);
       if (f1Strike) {
         const teach = !!this.readFight;
-        const me1 = this.me?.(), near1 = !!me1 && me1.alive && Math.hypot(me1.x - e.x, me1.y - e.y) < 200;   // = warnCue's fight-1 band
+        const me1 = this.me?.(), near1 = !!me1 && me1.alive && Math.hypot(me1.x - e.x, me1.y - e.y) < (teach ? 260 : 200);   // = warnCue's band (day14: 260 in fight 3)
         const armed = e.swipeCd > 0;
         const reach1 = !!me1 && Math.hypot(me1.x - e.x, me1.y - e.y) < (e.r || 20) + (me1.r || 20) + 8;
         if (armed) { e.swipeCd -= dt; if (reach1) e._f1Touched = true; }      // was my cat in claw reach during the wind-up?
+        if (armed && e.swipeCd < 0.7 && e._cueT == null) { e._cueT = this.t; e._cueNear = near1; }   // rule H: when this 「！」 began; day14: a cue begun in the band commits (it shows and resolves even if I back off)
+        const near1r = near1 || (teach && !!e._cueNear);                           // day14: 'near' for the strike that resolves
         // Plan rev 10 (fight 3): a telegraphed strike commits. The wild cat holds its spot through the 0.7 s wind-up (knockback
         // still moves it), so stepping away on the 「！」 actually leaves its reach.
         if (teach && armed && e.swipeCd > 0 && e.swipeCd < 0.7) { if (e._windX == null) { e._windX = e.x; e._windY = e.y; } else if (!(e.kbx || e.kby)) { e.x = e._windX; e.y = e._windY; } else { e._windX = e.x; e._windY = e.y; } }
@@ -5264,6 +5269,13 @@ class CaptureBattle {
           const ax = me1.x - e.x, ay = me1.y - e.y, al = Math.hypot(ax, ay) || 1, ml = Math.hypot(me1._mvx, me1._mvy) || 1;
           if ((me1._mvx * ax + me1._mvy * ay) / (al * ml) > 0.3) e._f1Stepped = true;
         }
+        // Director day14 #1 (C NOT SHIP ee30443c4: a skills-and-duo stranger kept its range and fight 3 ended with no 2nd 「！」):
+        // in fight 3 an idle (or quiet-time) wild cat that my cat stays 200+ px from closes in (fast, to 120 px) after 1.5 s
+        // (0.5 s once the lesson is done), so the next wind-up comes within about 3 s of the lesson for every play style.
+        if (teach && (!armed || e.swipeCd > 0.7) && me1 && me1.alive && Math.hypot(me1.x - e.x, me1.y - e.y) > 200) {
+          e._idleT = (e._idleT || 0) + dt;
+          if (e._idleT > (this._f1LessonDone ? 0.5 : 1.5)) { const d = Math.hypot(me1.x - e.x, me1.y - e.y) || 1, go = Math.min(d - 120, 420 * dt); if (go > 0) { e.x += (me1.x - e.x) / d * go; e.y += (me1.y - e.y) / d * go; } }
+        } else e._idleT = 0;
         if (!armed && e.swipeCd <= 0) { if (near1) e.swipeCd = 0.7; }          // idle: wind up once my cat comes near
         else if (armed && e.swipeCd <= 0) {                                      // the strike resolves this frame
           let landed = false;
@@ -5278,11 +5290,14 @@ class CaptureBattle {
           // knocked or drifted out of reach without stepping away or dodging is pounced too, so mashing pays the cost.
           // Supervisor day13 #2: in fight 3 my own step away is a read from any distance in the band (a ranged cat that backs
           // off on the 「！」 is not pounced); with no away input, standing off or being knocked out of reach is pounced.
-          const readNow = ((teach || e._f1Touched) && e._f1Stepped) || (!!me1 && (me1.dodgeCd || 0) > 0.2);
+          // Rule H (director 22:49Z, day14): in fight 3 a Dodge is a read only if it began at or after this 「！」 began;
+          // an earlier dodge is a guess (its i-frames still protect, but it opens no ring and does not stop the pounce).
+          const cueDodge = !!me1 && (teach ? (me1._dodgeT != null && e._cueT != null && me1._dodgeT >= e._cueT - 1e-6 && (me1.dodgeCd || 0) > 0) : (me1.dodgeCd || 0) > 0.2);
+          const readNow = ((teach || e._f1Touched) && e._f1Stepped) || cueDodge;
           // Fight 3: only a dodge's i-frames protect my cat from the cost; hit i-frames from other blows do not.
           const safe1 = !!me1 && me1.inv > 0 && (!teach || (me1.dodgeCd || 0) > 0.2);
-          if (teach && !firstFree && near1 && !reach1 && !safe1 && !readNow) {
-            const d = Math.hypot(me1.x - e.x, me1.y - e.y), stop = (e.r || 20) + (me1.r || 20), go = Math.min(160, d - stop);
+          if (teach && !firstFree && near1r && !reach1 && !safe1 && !readNow) {
+            const d = Math.hypot(me1.x - e.x, me1.y - e.y), stop = (e.r || 20) + (me1.r || 20), go = Math.min(teach ? 240 : 160, d - stop);   // day14: covers fight 3's 260 band
             if (go > 0) { e.x += (me1.x - e.x) / d * go; e.y += (me1.y - e.y) / d * go; this.vfx.burst?.(e.x, e.y, { count: 6, color: '#ff6b8a', speed: 120, life: .25, r: 2 }); }
           }
           if (firstFree) this.vfx.slash(e.x, e.y, me1 ? Math.atan2(me1.y - e.y, me1.x - e.x) : 0, '#ffd166', 34, 0.6);   // the claw swings at air
@@ -5302,13 +5317,16 @@ class CaptureBattle {
           // A miss that opens it: my cat was in claw reach during the wind-up and stepped out before the strike, or
           // dodged in the last second. Standing off at range gets pounced instead; hit i-frames alone open nothing.
           const inReach1 = !!me1 && Math.hypot(me1.x - e.x, me1.y - e.y) < (e.r || 20) + (me1.r || 20) + 8;
-          const dodged1 = !!me1 && (me1.dodgeCd || 0) > 0.2;
+          const dodged1 = cueDodge;
           const read1 = ((teach || e._f1Touched) && e._f1Stepped && !inReach1) || dodged1;   // day11: my own step away, or a dodge
-          e._f1Touched = false; e._f1Stepped = false; e._warnUntil = 0;                                   // the 「！」 clears as the strike resolves
-          if (near1) e._f1Strikes = (e._f1Strikes || 0) + 1;                       // per-wild-cat strike count (scorer hook)
+          e._f1Touched = false; e._f1Stepped = false; e._warnUntil = 0; e._cueT = null; e._cueNear = false;                  // the 「！」 clears as the strike resolves
+          // Director day14 #1: the lesson strike starts the clock; the first uncoached strike near my cat after it ends the hold.
+          if (teach && firstFree) this._f1LessonEndT = this.t;
+          else if (teach && near1r && e._f1FirstDone && !this._read2Done) { this._read2Done = true; this._read2At = this.t; this._read2Read = !landed && read1; }
+          if (near1r) e._f1Strikes = (e._f1Strikes || 0) + 1;                       // per-wild-cat strike count (scorer hook)
           if (!landed && firstFree) { this._f1NowT = 1.0; this._f1LessonLine = window.MorrowwishI18n?.get?.() !== 'zh' ? 'Hit it now!' : '\u73b0\u5728\u6253\uff01'; }
-          if (teach && !landed && (firstFree || (near1 && read1))) { e._openT = 1.0; e._opens = (e._opens || 0) + 1; this.vfx.ring?.(e.x, e.y, { r0: (e.r || 20) + 26, vr: -40, life: 1.0, color: '#ffd166', width: 3 }); }
-          e.swipeCd = near1 ? 1.6 : 0;                                            // 0.9 s quiet, then the next 0.7 s wind-up
+          if (teach && !landed && (firstFree || (near1r && read1))) { e._openT = 1.0; e._opens = (e._opens || 0) + 1; this.vfx.ring?.(e.x, e.y, { r0: (e.r || 20) + 26, vr: -40, life: 1.0, color: '#ffd166', width: 3 }); }
+          e.swipeCd = near1r ? 1.6 : 0;                                            // 0.9 s quiet, then the next 0.7 s wind-up
         }
       } else {
       if (e.swipeCd > 0) e.swipeCd -= dt;
@@ -6706,7 +6724,10 @@ class CaptureBattle {
     // C RETURN c5a5e4dd item 1: fight 1's bar cannot empty before the wild cat has struck twice, so the 「！」 → step back
     // → gold ring loop is played at least twice.
     const f1Hold = false;   // plan rev 10: removed with fight 1's read loop
-    e.hp = Math.max(lessonPending || f1Hold ? 1 : 0, Math.min(e.hp, Math.max(duoFloor, e.hp - scaled)));
+    // Director day14 #1: in fight 3 the wild cat keeps its last sliver until its first uncoached strike after the lesson
+    // (it closes in within about 3 s, so the 2nd 「！」 always comes); a 6 s failsafe ends the hold. No HP is added.
+    const readHold = !!this.readFight && !!this._f1LessonDone && !this._read2Done && this._f1LessonEndT != null && this.t - this._f1LessonEndT < 6;
+    e.hp = Math.max(lessonPending || f1Hold || readHold ? 1 : 0, Math.min(e.hp, Math.max(duoFloor, e.hp - scaled)));
     // CAST-INTERRUPT accumulator: damage dealt while an enemy is winding up a heavy
     // counts toward cancelling it (checked in the AI telegraph tick).
     if (e.castInterruptible && e.telegraph > 0) e.castDmgTaken = (e.castDmgTaken || 0) + scaled;
@@ -8190,12 +8211,17 @@ class CaptureBattle {
     const list=this._warnBangs;if(!list?.length)return;
     for(const e of list){
       const pulse=1+.12*Math.abs(Math.sin(this.t*10)),r=21*pulse;
-      const cy=Math.max((this.topMargin||0)*.5+r+4,e.y-128);
+      let cx=e.x,cy=Math.max((this.topMargin||0)*.5+r+4,e.y-128);
+      // Director day14 #4 (C S035: at 320 the 「！」 sat under the 必杀 card corner): the DOM HUD is drawn over the canvas, so
+      // the 「！」 moves below any HUD box it would touch, and stays fully on screen.
+      {const W0=ctx.canvas.clientWidth||this.W||390;cx=Math.max(r+4,Math.min(W0-r-4,cx));
+        const boxes=this._tagHud?.boxes||[];for(let k=0,b;k<6&&(b=boxes.find(([l,t,rr2,bb])=>cx+r+3>l&&cx-r-3<rr2&&cy+r+3>t&&cy-r-3<bb));k++)cy=b[3]+r+5;}
+      this._bangLast={x:cx,y:cy,r,t:this.t};   // probe hook: where the last 「！」 was drawn (canvas CSS px)
       ctx.save();ctx.globalAlpha=1;ctx.shadowColor='rgba(60,10,20,.45)';ctx.shadowBlur=6;
-      ctx.fillStyle='#e8173f';ctx.beginPath();ctx.arc(e.x,cy,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+      ctx.fillStyle='#e8173f';ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
       ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
       ctx.font='900 '+Math.round(30*pulse)+'px system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.lineWidth=4;ctx.strokeStyle='#5a0a1c';ctx.strokeText('！',e.x+1,cy+1);ctx.fillStyle='#fff';ctx.fillText('！',e.x+1,cy+1);
+      ctx.lineWidth=4;ctx.strokeStyle='#5a0a1c';ctx.strokeText('！',cx+1,cy+1);ctx.fillStyle='#fff';ctx.fillText('！',cx+1,cy+1);
       ctx.restore();
     }
     list.length=0;

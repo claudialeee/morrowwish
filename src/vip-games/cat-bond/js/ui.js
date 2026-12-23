@@ -1900,7 +1900,10 @@ const UI = {
     document.getElementById('cd-trainnext').onclick=()=>this.quickTrainCat(cat);
     // Guide step 4/5 (培养) lights the button it names.
     if(this.game?.firstAdventureTour?.()?.step===3&&!this.game.firstAdventureTour().done&&!this.game.firstAdventureTour().skipped)
-      document.getElementById('cd-trainnext')?.classList.add('cb-guide-target');
+    { const gb = document.getElementById('cd-trainnext'); gb?.classList.add('cb-guide-target');
+      // Director day14 #2 (C 033-035/062: a stranger could not scroll the cat card to 「一键升级」): the guide brings the
+      // button it names into view, so it is reachable without scrolling.
+      if (gb) requestAnimationFrame(() => gb.scrollIntoView?.({ block: 'center', behavior: 'auto' })); }
     document.getElementById('cd-stat-ten').onclick=()=>this.quickStatCat(cat,10);
     const renameBtn = document.getElementById('cd-rename');
     if (renameBtn) renameBtn.onclick = () => {

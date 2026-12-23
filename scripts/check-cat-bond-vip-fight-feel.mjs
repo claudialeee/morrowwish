@@ -219,7 +219,7 @@ function play(policy, secs = 15, rangeGap = 80, f1 = false) {
   const css = fs.readFileSync(DIR + 'css/style.css', 'utf8');
   check(/html\.cb-f1-attack-only #mv-basic,html\.cb-f1-attack-only #mv-q,html\.cb-f1-attack-only #mv-e,html\.cb-f1-attack-only #ult-btn,html\.cb-f1-attack-only #ult-wrap\{visibility:hidden!important;pointer-events:none!important\}/.test(css), 'the CSS hides #mv-basic (毛球出击), #mv-q, #mv-e, #ult-btn and #ult-wrap (not dimmed) under that class');
   check(/html\.cb-f1-attack-only #battle-ui \.move-bar\{pointer-events:none!important\}/.test(css) && /#mv-lock,html\.cb-f1-attack-only #battle-ui \.move-bar>#mv-dodge\{pointer-events:auto!important\}/.test(css), 'fight 1: touches on the hidden cells pass through the bar to the canvas (attack); Lock and Dodge stay tappable');
-  check(/vip3-day13a-20261223/.test(fs.readFileSync(DIR + 'index.html', 'utf8')), 'the cache tag is bumped to vip3-day13a');
+  check(/vip3-day14a-20261224/.test(fs.readFileSync(DIR + 'index.html', 'utf8')), 'the cache tag is bumped to vip3-day14a');
   const me = b.me(); me.cd.q = 0; me.cd.e = 0; b.ultCd = 0;
   check(b.skillQ() === false && b.skillE() === false && b.ultimate() === false && me.cd.q === 0 && me.cd.e === 0, 'fight 1: Q, E and R (keys or buttons) do nothing; no cooldown starts');
   check(b.coach.steps.every(st => !st.hl || !/^mv-(basic|q|e)$|^ult-btn$/.test(st.hl)), `fight 1's coach points at no hidden button (${b.coach.steps.map(st => st.key + ':' + st.hl).join(', ')})`);
@@ -478,6 +478,80 @@ sandbox.window.MorrowwishI18n = { get: () => 'en', set() {}, t: x => x };
   const a = b.team[0]; a._clawStagger = 0.5; b.active = 1;
   for (let k = 0; k < 60; k++) b.update(1 / 60);
   check(b.team.length >= 2 && !(a._clawStagger > 0), `fight 3: a switched-out cat's stagger ends within 1 s (left ${a._clawStagger})`);
+}
+// ---- Day14 (director 23:22Z/23:24Z after C NOT SHIP ee30443c4) ----
+// #1: the real fight 3 (tangyuan + doudou vs 雪袜). A player who keeps its range and uses skills, the Duo and basics
+// (C's stranger), a melee masher and a reader all meet an uncoached 2nd 「！」 within about 3 s of the lesson, before the
+// fight can end.
+function play14(style, secs = 40) {
+  const b = fight(2, { species: 'xuewa', team: ['tangyuan', 'doudou'] }); const K = game.keys = game.keys || {};
+  for (const k in K) K[k] = false;
+  let bang2 = null, endT = null, wasBang = false, n = 0, lessonEnd = null, struck2 = false;
+  for (let k = 0; k < 60 * secs && !b.done && !b.befriendPick; k++) {
+    const me = b.me(), e = b.liveEnemies()[0]; if (!e || !me) break;
+    if (lessonEnd == null && e._f1FirstDone) lessonEnd = b.t;   // the lesson strike resolved (a hook that day13 has too)
+    const bang = P.warnCue.call(b, e, me); if (bang && !wasBang) { n++; if (lessonEnd != null && b.t > lessonEnd && bang2 == null) bang2 = b.t; } wasBang = bang;
+    const d = Math.hypot(e.x - me.x, e.y - me.y), want = style === 'range' ? 280 : style === 'read' && bang ? 120 : 0;
+    for (const kk of ['w', 'a', 's', 'd']) K[kk] = false;
+    const ux = (e.x - me.x) / (d || 1), uy = (e.y - me.y) / (d || 1);
+    if (d > want + 10) { if (ux > .3) K.d = true; else if (ux < -.3) K.a = true; if (uy > .3) K.s = true; else if (uy < -.3) K.w = true; }
+    else if (d < want - 10) { if (ux > .3) K.a = true; else if (ux < -.3) K.d = true; if (uy > .3) K.w = true; else if (uy < -.3) K.s = true; }
+    game.mouse = { x: e.x, y: e.y, down: true };
+    if (style !== 'read') { const a = Math.atan2(e.y - me.y, e.x - me.x); b.skillQ(me, a); b.skillE(me, a); b.castDuo?.(); }
+    const s0 = e._f1Strikes || 0; tick(b); if (lessonEnd != null && b.t > lessonEnd + 0.02 && (e._f1Strikes || 0) > s0) struck2 = true;
+    if (b.liveEnemies().length && b.liveEnemies()[0].hp < 1.5) e.hp = Math.min(e.hp, 1);
+  }
+  endT = b.t; game.mouse = { x: 0, y: 0, down: false }; for (const k in K) K[k] = false;
+  return { lessonEnd: lessonEnd != null ? +lessonEnd.toFixed(2) : null, bang2: bang2 != null ? +bang2.toFixed(2) : null, gap: bang2 != null && lessonEnd != null ? +(bang2 - lessonEnd).toFixed(2) : null, read2: struck2, end: +endT.toFixed(1), done: !!(b.done || b.befriendPick), bangs: n };
+}
+for (const style of ['range', 'mash', 'read']) for (let r = 0; r < 3; r++) {
+  const res = play14(style);
+  check(res.lessonEnd != null && res.bang2 != null && res.gap <= 3.2 && res.read2 && res.bang2 < res.end, `day14 #1 fight 3 (${style}, run ${r + 1}): an uncoached 2nd 「！」 within 3.2 s of the lesson, before the end ${JSON.stringify(res)}`);
+}
+// #1 hold: after the lesson the wild cat cannot be finished before its first uncoached strike (no HP added: it keeps a sliver).
+{
+  const b = F3(); toStep(b, 'finish'); const e = b.liveEnemies()[0]; b._f1LessonDone = true; b._f1LessonEndT = b.t; e._f1FirstDone = true; e._f1LessonRead = true;
+  e.hp = 2; P.hurtEnemy.call(b, e, 999, b.me()); const held = e.hp >= 1 && e.alive !== false;
+  b._read2Done = true; P.hurtEnemy.call(b, e, 999, b.me());
+  check(held && e.maxhp === b.liveEnemies().concat([e])[0].maxhp, `day14 #1: before the 2nd strike the wild cat keeps a sliver (${held}); after it, it can be finished (hp ${e.hp})`);
+}
+// #3a: while my cat is staggered by a tanked claw in fight 3, the partner cat's attacks pause too. Behaviour, not a flag:
+// over 3 s with my cat held staggered (and no input from me) the partner deals no damage; without the stagger it does.
+{
+  const partnerDmg = stag => {
+    const b = fight(2, { species: 'xuewa', team: ['tangyuan', 'doudou'] }); b._f1LessonDone = true; b._read2Done = true; toStep(b, 'finish');
+    const K = game.keys = game.keys || {}; for (const k in K) K[k] = false; game.mouse = { x: 0, y: 0, down: false };
+    const e = b.liveEnemies()[0], me = b.me(); e.maxhp = e.hp = 1e6; me.x = e.x - 330; me.y = e.y;
+    const pt = b.team.find(f => f !== me); const h0 = e.hp;
+    for (let k = 0; k < 180; k++) { if (stag) me._clawStagger = 0.5; me.x = e.x - 330; me.y = e.y; pt.x = e.x - 70; pt.y = e.y; e._idleT = 0; e.swipeCd = 1.5; b.update(1 / 60); }
+    return h0 - e.hp;
+  };
+  const a = partnerDmg(true), c = partnerDmg(false);
+  const b2 = fight(0); const m2 = b2.me(); m2._clawStagger = 0.5; const t1 = !!b2.teamStaggered?.({});
+  check(a === 0 && c > 0 && !t1, `day14 #3: the partner deals no damage while my cat is staggered (${a.toFixed(1)} vs ${c.toFixed(1)} without); not in fight 1 (${t1})`);
+}
+// #3b rule H: in fight 3 a Dodge is a read only from the 「！」 on. A dodge 0.3 s before the 「！」 opens no ring; one after it does.
+for (const when of ['before', 'after']) {
+  const b = F3(); toStep(b, 'finish'); const me = b.me(), e = b.liveEnemies()[0];
+  b._f1LessonDone = true; e._f1LessonRead = true; e._f1FirstDone = true; b._f1LessonEndT = b.t - 5; b._read2Done = true;
+  me.x = e.x - 60; me.y = e.y; e.swipeCd = 0; e._idleT = 0;
+  let o0 = e._opens || 0, done = false, dodged = false;
+  for (let k = 0; k < 240 && !done; k++) {
+    if (!dodged && when === 'before' && e.swipeCd > 0.7 && e.swipeCd < 1.0) { me.dodgeCd = 0; dodged = b.dodge(me) !== false; }
+    if (!dodged && when === 'after' && e.swipeCd > 0 && e.swipeCd < 0.5) { me.dodgeCd = 0; dodged = b.dodge(me) !== false; }
+    if (!dodged && when === 'before' && e.swipeCd <= 0) e.swipeCd = 1.0;   // arm a wind-up that has 0.3 s of quiet before its 「！」
+    const s0 = e._f1Strikes || 0; me.x = me.dashT > 0 ? me.x : e.x - 60; me.y = e.y; b.update(1 / 60); if ((e._f1Strikes || 0) > s0 && dodged) done = true;
+  }
+  const ring = (e._opens || 0) > o0;
+  check(dodged && done && ring === (when === 'after'), `day14 rule H: a Dodge ${when} the 「！」 began ${when === 'after' ? 'opens' : 'opens no'} ring (dodged ${dodged}, resolved ${done}, ring ${ring})`);
+}
+// #4 (C S035): the 「！」 moves below a HUD box it would touch (the 必杀 card at 320), fully on screen.
+{
+  const b = F3(); const e = b.liveEnemies()[0], me = b.me(); e.x = 300; e.y = 200; e.swipeCd = 0.5; me.x = 260; me.y = 230;
+  const ctx = { canvas: { clientWidth: 320, getBoundingClientRect: () => ({ left: 0, top: 0 }) }, save() {}, restore() {}, beginPath() {}, arc() {}, fill() {}, stroke() {}, strokeText() {}, fillText() {} };
+  b._tagHud = { t: b.t, boxes: [[200, 40, 318, 140]] }; b._warnBangs = [e]; P.drawWarnBangs.call(b, ctx);
+  const g = b._bangLast, hit = g && g.x + g.r > 200 && g.x - g.r < 318 && g.y + g.r > 40 && g.y - g.r < 140;
+  check(g && !hit && g.x - g.r >= 0 && g.x + g.r <= 320, `day14 #4: the 「！」 is drawn clear of the HUD box and on screen ${JSON.stringify(g)}`);
 }
 sandbox.window.MorrowwishI18n = { get: () => 'en', set() {}, t: x => x };
 // Item 2: fight 4's steer line is the mood read only; fight 5's carries the Ultimate-finish 🙈 rule.
