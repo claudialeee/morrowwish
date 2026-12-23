@@ -153,7 +153,7 @@ const stageOf=g=>g>=GROW_AT[3]?3:g>=GROW_AT[2]?2:g>=GROW_AT[1]?1:0;
 // Drawn size: the stage's size plus up to 60% of the step to the next one, so every bite visibly grows the fish.
 const growSize=f=>{const s=f.stage||0;if(s>=3)return GROW_SIZE[3];const a=GROW_AT[s],b=GROW_AT[s+1];return GROW_SIZE[s]+(GROW_SIZE[s+1]-GROW_SIZE[s])*.6*Math.min(1,Math.max(0,((f.growth||0)-a)/(b-a)));};
 // growRoles(run) returns, per fish (same order as run.fish), its part in the visitor's order: {kind:'need'|'ready'|'spare',target}.
-let gJ3Open=null,gLevel=null,growDay=null,growEnd=null,growHome=null,growRoles=null,growFixture=null,growQuiet=null,growPop=null,gMud=null,growSnap=null;// growFixture: debug-only test tank (?pa_grow=fixture)
+let gSpareDay=null,gJ3Open=null,gLevel=null,growDay=null,growEnd=null,growHome=null,growRoles=null,growFixture=null,growQuiet=null,growPop=null,gMud=null,growSnap=null;// growFixture: debug-only test tank (?pa_grow=fixture)
 const homeFor=mode=>mode==='grow'&&growHome?growHome():menuScreen;
 
 // ---------- language ----------
@@ -582,7 +582,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
  hook('fed',f=>{const g=G();if(!g)return;const was=f.stage||0;f.growth=(f.growth||0)+1;f.stage=stageOf(f.growth);
   if(f.stage>was){g.ups.push({type:f.type,stage:f.stage,t:run.t});addPop(f.x,f.y-f.size-38,L().growUp[f.stage]);sfx('aq_join');}});
  function overfeed(f,p){const r=run,g=r.ext.grow;g.overfed++;r.sludge.push(0);breakCombo();f.eatFlash=.28;if(gMud)gMud(r);
-  addPop(f.x,f.y-f.size-12,L().overfed,true);sfx('aq_sludge');
+  addPop(f.x,f.y-f.size-12,r.ext.growDays&&r.index<=2?L().gWasteFull:L().overfed,true);sfx('aq_sludge');if(r.ext.growDays&&r.index<=2)hud();/* R1 H1: the cause at once, the ★3 HUD flips on this scoop */
   for(let i=0;i<7;i++)r.sparks.push({x:p.x,y:p.y,vx:rand(-38,38),vy:rand(-25,15),life:rand(.3,.65),r:rand(2,5),color:'#a5c3b3'});}
  hook('update',(dt,r)=>{const g=r.mode==='grow'&&r.ext.grow;if(!g||r.ended)return;
   for(const f of r.fish){const t=growSize(f);if(f.size!==t){f.size+=(t-f.size)*Math.min(1,dt*6);if(Math.abs(t-f.size)<.05)f.size=t;}}
@@ -644,7 +644,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
    // E f38b1837 #2: a fish with no bubble says when it comes (a sulking one, how long it sulks), without a tap
    // aquarium-8 #1/#2/#6 (E e66cf41e): a tag's countdown is the fish's real timer, an event fish says what it waits for, one countdown on screen
    const wait=run.ext.growDays&&ro&&ro.kind!=='ready'&&ro.kind!=='spare'?(gBubN(run,f)===-1?' · '+l.gBubEvent:gCd&&gCd.k===k?' · '+(gCd.kind==='pre'?tr(l.gPreSulk,{n:gCd.n}):tr(l.gBubIn,{n:gCd.n})):f.sulk>0?' · '+l.gSulking:''):'';
-   const full=f.stray&&run.ext.growDays?(run.t<(run.ext.growDays.strayTold??1e9)?l.gStrayTag:l.gStrayShort):(!ro?tagText(f):ro.kind==='need'?nm+role+gWhoTag(run,f)+gPairTag(run,f,roles):ro.kind==='bonus'?l.gBonusTag+' '+nm:ro.kind==='promise'?'♥ '+nm:s0>=3&&ro.kind!=='ready'?l.growTags[3]:'')+wait;
+   const full=f.stray&&run.ext.growDays?(run.t<(run.ext.growDays.strayTold??1e9)?l.gStrayTag:l.gStrayShort):(!ro?tagText(f):ro.kind==='need'?nm+role+gWhoTag(run,f)+gPairTag(run,f,roles):ro.kind==='bonus'?l.gBonusTag+' '+nm:ro.kind==='promise'?'♥ '+nm:gSpareDay&&gSpareDay(run)&&ro.kind==='spare'?l.gNoOrderTag:s0>=3&&ro.kind!=='ready'?l.growTags[3]:'')+wait+(gSpareDay&&gSpareDay(run)&&ro&&ro.kind==='need'&&f.hunger<0&&f.sulk<=0&&!(gCd&&gCd.k===k)?' · '+l.gFullTag:'');
    const short=full;
    lastTags[k]=full;let done=false;
    for(const t of [full,short]){if(!t)continue;const hw=c.measureText(t).width/2+4,cx=cap(f.x,hw,W-hw),side=f.size*.9+hw;
@@ -694,8 +694,8 @@ const fy=(type,stage=0,growth)=>growth==null?{type,stage}:{type,stage,growth},or
 // visitor: 0 Mina, 1 Mr Hale, 2 Granny Pearl, 3 Teo, 4 Lin, 5 Ivy. bonus: nosulk | spare (filled with 15 s left) | water90 | rare.
 const G_DAYS=[
  {visitor:0,fish:[fy(0,1,4),fy(0),fy(1),fy(1,1)],order:{fish:ord([2,0,2])},time:70,calm:1.4,trades:2,bonus:null,food:14},// food 18; one orange starts at Young 4/5, so the first bite gives Adult! and a feed-everyone player still fills the order (1 star)
- {visitor:1,fish:[fy(1,1),fy(0,0,1)],order:{fish:ord([1,1,2],[1,0,2])},time:90,calm:1.35,trades:2,bonus:null,food:12},// Day 2 (B2/B3): the clock is the one new thing; 6 bites fill the order, the ★ fry needs 2 more late in the day
- {visitor:2,fish:[fy(0,1),fy(1,1),fy(2)],order:{fish:ord([1,0,2],[1,1,2])},time:90,calm:1.35,trades:2,bonus:'grow',food:10},// Day 3: the ★ bonus is the one new thing (a plankton fry that grows late for +10 shells)
+ {visitor:1,fish:[fy(1,1),fy(0,0,1),fy(1)],order:{fish:ord([1,1,2],[1,0,2])},time:90,calm:1.35,trades:2,bonus:null,food:12},// Day 2 (B2/B3): the clock is the one new thing; 6 bites fill the order, the ★ fry needs 2 more late in the day
+ {visitor:2,fish:[fy(0,1),fy(1,1),fy(2),fy(0)],order:{fish:ord([1,0,2],[1,1,2])},time:90,calm:1.35,trades:2,bonus:'grow',food:10},// Day 3: the ★ bonus is the one new thing (a plankton fry that grows late for +10 shells)
  {visitor:3,fish:[fy(1,1),fy(1),fy(0,2,7),fy(0),fy(2)],order:{fish:ord([2,1,2],[1,2,2])},time:70,calm:1.4,trades:2,bonus:'rare'},
  {visitor:4,fish:[fy(2),fy(0,1),fy(1,1),fy(1),fy(0),fy(2,1)],order:{fish:ord([2,2,2],[1,0,2]),water:75},time:70,calm:1.45,trades:2,bonus:'grow',food:24},// food 24; bonus 'spare': with six fish on a budget no player kept them all from sulking
  {visitor:5,fish:[fy(1,1),fy(0),fy(2),fy(2),fy(0,1),fy(0,1)],order:{fish:ord([1,1,3],[2,2,2])},time:70,calm:1.45,patience:1.3,trades:3,bonus:'grow',current:20,food:40},// food 40, patience 1.3, current 20, bonus water-90, one green swapped for an orange fry: with the 15-s-spare bonus and twin greens, never feeding spares out-scored attentive play
@@ -750,7 +750,7 @@ const gBoardUi=(n,grey)=>{const b=G_BOARD[n];if(!b)return null;const l=L(),pick=
   ...b.cards.map((c,k)=>h(grey?'div':'button',{class:'g-card'+(picked(k)?' on':'')+(bet&&bet.card===k?' short':''),type:grey?null:'button','aria-pressed':grey?null:picked(k)?'true':'false','data-card':String(k),
    on:grey?null:()=>{const cur=(gBoardPick[n]||[]).slice(),j=cur.indexOf(k);if(j>=0)cur.splice(j,1);else{if(cur.length>=b.take)cur.shift();cur.push(k);}gBoardPick[n]=cur;gRerender();}},
    h('span',{class:'g-card-need'},h('span',{class:'g-card-name'},gCardName(c)+(lang==='en'?': ':'：')),gCardText(c)),h('span',{class:'g-card-meta'},tr(l.gBoardFood,{f:gCardFood(n,k)})+' · '+tr(l.gBoardSecs,{t:c.secs})+(c.rare?' · '+l.gBoardRare:'')),
-   h('span',{class:'g-card-prize'},tr(l.gBoardPrize,{s:c.reward})))));};
+   h('span',{class:'g-card-prize'},tr(l.gBoardPrize,{s:c.reward})),G_CLEAN_PAY[n]?.k===k?h('span',{class:'g-card-clean'},tr(l.gCardClean,{s:G_CLEAN_PAY[n].pay})):null)));};
 // the bet line rides in the pinned Play bar, so it is in view whenever Play is (probe8: under the bar it was hidden)
 const gBetUi=n=>{const bet=gBoardBet(n);return bet?h('p',{class:'small g-board-bet'+(bet.short?' short':'')},bet.text):null;};
 Object.assign(T.en,{gMissPop:'Missed: no fish caught it · −1 scoop · water −{w}%',fallsHere:'Food falls from where you tap',missFirst:'Missed: no fish caught it{c} · water −7% for a while',missCombo:' · combo broken'});Object.assign(T.zh,{gMissPop:'没喂到：没有鱼接住 · −1 勺 · 水 −{w}%',fallsHere:'鱼食从你点的地方落下',missFirst:'没喂到：没有鱼接住{c} · 水 −7%（一会儿就清）',missCombo:' · 连击断了'});
@@ -1177,7 +1177,7 @@ growEnd=(r,reason)=>{
  const bonusOk={nosulk:r.sulks===0,spare:e.filledLeft>=G_SPARE&&r.sulks<=1,water90:gWaterNow(r)>=90,rare:r.fish.some(f=>f.stage>=3),grow:r.fish.some(f=>f.bonusTo&&(f.stage|0)>=f.bonusTo)}[r.cfg.bonus];
  let boardPaid=0;const boardMiss=[],boardLate=[];if(r.cfg.board)for(const c of r.cfg.board){const ok=s.got.slice(c.from,c.to).every((n,j)=>n>=r.cfg.order.fish[c.from+j].n);const secs=G_BOARD[r.index]?.cards[c.k]?.secs,at=e.cardAt?.[c.k];
   // a8 line 3: a card filled after its time pays half, so time (and the coax that buys it) is worth food
-  if(ok&&bell){const late=(secs&&!(at<=secs))||!!e.rescued,pay=late?Math.round(c.reward/2):c.reward;boardPaid+=pay;if(late)boardLate.push({k:c.k,pay,secs,nb:!!e.rescued});}/* 8b bot: the neighbour's scoops also cost half the pay */else boardMiss.push(c);}r.shells+=boardPaid;
+  if(ok&&bell){const late=(secs&&!(at<=secs))||!!e.rescued,cp=G_CLEAN_PAY[r.index],wn=cp&&cp.k===c.k?gWaste(r):0;let pay=late?Math.round(c.reward/2):c.reward;const wcut=wn>0&&pay>cp.pay;if(wcut)pay=cp.pay;boardPaid+=pay;if(wcut)boardLate.push({k:c.k,pay,waste:wn});else if(late)boardLate.push({k:c.k,pay,secs,nb:!!e.rescued});}/* R2: B's clean-play pay *//* 8b bot: the neighbour's scoops also cost half the pay */else boardMiss.push(c);}r.shells+=boardPaid;
  const c3=c2&&!e.swaps&&!e.broke&&!e.rescued&&!(r.index<=2&&gWaste(r)>0),st=(c1?1:0)+(c2?1:0)+(c3?1:0),bonusWon=c1&&!!r.cfg.bonus&&!!bonusOk;if(bonusWon)r.shells+=G_BONUS_SHELLS;// a clean clear is 3 stars; the bonus pays shells
  const dl=gDaily(g),dailyWon=!!dl&&!dl.done&&dl.day===r.index&&st===3;if(dailyWon){r.shells+=G_DAILY_SHELLS;g.daily={date:dl.date};}
  const tipWon=!!e.tip&&c1&&gTipLeft(r)>0;if(tipWon)r.shells+=G_TIP_SHELLS;
@@ -1209,7 +1209,8 @@ hook('update',(dt,r)=>{const t=r.mode==='grow'&&r.cfg.tut&&r.ext.tut;if(!t||r.en
  if(t.step===5&&r.t-(r.ext.growDays?.j3At??r.t)>G_J3_LIFT&&gJ3Drop&&gJ3Drop(r,true)){t.step=4;t.wait=r.t+.8;hud();}
  if(t.step===3&&(g.growth|0)>t.gg){t.step=4;hud();}
  const target=t.step<=2?o:t.step===3||t.step===5?g:null;
- for(const f of r.fish){f.sulk=0;if(f!==target){f.hunger=-1;f.content=Math.max(f.content,5);continue;}
+ const ro=t.step>=2?growRoles(r):null;
+ for(const [k,f] of r.fish.entries()){f.sulk=0;if(f!==target){if(ro&&ro[k]?.kind==='spare'&&!f.stray)continue;/* next round R1: from step 2 a fish with no order bubbles too (tagged), so a scoop to it is a choice */f.hunger=-1;f.content=Math.max(f.content,5);continue;}
   // the target shows its bubble again shortly after each bite, and never gets urgent or sulks
   if(f.hunger<0){if(t.wait==null)t.wait=r.t+.6;else if(r.t>=t.wait){f.content=0;f.hunger=0;f.warned=false;t.wait=null;}}else{f.hunger=Math.min(f.hunger,.5);t.wait=null;}}});
 // step 3: a tank tap with the wrong food only nudges toward the green button (the bubble tap does not pick the food here)
@@ -1294,7 +1295,7 @@ const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(
   r.dailyWon?h('p',{class:'small g-daily'},tr(l.gDailyWon,{n:G_DAILY_SHELLS})):null,
   r.tipWon?h('p',{class:'small g-tip'},l.gTipWon):null,
   r.boardPaid?h('p',{class:'small g-board-won'},tr(l.gBoardWon,{s:r.boardPaid})):null,
-  ...(r.boardLate||[]).map(m=>h('p',{class:'small g-board-miss'},tr(m.nb?l.gBoardNb:l.gBoardLate,{c:m.o,t:m.secs,s:m.pay}))),
+  ...(r.boardLate||[]).map(m=>h('p',{class:'small g-board-miss'},m.waste?tr(l.gBoardWaste,{n:m.waste,c:m.o,s:m.pay}):tr(m.nb?l.gBoardNb:l.gBoardLate,{c:m.o,t:m.secs,s:m.pay}))),
   ...(r.boardMiss||[]).map(m=>h('p',{class:'small g-board-miss'},tr(l.gBoardMiss,{o:m.o,s:m.reward}))),
   r.index===0&&canNext?h('p',{class:'small g-tomorrow'},l.gTomorrow):null,
   r.index===0&&canNext?gBoardUi(1,true):null,
@@ -1341,7 +1342,7 @@ h('h2',{},l.gTitle),fresh||bd?null:h('p',{class:'g-lead'},l.gLead),
   gHelpUi(n),
   // E fix 2: Play is pinned to the bottom of the panel (sticky), so it is in view at 390 and 320 with no scroll
   (()=>{const bo=G_BOARD[n],ready=!bo||(gBoardPick[n]||[]).length===bo.take;return h('div',{class:'actions g-start'},fresh?null:gBetUi(n),h('button',{class:'play',id:'growStart',type:'button',disabled:ready?null:'',on:()=>{if(ready)startGrow(n);}},ready?tr(l.gPlay,{d:n+1}):tr(l.gBoardStart,{k:bo.take})));})(),
-  bd?h('p',{class:'g-lead'},l.gLead):null,bd?h('p',{class:'small g-story'},l.gStory[n]):null,bd?daily:null,
+  /* A3 (first-play audit 23:39Z): Day 2's card keeps one rule line (★3); the lead, story and tide wait for Day 4's board */bd&&n>2?h('p',{class:'g-lead'},l.gLead):null,bd&&n>2?h('p',{class:'small g-story'},l.gStory[n]):null,bd&&n>2?daily:null,
   fresh?null:h('div',{class:'map'},...[0,1,2,3].map(p=>{const gate=G_GATE[p],short=g.album.length<gate;return h('div',{class:'place'},h('h3',{},l.places[p]),
    ...[0,1,2].map(j=>{const i=p*3+j,why=gLock(i,g);return h('button',{class:'day gday'+(i===n?' next':''),type:'button','data-i':i,disabled:!!why,title:why||null,
     'aria-label':tr(l.day,{d:i+1})+' · '+g.days[i]+'/3'+(g.best[i]>=0?' · '+tr(l.gBest,{n:g.best[i]}):'')+(why?' · '+why:''),on:()=>{if(!gLock(i))startGrow(i);}},h('span',{},tr(l.day,{d:i+1})),h('span',{class:'ds'},why?l.gLocked:g.days[i]+'/3'));}),
@@ -1441,16 +1442,29 @@ hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coac
 // overfeed), said before the day and on the HUD, and flipped at the first waste. J3: on Day 1 a second order opens by 60 s (the
 // lesson: once its taught steps are done; a replay: at 20 s of play, or at once when the first is filled). J4: the first result
 // card says what tomorrow adds (Day 2 has a clock: its cards' full-pay timers).
-const G_J3_AT=20,G_J3_FOOD=3,G_J3_LIFT=25,G_HOLD_MAX=12,gWaste=r=>(r.wasted|0)+(r.ext.grow?.overfed|0);
-Object.assign(T.en,{gStar3W:'waste no scoop',gStar3Rule:'★3: waste no scoop',gStar3Lost:'★3 gone: {n} scoop wasted',gMoreOrder:'One more order: 1 adult green',gTomorrow:'Tomorrow: pick 1 of 2 orders, with a clock'});
+const G_J3_AT=20,G_J3_FOOD=3,G_J3_LIFT=25,G_HOLD_MAX=12,gWaste=r=>(r.wasted|0)+(r.ext.grow?.overfed|0)+(r.ext.growDays?.spareFed|0);
+Object.assign(T.en,{gStar3W:'every scoop to an order fish',gStar3Rule:'★3: every scoop to an order fish',gStar3Lost:'★3 gone: {n} scoop wasted',gMoreOrder:'One more order: 1 adult green',gTomorrow:'Tomorrow: pick 1 of 2 orders, with a clock'});
 Object.assign(T.en,{gJ3Later:'That order left',gAutoWait:'Waiting on (no food spent)'});Object.assign(T.zh,{gJ3Later:'这单走了',gAutoWait:'自动继续等（不花鱼食）'});
 // failsafes (PA 22:44Z): the second order never holds Day 1: in the lesson it is withdrawn 25 s after it opens if still open; at the
 // bell (or Show) an unfilled second order is withdrawn before the stars, so Day 1 stays unlosable (J1)
 const gJ3Drop=(r,pop)=>{const e=r.ext.growDays;if(!e||!e.j3Line)return false;const i=r.cfg.order.fish.indexOf(e.j3Line);if(i<0)return false;
  const s=gOrderState(r);if((s.got?.[i]|0)>=e.j3Line.n)return false;r.cfg.order.fish.splice(i,1);r.cfg.goal-=e.j3Line.n;e.j3Line=null;e.j3Dropped=true;if(pop)addPop(W/2,top()-30,L().gJ3Later,false,true);hud();return true;};
-Object.assign(T.zh,{gStar3W:'一勺都不浪费',gStar3Rule:'★3：一勺都不浪费',gStar3Lost:'★3 没了：浪费了 {n} 勺',gMoreOrder:'又来一单：1 条成年绿鱼',gTomorrow:'明天：两张单子选一张，还有时钟'});
+Object.assign(T.zh,{gStar3W:'每勺都喂给订单鱼',gStar3Rule:'★3：每勺都喂给订单鱼',gStar3Lost:'★3 没了：浪费了 {n} 勺',gMoreOrder:'又来一单：1 条成年绿鱼',gTomorrow:'明天：两张单子选一张，还有时钟'});
 gJ3Open=r=>{const e=r.ext.growDays;if(!e||e.j3)return;const line={n:1,type:1,stage:2};r.cfg.order.fish.push(line);e.j3Line=line;r.cfg.goal+=1;r.stock+=G_J3_FOOD;r.stockMax+=G_J3_FOOD;e.filledLeft=-1;
  e.j3=true;e.j3At=r.t;const l=L();if(!r.cfg.tut){e.twistMsg=l.gMoreOrder;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);}addPop(W/2,top()-30,l.gMoreOrder,false,true);sfx('aq_join');hud();};
+// next round R1 (director 23:53Z): on Days 1-3 a scoop to a full fish or to a fish with no order is waste (the snap is unchanged).
+// H3: before the tap a fish with no order says so and a full order fish says it is full; H1: each wasted scoop pops its cause.
+// A spare on these days bubbles but never sulks or calls for food (it has nothing to ask for).
+Object.assign(T.en,{gWasteFull:'Wasted: it was full',gWasteSpare:'Wasted: it has no order',gFullTag:'full',gNoOrderTag:'no order'});
+Object.assign(T.zh,{gWasteFull:'这勺浪费了：它吃饱了',gWasteSpare:'这勺浪费了：它没点单',gFullTag:'吃饱了',gNoOrderTag:'没点单'});
+gSpareDay=r=>!!(r&&r.mode==='grow'&&r.ext.growDays&&r.index<=2);
+hook('update',(dt,r)=>{if(!gSpareDay(r)||r.ended)return;const ro=growRoles(r);r.fish.forEach((f,k)=>{if(f.stray||ro[k]?.kind!=='spare')return;f.warned=true;if(f.sulk>0){f.sulk=0;f.hunger=-1;f.content=1;}
+ if(f.hunger>=0)f.hunger=Math.min(f.hunger,Math.max(0,f.sp.peck+f.sp.starve*r.patience-.5));});});
+hook('fed',f=>{const r=run,e=gSpareDay(r)&&r.ext.growDays;if(!e||!e.roleNow)return;const k=r.fish.indexOf(f);if(e.roleNow[k]!=='spare'||f.stray)return;
+ e.spareFed=(e.spareFed|0)+1;addPop(f.x,f.y-f.size-12,L().gWasteSpare,true);sfx('aq_warn');hud();});
+// next round R2 (director 23:53Z): Day 2's card B pays in full only with ★3; with any wasted scoop it pays card A's pay − 2 (a tune inside C9)
+const G_CLEAN_PAY={1:{k:1,pay:13}};
+Object.assign(T.en,{gCardClean:'Waste 1 scoop: pays {s}',gBoardWaste:'{n} scoop wasted: the {c} paid {s}'});Object.assign(T.zh,{gCardClean:'浪费 1 勺：只付 {s}',gBoardWaste:'浪费了 {n} 勺：{c}只付 {s}'});
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.ended&&r.ext.growDays;if(!e)return;
  if(r.index===0&&!r.cfg.tut&&!e.j3&&!e.shown&&r.cfg.order?.fish?.length&&(r.t>=G_J3_AT||e.filledLeft>=0))gJ3Open(r);
  if(r.index<=2&&gWaste(r)!==(e.wasteSeen|0)){e.wasteSeen=gWaste(r);hud();}});

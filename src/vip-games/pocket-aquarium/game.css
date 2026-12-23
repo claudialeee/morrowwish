@@ -273,3 +273,9 @@ body.grow-ui:not(.tut-food) .foods.tray{visibility:hidden}
  .overlay .card.g-map.board .g-card .g-card-need,.overlay .card.g-map.board .g-card .g-card-meta{font-size:12px;line-height:1.1}
  .overlay .card.g-map.board .g-board-food{margin:0 0 2px;font-size:12px}}
 @media (max-height:640px){.overlay .card.g-map .g-star3{margin:2px 0;font-size:12px;line-height:1.2}}
+/* next round R2: card B states its waste outcome under its need and pay */
+.g-card .g-card-clean{grid-column:1/3;grid-row:3;font-size:12.5px;line-height:1.2;font-weight:800;color:#ffd86b}
+/* next round C12: at 320x460 the ★3 HUD line takes the goal label's row (the order text and its bar stay) */
+@media (max-height:500px){.chip.goal:has(#gStar3Hud:not([hidden])) #goalLbl{display:none}}
+/* next round C12: at 320x568 Day 4's day line gives its row to the three cards (Play still names the day) */
+@media (max-height:600px){.overlay .card.g-map.board .g-next{display:none}}
