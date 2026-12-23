@@ -100,7 +100,7 @@ const SCENES={
   lines:s=>s.visited.length>=2?[[N,L("十五点，午休结束了。","Three o'clock. Lunch is over.")]]:s.visited.length?[[N,L("还来得及再去一处。","There's time for one more place.")]]:[[N,L("你跑过街去，伊莲娜姑妈坐在楼梯门口。","You run across the street; Aunt Hélène sits by the stair door.")],["helene",L("他下夜班在睡觉。谁也别想上楼。","He worked all night and he's asleep. Nobody goes up.")]],
   spots:["bakery","cafe","stall"],max:2,after:"work"},
  bakery:{place:"bakery",time:clockAt,act:3,kind:"search",looks:LOOKS,clue:"sale",title:L("面包店","The bakery"),
-  lines:[[N,L("午休一到，你第一次绕到面包店朝另一条街的橱窗。","At lunch you walk round to the bakery's other window for the first time.")],
+  lines:[[N,L("午休时，你第一次绕到面包店朝另一条街的橱窗。","At lunch you walk round to the bakery's other window for the first time.")],
    [N,L("里面的鲸鱼面包前，游客排着队拍照。","Tourists queue for photos with the whale loaf inside.")],
    [N,L("柜台后是埃米尔的学徒小安。","Behind the counter is Émile's apprentice, Anne.")],
    ["anne",L("那只鲸鱼是非卖品，埃米尔每天只烤一个。","The whale's not for sale; Émile bakes just one a day.")]],
