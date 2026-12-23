@@ -5248,3 +5248,13 @@ html[lang^="zh"] #battle-ui .move.is-new::after{content:'新'}
 #battle-steer .bs-sgoal{font-weight:800}
 @media(max-width:340px){#battle-steer .bs-full.bs-sgoal{display:inline}}
 .cbb-next{display:block;margin-top:3px;color:#7a4b12;font-weight:750}
+/* Plan rev 5 §1: the result card's collection preview. The silhouettes are each breed's own portrait under a filter. */
+#panel .cr-dex{text-align:center;margin:6px 0 4px}
+#panel .cr-dex>b{display:block;font-size:17px;color:#5b3f73}
+#panel .cr-dex>small{display:block;margin-top:4px;font-size:13px}
+#panel .cr-sil-row{display:flex;gap:8px;justify-content:center;margin-top:6px}
+#panel button.cr-sil{display:flex;flex-direction:column;align-items:center;min-width:64px;min-height:44px;padding:4px 6px;
+ border:1.5px dashed #b7a3c6;border-radius:12px;background:#f1e8f6;color:#65556e;font-size:12px;cursor:pointer}
+#panel .cr-sil canvas{width:60px;height:47px;filter:brightness(0) opacity(.55)}
+#panel .dex-cell.dex-focus{outline:3px solid #f2b63c;outline-offset:2px;animation:cr-dex-focus 1.2s ease-in-out 3}
+@keyframes cr-dex-focus{50%{outline-color:#ffe39a}}

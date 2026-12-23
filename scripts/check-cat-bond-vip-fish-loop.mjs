@@ -269,7 +269,7 @@ for (const lang of ['zh', 'en']) {
 {
   const g = fs.readFileSync(root + 'game.js', 'utf8'), u = fs.readFileSync(root + 'ui.js', 'utf8'), v = fs.readFileSync(root + 'vip-befriend.js', 'utf8');
   const rec = u.slice(u.indexOf('openBattleRecoveryResult(recovery,battle){'), u.indexOf('openBattleRecoveryResult(recovery,battle){') + 1400);
-  check(/if\(battle\?\.vipRunaway\)\{[\s\S]*?它躲回草丛了[\s\S]*?同一品种之后还会出现[\s\S]*?return;/.test(rec) && /It hid in the grass[\s\S]*?The same breed shows up again later/.test(rec) && !/同一片草丛|same bush/.test(rec), 'the runaway result card says it hid and the same breed comes back, not "the same bush" (H2: the nearest free bush is used) (zh/en)');
+  check(/if\(battle\?\.vipRunaway\)\{[\s\S]*?它躲回草丛了[\s\S]*?还是它（同一品种）[\s\S]*?return;/.test(rec) && /It hid in the grass[\s\S]*?it will be there \(the same breed\)/.test(rec) && !/同一片草丛|same bush/.test(rec), 'K4: the runaway result card says it hid and it comes back (还是它 / it will be there, the same breed), not "the same bush" (H2: the nearest free bush is used) (zh/en)');
   check(!/它躲回草丛了/.test(v), 'the runaway toast is said once (game.js), not again in vip-befriend.js');
   check(/if\(!b\.vipRunaway\)this\._lastBattleLost = true/.test(g), 'a runaway is not a combat loss: the next fight is not a retry');
   check(/mode==='none'\?\(E\?'Miss again and it runs · no fish: read its mood':'再错一次它就跑了 · 小鱼干不够：读准心情'\)/.test(v), 'the stake card at 0 fish says read its mood, not 🐠1');
@@ -608,6 +608,22 @@ for (const lang of ['zh', 'en']) {
     b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.t = 1; b.game = { toast() {}, refreshHUD() {} };
     b.update(1 / 60); b.vipMood.mood = 'playful'; b.ultimate(); b.openNow = true; b.update(1 / 60);
     check((b.vipMood.shyPips || 0) === 1, `${lang}: K2: the Claw Cyclone's own KO still fills the pip (${b.vipMood.shyPips || 0})`); }
+}
+
+// ---- NEXT-ROUND-PLAN rev 5 §1 move 2: the dodge words (copy only), and never a word for a dodge that did not count ----
+for (const lang of ['zh', 'en']) {
+  const zh = lang === 'zh';
+  const run = (swipeCd, near = true, telegraph = 0) => { const env = load(lang, { catchCount: 2, fish: 5 }); const b = new env.CaptureBattle();
+    const me = { x: 100, y: 100, dodgeCd: 0, alive: true }; b.me = () => me; b.texts = []; b.vfx = { text: (x, y, t) => b.texts.push(t) };
+    b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10, x: near ? 150 : 600, y: 100, swipeCd, telegraph }]; b.t = 1; b.game = { toast() {}, refreshHUD() {} };
+    b.update(1 / 60); const fish0 = env.window.State.S.fish; b.dodge(me); return { texts: b.texts, fish: env.window.State.S.fish - fish0 }; };
+  const best = zh ? '刚好！' : 'Perfect!', ok = zh ? '闪开了' : 'Dodged';
+  let r = run(0.2); check(r.texts.join() === best, `${lang}: a dodge in the swipe's last 0.25 s says ${best} (${r.texts.join()})`);
+  r = run(0.6); check(r.texts.join() === ok, `${lang}: an earlier dodge at the 「！」 says ${ok} (${r.texts.join()})`);
+  r = run(0.2, true, 0.2); check(r.texts.join() === best, `${lang}: a dodge in a telegraph's last 0.25 s says ${best} (${r.texts.join()})`);
+  r = run(0.2, false); check(!r.texts.length, `${lang}: no 「！」 (cat out of reach): no word (${r.texts.join()})`);
+  r = run(0.9); check(!r.texts.length, `${lang}: no 「！」 yet (swipe 0.9 s away): no word (${r.texts.join()})`);
+  check(r.fish === 0, `${lang}: the words pay nothing (fish ${r.fish})`);
 }
 console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP fish-loop checks passed');
 process.exit(failed ? 1 : 0);

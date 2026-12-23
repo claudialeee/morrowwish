@@ -2301,7 +2301,7 @@ const UI = {
       <div class="reaction-list">${rows.map(rowHtml).join('')}</div>
     </details>`;
   },
-  openDex() {
+  openDex(focusId=null) {
     const en=window.MorrowwishI18n?.get?.()!=='zh';
     const mastery=this.game.masteryStatus();
     const cells = GameData.SPECIES.map(sp => {
@@ -2318,8 +2318,7 @@ const UI = {
         <div class="rarity rarity-${sp.rarity}">${GameData.RARITY[sp.rarity].name}</div>
       </div>`;
     }).join('');
-    const total = GameData.SPECIES.length;
-    const owned = GameData.SPECIES.filter(s => State.S.dex[s.id]).length;
+    const {owned,total} = this.dexCount();   // the result card's 图鉴 n/total uses the same count
     this.panel(`<span class="card-close">×</span>
       <h2>图鉴 <span class="tiny">${owned}/${total}</span></h2>
       <p class="sub">${en?'Discover breeds and earn an S-rank Golden Paw for each one.'
@@ -2333,6 +2332,7 @@ const UI = {
       <div class="dex-grid">${cells}</div>
       ${this.reactionCodexHtml(en)}`);
     document.querySelector('#panel .card')?.classList.add('cat-highlight-card');
+    if(focusId){const c=document.querySelector('#panel .dex-cell[data-id="'+focusId+'"]');if(c){c.classList.add('dex-focus');c.scrollIntoView?.({block:'center'});}}
     document.querySelectorAll('#panel .dex-cell').forEach(cell => {
       const sp = GameData.speciesById(cell.dataset.id);
       if (!cell.classList.contains('locked')) {
@@ -3228,8 +3228,8 @@ const UI = {
     // Day5 P1 runaway: a second misread, not a lost fight. Say what happened and that it comes back; no combat tips.
     if(battle?.vipRunaway){
       this.panel('<span class="card-close">×</span><h2 class="center">'+(en?'🌿 It hid in the grass':'🌿 它躲回草丛了')+'</h2>'+
-        '<p class="sub center">'+(en?'Two wrong reads in a row, so it ran off into the grass. The same breed shows up again later, and you can read its mood again (or spend 🐠1 for a sure Treat).'
-          :'连着读错两次心情，它就跑开了。同一品种之后还会出现，可以再读一次心情（或花 🐠1 一定成功）。')+'</p>'+
+        '<p class="sub center">'+(en?'Two wrong reads in a row, so it ran off into the grass. Search the grass again and it will be there (the same breed): read its mood again (or spend 🐠1 for a sure Treat).'
+          :'连着读错两次心情，它就跑开了。再去草丛找，还是它（同一品种）：再读一次心情（或花 🐠1 一定成功）。')+'</p>'+
         '<div class="btn-row" style="justify-content:center"><button type="button" class="btn gold" id="battle-recovery-ok">'+
         (en?(exploring?'Continue exploring':'Back to yard'):(exploring?'继续探索':'回庭院'))+'</button></div>');
       document.getElementById('battle-recovery-ok').onclick=()=>this.closeAll();
@@ -3283,6 +3283,19 @@ const UI = {
     };
   },
 
+  // Plan rev 5 §1: the Catdex's own count (openDex), so the result card's 图鉴 n/total can never disagree with it.
+  dexCount(){const total=GameData.SPECIES.length;const owned=GameData.SPECIES.filter(s=>State.S.dex?.[s.id]).length;return {owned,total};},
+  // The collection preview on a result card: 图鉴 n/total, the next unmet breeds in Catdex order as silhouettes
+  // (a CSS filter over each breed's existing portrait; no new art), and how many are left.
+  dexPreviewHtml(en,n){
+    const {owned,total}=this.dexCount(),next=GameData.SPECIES.filter(s=>!State.S.dex?.[s.id]).slice(0,n);
+    const head='<b>'+(en?'Catdex ':'图鉴 ')+owned+'/'+total+'</b>';
+    if(!next.length)return '<div class="cr-dex">'+head+'<small>'+(en?'Every breed befriended!':'每个品种都交到朋友了！')+'</small></div>';
+    return '<div class="cr-dex">'+head+'<div class="cr-sil-row">'+next.map(s=>'<button type="button" class="cr-sil" data-dex="'+s.id+'" aria-label="'
+      +(en?'Unknown breed: open the Catdex':'未知品种：打开图鉴')+'"><canvas width="90" height="70"></canvas><span>？？？</span></button>').join('')+'</div><small>'
+      +(en?(total-owned)+' more cats to befriend':'还有 '+(total-owned)+' 种猫等你交朋友')+'</small></div>';
+  },
+
   openCatchResult(wildSp, newCat, rewards=[], performance=null, masteryReward=null, reunion=false, skillUnlock=null, duoUnlock=null) {
     const status=this.game.collectionStatus();
     const exploring=this.game.scene==='map';
@@ -3292,9 +3305,6 @@ const UI = {
     const headline=reunion
       ?(english?'A familiar friend returns!':'老朋友又来啦！')
       :wildSp.rarity==='SSR'?(english?'Legendary companion captured!':'传说伙伴收服成功！'):(english?'A new friend joined!':'新伙伴加入啦！');
-    const totalText=english
-      ?'Cat collection '+status.count+'/'+status.total
-      :'猫咪图鉴 '+status.count+'/'+status.total;
     const goalText=status.next===null
       ?(english?'Every breed discovered!':'全部品种已收集！')
       :(english?'Next goal: '+status.next+' breeds':'下一目标：收集 '+status.next+' 种猫咪');
@@ -3337,7 +3347,8 @@ const UI = {
         +(english?'💞 This breed already has 2 resident cats. Strongest cat: +8 affection, +45 XP, plus 2 fish.'
           :'💞 同品种已有两只：最强的猫获得 +8 好感、+45 经验及 2 小鱼，不再增加重复个体。')
         +'</p>':''}
-      <p class="sub center">${totalText} · ${goalText}</p>
+      ${this.dexPreviewHtml(english,firstAdventure?3:1)}
+      <p class="sub center">${goalText}</p>
       ${performance?(window.CBBefriend?.nextLine?.(performance,english)||''):''}
       ${(firstAdventure||wildSp.rarity==='SSR')?'<details class="prep-advanced first-capture-rewards"><summary><strong>'+(english?'Battle rewards & stats':'战斗奖励与详情')+'</strong><span>'+(english?'Expand':'展开')+'</span></summary>':''}
       ${performance?'<div class="battle-grade grade-'+grade+'"><b>'+grade+'</b><div><strong>'+gradeLabel+'</strong><small>'+battleResult+' · '+performance.combo+' '+(english?'best combo':'最高连击')+'</small>'
@@ -3393,6 +3404,10 @@ const UI = {
         for(const el of [...card.children]){if(el===act||el.classList.contains('card-close'))continue;body.appendChild(el);}
         card.insertBefore(body,act);card.classList.add('cr-split');}}
     CatArt.renderCatThumb(document.getElementById('cr'),wildSp);
+    // Silhouettes: the breed's own portrait under a CSS filter (.cr-sil canvas). A tap opens the Catdex on its locked cell.
+    document.querySelectorAll('#panel .cr-sil').forEach(btn=>{const sp=GameData.speciesById(btn.dataset.dex);
+      if(sp)CatArt.renderCatThumb(btn.querySelector('canvas'),sp);
+      btn.onclick=()=>{this.game.refreshCollectionGoal?.();this.openDex(btn.dataset.dex);};});
     window.arcadeFeedback?.(document.querySelector('#panel .card'),english?'en':'zh');
     const dismiss=()=>{
       this.closeAll();

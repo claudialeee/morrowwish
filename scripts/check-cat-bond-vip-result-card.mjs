@@ -35,8 +35,13 @@ function load(lang) {
     CBBefriend: { nextLine: () => J4, resultLine: () => '' },
     arcadeFeedback() {}, arcadeMetric() {}, addEventListener() {},
   };
-  const State = { S: { catchCount: 1 } };
-  const GameData = { speciesName: sp => sp.name, SPECIES: Array.from({ length: 33 }, (_, i) => ({ id: 's' + i })) };
+  const State = { S: { catchCount: 1, dex: { s0: 1 } } };
+  // The real breed list (data.js), so the total is the game's own.
+  const dctx = { window: {}, console }; vm.createContext(dctx);
+  vm.runInContext(fs.readFileSync(root + 'data.js', 'utf8') + '\n;globalThis.__S=(typeof SPECIES!=="undefined"?SPECIES:window.GameData?.SPECIES);', dctx, { filename: 'data.js' });
+  const SPECIES = dctx.__S.map(s => ({ id: s.id, rarity: s.rarity }));
+  State.S.dex = { [SPECIES[0].id]: 1 };
+  const GameData = { speciesName: sp => sp.name || sp.id, SPECIES, speciesById: id => SPECIES.find(s => s.id === id) };
   const CatArt = { renderCatThumb() {} };
   const ctx = { window, document, State, GameData, CatArt, console, setTimeout, clearTimeout, requestAnimationFrame: () => 0,
     matchMedia: () => ({ matches: true }), navigator: { userAgent: 'node' }, localStorage: { getItem: () => null, setItem() {} } };
@@ -54,7 +59,7 @@ function load(lang) {
   UI.battleRecoveryMarkup = () => '';
   UI.rankSHelp = () => '';
   UI.phoneControls = () => true;
-  return { UI, document, html: () => html, State, J4 };
+  return { UI, document, html: () => html, State, J4, SPECIES };
 }
 
 const perf = { grade: 'S', bonusCoins: 42, bonusFish: 2, combo: 6, hpRatio: 1, ratedSeconds: 30, autoUsed: false };
@@ -70,6 +75,29 @@ for (const lang of ['zh', 'en']) {
       `${lang} ${label}: the result card is drawn with its buttons`);
     if (performance) check(h.includes(env.J4), `${lang} ${label}: the card carries the J4 "what gets harder next" line`);
   }
+}
+
+// Plan rev 5 §1 (H2, director 00:34Z): 图鉴 n/total on the result card equals the Catdex's own count and the breed list.
+for (const lang of ['zh', 'en']) {
+  const zh = lang === 'zh';
+  for (const [label, owned, count, sil] of [['fight 1', 1, 1, 3], ['fight 2', 2, 2, 1]]) {
+    const env = load(lang); const S = env.SPECIES;
+    env.State.S.catchCount = count; env.State.S.dex = Object.fromEntries(S.slice(0, owned).map(s => [s.id, 1]));
+    env.UI.openCatchResult({ id: S[owned - 1].id, name: 'Momo', rarity: 'N' }, { uid: 'c1' }, [], perf);
+    const h = env.html() || '', dc = env.UI.dexCount();
+    const m = h.match(zh ? /图鉴 (\d+)\/(\d+)/ : /Catdex (\d+)\/(\d+)/);
+    check(m && +m[1] === owned && +m[2] === S.length && dc.owned === owned && dc.total === S.length,
+      `${lang} ${label}: the card shows ${zh ? '图鉴' : 'Catdex'} ${owned}/${S.length}, the Catdex's own count (${m ? m[0] : 'none'}; dexCount ${dc.owned}/${dc.total}; ${S.length} breeds in data.js)`);
+    const ids = [...h.matchAll(/class="cr-sil" data-dex="([^"]+)"/g)].map(x => x[1]);
+    const want = S.filter(s => !env.State.S.dex[s.id]).slice(0, sil).map(s => s.id);
+    check(JSON.stringify(ids) === JSON.stringify(want), `${lang} ${label}: ${sil} silhouette(s), the next unmet breeds in Catdex order (${ids.join()})`);
+    const left = S.length - owned;
+    check(zh ? h.includes('还有 ' + left + ' 种猫等你交朋友') : h.includes(left + ' more cats to befriend'), `${lang} ${label}: it says ${left} more to befriend`);
+  }
+  { const env = load(lang); const S = env.SPECIES; env.State.S.catchCount = 40; env.State.S.dex = Object.fromEntries(S.map(s => [s.id, 1]));
+    env.UI.openCatchResult({ id: S[0].id, name: 'Momo', rarity: 'N' }, { uid: 'c1' }, [], perf);
+    const h = env.html() || '';
+    check(!/cr-sil"/.test(h) && (zh ? /每个品种都交到朋友了/ : /Every breed befriended/).test(h), `${lang}: a full Catdex shows no silhouette and says so`); }
 }
 console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP result-card checks passed');
 process.exit(failed ? 1 : 0);
