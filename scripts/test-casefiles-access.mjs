@@ -302,7 +302,7 @@ console.log('Retired unrelated panels and snow-case audio mapping verified.');
 // duplicate of the 24-case shelf. It must never link back to its own gate.
 // A case packed by scripts/casefiles12-pack.mjs (content.selected) is rendered at
 // serve time by the shared renderer; any other case keeps its legacy pages.
-const TOP12=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23','c09','c25'];
+const TOP12=['c22','c04','c09','c11','c12','c03','c02','c23','c13','c07','c25','c15'];
 const pack=await import('./casefiles12-pack.mjs');
 const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16).padStart(8,'0')};
 const escHTML=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -637,7 +637,7 @@ const cf=(p,opt={},env=envFor())=>serve(new Request(host+p,opt),env,fixtureConte
   assert.equal(pack.readShard('export const CASEFILES12_PAYLOAD_C25 = null;\n'),null);
   assert.throws(()=>pack.unpackShard('export const CASEFILES12_PAYLOAD_C25 = null;\n'),/placeholder/);
   assert.throws(()=>pack.readShard('export const CASEFILES12_PAYLOAD_C22 = '+JSON.stringify({...fixtureShard})+';\n'),/malformed/);
-  TOP12.forEach((slug,i)=>{
+  pack.CASEFILES12_ORDER.forEach((slug,i)=>{ // shard files follow the stable pack order, not the display order
     const file='src/casefiles-payload-'+(15+i)+'.js',shard=pack.readShard(readFileSync(new URL('../'+file,import.meta.url),'utf8'));
     assert.equal(pack.shardFile(slug),file);
     if(shard!==null)assert.equal(shard.slug,slug,file+' holds the wrong case');
@@ -678,7 +678,7 @@ const cf=(p,opt={},env=envFor())=>serve(new Request(host+p,opt),env,fixtureConte
   }
   assert.equal(served['a.html'],built['a.html'],'served A page is the renderer output');
   assert.equal(served['b.html'],built['b.html'],'served B page is the renderer output');
-  assert.equal(served['start.html'],built['start.html'].replace('<div class="index">案卷 25</div>','<div class="index">案卷 12</div>'));
+  assert.equal(served['start.html'],built['start.html'].replace('<div class="index">案卷 25</div>','<div class="index">案卷 '+display12('c25')+'</div>'));
   packedContract('c25',FIXTURE,served);
   assert.equal((await cf('/casefiles12/c25/',authenticated)).headers.get('Location'),'/casefiles12/c25/start.html');
   assert.equal((await cf('/casefiles12/c25/start.html?role=b',authenticated)).status,200);
@@ -690,11 +690,11 @@ const cf=(p,opt={},env=envFor())=>serve(new Request(host+p,opt),env,fixtureConte
   assert.equal(await(await cf('/casefiles/library/',authenticated)).text(),await(await c('/casefiles/library/',authenticated)).text());
   for(const file of ['start.html','a.html'])
     assert.equal(await(await cf('/casefiles12/c22/'+file,authenticated)).text(),await(await c('/casefiles12/c22/'+file,authenticated)).text());
-  // Library card comes from the shard meta; order and display numbering are unchanged.
+  // Library card comes from the shard meta; order and display numbering follow TOP12.
   const shelf12=await(await cf('/casefiles12/library/',authenticated)).text();
   assert.deepEqual([...shelf12.matchAll(/class="card casecard"[^>]+href="\/casefiles12\/(c\d{2})\//g)].map(m=>m[1]),TOP12);
   const card=(shelf12.match(/<a class="card casecard"[^>]*href="\/casefiles12\/c25\/">[\s\S]*?<\/a>/)||[''])[0];
-  for(const s of ['data-mood="反常谜面"','data-difficulty="入门"','data-find="12 12 '+FIXTURE.title,'<span>案卷 12</span>','<h2>'+FIXTURE.title+'</h2>','<strong>'+FIXTURE.lead+'</strong>'])
+  for(const s of ['data-mood="反常谜面"','data-difficulty="入门"','data-find="'+Number(display12('c25'))+' '+display12('c25')+' '+FIXTURE.title,'<span>案卷 '+display12('c25')+'</span>','<h2>'+FIXTURE.title+'</h2>','<strong>'+FIXTURE.lead+'</strong>'])
     assert.ok(card.includes(s),'fixture library card missing '+s);
   assert.equal(CASEFILES_VIEWS.library(CASEFILES_CONTENT.catalog,null,{c25:fixtureShard.meta}),CASEFILES_VIEWS.library(CASEFILES_CONTENT.catalog,null),'meta never touches the 24-case library');
   assert.equal(CASEFILES_VIEWS.library(CASEFILES_CONTENT.catalog,TOP12,{}),CASEFILES_VIEWS.library(CASEFILES_CONTENT.catalog,TOP12),'no packed meta keeps the twelve-case library');
