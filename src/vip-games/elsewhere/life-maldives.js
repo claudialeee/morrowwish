@@ -51,7 +51,7 @@ function duel(n){return {place:"bridge",time:["15:30","16:30","17:30"][n-1],act:
  claim:CLAIM[n],
  lines:s=>s.f["try"+n]?[CLAIM[n]]:
   n===1?[[N,L("15:30，驾驶台，客人们挤在门口。","15:30, on the bridge, with guests crowding the door.")],CLAIM[1],["hassan",L("我只信证据。","I go by evidence.")],[N,L("拿错一样，他就少信你一分。","Show the wrong thing and he trusts you less.")],trustLine(s)]:
-  n===2?[[N,L("16:30，维克把剪刀放下了。","At 16:30 Vic puts the scissors down.")],["hassan",L("绳子不剪，就只剩近路。","If the ropes stay, only the short way is left.")],CLAIM[2]]:
+  n===2?[[N,L("16:30，客人们开始看表。","At 16:30 the guests start checking their watches.")],["hassan",L("绳子不剪，就只剩近路。","If the ropes stay, only the short way is left.")],CLAIM[2]]:
   [[N,L("17:30，维克冲进驾驶台。","At 17:30 Vic bursts onto the bridge.")],CLAIM[3],[N,L("撤客人要一个钟头，就赶不上涨潮了。","Moving the guests takes an hour, and you'd miss the tide.")]],
  choices:s=>{const held=s.clues.filter(c=>CLUES[c].say&&!s.used.includes(c)&&!s.f["no"+n+c]);
   const wrong=(c,res)=>({do:s=>{s.f.trust=trust(s)-1;s.f.wrong=true;s.f["try"+n]=true;if(c)s.f["no"+n+c]=true;if(trust(s)<=0)s.f.lostAt=n},
@@ -140,7 +140,7 @@ const SCENES={
  lagoon:{place:"lagoon",time:s=>s.f.wrong||s.f.cut?"18:29":"18:30",act:4,
   lines:s=>[s.f.wrong||s.f.cut?[N,L("18:29，岛擦着落日挤进了缺口。","At 18:29 the island squeezes through with the last of the sun.")]:[N,L("18:30，日落正点，岛开进了泻湖。","At 18:30, sunset on the dot, the island sails into the lagoon.")],
    [N,L("你低头看玻璃地板。","You look down through the glass floor.")],[N,L("水下是一片白色的死礁。","Below lies a dead white reef.")],
-   [N,L("艾莎潜下去，解开了第一根绳子。","Aisha dives and unties the first rope.")],
+   s.f.cut?[N,L("艾莎没看你，潜下去解开了第一根绳子。","Without a look at you, Aisha dives and unties the first rope.")]:[N,L("艾莎潜下去，解开了第一根绳子。","Aisha dives and unties the first rope.")],
    ["aisha",L("岛底那三千根绳子，挂的是珊瑚苗。","Those three thousand ropes carry coral seedlings.")],
    ["aisha",L("舅公造的不是度假村，是一片会走的礁。","Ali didn't build a resort; he built a reef that walks.")]],
   next:"end"},
