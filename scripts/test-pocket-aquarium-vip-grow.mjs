@@ -377,7 +377,7 @@ try{
    await go(6);const r6=await GD(page,"roles"),pi=r6.findIndex(x=>x.kind==="promise"),coach=await page.textContent("#coach"),tags=(await GD(page,"days"))&&(await page.evaluate(()=>window.__PA_FEAT__.growCore.state().tags));
    check("grow days: one spare is promised to a friend: its tag is a short ♥ n/m and the opening line says the rule once",pi>=0&&r6.filter(x=>x.kind==="promise").length===1&&tags.some(t=>/^♥ \d+\/\d+$/.test(t))&&/♥ fish is promised: if it sulks, no third star/.test(coach),JSON.stringify({pi,coach,tags}).slice(0,300));
    const n0=(await peek()).fish.length;await fillNeed();await GD(page,"sulkNow",pi);await page.waitForTimeout(400);const c2=await page.textContent("#coach"),n1=(await peek()).fish.length;
-   check("grow days: when the ♥ fish sulks it swims off (one fish fewer), the promise breaks (coach line) and no fish is marked ♥",/swam off: the promise is broken/.test(c2)&&n1===n0-1&&!(await GD(page,"roles")).some(x=>x.kind==="promise"),JSON.stringify({c2,n0,n1}));
+   check("grow days: when the ♥ fish sulks it swims off (one fish fewer), the promise breaks (coach line) and no fish is marked ♥",/swam off: promise broken/.test(c2)&&n1===n0-1&&!(await GD(page,"roles")).some(x=>x.kind==="promise"),JSON.stringify({c2,n0,n1}));
    await clk("#showBtn");await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await page.waitForTimeout(200);
    const card=await page.textContent("#overlay"),why=await page.locator("#overlay .g-why").textContent().catch(()=>""),capped=await page.locator("#overlay .checks li.capped").count();
    check("grow days: a broken promise fills the order but loses the third star; the card says why and marks the clean-clear row Sulked",/[12] \/ 3 stars/.test(card)&&/promised to a friend sulked/.test(why)&&capped>=1&&/Sulked/.test(card),JSON.stringify({why,capped,card:card.slice(0,200)}));
@@ -544,7 +544,7 @@ try{
    const tags=(await p3.evaluate(()=>window.__PA_FEAT__.growCore.state().tags)).join(" | ");
    const q=await p3.evaluate(()=>window.__PA_DEBUG__.peek()),r3=await GD(p3,"roles");for(let i=0;i<q.fish.length;i++)if(r3[i].kind==="need")await GD(p3,"setStage",i,2);
    await p3.waitForFunction(()=>/Show now/.test(document.getElementById("coach").textContent),null,{timeout:9000}).catch(()=>{});const cw=await p3.textContent("#coach");
-   /* bar B: the line is 12 words and still prices both sides */check("grow days: on Day 3 with the order ready the coach prices the choice: Show now (+5) or grow the +shells fish (~n s) for +10",/^Ready! Show now: \+5, or grow the \+shells fish \(~\d+ s\): \+10$/.test(cw)&&cw.split(/\s+/).length<=12,cw);
+   /* bar B: the line is 12 words and still prices both sides */check("grow days: on Day 3 with the order ready the coach prices the choice: Show now (+5) or grow the +shells fish for +10 (no second clock in the line)",/^Ready! Show now: \+5, or grow the \+shells fish: \+10$/.test(cw)&&cw.split(/\s+/).length<=12,cw);
    await p3.waitForTimeout(9500);const bi=r3.findIndex(x=>x.kind==="bonus"),hb=(await p3.evaluate(()=>window.__PA_DEBUG__.peek())).fish[bi].hunger;
    check("grow days: the +shells fish is hungry about 8 s after the order is ready (not at half time)",hb>=0,String(hb));
    check("grow days: the +shells tag carries no \"hungry at\" time (it wakes 8 s after Ready)",/\+shells 0\/2/.test(tags)&&!/after order|hungry at/.test(tags)&&!errors.length&&!e3.length,tags);});
@@ -636,7 +636,7 @@ try{
     {const n=Number(((tch?.water||"").match(/wait (\d+) s/)||[])[1]),k=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.coachTeach?.k??-1);
      const s0=await q.evaluate(()=>window.__PA_DEBUG__.peek().stock);const t0=Date.now();await q.mouse.click(box.x+box.width/2,box.y+box.height-30);await q.waitForTimeout(300);const c2=await q.textContent("#coach"),s1=await q.evaluate(()=>window.__PA_DEBUG__.peek().stock);
      let at=null;for(let j=0;j<120&&at==null;j++){await q.waitForTimeout(100);const h=await q.evaluate(i=>window.__PA_DEBUG__.peek().fish[i].hunger,k);if(h>=0)at=(Date.now()-t0)/1000;}
-     check("a8c pause H2: a tap on the water ends the pause for free, the line then counts the same n, and the fish bubbles n s later (±1 s)",n>=2&&s1===s0&&/^Bubbles in \d+ s: wait, or tap twice/.test(c2)&&Number((c2.match(/in (\d+) s/)||[])[1])<=n&&at!=null&&Math.abs(at-n)<=1.2,JSON.stringify({n,k,s0,s1,c2,at}));}
+     check("a8c pause H2: a tap on the water ends the pause for free, the line then says the bubble is coming (bar B: the seconds stay on the fish tag), and the fish bubbles n s later (±1 s)",n>=2&&s1===s0&&/^Its bubble is coming: wait, or tap twice/.test(c2)&&at!=null&&Math.abs(at-n)<=1.2,JSON.stringify({n,k,s0,s1,c2,at}));}
     check("a8 stake: a fed Day 3 order fish's next bubble is about 6 s away",pc.some(x=>x>=4.5&&x<=6.1)&&!errors.length,JSON.stringify({pc,errors}));}finally{await c.close().catch(()=>{});}}
    // #1 + #6 on Day 4 (no lesson pause): the one countdown on screen falls with the clock, 3 frames 1 s apart
    {const {ctx:c,page:q}=await newPage({save:GS([3,3,3],A4)});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");await q.click("#overlay .g-card[data-card='1']");await q.click("#overlay .g-card[data-card='2']");await q.click("#growStart");await q.waitForTimeout(300);
@@ -742,7 +742,7 @@ try{
      await q.waitForFunction(()=>window.__PA_DEBUG__.state()==="result");await q.waitForTimeout(1300);
      const card=()=>q.evaluate(()=>{const o=document.getElementById("overlay"),c=o.querySelector(".g-sil canvas");return {wall:o.querySelector(".g-wall-line")?.textContent,cells:o.querySelectorAll(".g-wall i").length,on:o.querySelectorAll(".g-wall i.on").length,
       sil:o.querySelector(".g-sil-cap")?.textContent||null,filt:c?getComputedStyle(c).filter:"",note:o.querySelector(".g-notice")?.textContent||null,btns:[...o.querySelectorAll("button")].map(b=>b.id+":"+b.textContent),board:!!o.querySelector(".g-map")};});
-     const c0=await card();/* a double tap (two clicks in one task) must not skip the silhouette card */await q.evaluate(()=>{document.getElementById("growNext").click();document.getElementById("growNext").click();});await q.waitForTimeout(300);const c1=await card();await q.click("#growNext");await q.waitForTimeout(300);const c2=await card();await q.click("#growNext");await q.waitForTimeout(400);const c3=await card();
+     const c0=await card();/* a double tap (two clicks in one task) must not skip the silhouette card */await q.evaluate(()=>{document.getElementById("growNext").click();document.getElementById("growNext").click();});await q.waitForTimeout(500);const c1=await card();await q.click("#growNext");await q.waitForTimeout(500);const c2=await card();await q.click("#growNext");await q.waitForTimeout(400);const c3=await card();
      check(`story ch1 (${lang}): the first Day 1 clear shows shell 1/12 on the wall; Next then shows the silhouette page alone (an existing fish blacked out by CSS), then the door notice alone, then the map; one button each; a double tap does not skip a card`,
       c0.wall===w.wall&&c0.cells===12&&c0.on===1&&!c0.sil&&!c0.note&&c0.btns.length===1&&c1.sil===w.sil&&/brightness\(0\)/.test(c1.filt)&&!c1.note&&c1.btns.join()==="growNext:"+w.go&&c2.note===w.note&&!c2.sil&&c2.btns.join()==="growNext:"+w.go&&c3.board&&!errors.length,
       JSON.stringify({c0,c1,c2,c3,errors}));}finally{await c.close().catch(()=>{});}}}
@@ -791,6 +791,21 @@ try{
       if(/\d+ ?(s|秒)\b|\d+ 秒/.test(r.stock))secs.push(r.stock);}
      check(`bar B (${lang} ${vw}x${vh}, Day ${day}): played to order-ready: at most 2 instruction texts at once (coach, ★3 line, choice labels, order tags, tip pops), each at most 20 Han / 12 words; the TIME chip is the one clock`,readyN>0&&worst.n<=2&&!long.length&&!secs.length&&!errors.length,JSON.stringify({readyN,worst,long:[...new Set(long)],secs:[...new Set(secs)].slice(0,2),errors}));
     }finally{await c.close().catch(()=>{});}}});
+  // bar B on every day (supervisor round 2): every play line, filled with its longest values, is at most 20 Han / 12 words,
+  // the coach's choice lines carry no second clock, and each day's opening order line fits (long orders point to the top bar)
+  await sec("bar B lines",async keep=>{
+   const src=fs.readFileSync(new URL("../src/vip-games/pocket-aquarium/game.js",import.meta.url),"utf8");
+   const keys="coachLow coachSecond coachUrgent coachFirst feastArmed feastHow gCloudRule gCoaxHow gCoaxRule gCoaxTeach gCurrentL gCurrentR gFinale gFinalePop gFoodLow gFoodOut gIdle gMoreOrder gMudWhy gMurky gOneOrder gPromiseBroke gPromiseBrokeStay gPromiseOrder gPromiseRule gRescue gRush gRushPop gShowHowNo gShowHow gShowHowTip gComing gStarRule gStarWake gSulkWait gSulkWater gSwapDone gSwapNow gTapBubble gTipRule gWaitBubble gWhoRule tradeHow hint gHint gAutoWait gWantsTop".split(" ");
+   const fill={v:["Mina","小米"],n:["12","12"],a:["orange","橙鱼"],b:["orange","橙鱼"],c:["an orange","橙色"],f:["Plankton","浮游生物"],m:["3","3"],t:["45","45"],o:["1 adult orange","1 条成年橙鱼"],k:["2","2"],p:["Harbour","港口"],w:["70","70"]};
+   const over=[],seen=new Set();for(const k of keys)for(const m of src.matchAll(new RegExp("\\b"+k+":'([^']*)'","g"))){seen.add(k);const v=m[1],zh=/[\u4e00-\u9fff]/.test(v),t=v.replace(/\{(\w)\}/g,(_,x)=>(fill[x]||["X","X"])[zh?1:0]);
+    const n=zh?(t.match(/[\u4e00-\u9fff]/g)||[]).length:t.trim().split(/\s+/).length;if(n>(zh?20:12))over.push(k+" "+n+": "+v);}
+   const clock=[...src.matchAll(/\b(gShowHow|gShowHowTip|gCoaxTeach|gCoaxHow):'([^']*)'/g)].filter(m=>/\{n\} ?(s|秒)/.test(m[2])).map(m=>m[1]+": "+m[2]);
+   check("bar B lines: every play line (coach, rule, twist, trade, promise) is at most 20 Han / 12 words in both languages",!over.length&&seen.size>=40,JSON.stringify({over,seen:seen.size}));
+   check("bar B lines: the Show and coax lines carry no seconds (the TIME chip and the fish tag hold the clocks)",!clock.length,JSON.stringify(clock));
+   for(const lang of ["zh","en"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3,3,3,3,3,3,3,3,3,3,3]),lang});try{const bad=[];
+    for(let i=0;i<12;i++){await q.evaluate(i=>window.__PA_FEAT__.growCore.start(i),i);await q.waitForTimeout(250);const t=(await q.textContent("#coach")).trim(),han=(t.match(/[\u4e00-\u9fff]/g)||[]).length,w=t.split(/\s+/).length;
+     if(lang==="zh"?han>20:w>12)bad.push((i+1)+": "+t);}
+    check(`bar B lines (${lang}): each of the 12 days opens with a coach line of at most ${lang==="zh"?"20 Han":"12 words"}`,!bad.length&&!errors.length,JSON.stringify({bad,errors}));}finally{await c.close().catch(()=>{});}}});
   await sec("a8d R2",async keep=>{
    // next round R2 (director 23:53Z): Day 2's card B states both outcomes before the pick and pays A − 2 after any wasted scoop
    for(const lang of ["en","zh"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3]),lang,viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");
@@ -973,7 +988,7 @@ try{
     const s1=await L8(q),coach=await q.textContent("#coach"),pops=[];for(let k=0;k<4;k++){for(const x of await q.evaluate(()=>window.__PA_FEAT__.growCore.state().pops))pops.push(x.t);await q.waitForTimeout(60);}
     await q.evaluate(i=>{window.__PA_FEAT__.growCore.moveTo(i,200,300);},i);await q.mouse.click(box.x+200,box.y+300);await q.waitForTimeout(150);const s2=await L8(q),p2=await q.evaluate(()=>window.__PA_DEBUG__.peek());
     if(day===1)check("a8: Day 2: a tap on a fish with no bubble says when its bubble comes, and a second tap does not coax",pops.some(t=>/Bubble in \d+ s/.test(t))&&s2.coaxN===0&&s2.stock===st0,JSON.stringify({pops,s2:s2.coaxN,st0,st:s2.stock}));
-    else check("a8: Day 3: the first tap shows the countdown and the coax offer; the second tap coaxes (+1 scoop, the bubble now)",pops.some(t=>/Bubble in \d+ s/.test(t))&&/Tap it again: 1 scoop, bubble now \(or wait \d+ s\)$/.test(coach)&&s1.coaxArmed&&s2.coaxN===1&&s2.stock===st0-1&&p2.fish[i].hunger>=0,JSON.stringify({pops,coach,s1,s2:{n:s2.coaxN,st:s2.stock},st0,h:p2.fish[i].hunger}));}
+    else check("a8: Day 3: the first tap shows the countdown and the coax offer; the second tap coaxes (+1 scoop, the bubble now)",pops.some(t=>/Bubble in \d+ s/.test(t))&&/Tap it again: 1 scoop, bubble now \(or just wait\)$/.test(coach)&&s1.coaxArmed&&s2.coaxN===1&&s2.stock===st0-1&&p2.fish[i].hunger>=0,JSON.stringify({pops,coach,s1,s2:{n:s2.coaxN,st:s2.stock},st0,h:p2.fish[i].hunger}));}
    // 8b (line 3, fix 6): a board card filled after its time pays half; Day 3's map says its food against the order
    {const {ctx:c,page:q}=await newPage({save:GS([3,3,3],A4)});keep(c);q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");const meta=await q.textContent("#overlay .g-card[data-card='1']");
     await q.click("#overlay .g-card[data-card='1']");await q.click("#overlay .g-card[data-card='2']");await q.click("#growStart");await q.waitForTimeout(300);const c4=await GD(q,"cfg",3);await GD(q,"setRun",{time:c4.time-30});
@@ -1052,7 +1067,7 @@ try{
    check("grow days: Day 3's bonus is a ★ fish (one stage more), and it stays full in the first half of the day",cfg1.bonus==="grow"&&st0.length===1&&sb.fish[st0[0][1]].hunger<0,JSON.stringify({b:cfg1.bonus,st0,h:sb.fish[st0[0]?.[1]]?.hunger}));
    const sh0=(await page.evaluate(()=>window.__PA_DEBUG__.save())).shells;await GD(page,"setRun",{water:95});
    await page.waitForFunction(()=>/or grow the \+shells fish/.test(document.getElementById("coach").textContent),null,{timeout:9000}).catch(()=>{});const cw=await page.textContent("#coach");
-   check("grow days: with the order ready but the +shells fish not grown, the coach warns what Show now gives up",/or grow the \+shells fish \(~\d+ s\): \+10/.test(cw),cw);
+   check("grow days: with the order ready but the +shells fish not grown, the coach warns what Show now gives up",/or grow the \+shells fish: \+10/.test(cw),cw);
    await page.click("#showBtn");await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result");await page.waitForTimeout(200);const c1=await ovl(page),w1=await page.locator("#overlay .g-why").textContent().catch(()=>""),sh1=(await page.evaluate(()=>window.__PA_DEBUG__.save())).shells;
    check("grow days: a clean clear without the bonus still earns 3 stars; the card says the bonus shells were missed",/3 \/ 3 stars/.test(c1)&&/Bonus shells missed: the \+shells fish did not grow/.test(w1),w1+" | "+c1.slice(0,90));
    await page.click("#growRetry");await page.waitForTimeout(300);await fill(si);const st1=await star();await GD(page,"setRun",{time:cfg1.time*.45,water:95});await page.waitForTimeout(500);
