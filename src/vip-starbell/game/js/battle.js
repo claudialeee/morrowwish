@@ -3768,6 +3768,7 @@ class CaptureBattle {
   // the fight has stakes); a hurt squad defends harder. Keeps auto play from being
   // an untouchable robot that strafes every shot. (Playtest + owner feedback.)
   autoDodgeChance(f){
+    if(f&&f===this.me()&&this._guidedGuardian&&this._firstSafe)return 0;/* story-1 bar A (lanes 06:4xZ: auto-dodges counted as the 3 dodges, so fight 1 won itself in 25 s): in fight 1 only the player's own tap dodges */
     const hp = f && f.maxhp ? f.hp / f.maxhp : 1;
     // Lowered (owner: auto cats "躲得太准/太多", played like a robot): a healthy squad now eats
     // a clear MAJORITY of single shots. Still ramps up when badly hurt so a near-death cat defends
@@ -5393,6 +5394,7 @@ class CaptureBattle {
       const step=this.coach.steps[this.coach.i];
       if(step)this.hint=english?step.en:step.zh;
     }
+    if(this._guidedGuardian&&this._firstSafe&&!this.coach)this.hint=english?'Tap Dodge as the ring closes':'圈合上时点「闪避」';/* story-1 bar B: fight 1 claws by itself, so its hint names the one thing to do */
     // CAPTURE-not-KO moment (你不是打死它，是收服它): when the last wild cat's 斗志
     // empties, don't just win — play a brief capture beat (the cat stops fighting, a
     // warm ring + hearts pull it in) before finishing. tickCaptureSeq() calls finish.
