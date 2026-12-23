@@ -21,7 +21,7 @@ check('wiring: wild fight 3 banks its unspent energy, +1 for Go now; HP carries 
  /* story-1: wild fight 3 banks by its finish pick */assert.match(lc,/else if\(loop===3\)\{bank=fp\?\.choice==="hand"\?fp\.n:fp\?\.choice==="ult"\?0:keepOf\(this\.ult\);if\(R\.bench==="go"\)bank\+=BENCH\.go;/);assert.match(lc,/R\.carry\[f\.cat\.uid\]=/);assert.match(lc,/b\._vipGentle\?Math\.max\(\.7,enterHp/);});
 const wc=src('js/rpg/win-card.mjs'),nw=src('js/resonance/npc-world.mjs'),bs=src('js/resonance/bell-score.mjs');
 check('line 4: win-card story pull after fight 1 and wild fight 2, last above Continue; the late talk ends on the goal line',()=>{
- assert.match(wc,/first:\["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗"/);assert.match(wc,/hint:\["下一场：野猫会反击，你会学到一招新技能"/);/* rule J4 replaces the Chimes hint; the finish pick on the wild fight 2 prep card teaches Chimes */assert.match(wc,/铃穗还差 1 根 · 下一场：码头的野猫/);
+ assert.match(wc,/first:\["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗"/);assert.match(wc,/hint:\["下一场：野猫会反击，你会学到一招新技能"/);/* rule J4 replaces the Chimes hint; the finish pick on the wild fight 2 prep card teaches Chimes */assert.match(wc,/铃穗还差 1 根 · 下一场：广场的另一只野猫/);
  assert.match(wc,/const F=!!card\.first,face=F\?more:box;/);/* starbell-10: the first card folds the pull into Details; every later card keeps it on the box, just above Continue */
  assert.match(wc,/if\(card\.pull\)face\.append\(el\(doc,"div","rc-line rc-pull",tr\(card\.pull\)\)\);if\(more\.children\.length>1\)box\.append\(more\);[^\n]*\n box\.append\(go\);/);
  /* starbell-9c (director 20:43Z): the replay is cut; its goal is on the quest bar (tests/taps-9c) */assert.doesNotMatch(nw,/cb-late-talk/);});
