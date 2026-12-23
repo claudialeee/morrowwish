@@ -366,7 +366,7 @@ html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-togg
   body.nz-in-game .lw-app{padding-top:4px}
   .nz-hud{flex-wrap:wrap;min-height:44px;padding:0 0 0 8px;gap:0 6px}
   .nz-hud-info{flex-wrap:nowrap;gap:0 8px;overflow:hidden}
-  .nz-day,.nz-wxn,.nz-inv-t,.nz-inv-s,.emo .nz-btn-t{display:none}
+  .nz-day,.nz-wxn,.nz-inv-t,.emo .nz-btn-t{display:none}
   /* a closed district is named, not explained, on the map (a tap on it says when it opens): it covers less */
   .nz-zone{padding:3px 8px;opacity:.88;pointer-events:none}.nz-zone small{display:none}.nz-zone b{font-size:14px}
   .nz-hud-btns .lw-btn{min-width:44px;min-height:44px;padding:0 6px}
@@ -375,3 +375,132 @@ html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-togg
   .nz-cueline small,.nz-cueline .nz-tags{font-size:14px}
   .lw-toast{font-size:14px}
 }
+/* the score never clips in the one-row HUD; the chain chip gives way first */
+@media (max-width:799px),(pointer:coarse){.nz-pts,.nz-clock{flex:0 0 auto;white-space:nowrap}.nz-hud-info{flex:0 0 auto;overflow:visible}.nz-hud .nz-combo{flex:1 1 0;min-width:0}}
+
+/* tiny-town-3 (checker + stranger 02f3b693) */
+/* the chain chip gets its own row on phones: never cut ("×." at 320, "×3 · 85 …" at 390) */
+@media (max-width:799px),(pointer:coarse){.nz-hud .nz-combo{flex:1 1 100%;order:9;white-space:nowrap;overflow:visible;text-overflow:clip;padding:0 0 3px}
+  .nz-inv .nz-inv-s{display:inline;font-weight:700;margin-left:3px}
+  .nz-quest,.nz-cueline{overflow-wrap:anywhere}}
+@media (max-width:340px){.nz-world .nm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.05;font-size:9.5px}
+  .nz-zone{padding:2px 6px}.nz-zone b{font-size:11px}}
+/* the map darkens once the sun is down */
+.nz-dusk{filter:brightness(.78) saturate(.82);transition:filter 1.2s ease}
+/* the phone sinks with a visible splash */
+.nz-walker.nz-splash::after{content:'';position:absolute;left:50%;top:55%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:3px solid #3f8fb8;animation:nzSplash 1.4s ease-out forwards;pointer-events:none}
+@keyframes nzSplash{0%{transform:scale(.4);opacity:1}100%{transform:scale(6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.nz-walker.nz-splash::after{animation:none;opacity:0}}
+/* menu links look like the game's buttons, not browser-blue links */
+.lw-modal a:not(.lw-btn),.nz-menu-tools a,.arcade-return .lw-alt-links a{color:#2f5d5a;text-decoration:none;font-weight:700}
+.lw-modal a:not(.lw-btn):visited,.nz-menu-tools a:visited{color:#2f5d5a}
+.nz-menu-tools a:not(.lw-btn){display:inline-block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel,#fffdf8)}
+.nz-eve-pull{font-weight:700;color:#7a4a12;margin:6px 0}
+/* toasts never take a tap meant for the tip's ✕ or the map */
+.lw-toasts,.lw-toast{pointer-events:none}
+.nz-hint .lw-btn{min-width:44px;min-height:44px}
+/* the start page: how a day goes */
+.nz-howday{margin-top:12px;padding:14px 16px}
+.nz-howday ol{margin:6px 0 0;padding-left:1.3em;line-height:1.45}.nz-howday li{margin:4px 0}
+/* the fullscreen button is never a blank square: its icon has a size */
+html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{display:block;width:20px;height:20px;flex:0 0 auto;color:#2f5d5a}
+/* 320: the HUD stays on one row of buttons */
+@media (max-width:360px){.nz-hud-btns .lw-btn{min-width:44px;padding:0 4px;font-size:13px}.nz-hud-info{gap:0 6px}}
+/* tt-4: the name of the place you stand on stays readable above the walker */
+.nz-tile.here .nm{position:relative;z-index:7;background:rgba(255,253,248,.94);border-radius:6px;padding:0 3px}
+.nz-countdown{margin:4px 0 8px;font-weight:700;color:#5b4a1a}
+/* tt-4: the errand row wraps inside 390; the same-sense warning stands out; Classic/Sunday look like controls */
+@media (max-width:799px),(pointer:coarse){.nz-hud .nz-quest{flex:1 1 100%;order:10;white-space:normal;overflow:visible;text-overflow:clip;min-width:0}}
+.nz-same{color:#a2421d;font-weight:800}
+.arcade-return .lw-alt-links a{border:1px solid var(--line);border-radius:999px;padding:3px 9px;background:var(--panel,#fffdf8);margin-left:4px}
+/* tt-5 active savour: the peak is a gold arc on the ring from the start of the hold; the fill moves toward it */
+.nz-peak{position:absolute;left:50%;top:50%;width:calc(var(--tile)*1.3);height:calc(var(--tile)*1.3);margin:calc(var(--tile)*-.65) 0 0 calc(var(--tile)*-.65);border-radius:50%;pointer-events:none;opacity:0;z-index:2;
+  background:conic-gradient(rgba(255,255,255,.95) 0 var(--f,0%),transparent var(--f,0%) 100%),conic-gradient(transparent 0 var(--p0,60%),#f2b400 var(--p0,60%) var(--p1,75%),transparent var(--p1,75%) 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));transition:opacity .2s}
+.nz-peak.on{opacity:1}
+.nz-peak.hot{filter:drop-shadow(0 0 6px #ffd54a) brightness(1.15);animation:nzPeak .35s ease-in-out infinite alternate}
+@keyframes nzPeak{from{transform:scale(1)}to{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.nz-peak.hot{animation:none}}
+/* tap feedback: a ripple on the tapped tile and a marker on the destination */
+.nz-ripple{position:absolute;pointer-events:none;border-radius:12px;box-shadow:0 0 0 3px rgba(242,180,0,.9) inset;animation:nzRip .65s ease-out forwards;z-index:4}
+@keyframes nzRip{0%{opacity:1;transform:scale(.7)}100%{opacity:0;transform:scale(1.15)}}
+.nz-dest{position:absolute;pointer-events:none;border-radius:12px;border:3px dashed #e2572b;box-sizing:border-box;z-index:3}
+.nz-dest[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.nz-ripple{animation:none;opacity:0}}
+.nz-bake-cost{margin:6px 0 0;padding:6px 8px;border-radius:10px;background:#fff6dc;color:#5b4a1a;font-size:14px;line-height:1.35}
+.nz-combo.low{animation:nzLow .6s ease-in-out infinite alternate}
+@keyframes nzLow{from{opacity:1}to{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.nz-combo.low{animation:none;text-decoration:underline}}
+.nz-ff{font-size:.8em;font-weight:700;margin-left:4px;color:#7a4a12}
+/* stranger 6b5a77f0 (zh 4): the other way on the cue line is a real button */
+.nz-alt-go{display:inline-flex;align-items:center;margin:3px 0 0;padding:2px 9px;min-height:30px;border:1px solid var(--line);border-radius:999px;background:var(--bg,#fff);color:var(--ink,inherit);font:inherit;font-size:13px;line-height:1.25;text-align:left;cursor:pointer;max-width:100%}
+.nz-alt-go:active{transform:translateY(1px)}
+.nz-cueline .nz-alt-go{font-size:13px}
+/* stranger 6b5a77f0 (look): one overlay at a time on phones; the hint banner waits under a live toast */
+.nz-hint.nz-under{visibility:hidden}
+/* tt-7 daily chain goal: the goal sits inside the chain line and wraps rather than being cut */
+.nz-hud .nz-combo.goal{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
+
+/* tt-7 core loop: the priced ways sit over the act button (no reflow), each at most 2 lines and at least 44 px */
+.nz-controls{position:relative}
+.nz-controls.picking .nz-act{visibility:hidden}
+.nz-picks{position:absolute;left:0;right:0;bottom:max(4px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;z-index:6}
+.nz-picks[hidden]{display:none}
+.nz-pick{min-height:44px;width:100%;padding:4px 10px;font-size:14px;line-height:1.25;text-align:left;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nz-pick[hidden]{display:none}
+.nz-pick.dim{opacity:.45}
+.nz-pick.held{outline:3px solid #f2c14e}
+
+@media (max-width:340px){.nz-pick{font-size:13px}}
+/* tt-7b (f60 A5): the dusk clock is a second small line inside the clock chip: the HUD keeps one row, nothing overlaps */
+.nz-clock{display:inline-grid;grid-template-columns:auto auto auto;column-gap:4px;align-items:center}
+.nz-clock .nz-clock-g{grid-row:1/3}.nz-clock .nz-clock-t{grid-column:2;grid-row:1}.nz-clock .nz-dusk{grid-column:2;grid-row:2;margin:0;font-size:10.5px;line-height:1.1}.nz-clock .nz-ff{grid-column:3;grid-row:1/3}
+.nz-clock .nz-tdusk[hidden]{display:none}
+
+/* tt-7b: the hold's own fill bar on the held button with the gold window (>= 10 px); wait looks different from savour */
+.nz-pick{position:relative}
+.nz-pbar{position:absolute;left:6px;right:6px;bottom:3px;height:10px;border-radius:5px;background:rgba(0,0,0,.18);overflow:hidden;pointer-events:none}
+.nz-pbar[hidden]{display:none}
+.nz-pbar .f{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.75)}
+.nz-pbar .w{position:absolute;top:0;bottom:0;background:rgba(242,193,78,.55);box-shadow:0 0 0 2px #b8860b inset}
+.nz-pbar .w[hidden]{display:none}
+.nz-pick.held{padding-bottom:16px}
+.nz-act[data-mode="wait"],.nz-act[data-mode="wait"]:hover:not([disabled]){background:#5f6f86;border-color:#4d5b70;color:#fff}
+
+/* tt-8: the dusk clock is a sun on a bar (14 px), in the clock's second row; the HUD keeps one row */
+.nz-clock .nz-tdusk{grid-column:2;grid-row:2;position:relative;display:block;min-width:46px;height:14px;border-radius:7px;background:linear-gradient(90deg,#ffe8a3,#f6b26b 70%,#7a6ca8);opacity:.95}
+.nz-clock .nz-tdusk .nz-sunf{position:absolute;left:0;top:0;bottom:0;width:var(--f,0%);border-radius:7px 0 0 7px;background:rgba(0,0,0,.18)}
+.nz-clock .nz-tdusk .nz-sun{position:absolute;top:50%;left:var(--f,0%);transform:translate(-50%,-50%);font-size:12px;line-height:1;font-weight:400}
+.nz-clock .nz-tdusk.low{box-shadow:0 0 0 1px #c0504d}
+/* director 20:33Z: the first tile tap is taught on the tile itself: a finger on the lit tile, the coach line has no arrow to the button */
+.nz-coach.tile::after{display:none}
+.nz-tut.tile::after{content:'\1F446';position:absolute;left:50%;top:58%;transform:translateX(-35%);font-size:26px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+/* director 20:33Z: a hold shows what it spends on the clock as it turns */
+.nz-clock .nz-ff:not(:empty){font-weight:800}
+/* tt-8b: the coach line never takes a tap meant for the map, and moves to the top when its tile is low */
+.nz-coach{pointer-events:none}
+.nz-coach.top{bottom:auto;top:12px}
+.nz-coach.top::after{display:none}
+/* rule J: Day 1's 3-slot sense checklist sits beside the score */
+.nz-jset{font-weight:800;white-space:nowrap;font-size:14px;color:#5a4a12;letter-spacing:1px}
+.nz-jset[hidden]{display:none}
+.nz-jgoal{font-weight:800}
+/* tt-9 option C: the ★3 detour glows softly on its tile; the glyph sits in the corner so the place name stays readable */
+.nz-jdet{position:absolute;border-radius:12px;box-shadow:0 0 0 3px rgba(242,193,78,.85),0 0 14px 4px rgba(242,193,78,.55);z-index:4;pointer-events:none;animation:nzJdet 1.6s ease-in-out infinite alternate;font-size:14px;line-height:1;text-align:right;padding:2px 3px;box-sizing:border-box}
+.nz-jdet[hidden]{display:none}
+@keyframes nzJdet{to{box-shadow:0 0 0 3px rgba(242,193,78,.5),0 0 6px 2px rgba(242,193,78,.3)}}
+@media (prefers-reduced-motion:reduce){.nz-jdet{animation:none}}
+
+/* tt-10 bar B (PLAN.md): one 'what to do now' line at a time; the HUD keeps the clock and the stars, never sums or multipliers in play */
+.nz-lean-off:not(#nzCue){visibility:hidden!important;pointer-events:none!important}
+#nzCue.nz-lean-off .nz-cue-in{visibility:hidden!important}
+.nz-hud .nz-quest,.nz-hud .nz-combo,.nz-hud .nz-pts{display:none!important}
+.nz-steps{cursor:pointer;position:relative;padding-right:18px}
+.nz-step-more{position:absolute;right:-4px;bottom:0;min-width:32px;min-height:32px;border:0;background:none;font:inherit;color:inherit;cursor:pointer;opacity:.6;animation:nzStepPulse 1.4s ease-in-out infinite}
+@keyframes nzStepPulse{50%{opacity:.25}}
+/* tt-10 fix round: no gold arc while the timing grade is off (Days 1-4); the evening card folds its detail */
+body.nz-tmoff .nz-peak{display:none!important}
+.nz-eve-more{margin:.6em 0}
+.nz-eve-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--lw-muted,#6b6b6b)}
+/* tt-12: the 1 s release flash reads as a label, not a button */
+#nzAct.nz-act-flash{background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:inherit!important;cursor:default}
