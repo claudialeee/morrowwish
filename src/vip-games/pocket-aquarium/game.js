@@ -73,7 +73,7 @@ en:{title:'Pocket Aquarium',home:'MORROW WISH',goal:'GOAL',score:'SCORE',scoreWo
  btnNext:'NEXT DAY',btnRetry:'TRY AGAIN',btnMap:'Journey map',btnBack:'Back',btnResume:'RESUME',btnRestartYes:'Restart the day',btnNo:'Keep playing',
  confirm:'Restart this day? Progress in this run is lost.',paused:'PAUSED',pausedLead:'Paused · the fish and the clock wait for you.',
  newBest:'New best!',festivalTitle:'The Reef Is Celebrating!',festivalText:'Every fish in the tank is fed and happy. Your pocket aquarium is complete — Open Tank and Daily Tide are always waiting.',
- coachFirst:'Hungry: a {c} bubble with {m}. Pick {f}, tap just ahead',coachSecond:'Feed right as the bubble appears for Quick; sand food clouds water',
+ coachFirst:'Hungry: {c} bubble with {m}. Pick {f}, tap just ahead',coachSecond:'Feed right as the bubble appears for Quick; sand food clouds water',
  hint:'Pick a food, find its bubble, tap just ahead of that fish',
  shellsWon:'+{n} shells',shellsHave:'Shells: {n}',hungry:'Hungry!',quick:'Quick!',miss:'Wasted',sulk:'Sulking',wave:'Feeding time!',newFish:'A new fish joins!',hungryFood:'Hungry! {f}!',saveFood:'Food is short today: feed the fish shouting “Hungry!” first.',combo:'Combo',emptyPop:'Out of food!',coachUrgent:'A fish wants {f} now. Feed it before it sulks!',coachLow:'Food is running low and refills slowly. Make each drop count.',placeNow:'{p}: ',currentBack:'The current is back.',failHintFood:'The tray ran empty, so hungry fish went without. Food refills slowly: save it for the fish shouting “Hungry!”.',journeyTitle:'Journey complete!',journeyText:'You looked after the tank for all twelve days. Three stars on Day 12 brings the reef festival. Open Tank and Daily Tide are always waiting.',foodGroup:'Food',
  codexTitle:'Logbook',codexUnknown:'Not met yet',bestOpen:'Open Tank best: {n}',bestDaily:'Today’s tide best: {n}',
@@ -760,7 +760,7 @@ Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gL
  gStage:['fry','young','adult','rare'],gNoun:['orange','green','pink'],gNouns:['oranges','greens','pinks'],gLine:'{n} {s} {c}',gWater:'water {w}% or more',gAnd:' and ',gComma:', ',
  gOrder:'ORDER',gOrderOf:'FOR {v}',gReady:'Ready!',gWhyFood:'Food ran out at {t}, short by {n}: {a} went to spare or ready fish, {w} missed, {o} fed to fish that were not hungry.',
  gWhyWaterOrd:'The fish were ready, but the order asks for water {n}%.',gTwist:{extra:'Twist: at {t} s, or as soon as the order is ready, a friend of {v}’s asks for one more fish.',delivery:'Twist: {n} more scoops arrive at {t} s. Make the first food count.'},gTwistNow:{extra:'{v}’s friend asks for {o} too! +{n} scoops.',delivery:'Food delivery: +{n} scoops!'},gTwistPop:{extra:'One more fish!',delivery:'+Food!'},gWhyTime:'The bell rang before the fish marked → were grown (short by {n}).',gWhyMud:'Water {w}%: hungry fish waited {s} s · −{h}%, {k} sulks, {o} feeds to full fish and {m} missed pellets clouded it.',
- gWhyBonus:{grow:'Bonus shells missed: the +shells fish did not grow. Feed it later in the day, then Show.',nosulk:'Bonus missed: {k} sulks. Feed a hungry spare before it sulks.',spare:'Bonus missed: filled with {t} s left (needs 15).',water90:'Bonus missed: water {w}% (needs 90%).',rare:'Bonus shells missed: no rare fish. Feed the fish marked (bonus) until it turns Rare.'},gShow:'Show {v} now',gShowHow:'Order ready! Show now, or wait ~{n} s and grow the +shells fish for +10.',gShowHowTip:'Ready! Show now for +5, or grow the +shells fish (~{n} s)',gShowHowNo:'Order ready! Show {v} now.',gHudLine:'{h}/{n} {s} {c}',gHudWater:'Water {h}/{w}%',gMore:'+{n} more',
+ gWhyBonus:{grow:'Bonus shells missed: the +shells fish did not grow. Feed it later in the day, then Show.',nosulk:'Bonus missed: {k} sulks. Feed a hungry spare before it sulks.',spare:'Bonus missed: filled with {t} s left (needs 15).',water90:'Bonus missed: water {w}% (needs 90%).',rare:'Bonus shells missed: no rare fish. Feed the fish marked (bonus) until it turns Rare.'},gShow:'Show {v} now',gShowHow:'Ready! Show now, or wait ~{n} s to grow the +shells fish',gShowHowTip:'Ready! Show now for +5, or grow the +shells fish (~{n} s)',gShowHowNo:'Order ready! Show {v} now.',gHudLine:'{h}/{n} {s} {c}',gHudWater:'Water {h}/{w}%',gMore:'+{n} more',
  gBonus:{nosulk:'Bonus: no fish sulks',spare:'Bonus: order filled with 15 s to spare, at most 1 sulk',water90:'Bonus: water 90% or more at the bell',rare:'Bonus +10 shells: a rare fish of any colour',grow:'Bonus +10 shells: grow the +shells fish one stage too'},
  gStar2:'Water 70% or more at the bell',gStar3:'Clean clear: no food swap, no neighbour scoops, no broken promise',gFilled:'Order filled!',gNotFilled:'The order wasn’t ready',gStarsOf:'{n} / 3 stars',
  gNew:'New in the album: {e}',gNextLock:'Day {d} is still locked: {r}',gShells:'+{n} shells · Shells: {m}',
@@ -1055,7 +1055,7 @@ Object.assign(T.en,{gCloudRule:'Hungry fish cloud the water: feed fast to keep 7
  gWhoN:' · first: +10',gWhoU:' · second: sulks, water −15%',gWhoWon:'+10 shells!',gWhoLost:'Bonus lost'});
 Object.assign(T.zh,{gCloudRule:'饿着的鱼会弄浑水：快喂，保持 70%',gWhoRule:'只能先喂一条：先喂{a} +10，{b}会闹 8 秒，水 −15%',
  gWhoN:' · 先喂 +10',gWhoU:' · 后喂会闹 · 水 −15%',gWhoWon:'+10 贝壳！',gWhoLost:'奖励没了'});
-const gWhoTag=(r,f)=>{const w=r&&r.ext.growDays?.who;if(!w||w.done||f.hunger<0)return '';const l=L();return f===w.n?l.gWhoN:f===w.u?l.gWhoU:'';};
+const gWhoTag=(r,f)=>'';/* bar B: the who-first rule is said once, in the coach line (gWhoRule), not again on the tags */
 hook('fed',f=>{const r=run;if(!r||r.mode!=='grow'||r.index<G_PAIR_DAY||r.index>G_PAIR_LAST||!r.ext.growDays||r.cfg.tut)return;const e=r.ext.growDays,roles=growRoles(r),k=r.fish.indexOf(f);
  /* bar B: the Day 2 canvas tip is dropped (the coach line says it) */
  if(r.index===G_PAIR_DAY){const w=e.who;
@@ -1259,8 +1259,9 @@ hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!(e.sulkN>0)||s
 // each bubble points at its own fish: a "▼" in the fish's food colour under the bubble (a text glyph, like the keyboard "+")
 hook('draw',c=>{const r=run;if(!r||r.mode!=='grow'||state!=='playing')return;c.save();c.font='900 13px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='top';c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#073b45';
  for(const f of r.fish){if(f.wait>0)continue;const y=f.y-f.size-4;c.fillStyle=palette[f.type];c.strokeText('▼',f.x,y);c.fillText('▼',f.x,y);}c.restore();});
-// the tip countdown rides on the order chip (registered after the chip's own hud hook)
-hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!e.tip||e.shown||state!=='playing')return;const gt=$('goalTxt');if(!gt)return;const n=gTipLeft(r);
+// the tip countdown rode on the order chip; bar B (one timer on screen): the TIME chip is the only clock, the day's first line says the tip's 20 s
+const G_ONE_TIMER=true;
+hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!e.tip||e.shown||state!=='playing'||G_ONE_TIMER)return;const gt=$('goalTxt');if(!gt)return;const n=gTipLeft(r);
  const m=n>0?' · '+tr(L().gTipLeft,{n}):'';if(m&&!gt.textContent.includes(m))gt.textContent=gt.textContent.replace(/ · (Tip|打赏)[\s\u00a0]?\d+(s|秒)$/,'')+m;});
 // no Trade before Day 8 (one new thing per day): the button is not shown at all on a no-trade day
 hook('hud',r=>{if(r&&r.mode==='grow'&&r.ext.grow&&r.ext.grow.trades===0&&!$('tradeBtn').hidden)$('tradeBtn').hidden=true;});
@@ -1376,7 +1377,7 @@ function gBubN(r,f){if(!r||f.hunger>=0)return 0;if(r.cfg&&r.cfg.bonus==='grow'&&
 function gCountdownPick(r,fs,roles){if(r&&r.ext&&r.ext.growDays&&r.ext.growDays.idle)return null;/* auditor 23:39Z rule H2: while the idle hold stops the clock no countdown shows (it could not come true) */let pre=null,bub=null;fs.forEach((f,k)=>{const ro=roles[k];if(!ro||ro.kind==='ready'||ro.kind==='spare')return;
   const p=f.hunger>=0?gPreSulkN(r,f):0;if(p>0&&(!pre||p<pre.n))pre={k,n:p,kind:'pre'};const b=gBubN(r,f);if(b>0&&(!bub||b<bub.n))bub={k,n:b,kind:'bub'};});return pre||bub;}
 // aquarium-8 #2: every hungry pair of order fish is labelled: the one that sulks sooner first (the Who-first round keeps its own labels)
-function gPairTag(r,f,roles){const e=r&&r.ext.growDays;if(!e||!roles||r.cfg.tut||f.hunger<0||f.sulk>0||(e.who&&!e.who.done))return '';
+function gPairTag(r,f,roles){const e=r&&r.ext.growDays;if(!e||!roles||r.cfg.tut||f.hunger<0||f.sulk>0||(e.who&&!e.who.done)||r.t<(e.pairHideUntil||0))return '';
  const h=r.fish.filter((x,i)=>roles[i]&&roles[i].kind==='need'&&x.hunger>=0&&x.sulk<=0);if(h.length<2||!h.includes(f))return '';
  const left=x=>x.sp.peck+x.sp.starve*r.patience-x.hunger,first=h.reduce((a,b)=>left(b)<left(a)?b:a);return f===first?L().gPairFirst:L().gPairThen;}
 hook('update',(dt,r)=>{if(r.mode!=='grow'||!(dt>0))return;for(const f of r.fish){if(f.hunger>=0||f.sulk>0){f._pc=null;f._br=null;continue;}
@@ -1456,19 +1457,19 @@ Object.assign(T.en,{gJ3Later:'That order left',gAutoWait:'Waiting on (no food sp
 const gJ3Drop=(r,pop)=>{const e=r.ext.growDays;if(!e||!e.j3Line)return false;const i=r.cfg.order.fish.indexOf(e.j3Line);if(i<0)return false;
  const s=gOrderState(r);if((s.got?.[i]|0)>=e.j3Line.n)return false;r.cfg.order.fish.splice(i,1);r.cfg.goal-=e.j3Line.n;e.j3Line=null;e.j3Dropped=true;if(pop)addPop(W/2,top()-30,L().gJ3Later,false,true);hud();return true;};
 Object.assign(T.zh,{gStar3W:'每勺都喂给订单鱼',gStar3Rule:'★3：每勺都喂给订单鱼',gStar3Lost:'★3 没了：浪费了 {n} 勺',gMoreOrder:'又来一单：1 条成年绿鱼',gTomorrow:'明天：两张单子选一张，还有时钟'});
-Object.assign(T.zh,{gMinaAsk:'小米敲门：“我们班要办鱼角，还缺{o}。”',gWall:'留店墙：{n} / 12 枚心意贝壳',gSilKick:'鱼册 · 最后一页',gTaleGo:'继续',gSil:'？？？ · 和珍珠一起放走的',gNoticeKick:'关店门时，门上贴着：',gNotice:'大潮后本店拆除 · 港务会'});
+Object.assign(T.zh,{gMinaAsk:'小米敲门：“我们班要办鱼角，还缺 {o}。”',gWall:'留店墙：{n} / 12 枚心意贝壳',gSilKick:'鱼册 · 最后一页',gTaleGo:'继续',gSil:'？？？ · 和珍珠一起放走的',gNoticeKick:'关店门时，门上贴着：',gNotice:'大潮后本店拆除 · 港务会'});
 /* the album's last page: an existing fish drawn by paintFish, blacked out by CSS (.g-sil canvas); the real silhouette fish is a later art slot (PROMPTS.md) */
 const gSilUi=(cls)=>h('div',{class:cls},h('span',{class:'small g-sil-kick'},L().gSilKick),fishPortrait(0,true),h('span',{class:'g-sil-cap'},L().gSil));
 /* bar B (PLAN.md, jxianhua 21:38 PST): story text comes one sentence per tap. After the first Day 1 clear, Next opens two story cards,
    the album's silhouette page, then the door notice, each with one Continue button (id growNext, so a touch player's Next keeps working) */
-const growTaleScreen={grow:true,step:0,then:null,render(){const l=L(),st=this.step;
+const growTaleScreen={grow:true,step:0,then:null,render(){const l=L(),st=this.step,t0=performance.now();/* a double tap can't skip a card: taps in the first 400 ms are ignored */
  overlay.replaceChildren(h('div',{class:'card g-tale-card'},h('div',{class:'kicker'},l.gTitle+' · '+tr(l.day,{d:1})),
   st===0?gSilUi('g-sil'):h('p',{class:'g-door'},h('span',{class:'small g-notice-kick'},l.gNoticeKick),h('span',{class:'g-notice'},l.gNotice)),
-  h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'growNext',on:()=>{if(this.step<1){this.step++;this.render();}else this.then?.();}},l.gTaleGo))));
+  h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'growNext',on:()=>{if(performance.now()-t0<400)return;if(this.step<1){this.step++;this.render();}else this.then?.();}},l.gTaleGo))));
  overlay.querySelector('#growNext')?.focus?.();}};
 const gWallUi=n=>h('p',{class:'small g-wall-line'},tr(L().gWall,{n}),h('span',{class:'g-wall','aria-hidden':'true'},...Array.from({length:12},(_,i)=>h('i',{class:i<n?'on':null}))));
 gJ3Open=r=>{const e=r.ext.growDays;if(!e||e.j3)return;const line={n:1,type:1,stage:2};r.cfg.order.fish.push(line);e.j3Line=line;r.cfg.goal+=1;r.stock+=G_J3_FOOD;r.stockMax+=G_J3_FOOD;e.filledLeft=-1;
- e.j3=true;e.j3At=r.t;const l=L();if(!r.cfg.tut){e.twistMsg=l.gMoreOrder;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);}addPop(W/2,top()-30,l.gMoreOrder,false,true);sfx('aq_join');hud();};
+ e.j3=true;e.j3At=r.t;const l=L();if(!r.cfg.tut){e.twistMsg=l.gMoreOrder;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);}sfx('aq_join');hud();};/* bar B: said in the coach line only, no pop */
 // next round R1 (director 23:53Z): on Days 1-3 a scoop to a full fish or to a fish with no order is waste (the snap is unchanged).
 // H3: before the tap a fish with no order says so and a full order fish says it is full; H1: each wasted scoop pops its cause.
 // A spare on these days bubbles but never sulks or calls for food (it has nothing to ask for).
@@ -1905,5 +1906,9 @@ if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,shells:run.she
  patience:run.patience,sulks:run.sulks|0,fish:run.fish.map(f=>({kind:KINDS[f.type],stray:!!f.stray,type:f.type,stage:f.stage,growth:f.growth,x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,content:f.content,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:[],current:run.rules.current,ventOn:false}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 
+/* bar B (PLAN.md): when the order tags 先喂 / 再喂 show, they are the instruction on the fish: the coach line steps aside and the ★3 line hides,
+   so at most 2 instruction texts show; an urgent coach line (food out, a swap) wins and the tags wait 1 s. Registered last, so it runs after every other hud hook */
+hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playing'||!r.cfg.order?.fish?.length)return;const ro=growRoles(r);if(!r.fish.some(f=>gPairTag(r,f,ro)))return;
+ const c=$('coach'),s3=$('gStar3Hud');if(c.classList.contains('urgent')&&c.textContent){e.pairHideUntil=r.t+1;return;}if(c.textContent)c.textContent='';if(s3)s3.hidden=true;});
 size();setLang(lang,true);choose(0);show(homeFor('grow'));hud();previous=performance.now();requestAnimationFrame(animate);
 })();
