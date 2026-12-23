@@ -212,3 +212,5 @@ html #sb-rpg-card .rc-hint{text-align:center}
 /* story-1 (director 08:2xZ): the one-tap story box right before fight 1 */
 #panel .card[data-sb-auto-go] .sb-motive{margin:18px 6px;font-size:18px;line-height:1.6;text-align:center;cursor:pointer;color:inherit}
 #panel .card[data-sb-auto-go] .sb-motive-tap{display:block;margin-top:8px;font-size:14px;opacity:.7}
+/* story-1 (FUN-CHECK r7 trace): wild fight 2 teaches the Ultimate, so its meter shows there (data-sb-first="wild" hides it for the light wild fights) */
+#battle-ui[data-sb-first][data-sb-wild="3"] #ult-wrap{display:block!important}
