@@ -313,7 +313,8 @@ if((fs.readFileSync(dir+'life-moon.js','utf8').match(/tin roof/g)||[]).length>1)
 // End-screen tease, the Moon card, browser language, phone targets and sounds.
 if(!LIFE.tease||!LIFE.tease(ctx.ELSEWHERE_LIVES.moon&&core.use('moon')))fail('a first run must end with a tease');
 if(!LIFE.card?.tease||!LIFE.card?.tag)fail('the Moon card must sell the new story');
-if(!/cardOrder\(\)\.map/.test(dreams)||!/navigator\.languages/.test(dreams))fail('lives list must lead with the played stories and follow the browser language');
+// Bar C (jxianhua 12-22): the game opens in the homepage's language; with no saved choice that is Chinese, as in public/lang.js.
+if(!/cardOrder\(\)\.map/.test(dreams)||/navigator\.languages/.test(dreams)||!/morrowwish\.language[\s\S]{0,200}return "zh"\}\)\(\);/.test(dreams))fail('lives list must lead with the played stories and follow the homepage language');
 const css=fs.readFileSync(dir+'dreams.css','utf8'),audio=fs.readFileSync(dir+'dream-audio.js','utf8');
 if(!/#mw-game-settings button\{width:44px!important;min-width:44px!important;height:44px!important/.test(css)||!/\.music-credit \.music-track,\.vip-credits \.music-track\{line-height:44px\}/.test(css)||!/\.music-credit a\{display:inline-block;min-height:44px\}/.test(css)||/margin:-15px/.test(css))fail('phone controls must be 44 px, and credit tap boxes must not overlap');
 // Polish: dark 21:05 art from the existing ballroom file, a later-night fast-forward through 17:00, a mystery headline.
@@ -420,7 +421,8 @@ let tapsToDuel='';
    if(sc.choices&&!st.res){const list=core.choicesOf();core.pick(list[pickIdx(list.length)].i);q();continue}
    core.next()}return -1};
  const counts=['zh','en'].flatMap(lg=>[run(()=>0,lg),run(n=>Math.floor(n/2),lg),run(n=>n-1,lg)]);
- if(counts.some(n=>n<0||n>30))fail('the 22:00 duel must be within 30 taps of the lobby (zh then en, first/middle/last options): '+counts.join('/'));
+ // Bar B (jxianhua 12-22) puts one sentence on each tap, so the old 30-tap cap (about 2.5 lines a tap) is now 80 one-sentence taps.
+if(counts.some(n=>n<0||n>80))fail('the 22:00 duel must be within 80 taps of the lobby (zh then en, first/middle/last options): '+counts.join('/'));
  tapsToDuel=counts.join('/');}
 {const css=fs.readFileSync(dir+'life-engine.css','utf8');if(!/class="lf-shut"/.test(eng)||!/class="lf-dim"/.test(eng)||!/is-pop/.test(eng)||!/\.lf-shut\.is-go i/.test(css)||!/\.lf-dim\{/.test(css)||/keyframes|gradient|shadow|filter/.test(css))fail('the slam, the blackout and a caught lie each get a CSS-transition motion');}
 console.log('Elsewhere VIP moon life: taps to the duel '+tapsToDuel+', '+pairs+' bilingual strings, '+capped+' tap lines within the cap, '+routes.size+' distinct routes, endings '+JSON.stringify(seenEnd));
@@ -428,3 +430,5 @@ console.log('Elsewhere VIP moon life: taps to the duel '+tapsToDuel+', '+pairs+'
 await import('./check-elsewhere-vip-ruleh.mjs');
 // elsewhere-8 plan bars (NEXT-ROUND-PLAN rev 1).
 await import('./check-elsewhere-vip-8.mjs');
+// jxianhua's bars B and C of 12-22 (PLAN.md).
+await import('./check-elsewhere-vip-9.mjs');

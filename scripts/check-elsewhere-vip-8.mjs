@@ -60,7 +60,7 @@ for(let r=0;r<400;r++){seed=r*31+9;const {st,htmls,log}=night(sloppyPol,{lang:r%
   const chips=[...h.matchAll(/class="lf-choice lf-chip"[^>]*>(.*?)<\/button>/g)].map(m=>m[1]);
   for(const c of chips){const p=/<small>(.*?)<\/small>/.exec(c);if(!p){fail(at+': a clue card has no "this proves" note: '+c);continue}
    const t=p[1];if(/[一-鿿]/.test(t)?t.length>14:words(t)>8)fail(at+': a proof note is too long: '+t)}
-  if(at==='duel1'&&!st.f['retry1']&&cred==null&&!/当场拆穿：选对那条线索|Catch the lie: pick the right clue/.test(h))fail('round 1 must show the catch-the-lie hint before the first tap')}
+  if(at==='duel1'&&!st.f['retry1']&&cred==null&&!/★ 选对当场拆穿|★ Right clue catches him/.test(h))fail('round 1 must show the catch-the-lie hint before the first tap')}
  if(st.f.called1&&!/★ 当场拆穿|★ Called it/.test(htmls.at(-1).h))fail('a round-1 call must show on the ending card');if(st.f.called1)calledCard++;
  for(const {l} of log)if(l[0]==='fx'&&/可信度 −1|Credibility −1/.test(zh(l)+en(l)))pipFx++;
  if(log.some(x=>x.at==='duel1'&&/再试一条|Try another clue/.test(zh(x.l)+en(x.l))))retry++;

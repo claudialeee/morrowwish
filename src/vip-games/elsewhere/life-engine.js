@@ -84,11 +84,14 @@ function splitLine(l){
  const t=zh?t0:t0.replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,"$1\u2024").replace(/\b([ap])\.m\./g,"$1\u2024m\u2024");
  const cut=(x,re)=>x.match(re)||[x];
  // One sentence per tap (packed into capped lines). Only a sentence over the cap breaks, at commas, then dashes, then evenly; its pieces pack back up to the cap.
- const sentences=cut(t,zh?/[^。！？]+[。！？」”…]*|[^。！？]+$/g:/[^.!?]+[.!?…”"]*\s*|[^.!?]+$/g);
+ // A short quote stays whole: its inner stops are masked while the line is cut into sentences. A long one splits at its sentences.
+ const mask=x=>x.replace(zh?/「[^」]*」/g:/“[^”]*”/g,q=>size(q)>cap?q:q.replace(/[。！？.!?]/g,c=>({"。":"\u2402","！":"\u2403","？":"\u2404",".":"\u2405","!":"\u2406","?":"\u2407"}[c]))),
+  unmask=x=>x.replace(/[\u2402-\u2407]/g,c=>"。！？.!?"[c.charCodeAt(0)-0x2402]);
+ const sentences=cut(mask(t),zh?/[^。！？]+[。！？」”…]*|[^。！？]+$/g:/[^.!?]+[.!?…”"]*\s*|[^.!?]+$/g).map(unmask);
  const levels=zh?[/[^，；：、]+[，；：、」”]*|[^，；：、]+$/g,/[^—·]+[—·]*|[^—·]+$/g]:[/[^,;:]+[,;:]?\s*/g,/[^—]+—?\s*/g];
- if(size(t)<=cap)return [[l[0],l[1]]];
+ if(size(t)<=cap&&sentences.filter(x=>x.trim()).length<2)return [[l[0],l[1]]];
  // Taps show groups of lines now, so whole sentences pack back into lines up to the cap.
- const out=[];let line="";const put=x=>{if(line&&size(line+x)>cap){out.push(line);line=""}line+=x};
+ const out=[];let line="";const put=x=>{if(line){out.push(line);line=""}line+=x};
  for(const sen of sentences){if(!sen.trim())continue;if(size(sen)<=cap){put(sen);continue}if(line){out.push(line);line=""}
   let pieces=[sen];for(const re of levels)pieces=pieces.flatMap(p=>size(p)<=cap?[p]:cut(p,re));
   pieces=pieces.flatMap(p=>{if(size(p)<=cap)return [p];const n=Math.ceil(size(p)/cap);
@@ -99,7 +102,8 @@ function splitLine(l){
  return out.map(x=>[l[0],x.replace(/\u2024/g,".").trim()]).filter(x=>x[1])}
 // Groups: one tap shows up to 3 capped lines (at most 60 zh characters / 35 en words in all). A group never crosses an
 // action (null), and a clue or a name card ends its group. A choice's own lines start a new group.
-const GROUP_N=3,GROUP_ZH=60,GROUP_EN=35;
+// Bar B (jxianhua 12-22): one sentence per tap, so a group is one line.
+const GROUP_N=1,GROUP_ZH=60,GROUP_EN=35;
 function cardLines(all){const marks=new Map(),cards=life.cards||{};
  for(const k of Object.keys(cards)){if(cards[k].at!==s.at)continue;const nm=T(life.people[k]||k);
   const l=all.find(l=>l&&l[0]!=="clue"&&(l[0]===k||(T(l[1])||"").includes(nm)));if(l&&!marks.has(l))marks.set(l,k)}
@@ -164,11 +168,11 @@ function sceneHtml(){
    return hp.length?'<p class="lf-meta">'+esc(U("onemore"))+'</p>'+hp.map(p=>btn("hop",U("go")+" "+T(life.places[p])+(life.placeHint?.[p]?" · "+T(life.placeHint[p]):""),"lf-choice",p)).join(""):btn("next",left>0?U("leave"):last?U("onward"):U("back"),left>0?"lf-quiet":"big-btn")})();
  }else if(sc.choices&&!s.res){
   const f=life.art?.[place];
-  act=(val(sc.timer,s)?'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("wait",{n:val(sc.timer,s)}))+'</p><div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+(()=>{const all=choicesOf(sc),cards=all.filter(x=>x.c.card&&life.clues[x.c.card]),rest=all.filter(x=>!cards.includes(x));
+  act=(val(sc.timer,s)?(sc.meter?'':'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("wait",{n:val(sc.timer,s)}))+'</p>')+'<div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+(()=>{const all=choicesOf(sc),cards=all.filter(x=>x.c.card&&life.clues[x.c.card]),rest=all.filter(x=>!cards.includes(x));
    // Clue play: choices backed by a clue show as the clue itself in a small sheet, so the player matches clue to claim.
    const cl=val(sc.claim,s);claimText=cl?plain(T(cl[1])):"";const meter=val(sc.meter,s)||[];
    const chip=({c,i})=>{const k=life.clues[c.card];return '<button type="button" class="lf-choice lf-chip" data-lf="pick" data-v="'+i+'"><b>'+esc(T(k.t))+'</b>'+(k.p?'<small>'+esc(T(k.p))+'</small>':'')+'</button>'};
-   return (cards.length||cl?'<div class="lf-sheet">'+(cl?'<p class="lf-claim"><b>'+esc(T(life.people[cl[0]]||cl[0]))+'</b>'+nb(esc(T(cl[1])))+'</p>':'')+meter.map(m=>'<p class="lf-meter">'+esc(T(m))+'</p>').join("")+(cards.length?'<p class="lf-meta">'+esc(U("showClue"))+'</p><div class="lf-chips">'+cards.map(chip).join("")+'</div>':'')+'</div>':'')+
+   return (cards.length||cl?'<div class="lf-sheet">'+(cl?'<p class="lf-claim"><b>'+esc(T(life.people[cl[0]]||cl[0]))+'</b>'+nb(esc(T(cl[1])))+'</p>':'')+meter.map(m=>'<p class="lf-meter">'+esc(T(m))+'</p>').join("")+(cards.length?'<div class="lf-chips" aria-label="'+esc(U("showClue"))+'">'+cards.map(chip).join("")+'</div>':'')+'</div>':'')+
     rest.map(({c,i})=>btn("pick",T(c.t),"lf-choice",i)).join("")})();
  }else{
   if(s.res)body+='<div class="lf-res">'+s.res.map(lineHtml).join("")+'</div>';
