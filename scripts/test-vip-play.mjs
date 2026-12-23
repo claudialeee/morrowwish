@@ -19,7 +19,7 @@ const out=process.env.PLAY_OUT||"test-results/vip-play";fs.mkdirSync(out,{recurs
 const SHARED=new Set(["morrowwish.language","mw:lang"]),SENTINEL="PUBLIC-SENTINEL";
 const SAVE_KEYS={"cat-bond":"catbond_save_v1","pawsibly-innocent":"pawsibly-innocent-save-v1","elsewhere":"elsewhere_life_gallery_v5",
   "flip-dash":"arcade-high-flip-dash","parcel-panic":"arcade-high-parcel-panic","pocket-aquarium":"mw:pocket-aquarium:best-v2","tiny-town":"morrowwish-audio-enabled"};
-const PUBLIC_SENTINELS=[...new Set([...Object.values(SAVE_KEYS),"elsewhere.music.enabled","elsewhere.effects.enabled","mw:mini-achievements-v1:flip-dash","mw:mini-achievements-v1:pocket-aquarium","morrowwish-audio-enabled","morrowwish-music-enabled","morrowwish-universal-music","morrowwish-cat-music-enabled","arcade-visitor-v2","arcade-metrics-flip-dash","lab-muted"])];
+const PUBLIC_SENTINELS=[...new Set([...Object.values(SAVE_KEYS),"elsewhere.music.enabled","elsewhere.effects.enabled","mw:mini-achievements-v1:flip-dash","mw:mini-achievements-v1:pocket-aquarium","mw:pocket-aquarium:journey-v1","morrowwish-audio-enabled","morrowwish-music-enabled","morrowwish-universal-music","morrowwish-cat-music-enabled","arcade-visitor-v2","arcade-metrics-flip-dash","lab-muted"])];
 const SESSION_SENTINELS=["mw:play-feedback-session:flip-dash","morrowwish-session-campaign","elsewhere_session_v1"];
 
 const tap=async(page,loc,touch)=>{await loc.waitFor({state:"visible",timeout:20000});await (touch?loc.tap():loc.click());};
@@ -188,6 +188,8 @@ const PLAY={
   async "flip-dash"(page,touch){return arcade(page,touch,"flip-dash");},
   async "parcel-panic"(page,touch){return arcade(page,touch,"parcel-panic");},
   async "pocket-aquarium"(page,touch){
+    // The VIP boots into the Grow & Show map; its Classic journey button opens the classic map this check plays.
+    if(await page.locator("#classicBtn").count())await tap(page,page.locator("#classicBtn"),touch);
     await tap(page,page.locator("#start"),touch);
     const end=Date.now()+150000;
     while(Date.now()<end&&await page.locator("#overlay").isHidden()){
@@ -195,8 +197,18 @@ const PLAY={
       await (touch?page.locator("#sea").tap({position:{x:60+Math.random()*120,y:80+Math.random()*90}}):page.locator("#sea").click({position:{x:60+Math.random()*120,y:80+Math.random()*90}})).catch(()=>{});
       await page.waitForTimeout(250);
     }
-    const best=Number(await page.locator("#best").textContent());
-    return {progress:{best},async restored(p){await p.waitForTimeout(800);return best>0&&Number(await p.locator("#best").textContent())===best;}};
+    // The VIP journey records every finished day; its Logbook lists the fish that save says were met.
+    // The public trial keeps its single best score.
+    if(!await page.locator("#logBtn").count()&&!await page.locator("#overlay #toMap").count()){
+      const best=Number(await page.locator("#best").textContent());
+      return {progress:{best},async restored(p){await p.waitForTimeout(800);return best>0&&Number(await p.locator("#best").textContent())===best;}};
+    }
+    const save=await page.evaluate(()=>JSON.parse(localStorage.getItem("mw:pocket-aquarium:journey-v1")||"null"));
+    const met=save?.met?.length||0;
+    return {saveKey:"mw:pocket-aquarium:journey-v1",progress:{day1:save?.days?.[1],met},async restored(p){
+      if(await p.locator("#classicBtn").count())await tap(p,p.locator("#classicBtn"),touch);
+      await tap(p,p.locator("#logBtn"),touch);
+      return !!save?.days?.[1]&&met>=2&&await p.locator(".codex > div:not(.unknown)").count()===met;}};
   }
 };
 // VIP Elsewhere opens on the Moon life: tap the ringed target or the bar's primary button, else a choice, until an ending.
@@ -277,7 +289,7 @@ try{
       res.htmlLang=await page.evaluate(()=>document.documentElement.lang);
       const played=await PLAY[slug](page,touch,mode);res.progress=played.progress;
       await page.waitForTimeout(600);
-      const key=(mode==="vip"?"mwvip:":"")+(played.key||SAVE_KEYS[slug]);
+      const key=(mode==="vip"?"mwvip:":"")+(played.key||played.saveKey||SAVE_KEYS[slug]);
       const raw=await page.evaluate(k=>window.__mwRaw.get.call(localStorage,k),key);res.savedKey=key;res.savedBytes=raw?.length||0;
       await page.screenshot({path:path.join(out,label+".png")});
       await page.reload({waitUntil:"domcontentloaded",timeout:45000});await page.waitForTimeout(1500);
