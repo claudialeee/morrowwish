@@ -210,7 +210,7 @@ export function install(win){
  // starbell-6: Skye's choice is the main step after H-04, so the quest bar names it and its tap (re)opens it (stranger 17686126 #1).
  const skyePending=()=>{const S=win.State?.S;return !!S&&rpg(S).skye==="asked"&&!(S.resonance?.completed||[]).includes("harbor:H-05");};
  /* director 19:30Z fix 2: one story card at a time; Skye's choice waits until the talk on screen is closed (F 2508df3a zh-s027) */const talkOpen=()=>!!doc.querySelector(".res-dialogue[aria-modal=true],.cb-story-overlay.is-visible,.res-chapter-cinematic,.resonance-cinematic-host:not([hidden]),#panel.open")||!!win.__game?.worldDialogueOpen?.()||win.__game?.scene==="battle"||!!win.__game?.battle;/* review r1 #3: never over a fight */let skyeTimer=0;
- const askSkye=(tries=0)=>{if(!skyePending()||doc.getElementById("sb-rpg-card"))return false;if(talkOpen()){win.clearTimeout?.(skyeTimer);if((tries|0)<240)skyeTimer=win.setTimeout(()=>askSkye((tries|0)+1),500);return false;}const owner=win.State.S;showSkyeCard(doc,id=>{if(win.State.S!==owner)return;const R=rpg(owner);R.skye=id;save();win.dispatchEvent(new win.CustomEvent("starbell-rpg-changed"));});return true;};
+ const askSkye=(tries=0)=>{if(!skyePending()||doc.getElementById("sb-rpg-card"))return false;if(talkOpen()){win.clearTimeout?.(skyeTimer);if((tries|0)<240)skyeTimer=win.setTimeout(()=>askSkye((tries|0)+1),500);else if(win.__sbSkyeAuto){win.__sbSkyeAuto=false;win.dispatchEvent(new win.CustomEvent("starbell-rpg-changed"));}return false;}win.__sbSkyeAuto=false;const owner=win.State.S;showSkyeCard(doc,id=>{if(win.State.S!==owner)return;const R=rpg(owner);R.skye=id;save();win.dispatchEvent(new win.CustomEvent("starbell-rpg-changed"));});return true;};
  win.StarbellWinCard={fold(result){if(!pending)return false;pending.result=result;win.__sbRpgCardPending=true;show();return true;},skyePending,askSkye};
  // starbell-5: a wild win's capture panel folds into the same one screen (who joined, the collection, a new skill or duo),
  // then closes itself the way its own "Back" button does; the saved lineup stays as it was.
@@ -227,7 +227,7 @@ export function install(win){
  win.addEventListener("cat-bond-resonance-changed",()=>{const S=win.State?.S;if(!S)return;const done=S.resonance?.completed||[],prev=last.get(S);last.set(S,new Set(done));
   if(!prev){if(done.length&&!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}return;}
   const fresh=id=>done.includes(id)&&!prev.has(id);
-  if(fresh("harbor:H-04")&&!done.includes("harbor:H-05")&&!rpg(S).skye){rpg(S).skye="asked";save();win.setTimeout(askSkye,600);return;}
+  if(fresh("harbor:H-04")&&!done.includes("harbor:H-05")&&!rpg(S).skye){rpg(S).skye="asked";save();/* starbell-10 item 15: Skye's card opens on its own after this talk, so no quest-bar tap is offered meanwhile */win.__sbSkyeAuto=true;win.setTimeout(askSkye,600);return;}
   /* starbell-7 (director 08423fd4 fix 2): one beat after the first win (talk, Skye's choice, then the wild fight). Chapter 1 shows no recap card; Skye's join is the companion toast. */
   if(fresh("harbor:H-05")&&!rpg(S).ch1){rpg(S).ch1=1;save();const pk=rpg(S).skye,echo=CHAPTER.echo[pk];if(echo)win.setTimeout(()=>win.__game?.toast?.({zh:"栖蓝："+echo[0],en:"Skye: "+echo[1]}),600);}});
 }

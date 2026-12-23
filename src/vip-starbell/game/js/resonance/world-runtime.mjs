@@ -580,7 +580,7 @@ function install(){
   }
   if(mode==="region"&&granStep(v)&&!wild?.species&&explorer&&!explorer.puzzle){spawnDelay=0;spawnWild("harbor");}if(mode==="region"&&granStep(v)&&wild?.species){const n=State.S.vipRpg.wild|0;travel=false;action=()=>visitWild("harbor");/* starbell-9c (director 20:43Z): after wild fight 2 the bar names the one fight left */label=n>=1?tr("帮阿婆拿回铃穗 · 在广场再赢 1 场野猫战（"+n+"/2）","Gran's tassel · win 1 more wild-cat fight in the square ("+n+"/2)"):tr("帮阿婆拿回铃穗 · 在广场赢野猫战（"+n+"/2）","Gran's tassel · win wild-cat fights in the square ("+n+"/2)");}
   // starbell-6: after H-04, Skye's hurt choice is the step; the bar names it and opens it, never a side activity (stranger 17686126 #1).
-  const winCard=window.StarbellWinCard;if(mode==="region"&&w.location==="harbor"&&winCard?.skyePending?.()){travel=false;action=()=>winCard.askSkye();label=tr("栖蓝受伤了 · 怎么帮她","Skye is hurt · help her");/* starbell-7 (scorer B 08423fd4): short enough not to wrap at 390 */}
+  const winCard=window.StarbellWinCard;if(mode==="region"&&w.location==="harbor"&&winCard?.skyePending?.()){if(window.__sbSkyeAuto)return;/* starbell-10 item 15: the card is about to open by itself */travel=false;action=()=>winCard.askSkye();label=tr("栖蓝受伤了 · 怎么帮她","Skye is hurt · help her");/* starbell-7 (scorer B 08423fd4): short enough not to wrap at 390 */}
   if(!action&&!travel)return;
   label=tr("主线下一步：","Main quest next: ")+label.replace(/^(主线 · |Main quest · )/,"");const hint=host.querySelector(".rw-next");if(hint)hint.textContent=label;
   // The quest bar does the obvious next step: it walks the cat there (or travels) and then talks, crosses or starts the encounter.
