@@ -3,15 +3,17 @@
 (()=>{const TRACK=window.MWParcelTrack=window.MWParcelTrack||{};
 const truck=(x,y,colour,cap,away)=>({x,y,type:"truck",colour,cap,away});
 TRACK.MAPS=[
- {id:"m1",target:470,name:{en:"First Switch",zh:"第一个道岔"},
+ {id:"m1",target:290,name:{en:"First Switch",zh:"第一个道岔"},
   tip:{en:"Tap the switch to send each box to the truck of its colour.",zh:"点道岔，把每个包裹送进同色的货车。"},
   calm:true,grid:[5,8],speed:1.3,
   nodes:{A:{x:2,y:0,type:"spawn"},S1:{x:2,y:3,type:"switch",out:["L1","R1"],start:0},
    L1:{x:0,y:3},R1:{x:4,y:3},T0:truck(0,7,0,3,5),T1:truck(4,7,1,3,5)},
   edges:[["A","S1"],["S1","L1"],["S1","R1"],["L1","T0"],["R1","T1"]],
-  parcels:{count:12,gap:2.6,first:0.6,colours:[0,1],express:0,mystery:0,expressTime:14,squeeze:true},spawns:["A"]},
+  parcels:{count:8,gap:3.7,first:0.6,colours:[0,1],express:0,mystery:0,expressTime:14,squeeze:true},spawns:["A"],
+  // parcel-8b (director 19:33Z DIFFICULTY 4): Day 1 is 8 boxes and its belt runs 15% faster from the 5th box on.
+  rampAfter:4,rampMul:1.15},
 
- {id:"m2",target:1220,name:{en:"Three Bays",zh:"三个车位"},
+ {id:"m2",target:900,name:{en:"Three Bays",zh:"三个车位"},
   tip:{en:"Switches stay where you set them. The second switch sorts gold from pink.",zh:"道岔拨到哪边就停在哪边。第二个道岔分开黄色和粉色。"},
   // One new piece at a time (stranger runs at edbb7f16 and 85dc56f6): one switch and two bays for the first six boxes,
   // then the second switch and the pink bay open with a pink box; the truck tap is coached later (board).
@@ -23,7 +25,7 @@ TRACK.MAPS=[
    S2:{x:3,y:5,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:5},
    T0:truck(1,10,0,4,5),T1:truck(3,10,1,4,5),T2:truck(5,10,2,4,5)},
   edges:[["A","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
-  parcels:{count:26,gap:3.2,first:2.4,intro:6,ramp:[[0,5],[6,4.8],[12,4.2],[18,3.6]],colours:[0,1,2],express:0,mystery:0,expressTime:17},spawns:["A"]},
+  parcels:{count:16,gap:3.2,first:2.4,intro:6,ramp:[[0,5],[6,4.8],[12,4.2],[18,3.6]],colours:[0,1,2],express:0,mystery:0,expressTime:17},spawns:["A"]},
 
  {id:"m3",target:1200,name:{en:"The Siding",zh:"暂存支线"},
   tip:{en:"Truck gone? Park a box in the siding, then tap it to release.",zh:"货车开走了？先把包裹停进暂存线，再点击放行。"},
@@ -111,7 +113,7 @@ TRACK.MAPS.forEach((m,i)=>{m.allow2=i<4?2:i<6?1:0;m.forgive=i===0;m.noFail=i<1;i
  if(i===2)m.forgiveTillLesson=true;});
 // One new piece per day (GAMEPLAY-PLAN c; express waits for day 4, so days 2-3 add one thing each). The result card
 // shows the next day's yard with this piece lit (kind: which nodes light up) and says what it is.
-const TEACH={m2:["switch","A second switch and a third truck","第二个道岔，第三辆货车"],m3:["siding","The siding: park a box while its truck is away","暂存支线：货车不在时，包裹先停一停"],
+const TEACH={m2:["switch","A second switch, a third truck, 16 boxes","第二个道岔，第三辆货车，16 件包裹"],m3:["siding","The siding: park a box while its truck is away","暂存支线：货车不在时，包裹先停一停"],
  m4:["scan","? boxes show their colour at SCAN","问号包裹经过扫描才显出颜色"],m5:["scan","The loop, and switches lock for 1.5 s","环线，道岔每次切换后锁住 1.5 秒"],
  m6:["spawn","Express boxes: beat the timer","加急包裹：赶在倒计时前送到"],m7:["spawn","Two chutes feed the yard at once","两个入口同时来货"],m8:["switch","Rush hour: every rule at once","高峰时段：所有规则一起来"]};
 TRACK.MAPS.forEach(m=>{const t=TEACH[m.id];if(t)m.teach={kind:t[0],en:t[1],zh:t[2]};});
@@ -135,4 +137,28 @@ TRACK.overtimeMap=()=>{const base=TRACK.MAPS[7],P=base.parcels;
   name:{en:"Overtime · "+base.name.en,zh:"加班 · "+base.name.zh},
   tip:{en:"Overtime: parcels come faster and faster. Five returns end the shift.",zh:"加班：包裹越来越快，退货满五件就下班。"},
   parcels:{...P,count:1000,gap:3.2,ramp:[[0,3.2],[40,1.6],[120,0.5]],speedUp:0.002}};};
+// parcel-9 G11 (NEXT-ROUND-PLAN rev 1): the yard pick. After Days 2-7 the result card offers two upgrades for the next
+// day's yard; the one taken stays for the rest of the run. Offers come from the date seed and the day, so a replay
+// offers the same two. Kinds: a colour's truck back 2 s sooner; a colour's truck holds 1 more; the siding holds 1 more.
+// (The plan's fourth, "NEXT NOW cools 1 s faster", is not offered: the cooldown is 1.0 s, so its line would be false.)
+// TRACK.PICK_ON switches the pick on; off, no card offers it and no day applies one.
+TRACK.PICK_ON=false; // parcel-9: off (G11a/b red in the 02:12Z sweep; plan rev 1 fallback)
+const PCOL={en:["Cyan","Gold","Pink"],zh:["青色","黄色","粉色"]};
+TRACK.pickText=(p,lang)=>{const z=lang==="zh",c=p.colour!=null?PCOL[z?"zh":"en"][p.colour]:"";
+ return p.kind==="fast"?(z?c+"货车快回 2 秒":c+" truck back 2 s sooner"):p.kind==="big"?(z?c+"货车多装 1 件":c+" truck holds 1 more"):(z?"暂存多一格":"Siding holds 1 more");};
+TRACK.pickChoices=m=>{const out=[],cols=[...new Set(Object.values(m.nodes).filter(n=>n.type==="truck").map(n=>n.colour))].sort();
+ for(const c of cols){out.push({kind:"fast",colour:c});out.push({kind:"big",colour:c});}
+ if(Object.values(m.nodes).some(n=>n.type==="siding"))out.push({kind:"siding"});return out;};
+TRACK.applyPicks=(m,picks)=>{if(!TRACK.PICK_ON||!picks||!picks.length)return m;
+ const c={...m,nodes:Object.fromEntries(Object.entries(m.nodes).map(([k,v])=>[k,{...v}])),picked:picks.slice()};
+ for(const p of picks)for(const n of Object.values(c.nodes)){
+  if(p.kind==="fast"&&n.type==="truck"&&n.colour===p.colour)n.away=Math.max(2,(n.away||0)-2);
+  if(p.kind==="big"&&n.type==="truck"&&n.colour===p.colour)n.cap=(n.cap||3)+1;
+  if(p.kind==="siding"&&n.type==="siding")n.cap=(n.cap||2)+1;}
+ return c;};
+// Two offers of different kinds where the next day allows it (a seeded shuffle of its choices).
+TRACK.pickOffers=(m,seed)=>{if(!TRACK.PICK_ON||!m)return [];const ch=TRACK.pickChoices(m);
+ let h=2166136261;for(const k of String(seed)+"|"+m.id)h=Math.imul(h^k.charCodeAt(0),16777619)>>>0;
+ const r=()=>((h=Math.imul(h^h>>>15,2246822507)+0x9e3779b9>>>0)/4294967296),sh=ch.map(x=>[r(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+ const a=sh[0],b=sh.find(x=>x.kind!==a.kind)||sh[1];return [a,b].filter(Boolean);};
 })();

@@ -136,12 +136,12 @@ TRACK.createSim=({map,seed})=>{
    if(!s.opened&&s.spawned>=map.closed.at){s.opened=true;emit({type:"open",nodes:map.closed.nodes.slice()});}
    if(clear(e)){const p={id:++uid,colour:q.colour,kind:q.kind,called:!!q.called,revealed:q.kind!=="mystery",from:q.spawn,to:e.to,d:0,len:e.len,
      again:!!q.again,waiting:false,deadline:q.kind==="express"?s.t+P.expressTime:null,born:s.t};
-    s.parcels.push(p);if(s.spawned===peakAt&&!s.peak){s.peak=true;emit({type:"peak",left:n-peakAt});}s.spawned++;lastSpawn=s.t;const nx=plan[s.spawned];nextAt=s.t+q.gap+(nx?Math.max(0,lead[q.spawn]-lead[nx.spawn]):0);emit({type:"spawn",p});}}
+    s.parcels.push(p);if(s.spawned===peakAt&&!s.peak){s.peak=true;emit({type:"peak",left:n-peakAt});}s.spawned++;if(map.rampAfter!=null&&s.spawned===map.rampAfter+1)emit({type:"ramp",mul:map.rampMul||1});lastSpawn=s.t;const nx=plan[s.spawned];nextAt=s.t+q.gap+(nx?Math.max(0,lead[q.spawn]-lead[nx.spawn]):0);emit({type:"spawn",p});}}
   // Move the parcel nearest its node first, so the ones behind see where it went. Spacing: GAP cells along a belt, and
   // also around a node: a parcel waits for one that is closer to the same node on another belt (zipper merge) or just left it.
   s.surges=s.surges.filter(t=>t>s.t);
   // Overtime also speeds the belt by P.speedUp per parcel dropped (map.endless only).
-  s.speedMul=map.calm?1:(1+STREAK_UP*Math.min(s.streak,STREAK_CAP))*(1+SURGE*s.surges.length)*(1+(P.speedUp||0)*s.spawned);
+  s.speedMul=map.calm?(map.rampAfter!=null&&s.spawned>map.rampAfter?map.rampMul||1:1):(1+STREAK_UP*Math.min(s.streak,STREAK_CAP))*(1+SURGE*s.surges.length)*(1+(P.speedUp||0)*s.spawned);
   const mv=s.parcels.filter(p=>p.from!==p.to).sort((a,b)=>(a.len-a.d)-(b.len-b.d)||a.id-b.id);
   // Fast-forward (plan (a), "slow and mostly waiting"): when every riding box is on its last belt into a truck, nothing
   // is left to decide, so the belt runs FF x. It is not part of speedMul, so the HUD's belt speed-up is unchanged.

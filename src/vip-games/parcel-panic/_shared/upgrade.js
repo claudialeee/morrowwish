@@ -18,17 +18,24 @@ const replay=extras.querySelector("#lab-again");let lastWin=false,overAt=0;
 const TRACK=id==="parcel-panic"?window.MWParcelTrack:null,hasTrack=!!(TRACK&&typeof TRACK.createMode==="function"&&typeof TRACK.renderMapList==="function"),trackOn=hasTrack&&!TRACK.classic();
 // Phones force overlay buttons to display:inline-flex!important, which beats [hidden]; hide them with an inline !important.
 function showEl(el,on){if(!el)return;el.hidden=!on;if(on)el.style.removeProperty("display");else el.style.setProperty("display","none","important");}
-let nextDay=null,allDays=null;
+let nextDay=null,allDays=null,pickBtns=[],pickTimer=0;
 if(trackOn){const row=extras.querySelector(".lab-buttons");
  nextDay=document.createElement("button");nextDay.type="button";nextDay.className="lab-secondary pp-track-btn";nextDay.id="pp-next-day";showEl(nextDay,false);
  nextDay.onclick=()=>{if(!TRACK.hasNext())return;TRACK.selected=(TRACK.selected||0)+1;start();};
  allDays=document.createElement("button");allDays.type="button";allDays.className="lab-secondary pp-track-btn";allDays.id="pp-all-days";
  allDays.onclick=()=>{extras.hidden=true;const ach=document.querySelector(".mw-achievements");if(ach)ach.hidden=true;over.classList.remove("mw-ach-open");showReadyScreen();};
- row.append(nextDay,allDays);}
+ // parcel-9 G11: after a cleared Day 2-7 the card offers two yard picks; each takes its pick and starts the next day.
+ // Failsafe (PA 22:44Z rule): untouched for 20 s, the plain NEXT DAY button shows too and takes no pick.
+ for(let k=0;k<2;k++){const b=document.createElement("button");b.type="button";b.className="lab-secondary pp-track-btn pp-pick";b.id="pp-pick-"+k;showEl(b,false);
+  b.onclick=()=>{const p=(window.__ppOffers||[])[k];if(!p||!TRACK.hasNext())return;TRACK.takePick(p);TRACK.selected=(TRACK.selected||0)+1;start();};pickBtns.push(b);}
+ row.append(nextDay,...pickBtns,allDays);}
 // Exactly one primary button on the result card: NEXT DAY after a cleared day; otherwise the replay button (labelled
 // Retry after a failed day). The others are small text links. NEXT DAY is hidden after a failed day.
 function paintTrackButtons(){if(!trackOn)return;const l=TRACK.labels(language()),next=!!lastWin&&TRACK.hasNext();
- nextDay.textContent=l.next;showEl(nextDay,next);allDays.textContent=l.all;
+ const offers=next&&TRACK.pickOffersNow?TRACK.pickOffersNow():[],zhL=language()==="zh"?"zh":"en";window.__ppOffers=offers;clearTimeout(pickTimer);
+ pickBtns.forEach((b,k)=>{const p=offers[k];showEl(b,!!p&&offers.length===2);if(p)b.textContent=(zhL==="zh"?"下一天 · ":"Next day · ")+TRACK.pickText(p,zhL);});
+ const picking=offers.length===2;if(picking)pickTimer=setTimeout(()=>{showEl(nextDay,true);},20000);
+ nextDay.textContent=l.next;showEl(nextDay,next&&!picking);allDays.textContent=l.all;
  nextDay.className="pp-track-btn "+(next?"lab-primary pp-primary":"lab-secondary pp-link");
  replay.className=next?"lab-secondary pp-link":"lab-primary pp-primary";
  allDays.className="lab-secondary pp-track-btn pp-link";replayLabel();}
@@ -50,7 +57,7 @@ function shareOptions(){return{title:names[id],score:Math.floor(score),url:getLi
 shareTop.onclick=()=>window.MorrowwishSocialShare?.open(shareOptions());
 function refreshShare(){if(window.MWGamePix)return;window.MorrowwishSocialShare?.render(extras.querySelector("#lab-share"),shareOptions());}
 window.addEventListener("morrowwish-language-change",()=>{paintGoal();paintNext();replayLabel();if(!extras.hidden){refreshShare();paintResult();}});
-const zhNames={"flip-dash":"翻转冲刺","parcel-panic":"快递大作战","tiny-town":"不再有星期一：小镇","pocket-aquarium":"口袋水族馆"};
+const zhNames={"flip-dash":"翻转冲刺","parcel-panic":"包裹大作战","tiny-town":"不再有星期一：小镇","pocket-aquarium":"口袋水族馆"};
 function paintNext(){if(window.MWGamePix||self!==top)return;const box=extras.querySelector("#lab-next");let a=box.querySelector(".lab-next");
  if(!a){a=document.createElement("a");a.className="lab-next";a.href="/vip/content/"+next+"/";a.onclick=()=>event("next_game_click");box.append(a);}
  a.textContent=language()==="zh"?"下一款："+zhNames[next]+" →":"TRY NEXT: "+names[next].toUpperCase()+" →";}
@@ -78,7 +85,7 @@ function paintResult(){
  // The next yard, drawn small under the card text, its new piece pulsing (the reason to play the next day).
  document.getElementById("pp-next-yard")?.remove();const ny=trackOn&&TRACK.nextYard?.();
  if(ny&&TRACK.drawYard){const fig=document.createElement("figure"),cv2=document.createElement("canvas"),cap=document.createElement("figcaption");fig.id="pp-next-yard";fig.className="pp-next-yard";
-  cv2.setAttribute("role","img");const nz=zh?"zh":"en";cap.textContent=(zh?"下一天的新内容：":"New next: ")+ny.teach[nz];cv2.setAttribute("aria-label",cap.textContent);
+  cv2.setAttribute("role","img");const nz=zh?"zh":"en";cap.textContent=(zh?"下一天更难：":"Harder next: ")+ny.teach[nz];cv2.setAttribute("aria-label",cap.textContent);
   fig.append(cv2,cap);overDesc.after(fig);try{TRACK.drawYard(cv2,ny,nz);}catch(e){fig.remove();}}
 }
 window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";lastRunSeconds=seconds;lastWin=w;overAt=performance.now();
