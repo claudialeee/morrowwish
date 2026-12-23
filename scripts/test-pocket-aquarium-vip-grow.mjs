@@ -317,11 +317,11 @@ try{
     const cur=[...lines].filter(t=>/current|水流/i.test(t)),drop=cur.filter(t=>/Drop it upstream|投在鱼的上游/.test(t)),same=cur.every(t=>lang==="en"?/swims upstream/.test(t):/游到上游再点/.test(t));
     check(`aquarium-12 #6 (${lang}): every Day 4 current line gives the one rule (tap when the fish swims upstream), none says to drop food upstream`,cur.length>=1&&!drop.length&&same,JSON.stringify(cur));
     await o.ctx.close();}
-   // #8: a cause pop (a wasted scoop on a full order fish) stays up long enough to read (1.5 s after it rose)
+   // #8: a cause pop (a scoop fed to a fish with no order) stays up long enough to read (1.5 s after it rose)
    {const o=await newPage({save:GS([3])});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);
-    const ro=await GD(q,"roles"),ni=ro.findIndex(r=>r.kind==="need");await C(q,"full",ni);await C(q,"feedFish",ni);await q.waitForTimeout(1500);
-    const pops=(await C(q,"state")).pops.map(x=>x.t||x.text);
-    check("aquarium-12 #8: the cause pop 'Wasted: it was full' is still up 1.5 s after the wasted scoop (it was 0.9 s)",pops.some(t=>/Wasted: it was full/.test(t||"")),JSON.stringify(pops));
+    const ro=await GD(q,"roles"),si=ro.findIndex(r=>r.kind==="spare");const fed=await C(q,"feedFish",si);const at0=(await C(q,"state")).pops.map(x=>x.t);await q.waitForTimeout(1500);
+    const pops=(await C(q,"state")).pops.map(x=>x.t);
+    check("aquarium-12 #8: the cause pop 'Wasted: it has no order' is still up 1.5 s after the wasted scoop (it was 0.9 s)",si>=0&&fed&&pops.some(t=>/Wasted: it has no order/.test(t||"")),JSON.stringify({si,fed,at0,pops}));
     await o.ctx.close();}
    // #9: the en singular fix must not touch a sum: carry 1 reads 'Food today: 11 + 1 scoops' (not '+ 1 scoop')
    {const o=await newPage({save:GS([3,3,3],A4,{carry:1})});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await q.waitForSelector("#overlay .g-card");const ft=(await q.textContent("#overlay .g-board-food")||"").trim();
