@@ -1051,9 +1051,9 @@ Object.assign(T.en,{gWakeAt:'after order'});Object.assign(T.zh,{gWakeAt:'备齐�
 // A5 (director 12:27Z): Day 2 "Who first?" and the clouded water; Day 3 keeps the pairing (busy order, see GAMEPLAY-PLAN A5).
 const G_PAIR_DAY=1,G_PAIR_LAST=2,G_PAIR_HUNGER=2.6,G_PAIR_MUD=3;// Day 3: a sulk = 3 sludge (-21% water for 25 s)
 const G_CLOUD_START=5,G_CLOUD_RATE=2,G_CLOUD_CLEAR=.3,G_WHO_SHELLS=10,G_WHO_SULK=15;// director 12:40Z: -15%, so a fast N-first player can still keep 70%
-Object.assign(T.en,{gCloudRule:'Hungry fish cloud the water: feed fast to keep 70%',gWhoRule:'Only one can eat first: the {a} +10 · the other ({b}) sulks 8 s · water −15%',
+Object.assign(T.en,{gCloudRule:'Hungry fish cloud the water: feed fast to keep 70%',gWhoRule:'One eats first: {a} +10, {b} sulks 8 s, water −15%',
  gWhoN:' · first: +10',gWhoU:' · second: sulks, water −15%',gWhoWon:'+10 shells!',gWhoLost:'Bonus lost'});
-Object.assign(T.zh,{gCloudRule:'饿着的鱼会弄浑水：快喂，保持 70%',gWhoRule:'只能先喂一条：另一条会闹 · 先喂{a} +10 · {b}会闹 8 秒 · 水 −15%',
+Object.assign(T.zh,{gCloudRule:'饿着的鱼会弄浑水：快喂，保持 70%',gWhoRule:'只能先喂一条：先喂{a} +10，{b}会闹 8 秒，水 −15%',
  gWhoN:' · 先喂 +10',gWhoU:' · 后喂会闹 · 水 −15%',gWhoWon:'+10 贝壳！',gWhoLost:'奖励没了'});
 const gWhoTag=(r,f)=>{const w=r&&r.ext.growDays?.who;if(!w||w.done||f.hunger<0)return '';const l=L();return f===w.n?l.gWhoN:f===w.u?l.gWhoU:'';};
 hook('fed',f=>{const r=run;if(!r||r.mode!=='grow'||r.index<G_PAIR_DAY||r.index>G_PAIR_LAST||!r.ext.growDays||r.cfg.tut)return;const e=r.ext.growDays,roles=growRoles(r),k=r.fish.indexOf(f);

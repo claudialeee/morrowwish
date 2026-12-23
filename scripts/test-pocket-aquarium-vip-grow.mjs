@@ -897,7 +897,7 @@ try{
     const sk=await q.evaluate(()=>({t:window.__PA_FEAT__.growCore.state().tags.join(" | "),pops:window.__PA_FEAT__.growCore.state().pops.map(x=>x.t).join("|"),s:window.__PA_DEBUG__.peek().fish.map(f=>Math.round(f.sulk))}));
     const en=lang==="en";
     check(`a8 ${lang}: Day 2 B (7 of 7) says it has no spare scoop and what running out costs`,en?/^Take it: no spare scoop \(run out: half pay and no ★ Clean clear\)/.test(bet):/^选它：没有余量（用完了：只付一半，还丢 ★干净完成）/.test(bet),bet);
-    check(`8b ${lang}: who-first says only one can eat first, the other sulks`,en?/^Only one can eat first: the (orange|green|pink) \+10 · the other \((orange|green|pink)\) sulks 8 s/.test(who):/^只能先喂一条：另一条会闹/.test(who),who);
+    check(`8b ${lang}: who-first says only one can eat first, the other sulks`,en?/^One eats first: (orange|green|pink) \+10, (orange|green|pink) sulks 8 s/.test(who):/^只能先喂一条：先喂(橙鱼|绿鱼|粉鱼) \+10，(橙鱼|绿鱼|粉鱼)会闹 8 秒/.test(who),who);
     check(`8b ${lang}: a sulking fish shows when its bubble comes, with no tap`,sk.s.some(x=>x>0)&&(en?/Bubble in \d+ s/:/\d+ 秒后冒泡/).test(sk.t)&&!/Bubble in|秒后冒泡/.test(sk.pops),JSON.stringify(sk));}finally{await c.close().catch(()=>{});}}
    // E #3: no 1/2/3 on the food buttons in Grow & Show
    {const {ctx:c,page:q}=await open2();try{await q.click("#overlay .g-card[data-card='0']");await q.click("#growStart");await q.waitForTimeout(300);
