@@ -3858,7 +3858,6 @@ class CaptureBattle {
     return live.some(e=>Math.hypot(e.x-f.x,e.y-f.y)<=R);
   }
   ultimate(){
-    if(!(this.ultCd>0||this.ultCinematic||this._solarUlt))this._sbMineAt=(this.t||0)+2.5; // starbell-12: the player's own Ultimate can finish a hand-claw fight (its hits land through the cut-in)
     if(this.ultCd>0||this.ultCinematic||this._solarUlt){
       if(!this.autoMode&&this.ultCd>0&&this.t-(this._ultWarnAt??-999)>2.5){
         this.game.toast({en:'Ultimate cooldown: '+Math.ceil(this.ultCd)+'s',zh:'必杀冷却中：'+Math.ceil(this.ultCd)+'秒'});
@@ -3872,6 +3871,7 @@ class CaptureBattle {
       return false;
     }
     const f=this.me(),skill=f.ultSkill;
+    this._sbMineAt=(this.t||0)+2.5; // starbell-12 (supervisor r8 #1): only an Ultimate that really fires counts as the player's own finish (its hits land through the cut-in)
     const locked=this.lockedEnemy()||this.nearestEnemy(f.x,f.y);
     if(locked){
       this._lockIdx=locked.i;

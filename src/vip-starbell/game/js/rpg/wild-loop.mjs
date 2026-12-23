@@ -72,7 +72,7 @@ function install(win){
   });
   return r;};
  /* story-1: slot 2 opens on the fight-3 win; the first fight after it (any kind) teaches it once */
- function grantSlot2(g,b,s){const R=rpg(s),lead=b.me?.(),me=lead?.cat?.protagonist?lead:((b.team||[]).find(f=>f?.cat?.protagonist)||lead);if(!R.slot2||!me||me.eSkill)return;const sk=slot2Skill(me.cat,win.Skills);if(!sk)return;me.eSkill=sk;
+ function grantSlot2(g,b,s){const R=rpg(s),lead=b.me?.(),me=lead?.cat?.protagonist?lead:((b.team||[]).find(f=>f?.cat?.protagonist)||lead);if(!R.slot2||!me||me.eSkill&&R.slot2Taught)return;const sk=me.eSkill||slot2Skill(me.cat,win.Skills);if(!sk)return;me.eSkill=sk;/* starbell-12 (supervisor r8 #3): the first capture already put 棱光束 in the loadout's slot 2, so the first fight after W2 still gets the slot-2 lesson */
   if(!R.slot2Taught&&me===lead){R.slot2Taught=1;save();b._vipSlot2=name(sk);b._vipSlot2Shown=true;newSkillLesson(b,"mv-e",SLOT2.lesson(b._vipSlot2));}g.updateSkillLabels?.();}
  /* starbell-8 item 5 (stranger F ad7f921e, B4): the new slot-2 button gets a one-line lesson on its first fight, until it is tapped. */
  const newSkillLesson=(b,id,line)=>{doc.getElementById("sb-new-skill")?.remove();const ui=doc.getElementById("battle-ui"),btn=doc.getElementById(id);if(!ui||!btn)return;
