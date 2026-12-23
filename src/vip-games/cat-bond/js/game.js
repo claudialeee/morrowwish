@@ -1631,8 +1631,8 @@ class Game {
     // C HOLD 1dfde586 (day10): during fight 1's FIRST 「！」 the Move stick lights and its nub pulses backwards, away from the
     // wild cat (a visual cue, no text). Set here; syncTouchBattleUI (via syncBattleModeUI below) paints the nub.
     {
-      const me=b.me?.(),e=b.firstBattleManual?(b.liveEnemies?.()||[])[0]:null;
-      const cue=!!(e&&me&&!e._f1FirstDone&&b.warnCue?.(e,me));
+      const me=b.me?.(),e=b.firstBattleManual?b._f1Freeze:null;   // PA day12: the stick cue is the freeze-frame lesson's (the frozen wild cat)
+      const cue=!!(e&&me);
       if(cue){const d=Math.hypot(me.x-e.x,me.y-e.y)||1,k=.55+.45*Math.sin(((b.t||0)+(b._f1FreezeT||0))*14);b._f1StickBack={x:(me.x-e.x)/d*k,y:(me.y-e.y)/d*k};}
       else b._f1StickBack=null;
       document.getElementById('battle-touch-joystick')?.classList.toggle('cb-stick-back',cue);

@@ -273,6 +273,33 @@ for (const [lang, isTouch] of [['zh', true], ['en', true], ['zh', false], ['en',
   game.isTouch = wasTouch;
 }
 sandbox.window.MorrowwishI18n = { get: () => 'en', set() {}, t: x => x };
+// Supervisor day12 finding 1: a fight-1 pack of 2 wild cats froze twice (the flag was per cat). The lesson is once per battle.
+{
+  let b = null; for (let t = 0; t < 40 && !(b && b.liveEnemies().length >= 2); t++) b = fight(0);
+  const me = b.me(), es = b.liveEnemies(); b.coach.i = b.coach.steps.findIndex(s => s.key === 'attack');
+  let freezes = 0, was = false, lessons = 0;
+  for (let k = 0; k < 60 * 30 && !b.done && !b.befriendPick; k++) {
+    const e = es.find(x => x.alive) || es[0]; me.x = e.x - 40; me.y = e.y;
+    if (b._f1Freeze && !was) freezes++; was = !!b._f1Freeze;
+    tick(b); for (const x of es) if (x.hp < x.maxhp * 0.5) x.hp = x.maxhp * 0.9;
+  }
+  lessons = es.filter(x => x._f1LessonRead).length;
+  check(es.length >= 2 && freezes === 1 && lessons === 1, `a fight-1 pack of ${es.length} wild cats freezes once in 30 s (${freezes} freeze(s), ${lessons} lesson strike(s))`);
+}
+// The real start: a stranger walks in from the move step (no teleport), then holds attack and never moves.
+{
+  const b = fight(0), me = b.me(), e = b.liveEnemies()[0]; const K = game.keys = game.keys || {}; for (const k in K) K[k] = false;
+  let k = 0;
+  for (; k < 60 * 20 && !b._f1Freeze; k++) {
+    const d = Math.hypot(e.x - me.x, e.y - me.y) || 1, ux = (e.x - me.x) / d, uy = (e.y - me.y) / d;
+    game.joystick = d > 45 ? { active: true, dx: ux, dy: uy } : { active: false, dx: 0, dy: 0 }; K['j'] = true;
+    b.update(1 / 60);
+  }
+  game.joystick = { active: false, dx: 0, dy: 0 };
+  const t0 = b.t; for (let f = 0; f < 120; f++) b.update(1 / 60);
+  check(!!b._f1Freeze && b.t === t0, `walking in from the move step and holding attack, the first 「！」 freezes the game (${(k / 60).toFixed(1)} s in) and it stays frozen`);
+  K['j'] = false;
+}
 {
   const b2 = fight(1, { team: ['tangyuan', 'doudou'], species: 'nietu', duo: true }), e2 = b2.liveEnemies()[0], me2 = b2.me();
   let froze = false; for (let k = 0; k < 60 * 10 && !b2.done; k++) { me2.x = e2.x - 40; me2.y = e2.y; b2.update(1 / 60); if (b2._f1Freeze) froze = true; }

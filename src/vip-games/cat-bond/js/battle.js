@@ -4865,9 +4865,9 @@ class CaptureBattle {
     if (K['d'] || K['arrowright']) mx += 1;
     if (joy && joy.active && (Math.abs(joy.dx) > 0.15 || Math.abs(joy.dy) > 0.15)) { mx += joy.dx; my += joy.dy; }
     if (!e || !e.alive || !me) { this._f1Freeze = null; this._f1LessonLine = null; return; }
-    const ax = me.x - e.x, ay = me.y - e.y, al = Math.hypot(ax, ay) || 1, ml = Math.hypot(mx, my);
-    if (ml > 0 && (mx * ax + my * ay) / (al * ml) > 0.3) {   // the player pushed away: resume, and this strike is the read
-      this._f1Freeze = null; this._f1LessonLine = null;
+    const ax = me.x - e.x, ay = me.y - e.y, al = Math.hypot(ax, ay), ml = Math.hypot(mx, my);
+    if (ml > 0 && (al < 1 || (mx * ax + my * ay) / (al * ml) > 0.3)) {   // stacked on it: any direction is away   // the player pushed away: resume, and this strike is the read
+      this._f1Freeze = null; this._f1LessonLine = null; this._f1LessonDone = true;
       e._f1LessonRead = true; e._f1Touched = true; e._f1Stepped = true;
     }
   }
@@ -5227,7 +5227,8 @@ class CaptureBattle {
         const reach1 = !!me1 && Math.hypot(me1.x - e.x, me1.y - e.y) < (e.r || 20) + (me1.r || 20) + 8;
         if (armed) { e.swipeCd -= dt; if (reach1) e._f1Touched = true; }      // was my cat in claw reach during the wind-up?
         // PA day12: the first wind-up that reaches the warning freezes the game once (the lesson); later ones are free.
-        if (armed && near1 && !e._f1LessonRead && !e._f1FirstDone && !this._f1Freeze && e.swipeCd > 0 && e.swipeCd < 0.6 && this.warnCue(e, me1)) this._f1Freeze = e;
+        // Supervisor day12: once per battle (a 2-cat pack froze twice when the flag was per wild cat).
+        if (armed && near1 && !this._f1LessonDone && !this._f1Freeze && e.swipeCd > 0 && e.swipeCd < 0.6 && this.warnCue(e, me1)) this._f1Freeze = e;
         // C RETURN 1dfde586 part (b) (day11): a read is MY input stepping away (stick or keys pointing away from the wild cat)
         // during the wind-up, or a dodge. Hit knockback that shoves the wild cat out of reach while I mash does not count.
         if (armed && me1 && (me1._mvx || me1._mvy)) {
