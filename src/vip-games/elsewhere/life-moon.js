@@ -67,17 +67,15 @@ const CALL={
  A:{c4:{say:L("一整天？小字写着六点才开始维护。早上它一直醒着。","All day? The small print says maintenance started at six. All morning it was awake."),
    hit:s=>[ellaOn(s)?["ella",L("我从天文台网络调出了它的原始数据。早上五点半，它就看见了尘埃流。","I pulled its raw feed from the observatory network. It saw the swarm at 05:30 this morning.")]:
     ["hale",L("我向月球管理局要了贵公司卫星的原始记录，先生。刚发来：早上五点半，它就看见了尘埃流。","I asked the Lunar Authority for your satellite's raw log, sir. It just arrived: it saw the swarm at 05:30 this morning.")],
-    has(s,"c3")?["hale",L("五点四十您就到港了，行李里还有一副防尘面罩。","You docked at 05:40, with a dust visor in your bag.")]:
-     ["hale",L("五点四十您就到港了，比客人早十四个小时，码头工记下了。","You docked at 05:40, fourteen hours before the guests, and the dock crew logged it.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]},
+    [N,L("克兰没有接话。","Crane has nothing to say.")]]},
   s1:{say:L("一无所知？05:31，你在自己的平板上回了一句：「压着。不发公告。」","Knew nothing? At 05:31 you answered on your own tablet: “HOLD. NO PUBLIC WARNING.”"),
-   hit:[[N,L("你把平板举起来。几位还没走的客人凑了过来。","You hold up the tablet. A few guests who haven't left lean in.")],["hale",L("九分钟后，五点四十，您就到港了，先生。","Nine minutes later, at 05:40, you docked here, sir.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]}},
+   hit:[[N,L("你把平板举起来。几位还没走的客人凑了过来。","You hold up the tablet. A few guests who haven't left lean in.")],["hale",L("那可不叫一无所知，先生。","That isn't knowing nothing, sir.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]}},
  B:{c6:{say:L("附则不管罚款。明知危险而隐瞒，合同作废。","The rider isn't about fines. Hide a known danger and the contract is void."),
    hit:[["hale",L("而您是知道的，先生。五点半就知道了。","And you did know, sir. Since 05:30.")],[N,L("克兰第一次把酒杯放下了。","For the first time, Crane puts his glass down.")]]},
   s1:{say:L("疏忽？05:31，你亲手打了一句：「压着。不发公告。」","Sloppy? At 05:31 you typed it yourself: “HOLD. NO PUBLIC WARNING.”"),
    hit:[[N,L("你把平板举起来。几位还没走的客人凑了过来。","You hold up the tablet. A few guests who haven't left lean in.")],["hale",L("那不叫疏忽，先生。那叫隐瞒。","That isn't sloppy, sir. That's hiding it.")],[N,L("克兰第一次把酒杯放下了。","For the first time, Crane puts his glass down.")]]}},
  C:{c4:{say:L("等确认？六点钟，你把卫星直接切进了「维护」。","Waiting on confirmation? At six you switched your satellite into “maintenance”."),
-   hit:s=>[["hale",L("没人会关掉卫星来等确认，先生。","Nobody waits for confirmation by switching the satellite off, sir.")],has(s,"c3")?["hale",L("而五点四十，您已经带着防尘面罩到港了。","And at 05:40 you had already docked, with a dust visor.")]:
-    ["hale",L("而五点四十，您已经到港了，码头工记下了。","And at 05:40 you had already docked; the dock crew logged it.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]},
+   hit:[["hale",L("没人会关掉卫星来等确认，先生。","Nobody waits for confirmation by switching the satellite off, sir.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]},
   c6:{say:L("压着预警，附则就叫它明知危险而隐瞒。合同作废。","Holding a warning is what the rider calls hiding a known danger. The contract is void."),
    hit:[["hale",L("您刚才自己承认了，先生。","You just said so yourself, sir.")],[N,L("克兰第一次把酒杯放下了。","For the first time, Crane puts his glass down.")]]}}};
 const callOf=(s,c)=>CALL[bluffOf(s)]?.[c];
@@ -123,7 +121,7 @@ function duel(n){const D={place:"lobbyNight",time:n===3?"22:20":"22:00",act:4,
    // A crack nobody was hurt by is still something Crane will try to call an incident.
    out.push(["crane",claim1(s)]);
    if(s.f.override&&!s.f.incident)out.push(["hale",L("没人受伤，先生。那叫有惊无险。","Nobody was hurt, sir. That's a near miss.")]);
-   if(s.f.override)out.push(["crane",L("顺便一提，是你亲手用金钥匙解除了安全锁。你的经理亲眼看见的。","And it was you who unlocked the safety lock with your golden key. Your own manager watched you do it.")]);
+   if(s.f.override)out.push(["crane",L("至于那把金钥匙，我们待会儿再说。","As for that golden key: we'll come to it.")]);
    // The blackout scream comes back: Crane uses it.
    if(s.f.panic)out.push(["crane",L("还有那声尖叫。琪琪全拍下来了。","And that scream. Kiki filmed all of it.")]);
    out.push(["crane",LIE1]);
@@ -174,7 +172,7 @@ const SCENES={
   lines:[["hale",L("玛戈女士的金钥匙，能解除每一道安全锁。","Margot's golden key overrides every lock.")],
    ["hale",L("她去土星度假了，字条上写：「替我照顾好客人。」","From Saturn, her note: “Look after my guests.”")]],
   jump:L("播放玛戈的录音","Play Margot's recording"),coach:L("点下面的「播放玛戈的录音」","Tap “Play Margot's recording” below"),ring:'[data-lf="jump"]',
-  jumpedLines:[["margot",L("今晚会有个人对你笑得特别客气。","A man will smile at you.")],
+  jumpedLines:[["margot",L("今晚会有个人对你笑得特别客气。","A man will smile too politely.")],
    ["margot",L("别让他——","Don't let him—")],
    ["hale",L("客人里藏着一位匿名点评人。","One guest is an anonymous critic.")]],next:"crane"},
  // Crane walks in: the scene moves to the lobby, and how you meet him changes how he treats you.

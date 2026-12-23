@@ -38,7 +38,9 @@ function checkCaps(s){for(const L of ['zh','en']){LANG=L;for(const g of core.bea
   const ci=g.findIndex(l=>l[0]==='clue'),ki=g.findIndex(l=>l.card);if(ci>=0&&g.slice(ci).some(l=>l[0]!=='clue'))fail('a clue must end its group in '+s.at);if(ki>=0&&g.slice(ki+1).some(l=>l[0]!=='clue'))fail('a name card must end its group in '+s.at);
   for(const [who,t] of g){if(who==='clue'||typeof t!=='string')continue;capped++;
   const z=/[\u4e00-\u9fff]/.test(t),n=z?t.replace(/\s/g,'').length:t.split(/\s+/).filter(Boolean).length;if(n>(z?24:14))fail('line over the per-tap cap in '+s.at+' ('+(z?'zh':'en')+' '+n+'): '+t)}}}LANG='zh'}
-function checkLines(s){checkCaps(s);const sc=LIFE.scenes[s.at];for(const l of (resolve(sc.lines,s)||[]).concat(s.res||[])){if(!lineOk(l))fail('bad line in '+s.at+': '+JSON.stringify(l));if(l[0]!=='clue'&&l[0]!=='pick'&&l[0]!=='fx')seen.push((l[0]||'')+': '+l[1][1])}}
+function checkLines(s){checkCaps(s);const sc=LIFE.scenes[s.at];for(const l of (resolve(sc.lines,s)||[]).concat(s.res||[])){if(!lineOk(l))fail('bad line in '+s.at+': '+JSON.stringify(l));if(l[0]!=='clue'&&l[0]!=='pick'&&l[0]!=='fx')seen.push((l[0]||'')+': '+l[1][1]);
+  // Rev 7 §8: reversal 2 is the last beat at 22:00. No duel tap may spend 05:40 before the board does (supervisor round 3).
+  if(/^duel/.test(s.at)&&/05:40|五点四十/.test(JSON.stringify(l)))fail('05:40 said in '+s.at+' before the 22:00 board: '+JSON.stringify(l))}}
 // Random player: picks any available action. Returns the finished state.
 function play(rand,script=[]){
   seen=[];
@@ -93,7 +95,9 @@ const said=re=>seen.some(x=>re.test(String(x).replace(/\[\[|\]\]/g,"")));
 let s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'c2','c4']);
 if(s.ending!=='five'||!s.f.called)fail('calling the satellite bluff with the small print should earn five stars: '+s.ending);
 if(!s.secret)fail('Mrs. Bell should be askable with b1+b3+b4');
-if(!said(/my satellite was in maintenance all day/i)||!said(/docked at 05:40|at 05:40, you docked|at 05:40 you had already docked/))fail('round 2 must be Crane\'s satellite bluff, and the call must say how he knew in time');
+if(!said(/my satellite was in maintenance all day/i)||!said(/saw the swarm at 05:30 this morning/i))fail('round 2 must be Crane\'s satellite bluff, and the call must say how he knew in time (the 05:30 satellite log; 05:40 waits for the 22:00 board)');
+// One accusation, said once: in round 1 Crane only flags the key; the 22:00 help line says it (supervisor round 3).
+if(/顺便一提，是你亲手用金钥匙|it was you who unlocked the safety lock/.test(fs.readFileSync(dir+'life-moon.js','utf8')))fail('the key accusation belongs to the 22:00 help line only');
 if(said(/sloppy, not criminal/))fail('the bluff line must stay frozen after you call it (it swapped under the answer)');
 if(!JSON.stringify(val(LIFE.scenes.plan.lines,{f:{},visited:[],runs:0})).includes('a fine pattering'))fail('17:00 needs the pattering that 20:00 says has stopped');
 // Two honest clues still catch him, but without the lie caught the critic gives four stars.
@@ -146,7 +150,7 @@ for(const at of ['caught','walks'])for(const f of [{override:true},{}]){const ls
  // The reveal is one tap: under the caps, so the name never splits from 05:40.
  const bl=ls[board][1];if(bl[1].split(/\s+/).length>14||bl[0].replace(/\s/g,'').length>24)fail(at+': the 05:40 board line must fit one tap')}
 {const t=JSON.stringify(LIFE.scenes.walks.lines({f:{},hits:0,clues:[]}));if(/Suite 9/.test(t))fail('walks: the narrator must not name Suite 9 when nobody found it')}
-if(!said(/dock crew logged it/i))fail('without the visor, Hale cites the dock crew');
+if(!said(/Fourteen hours before the guests: he knew all along/))fail('without the visor, the 22:00 board says only how early he came');
 // The 21:05 blackout: freezing and following Crane each get their own line on every ending they reach.
 s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'timeout', 'timeout','timeout','drop']);
 if(s.ending!=='saved'||!said(/you froze and a guest ran screaming/)||said(/left a room full of guests/))fail('a blackout timeout needs its own review line on a saved night: '+s.ending);
@@ -204,7 +208,7 @@ if(s.f.cred!==0)fail('three answered clues must use up the credibility and say s
 // The key latches the override: at 21:00 in the Dome you face the crack, and Crane needs a third point.
 s=tour([2, 0, 'dock',0,1,2,'office',1,2,'leave', 0, 0, 'c2','c3','timeout']);
 if(!s.f.override||!s.f.released||s.ending!=='saved')fail('override + release with two clues should be saved: '+s.ending);
-if(!said(/Your own manager watched you do it/)||said(/Everyone saw/))fail('only the people at 17:00 saw the key');
+if(!said(/As for that golden key: we'll come to it/)||!said(/you unlocked the safety yourself/)||said(/Everyone saw/))fail('round 1 flags the key and the 22:00 help line says it, once; only the people at 17:00 saw it');
 if(!said(/My lawyers will call that a safety incident/)||!said(/near miss/))fail('released crack must be claimed by Crane and argued as a near miss');
 s=tour([2, 0, 'dock',0,1,2,'office',0,1,2,'leave', 0, 0, 'c2','c3','c6']);
 if(s.ending!=='quiet')fail('three strong clues should expose Crane after the override: '+s.ending);
