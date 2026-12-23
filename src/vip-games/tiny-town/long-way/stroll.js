@@ -375,10 +375,11 @@ var LongWayStrollApi = (function () {
     var near = cs.filter(function (c) { return c.dist <= JSET_DIST && c.from < S.t + 120; }).sort(function (a, b) { return a.dist - b.dist || a.from - b.from || (a.id < b.id ? -1 : 1); }); // the guide leads to the nearest early moments first
     var route = [];
     for (var i = 0; i < near.length && route.length < 2; i++) if (route.indexOf(near[i].sense) < 0) route.push(near[i].sense);
-    var pickD = function (dist, win) {
-      return cs.filter(function (c) { return route.indexOf(c.sense) < 0 && c.dist <= dist && (c.end - c.from) >= win && c.to - 45 <= S.ctx.sunset - 30 && c.to > S.t + c.dist; })
+    // tt-9 lever (signed plan rev 3, j-bot sloppy 60% > 50%; director 02:2xZ): first a detour that costs real time: 5-8 tiles off, a 45-60 min window
+    var pickD = function (dist, win, minDist, maxWin) {
+      return cs.filter(function (c) { return route.indexOf(c.sense) < 0 && c.dist <= dist && c.dist >= (minDist || 0) && (c.end - c.from) >= win && (c.end - c.from) <= (maxWin || 1e9) && c.to - 45 <= S.ctx.sunset - 30 && c.to > S.t + c.dist; })
         .sort(function (a, b) { return a.dist - b.dist || b.to - a.to || (a.id < b.id ? -1 : 1); })[0] || null; };
-    var d = pickD(JSET_DIST, JSET_WIN) || pickD(JSET_DIST + 2, 45) || pickD(99, 30);
+    var d = pickD(JSET_DIST, 45, 5, JSET_WIN) || pickD(JSET_DIST, JSET_WIN) || pickD(JSET_DIST + 2, 45) || pickD(99, 30);
     var senses = route.slice(); if (d) senses.push(d.sense);
     return { senses: senses, detour: d ? { sense: d.sense, id: d.id, place: d.place, x: d.x, y: d.y, to: d.to, dist: d.dist, win: d.end - d.from } : null };
   }

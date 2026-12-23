@@ -127,6 +127,10 @@ var LongWayMomentsApi = (function () {
       "Ada slides you a crust straight off the stone.", "阿朵从炉石上直接递你一块面包皮。", { needs: { person: { baker: 2 } } }),
     mo("cinnamon_buns", "taste", "bakery", 900, 990, "🥐", "Sunday buns", "周日肉桂卷",
       "Sticky fingers, still warm from the tray.", "手指黏黏的，还带着烤盘的温度。", { weekday: [6] }),
+    /* tt-9b (director WHY-NO-PASS 05:06Z): Day 1 (a Monday) gets a second off-route sense moment, so the ★3 detour
+       can be a planned stop that costs real time (lever: 5-8 tiles off, a 45-60 min window) */
+    mo("cove_still", "quiet", "cove", 400, 450, "🪨", "The cove before anyone", "没人来过的小海湾",
+      "Flat water, one gull, and your own breathing.", "水面平平的，一只海鸥，还有你自己的呼吸。", { weekday: [0] }),
     mo("sunrise_bay", "sight", "cliff", 320, 390, "🌅", "Sunrise over the bay", "海湾日出",
       "The sea turns gold, one wave at a time.", "海面一浪一浪地变成金色。", { weather: CLEAR }),
     mo("lean_on_wind", "quiet", "cliff", 840, 1020, "🌬️", "Leaning on the wind", "倚风而立",
