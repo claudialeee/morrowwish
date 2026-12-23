@@ -206,10 +206,10 @@ check('R7-1: a second tap on a counter (solid tile, no vase) goes; it is matched
  g.tap(3.5,3.5);assert.equal(g.test.hold(),true,'held');const x=s.cat.x,y=s.cat.y;g.tap(3.5,3.5);assert.equal(g.test.hold(),false,'second tap on the same counter goes');g.test.step(1);assert.ok(Math.hypot(s.cat.x-x,s.cat.y-y)>.3,'the cat moved');
 });
 check('R7-5: on a room\'s first tap the risky line is not overwritten by the room intro',()=>{
- for(const st of [2,7]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();const c=s.cat;
+ for(const st of [3,7]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();const c=s.cat;
   // The owner stands one tile off the cat (the close zone makes the tile between them risky); first tap only.
   let done=false;for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]]){const tx=Math.floor(c.x)+dx/2,ty=Math.floor(c.y)+dy/2;if(tx<0||ty<0||tx>9||ty>6)continue;pin(g,c.x+dx,c.y+dy,Math.atan2(-dy,-dx)/DEG);if(!g.test.riskOf([{x:tx+.5,y:ty+.5}])[0])continue;g.tap(tx+.5,ty+.5);if(g.test.hold()){done=true;break}}
-  assert.ok(done,'stage '+st+': a risky first tap');assert.equal(s.started,true);const intro=st===2?/New: sitting next to something you just broke/:/Knock the vase on the locked door/;
+  assert.ok(done,'stage '+st+': a risky first tap');assert.equal(s.started,true);const intro=st===3?/New: sitting next to something you just broke/:/Knock the vase on the locked door/;
   assert.match(g.test.coach(),/You'd be seen: tap again to go/,'stage '+st);assert.match(g.test.coach(),intro,'stage '+st+': the room intro shows with the hold');
   const w=g.test.walk().dest;g.tap(w.x,w.y);assert.equal(g.test.hold(),false);g.test.step(.2);assert.match(g.test.coach(),intro,'and stays after the go');assert.doesNotMatch(g.test.coach(),/tap again to go/,'no stale risky line once walking')}
 });
@@ -244,7 +244,7 @@ check('R8-1: a held walk never lets go by itself while the cat is seen, winding 
  assert.ok(rel>=12,'auto releases '+rel+' of holds '+holds);assert.equal(bad,0,'released in sight '+bad+' of '+rel);assert.equal(movedSeen,0,'frames the cat moved on from a spot in view after an auto-release: '+movedSeen);
 });
 check('R9-1: a one-time rule note that fires during a hold is still shown (above the risky line)',()=>{
- const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(2);const s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);s.started=true;g.tap(5.5,6.5);
+ const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(3);const s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);s.started=true;g.tap(5.5,6.5);
  if(!g.test.hold()){pin(g,4.5,6.5,180);g.tap(3.5,6.5)}assert.equal(g.test.hold(),true,'held');s.susp=1;s.suspSaid=false;g.test.step(1/60);
  assert.match(g.test.coach(),/Suspicion bar: full = caught/);assert.match(g.test.coach(),/tap again to go/);
 });
@@ -293,9 +293,9 @@ check('F2 failsafe: a held walk always goes on the second tap, and an owner who 
  const n=s.events.filter(e=>e.type==='riskyReHold').length;for(let i=0;i<60*4&&g.test.walk();i++){g.test.step(1/60);assert.equal(g.test.hold(),false,'no re-hold after the player chose to go')}assert.equal(s.events.filter(e=>e.type==='riskyReHold').length,n);
 });
 
-check('F1b: the points lift is for the clockless rooms only; a lifted room 2 escape keeps a star, room 3 keeps its points gate',()=>{
- for(const st of [1,2]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();s.started=true;const o=s.owner;o.mode='nap';o.t=1e9;o.path=[];for(const it of s.items)it.state='broken';s.score=0;s.got=g.test.cfg.need;
-  place(g,s.door.x+.5,s.door.y+.5);g.test.step(.5);if(st===1){assert.equal(s.result?.kind,'escape','room 2 lifts');assert.ok(s.result.stars>=1,'room 2 lifted escape keeps a star');assert.ok(s.result.score<g.test.cfg.stars[0],'scenario: under the 1-star points');assert.match(g.el('resultHint').textContent,/^★ \d+ pts ○/,'the checklist does not tick points not reached')}else{assert.ok(g.test.shortBy()>0,'room 3 keeps the gate');assert.notEqual(s.result?.kind,'escape','room 3: no 0-point escape')}}
+check('F1b: the points lift is for the clockless rooms only; a lifted room 2 escape keeps a star, room 4 keeps its points gate',()=>{
+ for(const st of [1,3]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();s.started=true;const o=s.owner;o.mode='nap';o.t=1e9;o.path=[];for(const it of s.items)it.state='broken';s.score=0;s.got=g.test.cfg.need;
+  place(g,s.door.x+.5,s.door.y+.5);g.test.step(.5);if(st===1){assert.equal(s.result?.kind,'escape','room 2 lifts');assert.ok(s.result.stars>=1,'room 2 lifted escape keeps a star');assert.ok(s.result.score<g.test.cfg.stars[0],'scenario: under the 1-star points');assert.match(g.el('resultHint').textContent,/^★ \d+ pts ○/,'the checklist does not tick points not reached')}else{assert.ok(g.test.shortBy()>0,'room 4 keeps the gate');assert.notEqual(s.result?.kind,'escape','room 3: no 0-point escape')}}
  const g=boot(),s=g.s();for(const it of s.items)it.state='broken';s.items[0].state='fall';assert.ok(g.test.shortBy()>0,'a falling pot still counts');
 });
 check('R11-3: the turn line waits while a walk is held, so it never sits beside the risky line',()=>{

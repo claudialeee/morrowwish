@@ -100,9 +100,10 @@ check('a close call in rooms 1-2 takes star 3 at once, says so, and the run goes
  const g2=boot({seed:{act:{tut:1,turnSeen:1}}});g2.tap(1.5,4.5);g2.test.step(.5);assert.equal(g2.el('hudStar').textContent,'★3 ○','before any close call the star 3 chip is open');assert.equal(g2.el('hudStar').getAttribute('aria-label'),"★3: don't get seen moving",'and names the room 1 rule');
 });
 
-check('room 3 is the first room that can be lost',()=>{
- const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(2);const s=g.s();const o=s.owner;o.x=4.5;o.y=6.5;o.mode='dwell';o.t=1e9;o.base=Math.PI;o.ang=Math.PI;o.path=[];
- s.cat.x=2.5;s.cat.y=6.5;g.test.input.drag(0.6,6.5);g.test.step(4);assert.equal(s.result?.kind,'caught','room 3 still catches a cat that never stops');
+check('room 4 (the library) is the first room that can be lost; the bedroom adds only the nap (DIFFICULTY.md)',()=>{
+ {const b=boot({seed:{act:{tut:1,unlocked:3}}});b.test.goStage(2);assert.equal(b.test.cfg.noFail,true,'room 3 cannot be lost');assert.equal(b.test.cfg.need,3);assert.equal(b.s().twist,'nap')}
+ const g=boot({seed:{act:{tut:1,unlocked:3}}});g.test.goStage(3);const s=g.s();const o=s.owner;o.x=4.5;o.y=6.5;o.mode='dwell';o.t=1e9;o.base=Math.PI;o.ang=Math.PI;o.path=[];
+ s.cat.x=2.5;s.cat.y=6.5;g.test.input.drag(0.6,6.5);g.test.step(4);assert.equal(s.result?.kind,'caught','room 4 catches a cat that never stops');
 });
 
 // The honest tell (director change 2): set up a cat walking along a row the owner then turns to.
@@ -212,8 +213,8 @@ check('rooms 1-2: a freeze at the first or the last tell frame keeps star 3; bei
   else{assert.equal(s.star3Lost,false,st+' '+at+' tell frame freeze keeps star 3');}}
  const g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(1);assert.equal(g.test.cfg.noFail,true,'room 2 uses the same rule');
 });
-check('room 3+: suspicion passing the 3-star line says so at once, and the result tip names suspicion, not movement',()=>{
- const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(2);const s=g.s(),c=g.test.cfg;g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);s.susp=c.star3Susp+1;g.test.step(1/60);
+check('room 4+: suspicion passing the 3-star line says so at once, and the result tip names suspicion, not movement',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:3}}});g.test.goStage(3);const s=g.s(),c=g.test.cfg;g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);s.susp=c.star3Susp+1;g.test.step(1/60);
  assert.equal(s.star3Lost,true);assert.equal(s.star3Why,'susp');assert.ok(s.pops.some(p=>p.text===g.test.strings.en.star3Susp),'pop: Too suspicious');
  for(const f of s.fish)f.taken=true;s.got=Math.max(s.fish.length,c.need);s.score=5000;s.susp=0;s.owner.mode='nap';s.owner.t=1e9;s.cat.x=s.door.x+.5;s.cat.y=s.door.y+.5;for(let i=0;i<120&&!s.done;i++)g.test.step(1/60);
  assert.equal(s.result.kind,'escape');assert.equal(s.result.stars,2);assert.equal(s.result.star3Why,'susp');
