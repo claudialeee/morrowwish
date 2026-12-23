@@ -590,6 +590,17 @@ check('locked door (Day 2 Library): walls off the right side, blocks the cat, th
  assert.match(g.test.strings.zh.hint_door,/门/);
 });
 
+check('K5/H1-HUD (plan rev 3): the star 3 chip is on the top bar from frame 1: open while it holds, crossed once seen moving, ticked out the flap with it kept; no xN combo on the bar',()=>{
+ const html=fs.readFileSync(new URL('../src/vip-games/pawsibly-innocent/index.html',import.meta.url),'utf8');
+ assert.match(html,/id="hudStar"[^>]*>★3 ○</,'the chip is in the markup, so it shows before the script runs');assert.doesNotMatch(html,/id="hudCombo"/,'the combo left the bar');
+ {const g=boot();assert.equal(g.el('hudStar').textContent,'★3 ○','frame 1');start(g);g.test.step(.2);assert.equal(g.el('hudStar').textContent,'★3 ○','in play')}
+ {const n=bootStage(0,{rules:'room'}),v=n.s();start(n);pin(n,2.5,0.5,0);place(n,4.5,0.5);n.test.input.drag(6.5,0.5);n.test.step(1);assert.equal(v.star3Lost,true);assert.equal(n.el('hudStar').textContent,'★3 ✗','seen moving: crossed');
+  assert.equal(n.el('hudStar').getAttribute('aria-label'),n.test.strings.en.star3Lost,'and the chip says why to a screen reader')}
+ {const g=boot({seed:{cat:2,unlocked:5,best:{'room-0':{stars:3}},stats:{fish:7},achievements:{x:1}}});const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=1700;s.got=3;place(g,8.6,6.5);
+  g.test.input.drag(9.7,6.5);g.test.step(1);assert.equal(s.result.kind,'escape');assert.equal(s.star3Lost,false);assert.equal(g.el('hudStar').textContent,'★3 ✓','out the flap with it kept: ticked')}
+ {const g=boot();start(g);const s=g.s();s.combo=3;g.test.step(.1);assert.ok(!g.nodes.has('hudCombo')||!/×/.test(g.el('hudCombo').textContent),'no ×N on the bar')}
+});
+
 let failed=0;for(const [status,name,msg] of results){console.log((status==='ok'?'  ok   ':'  FAIL ')+name+(msg?'\n         '+msg:''));if(status!=='ok')failed++}
 console.log(failed?`\n${failed} of ${results.length} Pawsibly act checks failed`:`\nAll ${results.length} Pawsibly act checks passed`);
 // Exit only on a failure: check-source.mjs imports this file and runs more checks after it.

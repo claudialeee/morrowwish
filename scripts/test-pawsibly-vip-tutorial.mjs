@@ -44,10 +44,10 @@ function playTutorial(g,{wrong=null,late=0}={}){const seen=[];let guard=0;
 
 check('a fresh save opens room 1 as the tutorial: a live board and one short prompt, no start card',()=>{
  for(const lang of ['en','zh']){const g=boot({lang});const t=g.test.tutorial();assert.ok(t&&!t.done,lang+': tutorial on');assert.equal(t.step,'walk');
-  assert.ok(t.target,'a glowing target');const [p,star,...more]=g.coach().split('\n');assert.ok(p.length>0,'a prompt');
+  assert.ok(t.target,'a glowing target');const [p,...more]=g.coach().split('\n');assert.ok(p.length>0,'a prompt');
   assert.ok(lang==='en'?words(p)<=8:han(p)<=12,lang+' prompt within 8 words / 12 characters: '+p);
-  // Rule J2: the room 1 star 3 condition shows under the first prompt before the first tap, and nothing else.
-  assert.equal(star,lang==='en'?"★3: don't get seen moving":'★3：动的时候别被看见',lang+': the star 3 condition before the room');assert.equal(more.length,0)}
+  // Plan rev 3 K5: the prompt is one line; the room 1 star 3 condition lives on the top bar chip from frame 1.
+  assert.equal(more.length,0,lang+': one line');assert.equal(g.el('hudStar').textContent,'★3 ○',lang+': the star 3 chip before the first tap')}
 });
 
 check('each verb once on its target, in order; every prompt within 8 words or 12 characters',()=>{
@@ -315,6 +315,25 @@ check('F3 failsafe (round 11): the freeze wait lifts after 3 taps off the cat or
 check('F4 failsafe (supervisor): any guide step other than freeze moves on by itself after 4 taps off its target',()=>{
  const g=boot(),s=g.s();assert.equal(g.test.tutorial().step,'walk');for(let k=0;k<3;k++){g.tap(9.5,0.5);g.test.step(.2)}assert.equal(g.test.tutorial().step,'walk','3 taps: still the walk step');
  g.tap(9.5,0.5);g.test.step(.2);assert.equal(g.test.tutorial().step,'freeze','the 4th moves on');assert.ok(s.events.some(e=>e.type==='tutSkipAuto'));
+});
+
+check('F5 failsafe (supervisor re-check): the freeze step before the turn also moves on, after 4 taps off the spot or 25 s, with no reward for a skip',()=>{
+ for(const mode of ['taps','idle']){const g=boot(),s=g.s();const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);assert.equal(g.test.tutorial().step,'freeze',mode+': scenario');
+  if(mode==='taps'){for(let k=0;k<3;k++){g.tap(9.5,0.5);g.test.step(.3)}assert.equal(g.test.tutorial().turned,false,'3 taps: not yet');g.tap(9.5,0.5)}else{g.test.step(20);assert.equal(g.test.tutorial().turned,false,'20 s: not yet');g.test.step(6)}
+  for(let i=0;i<60*8&&g.test.tutorial().step==='freeze';i++)g.test.step(1/60);assert.equal(g.test.tutorial().step,'fish',mode+': on to the fish');assert.equal(s.done,false);assert.equal(s.star3Lost,false)}
+ const g=boot();const pops=()=>g.test.audio.count().bonus||0;const b=pops();for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.2)}assert.equal(g.test.tutorial().step,'freeze');assert.equal(pops(),b,'a skipped step plays no reward sound');
+});
+
+check('K1/H1 (plan rev 3): each guide failsafe says why in one line: a lifted freeze says the cat froze for you, a skipped step says it was skipped, then the guide goes on',()=>{
+ for(const lang of ['en','zh']){const X=boot({lang}).test.strings[lang];
+  {const g=boot({lang});const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.1)}g.test.step(.1);
+   assert.equal(g.coach(),X.tutFroze,lang+': before the turn, the lift says why')}
+  {const g=boot({lang});const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);const t1=g.test.tutorial();g.tap(t1.target.x+.5,t1.target.y+.5);
+   for(let i=0;i<80&&!g.test.tutorial().wait;i++)g.test.step(.05);assert.equal(g.test.tutorial().wait,true,lang+': scenario waits');for(let k=0;k<3;k++){g.tap(9.5,0.5);g.test.step(.1)}g.test.step(.1);
+   assert.equal(g.coach(),X.tutFroze,lang+': after the turn, the lift says why')}
+  {const g=boot({lang});for(let k=0;k<4;k++){g.tap(9.5,0.5);g.test.step(.1)}assert.equal(g.test.tutorial().step,'freeze');assert.equal(g.coach(),X.tutSkipped,lang+': the skip says why');
+   g.test.step(2.5);assert.notEqual(g.coach(),X.tutSkipped,lang+': then the next prompt');assert.ok(!/\n/.test(g.coach()),lang+': one line')}
+  assert.ok(words(X.tutFroze)<=8&&han(X.tutFroze)<=12&&words(X.tutSkipped)<=8&&han(X.tutSkipped)<=12,lang+': short')}
 });
 
 const bad=results.filter(r=>r[0]!=='ok');

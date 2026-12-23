@@ -311,6 +311,11 @@ check('S1 (supervisor): a hold that starts right after the turn line shows only 
  assert.equal(both,0,'frames with the turn and risky lines together');assert.equal(early,0,'turn line inside the first 6 s');
 });
 
+check('S2 (supervisor re-check): while the turn line shows, the cat in a box carries no box tag (no "go now" beside "stop first")',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);const s=g.s(),b=s.boxes[0];place(g,b.x+.5,b.y+.5);s.started=true;s.note={k:'turnSee',t:s.time};
+ assert.equal(g.test.catTag(),null,'no box tag under the turn line');g.test.step(6.2);s.note=null;assert.match(String(g.test.catTag()),/^box/,'the box tag is back after it');
+});
+
 const bad=results.filter(r=>r[0]!=='ok');
 for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
 if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tap checks failed`);process.exit(1)}
