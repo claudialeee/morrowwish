@@ -35,7 +35,7 @@ for (const lang of ['zh', 'en']) {
   }
 }
 
-// Supervisor 03:1xZ item 4: in every later fight YOUR cat out of reach comes before the Duo and Ultimate lines.
+// Later fights: 🏃 too far shows when nothing ready can hit from where my cat stands (Duo and Ultimates can).
 {
   const gctx = vm.createContext({ console, setTimeout, clearTimeout, Math, JSON, Date });
   gctx.window = gctx; gctx.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} };
@@ -49,9 +49,12 @@ for (const lang of ['zh', 'en']) {
     const g = Object.create(G); g.isTouch = true;
     let line = '';
     for (let k = 0; k < 20; k++) { b.t += 0.1; line = G._battleGoalLineInner.call(g, b); }
-    check(/^🏃/.test(line), `${lang}: Duo and Ultimate ready, my cat 400 px off for 2 s: the line says too far (${line})`);
-    me.y = 260; b.t += 0.1; line = G._battleGoalLineInner.call(g, b);
-    check(/^💞/.test(line), `${lang}: back in reach, the Duo line returns (${line})`);
+    // Supervisor round 2 (rule H2): the Duo and the Ultimates hit from any distance, so their lines stay ahead of too far.
+    check(/^💞/.test(line), `${lang}: Duo ready, my cat 400 px off for 2 s: the Duo line stays (it hits from any distance) (${line})`);
+    b.duoReady = () => false; line = G._battleGoalLineInner.call(g, b);
+    check(/^💥/.test(line) && /🙈|S/.test(line), `${lang}: Ultimate ready far off: its cost line stays (${line})`);
+    b.canUltimate = () => false; b.t += 0.1; line = G._battleGoalLineInner.call(g, b);
+    check(/^🏃/.test(line), `${lang}: neither ready, 2 s out of reach: the line says too far (${line})`);
   }
 }
 // Fight 1's finish step ("empty its spirit") also says walk closer when out of reach.
