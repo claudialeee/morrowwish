@@ -9,7 +9,8 @@ const fail=m=>{throw Error('Elsewhere VIP picker: '+m)};
 const WANT=['moon','tokyo','amalfi','maldives','paris'],CUT=['iceland','swiss','monday'];
 const page=fs.readFileSync(dir+'index.html','utf8'),dreams=fs.readFileSync(dir+'dreams.js','utf8');
 // The page loads each shipped life (cache-busted) before the engine and dreams.js, and no other life file.
-const srcs=[...page.matchAll(/<script defer src="\/elsewhere\/([^"?]+)(\?v=[^"]+)?"><\/script>/g)].map(m=>({f:m[1],v:m[2]}));
+// Any script tag form counts (defer or not, other attributes), so an extra life cannot slip in another way.
+const srcs=[...page.matchAll(/<script\b[^>]*\bsrc="\/elsewhere\/([^"?]+)(\?v=[^"]+)?"/g)].map(m=>({f:m[1],v:m[2]}));
 const lifeFiles=srcs.filter(x=>/^life-(?!engine)/.test(x.f));
 const pos=f=>srcs.findIndex(x=>x.f===f);
 if(lifeFiles.map(x=>x.f.slice(5,-3)).sort().join()!==[...WANT].sort().join())fail('index.html must load exactly the five life files, got '+lifeFiles.map(x=>x.f).join(','));

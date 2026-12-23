@@ -122,7 +122,8 @@ for(const lv of [1,2,3,4]){const got=[...(firstSeen[lv]||[])].sort().join(',');i
 const dreams=fs.readFileSync(dir+'dreams.js','utf8'),idx=fs.readFileSync(dir+'index.html','utf8');
 if(!/K=new Set\(\["morrowwish\.language"/.test(idx))fail('bar C: the VIP page must share the homepage language key unprefixed');
 if(/navigator\.language/.test(dreams)||!/getItem\("morrowwish\.language"\)[\s\S]{0,200}return "zh"\}\)\(\);/.test(dreams))fail('bar C: with no saved choice the game must open in Chinese');
-if(!/<script defer src="\/elsewhere\/life-tokyo\.js[^"]*"><\/script>\s*<script defer src="\/elsewhere\/life-engine\.js/.test(idx))fail('index.html must load life-tokyo.js before the engine');
+// Five lives load before the engine (integration 10), so order is checked, not adjacency.
+{const iL=idx.search(/<script defer src="\/elsewhere\/life-tokyo\.js\?v=[^"]+"><\/script>/),iE=idx.indexOf('<script defer src="/elsewhere/life-engine.js');if(iL<0||iE<0||iL>iE)fail('index.html must load life-tokyo.js before the engine')}
 if(!stats.payoffs)fail('no last-round payoff was ever shown');
 console.log(`Elsewhere VIP tokyo: ${pairs} bilingual pairs; ${stats.runs} nights (${careful} careful) all end; endings ${JSON.stringify(endings)}, secret ${stats.secret}; `+
  `lost (★1) ${stats.lost}, only after a nod at credibility 0; level 1 never loses; 18:28 payoff on ${stats.payoffs} last-round screens; ${stats.taps} taps one sentence each; ${stats.screens} screens, at most ${stats.maxInstr} instruction text; bar C homepage language`);

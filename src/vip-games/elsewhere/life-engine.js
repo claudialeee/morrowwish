@@ -93,7 +93,7 @@ function splitLine(l){
  if(life&&life.oneSentence){const parts=[];let open=0;
   // A sentence end inside an open quote 「…」 or “…” does not end the tap.
   for(const x of sentences.map(x=>x.trim()).filter(Boolean)){if(open>0)parts[parts.length-1]+=(zh?"":" ")+x;else parts.push(x);open=Math.max(0,open+(x.match(/[「“]/g)||[]).length-(x.match(/[」”]/g)||[]).length)}
-  if(parts.length>1)return parts.flatMap(x=>splitLine([l[0],x.replace(/\u2024/g,".")]))}
+  if(parts.length>1)return parts.flatMap(x=>splitLine([l[0],x.replace(/\u2024/g,".").replace(/\u2236/g,":")]))}
  if(size(t)<=cap&&sentences.filter(x=>x.trim()).length<2)return [[l[0],l[1]]];
  // Taps show groups of lines now, so whole sentences pack back into lines up to the cap.
  const out=[];let line="";const put=x=>{if(line){out.push(line);line=""}line+=x};

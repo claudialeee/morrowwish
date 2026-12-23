@@ -120,7 +120,7 @@ for(const n of [1,2,3])for(const t of LIFE.scenes['duel'+n].claim[1])if(!oneSent
 for(const t of ['他下夜班在睡觉。谁也别想上楼。','咖啡馆里，他常坐的那个位子今天空着。','你第一次绕到面包店朝另一条街的橱窗。','招的是圣诞季的临时工，不是接替你的人。','书店九点半才开门，店里只有你一个人在梯子上。','口袋里那张字条，三个月你写了又撕了十几张。','去机场的大巴六点五十开，七点你就不在这条街上了。','他早上求我：烤好之前，别让你上去。','还没好。再等等。']){const parts=t.match(/[^。！？]+[。！？」]*/g);if(!parts.every(p=>seenText.has(p)))fail('plant or reveal line never shown: '+t)}
 // Bar C: the life opens in the homepage's language; with nothing saved, that is Chinese.
 {const d=fs.readFileSync(dir+'dreams.js','utf8');if(!/localStorage\.getItem\("morrowwish\.language"\)/.test(d)||!/return "zh"\}\)\(\);/.test(d)||/nav\.startsWith\("en"\)/.test(d))fail('the Elsewhere page must default to zh like public/lang.js')}
-const pg=fs.readFileSync(dir+'index.html','utf8');if(!/life-paris\.js[^"]*"><\/script>\s*\n\s*<script defer src="\/elsewhere\/life-engine\.js/.test(pg))fail('index.html must load life-paris.js before the engine');
+const pg=fs.readFileSync(dir+'index.html','utf8');{const iL=pg.search(/<script defer src="\/elsewhere\/life-paris\.js\?v=[^"]+"><\/script>/),iE=pg.indexOf('<script defer src="/elsewhere/life-engine.js');if(iL<0||iE<0||iL>iE)fail('index.html must load life-paris.js before the engine')}
 for(const f of ['paris-window','paris-stairs'])if(!fs.existsSync(dir+'life/'+f+'.svg'))fail('placeholder art missing: '+f);
 for(const f of Object.values(LIFE.art))if(!fs.existsSync(dir+'life/'+f+'.svg'))fail('art file missing: '+f);
 // The engine options are on for Paris and off for Moon (Moon keeps packing lines).
