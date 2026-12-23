@@ -234,13 +234,19 @@ const patienceFor=()=>cap(12000/(Math.max(1,(W-84)*(bottom()-top()))/Math.max(1,
 const sense=f=>f.sp.sense*Math.max(.95,Math.min(1,scale))*(run.rules.shy?.5:1);
 // Grow & Show: tank-wide pops ("Hungry rush!", a twist, "Swam off!") come at least 1 s apart, so two never print over each other.
 let gWideAt=-1e9,gWideLive=-1e9,gPlacedNow=[];/* gPlacedNow: the fish tags drawn this frame (the teach labels keep off them) */// gWideAt: when the last queued wide pop shows; gWideLive: when one last went up
+/* aquarium-12: a cause pop (why a scoop was wasted or a fish sulked) stays 2.2 s, long enough to read; calls to action keep 0.9 s */
+function causePop(t){const l=L();return [l.gWasteFull,l.gWasteSpare,l.gStrayFed,l.gSulkCause,l.overfed].includes(t)||!!l.gMissPop&&String(t).startsWith(l.gMissPop.split('{')[0]);}
+let gLongPop=null;
 function addPop(x,y,text,bad,wide,queued){if(!wide&&run&&run.noRefill&&growPop&&growPop(x,y,text,bad))return;
  if(wide&&!queued&&run&&run.noRefill){const now=performance.now(),at=Math.max(now,gWideAt+1000),r0=run;gWideAt=at;
   if(at>now){const go=()=>{if(run!==r0||r0.ended)return;if(state==='paused'){setTimeout(go,250);return;}addPop(x,y,text,bad,wide,true);};setTimeout(go,at-now);return;}}
  if(wide)gWideLive=performance.now();// wide: a tank-wide pop, not a fish's// Grow & Show: a fish's pop is drawn with the tags
- const e=document.createElement('span');e.className='pop'+(bad?' bad':'');e.style.top=y+'px';e.textContent=text;tank.appendChild(e);
+ const long=!!bad&&!!wide&&!!run&&run.mode==='grow'&&!!run.noRefill&&causePop(text);
+ const e=document.createElement('span');e.className='pop'+(bad?' bad':'')+(long?' long':'');e.style.top=y+'px';e.textContent=text;
+ if(wide){if(gLongPop?.isConnected&&gLongPop.style.top===e.style.top)gLongPop.remove();gLongPop=long?e:null;}/* a newer wide pop on the same row replaces a long one */
+ tank.appendChild(e);
  // Keep the whole label inside the tank, whatever its length in either language.
- const hw=e.offsetWidth/2+8;e.style.left=cap(x,Math.min(W/2,hw),Math.max(W/2,W-hw))+'px';setTimeout(()=>e.remove(),900);}
+ const hw=e.offsetWidth/2+8;e.style.left=cap(x,Math.min(W/2,hw),Math.max(W/2,W-hw))+'px';setTimeout(()=>e.remove(),long?2200:900);}
 const mult=()=>Math.min(5,1+Math.floor(run.streak/3));
 function breakCombo(){run.streak=0;run.combo=0;}
 let dropTold=false;
@@ -670,7 +676,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
  // addPop's fish pops in a grow run: tie the pop to the fish it was raised over (within 70 px), else leave it to the tank.
  let gPops=[],lastPops=[],lastBub=[];
  growPop=(x,y,text,bad)=>{const fs=run.fish;let k=-1,d=70;fs.forEach((f,i)=>{const e=Math.hypot(f.x-x,f.y-f.size-y);if(e<d){d=e;k=i;}});
-  if(k<0)return false;gPops=gPops.filter(q=>q.k!==k);const l=L(),cause=bad&&[l.gWasteFull,l.gWasteSpare,l.gStrayFed,l.gSulkCause].includes(text);gPops.push({k,text,bad,t0:performance.now(),life:cause?2200:900});return true;};/* aquarium-12: a cause pop (why a scoop was wasted or a fish sulked) stays long enough to read */
+  if(k<0)return false;gPops=gPops.filter(q=>q.k!==k);const cause=bad&&causePop(text);gPops.push({k,text,bad,t0:performance.now(),life:cause?2200:900});return true;};/* aquarium-12: a cause pop (why a scoop was wasted or a fish sulked) stays long enough to read */
  hook('newRun',()=>{gPops=[];});// scorer C 06a9cb01: the Day 2 'Adult!' pop was still up on Day 3's first frame
  if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{growCore:{
   start:i=>{startGrow(i||0);return true;},
@@ -1464,7 +1470,7 @@ hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coac
 // lesson: once its taught steps are done; a replay: at 20 s of play, or at once when the first is filled). J4: the first result
 // card says what tomorrow adds (Day 2 has a clock: its cards' full-pay timers).
 const G_J3_AT=20,G_J3_FOOD=3,G_J3_LIFT=25,G_HOLD_MAX=12,gWaste=r=>(r.wasted|0)+(r.ext.grow?.overfed|0)+(r.ext.growDays?.spareFed|0);
-Object.assign(T.en,{gStar3W:'every scoop to an order fish',gStar3Rule:'★3: feed only order fish',gFullPayIn:'{c}: full pay {n} s left',gStar3Lost:'★3 gone: {n} scoops wasted',gMoreOrder:'One more order: 1 adult green',gTomorrow:'Tomorrow: pick 1 of 2 orders, with a clock'});
+Object.assign(T.en,{gStar3W:'every scoop to an order fish',gStar3Rule:'★3: no wasted scoops',gFullPayIn:'{n} s full pay: {c}',gMixNoun:'mixed',gStar3Lost:'★3 gone: {n} scoops wasted',gMoreOrder:'One more order: 1 adult green',gTomorrow:'Tomorrow: pick 1 of 2 orders, with a clock'});
 /* story chapter 1 (STORY-OUTLINE rev 1, director signed after 05:28Z): text and DOM cards on the existing days, visitors and art */
 Object.assign(T.en,{gMinaAsk:'Mina knocks: “Our class fish corner still needs {o}.”',gWall:'Keep-the-shop wall: {n} / 12 shells',gSilKick:'Album · last page',gTaleGo:'CONTINUE',gSil:'??? · let go with Pearl',gNoticeKick:'On the door, as you close up:',gNotice:'After the spring tide this shop comes down · Harbour Board'});
 Object.assign(T.en,{gJ3Later:'That order left',gAutoWait:'Waiting on (no food spent)'});Object.assign(T.zh,{gJ3Later:'这单走了',gAutoWait:'自动继续等（不花鱼食）'});
@@ -1472,7 +1478,7 @@ Object.assign(T.en,{gJ3Later:'That order left',gAutoWait:'Waiting on (no food sp
 // bell (or Show) an unfilled second order is withdrawn before the stars, so Day 1 stays unlosable (J1)
 const gJ3Drop=(r,pop)=>{const e=r.ext.growDays;if(!e||!e.j3Line)return false;const i=r.cfg.order.fish.indexOf(e.j3Line);if(i<0)return false;
  const s=gOrderState(r);if((s.got?.[i]|0)>=e.j3Line.n)return false;r.cfg.order.fish.splice(i,1);r.cfg.goal-=e.j3Line.n;e.j3Line=null;e.j3Dropped=true;if(pop)addPop(W/2,top()-30,L().gJ3Later,false,true);hud();return true;};
-Object.assign(T.zh,{gStar3W:'每勺都喂给订单鱼',gStar3Rule:'★3：每勺都喂给订单鱼',gFullPayIn:'{c}：满额还剩 {n} 秒',gStar3Lost:'★3 没了：浪费了 {n} 勺',gMoreOrder:'又来一单：1 条成年绿鱼',gTomorrow:'明天：两张单子选一张，还有时钟'});
+Object.assign(T.zh,{gStar3W:'每勺都喂给订单鱼',gStar3Rule:'★3：每勺都喂给订单鱼',gFullPayIn:'{c}单：满额还剩 {n} 秒',gMixNoun:'混合',gStar3Lost:'★3 没了：浪费了 {n} 勺',gMoreOrder:'又来一单：1 条成年绿鱼',gTomorrow:'明天：两张单子选一张，还有时钟'});
 Object.assign(T.zh,{gMinaAsk:'小米敲门：“我们班要办鱼角，还缺 {o}。”',gWall:'留店墙：{n} / 12 枚心意贝壳',gSilKick:'鱼册 · 最后一页',gTaleGo:'继续',gSil:'？？？ · 和珍珠一起放走的',gNoticeKick:'关店门时，门上贴着：',gNotice:'大潮后本店拆除 · 港务会'});
 /* the album's last page: an existing fish drawn by paintFish, blacked out by CSS (.g-sil canvas); the real silhouette fish is a later art slot (PROMPTS.md) */
 const gSilUi=(cls)=>h('div',{class:cls},h('span',{class:'small g-sil-kick'},L().gSilKick),fishPortrait(0,true),h('span',{class:'g-sil-cap'},L().gSil));
@@ -1512,7 +1518,7 @@ hook('hud',r=>{let el=$('gStar3Hud');if(!el){el=h('small',{id:'gStar3Hud',class:
  /* aquarium-12: from Day 4 the same top-bar line counts down the picked order whose full pay ends soonest (Day 4's rare card has 12 s) */
  const cd=(()=>{if(!r||r.mode!=='grow'||!r.ext.growDays||r.index<=2||!r.cfg.board||r.ended||!(state==='playing'||state==='paused'))return null;const e=r.ext.growDays,gone=r.cfg.time-r.time;let b=null;
   for(const c of r.cfg.board){const k=G_BOARD[r.index]?.cards[c.k],secs=k?.secs;if(!secs||e.shown||e.cardAt?.[c.k]!=null)continue;const left=Math.ceil(secs-gone);if(left>0&&(!b||left<b.left))b={left,k};}return b;})();
- if(cd){const t=tr(L().gFullPayIn,{c:gCardName(cd.k),n:cd.left});el.hidden=false;el.classList.remove('aside','lost');if(el.textContent!==t)el.textContent=t;return;}
+ if(cd){const l=L(),ty=new Set(cd.k.lines.map(x=>x[1])),t=tr(l.gFullPayIn,{c:ty.size===1?l.gNoun[cd.k.lines[0][1]]:l.gMixNoun,n:cd.left});el.hidden=false;el.dataset.cd='1';el.classList.remove('aside','lost');if(el.textContent!==t)el.textContent=t;return;}delete el.dataset.cd;/* the full-pay line is the day's money clock: bar B's aside (bubble countdown, pair tag) never hides it */
  const on=!!r&&r.mode==='grow'&&!!r.ext.growDays&&r.index<=2&&!r.ended&&(state==='playing'||state==='paused');el.hidden=!on;el.classList.toggle('aside',on&&teach);if(!on)return;
  const n=gWaste(r),l=L(),t=n?tr(l.gStar3Lost,{n}):l.gStar3Rule;if(el.textContent!==t)el.textContent=t;el.classList.toggle('lost',n>0);});
 // 8d (director 22:31Z, REFERENCES 8): the fish kept at home swim in the next day's tank for its first 8 s (shared paintFish art,
@@ -1931,6 +1937,6 @@ hook('hud',()=>{const u=document.querySelector('.under');if(showBtn.hidden||inne
 /* bar B (PLAN.md): an instruction tag (先喂 on the fish to feed first, or one fish's 快冒泡了 / 要闹脾气了) is one text; while it shows the ★3 line
    hides (Days 1-3), so with the coach line at most 2 show. A tank-wide pop (900 ms) holds the tag (gPairTag). Registered last, so it runs after every other hud hook */
 hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playing'||!r.cfg.order?.fish?.length)return;const ro=growRoles(r);if(!r.fish.some(f=>gPairTag(r,f,ro))&&!gOneCd(r,r.fish,ro))return;
- const s3=$('gStar3Hud');if(s3)s3.classList.add('aside');});
+ const s3=$('gStar3Hud');if(s3&&!s3.dataset.cd)s3.classList.add('aside');});
 size();setLang(lang,true);choose(0);show(homeFor('grow'));hud();previous=performance.now();requestAnimationFrame(animate);
 })();
