@@ -16,7 +16,7 @@ check('B fix 2: one lunge float on the player, none piled on the boss',()=>{
  assert.match(rc,/if\(hit\)b\.vfx\.text\(me\.x,me\.y-92,tr\(\["被扑中了！","Hit!"\]\)/);/* starbell-10b: the grade (准！/早了) floats on the player; a hit float stays short (the 准 mark is on the HUD) */assert.match(rc,/b\.vfx\.text\(me\.x,me\.y-70,tr\(PT\.perfect\),TONE\.gold,28\)/);
  assert.doesNotMatch(rc,/好闪避！打倒它！|它累了，现在打倒它！/);});
 check('B fix 2: the finish-pick tag fits its button; the combo badge sits clear of the enemy card on phones',()=>{
- assert.deepEqual(lc.TXT.ultShort,['经验×1.5','XP ×1.5']);
+ assert.deepEqual(lc.TXT.ultShort,['必杀 +经验','Ult +XP']);/* starbell-10c item 10: plan row 52 words */
  assert.match(bj,/const x=W-56,y=this\.game\.isTouch\?this\.H-this\.bottomMargin-26:Math\.max\(this\.topMargin\+60,115\);/);});
 check('B fix 3: the prep card and battle banners are opaque',()=>{
  assert.match(css,/html #panel>\.card\{background:#fffaf0!important;backdrop-filter:none!important\}/);

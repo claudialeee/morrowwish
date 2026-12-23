@@ -2027,7 +2027,7 @@ class Game {
       return (document.documentElement.lang||'en').toLowerCase().startsWith('zh')?'zh':'en';
     };
     const battle=this.scene==='battle';
-    /* starbell-10 (scorer B 9d en 054, D5): one banner at a time; while the lunge warning is up no toast is drawn over it */if(battle&&this.battle?._vipLungeOpen)return;
+    /* starbell-10 (scorer B 9d en 054, D5): one banner at a time; while the lunge warning is up no toast is drawn over it */if(battle&&this.battle?._vipLungeOpen){this.battle._sbHeldToast=msg;return;}/* starbell-10c item 4: held, shown when the banner closes */
     const message=localized
       ?String(currentLocale()==='zh'?(msg.zh??msg.en??''):(msg.en??msg.zh??''))
       :String(msg);

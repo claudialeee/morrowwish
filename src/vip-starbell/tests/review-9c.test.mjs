@@ -24,7 +24,7 @@ check('F en guess 2 (H2): once the dodge makes the player safe, the lunge banner
  assert.match(rc,/function lungeSafe\(L,me\)\{if\(!me\|\|!L\.safe\?\.has\(me\)\|\|L\.safeShown\)return;/);assert.match(rc,/\["✓ 躲开了！等它扑空","✓ Dodged! Let it miss"\]/);
  assert.equal((rc.match(/L\.safe\.add\(f\);lungeSafe\(L,me\);/g)||[]).length,2);assert.match(rc,/L\.safe=new Set\(\);L\.safeShown=false;/);});
 check('F en guess 1 (H2): the shields after a missed echo are named on the cats as the allies\' one-time cover',()=>{
- assert.match(rc,/\["没答上 · 伙伴替你解围了这一次","Missed · allies covered you, once"\]/);});
+ assert.match(rc,/\["没答上 · 伙伴替你解围了这一次","Missed · team covered"\]/);});
 check('r2 #2: the slot-2 note shows on the wild fight 3 prep card beside the bench (the bench rule hid it)',()=>{assert.match(css,/\.card:has\(\.sb-bench\)>:not\(h2\):not\(\.sb-bench\):not\(\.card-close\):not\(\.sb-prep-new\)\{display:none!important\}/);});
 check('F en guess 5: the panel opens at once, never half-faded over the map',()=>{assert.match(css,/html #panel\.panel\.open\{animation:none!important;opacity:1!important\}/);});
 console.log('review-9c: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

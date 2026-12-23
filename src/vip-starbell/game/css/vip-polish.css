@@ -84,6 +84,8 @@ html .toast.toast-battle{background:#fffbea!important;backdrop-filter:none!impor
 /* starbell-10 item 10 (H3): the hand-finish price on the attack control during the finish pick */
 html #stage #battle-ui #mv-basic .sb-fp-keep{display:block;font-size:12px;line-height:1.15;font-weight:800;white-space:nowrap;margin:2px auto 0;color:#5a3a00}
 /* starbell-10b (supervisor, item 9): the attack name is two lines plus its price, so its cooldown chip sits above the button, not on "Fluff" */html #battle-ui .move-bar .move#mv-basic .cd{top:-15px!important}
+/* starbell-10c bar 6: the HP fill takes the track corners */html #battle-ui .battle-enemy-track{overflow:hidden!important}html #battle-ui #battle-enemy-hp-fill{border-radius:inherit!important}
+html #sb-rpg-card .rc-pick .rc-cost{display:block;font-size:12px;font-weight:600;opacity:.8;margin-top:2px}
 /* Garden hotspots: when the garden layer is inactive (map, battle) its hidden buttons drop out of layout instead of
    sitting past the phone edge, and the facility button's art-anchored x (world.js, up to ~91% on a cropped
    portrait garden) is clamped so the whole button and its label stay on screen. Wide screens are unchanged. */

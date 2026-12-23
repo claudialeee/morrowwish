@@ -42,7 +42,7 @@ export const SKYE=Object.freeze({
  intro:["栖蓝是镇上给大家带路的小猫，刚才陪你去了旧铃房。","Skye is the little cat who guides everyone around town. She just came with you to the old bell room."],
  hurt:["（爪子擦破了，地图也被风吹进了水里）我不去了——每次带路都绕圈，大家都笑我。","(Her paw is scraped and her map blew into the water.) I'm not coming. I always lead us in circles, and everyone laughs."],
  ask:["你要怎么做？","What do you do?"],
- picks:[{id:"draw",label:["陪栖蓝把地图重画一遍","Redraw the map with Skye"]},{id:"go",label:["相信她，让她自己画阿婆回家的路","Trust her to draw Gran's way home alone"]}],
+ picks:[{id:"draw",label:["陪栖蓝把地图重画一遍","Redraw the map with Skye"],cost:["一起画：她记住这条路","Together: she learns the way"]},{id:"go",label:["相信她，让她自己画阿婆回家的路","Trust her to draw Gran's way home alone"],cost:["放手：她自己闯，更有底气","Let go: she finds it herself"]}],/* starbell-10c row 46 (H3): each choice names what it changes; neither costs a resource */
  after:{draw:["栖蓝：……好吧。就画一遍。","Skye: …Fine. Just once."],go:["栖蓝：……你真信我？那……我试试。你别笑。","Skye: …You really trust me? Then… I'll try. Don't laugh."]}});
 const hero=S=>S?.cats?.find(c=>c?.protagonist)||null;
 const xpNext=l=>globalThis.State?.xpToNext?.(l)||(20+l*l*8);
@@ -125,7 +125,7 @@ export function showWinCard(doc,card,onDone){
  // scorer B afa36e3f #3/#8: a clear win beat, then rewards, one memory line and one Next; everything else folds into Details.
  const more=el(doc,"details","rc-more");more.append(el(doc,"summary",null,tr(["详情","Details"])));
  /* starbell-10 (scorer B 9d zh 044 / en 042: "a wall of text"): the first card shows at most 4 lines on its face: the win with its reward, the level-up, the 准 mark with its skill comment, and what gets harder next (J4). The rest folds into Details. */const F=!!card.first,face=F?more:box;
- if(card.result){const t=String(card.result.title||"");box.append(el(doc,"h2",null,/胜利|Victory/i.test(t)?t:tr(["胜利！","Victory! "])+t));if(card.result.reward)box.append(el(doc,"div","rc-small",card.result.reward));for(const line of card.result.lines||[])if(line)more.append(el(doc,"div","rc-small",line));if(card.result.node)more.append(card.result.node);}
+ if(card.result){const t=String(card.result.title||"");box.append(el(doc,"h2",null,/胜利|Victory/i.test(t)?t:tr(["胜利！","Victory! "])+t));if(card.result.reward)(F?more:box).append(el(doc,"div","rc-small",card.result.reward));/* starbell-10c item 8: the first card face is the win, the level, the mark and what comes next */for(const line of card.result.lines||[])if(line)more.append(el(doc,"div","rc-small",line));if(card.result.node)more.append(card.result.node);}
  if(card.growth){const g=card.growth;
   if(!card.result)box.append(el(doc,"h2",null,tr(["胜利！这一战的成长","Victory! What this fight gave you"])));
   box.append(el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));
@@ -161,7 +161,7 @@ export function showSkyeCard(doc,onPick){
  const {box,close}=shell(doc);let chosen=null;
  box.append(el(doc,"div","rc-who",tr(SKYE.who)),el(doc,"div","rc-small rc-intro",tr(SKYE.intro)),el(doc,"div","rc-line",tr(SKYE.hurt)),el(doc,"div","rc-small",tr(SKYE.ask)));
  const row=el(doc,"div","rc-picks"),go=el(doc,"button","rc-go",tr(["就这样","That's it"]));go.type="button";go.disabled=true;
- for(const p of SKYE.picks){const b=el(doc,"button","rc-pick");b.type="button";b.setAttribute("aria-pressed","false");b.append(el(doc,"b",null,tr(p.label)));
+ for(const p of SKYE.picks){const b=el(doc,"button","rc-pick");b.type="button";b.setAttribute("aria-pressed","false");b.append(el(doc,"b",null,tr(p.label)));if(p.cost)b.append(el(doc,"span","rc-cost",tr(p.cost)));
   /* director 19:30Z fix 3: one tap on a pick is the answer (the path from the win to wild fight 2 loses a tap) */b.onclick=()=>{chosen=p.id;for(const x of row.children)x.setAttribute("aria-pressed",String(x===b));go.disabled=false;go.onclick();};row.append(b);}
  /* starbell-7 (scorer B 08423fd4 crit 2 #1): one popup fewer after the first win. Skye's reply rides a toast and the card closes on the pick. */
  go.onclick=()=>{if(!chosen)return;onPick?.(chosen);close();globalThis.window?.__game?.toast?.({zh:SKYE.after[chosen][0],en:SKYE.after[chosen][1]});/* called as a method: toast() reads this.scene */};
