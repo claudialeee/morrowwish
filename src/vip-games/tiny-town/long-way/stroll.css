@@ -492,7 +492,8 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 @media (prefers-reduced-motion:reduce){.nz-jdet{animation:none}}
 
 /* tt-10 bar B (PLAN.md): one 'what to do now' line at a time; the HUD keeps the clock and the stars, never sums or multipliers in play */
-.nz-lean-off{visibility:hidden!important;pointer-events:none!important}
+.nz-lean-off:not(#nzCue){visibility:hidden!important;pointer-events:none!important}
+#nzCue.nz-lean-off .nz-cue-in{visibility:hidden!important}
 .nz-hud .nz-quest,.nz-hud .nz-combo,.nz-hud .nz-pts{display:none!important}
 .nz-steps{cursor:pointer;position:relative;padding-right:18px}
 .nz-step-more{position:absolute;right:0;bottom:2px;opacity:.6;animation:nzStepPulse 1.4s ease-in-out infinite}

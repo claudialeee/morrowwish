@@ -404,7 +404,7 @@ function pumpToasts(){
     const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'')+(fixed?' fixed':'');if(now)el.dataset.now='1';else el._q={text,cls,fixed,ok,fn};
     const tx=document.createElement('span');tx.className='nz-ttext';tx.textContent=EMOJI?text:deEmoji(text);el.appendChild(tx);if(fn){tx._fn=fn}else if(/[←→↑↓↖↗↘↙]/.test(text)&&S&&S.pos)tx._at=S.pos.x+','+S.pos.y
     // a fixed toast carries its own arrow, so it gets no live steering chip beside it
-    if(!fixed){const sv=document.createElement('b');sv.className='nz-tsteer';el.appendChild(sv)}toastRoot.appendChild(el);steerToast();
+    if(!fixed){const sv=document.createElement('b');sv.className='nz-tsteer';el.appendChild(sv)}toastRoot.appendChild(el);leanSlot();steerToast();
     setTimeout(()=>{if(el._gone)return;el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)},TOAST_MS);
   }
 }
@@ -691,7 +691,7 @@ function renderCueLine(){
     if(ivt&&!(v.savour&&v.savour.id)&&actM&&actM.m==='go'&&S.invite&&actM.x===S.invite.x&&actM.y===S.invite.y)tx=lean(ivt);
     html=(gt?'<span class="nz-cue-g">'+esc(gt)+'</span>':'')+'<span class="nz-cue-t">'+esc(tx)+(bt?' <span class="nz-bar">'+esc(bt)+'</span>':'')+'</span>'}
   const key=html+(end?'E':'')+lang();if(line._k===key)return;line._k=key;
-  line.innerHTML='<div class="nz-cue-in">'+(EMOJI?html:deEmoji(html))+'</div>'+(end?'<button type="button" class="lw-btn primary nz-end" data-act="end">'+esc(innerWidth<360?t('endShort'):t('endDay'))+'</button>':'');
+  line.innerHTML='<div class="nz-cue-in">'+(EMOJI?html:deEmoji(html))+'</div>'+(end?'<button type="button" class="lw-btn primary nz-end" data-act="end">'+esc(innerWidth<360?t('endShort'):t('endDay'))+'</button>':'');leanSlot();
 }
 function dir8(a,b){const dx=b.x-a.x,dy=b.y-a.y;if(!dx&&!dy)return '';const ang=Math.atan2(dx,-dy);return ['N','NE','E','SE','S','SW','W','NW'][(Math.round(ang/(Math.PI/4))+8)%8]}
 const DV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
@@ -856,9 +856,13 @@ let gazeLock=false;
 function applyGaze(){if(!S)return;if(!gazeKey&&!gazeBtn)gazeLock=false;const on=(gazeKey||gazeBtn)&&!gazeLock;if(!!S.gazing!==on)ST.setGaze(S,on)}
 // tt-10 bar B: of the coach line, the toasts, the tip card and the cue line only one shows at a time (answers to a tap first)
 function leanSlot(){if(view!=='game'||modal)return;const vis=e=>!!e&&!e.hidden&&!!e.textContent.trim()&&e.getBoundingClientRect().height>0;
-  const co=document.getElementById('nzCoach'),hn=document.getElementById('nzHint'),cu=document.querySelector('#nzCue .nz-cue-in'),ts=toastRoot?[...toastRoot.querySelectorAll('.lw-toast:not(.out)')]:[];
+  const co=document.getElementById('nzCoach'),hn=document.getElementById('nzHint'),cu=document.getElementById('nzCue'),ts=toastRoot?[...toastRoot.querySelectorAll('.lw-toast:not(.out)')]:[];
   const order=[...ts.filter(e=>e.dataset.now||/(^|\s)(warn|sunset)(\s|$)/.test(e.className)),co,...ts.filter(e=>!(e.dataset.now||/(^|\s)(warn|sunset)(\s|$)/.test(e.className))),hn,cu];let won=false;
-  for(const e of order){if(!e)continue;if(!won&&vis(e)){won=true;e.classList.remove('nz-lean-off')}else e.classList.add('nz-lean-off')}}
+  for(const e of order){if(!e)continue;const ve=e===cu?vis(e.querySelector('.nz-cue-in')):vis(e);if(!won&&ve){won=true;e.classList.remove('nz-lean-off')}else e.classList.add('nz-lean-off')}}
+// tt-10 bar B: the in-play cards (a walk that breaks a chain, the bake, dusk, the chain card, end-of-day) say one short line each;
+// the evening result card and the journal keep their full text (scores belong on the result screen)
+function leanCard(){if(!modal||!/^(walkBrk|bake|dusk|chain|endConfirm|invite)$/.test(modal.type))return;const d=modalRoot.querySelector('.lw-dialog');if(!d)return;
+  for(const e of d.querySelectorAll('p,h2')){if(e.closest('.nz-steps')||e.querySelector('button,input,a'))continue;const x=e.textContent;const y=lean(x);if(y!==x.trim())e.textContent=y}}
 function d1Auto(){return !!(P&&P.dayIndex===0)}
 function hold(k,on){
   if(!S||view!=='game'||modal)return;
@@ -1482,7 +1486,7 @@ function renderModal(){
     else if(modal.type==='evening')h=dialog(eveningHTML(),fmt('eveTitle',{d:((eve&&eve.day)||0)+1}),'evening');
     if(!h)modal=null;
   }
-  modalRoot.innerHTML=EMOJI?h:deEmoji(h);if(modal&&modal.type==='menu')toolsToMenu();
+  modalRoot.innerHTML=EMOJI?h:deEmoji(h);leanCard();if(modal&&modal.type==='menu')toolsToMenu();
   document.body.classList.toggle('lw-modal-open',!!h);
   if(h){const f=modalRoot.querySelector('.lw-dialog .lw-btn.primary')||modalRoot.querySelector('button');if(f)try{f.focus({preventScroll:true})}catch(_){}}
 }
