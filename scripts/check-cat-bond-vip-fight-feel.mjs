@@ -113,25 +113,32 @@ function fight(cc, { species = 'doudou', team = ['tangyuan'], duo = false } = {}
 }
 const lowHp = b => Math.min(...b.team.map(f => f.hp));
 
-// Item 1a/1b: fight 1, attack step, my cat standing in contact and not attacking: the claws land and cost HP
-// (floored at 1), and each landed claw opens a 1 s window.
-{
+// Seeded random numbers (supervisor day8: the unseeded sim flaked).
+let seed = 20261223; Math.random = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+// Item 1a/1b: fight 1 has a timed strike the player can read. Two scripted players, 15 s each, from the attack step:
+//   trade: stands in contact the whole time;   read: steps back to 90 px while the 「！」 shows, steps in on the ring.
+function play(policy, secs = 15) {
   const b = fight(0);
-  check(!!b.coach && b.coach.short && b.firstBattleManual, `fight 1 is the short guided fight (coach ${b.coach?.steps.map(s => s.key).join('/')})`);
   b.coach.i = b.coach.steps.findIndex(s => s.key === 'attack');
-  const me = b.me(), e = b.liveEnemies()[0], max = me.maxhp;
-  let opens = 0, wasOpen = false, low = me.hp;
-  for (let k = 0; k < 60 * 15 && !b.done && !b.befriendPick; k++) {
-    me.x = e.x - (e.r || 20) - (me.r || 20); me.y = e.y;
+  const me = b.me(), e = b.liveEnemies()[0], max = me.maxhp, touch = (e.r || 20) + (me.r || 20);
+  let low = me.hp, opens = 0, wasOpen = false, bangs = 0, wasBang = false;
+  for (let k = 0; k < 60 * secs && !b.done && !b.befriendPick; k++) {
+    const bang = P.warnCue.call(b, e, me); if (bang && !wasBang) bangs++; wasBang = bang;
+    const gap = policy === 'read' && bang && !((e._openT || 0) > 0) ? 90 : touch;
+    me.x = e.x - gap; me.y = e.y;
     b.update(1 / 60); low = Math.min(low, lowHp(b));
     const open = (e._openT || 0) > 0; if (open && !wasOpen) opens++; wasOpen = open;
   }
-  const lost = (max - low) / max;
-  console.log(`  fight 1 attack step, 15 s in contact: lowest HP ${low.toFixed(0)}/${max.toFixed(0)} (${(100 * low / max).toFixed(1)}%), openings ${opens}, step ${b.coach?.steps[b.coach.i]?.key}`);
-  check(b.coach?.steps[b.coach.i]?.key === 'attack', 'still the attack step (the sim measures that step)');
-  check(lost >= 0.10, `the claws land and cost HP in the attack step (lost ${(100 * lost).toFixed(1)}% ≥ 10%)`);
-  check(low >= 1, `fight 1 still cannot be lost (lowest HP ${low.toFixed(1)} ≥ 1)`);
-  check(opens >= 2, `landed claws open the 1 s window (${opens} openings in 15 s of passive contact)`);
+  return { low, max, lost: (max - low) / max, opens, bangs };
+}
+{
+  const t = play('trade'), r = play('read'), long = play('trade', 60);
+  console.log(`  trade 15 s: lowest HP ${(100 * t.low / t.max).toFixed(1)}%, 「！」 ${t.bangs}, openings ${t.opens} | read 15 s: lowest HP ${(100 * r.low / r.max).toFixed(1)}%, 「！」 ${r.bangs}, openings ${r.opens} | trade 60 s: lowest ${long.low.toFixed(1)} HP`);
+  check(t.bangs >= 5 && r.bangs >= 5, `every strike winds up under the 「！」 cue first (trade ${t.bangs}, read ${r.bangs} cues in 15 s)`);
+  check(t.lost >= 0.25, `doing badly costs visible HP: standing in its claws loses ${(100 * t.lost).toFixed(1)}% in 15 s (≥ 25%)`);
+  check(t.opens === 0 && r.opens >= 4, `doing well opens it: stepping back on the 「！」 gives ${r.opens} openings in 15 s, trading gives ${t.opens}`);
+  check(r.lost < t.lost / 2, `reading the 「！」 costs far less HP than trading (${(100 * r.lost).toFixed(1)}% vs ${(100 * t.lost).toFixed(1)}%)`);
+  check(long.low >= 1, `fight 1 still cannot be lost: 60 s standing in its claws leaves ${long.low.toFixed(1)} HP (≥ 1)`);
 }
 // Item 1b: hitting during the opening deals +50%.
 {
@@ -147,7 +154,7 @@ const lowHp = b => Math.min(...b.team.map(f => f.hp));
   const e = b.liveEnemies()[0];
   b.castDuo(); b.duoCinematic?.payload?.();
   const frac = e.hp / e.maxhp;
-  check(e.alive && frac <= 0.081 && frac > 0, `the showcase Duo takes the Spirit bar to ${(100 * frac).toFixed(1)}% (≤ 8%, not 0)`);
+  check(e.alive && frac <= 0.201 && frac > 0.1, `the showcase Duo takes the Spirit bar to ${(100 * frac).toFixed(1)}% (≤ 20%, a short fight left)`);
 }
 // Item 2: fight 4's steer line is the mood read only; fight 5's carries the Ultimate-finish 🙈 rule.
 for (const [cc, lang] of [[3, 'zh'], [3, 'en'], [4, 'zh'], [4, 'en']]) {

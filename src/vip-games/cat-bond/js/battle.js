@@ -561,10 +561,12 @@ class CaptureBattle {
         const raw=Math.min(e.maxhp*(.18+(d.tier-1)*.035),
           (fs[0].dmg+fs[1].dmg)*(1.2+.2*d.tier));
         let damage=raw*Math.max(.8,Math.min(1.2,art.mult||1));
-        // C RETURN f54b8d76 item 1: fight 2's first Duo (the showcase) visibly empties the Spirit bar, to 8%.
-        if(showcaseDuo)damage=Math.max(damage,e.hp-e.maxhp*.08);
+        // C RETURN f54b8d76 item 1: fight 2's first Duo (the showcase) visibly drains the Spirit bar, to 20%, so a
+        // short fight is left to play (supervisor day8: at 8% the fight ended with no attack). This one strike
+        // deliberately passes the Duo's per-enemy budget (duoHpBudget); hp stays above 0, so befriending is unchanged.
+        if(showcaseDuo)damage=Math.max(damage,e.hp-e.maxhp*.2);
         this.hurtEnemy(e,damage,e.x,e.y,true,true);
-        if(showcaseDuo&&e.alive&&e.hp>e.maxhp*.08)e.hp=Math.max(1,e.maxhp*.08);
+        if(showcaseDuo&&e.alive&&e.hp>e.maxhp*.2)e.hp=Math.max(1,e.maxhp*.2);
         this.vfx.impact(e.x,e.y,hits%2?firstColor:secondColor);hits++;
         e.status=e.status||{};e.tags=e.tags||[];
         // All 21 element pairs use authored statuses; at 60+ trust a
@@ -5186,6 +5188,36 @@ class CaptureBattle {
       // CONTACT SWIPE: a wild cat that gets right on top of a cat claws it (short
       // cd), routed through resolveHit so dodge i-frames and shields fully negate.
       // Makes melee range genuinely dangerous — you can't just stand in the pack.
+      // C RETURN f54b8d76 item 1 (supervisor day8 round 1): fight 1's claw is a timed strike the player can read.
+      // Every strike winds up for 0.7 s under the 「！」 cue (warnCue: 0 < swipeCd < .7), a landed claw costs at least
+      // 6% max HP after mitigation (still floored at 1), and a strike that MISSES (my cat stepped back or dodged) leaves the wild
+      // cat open for 1 s (+50% in hurtEnemy, a gold ring, no text). Later fights keep the old contact swipe.
+      const f1Strike = this.firstBattleManual && !this.autoMode && !coachHold && !(e._beamRoot > 0);
+      if (f1Strike) {
+        const me1 = this.me?.(), near1 = !!me1 && me1.alive && Math.hypot(me1.x - e.x, me1.y - e.y) < 170;
+        const armed = e.swipeCd > 0;
+        if (armed) e.swipeCd -= dt;
+        if (!armed && e.swipeCd <= 0) { if (near1) e.swipeCd = 0.7; }          // idle: wind up once my cat comes near
+        else if (armed && e.swipeCd <= 0) {                                      // the strike resolves this frame
+          let landed = false;
+          for (const tf of this.team) {
+            if (!tf.alive || tf.inv > 0) continue;
+            if (Math.hypot(tf.x - e.x, tf.y - e.y) < (e.r || 20) + (tf.r || 20) + 8) {
+              const hp0 = tf.hp;
+              this.resolveHit(tf, 'wild', { element: e.element }, e.dmg * 0.9, (e.x + tf.x) / 2, (e.y + tf.y) / 2);
+              // A claw that got through (no dodge or shield) costs at least 6% max HP after mitigation, floored at 1.
+              const got = hp0 - tf.hp, want = (tf.maxhp || 0) * 0.06;
+              if (got > 0 && got < want && tf.alive) { const extra = Math.min(want - got, tf.hp - 1); if (extra > 0) { tf.hp -= extra; this.vfx.text?.(tf.x, tf.y - 30, '-' + Math.round(got + extra), '#ff6b8a', 16); } }
+              this.vfx.slash(tf.x, tf.y, Math.atan2(tf.y - e.y, tf.x - e.x), '#ff6b8a', 40, 0.9); landed = true; break;
+            }
+          }
+          // A miss is my cat out of claw reach, or a dodge in the last second; hit i-frames alone open nothing.
+          const inReach1 = !!me1 && Math.hypot(me1.x - e.x, me1.y - e.y) < (e.r || 20) + (me1.r || 20) + 8;
+          const dodged1 = !!me1 && (me1.dodgeCd || 0) > 0.2;
+          if (!landed && near1 && (!inReach1 || dodged1)) { e._openT = 1.0; e._opens = (e._opens || 0) + 1; this.vfx.ring?.(e.x, e.y, { r0: (e.r || 20) + 26, vr: -40, life: 1.0, color: '#ffd166', width: 3 }); }
+          e.swipeCd = near1 ? 1.6 : 0;                                            // 0.9 s quiet, then the next 0.7 s wind-up
+        }
+      } else {
       if (e.swipeCd > 0) e.swipeCd -= dt;
       if (!coachHold && !(e._beamRoot>0) && e.swipeCd <= 0) {
         for (const tf of this.team) {
@@ -5193,15 +5225,13 @@ class CaptureBattle {
           if (Math.hypot(tf.x - e.x, tf.y - e.y) < (e.r || 20) + (tf.r || 20) + 8) {
             this.resolveHit(tf, 'wild', { element: e.element }, e.dmg * 0.9, (e.x + tf.x) / 2, (e.y + tf.y) / 2);
             e.swipeCd = 0.8; this.vfx.slash(tf.x, tf.y, Math.atan2(tf.y - e.y, tf.x - e.x), '#ff6b8a', 40, 0.9);
-            // C RETURN f54b8d76 item 1: after its claw lands in fight 1, the wild cat is open for 1 s and takes +50%
-            // (hurtEnemy). A gold ring marks the window; no new text.
-            if (this.firstBattleManual && !this.autoMode) { e._openT = 1.0; this.vfx.ring?.(e.x, e.y, { r0: (e.r || 20) + 26, vr: -40, life: 1.0, color: '#ffd166', width: 3 }); }
             break;
           }
         }
       }
+      }
       if (e.staggerT > 0) e.staggerT = Math.max(0, e.staggerT - dt); // 3s break window
-      if (e._openT > 0) e._openT = Math.max(0, e._openT - dt);       // fight 1's post-claw opening (C f54b8d76 item 1)
+      if (e._openT > 0) e._openT = Math.max(0, e._openT - dt);       // fight 1's opening after a missed strike (C f54b8d76 item 1)
       if (e._castSlow > 0) e._castSlow = Math.max(0, e._castSlow - dt);
       // Never regenerate partially damaged poise. ONLY a full break unlocks
       // recovery, and the stagger vulnerability must finish before any refill.
@@ -6492,7 +6522,7 @@ class CaptureBattle {
     // Combined vulnerability cap allows stagger (+30%) and armor break (+12%)
     // while preventing status stacking from outgrowing intended skill damage.
     if ((e.staggerT || 0) > 0) vulnerabilityBonus += 0.30;
-    if ((e._openT || 0) > 0) vulnerabilityBonus += 0.50;   // fight 1's 1 s opening after its claw lands
+    if ((e._openT || 0) > 0) vulnerabilityBonus += 0.50;   // fight 1's 1 s opening after a strike misses
     // Owner 2026-11-26 formula refactor: merged the vulnerableFlat ×1.3 (was applied
     // in resolveHit) into this hurtBucket as +0.30 (Agent C). Single vulnerability
     // channel, single visual tell. Stacks additively in the capped bucket so
