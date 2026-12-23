@@ -172,7 +172,7 @@ const T={
   bakeL1:{en:'Ada slides a tray out of the oven and the whole shop sighs.',zh:'阿朵把一盘面包从炉里拉出来，整间店都叹了口气。'},
   bakeL2:{en:'“The first one is always ugly,” she says, and hands it to you anyway.',zh:'“第一炉总是丑的，”她说着，还是塞给你一个。'},
   bakeL3:{en:'“Stay and knead the next batch with me? Or take it warm and go and see the sea.”',zh:'“留下来和我揉下一炉？还是趁热拿着，去看海。”'},
-  bakeKnead:{en:'🙌 Knead the next batch',zh:'🙌 揉下一炉'},bakeCost:{en:'Kneading moves the clock {a} → {b}.',zh:'揉一炉，时钟从 {a} 走到 {b}。'},bakeLose:{en:'You would miss: {l}.',zh:'会错过：{l}。'},bakeSafe:{en:'Nothing you can still reach closes in that time.',zh:'这段时间里，能赶上的时刻都不会结束。'},bakePhone:{en:'The +80 for the phone before 9:00 would be gone (+30 later).',zh:'9:00 前扔手机的 +80 就没了（之后扔 +30）。'},bakeTake:{en:'🥖 Take it warm and go',zh:'🥖 趁热拿着就走'},
+  bakeKnead:{en:'🙌 Knead the next batch',zh:'🙌 揉下一炉'},bakeCost:{en:'Kneading: {a} to {b}',zh:'揉一炉：{a} 到 {b}'},bakeLose:{en:'you miss {l}',zh:'会错过{l}'},bakeLoseSome:{en:'you miss a moment',zh:'会错过一个时刻'},bakeSafe:{en:'nothing else closes',zh:'不会错过别的时刻'},bakePhone:{en:'too late for the phone by 9:00',zh:'会赶不上 9 点前扔手机'},bakeTake:{en:'🥖 Take it warm and go',zh:'🥖 趁热拿着就走'},
   tKnead:{en:'Your loaf comes out lopsided. Ada puts it in the window anyway. +30',zh:'你揉的那个歪歪扭扭，阿朵还是把它摆进了橱窗。+30'},
   tTake:{en:'Warm bread in your pocket. The sea is that way. +10',zh:'口袋里揣着热面包，海就在那边。+10'},
   eveKnead:{en:'Your lopsided loaf sits in Ada’s window',zh:'你那个歪面包摆在阿朵的橱窗里'},eveTake:{en:'You ate Ada’s first loaf by the sea',zh:'你在海边吃掉了阿朵的第一炉面包'},
@@ -1100,7 +1100,10 @@ function bakeHTML(){const pe=personById('baker')||{};return '<div class="nz-inv-
 function bakeCostHTML(){if(!S)return '';const t0=S.t,t1=t0+20,v=vw();let cs=[];try{cs=cuesNow()}catch(_){cs=cueList}
   const lost=[...new Set(cs.filter(c=>c.catchable!==false&&c.inTime!==false&&c.to<t1+(c.eta||0)).map(c=>placeName(c.place)))];
   const ph=phoneLive(v)&&t0<PHONE_DUE&&t1>=PHONE_DUE;
-  return '<p class="nz-bake-cost"><b>'+esc(fmt('bakeCost',{a:hm(t0),b:hm(t1)}))+'</b><br>'+esc(lost.length?fmt('bakeLose',{l:lost.join(lang()==='zh'?'、':', ')}):t('bakeSafe'))+(ph?'<br>'+esc(t('bakePhone')):'')+'</p>'}
+  /* tt-13 (release lead 09:22Z, bar B at 320): the cost box is ONE line of at most 20 Han (12 English words), no points */
+  const zh=lang()==='zh',hd=fmt('bakeCost',{a:hm(t0),b:hm(t1)}),cap=x=>zh?hanN(x)<=20:x.split(/\s+/).filter(w=>/[A-Za-z]/.test(w)).length<=12,line=x=>hd+(zh?'，':'; ')+x+(/…$/.test(x)?'':zh?'。':'.');
+  let tx=line(t('bakeSafe'));if(lost.length){let n=lost.length;tx=line(fmt('bakeLose',{l:lost.join(zh?'、':', ')}));while(!cap(tx)&&n>1){n--;tx=line(fmt('bakeLose',{l:lost.slice(0,n).join(zh?'、':', ')+(zh?'等':'…')}))}if(!cap(tx))tx=line(t('bakeLoseSome'))}else if(ph)tx=line(t('bakePhone'));
+  return '<p class="nz-bake-cost"><b>'+esc(tx)+'</b></p>'}
 function doBake(knead){if(!S||!P)return;P.bake={day:P.dayIndex,c:knead?'knead':'take'};let evs=[];
   if(knead){try{evs=arr(ST.drift(S,P,S.t+20))}catch(_){evs=[]}}S.points=(+S.points||0)+(knead?30:10);modal=null;renderModal();
   for(const e of evs)onEvent(e);toast(t(knead?'tKnead':'tTake'),'meet');tone(knead?[523.25,659.25,783.99]:[659.25,783.99],140,true);renderCues();updateHUD();persist()}
