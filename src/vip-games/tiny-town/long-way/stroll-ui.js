@@ -385,12 +385,12 @@ function placeToasts(){
 function pumpToasts(){
   if(modal||view!=='game')return;
   // director 20:33Z: one message at a time; nothing covers the map mid-walk (an answer to the player's own input still shows)
-  if(S&&toastQ.length&&!toastQ[0].now&&!/^(sunset|warn)$/.test(toastQ[0].cls||'')){const co=document.getElementById('nzCoach');if(arr(S.path).length||S.step||hintNow||(co&&!co.hidden&&co.textContent))return} // checker 02f3b693: never over a card's header or Back (tt-8: nor over the Journal)
+  if(S&&toastQ.length&&!toastQ[0].now&&!/^(sunset|warn)$/.test(toastQ[0].cls||'')){const co=document.getElementById('nzCoach');if(arr(S.path).length||S.step||(hintNow&&performance.now()-hintSince<10000)||(co&&!co.hidden&&co.textContent))return} // checker 02f3b693: never over a card's header or Back (tt-8: nor over the Journal)
   placeToasts();
   const cap=toastInline()||innerHeight<700||phoneUI()?1:2;
   // an answer to input gets one slot above the cap when every live toast is a one-shot it may not push out
   while(toastQ.length&&(toastLive<cap||(!phoneUI()&&toastQ[0].now&&toastLive<cap+1))){
-    if(S&&!toastQ[0].now&&!/^(sunset|warn)$/.test(toastQ[0].cls||'')){const co=document.getElementById('nzCoach');if(arr(S.path).length||S.step||hintNow||(co&&!co.hidden&&co.textContent))break}
+    if(S&&!toastQ[0].now&&!/^(sunset|warn)$/.test(toastQ[0].cls||'')){const co=document.getElementById('nzCoach');if(arr(S.path).length||S.step||(hintNow&&performance.now()-hintSince<10000)||(co&&!co.hidden&&co.textContent))break}
     const {text,cls,fixed,ok,fn,now}=toastQ.shift();if(ok&&!ok())continue;toastLive++;
     const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'')+(fixed?' fixed':'');if(now)el.dataset.now='1';else el._q={text,cls,fixed,ok,fn};
     const tx=document.createElement('span');tx.className='nz-ttext';tx.textContent=EMOJI?text:deEmoji(text);el.appendChild(tx);if(fn){tx._fn=fn}else if(/[←→↑↓↖↗↘↙]/.test(text)&&S&&S.pos)tx._at=S.pos.x+','+S.pos.y
@@ -404,13 +404,13 @@ function pumpToasts(){
 let hintNow=0,hintSince=0;
 function showHint(n){if(U.hints[n]||P&&P.days>0&&n!==0)return;
   // tt-9 (lw-tt8d T red on abd34fff3): the first tile-tap pointer gets its own moment; a tip card waits for it (it ends on a tile tap or 12 s)
-  if(n!==0&&tileCoachDue&&!U.hints.tileTaught&&performance.now()<tileCoachDue+20000){setTimeout(()=>showHint(n),1500);return} /* failsafe: never waits more than 20 s */if((n===1||n===2)&&tutOn())return;if(hintNow===n)return;hintNow=n;hintSince=performance.now();renderHint()}
+  if(n!==0&&tileCoachDue&&!U.hints.tileTaught&&performance.now()<tileCoachDue+20000){const c0=S?arr(S.caught).length:0;setTimeout(()=>{if(n===2&&S&&arr(S.caught).length>c0)return;showHint(n)},1500);return} /* failsafe: never waits more than 20 s */if((n===1||n===2)&&tutOn())return;if(hintNow===n)return;hintNow=n;hintSince=performance.now();renderHint()}
 function doneHint(n){if(!n)return;U.hints[n]=1;if(hintNow===n){hintNow=0;renderHint()}store.write(UKEY,U)}
 function hintText(n){return n===1?t(touchy()||innerWidth<800?'hint1t':'hint1'):n===3&&S&&S.dayIndex<=1?t('hint3e'):t('hint'+n)}
 function renderHint(){const el=document.getElementById('nzHint');if(!el)return;
   if(!hintNow){el.hidden=true;el.innerHTML='';return}
   // tt-9 (lw-tt8d M red on abd34fff3): one message at a time: a live hint toast goes back to the queue while the tip card shows
-  if(toastRoot)toastRoot.querySelectorAll('.lw-toast:not(.out):not([data-now])').forEach(e=>{if(!e._q||/^(sunset|warn)$/.test(e._q.cls||''))return;e._gone=true;e.remove();toastLive=Math.max(0,toastLive-1);toastQ.unshift(e._q)});
+  if(toastRoot)[...toastRoot.querySelectorAll('.lw-toast:not(.out):not([data-now])')].reverse().forEach(e=>{if(!e._q||/^(sunset|warn)$/.test(e._q.cls||''))return;e._gone=true;e.remove();toastLive=Math.max(0,toastLive-1);toastQ.unshift(e._q)});
   el.hidden=false;el.innerHTML='<p>'+glyph('💡 ','')+esc(hintText(hintNow))+'</p><button type="button" class="lw-btn small" data-act="hintClose" aria-label="'+esc(t('hintClose'))+'">✕</button>';}
 
 /* ---------- the map view ---------- */
@@ -932,7 +932,7 @@ function jAria(js){js=js||jDay();return t('jGoal')+': '+arr(js.senses).map(jW).j
 function jDetourText(js){const d=js&&js.detour;return d?fmt('jDetour',{g:jG(d.sense),p:placeName(d.place),c:hm(d.to)}):''}
 function jCard(m){if(!m||m.jSet==null)return '';const js=m.jsetDay||JDEF,got=arr(m.jSet),miss=arr(js.senses).filter(k=>!got.includes(k)),sv=arr(m.savoured).length;
   const st=1+(sv>=2?1:0)+(!miss.length?1:0),d=js.detour;
-  const ms=miss.map(k=>jG(k)+' '+jW(k)+(d&&d.sense===k?'（'+placeName(d.place)+'）':'')).join(' · ');
+  const ms=miss.map(k=>jG(k)+' '+jW(k)+(d&&d.sense===k?(lang()==='zh'?'（'+placeName(d.place)+'）':' ('+placeName(d.place)+')'):'')).join(' · ');
   return '<p class="nz-goal"><b>'+esc('★'.repeat(st)+'☆'.repeat(3-st))+'</b> '+esc(miss.length?fmt('jMiss',{s:ms}):t('jDone'))+'</p><p class="nz-goal lw-muted">'+esc(t('jNext'))+'</p>'}
 const tutFrozen=()=>tutOn()&&!(U.hints.tut>0)&&!S.step&&!arr(S.path).length&&!S.dir;
 let actM=null,actHeld=null;const ACT_TAP_MS=450;
@@ -995,7 +995,7 @@ function renderCoach(){const co=document.getElementById('nzCoach'),tg=document.g
     const t0=topCue(),pos=S.pos,c=t0&&inV(t0)?t0:cueList.find(q=>q.catchable!==false&&q.reachable!==false&&q.inTime!==false&&q.strength>=0.3&&!(pos&&q.x===pos.x&&q.y===pos.y)&&inV(q));if(c&&c.reachable!==false){txt=t('coachTile');x=c.x;y=c.y;const n=performance.now();if(!tileCoachSince)tileCoachSince=n;else if(n-tileCoachSince>12000){U.hints.tileTaught=1;persist();tileCoachDue=0}}}}
   if(!txt&&tutOn()&&!modal){const st=U.hints.tut||0;if(st===0&&a.c){txt=t('coachGo');x=a.c.x;y=a.c.y}else if(st===1&&a.m==='savour'){txt=t('coachHold');if(a.c){x=a.c.x;y=a.c.y}}}
   // tt-8b (lw-tt8d M red on 8b1bc6e12): one message at a time: the coach line (on the real control) wins; a live hint toast goes back to the queue
-  if(txt&&toastRoot)toastRoot.querySelectorAll('.lw-toast:not(.out):not([data-now])').forEach(e=>{if(!e._q)return;e._gone=true;e.remove();toastLive=Math.max(0,toastLive-1);toastQ.unshift(e._q)});
+  if(txt&&toastRoot)[...toastRoot.querySelectorAll('.lw-toast:not(.out):not([data-now])')].reverse().forEach(e=>{if(!e._q||/^(sunset|warn)$/.test(e._q.cls||''))return;e._gone=true;e.remove();toastLive=Math.max(0,toastLive-1);toastQ.unshift(e._q)});
   const k=txt+'|'+x+','+y+'|'+tile;if(co._k===k)return;co._k=k;co.hidden=!txt;co.textContent=txt;
   tg.hidden=x==null;if(x!=null){tg.style.left=(x*tile)+'px';tg.style.top=(y*tile)+'px';tg.style.width=tg.style.height=tile+'px'}
   const tc=!!txt&&txt===t('coachTile');co.classList.toggle('tile',tc);tg.classList.toggle('tile',tc);
