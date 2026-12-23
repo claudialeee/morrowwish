@@ -5202,6 +5202,12 @@ class CaptureBattle {
         const armed = e.swipeCd > 0;
         const reach1 = !!me1 && Math.hypot(me1.x - e.x, me1.y - e.y) < (e.r || 20) + (me1.r || 20) + 8;
         if (armed) { e.swipeCd -= dt; if (reach1) e._f1Touched = true; }      // was my cat in claw reach during the wind-up?
+        // C RETURN 1dfde586 part (b) (day11): a read is MY input stepping away (stick or keys pointing away from the wild cat)
+        // during the wind-up, or a dodge. Hit knockback that shoves the wild cat out of reach while I mash does not count.
+        if (armed && me1 && (me1._mvx || me1._mvy)) {
+          const ax = me1.x - e.x, ay = me1.y - e.y, al = Math.hypot(ax, ay) || 1, ml = Math.hypot(me1._mvx, me1._mvy) || 1;
+          if ((me1._mvx * ax + me1._mvy * ay) / (al * ml) > 0.3) e._f1Stepped = true;
+        }
         if (!armed && e.swipeCd <= 0) { if (near1) e.swipeCd = 0.7; }          // idle: wind up once my cat comes near
         else if (armed && e.swipeCd <= 0) {                                      // the strike resolves this frame
           let landed = false;
@@ -5231,8 +5237,8 @@ class CaptureBattle {
           // dodged in the last second. Standing off at range gets pounced instead; hit i-frames alone open nothing.
           const inReach1 = !!me1 && Math.hypot(me1.x - e.x, me1.y - e.y) < (e.r || 20) + (me1.r || 20) + 8;
           const dodged1 = !!me1 && (me1.dodgeCd || 0) > 0.2;
-          const read1 = (e._f1Touched && !inReach1) || dodged1;
-          e._f1Touched = false; e._warnUntil = 0;                                   // the 「！」 clears as the strike resolves
+          const read1 = (e._f1Touched && e._f1Stepped && !inReach1) || dodged1;   // day11: my own step away, or a dodge
+          e._f1Touched = false; e._f1Stepped = false; e._warnUntil = 0;                                   // the 「！」 clears as the strike resolves
           if (near1) e._f1Strikes = (e._f1Strikes || 0) + 1;                       // C day8: the bar holds until 2 strikes
           if (!landed && (firstFree || (near1 && read1))) { e._openT = 1.0; e._opens = (e._opens || 0) + 1; this.vfx.ring?.(e.x, e.y, { r0: (e.r || 20) + 26, vr: -40, life: 1.0, color: '#ffd166', width: 3 }); }
           e.swipeCd = near1 ? 1.6 : 0;                                            // 0.9 s quiet, then the next 0.7 s wind-up

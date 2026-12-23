@@ -125,8 +125,11 @@ function play(policy, secs = 15, rangeGap = 80) {
   for (let k = 0; k < 60 * secs && !b.done && !b.befriendPick; k++) {
     const bang = P.warnCue.call(b, e, me); if (bang && !wasBang) bangs++; wasBang = bang;
     const gap = policy === 'range' ? rangeGap : policy === 'read' && bang && !((e._openT || 0) > 0) ? 90 : touch;
+    // day11: a read needs MY input stepping away; the read player holds the key pointing away (left) while it backs off.
+    const K = game.keys = game.keys || {}; K['a'] = policy === 'read' && gap === 90;
     if (policy === 'range') { const d = Math.hypot(me.x - e.x, me.y - e.y) || 1; if (Math.abs(d - gap) > 30) { me.x = e.x - gap; me.y = e.y; } } else { me.x = e.x - gap; me.y = e.y; }
     b.update(1 / 60); low = Math.min(low, lowHp(b));
+    if (K['a'] && policy === 'read') K['a'] = false;
     const open = (e._openT || 0) > 0; if (open && !wasOpen) opens++; wasOpen = open;
   }
   return { low, max, lost: (max - low) / max, opens, bangs };
@@ -168,7 +171,7 @@ function play(policy, secs = 15, rangeGap = 80) {
   const css = fs.readFileSync(DIR + 'css/style.css', 'utf8');
   check(/html\.cb-f1-attack-only #mv-basic,html\.cb-f1-attack-only #mv-q,html\.cb-f1-attack-only #mv-e,html\.cb-f1-attack-only #ult-btn,html\.cb-f1-attack-only #ult-wrap\{visibility:hidden!important;pointer-events:none!important\}/.test(css), 'the CSS hides #mv-basic (毛球出击), #mv-q, #mv-e, #ult-btn and #ult-wrap (not dimmed) under that class');
   check(/html\.cb-f1-attack-only #battle-ui \.move-bar\{pointer-events:none!important\}/.test(css) && /#mv-lock,html\.cb-f1-attack-only #battle-ui \.move-bar>#mv-dodge\{pointer-events:auto!important\}/.test(css), 'fight 1: touches on the hidden cells pass through the bar to the canvas (attack); Lock and Dodge stay tappable');
-  check(/vip3-day10a-20261223/.test(fs.readFileSync(DIR + 'index.html', 'utf8')), 'the cache tag is bumped to vip3-day10a');
+  check(/vip3-day11a-20261223/.test(fs.readFileSync(DIR + 'index.html', 'utf8')), 'the cache tag is bumped to vip3-day11a');
   const me = b.me(); me.cd.q = 0; me.cd.e = 0; b.ultCd = 0;
   check(b.skillQ() === false && b.skillE() === false && b.ultimate() === false && me.cd.q === 0 && me.cd.e === 0, 'fight 1: Q, E and R (keys or buttons) do nothing; no cooldown starts');
   check(b.coach.steps.every(st => !st.hl || !/^mv-(basic|q|e)$|^ult-btn$/.test(st.hl)), `fight 1's coach points at no hidden button (${b.coach.steps.map(st => st.key + ':' + st.hl).join(', ')})`);
@@ -217,6 +220,34 @@ function play(policy, secs = 15, rangeGap = 80) {
   check(strikes >= 2 && secondLoss >= me.maxhp * 0.05 && !cueAfter, `from strike 2 on it is the player's read: standing still the second claw lands (-${secondLoss?.toFixed(1)} HP) and the stick cue does not return`);
   const b2 = fight(1, { team: ['tangyuan', 'doudou'], species: 'nietu', duo: true }); const e2 = b2.liveEnemies()[0];
   check(!e2._f1FirstDone && !b2.firstBattleManual, 'fight 2 has no free whiff (fight 1 only)');
+}
+// Day11 (scorer C RETURN 1dfde586 part (b)): after the free first whiff, a ring opens only on a real read (my own input
+// stepping away during the wind-up, or a dodge). A masher whose hits knock the wild cat out of reach gets no ring.
+{
+  const b = fight(0); b.coach.i = b.coach.steps.findIndex(s => s.key === 'finish');
+  const me = b.me(), e = b.liveEnemies()[0], touch = (e.r || 20) + (me.r || 20);
+  const K = game.keys = game.keys || {}; for (const k in K) K[k] = false;
+  let opens = 0, wasOpen = false, strikes = 0, kbOut = 0;
+  for (let k = 0; k < 60 * 20 && e.alive && !b.befriendPick; k++) {
+    if ((e.swipeCd || 0) > 0 && (e.swipeCd || 0) < 0.15) { me.x = e.x - (touch + 30); me.y = e.y; kbOut++; }   // knocked out of reach at the strike
+    else { me.x = e.x - touch; me.y = e.y; }
+    const s0 = e._f1Strikes || 0; b.update(1 / 60); if ((e._f1Strikes || 0) > s0) strikes++;
+    const open = (e._openT || 0) > 0; if (open && !wasOpen) opens++; wasOpen = open;
+    if (e.hp < e.maxhp * 0.5) e.hp = e.maxhp * 0.9;   // keep the fight going to see several strikes
+  }
+  check(strikes >= 3 && kbOut > 0 && opens === 1, `a masher pushed out of reach at each strike (no input away) gets only the free first ring: ${opens} ring(s) over ${strikes} strikes`);
+  const b2 = fight(0); b2.coach.i = b2.coach.steps.findIndex(s => s.key === 'finish');
+  const me2 = b2.me(), e2 = b2.liveEnemies()[0], t2 = (e2.r || 20) + (me2.r || 20);
+  const K2 = game.keys = game.keys || {};   // startBattle replaces game.keys
+  let opens2 = 0, was2 = false, strikes2 = 0;
+  for (let k = 0; k < 60 * 20 && e2.alive && !b2.befriendPick; k++) {
+    const late = (e2.swipeCd || 0) > 0 && (e2.swipeCd || 0) < 0.15;
+    K2['a'] = late; if (late) { me2.x = e2.x - (t2 + 30); me2.y = e2.y; } else { me2.x = e2.x - t2; me2.y = e2.y; }
+    const s0 = e2._f1Strikes || 0; b2.update(1 / 60); if ((e2._f1Strikes || 0) > s0) strikes2++; K2['a'] = false;
+    const open = (e2._openT || 0) > 0; if (open && !was2) opens2++; was2 = open;
+    if (e2.hp < e2.maxhp * 0.5) e2.hp = e2.maxhp * 0.9;
+  }
+  check(strikes2 >= 3 && opens2 >= strikes2 - 1, `the same moves with my own step away (key held away) open a ring on every read: ${opens2} ring(s) over ${strikes2} strikes`);
 }
 // Item 2: fight 4's steer line is the mood read only; fight 5's carries the Ultimate-finish 🙈 rule.
 for (const [cc, lang] of [[3, 'zh'], [3, 'en'], [4, 'zh'], [4, 'en']]) {
