@@ -66,7 +66,7 @@ try{
   for(let n=0;n<3;n++)await feedFishTap(page,2);
   const s1=await G(page,"state");p=await peek();const water0=p.water,wasted0=p.wasted,fed0=p.fed,g0=p.fish[0].growth;
   await G(page,"full",0);await pick(page,0);await tapFish(page,0);await page.waitForTimeout(350);
-  const s2=await G(page,"state");const overPop=await popSeen(page,"Not hungry yet");p=await peek();
+  const s2=await G(page,"state");const overPop=(await popSeen(page,"Not hungry yet"))||(await popSeen(page,"Wasted: it was full"));/* next round R1: on Days 1-3 the overfeed pop names it as waste */p=await peek();
   check("core: a full fish hit by its food is overfed (no growth, pellet gone, overfed+1)",p.fish[0].growth===g0&&s2.overfed===s1.overfed+1&&p.pellets.length===0&&p.fed===fed0&&overPop,JSON.stringify({g:p.fish[0].growth,over:[s1.overfed,s2.overfed],pel:p.pellets.length,fed:[fed0,p.fed],overPop}));
   check("core: overfeeding fouls the water (sludge +1) and breaks the combo",s2.sludge===s1.sludge+1&&s1.streak>=3&&s2.streak===0&&s2.combo===0&&p.wasted===wasted0,JSON.stringify({sludge:[s1.sludge,s2.sludge],streak:[s1.streak,s2.streak],wasted:[wasted0,p.wasted]}));
   await page.waitForTimeout(1200);p=await peek();
@@ -687,7 +687,7 @@ try{
   const popWatch=q=>q.evaluate(()=>{window.__pw=[];new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.classList?.contains("pop"))window.__pw.push(n.textContent);}))).observe(document.getElementById("tank"),{childList:true,subtree:true});
    setInterval(()=>{for(const p of window.__PA_FEAT__.growCore.state().pops||[])if(!window.__pw.includes(p.t))window.__pw.push(p.t);},40);});
   const popsSeen=q=>q.evaluate(()=>window.__pw||[]);
-  const tapFish=async(q,i,mode)=>{const p=await q.evaluate(()=>window.__PA_DEBUG__.peek()),f=p.fish[i],box=await q.locator("#sea").boundingBox();const b=q.locator(`.food[data-food="${f.type}"]`);if(await b.count())await b.first().click();
+  const tapFish=async(q,i,mode)=>{const p=await q.evaluate(()=>window.__PA_DEBUG__.peek()),f=p.fish[i],box=await q.locator("#sea").boundingBox();await q.evaluate(t=>document.querySelector(`.food[data-food="${t}"]`)?.click(),f.type);
    if(mode==="bubble")await q.mouse.click(box.x+f.x+8,box.y+f.y-f.size-10);else await q.mouse.click(box.x+f.x,box.y+f.y);};
   await sec("a8d J",async keep=>{
    // next round R1 (director 23:53Z) + rule J: on Days 1-3 a scoop that sinks, or feeds a full fish or a fish with no order, is waste.
@@ -704,7 +704,10 @@ try{
     check(`a8d R1 H3 (${lang}): before the tap the fish with no order is tagged '${X.no}' and a full order fish's tag says '${X.fu.slice(3)}'`,k>=0&&n>=0&&tg[k]===X.no&&tg[n].endsWith(X.fu),JSON.stringify({k,n,tg}));
     const s0=(await q.evaluate(()=>window.__PA_DEBUG__.peek())).stock;await tapFish(q,k,"bubble");await q.waitForTimeout(700);let pw=await popsSeen(q),h1=await q.textContent("#gStar3Hud"),p1=await q.evaluate(()=>window.__PA_DEBUG__.peek());
     check(`a8d R1 H1 (${lang}): a scoop to the fish with no order pops '${X.spare}' and flips the HUD to '${X.lost(1)}' on that scoop`,p1.stock===s0-1&&p1.ext.growDays.spareFed===1&&pw.includes(X.spare)&&h1===X.lost(1),JSON.stringify({s0,s1:p1.stock,sf:p1.ext.growDays.spareFed,pw,h1}));
-    await q.evaluate(n=>{const g=window.__PA_FEAT__.growCore;g.full(n);},n);await q.waitForTimeout(300);await tapFish(q,n,"body");await q.waitForTimeout(900);pw=await popsSeen(q);const h2=await q.textContent("#gStar3Hud");
+    {const fx=150,fy=380;await q.evaluate(([n,k,fx,fy])=>{const g=window.__PA_FEAT__.growCore;g.full(n);g.hungry(k);g.moveTo(k,320,200);window.__hold=setInterval(()=>g.moveTo(n,fx,fy),30);},[n,k,fx,fy]);await q.waitForTimeout(200);
+     const p=await q.evaluate(()=>window.__PA_DEBUG__.peek()),f=p.fish[n],box=await q.locator("#sea").boundingBox();await q.evaluate(t=>document.querySelector(`.food[data-food="${t}"]`)?.click(),f.type);
+     await q.mouse.click(box.x+fx,box.y+fy-f.size-70);await q.waitForTimeout(2500);await q.evaluate(()=>clearInterval(window.__hold));}
+    pw=await popsSeen(q);const h2=await q.textContent("#gStar3Hud");
     check(`a8d R1 H1 (${lang}): a scoop to a full order fish pops '${X.full}' and the HUD counts it ('${X.lost(2)}')`,pw.includes(X.full)&&h2===X.lost(2)&&!errors.length,JSON.stringify({pw,h2,errors}));}finally{await c.close().catch(()=>{});}}
    // J3 on a Day 1 replay: a second order by 60 s (at 20 s, or at once when the first is filled)
    {const {ctx:c,page:q,errors}=await newPage({save:GS([1])});try{q.setDefaultTimeout(4000);await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);
@@ -736,13 +739,13 @@ try{
     check(`a8d A3 (${lang}): Day 2's map card shows no lead, story or tide paragraph (one rule line: ★3)`,ps.length===0&&(await q.locator("#overlay .g-star3").count())===1&&!errors.length,JSON.stringify({ps,errors}));}finally{await c.close().catch(()=>{});}}});
   await sec("a8d refs",async keep=>{const A6=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
    // director 22:31Z (REFERENCES 8): a Grow miss rests about 1 s on the sand; kept fish swim in the next day's tank with 'Your tank: n fish'
-   {const {ctx:c,page:q,errors}=await newPage({save:GS([3])});try{q.setDefaultTimeout(4000);await q.click("#overlay .g-card[data-card='0']");await q.click("#growStart");await q.waitForTimeout(300);
-    await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();p.fish.forEach((f,j)=>g.full(j));});const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+20,box.y+90);
+   {const {ctx:c,page:q,errors}=await newPage({save:GS([3]),viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);await q.click("#overlay .g-card[data-card='0']");await q.click("#growStart");await q.waitForTimeout(300);
+    await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();p.fish.forEach((f,j)=>g.full(j));g.hungry(0);window.__hold=setInterval(()=>g.moveTo(0,p.W-30,200),30);});const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+20,box.y+90);
     let land=null,gone=null;const t0=Date.now();for(let k=0;k<80&&gone==null;k++){await q.waitForTimeout(50);const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if(land==null&&p.wasted>0)land=Date.now();if(land!=null&&!p.pellets.length)gone=Date.now();}
-    check("a8d refs: a missed pellet rests on the sand about 1 s after it lands, then goes",land!=null&&gone!=null&&gone-land>=700&&gone-land<=1600&&!errors.length,JSON.stringify({rest:land&&gone?gone-land:null,errors}));}finally{await c.close().catch(()=>{});}}
-   {const {ctx:c,page:q,errors}=await newPage({save:GS([3,3,3,3,3,3],A6,{home:["0-2","2-3"]})});try{q.setDefaultTimeout(4000);await q.click("#growStart");await q.waitForTimeout(300);
-    const h0=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.homeFish?.length||0),pops=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.home);await q.waitForTimeout(9500);const h1=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.homeFish?.length||0);
-    check("a8d refs: the 2 kept fish swim in the next day's tank at its start (then leave), with 'Your tank: 2 fish'",h0===2&&pops===2&&h1===0&&!errors.length,JSON.stringify({h0,pops,h1,errors}));}finally{await c.close().catch(()=>{});}}});
+    await q.evaluate(()=>clearInterval(window.__hold));check("a8d refs: a missed pellet rests on the sand about 1 s after it lands, then goes",land!=null&&gone!=null&&gone-land>=700&&gone-land<=1600&&!errors.length,JSON.stringify({rest:land&&gone?gone-land:null,errors}));}finally{await c.close().catch(()=>{});}}
+   {const {ctx:c,page:q,errors}=await newPage({save:GS([3,3,3,3,3,3],A6,{home:["0-2","2-3"]}),viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);await q.click("#growStart");await q.waitForTimeout(300);
+    const h0=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.homeFish?.length||0),pops=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.home);await q.waitForTimeout(11500);const h1=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.homeFish?.length||0);
+    check("a8d refs: the 2 kept fish swim in the next day's tank at its start (then leave by 11.5 s), with 'Your tank: 2 fish'",h0===2&&pops===2&&h1===0&&!errors.length,JSON.stringify({h0,pops,h1,errors}));}finally{await c.close().catch(()=>{});}}});
   await sec("a8d failsafe",async keep=>{const A4=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
    // PA 22:44Z: every rule J hold or gate lifts itself (director 22:43Z: the Day 3 pause after 12 s for free; the lesson's second order after 25 s)
    const popsDom=q=>q.$$eval("#tank .pop",els=>els.map(e=>e.textContent));

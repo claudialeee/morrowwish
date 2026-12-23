@@ -1040,7 +1040,7 @@ const gTipLeft=r=>{const e=r.ext.growDays||{};return Math.max(0,Math.ceil(G_TIP_
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.ext.growDays;if(e&&e.tip&&!e.shown&&!r.ended)e.played=r.cfg.time-r.time;});
 hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow'||r.index<G_TIP_DAY||r.index>G_TIP_LAST||r.cfg.tut)return;e.tip=true;});
 // fish with a bubble up are kept apart, so a bubble never sits on another fish's nose
-hook('update',(dt,r)=>{if(r.mode!=='grow'||!r.ext.growDays)return;const fs=r.fish;for(let i=0;i<fs.length;i++)for(let j=i+1;j<fs.length;j++){const a=fs[i],b=fs[j];if(a.stray||b.stray)continue;/* 8c (a): the stray swims the normal paths, not kept away from bubbles */
+hook('update',(dt,r)=>{if(r.mode!=='grow'||!r.ext.growDays)return;const fs=r.fish;for(let i=0;i<fs.length;i++)for(let j=i+1;j<fs.length;j++){const a=fs[i],b=fs[j];if(a.stray||b.stray||a._bud===b||b._bud===a)continue;/* next round: a spare and the order fish it swims beside *//* 8c (a): the stray swims the normal paths, not kept away from bubbles */
  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,need=(a.size+b.size)*1.1;if(d>=need)continue;
  const k=Math.min(120*dt,(need-d)/2),ux=dx/d,uy=dy/d;a.x=cap(a.x-ux*k,24,W-24);b.x=cap(b.x+ux*k,24,W-24);a.y=cap(a.y-uy*k,top()+40,H-40);b.y=cap(b.y+uy*k,top()+40,H-40);}});
 // Days 1-2 have no dead wait (director 10:21Z): after a feed, if no order fish is hungry, the next one is hungry within about 1.5 s.
@@ -1458,6 +1458,11 @@ gJ3Open=r=>{const e=r.ext.growDays;if(!e||e.j3)return;const line={n:1,type:1,sta
 Object.assign(T.en,{gWasteFull:'Wasted: it was full',gWasteSpare:'Wasted: it has no order',gFullTag:'full',gNoOrderTag:'no order'});
 Object.assign(T.zh,{gWasteFull:'这勺浪费了：它吃饱了',gWasteSpare:'这勺浪费了：它没点单',gFullTag:'吃饱了',gNoOrderTag:'没点单'});
 gSpareDay=r=>!!(r&&r.mode==='grow'&&r.ext.growDays&&r.index<=2);
+// Tune for R1 (C2): on Days 1-3 a spare swims beside an order fish of its colour (a look-alike, 36 px to one side), so its bubble
+// sits next to the order fish's bubble: a careful tap takes the right one (the snap picks the nearer bubble), a hasty one may not.
+hook('update',(dt,r)=>{for(const f of r.fish)f._bud=null;if(!gSpareDay(r)||r.ended||(r.cfg.tut&&(r.ext.tut?.step|0)<2))return;const ro=growRoles(r),used=new Set();
+ r.fish.forEach((f,k)=>{if(f.stray||ro[k]?.kind!=='spare')return;let b=null;r.fish.forEach((o,j)=>{if(ro[j]?.kind!=='need'||used.has(o)||o.sulk>0)return;if(!b||(o.type===f.type)>(b.type===f.type)||((o.type===f.type)===(b.type===f.type)&&Math.hypot(o.x-f.x,o.y-f.y)<Math.hypot(b.x-f.x,b.y-f.y)))b=o;});
+  if(!b)return;used.add(b);f._bud=b;const side=f.x<b.x?-1:1,tx=cap(b.x+side*36,24,W-24),ty=cap(b.y,top()+40,H-40),a=Math.min(1,dt*4);f.x+=(tx-f.x)*a;f.y+=(ty-f.y)*a;f.vx=b.vx;f.vy=b.vy;});});
 hook('update',(dt,r)=>{if(!gSpareDay(r)||r.ended)return;const ro=growRoles(r);r.fish.forEach((f,k)=>{if(f.stray||ro[k]?.kind!=='spare')return;f.warned=true;if(f.sulk>0){f.sulk=0;f.hunger=-1;f.content=1;}
  if(f.hunger>=0)f.hunger=Math.min(f.hunger,Math.max(0,f.sp.peck+f.sp.starve*r.patience-.5));});});
 hook('fed',f=>{const r=run,e=gSpareDay(r)&&r.ext.growDays;if(!e||!e.roleNow)return;const k=r.fish.indexOf(f);if(e.roleNow[k]!=='spare'||f.stray)return;
@@ -1479,7 +1484,7 @@ hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow'||r.cfg.tut)retur
  e.homeFish=home.map((k,i)=>{const [t,st]=k.split('-').map(Number);return {type:t,stage:st,size:GROW_SIZE[st]||30,x:60+i*((W-120)/Math.max(1,home.length-1||1)),y:top()+40+(i%2)*40,vx:(i%2?-1:1)*30,vy:0,wait:1,blink:i,eatFlash:0};});
  e.home=home.length;e.homeUntil=G_HOME_SHOW;addPop(W/2,top()+8,tr(L().gHomeLine,{n:home.length}),false,true);});
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.ext.growDays;if(!e||!e.homeFish)return;const out=r.t>e.homeUntil;
- for(const f of e.homeFish){f.blink+=dt*7;if(out)f.vx=(f.vx<0?-1:1)*90;f.x+=f.vx*dt;if(!out){if(f.x<42){f.x=42;f.vx=Math.abs(f.vx);}if(f.x>W-42){f.x=W-42;f.vx=-Math.abs(f.vx);}}}
+ for(const f of e.homeFish){f.blink+=dt*7;if(out)f.vx=(f.vx<0?-1:1)*140;f.x+=f.vx*dt;if(!out){if(f.x<42){f.x=42;f.vx=Math.abs(f.vx);}if(f.x>W-42){f.x=W-42;f.vx=-Math.abs(f.vx);}}}
  if(out)e.homeFish=e.homeFish.filter(f=>f.x>-60&&f.x<W+60);if(!e.homeFish.length)e.homeFish=null;});
 hook('draw',c=>{const e=run&&run.mode==='grow'&&run.ext.growDays;if(!e||!e.homeFish)return;for(const f of e.homeFish)paintFish(f);});
 // the first tap on a fish with no bubble: its countdown (and, from Day 3, the coax offer); a second tap on it coaxes

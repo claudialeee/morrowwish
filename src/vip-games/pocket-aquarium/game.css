@@ -278,4 +278,4 @@ body.grow-ui:not(.tut-food) .foods.tray{visibility:hidden}
 /* next round C12: at 320x460 the ★3 HUD line takes the goal label's row (the order text and its bar stay) */
 @media (max-height:500px){.chip.goal:has(#gStar3Hud:not([hidden])) #goalLbl{display:none}}
 /* next round C12: at 320x568 Day 4's day line gives its row to the three cards (Play still names the day) */
-@media (max-height:600px){.overlay .card.g-map.board .g-next{display:none}}
+@media (max-height:600px){.overlay .card.g-map.board .g-board{gap:2px}.overlay .card.g-map.board .g-card{padding-top:1px;padding-bottom:1px}}/* next round C12: the en rare card wraps to 3 lines at 320; tighter rows keep it above the bar */
