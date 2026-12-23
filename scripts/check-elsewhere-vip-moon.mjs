@@ -95,7 +95,7 @@ if(s.ending!=='five'||!s.f.called)fail('calling the satellite bluff with the sma
 if(!s.secret)fail('Mrs. Bell should be askable with b1+b3+b4');
 if(!said(/my satellite was in maintenance all day/i)||!said(/boarded the 05:40 cargo shuttle/))fail('round 2 must be Crane\'s satellite bluff, and the call must say how he knew in time');
 if(said(/sloppy, not criminal/))fail('the bluff line must stay frozen after you call it (it swapped under the answer)');
-if(!JSON.stringify(LIFE.scenes.dome.lines({f:{}})).includes('a fine pattering'))fail('17:00 needs the pattering that 20:00 says has stopped');
+if(!JSON.stringify(val(LIFE.scenes.plan.lines,{f:{},visited:[],runs:0})).includes('a fine pattering'))fail('17:00 needs the pattering that 20:00 says has stopped');
 // Two honest clues still catch him, but without the lie caught the critic gives four stars.
 s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'c2','c3']);
 if(s.ending!=='quiet'||!said(/never caught that man in his lie/))fail('two clues without the lie should be a four-star quiet night: '+s.ending);
@@ -155,7 +155,7 @@ if(!/@media \(max-width:360px\)\{\n \.brand-divider,\.brand,html\[data-mw-settin
 // The rest of Margot's tape is found mid-game in her office and changes 20:15 and 21:00.
 s=tour([2, 1, 'office',3,0,'leave', 'screen',1,'leave', 'tape', 'c6','c4']);
 if(!s.clues.includes('m1')||!said(/Any damage, I'll pay for it myself/)||!said(/a man like that wants the shutters open/)||s.f.venue!=='ball')fail('the tape must pay off at 20:15 (Crane\'s offer, a way below despite his promise): '+s.f.venue);
-{const ev=LIFE.scenes.gala.choices.find(x=>/play the guests Margot's tape/.test(x.t[1]));if(!ev||ev.if({f:{lobby:true},clues:[]})||!ev.if({f:{lobby:true},clues:['m1']}))fail('the tape choice needs the lobby promise and the tape')}
+{const ev=LIFE.scenes.gala.choices.find(x=>/playing Margot's tape/.test(x.t[1]));if(!ev||ev.if({f:{lobby:true},clues:[]})||!ev.if({f:{lobby:true},clues:['m1']}))fail('the tape choice needs the lobby promise and the tape')}
 if(!JSON.stringify(LIFE.scenes.hold.lines({f:{},clues:['m1']})).includes('And the rest of the tape'))fail('the tape answers Crane at 21:00');
 {const r=JSON.stringify(LIFE.scenes.bell.choices[0].res({f:{},clues:['m1'],secret:true}));if(/The rest of it was/.test(r)||!/heard the whole tape/.test(r))fail('Bell must not re-quote a tape you heard')}
 {const src=fs.readFileSync(dir+'life-moon.js','utf8');if(/left you two things|留了两样东西|笑得很好看|guessed Crane's play/.test(src)||!/she knew Crane's habits/.test(src)||!/笑得特别客气/.test(src)||!/three things/.test(src))fail('3 a.m. timeline and wording nits');}
@@ -294,8 +294,8 @@ core.use('moon',{v:1,found:['five'],secret:true,runs:1,run:null},{track(){}});co
 if(core.s.at!=='crane'||!core.s.clues.includes('c1'))fail('a second night can skip to 16:50 and keeps Margot\'s note');
 core.use('moon');core.skip();if(core.s.at!=='wake')fail('the first night cannot skip the opening');
 // Story pull: Margot's unfinished message at 16:44 sets a question that 17:00, Bell and every ending answer.
-if(!JSON.stringify(LIFE.scenes.tape.jumpedLines).includes("don't let him—"))fail('Margot\'s recording must break off at 16:46, after a tap');
-if(!JSON.stringify(LIFE.scenes.dome.lines({f:{}})).includes("Margot's voice cuts out"))fail('17:00 must call back the broken sentence');
+if(!JSON.stringify(LIFE.scenes.tape.jumpedLines).toLowerCase().includes("don't let him—"))fail('Margot\'s recording must break off at 16:46, after a tap');
+if(!JSON.stringify(val(LIFE.scenes.dome.lines,{f:{}})).includes("Don't let him"))fail('17:00 must call back the broken sentence');
 for(const st of [{f:{override:true},runs:0,clues:[]},{f:{},runs:0,clues:[]}]){const e=JSON.stringify(LIFE.epilogue(st,'saved'));if(!e.includes("What Margot feared was the golden key")||e.includes("put the key in your hand"))fail('every ending answers Margot\'s sentence in its own words, not Bell\'s')}
 s=tour([1, 0, 'dock',0,1,'leave','screen',1,2,'leave', 1, 'c2','c4', 0]);if(!said(/He talked you into using it/))fail('the key route must own the answer');
 // Round-1 rebuttals fit their clue; the tablet gets none of the dust line.
@@ -318,7 +318,7 @@ const css=fs.readFileSync(dir+'dreams.css','utf8'),audio=fs.readFileSync(dir+'dr
 if(!/#mw-game-settings button\{width:44px!important;min-width:44px!important;height:44px!important/.test(css)||!/\.music-credit \.music-track,\.vip-credits \.music-track\{line-height:44px\}/.test(css)||!/\.music-credit a\{display:inline-block;min-height:44px\}/.test(css)||/margin:-15px/.test(css))fail('phone controls must be 44 px, and credit tap boxes must not overlap');
 // Polish: dark 21:05 art from the existing ballroom file, a later-night fast-forward through 17:00, a mystery headline.
 if(LIFE.scenes.flicker.place!=='blackout'||LIFE.art.blackout!=='moon-ballroom'||!LIFE.dark?.includes('blackout')||!/is-dark/.test(eng))fail('the 21:05 blackout must use the dimmed ballroom art');
-{const st={f:{skipped:true},runs:1};if(LIFE.scenes.crane.lines(st).length!==2||LIFE.scenes.dome.lines(st).length!==LIFE.scenes.dome.lines({f:{}}).length-1||LIFE.scenes.crane.choices.length!==3)fail('later nights fast-forward 16:50 and 17:00, keeping the choices')}
+{const st={f:{skipped:true},runs:1};if(LIFE.scenes.crane.lines(st).length!==2||val(LIFE.scenes.dome.lines,st).length!==val(LIFE.scenes.dome.lines,{f:{}}).length||LIFE.scenes.crane.choices.length!==3)fail('later nights fast-forward 16:50 and 17:00, keeping the choices')}
 if(/too good to end|seaside villa/.test(dreams)||!/A new life\. A new secret\./.test(dreams))fail('lives-list headline must pitch the mystery');
 if(!/kind==="tick"/.test(audio)||!/fx\("tick"\)/.test(eng)||!/function next\(\)\{\n const sc=scene\(\);fx\("tap"\)/.test(eng))fail('timers tick in the last seconds and Continue taps');
 if(!/is-timed/.test(eng)||/class="lf-strip/.test(eng)||!/@media \(max-width:600px\) and \(max-height:700px\)\{\.lf\.is-timed \.lf-art\{display:none\}\}/.test(fs.readFileSync(dir+'life-engine.css','utf8')))fail('timed scenes keep a small picture on phones and drop it only on short screens, with no duplicate strip');
@@ -332,7 +332,7 @@ for(const [w,want] of [[false,/cracked/],[true,/shattered/]]){const st={f:{incid
  if(!want.test(txt)||(!w&&/shatter|碎/.test(txt)))fail('reopen text must match '+(w?'watching':'evacuating')+': '+txt.slice(0,200))}
 // Charm makes the passenger list call back Crane's own words.
 core.use('moon');core.jump();core.next();core.next();core.pick(0);core.next();core.pick(1);core.next();core.visit('dock');core.look(0);
-if(!JSON.stringify(core.s.out_0).includes("seen enough of Earth"))fail('charm callback missing on the passenger list');
+if(!JSON.stringify(core.s.out_0).includes("No view needed"))fail('charm callback missing on the passenger list');
 // The drawer is free if you asked about Clause 7.
 core.use('moon');core.jump();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();core.visit('office');core.look(0);
 if(core.lookLeft()!==3)fail('asking about Clause 7 should make the drawer a free look');

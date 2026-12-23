@@ -28,7 +28,7 @@ function night(pol,{runs=0,lang='en',save}={}){
   const g=core.beats(),b=st.beat||0;if(g.length&&b<g.length-1){st.beat=b+1;continue}
   const n0=g.length,q=()=>{if(core.scene()===sc)st.beat=Math.min(n0,core.beats().length-1)};
   if(sc.kind==='jump'){if(!(st.at===LIFE.start?st.jumped:st.f['tap_'+st.at])){core.jump();if(sc.jumpedLines)push(st.at,val(sc.jumpedLines,st));q()}else core.next();continue}
-  if(sc.kind==='hub'){const left=val(sc.spots,st).filter(x=>!st.visited.includes(x));if(st.visited.length>=sc.max)core.next();else core.visit(left[pol('hub',left,st)]);continue}
+  if(sc.kind==='hub'){htmls.push({at:st.at,h:core.html()});const left=val(sc.spots,st).filter(x=>!st.visited.includes(x));if(st.visited.length>=sc.max)core.next();else core.visit(left[pol('hub',left,st)]);continue}
   if(sc.kind==='search'){htmls.push({at:st.at,h:core.html()});const open=sc.spots.map((x,i)=>i).filter(i=>!st.looked.includes(i)&&(core.lookLeft()>0||sc.spots[i].free?.(st)));
    if(open.length){const i=open[pol('look',open,st)];core.look(i);push(st.at,st['out_'+i]||[]);q();continue}
    const h=core.hops();if(h.length)core.hop(h[0]);else core.next();continue}
@@ -81,8 +81,12 @@ if(!duelHtml||!pipFx||!retry||!calledCard)fail(`the duel loop never showed: shee
  if(log.filter(x=>x.at==='dome'&&x.l[0]==='fx').some(x=>/记住了/.test(zh(x.l))))fail('using Margot\'s note changes nobody\'s trust: no remembered line');}
 // The blackout choice says what each option protects before the tap; following Crane brings the scream back at 22:00.
 {const fl=LIFE.scenes.flicker.choices;if(!fl.every(c=>/护住/.test(val(c.t)[0])&&/protects/.test(val(c.t)[1])))fail('each blackout option must say what it protects');
- seed=4;const {log}=night((k,o,st)=>k==='dome'?1:k==='gala'?o.findIndex(x=>/岩层下的宴会厅$/.test(val(x.c.t,st)[0])):k==='flicker'?1:0);
+ seed=4;const {log}=night((k,o,st)=>k==='dome'?1:k==='gala'?o.findIndex(x=>/^岩层下的宴会厅 · /.test(val(x.c.t,st)[0])):k==='flicker'?1:0);
  const d1=log.filter(x=>x.at==='duel1').map(x=>en(x.l)).join(' ');if(!/scream/i.test(d1))fail('following Crane in the blackout must bring the scream back in round 1: '+d1.slice(0,200))}
+// Criterion 2 (A 3e5e94cd zh #024, en #18): every venue and place control says what is at stake.
+{const g=LIFE.scenes.gala.choices;if(!g.every(c=>{const t=val(c.t,{f:{lobby:false}});return / · /.test(t[0])&&/ · /.test(t[1])}))fail('each 20:15 venue option must say what is at stake');
+ for(const p of Object.keys(LIFE.places))if(!LIFE.placeHint?.[p])fail('the place '+p+' must say what it holds');
+ seed=8;const h=night(first).htmls.find(x=>x.at==='plan')?.h||'';const v=[...h.matchAll(/data-lf="visit"[^>]*>(.*?)<\/button>/g)].map(m=>m[1]);if(!v.length||!v.every(t=>/ · /.test(t)))fail('the hub buttons must show what each place holds: '+v.join(' / '))}
 // Mrs. Bell is not named before she introduces herself at 20:00.
 for(let r=0;r<200;r++){seed=r*17+5;const {log}=night(randPol,{lang:'zh'});const i=log.findIndex(x=>/贝尔|Bell/.test(zh(x.l)+en(x.l))||x.l[0]==='bell');
  const j=log.findIndex(x=>/我是贝尔/.test(zh(x.l)));if(j<0)fail('Mrs. Bell never introduces herself');
@@ -102,7 +106,11 @@ for(let r=0;r<200;r++){seed=r*17+5;const {log}=night(randPol,{lang:'zh'});const 
 // At most 90 words of story before the 17:00 dome choice (en, every line the player reads, first night).
 {seed=2;const {log}=night(first);const pre=log.filter(x=>['wake','tape','crane','dome'].includes(x.at)&&!(x.at==='dome'&&x.l[0]==='fx')&&x.l[0]!=='clue');
  let n=0;for(const x of pre){if(x.at==='dome'&&x.l[0]==='pick')break;n+=words(en(x.l))}
- const domeEnd=log.findIndex(x=>x.at==='dome'&&x.l[0]==='pick');const n2=log.slice(0,domeEnd).filter(x=>x.l[0]!=='clue').reduce((a,x)=>a+words(en(x.l)),0);
+ // Every word read before the 17:00 dome choice, on every 16:50 answer: story lines, the answer, results and character cards.
+ const cardW=Object.values(LIFE.cards||{}).filter(c=>['wake','tape','crane','dome'].includes(c.at)).reduce((a,c)=>a+words(c.d[1]),0);
+ const domeEnd=log.findIndex(x=>x.at==='dome'&&x.l[0]==='pick');let n2=log.slice(0,domeEnd).filter(x=>x.l[0]!=='clue').reduce((a,x)=>a+words(en(x.l)),0)+cardW;
+ for(const i of [1,2]){const L2=night((k,o)=>k==='crane'?i:0).log;const e2=L2.findIndex(x=>x.at==='dome'&&x.l[0]==='pick');n2=Math.max(n2,L2.slice(0,e2).filter(x=>x.l[0]!=='clue').reduce((a,x)=>a+words(en(x.l)),0)+cardW)}
+ if(n2>90)fail(`plan §3B: at most 90 words before the 17:00 dome choice; the longest 16:50 answer reads ${n2}`);
  if(process.env.WORDS)console.log(log.slice(0,domeEnd).filter(x=>x.l[0]!=='clue').map(x=>x.at+' '+words(en(x.l))+' '+en(x.l)).join('\n'));
  // The source measure (the first-play audit's "about 130 words") counts the story before the first real choice, 16:50.
  const crane=log.findIndex(x=>x.at==='crane'&&x.l[0]==='pick');const n1=log.slice(0,crane).filter(x=>x.l[0]!=='clue').reduce((a,x)=>a+words(en(x.l)),0);

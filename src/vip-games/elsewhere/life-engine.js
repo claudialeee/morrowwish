@@ -156,12 +156,12 @@ function sceneHtml(){
   else act=btn("jump",T(sc.jump),"big-btn")+(sc.skip&&sc.skip.if(s)?btn("skip",U("skip"),"lf-quiet"):"");
  }else if(sc.kind==="hub"){
   const left=val(sc.spots,s).filter(p=>!s.visited.includes(p));
-  act=s.visited.length>=sc.max?btn("next",U("onward"),"big-btn"):left.map(p=>btn("visit",U("go")+" "+T(life.places[p]),"lf-choice",p)).join("");
+  act=s.visited.length>=sc.max?btn("next",U("onward"),"big-btn"):left.map(p=>btn("visit",U("go")+" "+T(life.places[p])+(life.placeHint?.[p]?" · "+T(life.placeHint[p]):""),"lf-choice",p)).join("");
  }else if(sc.kind==="search"){
   body+=s.looked.map(i=>(s["out_"+i]||[]).map(lineHtml).join("")).join("");
   const left=lookLeft();
   act=(left>0?'<p class="lf-meta">'+esc(left===1?U("look1"):U("looks",{n:left}))+'</p>':'')+sc.spots.map((sp,i)=>s.looked.includes(i)?"":(left>0||sp.free?.(s))?btn("look",T(sp.t)+(sp.free?.(s)?(lang()==="zh"?"":" ")+U("free"):life.lookCost?U("cost"):""),"lf-choice",i):"").join("")+(()=>{const hp=left>0?[]:hops(),hub=life.scenes[sc.hub||"plan"],last=s.visited.length+1>=hub.max;
-   return hp.length?'<p class="lf-meta">'+esc(U("onemore"))+'</p>'+hp.map(p=>btn("hop",U("go")+" "+T(life.places[p]),"lf-choice",p)).join(""):btn("next",left>0?U("leave"):last?U("onward"):U("back"),left>0?"lf-quiet":"big-btn")})();
+   return hp.length?'<p class="lf-meta">'+esc(U("onemore"))+'</p>'+hp.map(p=>btn("hop",U("go")+" "+T(life.places[p])+(life.placeHint?.[p]?" · "+T(life.placeHint[p]):""),"lf-choice",p)).join(""):btn("next",left>0?U("leave"):last?U("onward"):U("back"),left>0?"lf-quiet":"big-btn")})();
  }else if(sc.choices&&!s.res){
   const f=life.art?.[place];
   act=(val(sc.timer,s)?'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("wait",{n:val(sc.timer,s)}))+'</p><div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+(()=>{const all=choicesOf(sc),cards=all.filter(x=>x.c.card&&life.clues[x.c.card]),rest=all.filter(x=>!cards.includes(x));
@@ -224,9 +224,11 @@ const FADE=300;
 const lastChoice=()=>{const ch=root?[...root.querySelectorAll(".lf-actions .lf-choice")]:[];return ch.length>1?ch[ch.length-1]:null};
 const below=el=>el&&el.getBoundingClientRect().top>(window.innerHeight||0)-8;
 function moreCue(){if(!root)return;root.querySelector(".lf-more")?.remove();const last=view==="play"&&lastChoice();if(!last||!window.innerHeight||!below(last))return;
- root.insertAdjacentHTML("beforeend",'<button type="button" class="lf-more">'+esc(U("more"))+'</button>');
- root.querySelector(".lf-more").addEventListener("click",e=>{e.stopPropagation();lastChoice()?.scrollIntoView({block:"end",behavior:"smooth"})});
- if(!moreCue.on){moreCue.on=true;window.addEventListener("scroll",()=>{const m=root?.querySelector(".lf-more");if(m&&!below(lastChoice()))m.remove()},{passive:true})}}
+ const ch=[...root.querySelectorAll(".lf-actions .lf-choice")],H=window.innerHeight;let k=ch.findIndex(b=>b.getBoundingClientRect().bottom>H);
+ while(k>0&&ch[k].getBoundingClientRect().top>H-40)k--;let at=ch[Math.max(0,k)];
+ // In the clue grid the cue takes a whole row, before the row of the first hidden card.
+ if(at.classList.contains("lf-chip")){const row=[...at.parentElement.children];at=row[row.indexOf(at)-row.indexOf(at)%2]}
+ at.insertAdjacentHTML("beforebegin",'<p class="lf-more" aria-live="polite">'+esc(U("more"))+'</p>')}
 function render(){
  if(!root||!life)return;clearTimeout(timer);stopTicks();watch?.disconnect();
  const notesOpen=!!root.querySelector(".lf-notes:not(.lf-truth)[open]");
