@@ -54,9 +54,8 @@ function duel(n){return {place:"lift",time:n===1?"18:50":n===2?"18:54":"18:57",a
  // One instruction line: the first sheet teaches the underline; every sheet says what a wrong clue costs.
  meter:s=>[n===1&&!s.f.retry1?L("拆穿划线的话 · 可信度 "+pips(s),"Break the underlined words · Credibility "+pips(s)):L("可信度 "+pips(s)+" · 拿错一条 −1","Credibility "+pips(s)+" · wrong clue −1")],
  lines:s=>{if(s.f["retry"+n])return [["kuro",ROUND[n].claim]];
-  if(n===1)return [[N,L("18:50，升降台前。","18:50, at the foot of the lift.")],[N,L("黑泽带着赞助商走了过来。","Kurosawa walks over with the sponsors.")],
-   [N,L("音控师阿健也被叫了过来，站在一边。","Ken, the sound engineer, has been called over too.")],["kuro",L("准备好对口型了吧？","Ready to lip-sync?")],
-   [N,s.f.shake?L("你又摇了摇头。","You shake your head again."):L("这一次，你摇了摇头。","This time, you shake your head.")],
+  if(n===1)return [[N,L("18:50，黑泽带着赞助商和阿健来到升降台前。","At 18:50 Kurosawa brings the sponsors and Ken to the lift.")],["kuro",L("准备好对口型了吧？","Ready to lip-sync?")],
+   [N,s.f.shake?L("你又摇了摇头。","You shake your head again."):L("你想起那块 FX-3 旋钮，这一次摇了摇头。","You think of that FX-3 knob, and this time you shake your head.")],
    [N,L("只要拆穿他，你就能真唱。","Expose him, and you can sing live.")],["kuro",ROUND[1].claim]];
   if(n===2)return [[N,L("黑泽对全员说过「光病了」，现在他得有个病因。","Kurosawa told everyone you were sick, so now he needs a cause.")],
    [N,L("他转身指向暖场新人莉子。","He turns and points at Riko, the opening act.")],["kuro",ROUND[2].claim]];
@@ -75,8 +74,7 @@ const SCENES={
  // Level 1: backstage. Nothing to lose: one tap, one jump.
  wake:{place:"stage",time:"18:20",act:1,kind:"jump",beats:true,skip:{to:"break",if:s=>s.runs>0},
   // A replay opens on one line, so the skip button is on the first screen.
-  lines:s=>[[N,L("今夜，你是东京超级巨星。","Tonight, you are Tokyo's superstar.")]].concat(s.runs?[]:[
-   [N,L("东京巨蛋，五万人在喊你的名字。","At Tokyo Dome, fifty thousand people are shouting your name.")],
+  lines:s=>[[N,L("今夜，你是东京超级巨星，五万人在巨蛋等你。","Tonight you are Tokyo's superstar, and fifty thousand wait at the Dome.")]].concat(s.runs?[]:[
    [N,L("你是光，十年来从不假唱。","You are Hikari, and in ten years you have never lip-synced.")],
    [N,L("19:00 开场，还有 40 分钟。","The show starts at 19:00, forty minutes from now.")],
    [N,L("楼下商品摊排着长队：荧光棒，还有今晚的现场专辑。","Downstairs the merch line is long: glow sticks, and tonight's live album.")],
