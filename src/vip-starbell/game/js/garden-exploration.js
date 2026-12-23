@@ -44,7 +44,7 @@ const targets={
  seed:{labels:['花丛里的亮光','Glint among flowers'],type:'seed',points:[[.87,.70]]},
  snack:{labels:['鱼饼','Fish cake'],type:'snack',points:[[.15,.56]]},
  moonleaf:{labels:['和暮铃一起碰月叶','Touch the moonleaf with Luna'],type:'seed',points:[[.76,.70]]},
- nameplate:{labels:['查看旧门牌','Inspect the old door sign'],type:'nameplate',points:[[.25,.40]]},
+ nameplate:{labels:['查看旧门牌','Old door sign'],type:'nameplate',points:[[.25,.40]]},
  door:{labels:['打不开的旧屋','Locked old house'],type:'door',points:[[.18,.37]]},
  'chart-echo':{labels:['旧铃的回应','Investigate the answering bell'],type:'door',points:[[.58,.36]]},
  'chart-0':{labels:['飞走的航图','Windblown chart'],type:'chart',points:[[.75,.36]]},
@@ -151,7 +151,8 @@ function draw(parent,ctx,w,h,npcRects=[]){
  // Required chart pieces take precedence over optional discoveries.
  const ordered=[...buttons].sort(([a],[b])=>Number(b.startsWith('chart-'))-Number(a.startsWith('chart-')));
  for(const [id,b] of ordered){const def=targets[id],isChart=id.startsWith('chart-'),memory=id.startsWith('memory-'),keepsakes=memory?journeyKeepsakes(owner,v):null,show=memory?(id==='memory-map'?!!keepsakes?.map:!!keepsakes&&keepsakes.lantern!==null):id==='butterfly'?s.butterfly<3:id==='seed'?!s.seed:id==='snack'?!s.snack:id==='door'?true:id==='nameplate'?!v?.ending:id==='moonleaf'?!!v?.ending&&!!journeyKeepsakes(owner,v)?.moonleaf&&!s.moonleafTouched:id==='chart-echo'?s.chartStarted&&s.parts.includes(0)&&!s.chartEcho&&!v?.openingMet&&v?.current?.id==='prologue:P-05':id==='chart-1'?s.chartStarted&&s.parts.includes(0)&&!s.parts.includes(1):s.chartStarted&&!v?.openingMet&&v?.current?.id==='prologue:P-05'&&!s.parts.includes(0);
-  b.hidden=!show||isChart;if(b.hidden)continue;
+  /* director 17686126 crit 2 #3: before the first talk with the stranger, the garden shows only the main target (no side labels) */
+  b.hidden=!show||isChart||(v?.current?.id==='prologue:P-05'&&!v?.openingMet&&!s.chartStarted)||!window.State?.S?.vipRpg?.firstWin;/* starbell-7 (review B1): side labels stay hidden until the first fight is won */if(b.hidden)continue;
   b.dataset.questPrimary=String(id==='nameplate'&&v?.current?.id==='prologue:P-05'&&!v?.openingMet);
   const p=def.points[id==='butterfly'?Math.min(2,s.butterfly):0];
   const wx=memory?art.x+art.width*p[0]:left+(right-left)*p[0],wy=memory?art.y+art.height*p[1]:top+(bottom-top)*p[1],ground=window.World?.gardenGround?.(w,h);

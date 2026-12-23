@@ -146,6 +146,9 @@ const UI = {
           this.game.syncTouchBattleUI();
           return;
         }
+        // An ignored tap on a cooling move shakes and says so (scorer A at 72dbbc75: en #12/#15, no feedback).
+        const f=b.me?.(),cd=m==='dodge'?f?.dodgeCd:m==='ult'?b.ultCd:f?.cd?.[m];
+        if(!b.autoMode&&cd>0.05)this.game.denyCooldownTap(btn,cd);
         if (m === 'dodge') b.dodge(); else b.castMove(m);
       });
     });
@@ -401,7 +404,7 @@ const UI = {
     const element=window.Skills?.elementOf?.(cat.species)||'light';
     const elements={
       fire:['🔥',en?'Fire':'火'],water:['💧',en?'Water':'水'],
-      grass:['🌿',en?'Nature':'草'],elec:['⚡',en?'Lightning':'雷'],
+      grass:['🌿',en?'Nature':'草'],elec:['⚡',en?'Lightning':'电'],
       dark:['🌙',en?'Shadow':'暗'],light:['✨',en?'Light':'光']
     };
     const bond=window.Skills?.bondBonuses?.(
@@ -671,8 +674,10 @@ const UI = {
       +'<button id="map-squad-cancel" type="button" class="btn ghost">'+(en?'Cancel':'取消')+'</button></div>');
     this.bindSquadPicker(selected);
     document.getElementById('map-squad-best').onclick=()=>{
+      const before=[...selected];
       selected.splice(0,selected.length,...this.getStrongestBattleTeam().map(cat=>cat.uid));
       this.bindSquadPicker(selected);
+      this.noteBestTeam('map-squad-best',before,selected,en);
     };
     document.getElementById('map-squad-save').onclick=()=>{
       State.S.battlePrefs={...(State.S.battlePrefs||{}),teamUids:[...selected]};
@@ -1711,7 +1716,7 @@ const UI = {
     const feedCost = 1, playCost = 0;
     const dispName = State.catName(cat);
     const xpPerFeed = 20 + cat.level * 12;
-    const fishToNext = Math.max(1, Math.ceil(Math.max(0, need - (cat.xp || 0)) / xpPerFeed)) * 3;
+    const fishToNext = State.levelUpCost(cat).fish;
     const sub = cat.nickname ? ` <span class="tiny" style="font-weight:400">· ${GameData.speciesName(sp)}</span>` : '';
     const en=window.MorrowwishI18n?.get?.()!=='zh';
     // Never expose internal English save IDs (clever, diligent, fortune,
@@ -1893,6 +1898,9 @@ const UI = {
       if(e.currentTarget===document.getElementById('cd-grow-more'))this._catGrowMore=e.currentTarget.open?cat.uid:null;
     });
     document.getElementById('cd-trainnext').onclick=()=>this.quickTrainCat(cat);
+    // Guide step 4/5 (培养) lights the button it names.
+    if(this.game?.firstAdventureTour?.()?.step===3&&!this.game.firstAdventureTour().done&&!this.game.firstAdventureTour().skipped)
+      document.getElementById('cd-trainnext')?.classList.add('cb-guide-target');
     document.getElementById('cd-stat-ten').onclick=()=>this.quickStatCat(cat,10);
     const renameBtn = document.getElementById('cd-rename');
     if (renameBtn) renameBtn.onclick = () => {
@@ -1910,19 +1918,17 @@ const UI = {
     const old=new Set(window.Skills?.learnableSkills(cat).map(sk=>sk.id)||[]);
     let paid=0;
     for(let i=0;i<limit;i++){
-      const needed=Math.max(0,State.xpToNext(cat.level)-(cat.xp||0));
-      const per=20+cat.level*12;
-      const sets=Math.max(1,Math.ceil(needed/per));
-      const fishCost=sets*3;
+      const cost=State.levelUpCost(cat),fishCost=cost.fish;
       if(!Number.isSafeInteger(fishCost)||State.S.fish<fishCost)break;
       State.S.fish-=fishCost;paid+=fishCost;
-      State.addXp(cat,sets*per);
+      State.addXp(cat,cost.xp);
       cat.hunger=Math.min(100,(cat.hunger||0)+20);
     }
     if(cat.level===was){
       this.game.toast(this.isEnglish()?'🐟 Not enough fish to reach the next level':'🐟 小鱼干不足以升满下一级');return 0;
     }
     const learned=this.announceSkillMilestone(cat,old);
+    this.game?.completeFirstAdventureStep?.('train');
     State.save();this.game.refreshHUD();this.renderCatDetail(cat);
     this.game.toast(this.isEnglish()?
       ('⬆ '+State.catName(cat)+' Lv.'+was+' → Lv.'+cat.level+' · Cost '+paid+'🐟'+(learned?' · Unlocked '+learned.name:'')):
@@ -2295,7 +2301,7 @@ const UI = {
       <div class="reaction-list">${rows.map(rowHtml).join('')}</div>
     </details>`;
   },
-  openDex() {
+  openDex(focusId=null) {
     const en=window.MorrowwishI18n?.get?.()!=='zh';
     const mastery=this.game.masteryStatus();
     const cells = GameData.SPECIES.map(sp => {
@@ -2312,8 +2318,7 @@ const UI = {
         <div class="rarity rarity-${sp.rarity}">${GameData.RARITY[sp.rarity].name}</div>
       </div>`;
     }).join('');
-    const total = GameData.SPECIES.length;
-    const owned = GameData.SPECIES.filter(s => State.S.dex[s.id]).length;
+    const {owned,total} = this.dexCount();   // the result card's 图鉴 n/total uses the same count
     this.panel(`<span class="card-close">×</span>
       <h2>图鉴 <span class="tiny">${owned}/${total}</span></h2>
       <p class="sub">${en?'Discover breeds and earn an S-rank Golden Paw for each one.'
@@ -2327,6 +2332,7 @@ const UI = {
       <div class="dex-grid">${cells}</div>
       ${this.reactionCodexHtml(en)}`);
     document.querySelector('#panel .card')?.classList.add('cat-highlight-card');
+    if(focusId){const c=document.querySelector('#panel .dex-cell[data-id="'+focusId+'"]');if(c){c.classList.add('dex-focus');c.scrollIntoView?.({block:'center'});}}
     document.querySelectorAll('#panel .dex-cell').forEach(cell => {
       const sp = GameData.speciesById(cell.dataset.id);
       if (!cell.classList.contains('locked')) {
@@ -2673,25 +2679,32 @@ const UI = {
     const bench=team.length>2?' · '+(en?team.length-2+' reserve':team.length-2+' 只替补'):'';
     return (en?'Starting: ':'首发：')+starters+bench;
   },
+  // Touch device whose main pointer is a finger: no keyboard keys in the wording.
+  phoneControls(){
+    if(!this.game?.isTouch)return false;
+    try{return typeof matchMedia!=='function'||matchMedia('(pointer:coarse)').matches;}catch(e){return true;}
+  },
   battlePrepSkillMarkup(team,en){
     // Same E label as the battle button: an empty slot still fires the starter pounce.
     const lead=(team||[])[0];
     let eSkill=null;
     try{if(lead&&window.Skills?.ensureLoadout){Skills.ensureLoadout(lead);eSkill=Skills.skillById?.(lead.loadout?.[2])||null;}}catch(e){}
     const eName=eSkill?(en?(window.CatBondI18n?.translate?.(eSkill.name)||eSkill.name):eSkill.name):(en?'Dash Pounce':'疾扑冲刺');
+    // Phones have no keyboard: the labels name the buttons, never Q / E / R / Space / J.
+    const touch=this.phoneControls();
     const controls=[
-      ['🧶',en?'Basic · click/J':'普攻 · 左键/J',
+      ['🧶',touch?(en?'Basic · tap':'普攻 · 点按'):(en?'Basic · click/J':'普攻 · 左键/J'),
         en?'Fluffy yarn balls build ultimate charge.':'投掷毛线球攻击，积攒必杀能量。'],
-      ['🧶',en?'Q · Skill 1':'Q · 技能一',
+      ['🧶',touch?(en?'Skill 1':'技能一'):(en?'Q · Skill 1':'Q · 技能一'),
         en?'Use the active cat’s first equipped skill.':'使用当前猫咪装备的第一个技能。'],
-      ['💨','E · '+eName,
+      ['💨',touch?eName:'E · '+eName,
         eSkill?(en?'Use the active cat’s second equipped skill.':'使用当前猫咪装备的第二个技能。')
           :(en?'A quick lunge that hits the wild cat and slips past attacks.':'快速扑向野猫造成伤害，并短暂闪过攻击。')],
       ['◎',en?'Lock target':'锁定目标',
         en?'Lock onto or switch the wild-cat target.':'锁定或切换要攻击的野猫。'],
-      ['🌀',en?'Dodge · Space':'闪避 · 空格',
+      ['🌀',touch?(en?'Dodge · tap':'闪避 · 点按'):(en?'Dodge · Space':'闪避 · 空格'),
         en?'Quickly evade a hit; briefly invulnerable.':'快速躲开攻击，获得短暂的无敌时间。'],
-      ['🌪️',en?'R · Ultimate':'R · 必杀技',
+      ['🌪️',touch?(en?'Ultimate':'必杀技'):(en?'R · Ultimate':'R · 必杀技'),
         en?'Cast when the ultimate meter is charged.':'必杀能量攒满后释放强力技能。']
     ];
     const duo=window.CatRelations?.chosen?.()||[];
@@ -2704,7 +2717,9 @@ const UI = {
   },
   battlePrepSkillCard(team,en){
     return '<details id="battle-prep-skills" class="prebattle-skills">'+
-      '<summary><span>ⓘ '+(en?'Battle buttons · Basic / Q / E / R / Dodge':'战斗按钮说明 · 普攻 / Q / E / R / 闪避')+'</span>'+
+      '<summary><span>ⓘ '+(this.phoneControls()
+        ?(en?'Battle buttons · Basic / Skills / Ultimate / Dodge':'战斗按钮说明 · 普攻 / 技能 / 必杀 / 闪避')
+        :(en?'Battle buttons · Basic / Q / E / R / Dodge':'战斗按钮说明 · 普攻 / Q / E / R / 闪避'))+'</span>'+
       '<small>'+(en?'Expand':'展开')+'</small></summary>'+
       '<div id="battle-prep-skills-body" class="prebattle-skills-body">'+
       this.battlePrepSkillMarkup(team,en)+'</div></details>';
@@ -2724,7 +2739,8 @@ const UI = {
   matchupWarning(selectedCats, wildSp, en){
     const S=window.Skills; if(!S||!S.effectiveness||!S.elementOf) return '';
     const wildEl=S.elementOf(wildSp.id);
-    const elName={fire:en?'Fire':'火',water:en?'Water':'水',grass:en?'Grass':'草',elec:en?'Elec':'电',dark:en?'Dark':'暗',light:en?'Light':'光'};
+    // Same element names as the cat cards (stranger at fe2be84e: the hint said 电系 while the card said 雷).
+    const elName={fire:en?'Fire':'火',water:en?'Water':'水',grass:en?'Nature':'草',elec:en?'Lightning':'电',dark:en?'Shadow':'暗',light:en?'Light':'光'};
     const icon=el=>this.game.elemIcon?this.game.elemIcon(el):'';
     // does a given cat counter / get countered by the wild? effectiveness() returns ~1.5 (advantage)
     // or ~2 (hard counter) for super-effective and ~0.5 for resisted, so threshold on >1 / <1, not ==2.
@@ -2754,8 +2770,9 @@ const UI = {
              :`⚠ 对方克制你的 ${State.catName(weak)} — 用 ${needStr}克制它`);
     } else {
       cls='mu-neutral';
-      msg=(en?`No counter on your team — ${needStr} is strong vs ${elName[wildEl]}`
-             :`队伍暂无克制 — ${needStr}克制 ${elName[wildEl]}系`);
+      // Name the counter type and that no cat you own has it (director day5b item 2; zh 060).
+      msg=(en?`No counter: ${needStr} beats ${elName[wildEl]}, and none of your cats is ${needStr} · you can still win, it takes longer`
+             :`队伍暂无克制：${needStr}克制 ${elName[wildEl]}系，你还没有 ${needStr}的猫 · 照样能赢，只是慢一些`);
     }
     return `<p class="sub matchup-read ${cls}">${icon(wildEl)} ${this.battlePrepEsc(msg)}</p>${!haveCounter&&benchCounter?'<button class="btn ghost" type="button" data-promote-counter="'+this.battlePrepEsc(benchCounter.uid)+'">'+(en?'Move counter to starter':'将克制猫调为首发')+'</button>':''}`;
   },
@@ -2781,14 +2798,20 @@ const UI = {
     wildSp.encounterRegion=region;
     const preview=(cats)=>window.Battle?.CaptureBattle?.previewWildLevel?.(wildSp,region,cats)||1;
     const encounterLvl=preview(selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean));
+    // Portrait, name and description like the bush card (scorer A at b239f6ae zh 042: "no cat portrait, just an empty
+    // panel"). Existing thumbnail art only.
     this.panel(`<span class="card-close">×</span>
-      <h2>${label}</h2>
+      <div class="sighting-badge rarity-${wildSp.rarity}">${label}</div>${opts.mastery?`<p class="tiny center cb-rematch-cost">${en?'Rematch cost: finishing with the Ultimate scares it; when 🙈 is full, no S':'重赛的代价：用必杀收尾会吓到它，🙈 满了就拿不到 S'}</p>`:''}
+      <h2>${en?'Wild ':'发现野生 '}<span class="rarity-${wildSp.rarity}">${GameData.speciesName(wildSp)}</span></h2>
+      ${wildSp.desc?'<p class="sub">'+wildSp.desc+'</p>':''}
+      <canvas id="bp-wild" width="160" height="120" style="display:block;width:128px;height:96px;margin:2px auto;background:rgba(255,255,255,0.04);border-radius:12px"></canvas>
       <p class="sub" style="font-weight:750;color:#765e85">
         ${en?'Wild cat':'野生猫咪'} · <span id="bp-level">Lv.${encounterLvl}</span> ·
         <span class="rarity-${wildSp.rarity}">${wildSp.rarity} · ${en?({N:'Common',R:'Rare',SR:'Epic',SSR:'Legendary'}[wildSp.rarity]):GameData.RARITY[wildSp.rarity].name}</span>
       </p>
+      ${this.prepMoodLine(wildSp,en)}
       <div id="bp-matchup">${this.matchupWarning(selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),wildSp,en)}</div>
-      <p class="sub">${en?'Pick a control mode, then start.':'选好战斗方式就能开战。'}</p>
+      <p class="sub prep-mode-line">${en?'Pick a control mode, then start.':'选好战斗方式就能开战。'}</p>
       ${squadMarkup}
       <div class="prebattle-quick-select"${State.S.cats.length<2?' hidden':''}><button id="bp-best-team" type="button" class="btn ghost">${en?'⚡ Auto-pick strongest':'⚡ 一键最强上阵'}</button></div>
       ${this.battlePrepSkillCard(selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),en)}
@@ -2796,7 +2819,7 @@ const UI = {
         <legend>${en?'Control mode':'战斗方式'}</legend>
         <div class="capture-mode-options" role="radiogroup" aria-label="${en?'Battle mode':'战斗模式'}">
           <button type="button" class="capture-mode-option ${auto?'selected':''}" role="radio" data-battle-auto="true" aria-checked="${auto}"${autoLocked?' disabled aria-disabled="true"':''}>
-            <strong>${en?'🤖 Auto battle':'🤖 自动战斗'}</strong>
+            <strong>${en?'🤖 Auto battle':'🤖 自动战斗'}${autoLocked?' <small>'+(en?'Unlocks after battle 1':'首战后解锁')+'</small>':''}</strong>
             <span>${en?'Cats move, attack, use skills and dodge for you.':'猫咪自动移动、攻击、释放技能和闪避。'}</span>
           </button>
           <button type="button" class="capture-mode-option ${auto?'':'selected'}" role="radio" data-battle-auto="false" aria-checked="${!auto}">
@@ -2827,21 +2850,32 @@ const UI = {
       <div class="btn-row prebattle-actions"><button class="btn gold" id="bp-go">${en?'Start battle':'开始战斗'}</button>
       <button class="btn ghost" id="bp-cancel">${en?'Not now':'暂不出战'}</button></div>`);
     this.setupPrebattleDialog();
-    const refreshPreview=()=>{const cats=selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean);const lv=document.getElementById('bp-level');if(lv)lv.textContent='Lv.'+preview(cats);const matchup=document.getElementById('bp-matchup');if(matchup){matchup.innerHTML=this.matchupWarning(cats,wildSp,en);const promote=matchup.querySelector('[data-promote-counter]');if(promote)promote.onclick=()=>{
+    CatArt.renderCatThumb(document.getElementById('bp-wild'), wildSp);
+    this.addPrepMore('bp-go',en);
+    this._bpDuoOn=this.duoStarters(selected);
+    const refreshPreview=()=>{{const on=this.duoStarters(selected);this.noteDuoSwap('bp-go',this._bpDuoOn,on,en);if(on!==null&&!this._bpDuoOn)this._bpDuoOn=on;}const cats=selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean);const lv=document.getElementById('bp-level');if(lv)lv.textContent='Lv.'+preview(cats);const matchup=document.getElementById('bp-matchup');if(matchup){matchup.innerHTML=this.matchupWarning(cats,wildSp,en);const promote=matchup.querySelector('[data-promote-counter]');if(promote)promote.onclick=()=>{
       const uid=promote.dataset.promoteCounter;const before=selected.slice();const i=selected.indexOf(uid);
       if(i>=0)selected.splice(i,1);else if(selected.length>=5)selected.pop();
       selected.splice(Math.min(1,selected.length),0,uid);
+      // No browser confirm (stranger at fe2be84e: the dialog was dismissed and the tap seemed to do nothing).
+      // The swap always happens and a line says what changed, including a duo it splits.
       const pair=window.CatRelations?.chosen?.()||[];
-      if(pair.length===2&&pair.every(c=>before.slice(0,2).includes(c.uid))&&!pair.every(c=>selected.slice(0,2).includes(c.uid))){
-        if(!window.confirm(en?'This will change your duo starters and may disable their combo. Continue?':'将更换双猫首发，可能使当前合击不可用。继续吗？')){selected.splice(0,selected.length,...before);return;}
-      }
+      const split=pair.length===2&&pair.every(c=>before.slice(0,2).includes(c.uid))&&!pair.every(c=>selected.slice(0,2).includes(c.uid));
       this.bindSquadPicker(selected,refreshPreview);
+      const cat=State.S.cats.find(c=>c.uid===uid),name=cat?State.catName(cat):'';
+      const note=document.createElement('p');note.className='sub matchup-read mu-good';note.setAttribute('role','status');
+      note.textContent=(en?'✓ '+name+' is now starter '+(selected.indexOf(uid)+1)+'.':'✓ 已把'+name+'调为首发 '+(selected.indexOf(uid)+1)+'。')+
+        (split?(en?' Duo needs '+pair.map(c=>State.catName(c)).join(' and ')+' both starting, so it is off this fight.'
+          :' 双猫合击要'+pair.map(c=>State.catName(c)).join('和')+'一起首发，这场先用不了。'):'');
+      document.getElementById('bp-matchup')?.appendChild(note);
     };}};
     this.bindSquadPicker(selected,refreshPreview);
     this.refreshBattlePrepSkills(selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),en);
     document.getElementById('bp-best-team').onclick=()=>{
+      const before=[...selected];
       selected.splice(0,selected.length,...this.getStrongestBattleTeam().map(cat=>cat.uid));
       this.bindSquadPicker(selected,refreshPreview);
+      this.noteBestTeam('bp-best-team',before,selected,en);
     };
     const options=[...document.querySelectorAll('#panel .capture-mode-option[data-battle-auto]')];
     for(const button of options){
@@ -2894,7 +2928,59 @@ const UI = {
   },
 
   // ---------- capture prep ----------
+  // 一键最强上阵 must show what it did (scorer A at 72dbbc75: zh #046, no visible change): a note under the button
+  // naming the starters, or saying the team was already the strongest, and a flash on the team summary.
+  // One primary, the rest behind 「更多选项」 (scorer A at 94a31cc6, director RETURN and scorer C at 4c118f80: the
+  // encounter-3 and region-2 prep cards showed team, auto-pick, buttons, control and difficulty all at once).
+  // Each wild cat shows its own starting mood before the fight (director 16:31Z, day5 item 1), and encounter 3, the
+  // first fight that can be lost, says so in one line (director 16:25Z, cb-8 change 4).
+  prepMoodLine(sp,en){
+    const B=window.CBBefriend;if(!B?.startMood||!B.MOODS)return '';
+    const mood=B.startMood(sp),M=B.MOODS[mood];if(!M)return '';
+    const ic=window.CBIcons?.html?.('mood-'+mood,'')||'';
+    // Hard bar A (rev 2): fight 5 (catchCount 4) is the first that can be lost. C RETURN be8bef06: 「这一场会输」 read as "scripted to lose".
+    const lose=(State.S.catchCount||0)===4?'<p class="prep-lose">'+(en?'This one can be lost: retry at 0 HP':'这一场可能会输：血空就重来')+'</p>':'';
+    // Rule J2 (director 22:03Z): fight 1's top mark needs a skill, said before the fight in at most 8 words.
+    const sLine='';   // hard bar A/B: no S line in fight 1 (C RETURN be8bef06: cryptic)
+    return '<p class="prep-mood" style="--mood:'+M.color+'">'+ic+'<b>'+(en?'Mood now: '+M.en:'它现在的心情：'+M.zh)+'</b></p>'+sLine+lose;
+  },
+  addPrepMore(goId,en){
+    const card=document.querySelector('#panel .card'),row=document.getElementById(goId)?.parentElement;
+    if(!card||!row)return;
+    card.classList.add('prep-first');
+    const more=document.createElement('button');more.type='button';more.className='btn ghost prep-more';
+    more.textContent=en?'More options ▾':'更多选项 ▾';
+    more.onclick=()=>{card.classList.remove('prep-first');more.remove();};
+    row.parentElement.insertBefore(more,row);
+  },
+  // A swap that takes the chosen duo out of the two starters says so (scorer C at 4c118f80 en #054-#055: "quietly
+  // turned off the duo").
+  duoStarters(uids){const pair=window.CatRelations?.chosen?.()||[];return pair.length===2?pair.every(c=>uids.slice(0,2).includes(c.uid)):null;},
+  noteDuoSwap(goId,wasOn,isOn,en){
+    let el=document.getElementById('prep-duo-note');
+    if(wasOn&&isOn===false){
+      const row=document.getElementById(goId)?.parentElement;if(!row)return;
+      if(!el){el=document.createElement('p');el.id='prep-duo-note';el.className='sub matchup-read mu-warn';el.setAttribute('role','status');row.parentElement.insertBefore(el,row);}
+      const pair=window.CatRelations?.chosen?.()||[];
+      el.textContent=en?'💞 Duo attack is off after this swap: '+pair.map(c=>State.catName(c)).join(' and ')+' must both start.'
+        :'💞 换人后双猫合击关闭：要'+pair.map(c=>State.catName(c)).join('和')+'一起首发。';
+    }else if(isOn&&el)el.remove();
+  },
+  noteBestTeam(buttonId,before,after,en){
+    const btn=document.getElementById(buttonId);const host=btn?.parentElement;if(!host)return;
+    const same=before.length===after.length&&before.every((uid,i)=>uid===after[i]);
+    const names=after.slice(0,2).map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean).map(c=>State.catName(c));
+    let note=host.querySelector('.best-team-note');
+    if(!note){note=document.createElement('p');note.className='best-team-note';note.setAttribute('role','status');host.appendChild(note);}
+    note.textContent=same?(en?'✓ Already your strongest team':'✓ 已经是最强阵容了')
+      :(en?'✓ Strongest team set · starters: ':'✓ 已换上最强阵容 · 首发：')+names.join(en?' + ':' + ');
+    for(const el of [note,document.getElementById('battle-team-summary')].filter(Boolean)){
+      el.classList.remove('best-team-flash');void el.offsetWidth;el.classList.add('best-team-flash');
+    }
+  },
+
   openCapturePrep(wildSp) {
+    document.querySelectorAll('#toasts .toast').forEach(t=>t.remove()); // the card names the cat; nothing sits on its title
     wildSp={...wildSp,encounterRoll:wildSp.encounterRoll??Math.random(),encounterRegion:'yard'};
     const cats = State.S.cats;
     const rar = GameData.RARITY[wildSp.rarity];
@@ -2954,6 +3040,7 @@ const UI = {
       <canvas id="cp-wild" width="160" height="120" style="display:block;width:128px;height:96px;margin:2px auto;background:rgba(255,255,255,0.04);border-radius:12px"></canvas>
       <p class="center tiny">${english?'Wild cat':'野猫'} <b id="cp-level">Lv.${window.Battle?.CaptureBattle?.previewWildLevel?.(wildSp,'yard',this.teamUids.map(uid=>cats.find(c=>c.uid===uid)).filter(Boolean))||1}</b>
           · ${english?'Rarity':'稀有度'} <span class="rarity-${wildSp.rarity}">◆${wildSp.rarity} · ${english?({N:'Common',R:'Rare',SR:'Epic',SSR:'Legendary'}[wildSp.rarity]):rar.name}</span></p>
+      ${this.prepMoodLine(wildSp,english)}
       ${skillPreview||!firstCapture?'<details class="prep-advanced prep-rewards"><summary><strong>'+(english?'Rewards & challenges':'奖励与挑战')+'</strong><span>'+(english?'Details':'展开')+'</span></summary>'+
         (skillPreview?'<p class="center tiny skill-discovery">'+(english?'Elemental ultimate to unlock: ':'可培养解锁元素必杀：')+skillPreview+'</p>':'')+
         (!firstCapture?'<p class="center tiny capture-challenge">'+masteryChallenge+'</p>':'')+'</details>':''}
@@ -2971,7 +3058,7 @@ const UI = {
         <legend>${english?'How would you like to fight?':'这场战斗怎么打？'}</legend>
         <div class="capture-mode-options" role="radiogroup" aria-label="${english?'Battle control':'战斗方式'}">
           <button type="button" role="radio" class="capture-mode-option ${initialAuto?'selected':''}" data-battle-auto="true" aria-checked="${initialAuto}"${autoLocked?' disabled aria-disabled="true"':''}>
-            <strong>${english?'🤖 Auto battle':'🤖 自动战斗'} <small>${firstCapture?(english?'Recommended':'推荐'):''}</small></strong>
+            <strong>${english?'🤖 Auto battle':'🤖 自动战斗'} <small>${autoLocked?(english?'Unlocks after battle 1':'首战后解锁'):firstCapture?(english?'Recommended':'推荐'):''}</small></strong>
             <span>${english?'Cats move, attack and dodge for you.':'猫咪自动移动、攻击、放技能和闪避。'}</span>
           </button>
           <button type="button" role="radio" class="capture-mode-option ${initialAuto?'':'selected'}" data-battle-auto="false" aria-checked="${!initialAuto}">
@@ -2993,6 +3080,10 @@ const UI = {
     // The first capture is one button, no settings wall (stranger at 449c9f1f): team, rewards, the button card and
     // the fight-mode picker wait for later fights; the first fight's own guide teaches the buttons.
     if(firstCapture)document.querySelector('#panel .card')?.classList.add('prep-first');
+    // Encounter 2 is one primary too (scorer A at 94a31cc6: rewards, team, auto-pick, button help and Auto/Manual at once):
+    // the rest waits behind 「更多选项」. Encounter 3 (the rare cat) gets the same shape (director RETURN on 4c118f80, en 042).
+    else this.addPrepMore('cp-go',english);
+    this._cpDuoOn=this.duoStarters(this.teamUids);
     CatArt.renderCatThumb(document.getElementById('cp-wild'), wildSp);
     const roster = document.getElementById('cp-roster');
     const refreshSel = () => {
@@ -3003,6 +3094,7 @@ const UI = {
         ch.dataset.orderRole=order<0?'':(order<2?(english?'START '+(order+1):'首发 '+(order+1)):(english?'BENCH '+(order-1):'替补 '+(order-1)));
       });
       this.refreshSquadOrder(this.teamUids,refreshSel);
+      {const on=this.duoStarters(this.teamUids);this.noteDuoSwap('cp-go',this._cpDuoOn,on,english);if(on!==null&&!this._cpDuoOn)this._cpDuoOn=on;}
       const team=this.teamUids.map(uid=>cats.find(c=>c.uid===uid)).filter(Boolean);
       this.refreshBattlePrepSkills(team,english);
       const lvl=document.getElementById('cp-level');if(lvl)lvl.textContent='Lv.'+(window.Battle?.CaptureBattle?.previewWildLevel?.(wildSp,'yard',team)||1);
@@ -3020,8 +3112,10 @@ const UI = {
     });
     refreshSel();
     document.getElementById('cp-best-team').onclick=()=>{
+      const before=[...this.teamUids];
       this.teamUids=this.getStrongestBattleTeam(sorted).map(cat=>cat.uid);
       refreshSel();
+      this.noteBestTeam('cp-best-team',before,this.teamUids,english);
     };
     const changeBattleMode=auto=>{
       if(autoLocked)auto=false;
@@ -3132,6 +3226,16 @@ const UI = {
   },
   openBattleRecoveryResult(recovery,battle){
     const en=this.isEnglish(),exploring=this.game?.scene==='map';
+    // Day5 P1 runaway: a second misread, not a lost fight. Say what happened and that it comes back; no combat tips.
+    if(battle?.vipRunaway){
+      this.panel('<span class="card-close">×</span><h2 class="center">'+(en?'🌿 It hid in the grass':'🌿 它躲回草丛了')+'</h2>'+
+        '<p class="sub center">'+(en?'Two wrong reads in a row, so it ran off into the grass. Search the grass again and it will be there (the same breed): read its mood again (or spend 🐠1 for a sure Treat).'
+          :'连着读错两次心情，它就跑开了。再去草丛找，还是它（同一品种）：再读一次心情（或花 🐠1 一定成功）。')+'</p>'+
+        '<div class="btn-row" style="justify-content:center"><button type="button" class="btn gold" id="battle-recovery-ok">'+
+        (en?(exploring?'Continue exploring':'Back to yard'):(exploring?'继续探索':'回庭院'))+'</button></div>');
+      document.getElementById('battle-recovery-ok').onclick=()=>this.closeAll();
+      return;
+    }
     this.panel('<span class="card-close">×</span><h2 class="center">'+
       (en?'The wild cat got away':'野生猫猫跑掉了')+'</h2>'+
       this.battleRecoveryMarkup(recovery)+
@@ -3163,6 +3267,7 @@ const UI = {
       ${this.battleRecoveryMarkup()}
       ${won?(window.CBBefriend?.resultLine?.(performance,en)||''):''}
       <p class="center mastery-challenge-note">${note}</p>
+      ${this.dexPreviewHtml(en,1)}
       ${won&&performance?.autoUsed?'<p class="center mastery-grade-hint">'+(performance.autoExceptional
         ?(en?'Exceptional auto run!':'自动战斗发挥出色！')
         :this.rankSHelp(wildSp.rarity,true))+'</p>':''}
@@ -3174,10 +3279,34 @@ const UI = {
     document.querySelector('#panel .card')?.classList.add('cat-highlight-card');
     CatArt.renderCatThumb(document.getElementById('mc-cat'),wildSp);
     document.getElementById('mc-retry').onclick=()=>{this.closeAll();this.game.startMasteryChallenge(wildSp);};
+    this.wireDexPreview();
     document.getElementById('mc-dex').onclick=()=>this.openDex();
     document.getElementById('mc-exit').onclick=()=>{
       this.closeAll();document.getElementById('yard-actions').classList.remove('hidden');
     };
+  },
+
+  // Plan rev 5 §1: the Catdex's own count (openDex), so the result card's 图鉴 n/total can never disagree with it.
+  dexCount(){const total=GameData.SPECIES.length;const owned=GameData.SPECIES.filter(s=>State.S.dex?.[s.id]).length;return {owned,total};},
+  // The collection preview on a result card: 图鉴 n/total, the next unmet breeds in Catdex order as silhouettes
+  // (a CSS filter over each breed's existing portrait; no new art), and how many are left.
+  dexPreviewHtml(en,n){
+    const {owned,total}=this.dexCount(),next=GameData.SPECIES.filter(s=>!State.S.dex?.[s.id]).slice(0,n);
+    const head='<b>'+(en?'Catdex ':'图鉴 ')+owned+'/'+total+'</b>';
+    if(!next.length)return '<div class="cr-dex">'+head+'<small>'+(en?'Every breed befriended!':'每个品种都交到朋友了！')+'</small></div>';
+    return '<div class="cr-dex">'+head+'<div class="cr-sil-row">'+next.map(s=>'<button type="button" class="cr-sil" data-dex="'+s.id+'" aria-label="'
+      +(en?'Unknown breed: open the Catdex':'未知品种：打开图鉴')+'"><canvas width="90" height="70"></canvas><span>？？？</span></button>').join('')+'</div><small>'
+      +(en?(total-owned)+' more cats to befriend':'还有 '+(total-owned)+' 种猫等你交朋友')+'</small></div>';
+  },
+
+  wireDexPreview(seekNext=false){
+    document.querySelectorAll('#panel .cr-sil').forEach(btn=>{const sp=GameData.speciesById(btn.dataset.dex);
+      if(sp)CatArt.renderCatThumb(btn.querySelector('canvas'),sp);
+      btn.onclick=()=>{this.game.refreshCollectionGoal?.();
+        // K6 SIL probe at ac12e902e: the tap skipped Continue's next hide-and-seek, so after closing the Catdex the yard
+        // had no bush and no 「去草丛」 card. On a yard result card it starts the next search first, as Continue does.
+        if(seekNext&&this.game.scene==='yard'&&!this.game.yard?.hide)this.game.yard?.startHideAndSeek?.();
+        this.openDex(btn.dataset.dex);};});
   },
 
   openCatchResult(wildSp, newCat, rewards=[], performance=null, masteryReward=null, reunion=false, skillUnlock=null, duoUnlock=null) {
@@ -3189,9 +3318,6 @@ const UI = {
     const headline=reunion
       ?(english?'A familiar friend returns!':'老朋友又来啦！')
       :wildSp.rarity==='SSR'?(english?'Legendary companion captured!':'传说伙伴收服成功！'):(english?'A new friend joined!':'新伙伴加入啦！');
-    const totalText=english
-      ?'Cat collection '+status.count+'/'+status.total
-      :'猫咪图鉴 '+status.count+'/'+status.total;
     const goalText=status.next===null
       ?(english?'Every breed discovered!':'全部品种已收集！')
       :(english?'Next goal: '+status.next+' breeds':'下一目标：收集 '+status.next+' 种猫咪');
@@ -3215,7 +3341,7 @@ const UI = {
     const earnedXp=this.game._battleXp;
     const xpMessage=earnedXp&&earnedXp.n
       ?(english?'Training EXP +'+earnedXp.each+' per cat · '+earnedXp.n+' participating cats'
-        :'战斗经验：参战猫咪每只 +'+earnedXp.each+' XP · 共 '+earnedXp.n+' 只')
+        :'战斗经验：每只 +'+earnedXp.each+' XP · 共 '+earnedXp.n+' 只')
       :'';
     const levelMessage=earnedXp?.leveled?.length
       ?earnedXp.leveled.map(c=>c.name+' Lv.'+c.level).join(' · ') :'';
@@ -3234,7 +3360,9 @@ const UI = {
         +(english?'💞 This breed already has 2 resident cats. Strongest cat: +8 affection, +45 XP, plus 2 fish.'
           :'💞 同品种已有两只：最强的猫获得 +8 好感、+45 经验及 2 小鱼，不再增加重复个体。')
         +'</p>':''}
-      <p class="sub center">${totalText} · ${goalText}</p>
+      ${this.dexPreviewHtml(english,firstAdventure?3:1)}
+      <p class="sub center">${goalText}</p>
+      ${performance?(window.CBBefriend?.nextLine?.(performance,english)||''):''}
       ${(firstAdventure||wildSp.rarity==='SSR')?'<details class="prep-advanced first-capture-rewards"><summary><strong>'+(english?'Battle rewards & stats':'战斗奖励与详情')+'</strong><span>'+(english?'Expand':'展开')+'</span></summary>':''}
       ${performance?'<div class="battle-grade grade-'+grade+'"><b>'+grade+'</b><div><strong>'+gradeLabel+'</strong><small>'+battleResult+' · '+performance.combo+' '+(english?'best combo':'最高连击')+'</small>'
          +(window.CBBefriend?.resultLine?.(performance,english)||'')
@@ -3248,10 +3376,17 @@ const UI = {
       ${(firstAdventure||wildSp.rarity==='SSR')?'</details>':''}
       ${skillUnlock?'<div class="skill-reveal-card"><b>✨ '+(english?'NEW SKILL UNLOCKED':'新技能觉醒！')
         +'</b><span>'+this.game.skillIcon(skillUnlock.skill)+' '+skillUnlock.skill.name
-        +' · '+(english?'A new move for future battles':skillUnlock.skill.desc)+'</span><small>'
+        // Some skill descs are just the name (scorer A/C: 「炽焰冲 · 炽焰冲」 on the result card).
+        +' · '+(english?'A new move for future battles':(String(skillUnlock.skill.desc||'').replace(skillUnlock.skill.name,'').replace(/^[\s·:：,，]+/,'')||'新招式，下一场就能用'))+'</span><small>'
         +(skillUnlock.skill.ultCost
-          ?(english?'Elemental ultimate unlocked — use R when the meter is full!':'元素必杀已解锁！能量满后按 R 释放。')
-          :(english?'A new E skill is ready. Open skill loadout to customize.':'新技能已可在 E 位使用；可打开技能搭配自由调整。'))
+          ?(this.phoneControls()
+            ?(english?'Elemental ultimate unlocked — tap Ultimate when the meter is full!':'元素必杀已解锁！能量满后点必杀技释放。')
+            :(english?'Elemental ultimate unlocked — use R when the meter is full!':'元素必杀已解锁！能量满后按 R 释放。'))
+          :(()=>{const old=skillUnlock.cat?.awakenReplaced&&window.Skills?.skillById?.(skillUnlock.cat.awakenReplaced)?.name;
+            return old?(english?'It takes the place of "'+old+'". Swap back any time in skill loadout.':'它换下了「'+old+'」，在同一个按键上；可在技能搭配里换回。'):'';})()
+          ||(this.phoneControls()
+            ?(english?'A new skill is ready. Open skill loadout to customize.':'新技能已可使用；可打开技能搭配自由调整。')
+            :(english?'A new E skill is ready. Open skill loadout to customize.':'新技能已可在 E 位使用；可打开技能搭配自由调整。')))
         +'</small></div>':''}
       ${masteryReward?'<div class="golden-paw-unlock"><strong>🏅 '+(english?'GOLDEN PAW UNLOCKED!':'金爪徽章解锁！')+'</strong><p>'+medalMessage+'</p><small>'
         +(english?'Medals':'已获徽章')+' '+mastery.medals+'/'+mastery.total+' · '
@@ -3262,7 +3397,7 @@ const UI = {
       ${firstAdventure&&!duoUnlock?'<p class="first-adventure-tip">'+(english
         ?'Your duo is ready! Bring both cats to the next hunt to build Duo energy and unleash a special team move.'
         :'双猫搭档已经准备好！下一场带上两只猫一起战斗，积攒合击能量，释放它们的专属合击。')+'</p>':''}
-      <div class="btn-row" style="justify-content:center">
+      <div class="btn-row capture-result-actions" style="justify-content:center">
         ${duoUnlock&&!firstAdventure?'<button class="btn gold" id="cr-duo">'+(english?'See duo skills':'查看双猫纽带')+'</button>':''}
         <button class="btn gold" id="cr-next">${firstAdventure
           ?(english?(exploring?'Explore with your duo':'Try your duo · Find another cat')
@@ -3270,12 +3405,20 @@ const UI = {
           :(english?(exploring?'Keep exploring':'Find another wild cat'):(exploring?'继续探索':'再找一只野猫'))}</button>
         <button class="btn ghost" id="cr-journey">${firstAdventure?(english?'Explore other activities':'探索其他玩法'):(english?'Explore · Bond · Workshop':'探索 · 养成 · 工坊')}</button>
         ${wildSp.rarity==='SSR'?'<button class="btn gold" id="cr-ssr-skill">'+(english?'Explore new companion skills':'查看新伙伴技能')+'</button><button class="btn" id="cr-ssr-dex">'+(english?'View Catdex':'查看图鉴')+'</button>':''}
-        <button class="btn" id="cr-ok">${english?(exploring?'Back to map':'Back to yard'):(exploring?'返回地图':'回庭院')}</button>
+        <button class="btn ghost" id="cr-ok">${english?(exploring?'Back to map':'Back to yard'):(exploring?'返回地图':'回庭院')}</button>
         ${!firstAdventure&&skillUnlock?'<button class="btn gold" id="cr-newskill">'+(english?'Try the new skill':'查看新技能')+'</button>':''}
         ${masteryReward&&!firstAdventure?'<button class="btn gold" id="cr-medal">'+(english?'View medal collection':'查看金爪徽章')+'</button>':''}
       </div>`);
     document.querySelector('#panel .card')?.classList.add('cat-highlight-card');
+    // The card's text scrolls in its own area above the buttons, so no text ever sits behind them (director day5b
+    // item 5; scorer A at b081f432 en 021: "…Bring them both into the next battle" under the buttons).
+    {const card=document.querySelector('#panel .card'),act=card?.querySelector(':scope > .capture-result-actions');
+      if(card&&act){const body=document.createElement('div');body.className='cr-body';
+        for(const el of [...card.children]){if(el===act||el.classList.contains('card-close'))continue;body.appendChild(el);}
+        card.insertBefore(body,act);card.classList.add('cr-split');}}
     CatArt.renderCatThumb(document.getElementById('cr'),wildSp);
+    // Silhouettes: the breed's own portrait under a CSS filter (.cr-sil canvas). A tap opens the Catdex on its locked cell.
+    this.wireDexPreview(true);
     window.arcadeFeedback?.(document.querySelector('#panel .card'),english?'en':'zh');
     const dismiss=()=>{
       this.closeAll();

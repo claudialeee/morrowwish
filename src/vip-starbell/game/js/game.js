@@ -761,6 +761,9 @@ class Game {
       }
       else if (this.scene === 'battle') {
         if (this.battle?.autoMode) this.battle.commandFocusAt?.(x,y);
+        // scorer B 10:46Z: on a touch-capable screen a mouse or pen drag on the left half drives the stick,
+        // as a finger does (phones send touch events and never reach here; touchstart prevents the mouse copy).
+        else if (this.isTouch && e.button === 0 && x < this.W*.5) { this.joystick={active:true,ox:x,oy:y,dx:0,dy:0,id:'mouse'}; this.syncTouchBattleUI(); }
         else this.mouse.down = true;
         e.preventDefault();
       }
@@ -787,10 +790,15 @@ class Game {
           e.preventDefault();
         }else this.maybeRevealWild(x, y);
       }
+      if (this.scene === 'battle' && this.joystick.active && this.joystick.id === 'mouse') {
+        const dx=x-this.joystick.ox,dy=y-this.joystick.oy,len=Math.hypot(dx,dy),strength=Math.max(0,Math.min(1,(len-5)/25));/* director 19:30Z fix 6: dead zone 5 px; a 20 px hold gives 60% speed (was 48%) */
+        this.joystick.dx=len?dx/len*strength:0;this.joystick.dy=len?dy/len*strength:0;this.syncTouchBattleUI();
+      }
       if (this.scene === 'battle') e.preventDefault();
     };
     const up = e => {
       this.mouse.down=false;
+      if(this.joystick.id==='mouse'){this.joystick={active:false,ox:0,oy:0,dx:0,dy:0,id:null};this.syncTouchBattleUI();}
       if(this._yardMouseDrag){const drag=this._yardMouseDrag;this._yardMouseDrag=null;if(this.yardCameraAvailable()&&!drag.moved&&e?.type==='mouseup'&&e.target===c){const p=pos(e);this.yardTap(p.x,p.y);}}
       if(this._mapMouseDrag){
         const drag=this._mapMouseDrag;this._mapMouseDrag=null;
@@ -884,7 +892,7 @@ class Game {
           this.mouse.x=p.x;this.mouse.y=p.y;this.mouse.active=true;
         }else if (this.joystick.active && t.identifier === this.joystick.id) {
           let dx = p.x - this.joystick.ox, dy = p.y - this.joystick.oy;
-          const len=Math.hypot(dx,dy),max=36,dead=5;
+          const len=Math.hypot(dx,dy),max=30,dead=5;/* director 19:30Z fix 6: dead zone <=8 px, a 20 px hold >= half speed */
           const strength=Math.max(0,Math.min(1,(len-dead)/(max-dead)));
           this.joystick.dx=len?dx/len*strength:0;this.joystick.dy=len?dy/len*strength:0;   // -1..1
           this.syncTouchBattleUI();
@@ -937,6 +945,8 @@ class Game {
       if(this.scene==='yard'&&this.worldDialogueOpen())return;
       if(this.yardCameraAvailable()&&!document.querySelector('#panel.open,.cb-story-overlay,#cb-system-menu:not([hidden])')&&['+','=','-'].includes(e.key)){this.yardCameraZoom(e.key==='-'?.8:1.25);e.preventDefault();return;}
       this.keys[keyName(e)] = true;
+      // VIP director 10:14Z: on the guided move step even a short key tap (WASD or arrows) walks the cat a step.
+      if(this.scene==='battle'){const b=this.battle,v={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]}[keyName(e)],me=b?.me?.();if(v&&me&&b._guidedGuardian&&b.coach?.steps[b.coach.i]?.key==='move')b._walkTo={x:Math.max(46,Math.min(b.W-46,me.x+v[0]*80)),y:Math.max(b.topMargin,Math.min(b.H-b.bottomMargin,me.y+v[1]*80))};}
       if(this.yardExploreEnabled()&&['arrowup','arrowdown','arrowleft','arrowright'].includes(keyName(e))&&!document.querySelector('#panel.open,.cb-story-overlay,#cb-system-menu:not([hidden])'))e.preventDefault();
       if (this.scene === 'battle' && ['w', 'a', 's', 'd', ' ', 'tab', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(keyName(e))) e.preventDefault();
     });
@@ -1137,10 +1147,12 @@ class Game {
     document.getElementById('wild-name').textContent =
       `野生 ${GameData.speciesName(wildSpecies)} · Lv.${this.battle.wildLevel} · ${wildSpecies.rarity}`;
     this.buildTeamSlots();
-    if(this.battle._firstDuoShowcase){
+    // director 18:03Z line 7 (one prompt at a time): the Duo-ready line shows only with its button on screen and never stacked
+    // with a new-skill lesson such as 守护; otherwise it waits for a quiet moment in the same fight.
+    if(this.battle._firstDuoShowcase&&!this.battle._guidedGuardian){const b0=this.battle,say=()=>{if(this.battle!==b0||b0.done)return;const btn=document.getElementById('duo-burst'),shown=btn&&!btn.hidden&&btn.getClientRects().length>0&&getComputedStyle(btn).visibility!=='hidden';if(b0.duoUses>0)return;/* review s9 r1 #4: never 'ready' once spent; wait out the 950 ms combat-notice gap so the line is not dropped */if(!b0.duoReady?.()||!shown||document.getElementById('sb-new-skill')||performance.now()-(this._lastCombatNoticeAt||0)<950){if((b0._duoSayTries=(b0._duoSayTries|0)+1)<40)setTimeout(say,500);return;}   // scorer B: the guided first fight keeps Duo for later (its toast was cut off over the controls)
       this.toast(this.keyless?{zh:'💞 双猫合击已就绪！点击双猫合击，释放首次搭档绝招！',en:'💞 Duo is ready! Tap Duo for your first team move!'}:{zh:'💞 双猫合击已就绪！按 F 或点击双猫合击，释放首次搭档绝招！',
         en:'💞 Duo is ready! Press F or tap Duo for your first team move!'});
-    }
+    };setTimeout(say,600);}
     this._battleHoveredSkill=null;
     this.hideBattleSkillTooltip();
     this.toggleBattleSkillGuide(false);
@@ -1373,7 +1385,9 @@ class Game {
       const info=this.battleSkillInfo('basic');
       const full=label+' · '+info.name+'：'+info.desc;
       attack.title=full;attack.setAttribute('aria-label',full);
-      const key=attack.querySelector('.mv-k');if(key&&manual)key.textContent=en?(this.touchAutoFire?'ON':'OFF'):(this.touchAutoFire?'攻击中':'已暂停');
+      // Scorer B afa36e3f #4: during the whole guided first fight the attack button says what it does (点我攻击 / Tap to attack), not OFF.
+      const guided=!!this.battle?._guidedGuardian&&!!this.battle?._firstSafe&&!this.touchAutoFire;
+      const key=attack.querySelector('.mv-k');if(key&&manual)key.textContent=this.battle?.sbHand?.()?''/* story-1 round 11 (bar B): no extra words on the claw while it is pressed by hand */:guided?(en?'Tap to attack':'点我攻击'):en?(this.touchAutoFire?'Auto':'Tap'):(this.touchAutoFire?'自动攻击':'点按');/* starbell-7 (scorer B 08423fd4 crit 2 #2): no bare 已暂停 */
     }
     const lock=document.getElementById('mv-lock');
     if(lock){
@@ -1642,8 +1656,9 @@ class Game {
       const current=Math.max(0,Math.min(maximum,enemy?.poise||0));
       const percentage=maximum?Math.max(0,Math.min(100,current/maximum*100)):0;
       const en=window.MorrowwishI18n?.get?.()!=='zh';
-      const enemyName=enemy?(enemy.combatName?.[en?1:0]||window.CatBondI18n?.translate?.(enemy.sp?.name)||
+      let enemyName=enemy?(enemy.combatName?.[en?1:0]||window.CatBondI18n?.translate?.(enemy.sp?.name)||
         enemy.sp?.name|| (en?'Enemy':'野猫')):'';
+      if(en&&/[\u3400-\u9fff]/.test(enemyName))enemyName='Wild cat';
       const status=enemy?.staggerT>0
         ?(en?'Staggered':'虚弱')+' '+enemy.staggerT.toFixed(1)+'s'
         :enemy&&current<=0?(en?'Guard Broken':'破防')
@@ -1657,7 +1672,7 @@ class Game {
       if(poiseLabel.textContent!==label)poiseLabel.textContent=label;
     }
     document.getElementById('ult-bar').style.width = b.ult + '%';
-    document.getElementById('ult-btn').classList.toggle('ready',b.canUltimate());
+    document.getElementById('ult-btn').classList.toggle('ready',b.canUltimate()&&!b.coach&&!b._vipLungeOpen);/* director 17686126 #3: no Ultimate-ready pulse before the lessons end */
     const ultLabel=document.querySelector('#ult-wrap .ult-label');
     if(ultLabel){
       const en=window.MorrowwishI18n?.get?.()!=='zh';
@@ -1667,10 +1682,11 @@ class Game {
     const hint = document.getElementById('battle-hint');
     if (hint && hint.textContent !== b.hint) hint.textContent = b.hint;
     if (hint) hint.classList.toggle('coach-hint', !!b.coach);   // highlight the coaching line
+    if (hint) hint.hidden = !!(b._guidedGuardian && b._firstSafe);   // VIP director: the guided first fight prompts only through the coach card, also after it ends
     // First-fight coach: pulse the control the tutorial is currently teaching.
     const hl = b.coach ? b._coachHighlight : null;
     if (this._coachHlPrev !== hl) {
-      for (const id of ['mv-basic','mv-q','mv-e','mv-dodge','ult-btn']) {
+      for (const id of ['mv-basic','mv-q','mv-e','mv-dodge','ult-btn','battle-touch-joystick']) {
         const el = document.getElementById(id); if (el) el.classList.toggle('coach-pulse', id === hl);
       }
       this._coachHlPrev = hl;
@@ -1713,7 +1729,9 @@ class Game {
       coachCard.hidden=!step||this.battleHelpOpen;
       if(step){
         const chinese=window.MorrowwishI18n?.get?.()==='zh';
-        coachCard.textContent=(chinese?'操作练习 ':'Practice ')+(coach.i+1)+'/'+coach.steps.length+' · '+(chinese?step.zh:step.en);
+        const text=(coach.steps.length===1?(chinese?'练习 · ':'Practice · ')/* story-1: fight 1 has one lesson */:(chinese?'操作练习 ':'Practice ')+(coach.i+1)+'/'+coach.steps.length+' · ')+(chinese?step.zh:step.en);
+        /* starbell-9c (scorer B 9b look): a button name in 「」 never breaks across lines (「毛球出 / 击」) */
+        if(coachCard.dataset.text!==text){coachCard.dataset.text=text;coachCard.replaceChildren(...text.split(/(「[^」]*」)/).filter(Boolean).map(part=>{if(!part.startsWith('「'))return document.createTextNode(part);const n=document.createElement('span');n.style.whiteSpace='nowrap';n.textContent=part;return n;}));}
       }
     }
     // team slots: hp + active highlight
@@ -1898,7 +1916,7 @@ class Game {
       // This is the ONLY XP source now — 撸猫 no longer levels cats.
       {
         const rIdx = ['N','R','SR','SSR'].indexOf(b.wild.rarity);
-        const base = 30 + (b.wildLevel||1) * 6 + rIdx * 20;   // tougher/higher = more XP
+        const base = Math.round((30 + (b.wildLevel||1) * 6 + rIdx * 20) * (b._vipXpMult || 1));   // tougher/higher = more XP; starbell-9b: Ultimate finish x1.5
         // Record every cat that ACTUALLY entered battle, including reserves
         // that were swapped out. Unused bench cats do not get phantom XP.
         const participants=[...(b.team||[]),...(b._benchFighters?.values?.()||[])];
@@ -2009,6 +2027,7 @@ class Game {
       return (document.documentElement.lang||'en').toLowerCase().startsWith('zh')?'zh':'en';
     };
     const battle=this.scene==='battle';
+    /* starbell-10 (scorer B 9d en 054, D5): one banner at a time; while the lunge warning is up no toast is drawn over it */if(battle&&this.battle?._vipLungeOpen){this.battle._sbHeldToast=msg;return;}/* starbell-10c item 4: held, shown when the banner closes */
     const message=localized
       ?String(currentLocale()==='zh'?(msg.zh??msg.en??''):(msg.en??msg.zh??''))
       :String(msg);

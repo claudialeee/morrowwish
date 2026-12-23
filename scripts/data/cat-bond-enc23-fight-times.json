@@ -1,0 +1,180 @@
+{
+ "source": "enc23 probe logs (/tmp/cb-origart/day4/enc23-4*.log): wall seconds from fight start to the befriend card, real touch at 390x844, builds cat-bond-day4c..4k",
+ "rows": [
+  {
+   "log": "enc23-4c-zh.log",
+   "enc": 1,
+   "seconds": 29.2
+  },
+  {
+   "log": "enc23-4c-zh.log",
+   "enc": 2,
+   "seconds": 30.1
+  },
+  {
+   "log": "enc23-4c-zh.log",
+   "enc": 3,
+   "seconds": 39.1
+  },
+  {
+   "log": "enc23-4d-en.log",
+   "enc": 1,
+   "seconds": 26.5
+  },
+  {
+   "log": "enc23-4d-en.log",
+   "enc": 2,
+   "seconds": 35.9
+  },
+  {
+   "log": "enc23-4d-en.log",
+   "enc": 3,
+   "seconds": 48.4
+  },
+  {
+   "log": "enc23-4d-zh.log",
+   "enc": 1,
+   "seconds": 27.7
+  },
+  {
+   "log": "enc23-4d-zh.log",
+   "enc": 2,
+   "seconds": 47.3
+  },
+  {
+   "log": "enc23-4d-zh.log",
+   "enc": 3,
+   "seconds": 57.6
+  },
+  {
+   "log": "enc23-4e-en.log",
+   "enc": 1,
+   "seconds": 32.8
+  },
+  {
+   "log": "enc23-4e-en.log",
+   "enc": 2,
+   "seconds": 29.8
+  },
+  {
+   "log": "enc23-4e-en.log",
+   "enc": 3,
+   "seconds": 38.9
+  },
+  {
+   "log": "enc23-4e-zh.log",
+   "enc": 1,
+   "seconds": 29.8
+  },
+  {
+   "log": "enc23-4e-zh.log",
+   "enc": 2,
+   "seconds": 33
+  },
+  {
+   "log": "enc23-4e-zh.log",
+   "enc": 3,
+   "seconds": 41.4
+  },
+  {
+   "log": "enc23-4f-en.log",
+   "enc": 1,
+   "seconds": 30.9
+  },
+  {
+   "log": "enc23-4f-en.log",
+   "enc": 2,
+   "seconds": 37.3
+  },
+  {
+   "log": "enc23-4f-zh.log",
+   "enc": 1,
+   "seconds": 30.1
+  },
+  {
+   "log": "enc23-4f-zh.log",
+   "enc": 2,
+   "seconds": 29.1
+  },
+  {
+   "log": "enc23-4f-zh.log",
+   "enc": 3,
+   "seconds": 62.3
+  },
+  {
+   "log": "enc23-4g-en.log",
+   "enc": 1,
+   "seconds": 29.2
+  },
+  {
+   "log": "enc23-4g-en.log",
+   "enc": 2,
+   "seconds": 33.8
+  },
+  {
+   "log": "enc23-4g-zh.log",
+   "enc": 1,
+   "seconds": 35.1
+  },
+  {
+   "log": "enc23-4g-zh.log",
+   "enc": 2,
+   "seconds": 39.3
+  },
+  {
+   "log": "enc23-4g-zh.log",
+   "enc": 3,
+   "seconds": 36.7
+  },
+  {
+   "log": "enc23-4j-en.log",
+   "enc": 1,
+   "seconds": 29.5
+  },
+  {
+   "log": "enc23-4j-en.log",
+   "enc": 2,
+   "seconds": 47.7
+  },
+  {
+   "log": "enc23-4j-zh.log",
+   "enc": 1,
+   "seconds": 31.2
+  },
+  {
+   "log": "enc23-4j-zh.log",
+   "enc": 2,
+   "seconds": 40.6
+  },
+  {
+   "log": "enc23-4j-zh.log",
+   "enc": 3,
+   "seconds": 53.1
+  },
+  {
+   "log": "enc23-4k-en.log",
+   "enc": 1,
+   "seconds": 30.1
+  },
+  {
+   "log": "enc23-4k-en.log",
+   "enc": 2,
+   "seconds": 49.7
+  },
+  {
+   "log": "enc23-4k-en.log",
+   "enc": 3,
+   "seconds": 56.3
+  },
+  {
+   "log": "enc23-4k-zh.log",
+   "enc": 1,
+   "seconds": 29.7
+  },
+  {
+   "log": "enc23-4k-zh.log",
+   "enc": 2,
+   "seconds": 49.9
+  }
+ ]
+}

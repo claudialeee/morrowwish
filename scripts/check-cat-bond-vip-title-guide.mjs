@@ -103,12 +103,12 @@ iconCtx.window = iconCtx;
 vm.runInContext(read(VIP + 'js/vip-icon-art.js'), iconCtx, { filename: 'vip-icon-art.js' });
 vm.runInContext(read(VIP + 'js/vip-icons.js'), iconCtx, { filename: 'vip-icons.js' });
 assert.equal(control.firstChild.className, 'cb-ico-run', 'the VIP icon swapper ran on a control line');
+// Director rev 157 (blank boxes on jxianhua's phone; audit at 4827075b8: 3 of 4 title emoji missing): every title chip
+// draws its icon, and its text still equals public (the glyph sits inside the drawn icon). Red on e089343a8.
 lineEls.forEach((s, i) => {
-  assert.equal(s.childNodes.length, 1, `line ${i + 1} keeps a single child`);
-  assert.equal(s.firstChild.nodeType, 3, `line ${i + 1} starts with a text node, not a drawn icon`);
   assert.equal(s.textContent, publicLines[i], `line ${i + 1} text equals public`);
-  const pubEmoji = [...publicLines[i]].slice(0, 2).join('').trim();
-  assert.ok(s.firstChild.nodeValue.startsWith(pubEmoji), `line ${i + 1} starts with public's emoji ${pubEmoji}`);
+  assert.equal(s.firstChild.className, 'cb-ico-run', `line ${i + 1} is a drawn-icon run, not a bare emoji glyph`);
+  assert.ok(s.firstChild.childNodes.some?.(n => n.className === 'cb-ico') ?? JSON.stringify(s.firstChild).includes('cb-ico'), `line ${i + 1} draws its icon`);
 });
 
 // ---- 2. first-battle guide ----
@@ -144,29 +144,14 @@ function run(save, opts = {}, { finishGuide = true } = {}) {
 // A fresh profile: no capture yet, no adventure guide yet.
 const fresh = { catchCount: 0, petCount: 0, battlePrefs: { autoBattle: false }, cats: [] };
 let r = run(fresh);
-assert.deepEqual(r.calls, ['guide', 'coach'], 'fresh profile: first battle opens the battle guide, then the coach card');
-assert.equal(fresh.battlePrefs.buttonGuideSeen, true, 'the guide is recorded as seen in the save once finished');
-// A guide that never finished (tab lost mid-guide) is not recorded as seen and holds the coach card back.
-const dropped = { catchCount: 0, petCount: 0, battlePrefs: { autoBattle: false }, cats: [] };
-r = run(dropped, {}, { finishGuide: false });
-assert.deepEqual(r.calls, ['guide'], 'an unfinished guide holds the coach card back');
-assert.notEqual(dropped.battlePrefs.buttonGuideSeen, true, 'an unfinished guide is not recorded as seen');
-r = run(fresh);
-assert.ok(!r.calls.includes('guide'), 'the guide shows once per save');
-// Adventure guide battle step on a save that never saw it (an older save).
+// Guided first 60 s (director rev 153; first-play audit at 4827075b8 #1): no paused card before any fight; the in-play
+// coach teaches each verb at its moment on its lit control. Red on e089343a8 (which opened the 3-card guide first).
+assert.deepEqual(r.calls, ['coach'], 'fresh profile: the first battle opens no paused guide card, only the in-play coach');
+assert.equal(fresh.battlePrefs.buttonGuideSeen, true, 'the old guide flag is recorded so it never opens later');
 const older = { catchCount: 1, petCount: 1, battlePrefs: { autoBattle: false }, cats: [] };
 r = run(older);
-assert.ok(r.calls.includes('guide'), 'adventure guide battle step opens the battle guide');
+assert.ok(!r.calls.includes('guide'), 'the adventure guide battle step opens no paused guide card either');
 assert.equal(older.firstAdventureTour.step, 2, 'the battle step still advances the adventure guide');
-// Replaying the adventure guide arms the battle guide again.
-const replay = { catchCount: 2, petCount: 3, battlePrefs: { autoBattle: false, buttonGuideSeen: true }, cats: [],
-  firstAdventureTour: { step: 1, done: false, skipped: false } };
-r = run(replay);
-assert.ok(!r.calls.includes('guide'), 'a seen guide does not repeat at the battle step');
-replay.firstAdventureTour = { step: 0, done: true, skipped: false };
-Game.prototype.replayFirstAdventureTour.call(new Proxy(Object.assign(Object.create(Game.prototype), { scene: 'yard', refreshFirstQuest() {} }),
-  { get(t, k) { return k in t ? t[k] : deepNop; } }));
-assert.equal(replay.battlePrefs.buttonGuideSeen, false, 'replaying the adventure guide arms the battle guide');
 // A medal rematch never opens it.
 const rematch = { catchCount: 0, petCount: 0, battlePrefs: { autoBattle: false }, cats: [] };
 r = run(rematch, { masteryChallenge: true });
@@ -174,7 +159,8 @@ assert.ok(!r.calls.includes('guide'), 'a medal rematch never opens the battle gu
 
 // ---- 3. yard duo hint: phones never see the keyboard key F ----
 for (const [touch, lang] of [[true, 'zh'], [true, 'en'], [false, 'zh'], [false, 'en']]) {
-  const hint = { hidden: false, textContent: '', dataset: {}, classList: { remove() {}, add() {} } };
+  const hint = { hidden: false, textContent: '', dataset: {}, classList: { remove() {}, add() {} },
+    set innerHTML(v) { this.textContent = String(v).replace(/<[^>]+>/g, ''); }, querySelector: () => ({}) };
   gameCtx.document = { getElementById: id => (id === 'first-quest' ? hint : null), querySelector: () => null };
   gameCtx.MorrowwishI18n = { get: () => lang };
   gameCtx.State = { S: { catchCount: 1, cats: [{}, {}], firstDuoShowcasePending: true,
@@ -240,6 +226,71 @@ assert.match(read(VIP + 'js/ui.js'), /isTouch&&!on&&!this\.game\.battle\.firstBa
   assert.ok(m, 'landscape phones hide the key line on every battle button');
   assert.match(m[1], /white-space:normal!important/, 'landscape skill names wrap');
   assert.match(m[1], /-webkit-line-clamp:2/, 'landscape skill names get two lines');
-  assert.match(m[1], /overflow-wrap:break-word/, 'landscape skill names keep words whole');
+  assert.match(m[1], /overflow-wrap:normal/, 'landscape skill names never break inside a word');
 }
 console.log('check-cat-bond-vip-title-guide: OK (landscape phones: no key letters, names wrap)');
+
+// ---- 6. phone wording and fit (r5 items 1-3): no key letters on touch, whole skill names ----
+{
+  const uctx = vm.createContext({ console, Math, JSON, Date, setTimeout, clearTimeout });
+  uctx.window = uctx; uctx.document = gameCtx.document; uctx.addEventListener = () => {};
+  vm.runInContext(read(VIP + 'js/ui.js') + '\n;globalThis.__UI=UI;', uctx, { filename: 'ui.js' });
+  const UI = uctx.__UI;
+  for (const en of [false, true]) {
+    for (const touch of [true, false]) {
+      const ui = Object.assign(Object.create(UI), { game: { isTouch: touch } });
+      const card = ui.battlePrepSkillCard([], en).replace(/<[^>]+>/g, ' ');
+      const keys = /(^|[\s·/(])(Q|E|R|J|Space|空格|左键\/J|click\/J)(?=[\s·/)]|$)/m;
+      assert.equal(keys.test(card), !touch, `${en ? 'en' : 'zh'} ${touch ? 'phone' : 'desktop'} prep 战斗按钮说明 ${touch ? 'names no keys' : 'keeps its keys'}: ${card.replace(/\s+/g, ' ').slice(0, 120)}`);
+    }
+  }
+  const ui = read(VIP + 'js/ui.js');
+  assert.match(ui, /<small>\$\{autoLocked\?\(english\?'Unlocks after battle 1':'首战后解锁'\):firstCapture\?/, 'locked Auto card says when it unlocks instead of Recommended');
+  assert.match(read(VIP + 'css/style.css'), /#panel \.capture-mode-option\[disabled\]\{opacity:\.55;filter:grayscale/, 'locked Auto card looks disabled');
+  assert.match(ui, /this\.phoneControls\(\)\s*\?\(english\?'A new skill is ready\./, 'result card names no E key on a phone');
+  assert.match(ui, /this\.phoneControls\(\)\s*\?\(english\?'Elemental ultimate unlocked — tap Ultimate/, 'result card names no R key on a phone');
+  assert.match(read(VIP + 'css/style.css'), /#panel>\.card\.cat-highlight-card>\.capture-result-actions\{position:sticky;bottom:-1px/, 'result card keeps its buttons on screen');
+  // Ultimate fits whole: a name whose word is wider than its button steps its font down until it fits, and a
+  // one-word Latin name is never split inside the word (jxianhua: "Ultimat / e", NOT FIXED across three builds).
+  const node = (text, box, ws = 'normal') => { let fs = 9.5; const props = {}; return { ws, textContent: text, props,
+    style: { removeProperty(k) { if (k === 'font-size') fs = 9.5; delete props[k]; }, setProperty(k, v) { if (k === 'font-size') fs = parseFloat(v); props[k] = v; } },
+    get wrap() { return props['overflow-wrap'] || ''; },
+    get clientWidth() { return box; }, get scrollWidth() { return Math.ceil(text.length * fs * 0.58); },
+    get clientHeight() { return 20; }, get scrollHeight() { return 20; }, get fs() { return fs; } }; };
+  const ult = node('Ultimate', 40), claw = node('炽爪', 40);
+  gameCtx.document = { querySelectorAll: () => [ult, claw] };
+  gameCtx.getComputedStyle = n => ({ fontSize: n.fs + 'px', whiteSpace: n.ws });
+  Game.prototype.fitSkillNames.call({ isTouch: true });
+  assert.ok(ult.scrollWidth <= ult.clientWidth + 0.5 && ult.fs >= 6.5, `Ultimate fits whole at ${ult.fs}px`);
+  assert.equal(ult.props['white-space'], 'nowrap', 'a one-word Latin name stays on one line');
+  assert.ok(!ult.wrap, 'a one-word name never gets overflow-wrap:anywhere');
+  assert.equal(claw.fs, 9.5, 'a name that already fits keeps its size');
+  assert.ok(!claw.props['white-space'], 'a zh name may still wrap between characters');
+  // A narrow window without touch (jxianhua's report path) is fitted too, not skipped.
+  const deskUlt = node('Ultimate', 40); gameCtx.document = { querySelectorAll: () => [deskUlt] };
+  Game.prototype.fitSkillNames.call({ isTouch: false });
+  assert.ok(deskUlt.scrollWidth <= deskUlt.clientWidth + 0.5, `a wrapping layout without touch is fitted too (${deskUlt.fs}px)`);
+  // A tablet/laptop one-line (nowrap, ellipsis) layout is left alone even on a touch device.
+  const tabUlt = node('Ultimate', 40, 'nowrap'); gameCtx.document = { querySelectorAll: () => [tabUlt] };
+  Game.prototype.fitSkillNames.call({ isTouch: true });
+  assert.equal(tabUlt.fs, 9.5, 'one-line ellipsis layouts are not shrunk');
+  // A word too wide even at the floor stays whole: it shrinks to the 6.5px floor and is never split.
+  const huge = node('Blossomfirepawdance', 40); gameCtx.document = { querySelectorAll: () => [huge] };
+  Game.prototype.fitSkillNames.call({ isTouch: true });
+  assert.ok(huge.fs === 6.5 && !huge.wrap, `an over-long word stops at the 6.5px floor and is not split (${huge.fs}, ${huge.wrap})`);
+  // The <=360px rule starts at 8.6px: the steps still stop at the 6.5px floor.
+  const narrow = node('Blossomfirepawdance', 40); const rp = narrow.style.removeProperty; narrow.style.removeProperty = k => { rp(k); if (k === 'font-size') narrow.style.setProperty('font-size', '8.6px'); };
+  gameCtx.document = { querySelectorAll: () => [narrow] };
+  Game.prototype.fitSkillNames.call({ isTouch: true });
+  assert.equal(narrow.fs, 6.5, `8.6px start stops at the 6.5px floor (${narrow.fs})`);
+  // A touchscreen laptop (fine primary pointer) keeps its key hints.
+  uctx.matchMedia = () => ({ matches: false });
+  const lap = Object.assign(Object.create(UI), { game: { isTouch: true } });
+  assert.match(lap.battlePrepSkillCard([], true), /Q \/ E \/ R/, 'touch laptop prep card keeps Q / E / R');
+  delete uctx.matchMedia;
+  assert.ok(!/\.move \.mv-name\{[^}]*overflow-wrap:break-word/.test(read(VIP + 'css/style.css')), 'phone skill names never break inside a word');
+  assert.ok(!/html\.cb-cg #stage #battle-ui \.move-bar \.mv-name,[^{]*\{[^}]*overflow-wrap:anywhere/.test(read(VIP + 'css/style.css')), 'portal build keeps words whole too');
+  assert.ok(!/>\.card\.cat-highlight-card\{max-height:100%\}/.test(read(VIP + 'css/style.css')), 'no extra card cap that would cover the desktop tab bar');
+  assert.match(read(VIP + 'js/game.js'), /addEventListener\('resize', \(\) => \{[^\n]*refit\(\)/, 'skill names refit after a resize');
+}
+console.log('check-cat-bond-vip-title-guide: OK (phones: no key letters in prep/result, Ultimate whole, locked Auto looks locked)');

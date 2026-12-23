@@ -1,6 +1,7 @@
 /* Morrow Wish unified language switch. No external translation requests or tracking. */
 // Release-scope marker: language entry-point changes receive site-level browser QA.
-// VIP Parcel Panic copy: a first visit follows the browser language (zh* -> Chinese, else English), as the VIP Pawsibly copy does.
+// VIP Parcel Panic copy: bar C (PLAN.md, jxianhua 21:40 PST): the game opens in the homepage's language, so a first visit
+// uses the homepage's first-visit default (Simplified Chinese), exactly as public/lang.js does.
 // Verify this entry point and every localized game shell against production bytes.
 (()=>{"use strict";
 const KEY="morrowwish.language";
@@ -8,9 +9,7 @@ let lang=(()=>{let explicit=null;
  try{const q=new URLSearchParams(location.search).get("lang");if(q==="zh"||q==="en")explicit=q;}catch(_){}
  if(explicit){try{localStorage.setItem(KEY,explicit)}catch(_){}return explicit;}
  try{const saved=localStorage.getItem(KEY);if(saved==="zh"||saved==="en")return saved;}catch(_){}
- // First visit: the browser's preferred language decides; any zh* gives Chinese, anything else (or nothing) gives English.
- try{const nav=typeof navigator==="undefined"?null:navigator;const first=(nav&&nav.languages&&nav.languages.length?nav.languages[0]:nav&&nav.language)||"";if(/^zh/i.test(String(first)))return "zh";}catch(_){}
- return "en";
+ return "zh"; // the homepage's first-visit default (public/lang.js); saved or URL-selected choices take priority.
 })();
 // Prevent a first-paint language mismatch on all game pages.
 try{document.documentElement.lang=lang==="zh"?"zh-CN":"en";}catch(_){}
@@ -82,7 +81,7 @@ const words={
 "Just five ":"再玩五","more":"分","minutes?":"钟？",
 "Three tiny games, each with its own little obsession. Pick one and play.":"三款各有特色的小游戏。选一款，马上开始。",
 "ONE-TAP ACTION":"一键动作","SPEED & SORTING":"反应与分类","CALM & COLLECT":"休闲收集",
-"Flip Dash":"翻转冲刺","Parcel Panic":"快递大作战","Pocket Aquarium":"口袋水族馆",
+"Flip Dash":"翻转冲刺","Parcel Panic":"包裹大作战","Pocket Aquarium":"口袋水族馆",
 "Flip gravity. Dodge the spikes. Beat your best run.":"翻转重力，躲过尖刺，不断刷新纪录。",
 "Match the parcels before the docks overflow.":"在货物堆满之前，把包裹送到对应位置。",
 "Feed your fish, gather pearls, grow an underwater world.":"喂养小鱼、收集珍珠，慢慢打造水下世界。",

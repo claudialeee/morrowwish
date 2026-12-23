@@ -1,13 +1,13 @@
-import {mountTalentTrial} from "./adventure-play.mjs?v=vip-story-28";
-import {regionalKeepsakes,hasRegionalKeepsake} from "./regional-keepsake-talents.mjs?v=vip-story-28";
+import {mountTalentTrial} from "./adventure-play.mjs?v=vip-story-45";
+import {regionalKeepsakes,hasRegionalKeepsake} from "./regional-keepsake-talents.mjs?v=vip-story-45";
 import {companionTalents} from "./companion-talents.mjs";
-import {earnedKeepsakes} from "./regional-discoveries.mjs?v=vip-story-28";
+import {earnedKeepsakes} from "./regional-discoveries.mjs?v=vip-story-45";
 // One presentation layer over the existing UI, State, Raising and CatRelations.
 // No cloned cats, separate inventory, storage, or narrative progress.
 import {recipes,craftSupply} from "./book-recipes.mjs";
-import {echoHabit} from "./finale-combat.mjs?v=vip-story-28";
-import {renderBellScore,unseen,markSeen} from "./bell-score.mjs?v=vip-story-28";
-import {renderRequests,unseen as requestsUnseen} from "./land-requests.mjs?v=vip-story-28";
+import {echoHabit} from "./finale-combat.mjs?v=vip-story-45";
+import {renderBellScore,unseen,markSeen} from "./bell-score.mjs?v=vip-story-45";
+import {renderRequests,unseen as requestsUnseen} from "./land-requests.mjs?v=vip-story-45";
 const tr=(zh,en)=>window.MorrowwishI18n?.get?.()==="zh"?zh:en;
 const panel=()=>document.getElementById("panel");
 const game=()=>window.__game;
@@ -190,7 +190,7 @@ function records(){
  host.append(rows,node("p","",tr("品种与战斗评级奖励仍可在图鉴查看和领取。","Collection and battle-grade rewards remain available in Catdex.")),button(tr("查看图鉴","Open Catdex"),()=>select("dex")));
  const completed=new Set(s.resonance?.completed||[]),clues=[
  ["harbor:H-03","会应声的古铃","A bell that answers","古铃没坏，却只在你靠近时自己应声。一呼一应，和花园里那两声一样。","The ancient bell wasn't broken, yet it answered only when you came near: a call and an answer, like the two notes in the garden."],
- ["harbor:H-05","小铃往北颤","The bell trembles north","雾散了，镇上的猫想起了回家的路，你却还是什么都想不起来。小铃往北颤：眠根林的古铃在叫它。","The mist cleared and the town remembered its way home, but you still remember nothing. Your little bell trembles north: Rootsleep's bell is calling it."],
+ ["harbor:H-05","小铃指向北方","The little bell points north","雾散了，镇上的猫想起了回家的路，你却还是什么都想不起来。小铃朝北轻颤：眠根林的古铃在叫它。","The mist cleared and the town remembered its way home, but you still remember nothing. Your little bell trembles north: Rootsleep's bell is calling it."],
  ["forest:R-04","第二座古铃","The second bell","眠根林的古铃也认得你。暮铃说六座古铃都连着中央星铃，话说到一半就停了。小铃又往千灯城颤。","Rootsleep's bell knew you too. Luna said all six bells are tied to the Star Bell, then stopped mid-sentence. Your little bell now trembles toward Lantern City."],
  ["forge:E-04","提灯的猫","The cat with the lamp","烬婆说，七年前也闹过影子。有只提灯的猫把影子叫了回来，离城前在月镜书库借过书。书库的入口在云脊群岛。","Ember says the shadows ran loose seven years ago too. A cat with a lamp called them home, and borrowed a book from the Moonmirror Library before leaving. The library's entrance is in the Skyspine Isles."],
  ["sky:S-04","留给谁的那一罐？","Who is the extra can for?","暮铃总多摆一罐。她说，是留给一位约好回花园的朋友。","Luna always sets out an extra can. She says it's for a friend who promised to come back to the garden."],

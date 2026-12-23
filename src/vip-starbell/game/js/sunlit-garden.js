@@ -26,21 +26,39 @@
   let exitMarker=null;
   function gardenExit(){
     const v=window.CatBondResonance?.view?.();
-    if(!active||game?.scene!=='yard'||visitedState!==state()||!v?.regions?.includes('harbor')||v.current?.id!=='prologue:P-05'||v.cursor<v.current.lines.length||game.yard?.placement||gardenOverlayVisible())return null;
+    // director 18:03Z line 2: the exit sign has one meaning. Before fight 1 it is hidden (the warning line is the way in); after the
+    // first win, while Windchime's chapter is open, it is the one-tap way back to Windchime.
+    const won=!!state()?.vipRpg?.firstWin,before=v?.current?.id==='prologue:P-05'&&v.cursor>=v.current.lines.length,after=won&&!v?.ending&&v?.current?.chapter==='harbor';
+    if(!active||game?.scene!=='yard'||visitedState!==state()||!v?.regions?.includes('harbor')||!(after||(before&&won))||game.yard?.placement||gardenOverlayVisible())return null;
     const b=window.World.gardenGround(game.W,game.H);
     return {x:b.right,y:b.top+(b.bottom-b.top)*.72};
   }
   function crossGardenExit(){if(!gardenExit())return false;return game.openWorldMap('harbor')===true;}
-  function walkGardenExit(){const p=gardenExit();if(!p)return false;return game.yardWalkTo(p.x,p.y,crossGardenExit);}
+  // starbell-8 item 3 (ported by hand from vip9-starbell-region1 3349e4cc2 exitTapFx): a tap on the exit sign shows a pressed state on the
+  // same frame, starts the walk and the fade, and changes the scene after EXIT_TAP_MS, so no hold is ever needed.
+  const EXIT_TAP_MS=300;let exitTapAt=-Infinity;
+  function exitTapFx(){const now=performance.now();if(now-exitTapAt<1500)return;exitTapAt=now;const m=exitMarker;if(m){m.classList.remove('sg-exit-tapped');void m.offsetWidth;m.classList.add('sg-exit-tapped');}const owner=state();setTimeout(()=>{if(owner===state()&&game.scene==='yard'&&game._yardArrival?.callback===crossGardenExit&&!game.worldDialogueOpen?.()&&!document.querySelector('#panel.open')){game._yardArrival=null;leaveFade();crossGardenExit();}},EXIT_TAP_MS);}/* review 8a r1 #4: the fade waits for the guard */
+  function walkGardenExit(){const p=gardenExit();if(!p)return false;const r=game.yardWalkTo(p.x,p.y,crossGardenExit);if(r)exitTapFx();return r;}
+  // starbell-8c item 3 (director 16:36Z, scorer F on ed44afc95: the tap started a walk, the camera panned the sign away and a hold was
+  // still needed): a tap on the sign itself never walks. It shows the pressed state on the same frame, fades, and changes the scene
+  // after EXIT_TAP_MS, so the camera never moves and one tap is enough.
+  let exitTapping=false;
+  function tapGardenExit(e){e?.preventDefault?.();e?.stopPropagation?.();if(exitTapping)return true;/* review r2 F6: a second tap during the beat is swallowed, never a walk */if(!gardenExit()||game.worldDialogueOpen?.()||document.querySelector('#panel.open'))return false;
+    exitTapping=true;const m=exitMarker;if(m){m.classList.remove('sg-exit-tapped');void m.offsetWidth;m.classList.add('sg-exit-tapped');}game._yardArrival=null;const owner=state();
+    setTimeout(()=>{exitTapping=false;if(owner===state()&&game.scene==='yard'&&!game.worldDialogueOpen?.()&&!document.querySelector('#panel.open')&&gardenExit()){leaveFade();crossGardenExit();}},EXIT_TAP_MS);return true;}/* review r2 F5: the fade waits for the guard */
   // VIP: quest buttons ring the Starbell trail and walk the cat there, then act: through the gate to Windchime Town, or talk.
   // A manual walk and a tap on the gate or the cat still work; beside the target the press acts at once.
   let gardenCompass=null;
   function ringGardenCompass(x,y,message){gardenCompass={to:[x,y],started:performance.now(),owner:state()};window.MorrowwishAudio?.note?.(392,.24,.12);if(message)game.toast?.(message);return true;}
   function paintGardenCompass(ctx,width,height){const c=gardenCompass,cat=game?.yardPlayer?.(),paint=window.VipStarbellCompassPaint;if(!c)return;if(c.owner!==state()||!cat||!paint||!paint(ctx,[cat.x/width,cat.y/height],[c.to[0]/width,c.to[1]/height],width,height,(performance.now()-c.started)/1000,1.2))gardenCompass=null;}
   // The quest tap walks to the gate and crosses; if the cat cannot walk right now it goes straight through.
-  function pointGardenExit(){const p=gardenExit();if(!p)return false;if(tryWalkExit())return true;ringGardenCompass(p.x,p.y);if(game.worldDialogueOpen?.())return false;if(!walkGardenExit())return crossGardenExit();const owner=state();setTimeout(()=>{if(owner===state()&&game.scene==='yard'&&game._yardArrival?.callback===crossGardenExit&&!game.worldDialogueOpen?.()){game._yardArrival=null;crossGardenExit();}},GATE_WALK_MS);return true;}
+  // review s9 r1 #3: the sign is hidden before fight 1, but a save that stopped after the warning (P-05, stranger met, no win yet)
+  // must still reach the fight: the quest buttons go straight to Windchime, the same road fight first takes.
+  function departToFight(){const v=window.CatBondResonance?.view?.();if(!active||game?.scene!=='yard'||visitedState!==state()||state()?.vipRpg?.firstWin||v?.current?.id!=='prologue:P-05'||!v.openingMet||!v.regions?.includes('harbor')||game.worldDialogueOpen?.()||document.querySelector('#panel.open'))return false;leaveFade();return game.openWorldMap('harbor')===true;}
+  function pointGardenExit(){const p=gardenExit();if(!p)return departToFight();if(tryWalkExit())return true;ringGardenCompass(p.x,p.y);if(game.worldDialogueOpen?.())return false;if(!walkGardenExit())return crossGardenExit();leaveFade();const owner=state();setTimeout(()=>{if(owner===state()&&game.scene==='yard'&&game._yardArrival?.callback===crossGardenExit&&!game.worldDialogueOpen?.()){game._yardArrival=null;crossGardenExit();}},GATE_WALK_MS);return true;}
   // A long quest walk to the gate is cut short: after this the cat goes straight through.
-  const GATE_WALK_MS=2200;
+  const GATE_WALK_MS=900;/* starbell-7 (director 08423fd4 fix 6): was 2.2 s of a barely moving cat */
+  function leaveFade(){const st=document.getElementById('stage');if(!st)return;st.classList.add('sg-leaving');setTimeout(()=>st.classList.remove('sg-leaving'),1400);}
   function pointHomeNpc(id){const hit=lastNpcHits.find(n=>n.id===id);if(hit&&!game.worldDialogueOpen?.())ringGardenCompass(hit.x,hit.groundY);if(approachHomeNpc(id))return true;
     // The cat is busy (resting, a garden task) and cannot walk: talk from here instead of only pointing.
     if(!active||game?.scene!=='yard'||state()!==visitedState||game.worldDialogueOpen?.()||document.querySelector('.sg-discovery-choice')||!narrativeAdapter?.getHomeNpcs?.().some(n=>n.id===id))return false;narrativeAdapter.interactHomeNpc(id);return true;}
@@ -178,10 +196,11 @@
     if(phase==='chart'||phase==='bell')add('回到花园探索','Return to garden exploration',()=>{});
     if(phase==='depart')add('下一场景 · 风铃镇','Next scene · Windchime Town',travel);
     // Preserve the existing optional encounter, but never advertise departure as the current quest.
-    if(phase==='meet')add('跳过对话，直接去风铃镇','Skip the talk, go to Windchime Town',travel,false);
-    guide.append(toggle);if(phase==='meet'){const skip=row.lastElementChild;if(skip)guide.append(skip);}
+    // starbell-7 (review B1, director 17686126 #4): no skip chip until the first fight is won; the stranger is the one target.
+    if(phase==='meet'&&window.State?.S?.vipRpg?.firstWin)add('跳过对话，直接去风铃镇','Skip the talk, go to Windchime Town',travel,false);
+    guide.append(toggle);if(phase==='meet'&&window.State?.S?.vipRpg?.firstWin){const skip=row.lastElementChild;if(skip)guide.append(skip);}
     const help=document.createElement('details');help.className='sg-optional-guide';
-    const summary=document.createElement('summary');summary.textContent=en?'New player guide · Explore, recruit & train':'新手指南 · 探索、收集与养成';
+    const summary=document.createElement('summary');summary.textContent=en?'Starter guide':'新手指南';
     help.append(summary);
     const entries=[
       ['自由探索','Explore','点道路走动，点发光的东西互动。','Tap paths to walk. Tap glowing things.'],
@@ -194,13 +213,16 @@
     const search=document.createElement('button');search.type='button';search.dataset.gardenWildGuide='true';search.textContent=en?'Find a wild cat now':'现在寻找野猫';search.onclick=()=>{if(active&&state()===visitedState&&game.scene==='yard'&&!game.worldDialogueOpen?.()){const yard=game.yard;if(!yard?.bushes?.length)return;if(!yard.hide)yard.startHideAndSeek();const spot=yard.hide?.spot;if(spot&&ringGardenCompass(spot.x,spot.y,{zh:'星铃指向一丛灌木。走过去，点灌木找出野猫。',en:'The Starbell points to a bush. Walk over and tap it to find the wild cat.'}))help.open=false;}};
     for(const [zh,enTitle,zhCopy,enCopy,tab] of entries){const section=document.createElement('section'),title=document.createElement('strong'),copy=document.createElement('p');title.textContent=en?enTitle:zh;copy.textContent=en?enCopy:zhCopy;section.append(title,copy);if(tab==='wild'){section.append(search);}else if(tab){const button=document.createElement('button');button.type='button';button.dataset.guideBook=tab;button.textContent=en?'Open '+enTitle:'打开'+zh;button.onclick=()=>{if(active&&state()===visitedState&&window.ResonanceBook?.open?.(tab))help.open=false;};section.append(button);}help.append(section);}
     const foot=document.createElement('p');foot.textContent=en?'All optional. Your next main step is always at the top left.':'都是可选玩法。主线下一步一直在左上角。';
-    summary.after(foot);guide.append(help);
+    summary.after(foot);if(window.State?.S?.vipRpg?.firstWin)guide.append(help);/* starbell-7 (scorer B 08423fd4 crit 2 #6): no collapsed guide box before the first win */
   }
   function approachHomeNpc(id){
     if(!active||game?.scene!=='yard'||game.worldDialogueOpen?.()||document.querySelector('.sg-discovery-choice'))return false;
     const hit=lastNpcHits.find(n=>n.id===id);
     const talk=()=>{if(active&&state()===visitedState&&!document.querySelector('.sg-discovery-choice')&&!game.worldDialogueOpen?.()&&narrativeAdapter?.getHomeNpcs?.().some(n=>n.id===id))narrativeAdapter.interactHomeNpc(id);};
-    if(hit&&game.yardExploreEnabled?.()&&!game.yardNear?.(hit.x,hit.groundY,.12)&&!window.CatBondResonance?.view?.()?.ending)return game.yardWalkTo?.(hit.x,hit.groundY,talk)||false;
+    /* director 17686126 crit 2 #3: a tap on a resident who is already on screen opens the talk at once, so the cat does not walk off
+       and the camera stays still (the walk pushed the stranger half off a 390 screen). Off-screen residents still get the walk. */
+    const c=game._yardCamera,onScreen=!!hit&&(!c||(()=>{const sx=c.tx+hit.x*c.z,sy=c.ty+hit.groundY*c.z;return sx>24&&sx<game.W-24&&sy>60&&sy<game.H-24;})());
+    if(hit&&!onScreen&&game.yardExploreEnabled?.()&&!game.yardNear?.(hit.x,hit.groundY,.12)&&!window.CatBondResonance?.view?.()?.ending)return game.yardWalkTo?.(hit.x,hit.groundY,talk)||false;
     talk();return true;
   }
   function getTalkMarker(npc){
@@ -239,7 +261,7 @@
       root.append(b);
     }
     const actions=document.getElementById('yard-actions');if(actions&&!document.getElementById('sg-book-entry')){const book=document.createElement('button');book.id='sg-book-entry';book.type='button';book.className='fab sg-book-entry';book.onclick=()=>{if(active&&game?.scene==='yard')window.ResonanceBook?.open()};actions.prepend(book);}
-    exitMarker=document.createElement('button');exitMarker.type='button';exitMarker.className='sg-npc-talk-marker sg-chapter-exit';exitMarker.dataset.chapterExit='harbor';exitMarker.hidden=true;exitMarker.onclick=walkGardenExit;root.append(exitMarker);
+    exitMarker=document.createElement('button');exitMarker.type='button';exitMarker.className='sg-npc-talk-marker sg-chapter-exit';exitMarker.dataset.chapterExit='harbor';exitMarker.hidden=true;exitMarker.onclick=tapGardenExit;for(const ev of ['pointerdown','touchstart','mousedown'])exitMarker.addEventListener(ev,e=>e.stopPropagation(),{passive:true});root.append(exitMarker);
     guide=document.createElement('section');guide.className='sg-prologue-guide';guide.hidden=true;root.append(guide);document.getElementById('stage').append(root);renderLabels();return root;
   }
   function init(controller){
@@ -338,7 +360,7 @@
     if(!residents)return;
     hideTalkMarkers();
     if(!narrativeAdapter&&window.CatBondResonanceNPC?.gardenAdapter)registerNarrativeAdapter(window.CatBondResonanceNPC.gardenAdapter);
-    lastNpcHits=[];hitState=null;if(!narrativeAdapter||game.worldDialogueOpen?.())return;
+    lastNpcHits=[];hitState=null;/* starbell-9c (scorer B 9b fix 5): the cats stay on screen under the opening warning line; it covers the stage, so no tap reaches them */const warning=!!document.getElementById('cb-traveler-encounter');if(!narrativeAdapter||(game.worldDialogueOpen?.()&&!warning))return;
     let npcs;try{npcs=narrativeAdapter.getHomeNpcs()||[]}catch(error){console.warn('Garden NPC availability failed',error);return}
     if(!Array.isArray(npcs))return;hitState=state();
     const v=window.CatBondResonance?.view?.(),ending=!!v?.ending;
@@ -367,7 +389,7 @@
       catch(error){console.warn('Sunlit Garden NPC art unavailable:',npc.id,error);}
     }
     const avoid=[...npcRects,...reservedControls];const guideRect=guide&&!guide.hidden?guide.getBoundingClientRect():null;if(guideRect)avoid.push({left:guideRect.left-r.left,top:guideRect.top-r.top,right:guideRect.right-r.left,bottom:guideRect.bottom-r.top});
-    for(const {npc,x,y,scale,cell} of talkPositions)syncTalkMarker(ctx,width,height,npc,x,y,scale,avoid,cell);
+    if(!warning)for(const {npc,x,y,scale,cell} of talkPositions)syncTalkMarker(ctx,width,height,npc,x,y,scale,avoid,cell);
     if(ending){const meta=JSON.stringify({page:guestPage,visible:talkPositions.map(({npc,cell})=>({id:npc.id,box:cell?.box||null})),total:(game.yard?.entities?.length||0)+gardenGuests(v).filter(id=>HOME_ANCHORS[id]&&!(game.yard?.entities||[]).some(e=>e.cat.storyActor===id)).length});if(root.dataset.guestLayout!==meta)root.dataset.guestLayout=meta;}else delete root.dataset.guestLayout;
     window.GardenExploration?.draw?.(root,ctx,width,height,npcRects);
   }
@@ -375,7 +397,7 @@
     if(!active||game?.scene!=='yard')return false;
     if(visitedState!==state()){enter();return false;}
     if(game.yard?.placement)return false;
-    const gate=gardenExit();if(gate&&Math.hypot(x-gate.x,y-gate.y)<30)return walkGardenExit();
+    const gate=gardenExit();if(gate&&Math.hypot(x-gate.x,y-gate.y)<30)return tapGardenExit();
     const hidden=game.yard?.hide;
     if(hidden&&!hidden.found&&Math.hypot(x-hidden.spot.x,y-hidden.spot.y)<58)return false;
     if(hitState===state()&&narrativeAdapter){

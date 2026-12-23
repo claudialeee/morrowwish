@@ -265,6 +265,14 @@ canvas { display: block; width: 100%; height: 100%; }
   box-shadow: 0 0 0 3px #ffd36b, 0 0 18px 4px rgba(255,200,90,0.75); z-index: 5;
 }
 @keyframes coachPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+/* Guided first 60 s (director rev 153): the stick and the Duo button light up the same way when a line names them.
+   The stick is positioned by transform, so it glows instead of scaling. */
+#battle-touch-joystick.coach-pulse, #duo-burst.coach-pulse {
+  animation: coachGlow 0.9s ease-in-out infinite; z-index: 5;
+  box-shadow: 0 0 0 3px #ffd36b, 0 0 18px 4px rgba(255,200,90,0.75); border-radius: 999px;
+}
+#duo-burst.coach-pulse { border-radius: 14px; }
+@keyframes coachGlow { 0%,100% { box-shadow: 0 0 0 3px #ffd36b, 0 0 10px 2px rgba(255,200,90,.55); } 50% { box-shadow: 0 0 0 5px #ffd36b, 0 0 24px 8px rgba(255,200,90,.9); } }
 
 /* team slots top-left */
 #team-slots { position: absolute; top: 56px; left: 14px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
@@ -4862,7 +4870,7 @@ html.cb-cg #stage #battle-ui .move-bar .mv-k{
   html.cb-cg #stage #battle-ui .move-bar #ult-btn .mv-name{
     font-size:9.5px!important;
     line-height:1.1!important;
-    overflow-wrap:anywhere!important;
+    overflow-wrap:normal!important;
   }
   html.cb-cg #stage #battle-ui .move-bar .mv-icon{font-size:19px!important}
   html.cb-cg #stage #battle-ui .move-bar .mv-k{
@@ -5112,7 +5120,7 @@ h2 .cb-ico-named{width:1.1em;height:1.1em}
  #stage #battle-ui .move-bar .move:not(#mv-lock) .mv-k{display:none!important}
  #stage #battle-ui .move-bar .move .mv-name{
   white-space:normal!important;text-overflow:clip!important;max-width:100%!important;width:100%;
-  word-break:normal;overflow-wrap:break-word;line-height:1.05!important;font-size:9.5px!important;
+  word-break:normal;overflow-wrap:normal;line-height:1.05!important;font-size:9.5px!important;
   letter-spacing:-.01em;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;
   overflow:hidden!important;padding:0 1px!important;
  }
@@ -5128,9 +5136,149 @@ h2 .cb-ico-named{width:1.1em;height:1.1em}
  #stage #battle-ui .move-bar .move .mv-k{display:none!important}
  #stage #battle-ui .move-bar .move .mv-name{
   white-space:normal!important;text-overflow:clip!important;max-width:100%!important;width:100%;
-  word-break:normal;overflow-wrap:break-word;line-height:1.05!important;font-size:9px!important;
+  word-break:normal;overflow-wrap:normal;line-height:1.05!important;font-size:9px!important;
   letter-spacing:-.02em;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;
   overflow:hidden!important;padding:0 1px!important;
  }
  #stage #battle-ui .move-bar .move .mv-icon{font-size:16px!important;line-height:1.05!important}
 }
+/* Battle 1's locked Auto card looks locked: faded, grey, not clickable (the label says when it unlocks). */
+#panel .capture-mode-option[disabled]{opacity:.55;filter:grayscale(.75);cursor:not-allowed;box-shadow:none;
+ background:#f3f3ef!important;border-color:#dcdcd4!important}
+#panel .capture-mode-option[disabled] strong small{color:#6f6f66}
+/* Result card, every screen size: its action buttons stay pinned to the card bottom while the
+   rest scrolls, so "Back to yard" is always on screen. The card's own height caps are unchanged
+   (phones: the panel rule above; desktop: 86%). Phones also get a compact two-per-row grid. */
+#panel>.card.cat-highlight-card>.capture-result-actions{position:sticky;bottom:-1px;z-index:3;
+ margin-bottom:-2px;padding-top:10px;background:linear-gradient(rgba(255,250,252,0),#fdf7fa 12px)}
+@media(max-width:700px),(max-height:700px){
+ #panel>.card.cat-highlight-card>.capture-result-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px -4px -2px;padding:10px 4px 4px}
+ #panel>.card.cat-highlight-card>.capture-result-actions .btn{flex:1 1 40%;min-height:40px;padding:8px 10px;font-size:13px;margin:0}
+ #panel>.card.cat-highlight-card>.capture-result-actions #cr-next{flex-basis:100%}
+}
+
+/* VIP day4 (scorer A at 72dbbc75): one clear bar per wild cat. The spirit bar is named and is the main bar;
+   the poise bar under it is a thin secondary line. */
+#battle-ui .battle-spirit-row{display:flex;align-items:center;gap:5px;width:100%;min-width:0}
+#battle-ui .battle-spirit-label{flex:none;font:900 10px/1 system-ui,sans-serif;color:#b4524a;white-space:nowrap}
+#battle-ui .battle-spirit-row .battle-enemy-track{flex:1 1 auto;min-width:40px;height:9px!important;min-height:9px}
+#battle-ui .battle-poise-row{opacity:.8}
+#battle-ui .battle-poise-track{height:3px!important;border-width:0}
+#battle-ui .battle-poise-label{font-size:8px!important;font-weight:700!important}
+/* VIP day4: an ignored tap on a cooling move shakes and names the wait (scorer A at 72dbbc75). */
+@keyframes cbCdDenied{0%,100%{translate:0 0}20%{translate:-4px 0}40%{translate:4px 0}60%{translate:-3px 0}80%{translate:2px 0}}
+#battle-ui .move.cd-denied{animation:cbCdDenied .36s ease;position:relative}
+#battle-ui .move.cd-denied::after{content:attr(data-cd-note);position:absolute;bottom:calc(100% + 4px);left:50%;
+  transform:translateX(-50%);z-index:5;padding:3px 7px;border-radius:9px;background:rgba(62,52,58,.9);color:#fff;
+  font:800 10px/1.1 system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+#battle-ui #ult-btn.cd-denied::after,#battle-ui #mv-dodge.cd-denied::after{left:auto;right:0;transform:none}
+/* VIP day4: 一键最强上阵 says what it did. */
+#panel .best-team-note{margin:6px 0 0;font:800 12px/1.35 system-ui,sans-serif;color:#3f7a52;text-align:center}
+@keyframes cbBestFlash{0%{background:#fff1b8;box-shadow:0 0 0 3px #f3d36b88}100%{background:transparent;box-shadow:none}}
+#panel .best-team-flash{animation:cbBestFlash 1.2s ease;border-radius:8px}
+/* VIP day4 (jxianhua, NOT FIXED across three builds): a skill name never splits inside a word, in any layout. */
+#stage #battle-ui .move-bar .move .mv-name{overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important}
+/* VIP day4: after the practice lines the coach card carries the fight's one next goal, lighter so it never reads as a modal. */
+#stage #battle-ui #battle-coach-card.is-goal{padding:5px 8px;font-size:11px;line-height:1.3;background:#fff7e4d9;border-color:#c9d8c2;box-shadow:0 3px 9px #263c3233}
+#panel .prep-more{display:block;margin:4px auto 8px;font-size:13px;min-height:44px}
+
+/* day4d: the duo-off note keeps clear of the 战斗方式 box above it (day4c-zh-R2-duo-off). */
+#panel #prep-duo-note{margin:12px 0 6px}
+#panel .card.prep-first .prep-mode-line{display:none}
+/* VIP cb-8 (GAMEPLAY-PLAN addendum cb-8, lines 1, 2, 4, 6, 8): the fish chip, the price chips, the steer line, the encounter-1
+   lit approach, and phone fit. No toast shows while the befriend card is open. */
+body.cb-befriend-open #toasts{visibility:hidden}
+#battle-fish{transition:opacity .2s;position:absolute;left:84px;top:calc(100% + 6px);height:44px;min-width:64px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 12px;border-radius:22px;background:#fffaf0f2;border:2px solid #e3cbb8;box-shadow:0 2px 8px #3b28461f;color:#4a3c52;font:850 17px system-ui,sans-serif;pointer-events:none;z-index:5}
+#battle-fish .bf-ico{font-size:19px}
+#battle-fish.is-pop{animation:bf-pop .5s ease-out}
+@keyframes bf-pop{0%{transform:scale(1)}35%{transform:scale(1.22)}100%{transform:scale(1)}}
+#battle-fish .bf-pop{position:absolute;left:50%;top:-4px;transform:translateX(-50%);font:900 16px system-ui,sans-serif;animation:bf-float 1.3s ease-out forwards;text-shadow:0 0 3px #fff,0 0 3px #fff}
+#battle-fish .bf-pop.is-spend{color:#c2563f}
+#battle-fish .bf-pop.is-gain{color:#2f8a55}
+@keyframes bf-float{0%{opacity:0;transform:translate(-50%,6px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-26px)}}
+#battle-steer{position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 100px);min-height:28px;box-sizing:border-box;display:flex;align-items:center;padding:4px 10px;border-radius:14px;background:#fffaf0e6;border:1.5px solid #e3cbb8;color:#5b4636;font:750 12px system-ui,sans-serif;white-space:nowrap;overflow:hidden;pointer-events:none;z-index:5;width:max-content;max-width:calc(100% - 8px);transition:opacity .2s}
+/* The steer line stays readable over a cat (supervisor at b081f4322: .28 at 320 hid it); the cat still shows through. */
+#battle-fish.is-under{opacity:.28}
+#battle-steer{transition:opacity .25s}
+#battle-steer.is-under{opacity:.66}
+#battle-steer .bs-shy{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin:0 1px}
+#battle-steer .bs-icons{display:none;align-items:center;gap:2px}
+#battle-steer .cb-ico-named{width:18px;height:18px;vertical-align:middle}
+@media(max-width:340px){#battle-steer .bs-full{display:none}#battle-steer .bs-icons{display:inline-flex}}
+#cb-befriend .cbb-coach{margin:-4px 0 10px;font:800 13px system-ui,sans-serif;color:#b0582f}
+#cb-befriend .cbb-lesson{font:850 15px system-ui,sans-serif;color:#4a3c52}
+#cb-befriend .cbb-row button.is-lit{background:#ffe2a8;border-color:#f0a46c;box-shadow:0 0 0 3px #f6b26b88;animation:cbb-lit 1.2s ease-in-out infinite}
+#cb-befriend .cbb-row button.is-dim{opacity:.55}
+@keyframes cbb-lit{50%{box-shadow:0 0 0 6px #f6b26b44}}
+#cb-befriend .cbb-row button small.cbb-price{font-size:14px;font-weight:750;line-height:1.2;color:#6c5077}
+#cb-befriend .cbb-row button{min-height:72px}
+@media(max-width:400px){#cb-befriend{padding:8px}#cb-befriend .cbb-card{padding:12px 8px 10px}#cb-befriend .cbb-row{gap:8px}#cb-befriend .cbb-row button{min-width:110px;min-height:72px;padding:8px 3px}}
+@media(max-width:340px){#cb-befriend{padding:8px 12px}#cb-befriend .cbb-card{padding:10px 0 8px;border-width:2px}#cb-befriend .cbb-row{grid-template-columns:repeat(3,92px);justify-content:center}#cb-befriend .cbb-row button{min-width:92px;font-size:12.5px}}
+#panel .card .prep-mood{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px auto;padding:3px 12px;width:max-content;max-width:100%;border-radius:999px;background:color-mix(in srgb,var(--mood) 28%,#fff);border:1.5px solid var(--mood);font-size:13.5px;color:#4a3c52}
+#panel .card .prep-mood .cb-ico-named{width:22px;height:22px}
+#panel .card .prep-lose{margin:4px 0;text-align:center;font:800 13px system-ui,sans-serif;color:#b0482f}
+/* day5 item 6: the slot whose skill just changed is marked for its first fight. */
+#battle-ui .move.is-new{box-shadow:0 0 0 3px #ffd36b,0 0 12px #ffb84d;position:relative}
+#battle-ui .move.is-new::after{content:'NEW';position:absolute;top:-8px;left:-6px;padding:1px 5px;border-radius:8px;background:#e8173f;color:#fff;font:900 10px system-ui,sans-serif}
+html[lang^="zh"] #battle-ui .move.is-new::after{content:'新'}
+/* day5 P1: the second card's stake line and the pulsing sure-Treat chip. */
+#cb-befriend .cbb-stake{color:#c2363f}
+#cb-befriend .cbb-row button.is-pulse{border-color:#f0a46c;animation:cbb-lit 1s ease-in-out infinite}
+
+/* day5b: the fish chip names the trade once; the scared-cat line on the befriend card */
+#battle-fish .bf-tip{position:absolute;left:0;top:calc(100% + 4px);white-space:nowrap;padding:3px 8px;border-radius:10px;background:#fffaf0f5;border:1.5px solid #e3cbb8;font:800 12px system-ui,sans-serif;color:#4a3c52;box-shadow:0 2px 6px #3b28461f}
+.cbb-coach.cbb-scared{color:#8a4b2e}
+
+/* day5b: the one toast slot inside an open panel card (in the flow: never over a title or a button) */
+#panel .card > .card-toast{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#fff3d6;border:1.5px solid #f0c98a;color:#5b4636;font:800 14px/1.35 system-ui,sans-serif;text-align:center;animation:card-toast-in .25s ease-out}
+@keyframes card-toast-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* day5b: the result card scrolls its text above the buttons instead of under them */
+#panel>.card.cr-split{display:flex;flex-direction:column;overflow:hidden}
+#panel>.card.cr-split>.cr-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#panel>.card.cat-highlight-card.cr-split>.capture-result-actions{position:static;flex:0 0 auto;background:none}
+/* day5c (director rev 157: the first result card at 320×640 with no cut-off text): on short phones the cat art
+   shrinks so the card's text and its details row fit above the buttons. */
+@media (max-height:700px){#panel>.card.cr-split #cr{width:128px!important;height:100px!important;margin:2px auto!important}
+ #panel>.card.cr-split .card-toast + h2,#panel>.card.cr-split h2{margin-top:4px}}
+/* Rule J2 (director 22:07Z cond. 1): fight 1 lights the mood bubble, never a card; each card wears its mood's color. */
+#cb-befriend .cbb-mood.is-lit{box-shadow:0 0 0 3px color-mix(in srgb,var(--mood) 70%,#fff);animation:cbb-lit 1.2s ease-in-out infinite}
+#cb-befriend .cbb-row button[style*="--mood"]{border-top:4px solid var(--mood)}
+#panel .card .prep-s{margin:2px auto 4px;font:800 13px system-ui,sans-serif;color:#7a4b12;text-align:center}
+#battle-steer .bs-sgoal{font-weight:800}
+@media(max-width:340px){#battle-steer .bs-full.bs-sgoal{display:inline}}
+.cbb-next{display:block;margin-top:3px;color:#7a4b12;font-weight:750}
+/* Plan rev 5 §1: the result card's collection preview. The silhouettes are each breed's own portrait under a filter. */
+#panel .cr-dex{text-align:center;margin:6px 0 4px}
+#panel .cr-dex>b{display:block;font-size:17px;color:#5b3f73}
+#panel .cr-dex>small{display:block;margin-top:4px;font-size:13px}
+#panel .cr-sil-row{display:flex;gap:8px;justify-content:center;margin-top:6px}
+#panel button.cr-sil{display:flex;flex-direction:column;align-items:center;min-width:64px;min-height:44px;padding:4px 6px;
+ border:1.5px dashed #b7a3c6;border-radius:12px;background:#f1e8f6;color:#65556e;font-size:12px;cursor:pointer}
+#panel .cr-sil canvas{width:60px;height:47px;filter:brightness(0) opacity(.55)}
+#panel .dex-cell.dex-focus{outline:3px solid #f2b63c;outline-offset:2px;animation:cr-dex-focus 1.2s ease-in-out 3}
+@keyframes cr-dex-focus{50%{outline-color:#ffe39a}}
+/* day7 (C RETURN be8bef06 D5(c): the 战斗评级 box was cut at the buttons): the result card's text area fades at its
+   lower edge and keeps room below its last box, so a box is either fully above the buttons or visibly scrolls. */
+#panel>.card.cr-split>.cr-body{padding-bottom:14px;-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}
+/* day7 hard bar B (at most 2 instruction texts while playing): a battle notice takes the steer line's place, and the
+   befriend card is the only text while it is open. */
+body:has(#toasts .toast-battle) #battle-steer{visibility:hidden}
+body:has(#cb-befriend) #battle-steer,body:has(#cb-befriend) #battle-coach-card,body:has(#cb-befriend) #toasts .toast-battle{visibility:hidden}
+/* C RETURN c5a5e4dd item 1 (PA list): fight 1 teaches attack only. 毛球出击, the two skills, the Ultimate button and its
+   meter are hidden (not dimmed); holding the right side (touch) or left-click attacks. Grid cells are kept, so Lock and
+   Dodge do not move. */
+html.cb-f1-attack-only #mv-basic,html.cb-f1-attack-only #mv-q,html.cb-f1-attack-only #mv-e,html.cb-f1-attack-only #ult-btn,html.cb-f1-attack-only #ult-wrap{visibility:hidden!important;pointer-events:none!important}
+/* C RETURN c5a5e4dd (#11/#23 at 390×844: the bottom of 「战斗奖励与详情」 and the 战斗评级 box cut at the buttons): phones up
+   to 900 px tall get day5c's smaller cat art too, which frees about 50 px so the last box sits above the buttons. */
+@media (max-height:900px) and (max-width:600px){#panel>.card.cr-split #cr{width:128px!important;height:100px!important;margin:2px auto!important}
+ #panel>.card.cr-split .card-toast + h2,#panel>.card.cr-split h2{margin-top:4px}}
+/* Supervisor day9b: in fight 1 the bar itself lets touches through, so a finger on a hidden button's cell reaches the
+   canvas and attacks (hold the right side), instead of a dead spot. Lock and Dodge stay tappable. */
+html.cb-f1-attack-only #battle-ui .move-bar{pointer-events:none!important}
+html.cb-f1-attack-only #battle-ui .move-bar>#mv-lock,html.cb-f1-attack-only #battle-ui .move-bar>#mv-dodge{pointer-events:auto!important}
+/* C HOLD 1dfde586 (day10): fight 1's first 「！」 lights the Move stick while its nub pulses backwards (no text). */
+#battle-ui.touch-manual #battle-touch-joystick.cb-stick-back{border-color:#ffd166!important;box-shadow:0 0 0 4px #ffd16680,0 0 18px #ffd166b0!important}
+/* PA day12: after the freeze-frame lesson, the "hit it now" line pulses for the 1 s ring. */
+#battle-coach-card.cb-now-pulse{animation:cb-now-pulse .35s ease-in-out infinite alternate;border-color:#ffd166!important}
+@keyframes cb-now-pulse{from{transform:scale(1)}to{transform:scale(1.08)}}

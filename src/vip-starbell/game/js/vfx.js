@@ -153,8 +153,9 @@ class VFX {
     if(alive.length>=5)return;
     const nearby=alive.find(e=>Math.hypot(e.x-x,e.y-y)<42&&e.life>.4);
     if(nearby)return;
-    this.fx.push({type:'text',x,y,str:clean.slice(0,11),color:color||'#fff',
-      size:Math.min(14,Math.max(10,size||12)),life:.52,max:.52});
+    /* starbell-10b (supervisor #4): a callout is never cut mid-word; a long one (up to 22) draws smaller, and the draw keeps it on screen */
+    this.fx.push({type:'text',x,y,str:clean.slice(0,22),color:color||'#fff',
+      size:Math.min(clean.length>11?12:14,Math.max(10,size||12)),life:.52,max:.52});
   }
   // orbiting glyph for charge/buff
   orb(x, y, color, n) {
@@ -208,7 +209,7 @@ class VFX {
         ctx.lineTo(e.x+e.r,e.y+e.r*.3);ctx.stroke();
       } else if (e.type === 'ring') {
         ctx.globalAlpha = k; ctx.strokeStyle = e.color; ctx.lineWidth = e.width * k + 0.5;
-        ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(e.x, e.y, Math.max(0, e.r), 0, Math.PI * 2); ctx.stroke();/* scorer B 9b fix 7: shrinking rings */
       } else if (e.type === 'flash') {
         // additive white-hot contact pop (impact-frame feel); shrinks as it fades
         ctx.globalCompositeOperation = 'lighter';
@@ -223,7 +224,8 @@ class VFX {
         // No circular muzzle stamp; the directional cone is the visual cue.
       } else if (e.type === 'text') {
         ctx.fillStyle = e.color; ctx.font = `bold ${e.size}px sans-serif`; ctx.textAlign = 'center';
-        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.strokeText(e.str, e.x, e.y); ctx.fillText(e.str, e.x, e.y);
+        /* starbell-10 (scorer B 9d zh 035, D5): a float near the edge is pulled inside the screen, never cut off */const tw=ctx.measureText(e.str).width,cw=ctx.canvas.clientWidth||ctx.canvas.width,tx=Math.max(tw/2+4,Math.min(cw-tw/2-4,e.x));
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.strokeText(e.str, tx, e.y); ctx.fillText(e.str, tx, e.y);
       } else if (e.type === 'orb') {
         const a=e.baseA+(1-k)*6,rad=e.rad*k,x=e.x+Math.cos(a)*rad,y=e.y+Math.sin(a)*rad;
         ctx.strokeStyle=e.color;ctx.lineWidth=2*k+1;ctx.beginPath();
