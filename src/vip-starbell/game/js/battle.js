@@ -3683,12 +3683,13 @@ class CaptureBattle {
     return true;
   }
   dodge(f,preferredDirection) {
+    const byPlayer = !f;/* story-1 bar A: the player's own Dodge (button, key, tap) calls dodge() with no fighter; the auto-evasion code passes one */
     f = f || this.me();
     // VIP F3 (supervisor 10:07Z): at the guided dodge step a tap always dodges; a skill's cast root, stretched by the slow-mo, must not swallow it.
     if (f && f === this.me() && this._guidedGuardian && this.coach?.steps[this.coach.i]?.key === 'dodge') { f._castRoot = 0; f._beamRoot = 0; f.dodgeCd = Math.min(f.dodgeCd || 0, 0); }
     if (!f?.alive||f.dodgeCd > 0||f._castRoot>0||f._beamRoot>0) return false;
     if(f===this.me())window.MorrowwishAudio?.effect?.('combat_dodge');
-    if(f===this.me())this._sbDodgeAt=this.t;/* starbell-10: the lunge grades this tap against the impact */
+    if(f===this.me()&&byPlayer)this._sbDodgeAt=this.t;/* starbell-10: the lunge grades this tap against the impact; story-1 (marker run 07:0xZ red: the pattern auto-evasion in regional-combat filled the 3 fight-1 dodges): only the player's own Dodge counts */
     if (f === this.me()) this._coachDodged = window.SBPounce?.practice?.(this)!==false;         // coach: step 4 (starbell-10: an early practice tap repeats the step)
     if (f._dashIn) { f.pounce = false; f._dashIn = false; f._dashReach = null; f._dashTravel = 0; }   // review s9 r2 #6: a dodge during a dash-in is a full dodge
     // A real escape tool now: a LONG i-frame dash that travels AWAY from danger,

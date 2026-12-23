@@ -38,7 +38,7 @@ check('the danger circle is locked where the glow started; it never follows the 
  assert.doesNotMatch(rc,/if\(guidedFirst\(b\)&&L\.t>LUNGE\.glow\*\.5\)\{L\.tx=me\.x;L\.ty=me\.y;\}/);});
 check('the ring closes on the impact point (drawn from the time left to impact)',()=>{assert.match(rc,/closeRing\(b,L,/);});
 check('a dodge made during this lunge is graded at the resolve and keeps the player safe (J1 floor)',()=>{
- assert.match(bj,/if\(f===this\.me\(\)\)this\._sbDodgeAt=this\.t;/);assert.match(rc,/gradeDodge\(/);assert.match(rc,/L\.safe\.add\(me\)/);});
+ assert.match(bj,/if\(f===this\.me\(\)&&byPlayer\)this\._sbDodgeAt=this\.t;/);/* story-1: only the player's own Dodge */assert.match(rc,/gradeDodge\(/);assert.match(rc,/L\.safe\.add\(me\)/);});
 check('the hit path applies the pounce multiplier and tone before the number is drawn',()=>{assert.match(bj,/pounceHit\?\.\(this,e\)/);});
 check('story-1 (bar A, one lesson): the fight-1 HUD shows only the dodge count, no 准 n/2 and no armour; the prep card names the 3-dodge goal',()=>{assert.match(ui,/Dodge 3 lunges to break it/);assert.doesNotMatch(rc,/PT\.hud\(/);assert.match(rc,/armour:false/);assert.match(rc,/"躲开 "\+Math\.min\(J\.dodges,b\._sbDodges\|0\)\+"\/"\+J\.dodges,/);assert.doesNotMatch(ui,/Dodge 3: \+1 Chime/);});
 check('the first card names the 准 mark (J2/B4), with the same n/2 as the HUD',()=>{assert.match(wc,/准 2\/2/);assert.doesNotMatch(wc,/闪开 3\/3/);});
