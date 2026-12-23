@@ -44,6 +44,7 @@ function checkScreen(){
     // Instruction texts on this screen.
     const ins=[];const coach=resolve(sc.coach,s);if(coach&&!s.runs)ins.push(coach[L==='zh'?0:1]);
     if(sc.kind==='search'){const ui=LIFE.ui.looks;ins.push(ui[L==='zh'?0:1].replace('%n','3'))}
+    if((s.res||[]).filter(l=>l[0]==='fx').length>1)fail('one fx line per result in '+s.at);
     if(sc.choices&&!s.res&&core.choicesOf().some(x=>x.c.card))ins.push(L==='zh'?'出示哪条线索？':'Which clue do you show?');
     if(sc.skip&&sc.skip.if(s))ins.push(L==='zh'?'跳过开场（这段你看过了）':"Skip the opening (you've seen it)");
     if(ins.length>2)fail('more than 2 instruction texts on '+s.at+': '+ins.join(' | '));
@@ -158,6 +159,18 @@ for(const [id,sc] of Object.entries(LIFE.scenes)){const k=sc.kind==='hub'||sc.ki
 const order=['tap','choice','search','show'];
 for(let a=1;a<=4;a++){const nw=[...kinds[a]].filter(k=>k!=='story'&&!Array.from({length:a-1},(_,i)=>[...kinds[i+1]]).flat().includes(k));
   if(nw.length!==1||nw[0]!==order[a-1])fail('level '+a+' must add exactly one new thing ('+order[a-1]+'), got '+JSON.stringify([...kinds[a]]))}
+// Regression guards from review round 2.
+// Timers would be a further new thing in some level; this life has none.
+for(const [id,sc] of Object.entries(LIFE.scenes))if(sc.timer)fail('no timers in this life (Bar A counts kinds without them): '+id);
+// Clue sheet texts and name cards are one sentence each, in both languages.
+const one=(v,where)=>{for(const x of v)if(sentences(x)>1)fail('more than one sentence in '+where+': '+x)};
+for(const [id,c] of Object.entries(LIFE.clues)){one(c.d,'clue '+id);if(c.say)one(c.say,'clue say '+id)}
+for(const [id,c] of Object.entries(LIFE.cards))one(c.d,'name card '+id);
+// The 10:00 results open with the buds; the duels have no coach.
+for(const c of LIFE.scenes.cut.choices){const r=resolve(c.res,{f:{}});if(!/芽|五颜六色/.test(r[0][1][0])||!/bud|colourful/i.test(r[0][1][1]))fail('the buds come first in each 10:00 result')}
+for(const n of [1,2,3])if(LIFE.scenes['duel'+n].coach)fail('the duels have no coach: duel'+n);
+// Free-story text: every authored zh string in the source, not only the lines a walk showed (look results, spot labels, cards).
+for(const m of src.matchAll(/L\("([^"]+)","/g))if(m[1].length>8&&free.includes(m[1]))fail('free-story text reused: '+m[1]);
 // Render pass: the real engine HTML for every tap of scripted runs (keep/cut, right/wrong), both languages, first run.
 // Counts instruction texts (coach, counters/sheet headings, timer cue, skip link) and story lines per screen.
 function renderWalk(first,places,wrong,LG){
