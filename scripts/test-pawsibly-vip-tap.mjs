@@ -1,0 +1,317 @@
+/* VIP Pawsibly act.js: tap to move (GAMEPLAY-PLAN.md, director change 4). Tap a floor spot: the path and its ring show
+   before the cat moves, the cat walks there by itself and stops (a stopped cat is acting innocent). A tap within 36 CSS px of
+   the cat's centre, or the Freeze button, stops a walking cat at once, even with 8 px of finger jitter. A pointer that moves
+   more than 12 px is a drag (the old control). Path cells inside the owner's cone now, or after their next turn, are risky
+   (drawn pink). Headless vm run with a fake DOM; the board is 840x588 CSS px (1 tile = 84 px). */
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const FILE=process.env.PAWSIBLY_ACT_FILE||'src/vip-games/pawsibly-innocent/act.js';
+const source=fs.readFileSync(FILE,'utf8');
+const SAVE='pawsibly-innocent-save-v1';
+function boot({seed={act:{tut:1}},lang='en',tall=false}={}){
+ const nop=()=>{},nodes=new Map(),listeners={},saved={};
+ if(seed)saved[SAVE]=JSON.stringify(seed);
+ const fonts=[],strokes=[];const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){if(k==='fillText')return t=>fonts.push([String(t),String(o.font)]);if(k==='stroke'||k==='strokeRect')return ()=>strokes.push([k,String(o.strokeStyle)]);return o[k]??nop}});
+ const rect=tall?{left:0,top:0,width:390,height:557}:{left:0,top:0,width:840,height:588};
+ function element(id){const attrs={};return{id,style:{setProperty:nop},classList:{add:nop,remove:nop,toggle:nop,contains:()=>false},hidden:false,disabled:false,textContent:'',appendChild:nop,replaceChildren(...k){this.textContent=k.map(n=>n.textContent).join('')},
+  setAttribute:(k,v)=>attrs[k]=String(v),getAttribute:k=>attrs[k]??null,attrs,querySelectorAll:()=>[],focus:nop,setPointerCapture:nop,
+  addEventListener(type,cb){listeners[id+':'+type]=cb},getContext:()=>ctx,width:840,height:588,getBoundingClientRect:()=>rect}}
+ const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element(id));return nodes.get(id)},createElement:element,createTextNode:t=>({textContent:t}),querySelector:()=>null,querySelectorAll:()=>[],documentElement:element('html')};
+ const window={MorrowwishI18n:{get:()=>lang},arcadeMetric:nop,innerWidth:tall?390:0,innerHeight:tall?844:0,addEventListener(n,h){listeners[n]=h}};
+ let frames=0;
+ vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:{language:'en-US'},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
+  localStorage:{getItem:k=>saved[k]??null,setItem:(k,v)=>saved[k]=v,removeItem:k=>delete saved[k]},
+  requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:()=>1,clearTimeout:nop},{timeout:2500});
+ const test=window.__PAWSIBLY_TEST__;test.cfg.windup=0;
+ const ev=(x,y)=>({pointerId:1,pointerType:'touch',clientX:x,clientY:y,preventDefault:nop});
+ const down=(x,y)=>listeners['board:pointerdown'](ev(x,y)),move=(x,y)=>listeners['board:pointermove'](ev(x,y)),up=(x,y)=>listeners['board:pointerup'](ev(x,y));
+ // A tap at world point (wx,wy), with optional finger jitter (dx,dy) in px between down and up.
+ const tap=(wx,wy,dx=0,dy=0)=>{const x=wx*84,y=wy*84;down(x,y);if(dx||dy)move(x+dx,y+dy);up(x+dx,y+dy)};
+ return {test,s:()=>test.getState(),nodes,listeners,down,move,up,tap,el:id=>document.getElementById(id),fonts,strokes};
+}
+function pin(g,ox,oy,deg){const o=g.s().owner;o.x=ox;o.y=oy;o.mode='dwell';o.t=1e9;o.base=deg*Math.PI/180;o.ang=o.base;o.phase=0;o.path=[]}
+function place(g,x,y){const c=g.s().cat;c.x=x;c.y=y;c.vx=0;c.vy=0}
+const results=[];
+function check(name,fn){try{fn();results.push(['ok',name])}catch(e){results.push(['FAIL',name,(process.env.FULL?e.stack:e.message.split('\n')[0])])}}
+
+check('tap a floor spot: the path and ring show first, then the cat walks there and stops by itself',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,2.5);
+ g.tap(1.5,5.5);const w=g.test.walk();assert.ok(w&&w.dest,'a destination ring right after the tap');assert.ok(w.path.length>=2,'a path is shown');
+ assert.equal(s.started,true,'a tap starts the room');
+ g.test.step(1/60);assert.ok(Math.hypot(s.cat.x-1.5,s.cat.y-2.5)<1e-6,'the cat waits one beat while the path shows');
+ g.test.step(3);assert.ok(Math.hypot(s.cat.x-1.5,s.cat.y-5.5)<.12,'the cat reached the spot: '+s.cat.x.toFixed(2)+','+s.cat.y.toFixed(2));
+ assert.equal(g.test.walk(),null,'the walk is over');assert.equal(g.test.innocent(),true,'a stopped cat is acting innocent');
+ const x=s.cat.x,y=s.cat.y;g.test.step(1);assert.ok(s.cat.x===x&&s.cat.y===y,'and it stays put');
+});
+
+check('the path goes round counters and sofas, and round a fish that is not the destination',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,4.5);
+ const fish=s.fish.find(f=>Math.floor(f.x)===2&&Math.floor(f.y)===4);assert.ok(fish,'the Kitchen fish at (2,4)');
+ g.tap(3.5,4.5);g.test.step(4);assert.equal(fish.taken,false,'walking past does not take the fish');
+ assert.ok(Math.hypot(s.cat.x-3.5,s.cat.y-4.5)<.12,'and the cat still got there');
+ g.tap(2.5,4.5);g.test.step(2);assert.equal(fish.taken,true,'tapping the fish takes it');
+});
+
+check('a tap within 36 px of a walking cat freezes it at once, with 8 px of jitter; Freeze does too',()=>{
+ for(const [dx,dy,jx,jy] of [[0,0,8,0],[30,-18,-6,6],[0,35,0,-8]]){
+  const g=boot(),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,2.5);g.tap(1.5,6.5);g.test.step(.4);
+  assert.ok(g.test.walk(),'walking');const cx=s.cat.x*84,cy=s.cat.y*84;
+  g.down(cx+dx,cy+dy);assert.equal(g.test.walk(),null,'frozen on the touch itself ('+dx+','+dy+')');
+  g.move(cx+dx+jx,cy+dy+jy);g.up(cx+dx+jx,cy+dy+jy);assert.equal(g.test.walk(),null,'the jitter and the lift are not a new walk');
+  const x=s.cat.x,y=s.cat.y;g.test.step(.5);assert.ok(Math.hypot(s.cat.x-x,s.cat.y-y)<1e-9,'the cat stays frozen');assert.equal(g.test.innocent(),true);
+ }
+ const g=boot(),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,2.5);g.tap(1.5,6.5);g.test.step(.4);
+ const cx=s.cat.x*84,cy=s.cat.y*84;g.tap((cx+70)/84,cy/84);assert.ok(g.test.walk(),'a tap 70 px away is a new walk, not a freeze');
+ g.test.step(.2);const fb=g.el('freezeBtn');assert.equal(fb.disabled,false,'Freeze is live while the cat walks');fb.onclick();
+ assert.equal(g.test.walk(),null,'Freeze stops the walk');g.test.step(.1);assert.equal(fb.disabled,true,'and greys out once stopped');
+});
+
+check('a pointer that moves more than 12 px is a drag; letting go stops the cat',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,4.5);
+ g.down(4*84,4.5*84);g.move(4*84+20,4.5*84);assert.ok(g.test.input.state().drag,'a 20 px move becomes a drag');
+ g.test.step(.5);assert.ok(s.cat.x>2,'the cat follows the finger');g.up(4*84+20,4.5*84);
+ assert.equal(g.test.walk(),null,'a drag leaves no walk behind');const x=s.cat.x;g.test.step(.4);assert.equal(s.cat.x,x,'let go: the cat sits');
+});
+
+check('a tap on a counter vase walks up to it and knocks it off',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,4.5);
+ const it=s.items.find(i=>i.shelf&&Math.floor(i.x)===3&&Math.floor(i.y)===3);assert.ok(it,'the shelf vase at (3,3)');
+ g.tap(3.5,3.4);g.test.step(3);assert.notEqual(it.state,'shelf','the vase was knocked');assert.equal(g.test.walk(),null,'and the walk ended');
+});
+
+check('path cells in the owner cone now, or after the next turn, are risky (pink)',()=>{
+ const g=boot(),s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);
+ g.tap(5.5,6.5);const w=g.test.walk();assert.ok(w.risky.length===w.path.length,'one flag per path cell');
+ const at=x=>w.risky[w.path.findIndex(p=>Math.floor(p.x)===x)];
+ assert.equal(at(5),true,'a cell 3 tiles in front of the owner is risky');assert.equal(at(2),false,'a cell 6 tiles away is not');
+ const g2=boot();place(g2,1.5,6.5);pin(g2,8.5,6.5,0);g2.tap(5.5,6.5);const w2=g2.test.walk();assert.ok(w2.risky.every(r=>!r),'an owner facing away, on a long dwell: nothing risky');
+});
+
+check('portrait phone (390 wide, board transposed): a tap lands on the tile under the finger, and the cat stays freezable',()=>{
+ const g=boot({tall:true}),s=g.s(),k=390/588;pin(g,9.5,6.5,0);place(g,1.5,2.5);
+ // Transposed: screen x = world y, screen y = world x.
+ g.down(5.5*84*k,1.5*84*k);g.up(5.5*84*k,1.5*84*k);const w=g.test.walk();assert.ok(w&&w.dest,'a ring after the portrait tap');
+ assert.deepEqual([Math.floor(w.dest.x),Math.floor(w.dest.y)],[1,5],'the ring is on the tapped tile: '+JSON.stringify(w.dest));
+ g.test.step(.4);assert.ok(g.test.walk(),'walking');const cx=s.cat.y*84*k,cy=s.cat.x*84*k;g.down(cx+8,cy);g.up(cx+8,cy);
+ assert.equal(g.test.walk(),null,'a tap on the moving cat freezes it on a portrait board too');
+});
+check('a tap on a resting cat that lands on the next tile is a move, not a freeze; a second finger is ignored',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,6.5,0);place(g,3.5,3.5);
+ g.tap(4.05,3.5);assert.ok(g.test.walk(),'a tap 46 px away on the next tile walks');g.test.step(2);assert.equal(Math.floor(s.cat.x),4);
+ place(g,1.5,2.5);g.down(1.5*84,5.5*84);g.listeners['board:pointerdown']({pointerId:2,pointerType:'touch',clientX:8.5*84,clientY:.5*84,preventDefault(){}});
+ g.up(1.5*84,5.5*84);assert.deepEqual([Math.floor(g.test.walk().dest.x),Math.floor(g.test.walk().dest.y)],[1,5],'the first finger wins');
+});
+check('opening the menu or leaving the page stops a walking cat',()=>{
+ const g=boot();pin(g,9.5,6.5,0);place(g,1.5,2.5);g.tap(1.5,5.5);g.test.step(.3);assert.ok(g.test.walk());
+ g.listeners['blur']();assert.equal(g.test.walk(),null,'blur stops the walk');
+ g.tap(1.5,5.5);g.test.step(.3);assert.ok(g.test.walk());g.listeners['pawsibly-hosted-pause']();assert.equal(g.test.walk(),null,'a hosted pause stops the walk');
+});
+
+check('board text is at least 14 CSS px on a 390 and a 320 portrait phone (tags over the cat, pops, labels)',()=>{
+ for(const [w,h] of [[390,557],[320,457]]){const g=boot({tall:true});g.el('board').getBoundingClientRect=()=>({left:0,top:0,width:w,height:h});g.listeners['resize']?.();
+  const s=g.s();pin(g,9.5,6.5,0);place(g,1.5,2.5);g.tap(1.5,5.5);g.test.step(3);for(const f of s.fish)f.taken=true;s.got=s.fish.length;s.score=9999;g.test.step(.2);g.fonts.length=0;g.test.draw(1000);
+  // Words and numbers only: single art glyphs (the box smile, the hidden-cat heart) are drawings, not text.
+  const k=588/w,txt=g.fonts.filter(([t])=>/[A-Za-z0-9\u4e00-\u9fff]/.test(t)),px=txt.map(([,f])=>Number((f.match(/(\d+(?:\.\d+)?)px/)||[])[1])),small=txt.filter((x,i)=>!(px[i]/k>=13.5)).map(x=>x.join(' @ '));
+  assert.ok(px.length>0,'fonts were drawn');assert.deepEqual([...new Set(small)],[],w+' px wide: fonts under 14 CSS px (k='+k.toFixed(2)+')')}
+});
+
+// ---- pawsibly-10: scorer F's pw9 guess points (zh 6, en 7) and the director's addendum items 1-12 + 2 conditions ----------
+const DEG=Math.PI/180;
+check('A1 en2/zh-: a risky tap waits for a second tap, says so on the cat and in the coach line; the second tap goes',()=>{
+ for(const lang of ['en','zh']){const g=boot({lang}),s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);
+  g.tap(5.5,6.5);assert.equal(g.test.hold(),true,lang+': held');g.test.step(1);assert.ok(Math.hypot(s.cat.x-1.5,s.cat.y-6.5)<1e-6,'the cat did not move');
+  assert.match(g.test.coach(),lang==='en'?/You'd be seen: tap again to go/:/会被看见：再点一次照走/);
+  g.fonts.length=0;g.test.draw(1000);assert.ok(g.fonts.some(([t])=>t==='？'),'a ? on the waiting cat (condition 2)');assert.equal(g.test.catTag(),null,'no second tag over the ?');
+  g.strokes.length=0;g.test.draw(1100);assert.ok(g.strokes.some(([k,c])=>k==='strokeRect'&&c==='#7a1f45'),'risky cells get a dark outline (condition 1)');assert.ok(g.strokes.some(([k,c])=>k==='stroke'&&c==='#7a1f45aa'),'and a hatch');
+  g.tap(5.5,6.5);assert.equal(g.test.hold(),false,'second tap: go');g.test.step(1.5);assert.ok(s.cat.x>2.5,'the cat walks the risky path it was warned about')}
+});
+check('A2 en2/en3: among paths at most 2 tiles longer, the walk takes the one with the fewest risky cells',()=>{
+ let better=0,tried=0;
+ for(const [ox,oy,deg] of [[8.5,6.5,180],[5.5,0.5,90],[0.5,3.5,0],[9.5,3.5,180],[6.5,6.5,270],[4.5,2.5,90]])for(let cx=0;cx<10;cx+=3)for(let cy=0;cy<7;cy+=2)for(const [tx,ty] of [[9,6],[0,0],[5,5],[8,1],[1,5]]){
+  const g=boot(),s=g.s();pin(g,ox,oy,deg);if(s.items.concat(s.fish).some(i=>Math.floor(i.x)===cx&&Math.floor(i.y)===cy))continue;place(g,cx+.5,cy+.5);
+  const r=g.test.routes(tx,ty);if(!r.short||!r.safe||!r.short.length)continue;tried++;const n=p=>g.test.riskOf(p).filter(Boolean).length;
+  assert.ok(r.safe.length<=r.short.length+2,'at most 2 tiles longer');assert.ok(n(r.safe)<=n(r.short),'never more risky than the shortest');if(n(r.safe)<n(r.short))better++}
+ assert.ok(tried>50,'tried '+tried);assert.ok(better>=5,'the safer route is taken in '+better+' of '+tried+' cases');
+});
+check('A3 en7: a napping owner\'s wake ring is risk: the path avoids it, or holds for a second tap, and the ring is drawn',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(2);const s=g.s(),o=s.owner;o.mode='nap';o.t=1e9;o.path=[];
+ const near=g.test.riskOf([{x:o.x+.5,y:o.y+.6}])[0],far=g.test.riskOf([{x:o.x+3.5,y:o.y+.5}])[0];assert.equal(near,true,'beside the sleeper is risky');assert.equal(far,false,'3 tiles off is not');
+ g.strokes.length=0;g.test.draw(1000);assert.ok(g.strokes.some(([k,c])=>k==='stroke'&&c==='#7a1f45'),'the wake ring is drawn (condition 1 shot)');
+});
+check('A4 zh5/en-: the owner shows a turn tell for 0.6 s before every swing of more than 35 degrees (first and last frame)',()=>{
+ for(const st of [0,1,2,3]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);g.test.cfg.windup=.6;g.test.cfg.range=0;g.test.cfg.near=0;const s=g.s();
+  // The dwell sweep (+-30 degrees, drawn on the floor as risk ahead of time) is not a swing; every other turn is.
+  place(g,s.door.x+.5,s.door.y+.5);s.started=true;const angs=[],tell=[],key=[];
+  for(let i=0;i<60*40;i++){g.test.step(1/60);angs.push(s.owner.ang);key.push(s.owner.mode+':'+s.owner.stop);tell.push(g.test.turnSoon()!==null||s.owner.mode==='nap')}
+  const d=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));let swings=0,miss=[];
+  for(let i=40;i<angs.length-60;i++){if(d(angs[i],angs[i-1])<.2*DEG||d(angs[i-1],angs[i-2])>=.2*DEG)continue;let k=i;for(;k<i+60&&d(angs[k],angs[i-1])<=35*DEG;k++);if(k>=i+60)continue;
+   if(key.slice(i-1,k+1).every(m=>m===key[i-1])&&/^dwell/.test(key[i-1]))continue;
+   // A swing that begins inside a stop's sweep really starts when the owner leaves the stop (the mode changes): probe there.
+   let st0=i;for(let m=i;m<=k;m++)if(key[m]!==key[i-1]){st0=m;break}
+   swings++;if(!tell[st0-1]||!tell[st0-36])miss.push((st0/60).toFixed(2)+'s first='+tell[st0-36]+' last='+tell[st0-1]+' '+key[st0-37]+'>'+key[st0]+'>'+key[k])}
+  const awake=tell.filter((x,i)=>!/^nap/.test(key[i])),on=awake.filter(Boolean).length/awake.length;process.env.SHARE&&console.log('share',st,on.toFixed(2));assert.ok(on<.6,'stage '+st+': the tell is a signal, not always on ('+on.toFixed(2)+')');
+  assert.ok(swings>=2,'stage '+st+': swings '+swings);assert.deepEqual(miss,[],'stage '+st+': swings without a tell')}
+});
+check('A4b H2: the turn tell is drawn as a turn arrow, never as the sighting "!"',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.cfg.windup=.6;g.test.cfg.range=0;g.test.cfg.near=0;const s=g.s();place(g,s.door.x+.5,s.door.y+.5);s.started=true;
+ let n=0;while(g.test.turnSoon()===null&&n++<60*20)g.test.step(1/60);assert.ok(g.test.turnSoon()!==null,'a turn is coming');
+ g.fonts.length=0;g.test.draw(1000);assert.ok(g.fonts.some(([t])=>t==='↻'),'turn arrow drawn');assert.ok(!g.fonts.some(([t])=>t==='!'),'no sighting ! for a turn');
+});
+check('A5 zh2: the Freeze button says Stopped when the cat is already still',()=>{
+ for(const [lang,on,off] of [['en','Freeze','Stopped ✓'],['zh','定住','已停下 ✓']]){const g=boot({lang});pin(g,9.5,6.5,0);place(g,1.5,2.5);g.test.step(.1);
+  assert.equal(g.el('freezeLabel').textContent,off,lang+' idle');g.tap(1.5,5.5);g.test.step(.3);assert.equal(g.el('freezeLabel').textContent,on,lang+' walking')}
+});
+check('A6 zh3/zh4: the box is taught on first sight, and a hidden cat is told when it is safe to come out',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(1);const s=g.s(),b=s.boxes[0];assert.ok(b,'room 2 has a box');
+ pin(g,9.5,0.5,0);place(g,b.x+.5,b.y+.5+ (b.y>0?-1:1));s.started=true;g.test.step(.1);assert.match(g.test.coach(),/Box: step in to hide from the owner/);
+ place(g,b.x+.5,b.y+.5);const o=s.owner;o.x=Math.min(9.5,b.x+.5+4);o.y=b.y+.5;o.base=o.ang=Math.PI;o.t=1e9;g.test.step(1/60);assert.equal(g.test.catTag(),'boxWait','owner staring at the box: wait');
+ o.base=o.ang=0;g.test.step(1/60);assert.equal(g.test.catTag(),'boxGo','owner facing away: go');
+ const g2=boot({seed:{act:{tut:1,unlocked:8,boxSeen:1}}});g2.test.goStage(1);const s2=g2.s(),b2=s2.boxes[0];place(g2,b2.x+.5,b2.y+.5+(b2.y>0?-1:1));s2.started=true;g2.test.step(.1);assert.doesNotMatch(g2.test.coach(),/Box: step in/,'once per save');
+});
+check('A7 zh6/en5: the suspicion bar is labelled with its fill, and its rule shows the moment it starts to fill',()=>{
+ for(const [lang,re,note] of [['en',/^Suspicion \d+%$/,/Suspicion full: lose a star, flap shut till it drops/],['zh',/^怀疑 \d+%$/,/怀疑值满了：丢一星，猫门关到它降下来/]]){
+  const g=boot({lang}),s=g.s();s.started=true;g.test.step(.1);assert.match(g.el('suspLabel').textContent,re);
+  s.susp=40;g.test.step(1/60);assert.match(g.el('suspLabel').textContent,/\b(39|40)%$/,'the label shows the fill');assert.match(g.test.coach(),note)}
+ const css=fs.readFileSync(FILE.replace(/act\.js$/,'act.css'),'utf8');assert.doesNotMatch(css,/\.act-susp span\s*\{[^}]*display:\s*none/,'the label is never hidden on phones');
+});
+check('A8 en3: the watched x6 fish note names the fish and what to crash',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:8}}});let st=0;for(;st<g.test.stages.length;st++){g.test.goStage(st);if(g.s().guard)break}const s=g.s();assert.ok(s.guard,'a room with a guarded fish');
+ s.started=true;s.owner.mode='dwell';s.owner.t=1e9;place(g,s.guard.x+.5,s.guard.y+2.2>6.5?s.guard.y-2:s.guard.y+2);g.test.step(1/60);
+ assert.match(g.test.coach(),/The ×6 fish by the owner: crash a pot to lure them, then grab/);
+});
+check('A9 en4: pots are labelled on first sight, and again when the fish are in but points are short',()=>{
+ for(const [lang,txt] of [['en','Pot: tap to knock'],['zh','花盆：点它碰倒']]){const g=boot({lang}),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,2.5);g.tap(1.5,3.5);g.test.step(.5);
+  g.fonts.length=0;g.test.draw(1000);assert.equal(g.test.potLabels(),1,lang+': one pot labelled at the start (one teaching line at a time)');assert.equal(g.fonts.filter(([t])=>t===txt).length,1,'drawn once');assert.ok(g.fonts.some(([t,f])=>t===txt&&Number(f.match(/(\d+)px/)[1])>=14),'≥14 px');
+  g.test.step(7);g.test.draw(2000);assert.equal(g.test.potLabels(),0,'off after 6 s');
+  for(const f of s.fish)f.taken=true;s.got=s.fish.length;s.score=0;g.test.step(1/60);g.test.draw(3000);assert.equal(g.test.potLabels(),1,'back on while points are short')}
+});
+check('A10 zh1/en1: the first tutorial tap changes the prompt at once: the cat walks there by itself',()=>{
+ for(const [lang,re] of [['en',/It walks there by itself/],['zh',/小猫会自己走过去/]]){const g=boot({lang,seed:{act:{}}}),t=g.test.tutorial();assert.equal(t.step,'walk');
+  g.tap(t.target.x+.5,t.target.y+.5);g.test.step(.2);assert.match(g.test.coach(),re,lang);g.test.step(4);assert.notEqual(g.test.tutorial().step,'walk','and it arrives')}
+});
+check('A11 zh-freeze: the tutorial freeze wait tells the player there is no rush',()=>{
+ const g=boot({seed:{act:{}}}),s=g.s();let guard=0;while(g.test.tutorial().step!=='freeze'&&guard++<200){const t=g.test.tutorial();g.tap(t.target.x+.5,t.target.y+.5);g.test.step(.5)}
+ const t=g.test.tutorial();g.tap(t.target.x+.5,t.target.y+.5);for(let i=0;i<300&&!g.test.tutorial().wait;i++)g.test.step(1/60);assert.equal(g.test.tutorial().wait,true);
+ assert.equal(g.test.catTag(),'tutWaits');assert.equal(g.test.strings.en.tutWaits,'No rush: it waits');assert.equal(g.test.strings.zh.tutWaits,'不急，等你点');
+});
+check('A12 zh-room2: a still cat near the owner is told it reads innocent',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(1);const s=g.s();s.started=true;const o=s.owner;o.mode='dwell';o.t=1e9;place(g,o.x+2,o.y);o.base=o.ang=Math.PI;g.test.cfg.range=0;g.test.cfg.near=0;g.test.step(1/60);
+ assert.equal(g.test.catTag(),'innocent');
+});
+
+// ---- round 7 review (8112b6983): each finding gets a check ----
+check('R7-1: a second tap on a counter (solid tile, no vase) goes; it is matched on the tapped tile',()=>{
+ const g=boot(),s=g.s();const it=s.items.find(i=>i.shelf&&Math.floor(i.x)===3&&Math.floor(i.y)===3);it.state='gone';place(g,1.5,6.5);pin(g,8.5,6.5,180);s.owner.x=4.5;s.owner.y=5.5;s.owner.base=s.owner.ang=-90*DEG;
+ g.tap(3.5,3.5);assert.equal(g.test.hold(),true,'held');const x=s.cat.x,y=s.cat.y;g.tap(3.5,3.5);assert.equal(g.test.hold(),false,'second tap on the same counter goes');g.test.step(1);assert.ok(Math.hypot(s.cat.x-x,s.cat.y-y)>.3,'the cat moved');
+});
+check('R7-5: on a room\'s first tap the risky line is not overwritten by the room intro',()=>{
+ for(const st of [2,7]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();const c=s.cat;
+  // The owner stands one tile off the cat (the close zone makes the tile between them risky); first tap only.
+  let done=false;for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]]){const tx=Math.floor(c.x)+dx/2,ty=Math.floor(c.y)+dy/2;if(tx<0||ty<0||tx>9||ty>6)continue;pin(g,c.x+dx,c.y+dy,Math.atan2(-dy,-dx)/DEG);if(!g.test.riskOf([{x:tx+.5,y:ty+.5}])[0])continue;g.tap(tx+.5,ty+.5);if(g.test.hold()){done=true;break}}
+  assert.ok(done,'stage '+st+': a risky first tap');assert.equal(s.started,true);const intro=st===2?/New: sitting next to something you just broke/:/Knock the vase on the locked door/;
+  assert.match(g.test.coach(),/You'd be seen: tap again to go/,'stage '+st);assert.match(g.test.coach(),intro,'stage '+st+': the room intro shows with the hold');
+  const w=g.test.walk().dest;g.tap(w.x,w.y);assert.equal(g.test.hold(),false);g.test.step(.2);assert.match(g.test.coach(),intro,'and stays after the go');assert.doesNotMatch(g.test.coach(),/tap again to go/,'no stale risky line once walking')}
+});
+check('R7-6: a held walk goes by itself once the owner looks away, and the risky line stays while held',()=>{
+ const g=boot(),s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);g.tap(5.5,6.5);assert.equal(g.test.hold(),true);g.test.step(7);assert.match(g.test.coach(),/You'd be seen/,'still said after 7 s');assert.ok(Math.hypot(s.cat.x-1.5,s.cat.y-6.5)<1e-6);
+ pin(g,8.5,6.5,0);s.owner.x=9.5;s.owner.y=0.5;g.test.step(.1);assert.equal(g.test.hold(),false,'no longer risky: the hold ends');g.test.step(2);assert.ok(s.cat.x>3,'and the cat walks');
+});
+check('R7-4: the Freeze label follows the cat moving, arrow keys included; still during a hold reads Stopped',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,0.5,0);place(g,1.5,6.5);g.test.step(.1);assert.equal(g.el('freezeLabel').textContent,'Stopped ✓');
+ g.test.input.key('ArrowRight',true);g.test.step(.3);assert.equal(g.el('freezeLabel').textContent,'Freeze','keys moving');g.test.input.key('ArrowRight',false);g.test.step(.1);assert.equal(g.el('freezeLabel').textContent,'Stopped ✓');
+ pin(g,8.5,6.5,180);place(g,1.5,6.5);g.tap(5.5,6.5);g.test.step(.2);assert.equal(g.test.hold(),true);assert.equal(g.el('freezeLabel').textContent,'Stopped ✓','held, still');
+});
+check('R7-3: in the tutorial only the knock step\'s own pot is labelled',()=>{
+ const g=boot({seed:{act:{}}});g.test.step(.5);g.test.draw(1000);assert.equal(g.test.potLabels(),0,'walk step: no pot labels');
+ let guard=0;while(g.test.tutorial().step!=='knock'&&guard++<400){const t=g.test.tutorial();if(t.step==='freeze'&&t.wait){const c=g.s().cat;g.tap(c.x,c.y)}else if(!(t.step==='freeze'&&t.turned))g.tap(t.target.x+.5,t.target.y+.5);g.test.step(.3)}
+ assert.equal(g.test.tutorial().step,'knock');g.test.draw(2000);assert.equal(g.test.potLabels(),1,'knock step: just its pot');
+});
+check('R7-2: in the box, "go now" only when the exits stay unseen for the next 1.2 s (an owner walking up says wait)',()=>{
+ let bad=0,go=0;for(const st of [0,1,2,3]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);g.test.cfg.windup=.6;const s=g.s(),b=s.boxes[0];if(!b)continue;place(g,b.x+.5,b.y+.5);s.started=true;
+  const tags=[],seen=[];const ex=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,c])=>({x:b.x+a+.5,y:b.y+c+.5}));
+  for(let i=0;i<60*60;i++){g.test.step(1/60);tags.push(g.test.catTag());const o=s.owner;seen.push(o.mode!=='nap'&&ex.some(c=>{const real=s.cat;const keep={x:real.x,y:real.y};real.x=c.x;real.y=c.y;const v=g.test.sees(true);real.x=keep.x;real.y=keep.y;return v}))}
+  for(let i=0;i<tags.length-72;i++)if(tags[i]==='boxGo'){go++;if(seen.slice(i,i+36).some(Boolean))bad++}}
+ assert.ok(go>100,'boxGo shown '+go);assert.ok(bad/go<.02,'go-now followed by an exit in view within 0.6 s: '+bad+' of '+go);
+});
+
+// ---- round 8 review (4336e2636) ----
+check('R8-1: a held walk never lets go by itself while the cat is seen, winding up, or a turn is coming',()=>{
+ let rel=0,bad=0,holds=0,movedSeen=0,auto=false,px=0,py=0;for(let run=0;run<120;run++){auto=false;const st=2+run%6,g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);g.test.cfg.windup=.6;const s=g.s();let r=(run*7919+1)%233280;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
+  let prev=false;for(let i=0;i<60*40&&!s.done;i++){let tapped=false;if(i%150===0){g.tap(Math.floor(rnd()*10)+.5,Math.floor(rnd()*7)+.5);tapped=true;if(g.test.hold())holds++}const was=g.test.sees()||s.seen;g.test.step(1/60);const h=g.test.hold();
+   if(prev&&!h&&!tapped&&g.test.walk()){rel++;auto=true;if(s.seen||s.eye>0||s.pending!==null||g.test.sees()){bad++;if(process.env.DBG)console.log('BAD',st,run,i,s.seen,s.eye,s.pending,g.test.sees(),s.owner.mode,JSON.stringify(s.events.slice(-3)))}}
+   if(tapped||h||!g.test.walk())auto=false;else if(auto&&was&&Math.hypot(s.cat.x-px,s.cat.y-py)>1e-6){movedSeen++;if(process.env.DBG)console.log('MOVED',st,run,i,s.owner.mode,s.seen,s.eye,s.pending,JSON.stringify(s.events.slice(-3)),px.toFixed(2),py.toFixed(2),s.cat.x.toFixed(2),s.cat.y.toFixed(2))}prev=h;px=s.cat.x;py=s.cat.y}}
+ assert.ok(rel>=12,'auto releases '+rel+' of holds '+holds);assert.equal(bad,0,'released in sight '+bad+' of '+rel);assert.equal(movedSeen,0,'frames the cat moved on from a spot in view after an auto-release: '+movedSeen);
+});
+check('R9-1: a one-time rule note that fires during a hold is still shown (above the risky line)',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(2);const s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);s.started=true;g.tap(5.5,6.5);
+ if(!g.test.hold()){pin(g,4.5,6.5,180);g.tap(3.5,6.5)}assert.equal(g.test.hold(),true,'held');s.susp=1;s.suspSaid=false;g.test.step(1/60);
+ assert.match(g.test.coach(),/Suspicion bar: full = caught/);assert.match(g.test.coach(),/tap again to go/);
+});
+check('R8-3: tapping the guarded fish on a risky path still says it is guarded',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:8}}});let st=0;for(;st<g.test.stages.length;st++){g.test.goStage(st);if(g.s().guard)break}const s=g.s(),gd=s.guard;s.started=true;
+ const o=s.owner;o.mode='dwell';o.t=1e9;o.path=[];o.x=gd.x;o.y=Math.max(.5,gd.y-1);o.base=o.ang=Math.PI/2;
+ place(g,gd.x<5?9.5:0.5,gd.y);g.tap(gd.x,gd.y);assert.equal(g.test.hold(),true,'risky');assert.match(g.test.coach(),/Guarded: crash a pot first/);assert.match(g.test.coach(),/tap again to go/);
+});
+check('P11-1: the one pot label follows the path: a pot beside the tapped route is the one named',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,0.5,0);place(g,0.5,6.5);g.tap(4.5,5.5);g.test.step(.05);const P=g.test.walk().path;g.fonts.length=0;g.test.draw(1000);
+ const near=s.items.filter(it=>it.state==='shelf'&&P.some(q=>Math.hypot(q.x-it.x,q.y-it.y)<1.5));assert.ok(near.length>0,'a pot beside the route');assert.equal(g.test.potLabels(),1);
+});
+check('R8-1b: a held walk does not let go while the owner looks straight at the cat, even when the path is clear',()=>{
+ const g=boot(),s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);g.tap(5.5,6.5);assert.equal(g.test.hold(),true,'held');
+ const o=s.owner;o.x=1.5;o.y=5.5;o.mode='hold';o.base=o.ang=90*DEG;o.path=[];
+ assert.ok(g.test.riskOf(g.test.walk().path).every(r=>!r),'scenario: no path cell is risky now');assert.equal(g.test.sees(),true,'scenario: the cat is in view');
+ g.test.step(.6);assert.equal(g.test.hold(),true,'still held while seen');assert.ok(Math.hypot(s.cat.x-1.5,s.cat.y-6.5)<1e-6,'the cat did not walk off in plain sight');
+});
+
+check('B1: a walk let go by the hold stops at the edge when the owner turns back toward the cells ahead (it never walks into view)',()=>{
+ const g=boot(),s=g.s(),o=s.owner;place(g,0.5,6.5);o.x=5.5;o.y=3.5;o.mode='hold';o.base=o.ang=90*DEG;o.path=[];o.t=1e9;
+ g.tap(9.5,6.5);assert.equal(g.test.hold(),true,'scenario: the row passes through the cone, so the walk is held');
+ o.base=o.ang=-90*DEG;let i=0;for(;i<120&&g.test.hold();i++)g.test.step(1/60);assert.equal(g.test.hold(),false,'scenario: the owner looked away and the hold let go');
+ for(i=0;i<240&&s.cat.x<2.2;i++)g.test.step(1/60);assert.ok(s.cat.x>=2.2&&g.test.walk(),'scenario: walking on');
+ o.base=o.ang=90*DEG;assert.equal(g.test.sees(),false,'scenario: the cat itself is not in view');
+ const P=g.test.walk().path;assert.ok(g.test.riskOf(P).some(Boolean),'scenario: cells ahead are in view again');
+ for(i=0;i<90;i++){g.test.step(1/60);assert.equal(g.test.sees(),false,'the cat never walks into view (frame '+i+')')}
+ assert.equal(g.test.hold(),true,'held again at the edge');assert.ok(s.events.some(e=>e.type==='riskyReHold'),'riskyReHold event');
+});
+check('P11-1b: the pot named is the one by the route, not the nearest pot (potPick proves which one)',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,0.5,0);place(g,0.5,6.5);g.test.draw(1000);const near=g.test.potPick();
+ assert.equal(JSON.stringify(near),'{"x":4.5,"y":6.5}','no route yet: the nearest standing pot');
+ g.tap(2.5,0.5);g.test.step(.05);const P=g.test.walk().path;g.test.draw(1000);const pk=g.test.potPick();
+ assert.equal(JSON.stringify(pk),'{"x":2.5,"y":1.5}','the pot beside the route up the left wall');assert.ok(P.some(q=>Math.hypot(q.x-pk.x,q.y-pk.y)<1.5),'it is within 1.5 tiles of a path cell');
+ assert.ok(!P.some(q=>Math.hypot(q.x-near.x,q.y-near.y)<1.5),'the nearest pot is off this route');assert.equal(g.test.potLabels(),1);
+});
+
+check('F1 failsafe (PA 22:44Z): with nothing left to knock over, the points gate lifts, so room 1 always ends at the flap',()=>{
+ const g=boot(),s=g.s();s.started=true;const o=s.owner;o.mode='nap';o.t=1e9;o.path=[];for(const it of s.items)it.state='gone';s.score=0;s.got=g.test.cfg.need;
+ assert.equal(g.test.shortBy(),0,'no points gate once every pot is down');place(g,s.door.x+.5,s.door.y+.5);g.test.step(.5);assert.equal(s.result?.kind,'escape','out the flap');
+});
+check('F2 failsafe: a held walk always goes on the second tap, and an owner who keeps watching never re-holds it',()=>{
+ const g=boot(),s=g.s(),o=s.owner;place(g,0.5,6.5);o.x=5.5;o.y=3.5;o.mode='hold';o.base=o.ang=90*DEG;o.path=[];o.t=1e9;
+ g.tap(9.5,6.5);assert.equal(g.test.hold(),true,'held');for(let i=0;i<60*10;i++)g.test.step(1/60);assert.equal(g.test.hold(),true,'scenario: 10 s and the owner still watches the row');
+ g.tap(9.5,6.5);g.test.step(1);assert.equal(g.test.hold(),false,'the second tap lifts the hold');assert.ok(s.cat.x>0.9,'the cat walks: '+s.cat.x);
+ const n=s.events.filter(e=>e.type==='riskyReHold').length;for(let i=0;i<60*4&&g.test.walk();i++){g.test.step(1/60);assert.equal(g.test.hold(),false,'no re-hold after the player chose to go')}assert.equal(s.events.filter(e=>e.type==='riskyReHold').length,n);
+});
+
+check('F1b: the points lift is for the clockless rooms only; a lifted room 2 escape keeps a star, room 3 keeps its points gate',()=>{
+ for(const st of [1,2]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();s.started=true;const o=s.owner;o.mode='nap';o.t=1e9;o.path=[];for(const it of s.items)it.state='broken';s.score=0;s.got=g.test.cfg.need;
+  place(g,s.door.x+.5,s.door.y+.5);g.test.step(.5);if(st===1){assert.equal(s.result?.kind,'escape','room 2 lifts');assert.ok(s.result.stars>=1,'room 2 lifted escape keeps a star');assert.ok(s.result.score<g.test.cfg.stars[0],'scenario: under the 1-star points');assert.match(g.el('resultHint').textContent,/^★ \d+ pts ○/,'the checklist does not tick points not reached')}else{assert.ok(g.test.shortBy()>0,'room 3 keeps the gate');assert.notEqual(s.result?.kind,'escape','room 3: no 0-point escape')}}
+ const g=boot(),s=g.s();for(const it of s.items)it.state='broken';s.items[0].state='fall';assert.ok(g.test.shortBy()>0,'a falling pot still counts');
+});
+check('R11-3: the turn line waits while a walk is held, so it never sits beside the risky line',()=>{
+ let fired=0,inHold=0;for(let run=0;run<60;run++){const g=boot({seed:{act:{tut:1}}}),s=g.s();g.test.cfg.windup=.6;let r=(run*7919+1)%233280;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
+  for(let i=0;i<60*30&&!s.done;i++){if(i%40===0)g.tap(Math.floor(rnd()*10)+.5,Math.floor(rnd()*7)+.5);const h=g.test.hold(),n=s.events.filter(e=>e.type==='turnSee').length;g.test.step(1/60);
+   if(s.events.filter(e=>e.type==='turnSee').length>n){fired++;if(h||g.test.hold())inHold++;break}}}
+ assert.ok(fired>=20,'the line fired in '+fired+' of 60 runs');assert.equal(inHold,0,'fired during a hold '+inHold+' times');
+});
+
+check('S1 (supervisor): a hold that starts right after the turn line shows only the risky line; on a returning save the turn line waits out the 6 s pot label',()=>{
+ let both=0,early=0;for(let run=0;run<40;run++){const g=boot({seed:{act:{tut:1}}}),s=g.s();g.test.cfg.windup=.6;let r=(run*7919+1)%233280;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
+  for(let i=0;i<60*30&&!s.done;i++){if(i%40===0)g.tap(Math.floor(rnd()*10)+.5,Math.floor(rnd()*7)+.5);g.test.step(1/60);const c=g.test.coach();if(/↻/.test(c)&&/tap again/.test(c))both++;const e=s.events.find(e=>e.type==='turnSee');if(e&&e.t<=6)early++}}
+ assert.equal(both,0,'frames with the turn and risky lines together');assert.equal(early,0,'turn line inside the first 6 s');
+});
+
+const bad=results.filter(r=>r[0]!=='ok');
+for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
+if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tap checks failed`);process.exit(1)}
+console.log(`\nAll ${results.length} Pawsibly tap-to-move checks passed`);

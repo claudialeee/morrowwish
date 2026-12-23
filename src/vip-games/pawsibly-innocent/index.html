@@ -5,7 +5,7 @@
 /* The public page's own Nunito and Fredoka (the Google Fonts latin files, OFL), served from the VIP copy so nothing loads from outside. */
 @font-face{font-family:Nunito;font-style:normal;font-weight:400 900;font-display:swap;src:url(/pawsibly-innocent/fonts/nunito-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Fredoka;font-style:normal;font-weight:400 700;font-display:swap;src:url(/pawsibly-innocent/fonts/fredoka-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-</style><link rel="stylesheet" href="/pawsibly-innocent/act.css?v=act-18"><link rel="preload" href="/pawsibly-innocent/_shared/audio/cat-happy-clappy.ogg" as="audio" type="audio/ogg"><script src="/pawsibly-innocent/_shared/lang.js" defer></script><script src="/pawsibly-innocent/_shared/studio-audio.js" defer></script><script src="/pawsibly-innocent/act.js?v=act-54" defer></script><meta name="twitter:card" content="summary_large_image"></head>
+</style><link rel="stylesheet" href="/pawsibly-innocent/act.css?v=act-27"><link rel="preload" href="/pawsibly-innocent/_shared/audio/cat-happy-clappy.ogg" as="audio" type="audio/ogg"><script src="/pawsibly-innocent/_shared/lang.js" defer></script><script src="/pawsibly-innocent/_shared/studio-audio.js" defer></script><script src="/pawsibly-innocent/act.js?v=act-73" defer></script><meta name="twitter:card" content="summary_large_image"></head>
 <body data-game="pawsibly-innocent"><audio id="catRecordedMusic" preload="auto" loop src="/pawsibly-innocent/_shared/audio/cat-happy-clappy.ogg" aria-hidden="true" hidden></audio><button id="musicPermission" class="music-permission" type="button" hidden aria-label="Play background music">♫ Play music</button>
 <main class="act-wrap">
  <div class="act-stage" id="stage">
@@ -18,9 +18,11 @@
    <button class="act-menu-btn" id="menuButton" type="button" aria-expanded="false" aria-controls="gameMenu"><span aria-hidden="true">☰</span> <span id="menuButtonLabel">Menu</span></button>
   </div>
   <div class="playfield act-field" id="playfield">
-   <canvas id="board" width="840" height="588" tabindex="0" aria-label="Kitchen. Drag to move the cat; let go to act innocent."></canvas>
-   <p class="act-coach" id="coach" aria-live="polite">3 fish + 1600 points open the cat flap
-Drag to sneak · Let go to act innocent</p>
+   <canvas id="board" width="840" height="588" tabindex="0" aria-label="Kitchen. Tap a spot to walk the cat there; tap the cat to stop and act innocent."></canvas>
+  </div>
+  <div class="act-guide">
+   <p class="act-coach prompt" id="coach" aria-live="polite">Tap the glowing spot</p>
+   <button class="act-freeze" id="freezeBtn" type="button" disabled aria-label="Freeze"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><g fill="currentColor"><ellipse cx="16" cy="21" rx="7" ry="6"/><circle cx="7.5" cy="13" r="3"/><circle cx="12.5" cy="8" r="3"/><circle cx="19.5" cy="8" r="3"/><circle cx="24.5" cy="13" r="3"/></g></svg><span id="freezeLabel">Freeze</span></button>
   </div>
   <div class="overlay" id="overlay" hidden>
    <div class="modal" role="dialog" aria-labelledby="resultTitle" aria-modal="true">
@@ -37,7 +39,7 @@ Drag to sneak · Let go to act innocent</p>
     <ol class="act-rules"><li id="rule1">Drag, or use the arrow keys, to sneak.</li><li id="rule2">Seen? Let go within 0.6 s and keep still, or you're caught in the act.</li><li id="rule3">Steal the fish (3, more from room 3) and make enough mischief for a star, then leave by the cat flap (×1.5) once the owner is calm. Take and break everything for a time bonus. The 3rd star also needs suspicion kept under 25%.</li></ol>
     <div class="act-rooms" id="roomList" role="group" aria-label="Rooms"></div>
     <p class="act-room" id="catsTitle">Cat</p><div class="act-rooms" id="catList" role="group" aria-label="Cat"></div>
-    <div class="act-menu-actions"><button class="button" id="menuResume" type="button">Resume</button><button class="button secondary" id="menuRestart" type="button">Restart room</button></div>
+    <div class="act-menu-actions"><button class="button" id="menuResume" type="button">Resume</button><button class="button secondary" id="menuRestart" type="button">Restart room</button><button class="button secondary" id="menuTutorial" type="button">Replay the tutorial</button></div>
     <div class="cat-sound-controls" aria-label="Audio settings"><button class="button music-button" id="music" type="button" aria-pressed="true">♫ Music: On</button><button class="button mint" id="sound" type="button">Sound: On</button></div>
     <div id="menuSettings" class="act-settings"></div>
     <a class="act-classic" id="menuClassic" href="/pawsibly-innocent/classic/">Classic version</a>
