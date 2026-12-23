@@ -75,7 +75,7 @@ en:{title:'Pocket Aquarium',home:'MORROW WISH',goal:'GOAL',score:'SCORE',scoreWo
  newBest:'New best!',festivalTitle:'The Reef Is Celebrating!',festivalText:'Every fish in the tank is fed and happy. Your pocket aquarium is complete — Open Tank and Daily Tide are always waiting.',
  coachFirst:'Hungry: {c} bubble with {m}. Pick {f}, tap just ahead',coachSecond:'Feed right as the bubble appears for Quick; sand food clouds water',
  hint:'Pick a food, find its bubble, tap just ahead of that fish',
- shellsWon:'+{n} shells',shellsHave:'Shells: {n}',hungry:'Hungry!',quick:'Quick!',miss:'Wasted',sulk:'Sulking',wave:'Feeding time!',newFish:'A new fish joins!',hungryFood:'Hungry! {f}!',saveFood:'Food is short today: feed the fish shouting “Hungry!” first.',combo:'Combo',emptyPop:'Out of food!',coachUrgent:'A fish wants {f} now. Feed it before it sulks!',coachLow:'Food is running low and refills slowly. Make each drop count.',placeNow:'{p}: ',currentBack:'The current is back.',failHintFood:'The tray ran empty, so hungry fish went without. Food refills slowly: save it for the fish shouting “Hungry!”.',journeyTitle:'Journey complete!',journeyText:'You looked after the tank for all twelve days. Three stars on Day 12 brings the reef festival. Open Tank and Daily Tide are always waiting.',foodGroup:'Food',
+ shellsWon:'+{n} shells',shellsHave:'Shells: {n}',hungry:'Hungry!',quick:'Quick!',miss:'Wasted',sulk:'Sulking',wave:'Feeding time!',newFish:'A new fish joins!',hungryFood:'Hungry! {f}!',saveFood:'Food is short today: feed the fish shouting “Hungry!” first.',combo:'Combo',emptyPop:'Out of food!',coachUrgent:'A fish wants {f} now. Feed it before it sulks!',gSpareHungry:'A fish with no order is hungry: no need to feed it',coachLow:'Food is running low and refills slowly. Make each drop count.',placeNow:'{p}: ',currentBack:'The current is back.',failHintFood:'The tray ran empty, so hungry fish went without. Food refills slowly: save it for the fish shouting “Hungry!”.',journeyTitle:'Journey complete!',journeyText:'You looked after the tank for all twelve days. Three stars on Day 12 brings the reef festival. Open Tank and Daily Tide are always waiting.',foodGroup:'Food',
  codexTitle:'Logbook',codexUnknown:'Not met yet',bestOpen:'Open Tank best: {n}',bestDaily:'Today’s tide best: {n}',
  fish:[['Orange fish','Steady swimmer. Eats shrimp.'],['Green fish','Slow grazer that stays full longer. Eats algae.'],['Pink fish','Quick, and soon hungry again. Eats plankton.']],
  credit:'Music: Connecting Rainbows · FreePD (CC0)',tankLabel:'Aquarium: tap to drop food'},
@@ -97,7 +97,7 @@ zh:{title:'口袋水族馆',home:'MORROW WISH',goal:'目标',score:'得分',scor
  newBest:'新纪录！',festivalTitle:'海底庆典！',festivalText:'鱼缸里每条鱼都吃得饱饱的，开开心心。你的口袋水族馆已经圆满了。自由鱼缸和每日潮汐随时等你回来。',
  coachFirst:'{c}气泡、标着 {m} 的鱼饿了：选{f}，点在它前方',coachSecond:'气泡刚冒出就喂到算“及时”；落沙的鱼食弄浑水',
  hint:'选鱼食 → 找同色气泡 → 点在那条鱼前方',
- shellsWon:'+{n} 枚贝壳',shellsHave:'贝壳：{n}',hungry:'饿坏了！',quick:'及时！',miss:'浪费了',sulk:'闹脾气',wave:'开饭啦！',newFish:'来了一条新鱼！',hungryFood:'饿坏了！要{f}',saveFood:'今天鱼食紧张：先喂喊“饿坏了”的鱼。',combo:'连击',emptyPop:'鱼食用完了！',coachUrgent:'有条鱼急着要{f}，快喂，不然要闹脾气了！',coachLow:'鱼食快没了，补得很慢，每一颗都要投准。',placeNow:'{p}：',currentBack:'水流又来了。',failHintFood:'鱼食用光了，饿着的鱼没得吃。鱼食补得很慢，先留给喊“饿坏了”的鱼。',journeyTitle:'十二天旅程完成！',journeyText:'这十二天你都把鱼缸照顾好了。第 12 天拿到三颗星，还能看到海底庆典。自由鱼缸和每日潮汐随时等你。',foodGroup:'鱼食',
+ shellsWon:'+{n} 枚贝壳',shellsHave:'贝壳：{n}',hungry:'饿坏了！',quick:'及时！',miss:'浪费了',sulk:'闹脾气',wave:'开饭啦！',newFish:'来了一条新鱼！',hungryFood:'饿坏了！要{f}',saveFood:'今天鱼食紧张：先喂喊“饿坏了”的鱼。',combo:'连击',emptyPop:'鱼食用完了！',coachUrgent:'有条鱼急着要{f}，快喂，不然要闹脾气了！',gSpareHungry:'没点单的鱼饿了：不喂也行',coachLow:'鱼食快没了，补得很慢，每一颗都要投准。',placeNow:'{p}：',currentBack:'水流又来了。',failHintFood:'鱼食用光了，饿着的鱼没得吃。鱼食补得很慢，先留给喊“饿坏了”的鱼。',journeyTitle:'十二天旅程完成！',journeyText:'这十二天你都把鱼缸照顾好了。第 12 天拿到三颗星，还能看到海底庆典。自由鱼缸和每日潮汐随时等你。',foodGroup:'鱼食',
  codexTitle:'图鉴',codexUnknown:'还没遇见',bestOpen:'自由鱼缸最高：{n}',bestDaily:'今日潮汐最高：{n}',
  fish:[['橙色小鱼','游得稳稳当当，爱吃虾粒。'],['绿色小鱼','慢悠悠的，吃饱能撑很久，爱吃海藻。'],['粉色小鱼','游得快，饿得也快，爱吃浮游生物。']],
  credit:'音乐：《Connecting Rainbows》· FreePD（CC0）',tankLabel:'鱼缸：点击投放鱼食'}};
@@ -386,8 +386,10 @@ function hud(){
   else if(r.coachStep===2)msg=l.coachSecond;
   else if(r.intro>0)msg=r.introText();
   else if(r.placeNote>0)msg=tr(l.placeNow,{p:l.places[r.place]})+l.placeRule[r.place];/* bar B: one line, at most 20 Han / 12 words */
-  else{let u=null;for(const f of r.fish)if(f.sulk<=0&&f.hunger>=f.sp.peck&&(!u||f.hunger-f.sp.peck>u.hunger-u.sp.peck))u=f;
-   if(u&&!(r.noRefill&&r.stock<=0)){msg=tr(l.coachUrgent,{f:l.foods[u.type]});urgent=true;}else if(r.stock<=3)msg=r.noRefill?(r.stock<=0?l.gFoodOut:l.gFoodLow):l.coachLow;}
+  else{/* rule H2 (scorer A aquarium-9 item 1): on grow days only an order fish (need, bonus, promise) is urged; a hungry fish with no order
+   gets a no-need line, since feeding it is waste (costs ★3) */const ro=r.mode==='grow'&&growRoles&&r.cfg.order?.fish?.length?growRoles(r):null,isOrd=k=>!ro||['need','bonus','promise'].includes(ro[k]?.kind);
+   let u=null,sp=false;r.fish.forEach((f,k)=>{if(!(f.sulk<=0&&f.hunger>=f.sp.peck))return;if(!isOrd(k)){if(ro[k]?.kind==='spare')sp=true;return;}if(!u||f.hunger-f.sp.peck>u.hunger-u.sp.peck)u=f;});
+   if(u&&!(r.noRefill&&r.stock<=0)){msg=tr(l.coachUrgent,{f:l.foods[u.type]});urgent=true;}else if(sp&&r.stock>3)msg=l.gSpareHungry;else if(r.stock<=3)msg=r.noRefill?(r.stock<=0?l.gFoodOut:l.gFoodLow):l.coachLow;}
  }
  const coach=$('coach');if(coach.textContent!==msg)coach.textContent=msg;coach.classList.toggle('urgent',urgent);
  fireHooks('hud',r);

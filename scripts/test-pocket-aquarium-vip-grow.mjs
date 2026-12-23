@@ -796,7 +796,7 @@ try{
   // the coach's choice lines carry no second clock, and each day's opening order line fits (long orders point to the top bar)
   await sec("bar B lines",async keep=>{
    const src=fs.readFileSync(new URL("../src/vip-games/pocket-aquarium/game.js",import.meta.url),"utf8");
-   const keys="coachLow coachSecond coachUrgent coachFirst feastArmed feastHow gCloudRule gCoaxHow gCoaxRule gCoaxTeach gCurrentL gCurrentR gFinale gFinalePop gFoodLow gFoodOut gIdle gMoreOrder gMudWhy gMurky gOneOrder gPromiseBroke gPromiseBrokeStay gPromiseOrder gPromiseRule gRescue gRush gRushPop gShowHowNo gShowHow gShowHowTip gComing gStarRule gStarWake gSulkWait gSulkWater gSwapDone gSwapNow gTapBubble gTipRule gWaitBubble gWhoRule tradeHow hint gHint gAutoWait gWantsTop".split(" ");
+   const keys="coachLow coachSecond coachUrgent coachFirst feastArmed feastHow gCloudRule gCoaxHow gCoaxRule gCoaxTeach gCurrentL gCurrentR gFinale gFinalePop gFoodLow gFoodOut gIdle gMoreOrder gMudWhy gMurky gOneOrder gPromiseBroke gPromiseBrokeStay gPromiseOrder gPromiseRule gRescue gRush gRushPop gShowHowNo gShowHow gShowHowTip gComing gStarRule gStarWake gSulkWait gSulkWater gSwapDone gSwapNow gTapBubble gTipRule gWaitBubble gWhoRule tradeHow hint gHint gAutoWait gWantsTop gSpareHungry".split(" ");
    const fill={v:["Mina","小米"],n:["12","12"],a:["orange","橙鱼"],b:["orange","橙鱼"],c:["an orange","橙色"],f:["Plankton","浮游生物"],m:["3","3"],t:["45","45"],o:["1 adult orange","1 条成年橙鱼"],k:["2","2"],p:["Harbour","港口"],w:["70","70"]};
    const over=[],seen=new Set();for(const k of keys)for(const m of src.matchAll(new RegExp("\\b"+k+":'([^']*)'","g"))){seen.add(k);const v=m[1],zh=/[\u4e00-\u9fff]/.test(v),t=v.replace(/\{(\w)\}/g,(_,x)=>(fill[x]||["X","X"])[zh?1:0]);
     const n=zh?(t.match(/[\u4e00-\u9fff]/g)||[]).length:t.trim().split(/\s+/).length;if(n>(zh?20:12))over.push(k+" "+n+": "+v);}
@@ -823,6 +823,17 @@ try{
     let st=null;for(let k=0;k<10&&!(st&&st.teach);k++){await q.waitForTimeout(300);st=await q.evaluate(()=>window.__PA_FEAT__.growCore.state());}
     const sh=await shown(q),sy1=(await q.locator("#sea").boundingBox()).y,T=st&&st.teach,hit=T?(st.placed||[]).filter(p=>Math.abs(p.y-T.wy)<14&&Math.abs(p.x-T.wx)<p.hw+T.whw||Math.abs(p.y-T.fy)<14&&Math.abs(p.x-T.fx)<p.hw+T.fhw):[];
     check(`bar B symptom (zh ${vw}x${vh}, Day 3 pause): the two choice labels sit apart and both off every fish tag; coach blank, ★3 hidden, no soon-line, the tank does not move`,!!T&&Math.abs(T.wy-T.fy)>=22&&!hit.length&&!sh.coach&&!sh.s3&&!sh.tg.length&&Math.abs(sy1-box.y)<.5&&!errors.length,JSON.stringify({T,hit,sh,sy:[box.y,sy1],errors}));}finally{await c.close().catch(()=>{});}}});
+  // rule H2 (scorer A aquarium-9 item 1, PA ruling): on Day 3, when only a fish with no order is hungry, the coach must not urge feeding it
+  // (feeding it is waste and costs ★3); it says there is no need. An order fish that is hungry is still urged.
+  await sec("spare hungry",async keep=>{
+   for(const lang of ["zh","en"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3,3]),lang,viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);
+    await q.click("#overlay .gday[data-i='2']");await q.waitForTimeout(400);
+    const ro=await GD(q,"roles"),si=ro.findIndex(x=>x.kind==="spare"),ni=ro.findIndex(x=>x.kind==="need");
+    const hold=async(i,first)=>q.evaluate(([i,first])=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();p.fish.forEach((f,j)=>{if(j!==i)g.full(j);});if(first)g.hungry(i);const f=window.__PA_DEBUG__.peek().fish[i];return f.hunger>=f.peck;},[i,first]);
+    const urg=lang==="zh"?/急着要|快喂/:/wants .* now|Feed it/,ok=lang==="zh"?"没点单的鱼饿了：不喂也行":"A fish with no order is hungry: no need to feed it";
+    let cs=[],late=[];await hold(si,true);for(let k=0;k<24;k++){await q.waitForTimeout(500);const past=await hold(si,false),t=(await q.textContent("#coach")).trim();cs.push(t);if(past)late.push(t);}
+    let c2="";await hold(ni,true);for(let k=0;k<16&&!urg.test(c2);k++){await q.waitForTimeout(500);await hold(ni,false);c2=(await q.textContent("#coach")).trim();}
+    check(`rule H2 (${lang}): on Day 3 a hungry fish with no order is never urged (the coach says it need not be fed); a hungry order fish still is`,si>=0&&ni>=0&&late.length>=3&&cs.every(t=>!urg.test(t))&&late.slice(-3).every(t=>t===ok)&&urg.test(c2)&&!errors.length,JSON.stringify({si,ni,cs:[...new Set(cs)],late:late.length,c2,errors}));}finally{await c.close().catch(()=>{});}}});
   await sec("a8d R2",async keep=>{
    // next round R2 (director 23:53Z): Day 2's card B states both outcomes before the pick and pays A − 2 after any wasted scoop
    for(const lang of ["en","zh"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3]),lang,viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");
