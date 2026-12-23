@@ -3298,10 +3298,14 @@ const UI = {
       +(en?(total-owned)+' more cats to befriend':'还有 '+(total-owned)+' 种猫等你交朋友')+'</small></div>';
   },
 
-  wireDexPreview(){
+  wireDexPreview(seekNext=false){
     document.querySelectorAll('#panel .cr-sil').forEach(btn=>{const sp=GameData.speciesById(btn.dataset.dex);
       if(sp)CatArt.renderCatThumb(btn.querySelector('canvas'),sp);
-      btn.onclick=()=>{this.game.refreshCollectionGoal?.();this.openDex(btn.dataset.dex);};});
+      btn.onclick=()=>{this.game.refreshCollectionGoal?.();
+        // K6 SIL probe at ac12e902e: the tap skipped Continue's next hide-and-seek, so after closing the Catdex the yard
+        // had no bush and no 「去草丛」 card. On a yard result card it starts the next search first, as Continue does.
+        if(seekNext&&this.game.scene==='yard'&&!this.game.yard?.hide)this.game.yard?.startHideAndSeek?.();
+        this.openDex(btn.dataset.dex);};});
   },
 
   openCatchResult(wildSp, newCat, rewards=[], performance=null, masteryReward=null, reunion=false, skillUnlock=null, duoUnlock=null) {
@@ -3413,7 +3417,7 @@ const UI = {
         card.insertBefore(body,act);card.classList.add('cr-split');}}
     CatArt.renderCatThumb(document.getElementById('cr'),wildSp);
     // Silhouettes: the breed's own portrait under a CSS filter (.cr-sil canvas). A tap opens the Catdex on its locked cell.
-    this.wireDexPreview();
+    this.wireDexPreview(true);
     window.arcadeFeedback?.(document.querySelector('#panel .card'),english?'en':'zh');
     const dismiss=()=>{
       this.closeAll();
