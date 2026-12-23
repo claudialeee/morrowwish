@@ -28,7 +28,7 @@ function boot({seed={act:{tut:1}},lang='en',tall=false}={}){
  const down=(x,y)=>listeners['board:pointerdown'](ev(x,y)),move=(x,y)=>listeners['board:pointermove'](ev(x,y)),up=(x,y)=>listeners['board:pointerup'](ev(x,y));
  // A tap at world point (wx,wy), with optional finger jitter (dx,dy) in px between down and up.
  const tap=(wx,wy,dx=0,dy=0)=>{const x=wx*84,y=wy*84;down(x,y);if(dx||dy)move(x+dx,y+dy);up(x+dx,y+dy)};
- return {test,s:()=>test.getState(),nodes,listeners,down,move,up,tap,el:id=>document.getElementById(id),fonts,strokes};
+ return {test,saved,s:()=>test.getState(),nodes,listeners,down,move,up,tap,el:id=>document.getElementById(id),fonts,strokes};
 }
 function pin(g,ox,oy,deg){const o=g.s().owner;o.x=ox;o.y=oy;o.mode='dwell';o.t=1e9;o.base=deg*Math.PI/180;o.ang=o.base;o.phase=0;o.path=[]}
 function place(g,x,y){const c=g.s().cat;c.x=x;c.y=y;c.vx=0;c.vy=0}
@@ -348,6 +348,15 @@ check('F1 (plan rev 3): the x6 fish says "Lure the owner first" on the fish and 
   for(let i=0;i<180&&vase.state!=='broken';i++){t.step(1/60);if(vase.state==='fall')t.input.release()}assert.equal(vase.state,'broken','scenario: a crash');t.step(.05);
   assert.equal(s.owner.mode,'investigate');assert.ok(s.pops.some(p=>p.text===X.lured),lang+': "Lured!" pops');assert.equal(asked(),b+1,lang+': with its sound');
   assert.equal(X.lured,lang==='en'?'Lured!':'引开了！')}
+});
+
+check('F3 (plan rev 3): the first time ever a route shows stripes, one line says what they mean; never again after',()=>{
+ for(const lang of ['en','zh']){const g=boot({lang}),s=g.s(),X=g.test.strings[lang];assert.equal(X.hatchSee,lang==='en'?'Stripes: the owner looks here soon':'斜纹 = 主人马上会看这里');
+  place(g,1.5,6.5);pin(g,8.5,6.5,180);g.tap(5.5,6.5);assert.equal(g.test.hold(),true,'scenario: a risky route');assert.ok(g.test.walk().risky.some(Boolean),'it has stripes');g.test.step(.05);
+  const c=g.test.coach().split('\n');assert.deepEqual([...c],[X.hatchSee,X.riskyTap],lang+': the stripe line, then the risky line');
+  assert.ok(lang==='en'?X.hatchSee.split(/\s+/).length<=8:[...X.hatchSee].filter(ch=>/\p{Script=Han}/u.test(ch)).length<=12,'short');
+  const g2=boot({lang,seed:JSON.parse(g.saved?.[SAVE]||'null')||{act:{tut:1,hatchSeen:1}}}),s2=g2.s();place(g2,1.5,6.5);pin(g2,8.5,6.5,180);g2.tap(5.5,6.5);g2.test.step(.05);
+  assert.equal(g2.test.coach(),X.riskyTap,lang+': once only')}
 });
 
 const bad=results.filter(r=>r[0]!=='ok');
