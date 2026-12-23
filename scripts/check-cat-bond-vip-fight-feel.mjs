@@ -117,14 +117,14 @@ const lowHp = b => Math.min(...b.team.map(f => f.hp));
 let seed = 20261223; Math.random = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 // Item 1a/1b: fight 1 has a timed strike the player can read. Two scripted players, 15 s each, from the attack step:
 //   trade: stands in contact the whole time;   read: steps back to 90 px while the 「！」 shows, steps in on the ring.
-function play(policy, secs = 15) {
+function play(policy, secs = 15, rangeGap = 80) {
   const b = fight(0);
   b.coach.i = b.coach.steps.findIndex(s => s.key === 'attack');
   const me = b.me(), e = b.liveEnemies()[0], max = me.maxhp, touch = (e.r || 20) + (me.r || 20);
   let low = me.hp, opens = 0, wasOpen = false, bangs = 0, wasBang = false;
   for (let k = 0; k < 60 * secs && !b.done && !b.befriendPick; k++) {
     const bang = P.warnCue.call(b, e, me); if (bang && !wasBang) bangs++; wasBang = bang;
-    const gap = policy === 'range' ? 80 : policy === 'read' && bang && !((e._openT || 0) > 0) ? 90 : touch;
+    const gap = policy === 'range' ? rangeGap : policy === 'read' && bang && !((e._openT || 0) > 0) ? 90 : touch;
     if (policy === 'range') { const d = Math.hypot(me.x - e.x, me.y - e.y) || 1; if (Math.abs(d - gap) > 30) { me.x = e.x - gap; me.y = e.y; } } else { me.x = e.x - gap; me.y = e.y; }
     b.update(1 / 60); low = Math.min(low, lowHp(b));
     const open = (e._openT || 0) > 0; if (open && !wasOpen) opens++; wasOpen = open;
@@ -135,6 +135,7 @@ function play(policy, secs = 15) {
   const t = play('trade'), r = play('read'), g = play('range'), long = play('trade', 60);
   console.log(`  range (stands off at 80 px, never reacts) 15 s: lowest HP ${(100 * g.low / g.max).toFixed(1)}%, openings ${g.opens}`);
   check(g.lost >= 0.15 && g.opens === 0, `standing off at range gets pounced, not rewarded: lost ${(100 * g.lost).toFixed(1)}% (≥ 15%), openings ${g.opens} (0)`);
+  for (const gapR of [130, 160, 190]) { const q = play('range', 15, gapR); check(q.lost >= 0.15 && q.opens === 0, `standing off at ${gapR} px is not safe either: lost ${(100 * q.lost).toFixed(1)}% (≥ 15%), openings ${q.opens}`); }
   console.log(`  trade 15 s: lowest HP ${(100 * t.low / t.max).toFixed(1)}%, 「！」 ${t.bangs}, openings ${t.opens} | read 15 s: lowest HP ${(100 * r.low / r.max).toFixed(1)}%, 「！」 ${r.bangs}, openings ${r.opens} | trade 60 s: lowest ${long.low.toFixed(1)} HP`);
   check(t.bangs >= 5 && r.bangs >= 5, `every strike winds up under the 「！」 cue first (trade ${t.bangs}, read ${r.bangs} cues in 15 s)`);
   check(t.lost >= 0.25, `doing badly costs visible HP: standing in its claws loses ${(100 * t.lost).toFixed(1)}% in 15 s (≥ 25%)`);

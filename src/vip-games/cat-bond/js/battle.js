@@ -474,7 +474,7 @@ class CaptureBattle {
   warnCue(e, me) {
     me = me || this.me?.();
     return !!e && e.alive && !e.frozen && (e.telegraph > 0 || (!!me && e.swipeCd != null && e.swipeCd > 0 && e.swipeCd < .7 &&
-      Math.hypot(e.x - me.x, e.y - me.y) < 170 && !this.coachHoldsEnemies?.()));
+      Math.hypot(e.x - me.x, e.y - me.y) < (this.firstBattleManual ? 200 : 170) && !this.coachHoldsEnemies?.()));   // fight 1: its pounce band
   }
   coachHoldsEnemies() {
     const c = this.coach; if (!c) return false;
@@ -5194,18 +5194,18 @@ class CaptureBattle {
       // cat open for 1 s (+50% in hurtEnemy, a gold ring, no text). Later fights keep the old contact swipe.
       const f1Strike = this.firstBattleManual && !this.autoMode && !coachHold && !(e._beamRoot > 0);
       if (f1Strike) {
-        const me1 = this.me?.(), near1 = !!me1 && me1.alive && Math.hypot(me1.x - e.x, me1.y - e.y) < 170;
+        const me1 = this.me?.(), near1 = !!me1 && me1.alive && Math.hypot(me1.x - e.x, me1.y - e.y) < 200;   // = warnCue's fight-1 band
         const armed = e.swipeCd > 0;
         const reach1 = !!me1 && Math.hypot(me1.x - e.x, me1.y - e.y) < (e.r || 20) + (me1.r || 20) + 8;
         if (armed) { e.swipeCd -= dt; if (reach1) e._f1Touched = true; }      // was my cat in claw reach during the wind-up?
         if (!armed && e.swipeCd <= 0) { if (near1) e.swipeCd = 0.7; }          // idle: wind up once my cat comes near
         else if (armed && e.swipeCd <= 0) {                                      // the strike resolves this frame
           let landed = false;
-          // Supervisor day8 r2: a cat that kept its distance through the wind-up gets POUNCED: the wild cat lunges up
-          // to 80 px at it, so the claw also reaches a player who stands at basic-attack range.
+          // Supervisor day8 r2/r3: a cat that kept its distance through the wind-up gets POUNCED: the wild cat lunges
+          // up to 160 px, which covers the whole 200 px wind-up band, so no standing-off spot is safe.
           if (!e._f1Touched && near1 && !reach1 && !(me1.inv > 0)) {
-            const d = Math.hypot(me1.x - e.x, me1.y - e.y), stop = (e.r || 20) + (me1.r || 20), go = Math.min(80, d - stop);
-            if (d - stop <= 80 && go > 0) { e.x += (me1.x - e.x) / d * go; e.y += (me1.y - e.y) / d * go; this.vfx.burst?.(e.x, e.y, { count: 6, color: '#ff6b8a', speed: 120, life: .25, r: 2 }); }
+            const d = Math.hypot(me1.x - e.x, me1.y - e.y), stop = (e.r || 20) + (me1.r || 20), go = Math.min(160, d - stop);
+            if (go > 0) { e.x += (me1.x - e.x) / d * go; e.y += (me1.y - e.y) / d * go; this.vfx.burst?.(e.x, e.y, { count: 6, color: '#ff6b8a', speed: 120, life: .25, r: 2 }); }
           }
           for (const tf of this.team) {
             if (!tf.alive || tf.inv > 0) continue;
@@ -6619,7 +6619,7 @@ class CaptureBattle {
       if (ck === 'dodge' && !(e.telegraph > 0)) e.swipeCd = e.swipeCd > 0 ? Math.min(e.swipeCd, .65) : .65; }
     // C RETURN f54b8d76 item 1 (supervisor day8 r2): in fight 2's showcase the Duo's lingering field cannot take the
     // bar below 35%; the rest is fought out (the player and the partner cat).
-    const duoFloor = fromDuo && this._firstDuoShowcase ? e.maxhp * .35 : 0;
+    const duoFloor = fromDuo && this._firstDuoShowcase && this.duoUses === 1 ? e.maxhp * .35 : 0;
     e.hp = Math.max(lessonPending ? 1 : 0, Math.min(e.hp, Math.max(duoFloor, e.hp - scaled)));
     // CAST-INTERRUPT accumulator: damage dealt while an enemy is winding up a heavy
     // counts toward cancelling it (checked in the AI telegraph tick).
