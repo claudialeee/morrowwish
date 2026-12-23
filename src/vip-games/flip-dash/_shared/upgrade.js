@@ -629,7 +629,10 @@ function end(){if(ended)return;ended=true;crashShow=0;const tShow=+tText(S.t),st
   if(g){g[W.lv.id]={k:taps.slice(),t:Math.round(S.t*10000)/10000};ghostNew=true;hub()?.save?.();}}
  const ghostBest=ghostNew?tShow:gBest?+tText(gBest.t):null;
  const pb=bestP[W.lv.id]||0,newBest=!S.cleared&&!W.lv.daily&&pb>0&&pct>pb;if(!W.lv.daily&&W.lv.id)bestP[W.lv.id]=S.cleared?100:Math.max(pb,pct);
- if(!S.cp&&!W.lv.daily){if(S.cleared)fails={id:"",n:0};else fails=fails.id===W.lv.id?{id:fails.id,n:fails.n+1}:{id:W.lv.id,n:1};}
+ // R36-3: a try the game restarted by itself that ends with no tap at all was never played: it is not a try (its count is
+ // undone) and not a loss in a row (fails, so the assist does not start a real attempt early). Its card still shows.
+ const idleEnd=!!idleW&&!S.cleared;if(idleEnd){const tid=W.lv.id||"#"+idx;if(tried&&tries[tid]>0)tries[tid]--;}
+ if(!S.cp&&!W.lv.daily&&!idleEnd){if(S.cleared)fails={id:"",n:0};else fails=fails.id===W.lv.id?{id:fails.id,n:fails.n+1}:{id:W.lv.id,n:1};}
  emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,helped:!!S.af,missed:missedForks(),time:tShow,stars,ghostNew,ghostBest,
    railBoost:!!S.rb,fork:W.boosts.some(b=>b.rail),checkpoint:!!S.cp,assist:!!S.assist,rewound,air:airOk(S,W),newBest,cause:S.cleared?"":S.dead==="laser"?(S.steady===2?"beams":S.steady?"beam":"laser"):"block",crashes:crashes.slice(),canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
  if(S.cleared){combo=0;if(!W.lv.daily)tries[W.lv.id||"#"+idx]=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
