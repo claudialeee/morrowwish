@@ -4,10 +4,10 @@ const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'../game');con
 const rc=src('js/resonance/regional-combat.mjs'),bt=src('js/battle.js');
 let n=0;const bad=[];const check=(name,fn)=>{try{fn();n++;}catch(e){bad.push(name+': '+e.message.split('\n')[0]);}};
 check('#1 blocker: fight 1 keeps lunging after the first until the 4th (was gated off by _postLungeDone, a soft-lock at 30%)',()=>{assert.match(rc,/\(guidedFirst\(b\)&&!b\.coach&&\(!b\._postLungeDone\|\|\(r\?\.lunge\?\.count\|0\)<J\.lunges\)\)/);});
-check('#2: the 30% hold never raises the guardian HP',()=>{assert.match(bt,/_sbJHold\)\?Math\.min\(e\.maxhp\*\.3,hpJ0\)/);});
+check('#2 (starbell-10): there is no 30% hold at all',()=>{assert.doesNotMatch(bt,/_sbJHold/);});
 check('#3: in fight 1 the J count is the player own dodge (an ally in the zone does not void it)',()=>{assert.match(rc,/if\(b\._vipWild\|\|guidedFirst\(b\)\)hit=meHit;/);});
-check('failsafe: past 45 s of fight 1 the hold lifts with 锁开了 and never comes back',()=>{assert.match(rc,/failsafe:45,lunges:4/);assert.match(rc,/b\._sbJHold=!b\._sbJFree&&n<J\.lunges;/);
- assert.match(rc,/if\(guidedFirst\(b\)&&!b\._sbJFree&&b\._sbJT0!=null&&\(b\.t\|\|0\)-b\._sbJT0>J\.failsafe\)\{b\._sbJFree=true;if\(b\._sbJHold\)\{b\._sbJHold=false;jLock\(b,false\);/);assert.match(rc,/open:\["锁开了！打倒它","Unlocked! Finish it"\]/);});
+check('failsafe (starbell-10, rule 13): from the end of the lessons the armour breaks at 30 s and the beast is worn out at 45 s',()=>{assert.match(rc,/endFailsafe:45/);
+ assert.match(rc,/if\(pState\(b\)\.armour&&!armourAfter\(\{perfects:r\?\.lunge\?\.perfects\|0,since\}\)\)breakArmour\(b\);if\(since>J\.endFailsafe\)tired\(b,b\.liveEnemies\?\.\(\)\[0\]\);/);});
 const wc=await import(pathToFileURL(path.join(root,'js/rpg/win-card.mjs')).href);
-check('#5: the card mark is d/3 like the HUD',()=>{assert.deepEqual(wc.JMARK(4),['闪开 3/3：干净！+1 铃音','Dodged 3/3: clean! +1 Chime']);assert.deepEqual(wc.JMARK(1),['闪开 1/3 · 闪开 3 次得 +1 铃音','Dodged 1/3 · dodge 3 for +1 Chime']);});
+check('#5 (starbell-10): the card mark is n/2 like the HUD',()=>{assert.deepEqual(wc.JMARK(4),['准 2/2：干净！+1 铃音','Perfect 2/2: clean! +1 Chime']);assert.deepEqual(wc.JMARK(0),['准 0/2 · 等圈合上再闪','Perfect 0/2 · dodge as the ring closes']);});
 console.log('review-9c-r3: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

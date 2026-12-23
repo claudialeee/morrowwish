@@ -1,0 +1,46 @@
+// starbell-10 (NEXT-ROUND-PLAN rev 2, sha 33c2186b, signed 01:01Z/01:02Z/01:32Z): "catch the pounce".
+// The ring closes at impact, a perfect dodge opens a x3 counter window, an early dodge is graded and safe,
+// the fight-1 boss wears visible armour in place of the hidden 30% hold, and two failsafes (rule 13).
+// Red on c7b8051c0 (the 9d base), green after.
+import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
+const here=path.dirname(fileURLToPath(import.meta.url)),root=path.join(here,'../game');const src=f=>{try{return fs.readFileSync(path.join(root,f),'utf8');}catch{return '';}};
+let n=0;const bad=[];const check=(name,fn)=>{try{fn();n++;}catch(e){bad.push(name+': '+e.message.split('\n')[0]);}};
+let P=null;try{P=await import('../game/js/rpg/pounce.mjs');}catch(e){bad.push('pounce.mjs loads: '+e.message.split('\n')[0]);}
+const rc=src('js/resonance/regional-combat.mjs'),bj=src('js/battle.js'),ui=src('js/ui.js'),wc=src('js/rpg/win-card.mjs'),lc=src('js/rpg/loop-core.mjs');
+const words=s=>s.trim().split(/\s+/).length;
+if(P){
+ const {POUNCE,gradeDodge,hitMul,hitTone,armourAfter,ringScale,T}=P;
+ check('the perfect window is the last 0.35 s before impact, and the slowed ring widens it to match',()=>{
+  assert.equal(POUNCE.perfect,.35);assert.equal(gradeDodge(.2),'perfect');assert.equal(gradeDodge(.35),'perfect');assert.equal(gradeDodge(.36),'early');assert.equal(gradeDodge(1.1),'early');
+  assert.equal(gradeDodge(.8,ringScale(3)),'perfect','at 40% ring speed the window is .35/.4 s');assert.equal(gradeDodge(.9,ringScale(3)),'early');});
+ check('damage: x0.4 grey through armour, x3 gold in a counter window, x1 white once the armour is broken',()=>{
+  assert.equal(hitMul({armour:true,counter:false}),.4);assert.equal(hitTone({armour:true,counter:false}),'grey');
+  assert.equal(hitMul({armour:true,counter:true}),3);assert.equal(hitTone({armour:true,counter:true}),'gold');
+  assert.equal(hitMul({armour:false,counter:false}),1);assert.equal(hitTone({armour:false,counter:false}),'white');
+  assert.equal(hitMul({armour:false,counter:true}),3);});
+ check('an early dodge never reads as perfect: no counter, a 1 s beast stagger, x0.4/x1 during it, never gold (director edit 4)',()=>{
+  assert.equal(POUNCE.counterS,3);assert.equal(POUNCE.earlyStagger,1);assert.equal(POUNCE.perfectStun,3);
+  assert.notEqual(hitTone({armour:true,counter:false}),'gold');assert.notEqual(hitTone({armour:false,counter:false}),'gold');});
+ check('the armour breaks after 2 perfect dodges, or 30 s after the lessons end (rule 13), never from a count the HUD does not show',()=>{
+  assert.equal(POUNCE.need,2);assert.equal(armourAfter({perfects:1,since:10}),true);assert.equal(armourAfter({perfects:2,since:10}),false);
+  assert.equal(armourAfter({perfects:0,since:29.9}),true);assert.equal(armourAfter({perfects:0,since:30}),false);});
+ check('failsafe 1: after 3 lunges with no perfect dodge the ring closes at 40% speed',()=>{assert.equal(ringScale(0),1);assert.equal(ringScale(2),1);assert.equal(ringScale(3),.4);assert.equal(ringScale(5),.4);});
+ check('the lines are short and match the plan (zh and en)',()=>{
+  assert.deepEqual(T.perfect,['准！','Perfect!']);assert.deepEqual(T.early,['早了','Early']);assert.deepEqual(T.earlyLine,['早了：等圈合上再闪','Early: wait for the ring']);
+  assert.deepEqual(T.counter,['反击！','Counter!']);assert.deepEqual(T.armour,['有护甲：闪开它的猛扑再反击','Armoured: dodge, then counter']);
+  assert.deepEqual(T.broke,['护甲裂开了！','Armour cracked!']);assert.deepEqual(T.slow,['慢一点：圈合上就闪','Slower now: dodge as it closes']);
+  assert.deepEqual(T.mark0,['准 2 次：+1 铃音','2 Perfects: +1 Chime']);assert.ok(words(T.mark0[1])<=8&&words(T.armour[1])<=8);
+  assert.equal(T.hud(1)[0],'准 1/2');assert.equal(T.hud(2)[1],'Perfect 2/2');});
+}
+check('rule H: the 30% hold, its lock label and the 3-vs-4 count are gone',()=>{
+ assert.doesNotMatch(rc,/_sbJHold/);assert.doesNotMatch(bj,/_sbJHold/);assert.doesNotMatch(rc,/sb-j-lock/);assert.doesNotMatch(rc,/还没完：躲过它的猛扑/);});
+check('the danger circle is locked where the glow started; it never follows the player',()=>{
+ assert.doesNotMatch(rc,/if\(guidedFirst\(b\)&&L\.t>LUNGE\.glow\*\.5\)\{L\.tx=me\.x;L\.ty=me\.y;\}/);});
+check('the ring closes on the impact point (drawn from the time left to impact)',()=>{assert.match(rc,/closeRing\(b,L,/);});
+check('a dodge made during this lunge is graded at the resolve and keeps the player safe (J1 floor)',()=>{
+ assert.match(bj,/if\(f===this\.me\(\)\)this\._sbDodgeAt=this\.t;/);assert.match(rc,/gradeDodge\(/);assert.match(rc,/L\.safe\.add\(me\)/);});
+check('the hit path applies the pounce multiplier and tone before the number is drawn',()=>{assert.match(bj,/pounceHit\?\.\(this,e\)/);});
+check('the HUD counter and the prep card use the 准 0/2 mark',()=>{assert.match(ui,/2 Perfects: \+1 Chime/);assert.match(rc,/T\.hud\(/);assert.doesNotMatch(ui,/Dodge 3: \+1 Chime/);});
+check('the first card names the 准 mark (J2/B4), with the same n/2 as the HUD',()=>{assert.match(wc,/准 2\/2/);assert.doesNotMatch(wc,/闪开 3\/3/);});
+check('W3 lever A (Addendum W3-next): lunge share .5 and a 4.5 s W3 lunge period',()=>{assert.match(lc,/export const W3=Object\.freeze\(\{dmg:4\.6,lunge:\.5,period:4\.5\}\)/);assert.match(rc,/b\._vipW3\?\.period/);});
+console.log('pounce-10: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

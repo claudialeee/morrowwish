@@ -4,6 +4,6 @@ import assert from 'node:assert/strict';import path from 'node:path';import {fil
 const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'../game');
 const lc=await import(pathToFileURL(path.join(root,'js/rpg/loop-core.mjs')).href),cb=await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)),'choice-bot.mjs')).href);
 let n=0;const bad=[];const check=(name,fn)=>{try{fn();n++;}catch(e){bad.push(name+': '+e.message.split('\n')[0]);}};
-check('W3 enemy damage is x4.6 (was x2.6); the lunge share is unchanged',()=>{assert.deepEqual({...lc.W3},{dmg:4.6,lunge:.36});});
+check('W3 enemy damage is x4.6; starbell-10 lever A: the lunge share is .5 and the W3 lunge period 4.5 s',()=>{assert.deepEqual({...lc.W3},{dmg:4.6,lunge:.5,period:4.5});});
 check('the bot is recalibrated to the live W3 at 7eb3a6ffc',()=>{assert.deepEqual(cb.CAL.t3,[8,14]);assert.deepEqual(cb.CAL.chip3,[.004,.013]);assert.equal(cb.CAL.lungePeriod,6.4);assert.equal(cb.CAL.lungeEff,.55);});
 console.log('w3-9c: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

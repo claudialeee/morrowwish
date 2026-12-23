@@ -31,7 +31,7 @@ export const LEV=Object.freeze({dmg:LC.W3.dmg,lunge:LC.W3.lunge,rest:LC.BENCH.re
 const enterHp=(c,o)=>o==="rest"?Math.max(LC.CARRY_FLOOR,Math.min(1,c+LEV.rest)):LC.enterHp(c,o);
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const U=(r,[a,b])=>a+(b-a)*r();
-function fight(r,{T,lunge,dodge,chip,perSec}){const k=T>CAL.lungeFirst?1+Math.floor((T-CAL.lungeFirst)/CAL.lungePeriod):0;let ok=0,hit=0;for(let i=0;i<k;i++){if(dodge&&r()<CAL.dodgeOk)ok++;else hit++;}
+function fight(r,{T,lunge,dodge,chip,perSec}){const per=LC.W3.period||CAL.lungePeriod;/* starbell-10 lever A: the W3 lunge period */const k=T>CAL.lungeFirst?1+Math.floor((T-CAL.lungeFirst)/per):0;let ok=0,hit=0;for(let i=0;i<k;i++){if(dodge&&r()<CAL.dodgeOk)ok++;else hit++;}
  return {k,ok,hit,loss:(perSec?chip*T:chip)+lunge*hit};}
 // One run of the loop under a policy. Policy fields: finish ult|hand|read, dodge bool, bench rest|heal|go|read, shop talent|memories|read.
 export function run(seed,pol){const r=rng(seed);let bal=CAL.f1Chimes+Math.round(U(r,CAL.otherChimes));const use={};const mark=(k,v)=>((use[k]||(use[k]={}))[v]=(use[k][v]||0)+1);

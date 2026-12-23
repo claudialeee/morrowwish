@@ -18,7 +18,7 @@ check('fight 1 hides the skill, slot 2, the Ultimate and the Starbell for the wh
 check('fight 1 never fills the Ultimate: the meter stays 0 and the lunge pays a stagger, not a full meter',()=>{
  assert.match(bj,/if\(this\._guidedGuardian&&this\._firstSafe\)\{this\.ult=0;return;\}/);
  assert.doesNotMatch(rc,/gainUlt\?\.\(100\)/);assert.doesNotMatch(rc,/必杀充满/);
- assert.match(rc,/躲开：它会晕住 3 秒 · 被扑中：掉血/);assert.match(rc,/if\(!hit\)\{e\.staggerT=Math\.max\(e\.staggerT\|\|0,guidedFirst\(b\)\?3:LUNGE\.stagger\);\}/);});
+ assert.match(rc,/躲开：它会晕住 3 秒 · 被扑中：掉血/);assert.match(rc,/if\(!hit&&L\.tap==null\)\{e\.staggerT=Math\.max\(e\.staggerT\|\|0,guidedFirst\(b\)\?POUNCE\.earlyStagger:LUNGE\.stagger\);\}/);});
 check('the win card names the stagger, never a free Ultimate',()=>{
  for(const s of [...W.LUNGE_DODGE,...W.LUNGE_HIT(30,20)])assert.doesNotMatch(s,/必杀|Ultimate/);
  assert.match(W.LUNGE_DODGE[0],/晕住/);assert.match(W.LUNGE_DODGE[1],/stunned/);});

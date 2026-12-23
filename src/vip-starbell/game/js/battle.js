@@ -348,8 +348,8 @@ class CaptureBattle {
       if (me && g) {
         this.slowmo = Math.max(this.slowmo || 0, .2); g.pose = 'windup';
         c._warnT = (c._warnT || 0) - dt;
-        if (c._warnT <= 0) { c._warnT = .45; this.vfx.ring(me.x, me.y, { r0: 64, vr: -70, life: .45, color: '#ff5a5a', width: 4 }); this.vfx.slash?.(me.x, me.y, Math.atan2(me.y - g.y, me.x - g.x), '#ff5a5a', 70, .35); }
-        if (!c._warned) { c._warned = true; this.vfx.text(me.x, me.y - 72, en ? '⚠ Charge!' : '⚠ 冲过来了！', '#c81e1e', 24); /* above the player, clear of the top HUD at 390 */ }
+        if (window.SBPounce) window.SBPounce.practiceRing(this, c, dt); else if (c._warnT <= 0) { c._warnT = .45; this.vfx.ring(me.x, me.y, { r0: 64, vr: -70, life: .45, color: '#ff5a5a', width: 4 }); }/* starbell-10: the ring closes slowly on the player; tap as it closes */
+        if (!c._warned) { c._warned = true; this.vfx.text(me.x, me.y - 72, en ? (window.SBPounce?.T.practice[1] || 'Dodge as the ring closes') : (window.SBPounce?.T.practice[0] || '圈合上时闪'), '#ffd36b', 22); /* above the player, clear of the top HUD at 390 */ }
         if (this._coachDodged && !c._chargeLanded) { c._chargeLanded = true; const ox = g.x, oy = g.y; g.x += (me.x - g.x) * .6; g.y += (me.y - g.y) * .6; this.vfx.slash?.(g.x, g.y, Math.atan2(g.y - oy, g.x - ox), '#ff6b8a', 80, .6); this.vfx.text(me.x, me.y - 50, en ? 'Dodged!' : '躲开了！', '#bff3c8', 22); }
       }
     }
@@ -2029,7 +2029,7 @@ class CaptureBattle {
 
   guidedFloor(e){
     if(!this._guidedGuardian||!e?.maxhp)return 0;
-    return this.coach?e.maxhp*.15*(this.coach.steps.length-this.coach.i):(this._firstSafe&&!this._postLungeDone)?e.maxhp*.12:(this._firstSafe&&this._sbJHold)?e.maxhp*.3/* rule J: held until the 4th lunge */:0;
+    return this.coach?e.maxhp*.15*(this.coach.steps.length-this.coach.i):(this._firstSafe&&!this._postLungeDone)?e.maxhp*.12:0;/* starbell-10: no hidden hold; the armour is visible (regional-combat pounceHit) */
   }
   atGuidedFloor(){if(this.coach?.steps[this.coach.i]?.key==='attack')return false;/* review s9 r3 #1: the attack lesson's own hit is never refused */const e=this.liveEnemies?.()[0];const fl=this.guidedFloor(e);return fl>0&&e.hp<=fl+e.maxhp*.05;}
   floorCue(f){
@@ -3688,7 +3688,8 @@ class CaptureBattle {
     if (f && f === this.me() && this._guidedGuardian && this.coach?.steps[this.coach.i]?.key === 'dodge') { f._castRoot = 0; f._beamRoot = 0; f.dodgeCd = Math.min(f.dodgeCd || 0, 0); }
     if (!f?.alive||f.dodgeCd > 0||f._castRoot>0||f._beamRoot>0) return false;
     if(f===this.me())window.MorrowwishAudio?.effect?.('combat_dodge');
-    if (f === this.me()) this._coachDodged = true;         // coach: step 4
+    if(f===this.me())this._sbDodgeAt=this.t;/* starbell-10: the lunge grades this tap against the impact */
+    if (f === this.me()) this._coachDodged = window.SBPounce?.practice?.(this)!==false;         // coach: step 4 (starbell-10: an early practice tap repeats the step)
     if (f._dashIn) { f.pounce = false; f._dashIn = false; f._dashReach = null; f._dashTravel = 0; }   // review s9 r2 #6: a dodge during a dash-in is a full dodge
     // A real escape tool now: a LONG i-frame dash that travels AWAY from danger,
     // plus a short bullet-time on every use so it actually buys breathing room.
@@ -6437,10 +6438,10 @@ class CaptureBattle {
     const lessonPending=this.coach&&this.coach.steps[this.coach.i]?.key!=='finish';
     // VIP stranger run on dc752ca6c / director F1-F2: no single hit (a skill cut-in) may end the guided fight; each takes at most 22% HP,
     // and while the coach runs the guardian keeps 15% HP per step still to do, so partner hits cannot empty it before the player acts.
+    const ph=window.SBPounce?.pounceHit?.(this,e);if(ph)scaled*=ph.mul;/* starbell-10: x0.4 through the fight-1 armour, x3 in a counter window */
     if (this._firstSafe && e.maxhp) scaled = Math.min(scaled, e.maxhp * .22);
-    const hpJ0=e.hp;/* rule J (director 22:05Z H2): a hit the 30% hold swallows shows no number */
     // VIP stranger run 09:12Z: the guided first fight needs at least 3 player attacks before it can end.
-    e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(this._guidedGuardian&&this.coach)?e.maxhp*.15*(this.coach.steps.length-this.coach.i-(this.coach.steps[this.coach.i]?.key==='attack'&&!(this._coachAttacked>=1)?1:0)/* review s9 r4 #2: the attack lesson's counted hit may drop one floor */):(this._guidedGuardian&&this._firstSafe&&!this._postLungeDone)?e.maxhp*.12/* starbell-5: it survives until its one unprompted lunge has played */:(this._guidedGuardian&&this._firstSafe&&this._sbJHold)?Math.min(e.maxhp*.3,hpJ0)/* rule J: held at 30% until the 4th lunge resolves; review 9c r3 #2: the hold never raises HP */:(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3))?1:0, this.finishPickFloor?this.finishPickFloor(e,isDot):0, e.hp - scaled);
+    e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(this._guidedGuardian&&this.coach)?e.maxhp*.15*(this.coach.steps.length-this.coach.i-(this.coach.steps[this.coach.i]?.key==='attack'&&!(this._coachAttacked>=1)?1:0)/* review s9 r4 #2: the attack lesson's counted hit may drop one floor */):(this._guidedGuardian&&this._firstSafe&&!this._postLungeDone)?e.maxhp*.12/* starbell-5: it survives until its one unprompted lunge has played */:(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3))?1:0, this.finishPickFloor?this.finishPickFloor(e,isDot):0, e.hp - scaled);
     // VIP (PA 09:38Z): the guided first win lands on a slow-motion final hit.
     if (this._firstSafe && e.hp <= 0 && !this._finalSlowmo) { this._finalSlowmo = true; this.slowmo = Math.max(this.slowmo || 0, 1.1); this.flash = Math.max(this.flash || 0, .25); this.shakeT = Math.max(this.shakeT || 0, .3); this.vfx?.text?.(e.x, e.y - 60, window.MorrowwishI18n?.get?.() !== 'zh' ? 'Final hit!' : '最后一击！', '#fff1b8', 24); }
     // PROGRESS-GATED SPECIAL (playtest P0): charge the enemy's must-dodge special in
@@ -6502,9 +6503,9 @@ class CaptureBattle {
     // Skill-aware numbers: a POISE/stagger critical produces a gold snap
     // even if hardcore damage modifiers keep its numeric damage modest.
     const critNumber=hitTier==='crit',strongNumber=hitTier==='heavy';
-    const big=critNumber?21:strongNumber?17:
+    const big=ph?.big?24:critNumber?21:strongNumber?17:
       this.combo>=15?18:this.combo>=6?15:13;
-    const numberColor=critNumber?'#ffe2a2':strongNumber?'#fff0cf':
+    const numberColor=ph?ph.tone/* starbell-10: grey through armour, gold only on a counter hit, else white */:critNumber?'#ffe2a2':strongNumber?'#fff0cf':
       this.combo>=15?'#ffd36b':'#fff';
     // CONTINUOUS damage (beam / DoT) ticks 8×/sec — one tiny "-2" floater per tick reads as
     // trivial chip damage even when the per-second total is solid. Instead ACCUMULATE per enemy
@@ -6513,11 +6514,11 @@ class CaptureBattle {
     if(isDot){
       e._dotAccum=(e._dotAccum||0)+scaled;
       if(this.t-(e._dotFloatAt||-99)>=0.5){
-        if(!(this._sbJHold&&hpJ0-e.hp<.5))this.floater(e.x,e.y-24,'-'+Math.round(e._dotAccum),numberColor,big);
+        this.floater(e.x,e.y-24,'-'+Math.round(e._dotAccum),numberColor,big);
         e._dotAccum=0; e._dotFloatAt=this.t;
       }
     }else{
-      if(!(this._sbJHold&&hpJ0-e.hp<.5))this.floater(e.x,e.y-24,'-'+Math.round(this._sbJHold?hpJ0-e.hp:scaled),numberColor,big);
+      this.floater(e.x,e.y-24,'-'+Math.round(scaled),numberColor,big);
     }
     this.spawnBurst(fx, fy, '✦', '#ffd36b', 3);
     this.gainUlt(3);

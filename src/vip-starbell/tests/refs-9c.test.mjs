@@ -8,8 +8,7 @@ check('1: on beat reads 准, late reads 晚了, early 太早, perfect 完美',()
 check('1: each grade has its own sound (early, late and miss pitches differ; perfect rings higher than on beat)',()=>{
  assert.match(rc,/chime\("c5",\{rate:grade==="early"\?\.84:grade==="late"\?\.6:\.71,volume:\.45,cracked:true\}\)/);assert.match(rc,/chime\("e5",\{rate:\(echoPitch\[r\.region\]\|\|1\)\*\(perfect\?1\.12:1\)\}\)/);});
 const wc=await import(pathToFileURL(path.join(root,'js/rpg/win-card.mjs')).href).catch(()=>null);
-check('2: JMARK words: 3+ dodges are clean and pay +1; fewer name the mark',()=>{assert.ok(wc?.JMARK,'JMARK exported');
- assert.deepEqual(wc.JMARK(4),['闪开 3/3：干净！+1 铃音','Dodged 3/3: clean! +1 Chime']);assert.deepEqual(wc.JMARK(3),['闪开 3/3：干净！+1 铃音','Dodged 3/3: clean! +1 Chime']);
- assert.deepEqual(wc.JMARK(1),['闪开 1/3 · 闪开 3 次得 +1 铃音','Dodged 1/3 · dodge 3 for +1 Chime']);
- assert.match(src('js/rpg/win-card.mjs'),/if\(card\.jmark\)box\.append\(el\(doc,"div","rc-line rc-jmark",tr\(card\.jmark\)\)\);/);});
+check('2 (starbell-10): JMARK words: 2 perfects are clean and pay +1; fewer name the mark and the tip',()=>{assert.ok(wc?.JMARK,'JMARK exported');
+ assert.deepEqual(wc.JMARK(3),['准 2/2：干净！+1 铃音','Perfect 2/2: clean! +1 Chime']);assert.deepEqual(wc.JMARK(2),['准 2/2：干净！+1 铃音','Perfect 2/2: clean! +1 Chime']);
+ assert.deepEqual(wc.JMARK(1),['准 1/2 · 等圈合上再闪','Perfect 1/2 · dodge as the ring closes']);});
 console.log('refs-9c: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

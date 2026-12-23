@@ -2782,7 +2782,7 @@ const UI = {
 
     // first-play audit 19:34Z item 4: one line bridges cozy exploring and the real-time fight
     if(!card.querySelector('.sb-fight-bridge')){const b=document.createElement('p');b.className='sub sb-fight-bridge';b.textContent=en?'This is a real-time fight: drag on the left to move, tap the buttons on the right to act.':'这是实时战斗：左边拖动走位，右边点按钮出招。';const h=card.querySelector('h2');h?h.after(b):card.prepend(b);}
-    /* rule J2 (Addendum J): the skill mark shows before fight 1 */if(!card.querySelector('.sb-j-prep')){const j=document.createElement('p');j.className='sub sb-j-prep';j.textContent=en?'Dodge 3: +1 Chime':'闪开 3 次：+1 铃音';(card.querySelector('.sb-fight-bridge')||card.querySelector('h2'))?.after(j);}
+    /* rule J2 (Addendum J): the skill mark shows before fight 1 */if(!card.querySelector('.sb-j-prep')){const j=document.createElement('p');j.className='sub sb-j-prep';j.textContent=en?'2 Perfects: +1 Chime':'准 2 次：+1 铃音';/* starbell-10: the same 准 n/2 as the HUD */(card.querySelector('.sb-fight-bridge')||card.querySelector('h2'))?.after(j);}
   },
   // VIP guardian prep: clue, Starbell record and mode choice first; team and skills fold into "More".
   condenseGuardianPrep(opts,en){

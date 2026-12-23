@@ -3,5 +3,5 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
 const css=fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)),'../game/css/vip-polish.css'),'utf8');
 let n=0;const bad=[];const check=(name,fn)=>{try{fn();n++;}catch(e){bad.push(name+': '+e.message.split('\n')[0]);}};
-check('the track lets the lock label show while the lock is up',()=>{assert.match(css,/#battle-ui \.battle-enemy-track:has\(#sb-j-lock:not\(\.sb-j-open\)\)\{overflow:visible\}/);});
+/* starbell-10: the lock and its label are removed (rule H, scorer B 9d); the armour is said in one centre line instead */check('no lock label is left; the centre line is styled and hidden outside battle',()=>{assert.doesNotMatch(css,/#sb-j-lock/);assert.match(css,/#battle-ui #sb-pounce-line\{position:absolute;left:50%;top:40%;/);assert.match(css,/#battle-ui:not\(\.on\) #sb-pounce-line\{display:none\}/);});
 console.log('jlock-label-9d: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

@@ -12,7 +12,7 @@ export const CARRY_FLOOR=.4;
 export const BENCH=Object.freeze({rest:.3,go:3});
 // Director 18:58Z: wild fight 3 is the first fight that can be lost and must feel it (mixed play dips below 60% HP).
 /* starbell-9b (director 19:30Z (b), pre-approved): live 390 zh at x1.8 bottomed at 69%, above the <60% bar; the choice bot puts hand, rest and heal at 84-85% W3 at x2.6 / .36 */
-/* starbell-9c W3 tune (director 20:47Z order, once): live mixed W3 at 7eb3a6ffc bottomed near 77% median; x4.6 targets a median under 60% */export const W3=Object.freeze({dmg:4.6,lunge:.36});
+/* starbell-9c W3 tune (director 20:47Z order, once): live mixed W3 at 7eb3a6ffc bottomed near 77% median; x4.6 targets a median under 60% */export const W3=Object.freeze({dmg:4.6,lunge:.5,period:4.5});/* starbell-10 W3 lever A (Addendum W3-next, director 23:28Z): lunge share .36 -> .5 and a 4.5 s W3 lunge period */
 // The HP a cat enters wild fight 3 with: carried fraction, then the bench option, never below 40% (audit line 5).
 export function enterHp(carry,option){const c=Number.isFinite(+carry)?Math.max(0,Math.min(1,+carry)):1;const v=option==="heal"?1:option==="rest"?Math.min(1,c+BENCH.rest):c;return Math.max(CARRY_FLOOR,v);}
 export const TXT=Object.freeze({
