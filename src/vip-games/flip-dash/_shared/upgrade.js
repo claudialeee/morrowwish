@@ -828,7 +828,7 @@ draw(){
  if(win&&teachN<3&&!teachOK){const [gx,gy]=at(win.a,win.ya);labels.push([gx,gy,"(·)",24,"#e0faff"]);}
  // The flip taught on a highlighted target (PA shared bar, director 22:15Z (c)): while level 1's guide prompt is up,
  // the same dot sits on the other lane just ahead of the runner, where the flip takes it.
- if(tgtY!==null&&Array.isArray(W.lv.guide)&&!crash){const [tx,ty]=at(PX+S.dist+150,tgtY);/* 150 px ahead: upright y 600, inside NEAR (630) */if(P?ty>130&&ty<NEAR:true)labels.push([tx,ty,"(·)",24,"#e0faff"]);}
+ if(tgtY!==null&&Array.isArray(W.lv.guide)&&!crash){const [tx,ty]=at(PX+S.dist+150,tgtY);/* 150 px ahead: upright y 600, inside NEAR (630) */if((P?ty>130&&ty<NEAR:true)&&!labels.some(q=>Math.abs(q[0]-tx)<70&&Math.abs(q[1]-ty)<34))labels.push([tx,ty,"(·)",24,"#e0faff"]);}/* not over a BOOST label */
  // The boost seen while it bites (director 22:15Z (e)): public rail dashes streak across the board while boosted.
  if(S.boostT>0)for(let k=0;k<6;k++){const u=((bgT*1600+k*167)%1040+1040)%1040-40,v=150+k*50;
   if(P){const X=mapX(v),Y=960-u;if(Y-40>=TOP&&Y<=BOT)line(X,Y,X,Y-40,"#85e9ff35",4);}else line(u,v,u+40,v,"#85e9ff35",4);}
