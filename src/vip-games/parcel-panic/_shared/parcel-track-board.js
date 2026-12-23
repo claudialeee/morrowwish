@@ -66,7 +66,9 @@ function createMode(api){
   const A=P?{x:20,y:160,w:500,h:map.choice?615:745}:{x:210,y:14,w:540,h:map.choice?620:692};
   const cell=Math.min(A.w/cols,A.h/rows),ox=A.x+(A.w-cols*cell)/2,oy=A.y+(A.h-rows*cell)/2;
   const rw=cv.getBoundingClientRect?cv.getBoundingClientRect().width:0,scale=rw>0?rw/w:1;
-  minTxt=P&&scale<1?Math.ceil(Math.max(12.05/scale,scale>=0.7?14.05/scale:0)):0;
+  // The 14 px bar is for a 390-wide phone and 12 px for a 320 one, by the viewport, not the canvas (at 390 the canvas
+  // is briefly about 362 px wide before the board settles, scale 0.67).
+  const vw=+(window.innerWidth||0);minTxt=P&&scale<1?Math.ceil(Math.max(12.05/scale,(vw>=350||scale>=0.7)?14.05/scale:0)):0;
   const toPx=(gx,gy)=>[ox+(gx+.5)*cell,oy+(gy+.5)*cell];
   // Tap zones: a square around each switch and siding, half side 1.6 cells, widened so a side is at least 44 CSS px.
   const half=Math.max(1.6*cell,22/scale);
