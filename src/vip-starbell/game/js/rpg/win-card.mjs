@@ -132,7 +132,7 @@ export function showWinCard(doc,card,onDone){
  if(card.result){const t=String(card.result.title||"");box.append(el(doc,"h2",null,/胜利|Victory/i.test(t)?t:tr(["胜利！","Victory! "])+t));if(card.result.reward)(F?more:box).append(el(doc,"div","rc-small",card.result.reward));/* starbell-10c item 8: the first card face is the win, the level, the mark and what comes next */for(const line of card.result.lines||[])if(line)more.append(el(doc,"div","rc-small",line));if(card.result.node)more.append(card.result.node);}
  if(card.growth){const g=card.growth;
   if(!card.result)box.append(el(doc,"h2",null,tr(["胜利！这一战的成长","Victory! What this fight gave you"])));
-  box.append(el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));
+  (F?more:box).append(el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));/* story-1 (FUN-CHECK r6): the first card face is the win, the dodges and what comes next; the level folds into Details */
   if(g.gains?.length)(zh()&&!F?box:more).append(el(doc,"div","rc-small rc-gains",g.gains.map(tr).join(" · ")));/* starbell-7b (director fix 7): the en card is shorter; stat gains fold into Details */
   const bar=el(doc,"div","rc-bar"),fill=el(doc,"div","rc-fill");bar.append(fill);box.append(bar);
   if(card.did)face.append(el(doc,"div","rc-line",tr(card.did)));if(card.lunge)face.append(el(doc,"div","rc-line rc-lunge",tr(card.lunge)));if(card.jmark)box.append(el(doc,"div","rc-line rc-jmark",tr(card.jmark)));/* review r7 #2: what you just did stays on the face */
@@ -206,7 +206,7 @@ export function install(win){
   /* story-1 (director 07:46Z ruling c): no Gran line on the first win card; Gran is met on screen on Skye's card */
   if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2&&b._vipSlot2Shown)card.did=SLOT2.did(b._vipSlot2);else if(b._vipWild===3&&b._vipSlot2Next)card.did=SLOT2.toast(b._vipSlot2Next);else if(b._vipWild===2)card.did=SKILL1.did(b._vipInterrupts|0);/* story-1 (FUN-CHECK r4): the wild-fight-1 card says what the new move did *//* story-1: the fight-3 win opens slot 2 */if(n>=2)card.payoff=[...GRAN.done];else card.side=GRAN.goal(n);}/* starbell-6: the tassel payoff is the story beat, on the face *//* the tassel is a side line; Next stays the main quest */if(card.first){rpg(S).firstWin=1;save();}else if(!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* review r5 #12: a veteran save skips Gran's starter fights */
   /* starbell-9b line 4 (director 16:13Z): the story pull into the next fight; after wild fight 2 the next memory's price is named too. */
-  if(card.first&&regionOf(b)==="harbor"){card.pull=[...PULL.first];card.hint=[...PULL.hint];}
+  if(card.first&&regionOf(b)==="harbor"){card.hint=[...PULL.hint];}/* story-1 (director 07:46Z c): no Skye or Gran line before they are met */
   else if(b._vipWild===2){const bal=win.StarbellVipChimes?.chimeState?.()?.bal|0;card.pull=PULL.w2(Math.max(0,3-bal));}
   card.unlock=nextUnlock(S);
   try{const rc=card.cliff||card.side||card.goal;if(rc)win.localStorage?.setItem(RECAP_KEY,JSON.stringify([rc[0],rc[1]]));}catch{}
