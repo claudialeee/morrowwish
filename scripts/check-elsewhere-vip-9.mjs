@@ -45,4 +45,7 @@ for(const lang of ['zh','en'])for(let run=0;run<300;run++){
 const dreams=fs.readFileSync(dir+'dreams.js','utf8'),idx=fs.readFileSync(dir+'index.html','utf8');
 if(!/K=new Set\(\["morrowwish\.language"/.test(idx))fail('bar C: the VIP page must share the homepage language key unprefixed');
 if(/navigator\.language/.test(dreams)||!/getItem\("morrowwish\.language"\)[\s\S]{0,200}return "zh"\}\)\(\);/.test(dreams))fail('bar C: with no saved choice the game must open in Chinese like the homepage');
+// The VIP lobby shows only rebuilt, SHIPped lives (PA 12-23): a SHOWN list filters META, and opening a hidden life goes home.
+{const m=dreams.match(/const SHOWN=\[([^\]]*)\];/);if(!m||!/"moon"/.test(m[1]))fail('the lobby must list the shown lives in a SHOWN array that holds "moon"');
+ if(!/if\(!SHOWN\.includes\(META\[i\]\.id\)\)META\.splice\(i,1\)/.test(dreams)||!/if\(!SHOWN\.includes\(id\)\)\{renderHome\(\);return\}/.test(dreams))fail('hidden lives must leave the lobby and must not open by URL')}
 console.log(`Elsewhere VIP 9: bar B ${beats} taps one sentence each, ${screens} screens with at most ${maxInstr} instruction text in html (worst ${worst}); bar C homepage language`);
