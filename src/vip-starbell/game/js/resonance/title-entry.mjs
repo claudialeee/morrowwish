@@ -31,7 +31,7 @@ function openContext(owner){
  const label=document.createElement("span");play.append(label);
  // GAMEPLAY-PLAN (b): the first screen is the playable bell (verb 1 on a glowing target, about 1 s after Play).
  // The two lore cards (0, 1) are not shown in the first minute; their lines stay here for the story book.
- let step=2,answered=false,busy=false,disposed=false,timers=[],autoT=0,autoAnim=null,glow=null;
+ let step=2,answered=false,busy=false,disposed=false,timers=[],autoT=0,autoAnim=null,glow=null,hintEl=null;
  /* starbell-10 (plan row 1, A1/A2): the two story cards turn by themselves in 1.8 s each, so the bell is the first input before 5 s, with 17 Han characters / 12 words before it */const AUTO=[1800,1800,0,2500]; // ms a card stays before it turns by itself; 0 = waits for the player (the bell)
  const later=(fn,ms)=>timers.push(window.setTimeout(()=>{if(!disposed&&owner===window.State.S)fn();},ms));
  function render(){
@@ -49,10 +49,12 @@ function openContext(owner){
   const ms=AUTO[card];autoAnim=fuseFill.animate?.([{width:"0%"},{width:"100%"}],{duration:ms,fill:"forwards"})||null;
   autoT=window.setTimeout(()=>{if(!disposed&&owner===window.State.S&&!busy&&!root.hidden)play.onclick();},ms);timers.push(autoT);}
  // The last card (or Skip) hands over to the opening duel when one is waiting; its end closes the cards.
- function finish(){const duel=window.StarbellOpeningDuel;clearTimeout(autoT);autoAnim?.cancel?.();
+ function finish(){const duel=window.StarbellOpeningDuel;hintEl?.remove();clearTimeout(autoT);autoAnim?.cancel?.();
   if(duel?.wanted?.()&&!root.dataset.duelStarted){root.dataset.duelStarted="1";root.hidden=true;duel.run(root,dispose);return;}dispose();}
- function dispose(){if(disposed)return;disposed=true;timers.forEach(clearTimeout);root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.removeEventListener("pagehide",dispose);if(active?.dispose===dispose)active=null;}
+ function dispose(){if(disposed)return;disposed=true;timers.forEach(clearTimeout);hintEl?.remove();root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.removeEventListener("pagehide",dispose);if(active?.dispose===dispose)active=null;}
  function pulse(x,y,colour){const p=document.createElement("div");p.setAttribute("aria-hidden","true");p.style.cssText="position:absolute;left:"+x+"%;top:"+y+"%;width:40px;height:40px;border:3px solid "+colour+";border-radius:50%;pointer-events:none;z-index:59;transform:translate(-50%,-50%)";stage.append(p);const a=p.animate?.([{opacity:1,transform:"translate(-50%,-50%) scale(.5)"},{opacity:0,transform:"translate(-50%,-50%) scale(3)"}],{duration:650});if(a)a.finished.then(()=>p.remove(),()=>p.remove());else p.remove();later(()=>p.remove(),800);}
+ /* starbell-10 item 13 (scorer B 9d zh 003): the faint ring where the answer came from gets a hand and 「点它」; tapping it goes on, like the button */
+ function ringHint(){if(disposed||stage.querySelector(".sb-ring-hint"))return;const h=document.createElement("button");h.type="button";h.className="sb-ring-hint";h.textContent="👆 "+tr("点它","Tap it");h.style.cssText="position:absolute;left:72%;top:46%;transform:translate(-30%,30%);z-index:61;min-width:44px;min-height:44px;padding:6px 12px;border-radius:22px;border:2px solid #e9b96b;background:#fff8e9;color:#443b2d;font:700 15px/1.2 inherit;box-shadow:0 2px 8px #0004";h.animate?.([{transform:"translate(-30%,30%) scale(1)"},{transform:"translate(-30%,30%) scale(1.08)"},{transform:"translate(-30%,30%) scale(1)"}],{duration:1000,iterations:Infinity});h.onclick=()=>{h.remove();finish();};stage.append(h);hintEl=h;}
  play.onclick=()=>{if(answered){finish();return;}if(busy||disposed)return;
   if(step<2){step++;render();play.focus();return;}
   busy=true;play.disabled=true;clearTimeout(autoT);autoAnim?.cancel?.();glow?.cancel?.();
@@ -60,7 +62,7 @@ function openContext(owner){
   /* starbell-9c (scorer B 9b fix 5): one tap is the whole shake; the button says so and the card names the answer when it comes */body.hidden=false;body.textContent=tr("叮——（摇一下就够了）","Ding! (One ring is enough)");label.textContent=tr("听……","Listen…");play.animate?.([{transform:"scale(1)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],{duration:260});
   window.MorrowwishAudio?.note?.(392,.26,.13);pulse(46,62,"#e9b96b");pulse(46,62,"#fff3dc");
   later(()=>{window.MorrowwishAudio?.note?.(523.25,.3,.12);pulse(72,46,"#a5d6d6");body.textContent=tr("叮——！远处有谁回了一声","Ding! Someone far off rang back");},700);
-  later(()=>{answered=true;busy=false;play.disabled=false;render();play.focus();},1100);
+  later(()=>{answered=true;busy=false;play.disabled=false;render();play.focus();ringHint();},1100);
  };
  skip.onclick=finish;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();finish();}};
  stage.append(root);active={dispose};window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();play.focus();

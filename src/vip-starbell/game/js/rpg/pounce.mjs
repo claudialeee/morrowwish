@@ -27,6 +27,6 @@ export const T=Object.freeze({
  counter:['反击！','Counter!'],armour:['有护甲：闪开它的猛扑再反击','Armoured: dodge, then counter'],
  broke:['护甲裂开了！','Armour cracked!'],slow:['慢一点：圈合上就闪','Slower now: dodge as it closes'],
  mark0:['准 2 次：+1 铃音','2 Perfects: +1 Chime'],got:['准 2 次！+1 铃音','2 Perfects! +1 Chime'],
- practice:['圈合上时闪','Dodge as the ring closes'],
+ practice:['圈合上时闪','Wait for it'],/* floats keep 11 characters; the coach line says the whole cue */
  hud:d=>['准 '+Math.min(POUNCE.need,d|0)+'/'+POUNCE.need,'Perfect '+Math.min(POUNCE.need,d|0)+'/'+POUNCE.need]
 });
