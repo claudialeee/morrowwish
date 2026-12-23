@@ -22,12 +22,15 @@ let pairs=0;
 const oneSentence=t=>{const bare=t.replace(/「[^」]*」|“[^”]*”/g,'Q').replace(/[.…]{3}|…/g,'').replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,'$1');
  const body=bare.replace(/[。！？.!?」”\s]+$/,'');return !/[。！？!?]|\.(\s|$)/.test(body)};
 let LANG='zh',taps=0;const bad=new Set();process.on('exit',()=>{if(bad.size)console.log([...bad].join('\n'))});const seenText=new Set();
+let named=new Set();
 function checkScreen(s){const sc=core.scene();
  for(const L of ['zh','en']){LANG=L;
   for(const g of core.beats()){const story=g.filter(l=>l&&l[0]!=='clue'&&l[1]).map(l=>[l[0],Array.isArray(l[1])?l[1][L==='zh'?0:1]:l[1]]);
    if(story.length>1)fail('a tap shows more than one line in '+s.at+': '+JSON.stringify(story));
    // At most two instruction texts on one screen: the coach (first run) plus this tap's fx line.
    if(story.filter(l=>l[0]==='fx').length+(val(sc.coach,s)?1:0)>2)fail('more than two instruction texts on one screen in '+s.at);
+   if(L==='zh')for(const [who,t] of story){if(LIFE.people[who]&&who!=='you'&&!named.has(who))fail('intro: '+T(LIFE.people[who],'zh')+' speaks in '+s.at+' before being introduced: '+t);
+    for(const k of Object.keys(LIFE.people))if(t.includes(T(LIFE.people[k],'zh')))named.add(k)}
    for(const [who,t] of story){taps++;seenText.add(t);
     if(L==='en'&&ZH(t))fail('Chinese in an English tap in '+s.at+': '+t);if(L==='zh'&&!ZH(t)&&!/^[…\s.·♥♡\d:]*$/.test(t))fail('no Chinese in a Chinese tap in '+s.at+': '+t);
     if((t.match(/[「“]/g)||[]).length!==(t.match(/[」”]/g)||[]).length)fail('a quote is split across taps in '+s.at+': '+t);
@@ -43,7 +46,7 @@ function checkScreen(s){const sc=core.scene();
 const opts={track(){},lang:()=>LANG};
 // Plays one run. pol decides: hub picks, looks, the offer, and duel picks ('right' | 'wrong' | 'rand').
 function play(pol){
- const s=core.use('paris',{v:1,found:[],secret:false,runs:0,run:null},opts);const trail=[];
+ const s=core.use('paris',{v:1,found:[],secret:false,runs:0,run:null},opts);const trail=[];named=new Set();
  for(let step=0;step<300;step++){const sc=core.scene();checkScreen(core.s);trail.push(core.s.at);
   if(sc.kind==='end'){if(!LIFE.endings.some(e=>e.id===core.s.ending))fail('unknown ending '+core.s.ending);
    // The end screen (epilogue, tease) is bilingual and every line stays short.
@@ -87,8 +90,9 @@ for(const offer of ['keep','return'])for(const a of ['bakery','cafe','stall'])fo
 {const k=play(policy({offer:'keep',place:['cafe','stall'],look:()=>null,duel:'right'})),r=play(policy({offer:'return',place:['cafe','stall'],look:()=>null,duel:'right'}));
  if(!k.trail.includes('duel3')||r.trail.includes('duel3'))fail('round 3 only on the keep route');
  if(!k.s.clues.includes('offer')||!r.s.clues.includes('martine'))fail('each offer choice gives its own clue')}
-// The lunch clock: 13:00, 14:00 after one place, 15:00 and lunch over after two.
-{const P=LIFE.scenes.plan;if([0,1,2].map(n=>P.time({visited:Array(n).fill('x')})).join()!=='13:00,14:00,15:00')fail('the hub clock must read 13:00/14:00/15:00');if(!/结束/.test(JSON.stringify(P.lines({visited:['a','b']}))))fail('after two places the hub must say lunch is over')}
+// The hub clock: 09:15 at the stair door (the places start at 13:00), 14:00 after one place, 15:00 and lunch over after two.
+{const P=LIFE.scenes.plan;if([0,1,2].map(n=>P.time({visited:Array(n).fill('x')})).join()!=='09:15,14:00,15:00')fail('the hub clock must read 09:15/14:00/15:00');
+ for(const p of ['bakery','cafe','stall'])if(LIFE.scenes[p].time({visited:[],looked:[]})!=='13:00')fail('the first place opens at 13:00: '+p);if(!/结束/.test(JSON.stringify(P.lines({visited:['a','b']}))))fail('after two places the hub must say lunch is over')}
 // No scene shows a cinema sign: Paris art is the PARIS-sign scenes and the two new slots.
 for(const f of Object.values(LIFE.art))if(/CIN[EÉ]MA/.test(fs.readFileSync(dir+'life/'+f+'.svg','utf8')))fail('art shows the old cinema sign: '+f);
 // The choice changes the very next screen.
@@ -103,7 +107,7 @@ if(JSON.stringify(LIFE.scenes.offer.choices[0].res)===JSON.stringify(LIFE.scenes
 {const pol=policy({offer:'keep',place:['stall','cafe'],look:open=>open.includes(2)?2:null,duel:'right'});const base=pol.pick;pol.pick=(list,s,sc)=>s.at==='reveal'?list.find(x=>x.c.ev==='ask'):base(list,s,sc);
  const {s}=play(pol);const t=LIFE.tease(s);if(s.ending!=='six'||s.secret||!/第一个面包/.test(t[0])||!/first bread/.test(t[1]))fail('a clean winner holding the ledger must be pointed at the first-bread question: '+JSON.stringify(t))}
 // Every name card sits on the tap with the person's name, in both languages.
-for(const L of ['zh','en']){LANG=L;core.use('paris',null,{track(){},lang:()=>L});core.jump();core.next();core.pick(0);core.next();if(core.s.at!=='stairdoor')fail('expected the stair door, at '+core.s.at);
+for(const L of ['zh','en']){LANG=L;core.use('paris',null,{track(){},lang:()=>L});core.jump();core.next();core.pick(0);core.next();if(core.s.at!=='plan')fail('expected the stair door hub, at '+core.s.at);
  const c=core.beats().flat().find(l=>l&&l.card==='helene');if(!c||!String(c[1]).includes(T(LIFE.people.helene,L)))fail('Hélène\'s card must sit on the tap naming her ('+L+'): '+JSON.stringify(c))}LANG='zh';
 // Duel claims are one sentence each (the claim sheet hides only a claim shown whole), and the clock never runs backwards.
 for(const n of [1,2,3])for(const t of LIFE.scenes['duel'+n].claim[1])if(!oneSentence(t))fail('claim '+n+' must be one sentence: '+t);
@@ -113,7 +117,7 @@ for(const n of [1,2,3])for(const t of LIFE.scenes['duel'+n].claim[1])if(!oneSent
 // Each level adds one new thing: L1 jump only; L2 one remembered choice; L3 hub + looks; L4 clue cards with hearts.
 {const S=LIFE.scenes;if(S.offer.choices.length!==2||!S.offer.choices.every(c=>JSON.stringify(c.res).includes('记住了')))fail('level 2: one choice, and the screen says it is remembered');
  if(S.plan.kind!=='hub'||S.plan.max!==2||['bakery','cafe','stall'].some(p=>S[p].kind!=='search'||!S[p].clue))fail('level 3: two of three places, each with an entry clue');
- if(['window','offer','stairdoor','plan','bakery','cafe','stall','work'].some(id=>S[id].timer))fail('no timers before level 4');
+ if(['window','offer','plan','bakery','cafe','stall','work'].some(id=>S[id].timer))fail('no timers before level 4');
  if(Object.values(S).some(sc=>sc.timer))fail('this life has no timed choices')}
 // The reveal (the aunt kept the door at Émile's request; the globe) is planted before it is paid off, and the director's build fixes are on screen.
 {const src=fs.readFileSync(dir+'life-paris.js','utf8'),a=src.indexOf('function duel('),b=src.indexOf('const clockAt');if(a<0||b<a)fail('duel() bounds not found');if(/睡|sleep/i.test(src.slice(a,b)))fail('the 18:30 duel must not repeat "he is asleep" (zh or en) before the loss line');if(!src.includes('他下夜班在睡觉。谁也别想上楼。'))fail('the 09:15 aunt line must stay whole')}
@@ -128,6 +132,17 @@ if(LIFE.groupN!==1||LIFE.oneSentence!==true)fail('Paris must set groupN:1 and on
 if(/groupN|oneSentence/.test(fs.readFileSync(dir+'life-moon.js','utf8')))fail('Moon must not set the one-line options');
 // Name cards land on the tap that names the person.
 {core.use('paris',null,{track(){},lang:()=>'zh'});LANG='zh';const g=core.beats().flat().find(l=>l&&l.card==='emile');if(!g||!String(g[1]).includes('埃米尔'))fail('Émile\'s name card must sit on the tap that names him: '+JSON.stringify(g))}
+// Round 13 (Project Agent 21:25Z 12-23): the window clock follows "九点零五分" after the jump, and after the first choice
+// (the offer) at most 3 tap-only story taps come before the next choice (the places), in zh and en, on both offers.
+{const W=LIFE.scenes.window;if(val(W.time,{jumped:false})!=='09:00'||val(W.time,{jumped:true})!=='09:05')fail('the window clock must read 09:00, then 09:05 after the jump');
+ for(const L of ['zh','en'])for(const i of [0,1]){LANG=L;core.use('paris',null,{track(){},lang:()=>L});core.jump();
+  if(core.scene().time&&val(core.scene().time,core.s)!=='09:05')fail('the window header must read 09:05 once the 9:05 line shows');
+  core.next();if(core.s.at!=='offer')fail('expected the offer');const n0=core.beats().length;core.pick(i);
+  const tapOnly=g=>g.some(l=>l&&l[1]&&!['pick','fx','clue'].includes(l[0]));
+  const res=core.beats().slice(n0).filter(tapOnly).length;core.next();if(core.s.at!=='plan')fail('the offer must lead to the stair-door hub');
+  const hub=core.beats(),before=hub.slice(0,-1).filter(tapOnly).length;
+  if(res+before>3)fail(`after the offer (${i?'return':'keep'}, ${L}) ${res+before} tap-only story taps come before the places (max 3)`)}
+ LANG='zh'}
 // Rule H1 (scorer A, 11:09Z 12-23): after a wrong clue in any duel round, the tap opens on your card (never on the bare
 // heart line), and the next tap renders Helene's one-sentence reason, zh and en, before the heart line. The tap handler moves s.beat to the first new beat
 // (life-engine.js: queue(), s.beat=min(beats before the pick, beats after - 1)); this replays that on the real beats and html().
