@@ -74,7 +74,7 @@ window.FD_LEVELS=[
   {t:"boost",x:2950,w:341},
   // Plan rev 2 item 7 (signed 01:10Z): fork SHIELD or +1 GOLD, one each side at one x (the shield was at 5150), after
   // the boost rail (its BOOST labels run to 3230). The two side labels sit 100 px apart, so they stack when upright.
-  {t:"text",x:3000,y:250,en:"FORK: SHIELD OR GOLD, PICK ONE",cn:"岔口：护盾或金星，选一边"},
+  {t:"text",x:3250,from:3051,y:250,en:"FORK: SHIELD OR GOLD, PICK ONE",cn:"岔口：护盾或金星，选一边"},
   {t:"text",x:3330,y:200,en:"SHIELD SAVES A HIT · NO ★2",cn:"护盾挡一次 · 没有二星",mark:true},
   {t:"shield",x:3380,y:126},
   {t:"star",x:3380,y:410},
@@ -113,7 +113,7 @@ window.FD_LEVELS=[
   {t:"star",x:1889,y:410},
   {t:"text",x:2017,y:250,en:"FLIP, FLIP AGAIN: HANG IN THE AIR FOR STARS",cn:"翻转再翻转：悬在空中拿星星"},
   {t:"star",x:2315,y:268},
-  {t:"text",x:2150,y:250,en:"FORK: FAST GAP OR SAFE LANE",cn:"岔口：窄缝加速或稳路"},
+  {t:"text",x:2450,from:2218,y:250,en:"FORK: FAST GAP OR SAFE LANE",cn:"岔口：窄缝加速或稳路"},
   {t:"block",x:2465,y:106},
   {t:"boost",x:2657,w:320,rail:"ceil"},
   {t:"text",x:2757,y:200,en:"BOOST · TIGHT GAP",cn:"加速 · 窄缝",mark:true},

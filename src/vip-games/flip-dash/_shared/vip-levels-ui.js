@@ -196,7 +196,7 @@ F.on("level-end",d=>{
  last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
   starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,helped:d.helped===true,air:d.air===false?false:d.air===true?true:undefined,missed:forksOf(d.missed),rewound:rw,crashes:Array.isArray(d.crashes)?d.crashes.slice(-20):[],
   newBest:countOf(after)>countOf(before)||(after[3]&&!before[3]),totalBefore,total:total(),
-  nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,assisted:d.assist===true,canResume:!cleared&&!!d.canResume,fork:d.fork===true,railBoost:d.railBoost===true,cause:d.cause==="laser"?"laser":d.cause==="block"?"block":"",
+  nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,assisted:d.assist===true,canResume:!cleared&&!!d.canResume,fork:d.fork===true,railBoost:d.railBoost===true,cause:d.cause==="laser"||d.cause==="beam"||d.cause==="block"?d.cause:"",
   ghostNew:cleared&&d.ghostNew===true,ghostBest:Number.isFinite(d.ghostBest)?d.ghostBest:null};
  // beatBest: a level cleared before, cleared again with more stars or faster than its stored best time (a first
  // clear is not one; the ghost is not used, since assisted, checkpoint and rewound clears save none).
@@ -361,7 +361,7 @@ function resultRows(){
   return lead(out,hint);}
  out.push((r.cleared?L("LEVEL "+n+" CLEARED · ","第 "+n+" 关通过 · "):L("LEVEL "+n+" NOT CLEARED · ","第 "+n+" 关未通过 · "))+nameOf(r.index));
  // Plan rev 2 (C3): a lost run's card (from L03, every 3rd loss in a row) gives one tip for what ended it, under the header.
- if(!r.cleared&&r.cause)out.push(r.cause==="laser"?L("TIP: wait for the beam's countdown, cross while it is off","提示：看光束倒计时，熄灭时再过"):L("TIP: flip a beat earlier, before the pink block reaches you","提示：早一点翻转，别等方块到面前"));
+ if(!r.cleared&&r.cause)out.push(r.cause==="beam"?L("TIP: a steady beam never goes off, flip to its open side early","提示：常亮光束不会熄灭，提前翻到空着的一边"):r.cause==="laser"?L("TIP: wait for the beam's countdown, cross while it is off","提示：看光束倒计时，熄灭时再过"):L("TIP: flip a beat earlier, before the pink block reaches you","提示：早一点翻转，别等方块到面前"));
  // fd-8 levels: one checklist row, each goal with its number, then one line that says how to earn a missing star.
  const lvF=levels()[r.index]||{};
  if(!lvF.daily&&lvF.rule&&r.cleared){const G=lvF.rule.gold,T=+lvF.timeLimit,tm=+r.time,ok=x=>x?" ✓":" ✗";
