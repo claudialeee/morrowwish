@@ -288,6 +288,7 @@ try{
   await sec("aquarium-12",async keep=>{const A4=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
    const rect=(q,sel)=>q.evaluate(s=>{const e=document.querySelector(s);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom};},sel);
    const hit=(a,b)=>!!a&&!!b&&a.l<b.r-.5&&b.l<a.r-.5&&a.t<b.b-.5&&b.t<a.b-.5;
+   const C=(q,fn,...a)=>q.evaluate(([fn,a])=>window.__PA_FEAT__.growCore[fn](...a),[fn,a]);
    for(const lang of ["en","zh"]){const o=await newPage({save:GS([3]),lang,viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);
     await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);
     const w=await q.evaluate(()=>{const e=document.getElementById("gStar3Hud");return e?{s:e.scrollWidth,c:e.clientWidth,t:e.textContent}:null;});
@@ -325,6 +326,23 @@ try{
    // #9: the en singular fix must not touch a sum: carry 1 reads 'Food today: 11 + 1 scoops' (not '+ 1 scoop')
    {const o=await newPage({save:GS([3,3,3],A4,{carry:1})});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await q.waitForSelector("#overlay .g-card");const ft=(await q.textContent("#overlay .g-board-food")||"").trim();
     check("aquarium-12 #9: with carry 1 the Day 4 board says 'Food today: 11 + 1 scoops' (a sum keeps its plural)",/^Food today: 11 \+ 1 scoops$/.test(ft),ft);
+    await o.ctx.close();}
+   // #10 (code review): no regex lookbehind in game.js; iOS Safari before 16.4 rejects it and the whole game fails to parse
+   {const src=fs.readFileSync(new URL("../src/vip-games/pocket-aquarium/game.js",import.meta.url),"utf8"),lb=src.match(/\(\?<[=!]/g)||[];
+    check("aquarium-12 #10: game.js has no regex lookbehind (older iOS Safari cannot parse it)",lb.length===0,String(lb.length));}
+   // #11 (code review): the Show button lift runs after the hook that shows it, so one hud() while paused already lifts it
+   {const o=await newPage({save:GS([3]),viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);
+    await GD(q,"setRun",{stock:9});await fillOranges(q);await j3Open(q);await q.click("#pause");await q.waitForTimeout(300);
+    const ro=await GD(q,"roles");for(const [i,r] of ro.entries())if(r.kind==="need")await GD(q,"setStage",i,r.target);
+    const st=await q.evaluate(()=>window.__PA_DEBUG__.state()),sb=await rect(q,"#showBtn"),sk=await rect(q,"#stock");
+    check("aquarium-12 #11 (en 320x568, paused): the order fills on one hud() and the Show button already sits off the food count",st==="paused"&&!!sb&&!!sk&&!hit(sb,sk),JSON.stringify({st,sb,sk}));
+    await o.ctx.close();}
+   // #12 (code review): only cause pops last 2.2 s; a call-to-action pop such as 'Hungry!' keeps 0.9 s so it frees its spot
+   {const o=await newPage({save:GS([3]),query:"&pa_speed=4"});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);
+    const ro=await GD(q,"roles"),ni=ro.findIndex(r=>r.kind==="need");await C(q,"hungry",ni);
+    const seen=await q.waitForFunction(()=>window.__PA_FEAT__.growCore.state().pops.some(x=>/^Hungry!/.test(x.t||"")),null,{timeout:12000,polling:50}).then(()=>true,()=>false);
+    await q.waitForTimeout(1500);const pops=(await C(q,"state")).pops.map(x=>x.t);
+    check("aquarium-12 #12: a 'Hungry!' pop is gone 1.5 s after it rose (only cause pops stay 2.2 s)",seen&&!pops.some(t=>/^Hungry!/.test(t||"")),JSON.stringify({seen,pops}));
     await o.ctx.close();}});
   // A sale on the finale card redraws the upgrade line with the new shells (the keep row and the line never disagree).
   await sec("finale sale redraws the upgrade line",async keep=>{const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
