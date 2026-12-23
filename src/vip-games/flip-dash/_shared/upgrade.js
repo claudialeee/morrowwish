@@ -968,7 +968,9 @@ draw(){
  else{txt(P?62:(crashes.length?846:880),P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
  // Crashes this run (guided levels), beside the pickup count, so a crash shows on the HUD until the end. It is named
  // (scorer A item 4: a bare "× 2" was unexplained until the first rewind).
- if(crashes.length)txt(P?138:922,P?46:36,L("HIT ×","撞 ×")+crashes.length,18,"#ffb6c8");
+ // Upright at 15 px, x 126, so "HIT ×10" (94-158) stays clear of the star count (to 92) and the status line (from 162,
+ // review 41).
+ if(crashes.length)txt(P?126:922,P?46:36,L("HIT ×","撞 ×")+crashes.length,P?15:18,"#ffb6c8");
  txt(P?466:730,P?46:36,tStr,P?16:18,over?"#ffb6c8":"#f2eaff");}
  // The boss meter: upright in the top band over the HUD row (bar B: numbers are not stacked top and bottom).
  if(S.ba>=0)txt(P?270:180,P?20:60,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?15:17,"#ffb6c8");
