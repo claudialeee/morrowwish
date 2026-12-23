@@ -1095,13 +1095,13 @@ hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.index===G_PAIR_LAST&&r.ext.gro
 const gHungerPts=r=>Math.round(Math.min(r.ext.growDays?.hungerCloud||0,100-gWaterNow(r)));
 gLevel=r=>{const ro=growRoles(r),g=r.fish.filter((f,k)=>ro[k].kind==='need').map(f=>f.growth|0);return g.length>1&&g.every(x=>x===g[0]);};
 // below 70%: the meter turns red and pulses (CSS .murky) and one loud line, once per day
-Object.assign(T.en,{gMurky:'Water is clouding! Feed the hungry fish first',gPreSulk:'sulks in {n}s: clouds the water'});Object.assign(T.zh,{gMurky:'水变浑了！先喂饿着的鱼',gPreSulk:'再等 {n} 秒会闹：水会变浑'});
+Object.assign(T.en,{gMurky:'Water is clouding! Feed the hungry fish first',gPreSulk:'sulks soon: clouds the water'});Object.assign(T.zh,{gMurky:'水变浑了！先喂饿着的鱼',gPreSulk:'要闹脾气了：水会变浑'});
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.ext.growDays;if(!e||e.shown||r.cfg.tut||gWaterNow(r)>=70)return;
  if(!e.murkPop){e.murkPop=true;addPop(W/2,top()+24,L().gMurky,true,true);sfx('aq_warn');}// the toast at once
  if(e.murkTold||e.twistUntil>r.t||e.sulkN>0)return;e.murkTold=true;e.twistMsg=L().gMurky;e.twistUntil=r.t+4;r.intro=Math.max(r.intro||0,4);hud();});// the coach line when no other line is up
 // before a sulk bites: once its bubble has waited about 3 s, an order fish counts down to the sulk on its tag
 const gPreSulkN=(r,f)=>{if(!r||r.mode!=='grow'||r.cfg.tut||f.sulk>0||f.hunger<0)return 0;const left=f.sp.peck+f.sp.starve*r.patience-f.hunger;return left>0&&f.hunger>=3?Math.ceil(left):0;};// once a bubble has waited about 3 s
-Object.assign(T.en,{gSulkWater:'A sulk clouds the water: under 70% costs the 2nd star',gSulkLeft:'sulks {n}s',gSulkWait:'It sulks for {n} s, then feed it again'});Object.assign(T.zh,{gSulkWater:'闹脾气会弄浑水：低于 70% 就少 1 颗星',gSulkLeft:'闹 {n} 秒',gSulkWait:'它在闹脾气：{n} 秒后再喂它'});
+Object.assign(T.en,{gSulkWater:'A sulk clouds the water: under 70% costs the 2nd star',gSulkLeft:'sulks {n}s',gSulkWait:'It is sulking: feed it again soon'});Object.assign(T.zh,{gSulkWater:'闹脾气会弄浑水：低于 70% 就少 1 颗星',gSulkLeft:'闹 {n} 秒',gSulkWait:'它在闹脾气：等会儿再喂它'});
 // scorer C 06a9cb01 #1: a sulk with nothing else to feed reads as a stall; its seconds count down on the fish and in the coach
 const gSulkOnly=r=>{const ro=growRoles(r);let m=0,hungry=false;r.fish.forEach((f,k)=>{if(ro[k].kind!=='need')return;if(f.sulk>0)m=Math.max(m,f.sulk);else if(f.hunger>=0)hungry=true;});return hungry?0:Math.ceil(m);};
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.ext.growDays;if(!e||e.shown||r.cfg.tut||!r.cfg.order?.fish?.length)return;const n=gSulkOnly(r);if(n!==(e.sulkN|0)){e.sulkN=n;hud();}});
@@ -1376,9 +1376,11 @@ const gSpare=r=>{const n=r.cfg.order?.fish?.length?gLineNeed(r.cfg.order,r.fish)
 // wakes once the order is ready); 0 = no honest number (held, just fed, or not timed)
 function gBubN(r,f){if(!r||f.hunger>=0)return 0;if(r.cfg&&r.cfg.bonus==='grow'&&f.bonusTo&&(f.stage|0)<f.bonusTo&&r.time>gStarWakeAt(r))return -1;
  if(f.sulk>0)return Math.max(1,Math.ceil(f.sulk+.3));if(!(f.content<15))return 0;const v=f._br;if(v==null||v<.2)return 0;return Math.max(1,Math.ceil(f.content/v));}
-// the one countdown on screen: the fish closest to a sulk (with its cost), else the next bubble
+// the one countdown on screen: the fish closest to a sulk (with its cost), else the next bubble;
+/* director 10:45Z (bar B, one clock): no seconds on a tag, and the soon-line shows only in a fish's last G_SOON s */
+const G_SOON=3;
 function gCountdownPick(r,fs,roles){if(r&&r.ext&&r.ext.growDays&&r.ext.growDays.idle)return null;/* auditor 23:39Z rule H2: while the idle hold stops the clock no countdown shows (it could not come true) */let pre=null,bub=null;fs.forEach((f,k)=>{const ro=roles[k];if(!ro||ro.kind==='ready'||ro.kind==='spare')return;
-  const p=f.hunger>=0?gPreSulkN(r,f):0;if(p>0&&(!pre||p<pre.n))pre={k,n:p,kind:'pre'};const b=gBubN(r,f);if(b>0&&(!bub||b<bub.n))bub={k,n:b,kind:'bub'};});return pre||bub;}
+  const p=f.hunger>=0?gPreSulkN(r,f):0;if(p>0&&p<=G_SOON&&(!pre||p<pre.n))pre={k,n:p,kind:'pre'};const b=gBubN(r,f);if(b>0&&b<=G_SOON&&(!bub||b<bub.n))bub={k,n:b,kind:'bub'};});return pre||bub;}
 // aquarium-8 #2: every hungry pair of order fish is labelled: the one that sulks sooner first (the Who-first round keeps its own labels)
 function gPairTag(r,f,roles,raw){const e=r&&r.ext.growDays;if(!e||!roles||r.cfg.tut||f.hunger<0||f.sulk>0||(e.who&&!e.who.done)||!raw&&r.t<(e.pairHideUntil||0))return '';
  const h=r.fish.filter((x,i)=>roles[i]&&roles[i].kind==='need'&&x.hunger>=0&&x.sulk<=0);if(h.length<2||!h.includes(f))return '';
@@ -1386,11 +1388,11 @@ function gPairTag(r,f,roles,raw){const e=r&&r.ext.growDays;if(!e||!roles||r.cfg.
 hook('update',(dt,r)=>{if(r.mode!=='grow'||!(dt>0))return;for(const f of r.fish){if(f.hunger>=0||f.sulk>0){f._pc=null;f._br=null;continue;}
  if(f._pc!=null&&f.content<=f._pc+1e-6){const v=(f._pc-f.content)/dt;f._br=f._br==null?v:f._br*.85+v*.15;}else f._br=null;f._pc=f.content;}});
 Object.assign(T.en,{gRescue:'Neighbour brings {n} scoops: half pay, no ★ Clean clear',gCappedRescue:'Lost (ran out)',gScoop:'Food {n} scoops',gMinus:'−{n} scoop',gChipCard:'{c} order',gChipMix:'mixed order',gChipOrder:'order',gChipDone:'{c} ✓',gChipOf:'{c} {d}/{t}',gChipShort:'{n} scoops short',
- gOneOrder:'Food covers one order: which first?',gBubIn:'Bubble in {n} s',gPaused:'Paused · ',gCarryRule:'Food left today carries to tomorrow: +1 per 2 scoops (up to +3)',gCarryLine:'{n} scoops left → +{k} tomorrow',gBoardTodayCarry:'Food today: {d} + {k} scoops',gChipPay:'full pay {n} s',gChipHalf:'half pay now',gCoaxTeach:'Its bubble is coming: wait, or tap twice for 1 scoop',gBubEvent:'bubbles once the order is ready',gSulkCause:'Sulked: it waited too long · water clouds',gSulking:'sulking',gPairFirst:' · feed first',gPairThen:' · then this one',gCoaxHow:'Tap it again: 1 scoop, bubble now (or just wait)',gCoaxed:'Coaxed! −1 scoop',gCoaxRule:'New: no bubble? Tap the fish twice to coax it (+1 scoop)',
+ gOneOrder:'Food covers one order: which first?',gBubIn:'bubble soon',gBubLater:'not hungry yet',gPaused:'Paused · ',gCarryRule:'Food left today carries to tomorrow: +1 per 2 scoops (up to +3)',gCarryLine:'{n} scoops left → +{k} tomorrow',gBoardTodayCarry:'Food today: {d} + {k} scoops',gChipPay:'full pay {n} s',gChipHalf:'half pay now',gCoaxTeach:'Its bubble is coming: wait, or tap twice for 1 scoop',gBubEvent:'bubbles once the order is ready',gSulkCause:'Sulked: it waited too long · water clouds',gSulking:'sulking',gPairFirst:' · feed first',gPairThen:' · then this one',gCoaxHow:'Tap it again: 1 scoop, bubble now (or just wait)',gCoaxed:'Coaxed! −1 scoop',gCoaxRule:'New: no bubble? Tap the fish twice to coax it (+1 scoop)',
  gDayBudget:'Food today {d} scoops · the order needs {f} · {n} spare for coaxing or spares',
  gTradeBoard:'You took the {a}{b}: {res}',gTradeSkip:' over the {c}',gTradePaid:'+{s} shells',gTradeMissed:'the {c} not filled, −{s} shells',gTradeCoax:'Coaxed {n}×: {t} s sooner · {n} scoops spent',gTradeWait:'You waited for every bubble: {n} scoops saved'});
 Object.assign(T.zh,{gRescue:'鱼食用完：邻居送来 {n} 勺，只付一半，没有★干净完成',gCappedRescue:'没了（用完了）',gScoop:'鱼食 {n} 勺',gMinus:'−{n} 勺',gChipCard:'{c}单',gChipMix:'混合单',gChipOrder:'订单',gChipDone:'{c} ✓',gChipOf:'{c} {d}/{t}',gChipShort:'差 {n} 勺',
- gOneOrder:'鱼食只够一单了：先喂哪单？',gBubIn:'{n} 秒后冒泡',gPaused:'已暂停 · ',gCarryRule:'今天剩的鱼食明天还能用：每 2 勺 +1（最多 +3）',gCarryLine:'剩 {n} 勺 → 明天 +{k} 勺',gBoardTodayCarry:'今天鱼食 {d} + {k} 勺',gChipPay:'满额还剩 {n} 秒',gChipHalf:'现在只付一半',gCoaxTeach:'这条鱼快冒泡了：等，或点两下多花 1 勺',gBubEvent:'订单备齐后冒泡',gSulkCause:'闹脾气了：等太久了 · 水变浑',gSulking:'在闹',gPairFirst:' · 先喂',gPairThen:' · 再喂',gCoaxHow:'等它冒泡，或再点它一下多花 1 勺马上冒泡',gCoaxed:'催好了！−1 勺',gCoaxRule:'今天新玩法：鱼没冒泡？点它两下就能催它（多花 1 勺）',
+ gOneOrder:'鱼食只够一单了：先喂哪单？',gBubIn:'快冒泡了',gBubLater:'还不饿',gPaused:'已暂停 · ',gCarryRule:'今天剩的鱼食明天还能用：每 2 勺 +1（最多 +3）',gCarryLine:'剩 {n} 勺 → 明天 +{k} 勺',gBoardTodayCarry:'今天鱼食 {d} + {k} 勺',gChipPay:'满额还剩 {n} 秒',gChipHalf:'现在只付一半',gCoaxTeach:'这条鱼快冒泡了：等，或点两下多花 1 勺',gBubEvent:'订单备齐后冒泡',gSulkCause:'闹脾气了：等太久了 · 水变浑',gSulking:'在闹',gPairFirst:' · 先喂',gPairThen:' · 再喂',gCoaxHow:'等它冒泡，或再点它一下多花 1 勺马上冒泡',gCoaxed:'催好了！−1 勺',gCoaxRule:'今天新玩法：鱼没冒泡？点它两下就能催它（多花 1 勺）',
  gDayBudget:'今天鱼食 {d} 勺 · 订单要 {f} 勺 · 余 {n} 可以催鱼或喂备用鱼',
  gTradeBoard:'你选了{a}{b}：{res}',gTradeSkip:'，没选{c}',gTradePaid:'+{s} 贝壳',gTradeMissed:'{c}没做完，少 {s} 贝壳',gTradeCoax:'催了 {n} 次：快了 {t} 秒 · 多花 {n} 勺',gTradeWait:'每个气泡都等了：省下 {n} 勺'});
 // bites each order line still needs, with the same fish-to-line pick as growRoles (highest stage first, most grown fish first)
@@ -1435,8 +1437,8 @@ hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.cfg.tut&&!r.ended&&r.ext.grow
   f.content=T.c;f._pc=T.c;f._br=T.br;/* E c257dc35 rule H: the paused fish's timer is held exactly, so after the pause it bubbles at the n shown */
   if(r.t>=T.ring){T.ring=r.t+.7;gRipple(f.x,f.y);}}});
 // E c257dc35: while the teach is paused, a tap on the water just goes on (no pellet, no scoop): the fish then bubbles in the n shown
-Object.assign(T.en,{gPausedHead:'Paused · {m} spare',gTeachWater:'Tap water: wait {n} s, no food',gTeachFish:'Tap twice: 1 scoop, bubble now'});
-Object.assign(T.zh,{gPausedHead:'已暂停 · 余 {m} 勺',gTeachWater:'点水面：等 {n} 秒，不花鱼食',gTeachFish:'点两下：多花 1 勺，马上冒泡'});
+Object.assign(T.en,{gPausedHead:'Paused · {m} spare',gTeachWater:'Tap water: wait, no food',gTeachFish:'Tap twice: 1 scoop, bubble now'});
+Object.assign(T.zh,{gPausedHead:'已暂停 · 余 {m} 勺',gTeachWater:'点水面：再等等，不花鱼食',gTeachFish:'点两下：多花 1 勺，马上冒泡'});
 hook('draw',c=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coachTeach;if(!T||T.go||e.coaxTaught||state!=='playing')return;const f=r.fish[T.k];if(!f)return;const l=L();
  c.save();c.font='900 14px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#073b45';
  const put=(t,x,y,col)=>{const hw=c.measureText(t).width/2+6;x=cap(x,hw,W-hw);c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y);return {x,y,hw};};
@@ -1518,7 +1520,7 @@ const gCoax=(r,x,y)=>{const e=r.ext.growDays,l=L();let best=null,bd=31;
  if(can&&e.coaxArm&&e.coaxArm.f===best&&r.t-e.coaxArm.t<=G_COAX_ARM){r.stock--;if(r.stock<=0)r.dryAt=r.t;e.coaxN++;e.coaxSaved+=n;e.coaxArm=null;best.content=0;
   addPop(best.x,Math.max(top()+10,best.y-best.size-12),l.gCoaxed);sfx('aq_pick',best.type);hud();return true;}
  if(can){e.coaxArm={f:best,t:r.t};e.coaxChances++;}
- addPop(best.x,Math.max(top()+10,best.y-best.size-12),tr(l.gBubIn,{n}),true);sfx('aq_empty');hud();return true;};
+ addPop(best.x,Math.max(top()+10,best.y-best.size-12),n<=G_SOON?l.gBubIn:l.gBubLater,true);sfx('aq_empty');hud();return true;};
 // line 7: the result card names the trade made: the cards taken (over the ones left) and what came of it; the coaxes or the waits
 const gTradeLine=(r,e,paid,miss)=>{const l=L(),out=[],b=G_BOARD[r.index];
  if(r.cfg.board&&b){const took=r.cfg.board.map(c=>gCardName(b.cards[c.k])),left=b.cards.filter((_,k)=>!r.cfg.board.some(c=>c.k===k)).map(gCardName);
