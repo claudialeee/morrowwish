@@ -365,10 +365,14 @@ const toastQ=[];let toastLive=0;
    part, never scoring arithmetic, and at most 20 Han characters (12 English words). The full rules stay on the result card. */
 const ARITH=/[+＋]\s?\d|×\s?\d|\d+\s?秒内|within \d+\s?s|\d+ s,|\bgold arc\b|金弧|◑|◔|→\s?\d+:\d\d/;
 function hanN(x){return (String(x).match(/[\u4e00-\u9fff]/g)||[]).length}
-function lean(x){let o=String(x||'').replace(/\s+/g,' ').trim();if(!o)return o;
-  const parts=o.split(/\s[·|]\s/).map(q=>q.trim()).filter(Boolean),keep=parts.filter(q=>!ARITH.test(q));o=(keep[0]||parts[0]||o).trim();{const o2=o.replace(/\s*[+＋]\s?\d+(?!\s?(分|min|小时|h\b|秒|s\b))/g,'').replace(/^×\s?\d+\s*[:：]\s*/,'').trim();if(/[\u4e00-\u9fffA-Za-z]{2}/.test(o2))o=o2}if(/\d+\s?秒内|within \d+\s?s/.test(o)){const h=o.split(/[：:，,]/)[0].trim();if(h)o=h}
+/* tt-14: a part that is only points ("+30") or an empty gated part ("连击" off) never leaves a bare 「新」 or a dangling 「·」;
+   the moment name stays and a trailing 「新」/new tag rides along when it fits. */
+const LEAN_PTS=/\s*[+＋]\s?\d+(?!\s?(分|min|小时|h\b|秒|s\b))/g,LEAN_TAG=/^(新|new)$/i,LEAN_SEP=q=>q.replace(/^([·|]\s?)+/,'').replace(/(\s?[·|])+$/,'').trim();
+function lean(x){let o=LEAN_SEP(String(x||'').replace(/\s+/g,' ').trim());if(!o)return o;
+  const parts=o.split(/\s[·|]\s/).map(LEAN_SEP).filter(Boolean).map(q=>{const q2=q.replace(LEAN_PTS,'').trim();return /[\u4e00-\u9fffA-Za-z]{2}/.test(q2)?q2:q}),keep=parts.filter(q=>!ARITH.test(q)),tag=keep.length>1&&LEAN_TAG.test(keep[keep.length-1])?keep.pop():'';o=(keep[0]||parts[0]||o).trim();{const o2=o.replace(/\s*[+＋]\s?\d+(?!\s?(分|min|小时|h\b|秒|s\b))/g,'').replace(/^×\s?\d+\s*[:：]\s*/,'').trim();if(/[\u4e00-\u9fffA-Za-z]{2}/.test(o2))o=o2}if(/\d+\s?秒内|within \d+\s?s/.test(o)){const h=o.split(/[：:，,]/)[0].trim();if(h)o=h}
   if(lang()==='zh'){if(hanN(o)>20){const m=o.match(/^[^。！？]*[。！？]/);if(m&&hanN(m[0])<=20&&hanN(m[0])>=4)o=m[0];else{const c=o.match(/^[^，；：]*[，；：]/);if(c&&hanN(c[0])<=20&&hanN(c[0])>=4)o=c[0].replace(/[，；：]$/,'');else{let n=0,r='';for(const ch of o){if(/[\u4e00-\u9fff]/.test(ch)&&++n>19)break;r+=ch}o=r+'…'}}}}
   else{const wn=x=>x.split(/\s+/).filter(w=>/[A-Za-z]/.test(w)).length;if(wn(o)>12){const m=o.match(/^.*?[.!?](\s|$)/);if(m&&wn(m[0])>=2)o=m[0].trim()}const w=o.split(/\s+/);let n=0,r=[];for(const q of w){if(/[A-Za-z]/.test(q)&&++n>12)break;r.push(q)}if(r.length<w.length)o=r.join(' ')+'…'}
+  if(tag&&o!==tag&&!/…$/.test(o)&&(lang()!=='zh'||hanN(o)+hanN(tag)<=20))o+=' · '+tag;
   return o}
 function toast(text,cls,fixed,now,ok,fn){if(!toastRoot||!text)return;if(view==='game')text=lean(text);
   // now: an answer to the player's own input (a bump, a chip tap) shows at once, taking the oldest slot
@@ -1090,7 +1094,7 @@ function doDrift(){if(!S)return;const v=vw();if(!driftOk(v)){closeModal();return
   for(const e of evs)onEvent(e);const hw=homeWalk(vw()),d=hw.steps;
   {const f=()=>fmt('tDrift',{t:hm(ss),a:way({x:map.home.x,y:map.home.y})||t('actSpot')});toast(f(),'sunset',true,false,null,f)}void d;
   camInit=false;renderCues();updateHUD();persist()}
-function duskHTML(){const v=S?vw():null,br=driftBrk(v);return '<p class="lw-eyebrow">'+esc(t('duskEye'))+'</p><h2>'+esc(t('duskQ'))+'</h2><p>'+esc(t('duskText'))+'</p>'+(()=>{if(!S)return '';const a=S.t,b=((S.ctx||{}).sunset||1170)-DRIFT_LEAD,d=Math.max(0,Math.floor(b)-Math.floor(a));return '<p class="nz-bake-cost"><b>'+esc(fmt('duskSkip',{a:hm(a),b:hm(b),h:Math.floor(d/60),m:d%60}))+'</b></p>'})()+(br?'<p class="nz-bake-cost"><b>'+esc(fmt('duskBrk',{n:Math.min(v.combo,99)}))+'</b></p>':'')+
+function duskHTML(){const v=S?vw():null,br=driftBrk(v);return '<p class="lw-eyebrow">'+esc(t('duskEye'))+'</p><h2>'+esc(t('duskQ'))+'</h2><p>'+esc(t('duskText'))+'</p>'+(()=>{if(!S)return '';const a=S.t,b=((S.ctx||{}).sunset||1170)-DRIFT_LEAD,d=Math.max(0,Math.floor(b)-Math.floor(a));return '<p class="nz-bake-cost"><b>'+esc(fmt('duskSkip',{a:hm(a),b:hm(b),h:Math.floor(d/60),m:d%60}))+'</b></p>'})()+(()=>{const x=br?fmt('duskBrk',{n:Math.min(v.combo,99)}).trim():'';return x?'<p class="nz-bake-cost"><b>'+esc(x)+'</b></p>':''})()+
   '<div class="lw-row end">'+btn('closeModal',t('duskStay'))+btn('drift',fmt('duskGo',{h:driftH()})+(driftBrk(S?vw():null)?t('goBrkW'):''),'primary')+'</div>'}
 // ---------- 6. Ada's invitation gets a scene with a choice: time for points, or the sea sooner ----------
 function bakeHTML(){const pe=personById('baker')||{};return '<div class="nz-inv-card"><div class="nz-inv-face" aria-hidden="true">'+esc(pe.icon||'🥖')+'</div><div>'+
@@ -1293,7 +1297,7 @@ function onEvent(e){
       if(!U.hints.comboIntro&&!e.comboBreak&&!comboT)comboT=setTimeout(()=>{comboT=0;if(modal||pendingModal||U.hints.comboIntro)return;U.hints.comboIntro=1;persist();toast(t('tComboIntro'),'hint')},2400);sfx('combo');if(gazeKey||gazeBtn){gazeLock=true;applyGaze()}
       if(e.comboBreak&&(S&&S._lastCombo||0)>=2){const k=e.comboBreak==='sense'?'tBreakSense':'tBreakGap';setTimeout(()=>toast(fmt(k,{s:sw(e.sense)}),'hint',true),1800)}
       if(S)S._lastCombo=e.combo;if(e.combo===2&&!chOff()&&!U.hints.chainCard){U.hints.chainCard=1;persist();pendingModal={type:'chain',s:S}}
-      toast(fmt('tSavoured',{m:mName(e.id),p:e.points!=null?e.points:''})+(e.combo>1?' · '+fmt('tCombo',{n:e.combo}):'')+(e.daySense?' · '+t('tDayX2'):'')+(e.first?' · '+t('tNew'):''),'catch');
+      toast([fmt('tSavoured',{m:mName(e.id),p:e.points!=null?e.points:''}),e.combo>1?fmt('tCombo',{n:e.combo}):'',e.daySense?t('tDayX2'):'',e.first?t('tNew'):''].filter(q=>q&&q.trim()).join(' · '),'catch');
       if(hintNow===2)doneHint(2);if(hintNow===3&&arr(S&&S.caught).length>=2)doneHint(3);break} /* tt-10 fix round (H2): the go-home tip waits for sunset */
     case 'grant':{grantToast(e.grant,e.tiles);
       // appeal (hook): the opened way shows on the map at once, marked for a few seconds
