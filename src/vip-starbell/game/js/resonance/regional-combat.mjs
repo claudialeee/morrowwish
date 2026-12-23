@@ -373,7 +373,6 @@ function install(){
   if((state==="armed"||state==="now")&&!b.done&&!b._echoTipOn&&(R?.echoTips|0)<2){b._echoTipOn=true;if(R){R.echoTips=(R.echoTips|0)+1;try{window.State.save?.();}catch{}}}
   if(!ui||b.done||!b._echoTipOn||!(state==="armed"||state==="now")){t?.remove();return;}
   if(!t){t=document.createElement("div");t.id="sb-echo-tip";t.setAttribute("role","status");ui.append(t);}t.dataset.state=state;t.textContent=tr(ECHO_TIP[state]);}
- const ECHO_TELL=["星铃：守卫铃响第一声时显示「听铃」，变成「回响！」时点它回应","Starbell: the guardian's first chime shows Listen; tap it when it turns to Ring!"];
  const echoCopy={idle:["星铃","Starbell"],armed:["听铃","Listen"],now:["回响！","Ring!"],teach:["回响！","Ring back!"],cracked:["裂铃","Cracked"],decoy:["假铃","Fake"],spent:["星铃","Starbell"],hit:["准","On beat"],perfect:["完美","Perfect"],miss:["失准","Missed"],early:["太早","Too early"],late:["晚了","Late"]/* REFERENCES 22:24Z: each ring graded with a word and its own sound */};
  function mountEcho(b){
   document.getElementById("cb-echo-bell")?.remove();document.getElementById("sb-echo-tip")?.remove();/* review r1 #3 */document.getElementById("sb-j-mark")?.remove();document.getElementById("sb-pounce-line")?.remove();const host=document.getElementById("battle-ui"),r=b.regionalCombat;if(!host||!r)return;

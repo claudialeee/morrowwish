@@ -28,10 +28,10 @@ await check('item 3: an exit-sign tap gives a pressed state at once and changes 
  assert.match(sg,/exitMarker\.onclick=tapGardenExit;/);assert.match(sg,/function tapGardenExit\(e\)\{[\s\S]*?m\.classList\.add\('sg-exit-tapped'\);\}game\._yardArrival=null;/);assert.match(sg,/const gate=gardenExit\(\);if\(gate&&Math\.hypot\(x-gate\.x,y-gate\.y\)<30\)return tapGardenExit\(\);/);assert.doesNotMatch(sg.match(/function tapGardenExit[\s\S]*?return true;\}/)[0],/yardWalkTo/);
  assert.match(css,/\.sg-chapter-exit\.sg-exit-tapped\{animation:sbExitTap/);});
 const bj=src('js/battle.js'),wl=src('js/rpg/wild-loop.mjs');
-// story-1 (dd734b2d5): a far tap in fight 1 still dashes in only outside the move lesson; once the coach is gone the cat also walks in on auto-fire.
-const FAR_TAP=/if \(f === this\.me\(\)\) \{ const far = this\.rangeCue\(f, !!auto\); if \(far && this\._guidedGuardian && this\._firstSafe\) \{ if \(\(!auto\|\|!this\.coach\)(?:\/\*[^*]*\*\/)? && this\.coach\?\.steps\[this\.coach\.i\]\?\.key !== 'move'\) this\.dashIn\(f\); return; \} \}/;
-await check('item 4: a press on the stick ring walks the cat in the move lesson, and one hold never finishes two lessons',()=>{
- assert.match(bj,/else if \(joy && joy\.active && f === this\.me\(\) && this\._guidedGuardian && this\.coach\?\.steps\[this\.coach\.i\]\?\.key === 'move'\)/);
+// story-1 (dd734b2d5): a far tap in fight 1 dashes in; once the coach is gone the cat also walks in on auto-fire. starbell-13: fight 1 has no move lesson, so its clause is gone.
+const FAR_TAP=/if \(f === this\.me\(\)\) \{ const far = this\.rangeCue\(f, !!auto\); if \(far && this\._guidedGuardian && this\._firstSafe\) \{ if \(!auto\|\|!this\.coach\) this\.dashIn\(f\);(?:\/\*[^*]*\*\/)? return; \} \}/;
+await check('item 4: one hold never finishes two lessons (the stick-ring walk left with the fight-1 move lesson, starbell-13)',()=>{
+ assert.doesNotMatch(bj,/this\._guidedGuardian && this\.coach\?\.steps\[this\.coach\.i\]\?\.key === 'move'/);
  assert.match(bj,/if\(step\.key==='move'\)\{this\._coachAttacked=0;this\._coachNeedRelease=!!this\.game\.mouse\?\.down;\}/);
  assert.match(bj,/if \(f === this\.me\(\) && !this\._coachNeedRelease\) this\._coachAttacked =/);
  assert.match(bj,/if \(this\._coachNeedRelease && !this\.game\.mouse\?\.down\) this\._coachNeedRelease = false;/);});

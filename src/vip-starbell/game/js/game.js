@@ -945,8 +945,6 @@ class Game {
       if(this.scene==='yard'&&this.worldDialogueOpen())return;
       if(this.yardCameraAvailable()&&!document.querySelector('#panel.open,.cb-story-overlay,#cb-system-menu:not([hidden])')&&['+','=','-'].includes(e.key)){this.yardCameraZoom(e.key==='-'?.8:1.25);e.preventDefault();return;}
       this.keys[keyName(e)] = true;
-      // VIP director 10:14Z: on the guided move step even a short key tap (WASD or arrows) walks the cat a step.
-      if(this.scene==='battle'){const b=this.battle,v={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]}[keyName(e)],me=b?.me?.();if(v&&me&&b._guidedGuardian&&b.coach?.steps[b.coach.i]?.key==='move')b._walkTo={x:Math.max(46,Math.min(b.W-46,me.x+v[0]*80)),y:Math.max(b.topMargin,Math.min(b.H-b.bottomMargin,me.y+v[1]*80))};}
       if(this.yardExploreEnabled()&&['arrowup','arrowdown','arrowleft','arrowright'].includes(keyName(e))&&!document.querySelector('#panel.open,.cb-story-overlay,#cb-system-menu:not([hidden])'))e.preventDefault();
       if (this.scene === 'battle' && ['w', 'a', 's', 'd', ' ', 'tab', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(keyName(e))) e.preventDefault();
     });

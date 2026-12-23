@@ -7,14 +7,14 @@
 // Pure helpers are exported for tests; install() hooks the game only in the browser.
 const tr=pair=>globalThis.MorrowwishI18n?.get?.()==="zh"?pair[0]:pair[1];
 export const GRAN=Object.freeze({
- // The contradiction: she forgets her way home, yet remembers the mist clearly (it eats the newest memories first).
+ // The contradiction: she forgets her way home, yet remembers the tassel she braided herself (done line).
  /* story-1 (director 07:46Z rulings c, d): Gran is met on screen on Skye's card, with one line; her doorbell part is a clapper, never a second tongue */
  meet:["回家的路我想不起来了……广场上的野猫还叼走了我的铃穗。","I can't remember my way home… and the square's wild cats took my tassel."],
  goal:n=>["在广场赢野猫战，帮阿婆拿回铃穗（"+n+"/2）","Win wild-cat fights in the square to get Gran's tassel back ("+n+"/2)"],
  done:["铃穗拿回来了！阿婆把它系回门铃上：「这个我记得……是我自己编的。」","You got the tassel back! Gran ties it to her doorbell: \"This I remember… I braided it myself.\""]
 });
 export const SLOT2=Object.freeze({lesson:n=>["新按钮「"+n+"」：点一下试试它","New button "+n+": tap it once to try it"],toast:n=>["新技能槽：技能二「"+n+"」已解锁！","Second skill slot unlocked: "+n+"!"],did:n=>["这一战你多了一招：技能二「"+n+"」。","This fight gave you a second skill: "+n+"."]});
-/* starbell-9c fix 5: Skill 1 is first taught in wild fight 2 (fight 1 teaches only move, attack and dodge). */
+/* starbell-9c fix 5: Skill 1 is first taught in the first wild fight, _vipWild=2 (fight 1 teaches only the dodge and the claw counter). */
 export const SKILL1=Object.freeze({lesson:(n,c)=>["发光时点「"+n+"」打断，晕住时点「"+c+"」","Tap "+n+" when it glows, "+c+" while it is stunned"],/* story-1 round 11 (director 09:2xZ): the interrupt opens the stun window fight 1 taught to claw *//* story-1 (supervisor r3 #2; FUN-CHECK r4): the lesson names the skill's job, at most 12 Han characters with a 4-character name */
  did:n=>n>0?["你用新招式打断了它 "+n+" 次！","Your new move interrupted it "+n+" time"+(n>1?"s":"")+"!"]:["下次它发光时放招，就能打断它","Next time it glows, cast to interrupt it"]});
 export const RISK=Object.freeze(["这一场会输的：它发光后会扑过来，先闪避再反击。","This one can be lost: when it glows it lunges. Dodge, then counter."]);

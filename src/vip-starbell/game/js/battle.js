@@ -311,7 +311,7 @@ class CaptureBattle {
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
-    /* starbell-9c fix 5 (skill first taught in wild fight 2); story-1: fight 1 now teaches only the dodge. */if(this._guidedGuardian){/* story-1 (DIFFICULTY.md rev 1, bar A): fight 1 teaches one thing, the dodge; the cat walks in and claws by itself */const one=[{...steps[3],zh:touch?'🌀 圈合上时闪避，再点「毛球出击」反击':'🌀 圈合上时按空格闪避，再按 J 反击',en:touch?'🌀 Dodge as the ring closes, then tap Fluff Attack':'🌀 Space to dodge as the ring closes, then J to counter'}];/* story-1 round 11 (director 09:2xZ): one loop, dodge then claw */return {steps:one,i:0,_finishStamped:false,short:true};}
+    /* starbell-9c fix 5 (skill first taught in wild fight 2); story-1: fight 1 now teaches only the dodge. */if(this._guidedGuardian){/* story-1 (DIFFICULTY.md rev 1, bar A): fight 1 teaches one thing, the dodge, then the claw counter the player presses (round 11) */const one=[{...steps[3],zh:touch?'🌀 圈合上时闪避，再点「毛球出击」反击':'🌀 圈合上时按空格闪避，再按 J 反击',en:touch?'🌀 Dodge as the ring closes, then tap Fluff Attack':'🌀 Space to dodge as the ring closes, then J to counter'}];/* story-1 round 11 (director 09:2xZ): one loop, dodge then claw */return {steps:one,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
   }
 
@@ -339,10 +339,9 @@ class CaptureBattle {
     const en = window.MorrowwishI18n?.get?.() !== 'zh';
     this.hint = en ? step.en : step.zh;
     this._coachHighlight = step.hl;
-    // Scorer B 10:46Z: the guided first fight shows the controls one at a time (stick, then attack, skill, dodge).
+    // Scorer B 10:46Z: the guided first fight tags the battle UI with its lesson step (only the dodge step since story-1), so the CSS can hide the rest.
     if (this._guidedGuardian) { const ui = document.getElementById('battle-ui'); if (ui && ui.dataset.sbGuided !== step.key) ui.dataset.sbGuided = step.key; if (ui && !ui.dataset.sbFirst) ui.dataset.sbFirst = '1'; }
     // VIP director F3: at the dodge step the guardian winds up a charge at the player, slowed, and waits for a dodge.
-    if (this._guidedGuardian && step.key === 'move' && this.game.mouse?.down) this._walkTo = { x: Math.max(BATTLE_MARGIN.side, Math.min(this.W - BATTLE_MARGIN.side, this.game.mouse.x)), y: Math.max(this.topMargin, Math.min(this.H - this.bottomMargin, this.game.mouse.y)) };
     if (this._guidedGuardian && step.key === 'dodge') {
       const me = this.me(), g = this.liveEnemies?.()[0];
       if (me && g) {
@@ -1799,10 +1798,10 @@ class CaptureBattle {
   // Ally AI: a non-active team cat fights on its own — flanks near the player,
   // dodges incoming fire, and focus-fires the commander's target when one is set.
   updateAllyAI(dt, f) {
-    // Scorer B 10:46Z: while the guided first fight is still practising (move/attack/skill), the partner walks beside
+    // Scorer B 10:46Z: while the guided first fight is still practising (the dodge practice), the partner walks beside
     // the player instead of fighting the guardian somewhere else on the screen.
     // starbell-9b line 2: while the finish pick is open the partner also walks beside the player, so an idle player never wins it.
-    if ((this._guidedGuardian && this.coach && ['move','attack','dodge'].includes(this.coach.steps[this.coach.i]?.key)/* story-1: the ally waits through the dodge practice too */) || this._fp?.open) { const me = this.me(); if (me && me !== f) {
+    if ((this._guidedGuardian && this.coach/* story-1: the guided coach is only the dodge practice */) || this._fp?.open) { const me = this.me(); if (me && me !== f) {
       const tx = me.x + (f.x < me.x ? -52 : 52), ty = me.y + 12, dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
       if (d > 10) { const v = Math.min(d, f.speed * this.moveMul(f) * dt); f.x += dx / d * v; f.y += dy / d * v; f.moving = true; f.face = dx < 0 ? -1 : 1; } else { f.moving = false; f.face = me.face; }
       f.x = clamp(f.x, BATTLE_MARGIN.side, this.W - BATTLE_MARGIN.side); f.y = clamp(f.y, this.topMargin, this.H - this.bottomMargin); return; } }
@@ -1942,12 +1941,6 @@ class CaptureBattle {
     if (K['a'] || K['arrowleft']) mx -= 1;
     if (K['d'] || K['arrowright']) mx += 1;
     if (joy && joy.active && Math.hypot(joy.dx,joy.dy) > 0.10) { mx += joy.dx; my += joy.dy; }
-    // starbell-8 item 4 (stranger F ad7f921e zh 4): in the guided move lesson a press on the stick ring with no drag still walks the cat toward the beast.
-    else if (joy && joy.active && f === this.me() && this._guidedGuardian && this.coach?.steps[this.coach.i]?.key === 'move') { const g = this.nearestEnemy?.(f.x, f.y); if (g) { const dx = g.x - f.x, dy = g.y - f.y, d = Math.hypot(dx, dy) || 1; if (d > 60) { mx += dx / d; my += dy / d; } } }
-    // VIP director 10:14Z: the guided move step also walks to a clicked spot or a tapped key.
-    if ((mx || my) && f === this.me()) this._walkTo = null;   // any held key or stick input replaces a walk target
-    if (this._walkTo && (!this.coach || this.coach.steps[this.coach.i]?.key !== 'move')) this._walkTo = null;   // only on the move step
-    if (!mx && !my && this._walkTo && f === this.me()) { const dx = this._walkTo.x - f.x, dy = this._walkTo.y - f.y, d = Math.hypot(dx, dy); if (d < 10) this._walkTo = null; else { mx = dx / d; my = dy / d; } }
     if (f.rootT > 0 || (f._beamRoot > 0) || (f._castRoot > 0) ||
         (f.dashT > 0 && f.pounce)) { mx = 0; my = 0; }
     // Dash is moved in tick by its locked direction; manual movement must not
@@ -1975,7 +1968,7 @@ class CaptureBattle {
     const pressed = k => K[k] && !this._prevKeys[k];
     // basic attack: left mouse held OR J
     // review s9 r1 #2: phone auto-fire is not a tap, so it never raises the range cue (fight 1 still refuses the far basic, quietly).
-    if (m.down || K['j'] || (this.game.isTouch&&this.game.touchAutoFire&&!this.sbHand()) || (this._guidedGuardian&&this._firstSafe&&!this.coach&&!this.sbHand())/* story-1: fight 1 claws by itself */ /* story-1 round 11: not in fight 1 and wild fight 1, where the player presses the claw */) this.fireBasic(undefined, undefined, !(m.down || K['j']));
+    if (m.down || K['j'] || (this.game.isTouch&&this.game.touchAutoFire&&!this.sbHand()) || (this._guidedGuardian&&this._firstSafe&&!this.coach&&!this.sbHand())/* story-1 round 11 and starbell-12: in fight 1 and wild fights 1 and 2 the player presses the claw (sbHand); fight 1 claws by itself only under Auto or once it is over */) this.fireBasic(undefined, undefined, !(m.down || K['j']));
     if (pressed('q')) this.skillQ();
     if (pressed('e')) this.skillE();
     if (pressed(' ')) this.dodge();
@@ -2061,11 +2054,11 @@ class CaptureBattle {
     // Outside fight 1 the cue still shows and the basic still fires.
     // starbell-9 lane (18:30Z): a refused tap stalled lesson 2 ("hit it once") for a player who stays far, so in fight 1 an explicit
     // far tap dashes the cat in to claw range (a short glide, no contact hit) and the claw lands on a following tap; auto-fire stays quiet.
-    // review s9 r2 #1: fight 1 only (_firstSafe); other guardian fights keep the old basic. r2 #7: no dash-in on the walk lesson.
+    // review s9 r2 #1: fight 1 only (_firstSafe); other guardian fights keep the old basic.
     // review s9 r3 #2: the cue runs in every fight; only fight 1 refuses (and dashes in).
     // review s9 r4 #1: a floor-held boss names the lesson first (no 'too far' and no glide toward a beast that cannot drop).
     if (f === this.me() && this._guidedGuardian && this._firstSafe && this.atGuidedFloor()) { if (!auto) this.floorCue(f); return; }
-    if (f === this.me()) { const far = this.rangeCue(f, !!auto); if (far && this._guidedGuardian && this._firstSafe) { if ((!auto||!this.coach)/* story-1: after the lesson it walks in by itself */ && this.coach?.steps[this.coach.i]?.key !== 'move') this.dashIn(f); return; } }
+    if (f === this.me()) { const far = this.rangeCue(f, !!auto); if (far && this._guidedGuardian && this._firstSafe) { if (!auto||!this.coach) this.dashIn(f);/* a far press dashes in; auto-fire only after the lesson (story-1) */ return; } }
     if (this._debug) this._dbgFiringCat = f;   // debug-log: who is actually firing this basic
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me() && this._obs) this._obs.fires++;    // aggression signal
