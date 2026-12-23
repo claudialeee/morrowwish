@@ -56,7 +56,7 @@ function duel(n){return {place:"stairs",time:s=>"18:"+String(30+5*(n-1)+(s.f.mis
  coach:n===1?L("挑一条线索，拆穿她的话","Pick the clue that answers her"):null,ring:n===1?".lf-sheet":null,
  claim:["helene",ROUNDS[n].claim],
  lines:s=>{const tried=Object.keys(CLUES).some(c=>s.f["t"+n+c]);if(tried)return [["helene",ROUNDS[n].claim]];
-  const out=[];if(n===1)out.push([N,L("18:30，你一关店门就跑到了楼梯门口。","At 18:30 you lock the shop and run to the stair door.")],["helene",L("他在睡觉。","He's asleep.")],
+  const out=[];if(n===1)out.push([N,L("18:30，你一关店门就跑到了楼梯门口。","At 18:30 you lock the shop and run to the stair door.")],["helene",L("谁也别想上楼。","Nobody goes up.")],
    ["fx",L("可信度 3 格：拿错一条，少一格","Three hearts: each wrong clue costs one")]);
   out.push(["helene",ROUNDS[n].claim]);return out},
  // Every clue you hold is a card; one wrong card costs a heart and that round asks again.
