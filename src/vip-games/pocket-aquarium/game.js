@@ -919,8 +919,8 @@ hook('update',(dt,r)=>{const e=r.ext.growDays;if(!e||r.ended)return;
  // leaves, +G_SWAP_FOOD food), a real choice (that spare's album entry or bonus goes with it). With no spare to swap, or
  // 8 s without a swap, the day can't be won, so it ends now with the why-card, not after a long wait for the bell.
  if(r.cfg.order?.fish?.length&&r.stock<=0&&!r.pellets.some(p=>!p.dead)&&!gOrderState(r).filled&&(!r.cfg.twist||e.twisted)){
-  if(r.index<=1&&!r.cfg.tut&&!e.rescued){const need=gLineNeed(r.cfg.order,r.fish).reduce((a,b)=>a+b,0);// E f38b1837 / director 18:28Z: B2 holds, the margin costs ★3
-   if(need>0){e.rescued=need;r.stock+=need;e.outAt=null;e.twistMsg=tr(L().gRescue,{n:need});e.twistUntil=r.t+6;r.intro=Math.max(r.intro||0,6);sfx('aq_join');hud();return;}}
+  if(r.index<=1&&!r.cfg.tut){const need=gLineNeed(r.cfg.order,r.fish).reduce((a,b)=>a+b,0);// E f38b1837 / director 18:28Z: B2 holds, the margin costs ★3; next round J1: it comes again after more waste, so Days 1-2 stay unlosable
+   if(need>0){e.rescued=(e.rescued|0)+need;r.stock+=need;e.outAt=null;e.twistMsg=tr(L().gRescue,{n:need});e.twistUntil=r.t+6;r.intro=Math.max(r.intro||0,6);sfx('aq_join');hud();return;}}
   const sw=gSwappable(r),l=L();
   if(e.outAt==null){e.outAt=r.t;if(sw.length){e.swapOffer=true;e.twistMsg=tr(l.gSwapNow,{n:G_SWAP_FOOD});e.twistUntil=r.t+8;r.intro=Math.max(r.intro||0,8);
     for(const i of sw)addPop(r.fish[i].x,r.fish[i].y-r.fish[i].size-12,tr(l.gSwapTag,{n:G_SWAP_FOOD}));sfx('aq_empty');hud();}}
