@@ -171,7 +171,10 @@ check('F1: the freeze prompt names both the cat and the Freeze button, the two t
 check('F2: the guarded fish is explained on first approach, before any failed grab; a tap on it while locked says why at once',()=>{
  for(const lang of ['en','zh']){const g=boot({lang,seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);const gd=s.guard;assert.ok(gd,'room 2 (make a noise) has the x6 fish');
   s.cat.x=gd.x-3;s.cat.y=gd.y;g.test.step(1/60);assert.equal(s.note?.k,'guardSee',lang+': the note shows on approach');assert.match(g.coach(),lang==='en'?/The ×6 fish by the owner: crash a pot/:/主人身边的 ×6 鱼：先碰倒花盆/);
-  assert.ok(g.test.strings[lang].guardSee.includes('👁'),'it carries the eye mark the board shows')}
+  // scorer C pawsibly-13 fix 2: no emoji glyph in the coach line (a phone without the emoji font shows a blank box), and no
+  // one-character tail that wraps alone (「，再拿」)
+  assert.doesNotMatch(g.test.strings[lang].guardSee,/\p{Extended_Pictographic}/u,lang+': no emoji glyph in the x6 note');
+  if(lang==='zh')assert.doesNotMatch(g.test.strings.zh.guardSee,/[，,][\u4e00-\u9fff]{1,2}$/,'zh: no 1-2 character tail after a comma')}
  const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);assert.equal(s.note?.k,'guardLocked','a tap on the locked fish explains it before the cat gets there');
 });
 check('F3: the first tutorial walk crosses at least 3 tiles, so the trip reads as a walk, not a nudge',()=>{
@@ -359,6 +362,11 @@ check('R15-3 (review 15): a failsafe freeze stops the cat and says so (R15-1, th
  {const g=boot(),s=g.s(),X=g.test.strings.en;const t0=g.test.tutorial();g.tap(t0.target.x+.5,t0.target.y+.5);g.test.step(3);const t1=g.test.tutorial();g.tap(t1.target.x+.5,t1.target.y+.5);
   for(let k=0;k<4;k++){g.tap(9.5,0.5)}let shown=0,moved=0;const p0={x:s.cat.x,y:s.cat.y};for(let i=0;i<60*3;i++){g.test.step(1/60);if(g.coach()===X.tutFroze)shown++}
   assert.ok(shown>0,'the line shows');assert.ok(Math.hypot(s.cat.x-p0.x,s.cat.y-p0.y)<.6,'the cat froze where it was')}
+});
+
+check('scorer C pawsibly-13: no in-game string carries an emoji glyph (blank box without the emoji font); 「照走」 is gone',()=>{
+ const g=boot({});for(const lang of ['en','zh'])for(const [k,v] of Object.entries(g.test.strings[lang]))assert.doesNotMatch(String(v),/\p{Extended_Pictographic}/u,lang+'.'+k+': '+v);
+ assert.doesNotMatch(g.test.strings.zh.riskyTap,/照走/,'zh riskyTap reads naturally: '+g.test.strings.zh.riskyTap);
 });
 
 check('S13-1 (supervisor): a star 3 loss takes the coach row from an older note at once (the turn line, the x6 note), so the row never says "stop first" after the loss',()=>{

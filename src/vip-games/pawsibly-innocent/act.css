@@ -43,7 +43,7 @@ html.pi-tall .act-field canvas{aspect-ratio:588/840}
 .act-todo[hidden]{display:none}
 .act-stat[hidden]{display:none}
 .act-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.act-coach{white-space:pre-line;transition:opacity .45s}
+.act-coach{white-space:pre-line;transition:opacity .45s;text-wrap:balance} /* scorer C: no last character alone on a line */
 .act-coach.off{opacity:0}
 .overlay,.act-menu{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:12px;background:#5c41568f;border-radius:20px;backdrop-filter:blur(2px)}
 .overlay[hidden],.act-menu[hidden]{display:none}

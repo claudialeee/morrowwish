@@ -90,6 +90,28 @@ check('path cells in the owner cone now, or after the next turn, are risky (pink
  const g2=boot();place(g2,1.5,6.5);pin(g2,8.5,6.5,0);g2.tap(5.5,6.5);const w2=g2.test.walk();assert.ok(w2.risky.every(r=>!r),'an owner facing away, on a long dwell: nothing risky');
 });
 
+check('scorer C pawsibly-13: a second tap on the fish the cat is walking to takes it; it never freezes the cat beside the fish',()=>{
+ // On a 390 or 320 wide phone a tile is 56 or 46 CSS px, so near the end of the walk the fish sits inside the 36 px "tap the
+ // cat" circle. A press on an untaken fish's tile (not the cat's own tile) is about the fish, so the walk goes on.
+ for(const [w,h,off] of [[390,557,12],[320,457,0]]){const g=boot({tall:true});g.el('board').getBoundingClientRect=()=>({left:0,top:0,width:w,height:h});g.listeners['resize']?.();
+  const s=g.s(),k=w/588;pin(g,9.5,6.5,0);place(g,1.5,2.5);const f=s.fish.find(q=>!q.taken);f.x=3.5;f.y=2.5;const got0=s.got;
+  const tapW=(wx,wy)=>{g.down(wy*84*k,wx*84*k);g.up(wy*84*k,wx*84*k)};
+  tapW(3.5,2.5);for(let i=0;i<20&&g.test.walk()&&!g.test.walk().path;i++)g.test.step(1/60);if(g.test.hold?.())tapW(3.5,2.5);
+  for(let i=0;i<240&&Math.hypot(s.cat.x-f.x,s.cat.y-f.y)>0.75&&!f.taken;i++)g.test.step(1/60);
+  // the finger lands on the fish tile, off its centre by `off` px toward the cat (a thumb is not a stylus)
+  const px=3.5-off/(84*k);assert.ok(!f.taken,w+': scenario: the cat is just short of the fish');assert.ok(Math.floor(px)===3&&Math.hypot(s.cat.x-px,s.cat.y-f.y)*84*k<36,w+': scenario: the press is on the fish tile, inside the 36 px circle');
+  tapW(px,2.5);for(let i=0;i<90&&!f.taken;i++)g.test.step(1/60);
+  assert.ok(f.taken,w+': the second tap did not stop the cat short of the fish (got '+s.got+', cat '+s.cat.x.toFixed(2)+','+s.cat.y.toFixed(2)+')');assert.equal(s.got,got0+1,w+': one fish more')}
+ // the freeze is kept: a press on the walking cat's own tile still freezes it
+ const g=boot({tall:true}),s=g.s(),k=390/588;pin(g,9.5,6.5,0);place(g,1.5,2.5);g.down(5.5*84*k,1.5*84*k);g.up(5.5*84*k,1.5*84*k);g.test.step(.4);
+ assert.ok(g.test.walk(),'walking');const cx=s.cat.y*84*k,cy=s.cat.x*84*k;g.down(cx+4,cy);g.up(cx+4,cy);assert.equal(g.test.walk(),null,'a tap on the moving cat still freezes it');
+ // review R1-2: a press on the cat's front half that falls on the next tile, where a fish lies, still freezes the walking cat
+ {const g=boot({tall:true}),s=g.s(),k=390/588;pin(g,9.5,6.5,0);place(g,1.5,2.5);const f=s.fish.find(q=>!q.taken);f.x=3.5;f.y=2.5;g.down(2.5*84*k,3.5*84*k);g.up(2.5*84*k,3.5*84*k);
+  for(let i=0;i<120&&s.cat.x<2.6;i++)g.test.step(1/60);assert.ok(g.test.walk()&&!f.taken,'scenario: walking to the fish, about a tile short');
+  const px=3.01;assert.ok(Math.floor(px)===3&&Math.hypot(px-s.cat.x,0)*84*k<36&&px-s.cat.x<f.x-px,'scenario: the press is on the fish tile, nearer the cat');
+  g.down(2.5*84*k,px*84*k);g.up(2.5*84*k,px*84*k);assert.equal(g.test.walk(),null,'the press on the cat front half freezes it')}
+});
+
 check('portrait phone (390 wide, board transposed): a tap lands on the tile under the finger, and the cat stays freezable',()=>{
  const g=boot({tall:true}),s=g.s(),k=390/588;pin(g,9.5,6.5,0);place(g,1.5,2.5);
  // Transposed: screen x = world y, screen y = world x.
@@ -123,7 +145,7 @@ const DEG=Math.PI/180;
 check('A1 en2/zh-: a risky tap waits for a second tap, says so on the cat and in the coach line; the second tap goes',()=>{
  for(const lang of ['en','zh']){const g=boot({lang,seed:{act:{tut:1,hatchSeen:1}}})/* the first-ever stripes line has its own test (F3) */,s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);
   g.tap(5.5,6.5);assert.equal(g.test.hold(),true,lang+': held');g.test.step(1);assert.ok(Math.hypot(s.cat.x-1.5,s.cat.y-6.5)<1e-6,'the cat did not move');
-  assert.match(g.test.coach(),lang==='en'?/You'd be seen: tap again to go/:/会被看见：再点一次照走/);
+  assert.match(g.test.coach(),lang==='en'?/You'd be seen: tap again to go/:/会被看见：真要走就再点一次/);
   g.fonts.length=0;g.test.draw(1000);assert.ok(g.fonts.some(([t])=>t==='？'),'a ? on the waiting cat (condition 2)');assert.equal(g.test.catTag(),null,'no second tag over the ?');
   g.strokes.length=0;g.test.draw(1100);assert.ok(g.strokes.some(([k,c])=>k==='strokeRect'&&c==='#7a1f45'),'risky cells get a dark outline (condition 1)');assert.ok(g.strokes.some(([k,c])=>k==='stroke'&&c==='#7a1f45aa'),'and a hatch');
   g.tap(5.5,6.5);assert.equal(g.test.hold(),false,'second tap: go');g.test.step(1.5);assert.ok(s.cat.x>2.5,'the cat walks the risky path it was warned about')}
