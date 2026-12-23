@@ -142,7 +142,7 @@ TRACK.overtimeMap=()=>{const base=TRACK.MAPS[7],P=base.parcels;
 // offers the same two. Kinds: a colour's truck back 2 s sooner; a colour's truck holds 1 more; the siding holds 1 more.
 // (The plan's fourth, "NEXT NOW cools 1 s faster", is not offered: the cooldown is 1.0 s, so its line would be false.)
 // TRACK.PICK_ON switches the pick on; off, no card offers it and no day applies one.
-TRACK.PICK_ON=true;
+TRACK.PICK_ON=false; // parcel-9: off (G11a/b red in the 02:12Z sweep; plan rev 1 fallback)
 const PCOL={en:["Cyan","Gold","Pink"],zh:["青色","黄色","粉色"]};
 TRACK.pickText=(p,lang)=>{const z=lang==="zh",c=p.colour!=null?PCOL[z?"zh":"en"][p.colour]:"";
  return p.kind==="fast"?(z?c+"货车快回 2 秒":c+" truck back 2 s sooner"):p.kind==="big"?(z?c+"货车多装 1 件":c+" truck holds 1 more"):(z?"暂存多一格":"Siding holds 1 more");};
