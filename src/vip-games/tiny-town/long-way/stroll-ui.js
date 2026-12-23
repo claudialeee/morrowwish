@@ -111,7 +111,7 @@ const T={
   heroText:{en:'You quit. You took the slow train to the sea, to a little town where nobody works any more. Smell the bread, hear the gulls, follow whatever pulls you, stay as long as you like, and walk home under the lanterns.',zh:'你辞职了，坐慢车来到海边。这个小镇已经没人上班了。闻着面包香，听着海鸥叫，被什么吸引就往哪儿走，想待多久就待多久，再踩着灯笼的光回家。'},
   heroBack:{en:'The town kept your step warm.',zh:'小镇给你留着台阶上那块暖和的地方。'},
   // game-craft F4: one short line before the first move; the rest is taught in play
-  heroOne:{en:'You quit. Follow your nose round the seaside town, and get home while the lanterns are lit.',zh:'辞职了。跟着鼻子逛海边小镇，灯笼亮着时回家。'},
+  heroOne:{en:'You quit. Wander the seaside town; be home by lantern light.',zh:'辞职了。跟着鼻子逛海边小镇，灯笼亮着时回家。'},
   tInviteDay1:{en:'{p}: {x}',zh:'{p}：{x}'},
   start:{en:'Step outside',zh:'出门走走'},cont:{en:'Continue · day {d}',zh:'继续 · 第 {d} 天'},
   studioHome:{en:'← Morrow Wish',zh:'← Morrow Wish 首页'},chainShort:{en:'Chain ×{n} · {w}',zh:'连击 ×{n} · {w}'},
