@@ -581,8 +581,9 @@ function say(en,cn,life,then){toast={en,cn,life:life||1.4,then:then||null};}
 // the cost notices, an earlier lost line: lq) and no crash on screen, so a line is never stale or dropped.
 // Where a no-tap run from S0 dies within n steps: its cause and the runner's x at the hit (null if it lives).
 const doomAt=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,false,null);if(T.dead)return{cause:T.dead,x:PX+T.dist};if(T.cleared)return null;}return null;};
-// The block hit at x has a partner at the same x on the other rail (one above the middle, one below): no side is open.
-const pairAt=x=>{let b0=null;for(const b of W.blocks)if(!b0||Math.abs(b.x-x)<Math.abs(b0.x-x))b0=b;return !!b0&&W.blocks.some(b=>b.x===b0.x&&(b.y<268)!==(b0.y<268));};
+// At the hit x (the runner's x, within BLOCK_W+HIT of the block it hit) blocks cover both rails and none covers the
+// middle (review 40: a 3-high wall or a middle block is not a pass-through pair): no side is open, the middle is.
+const pairAt=x=>{const near=W.blocks.filter(b=>Math.abs(b.x-x)<=BLOCK_W+HIT+R),on=y=>near.some(b=>Math.abs(b.y-y)<BLOCK_H+HIT);return on(CEIL)&&on(FLOOR)&&!on(268);};
 const cueUp=()=>!!(toast&&toast.life>1e-6&&(toast.fk||toast.tw||toast.wn||toast.lq||toast.gd||toast===nowT));
 const airGone=()=>{if(!W.lv.rule||!W.lv.rule.air)return false;const RX=PX+S.dist;for(let i=0;i<W.stars.length;i++)if(W.stars[i].air&&!S.sg[i]&&W.stars[i].x<RX-STAR_R)return true;return false;};
 const timeGone=()=>S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9;
