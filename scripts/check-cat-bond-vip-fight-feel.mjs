@@ -167,6 +167,8 @@ function play(policy, secs = 15, rangeGap = 80) {
   check(document.documentElement.classList.contains('cb-f1-attack-only'), 'fight 1: <html> has cb-f1-attack-only (skills, Ultimate button and meter hidden)');
   const css = fs.readFileSync(DIR + 'css/style.css', 'utf8');
   check(/html\.cb-f1-attack-only #mv-basic,html\.cb-f1-attack-only #mv-q,html\.cb-f1-attack-only #mv-e,html\.cb-f1-attack-only #ult-btn,html\.cb-f1-attack-only #ult-wrap\{visibility:hidden!important;pointer-events:none!important\}/.test(css), 'the CSS hides #mv-basic (毛球出击), #mv-q, #mv-e, #ult-btn and #ult-wrap (not dimmed) under that class');
+  check(/html\.cb-f1-attack-only #battle-ui \.move-bar\{pointer-events:none!important\}/.test(css) && /#mv-lock,html\.cb-f1-attack-only #battle-ui \.move-bar>#mv-dodge\{pointer-events:auto!important\}/.test(css), 'fight 1: touches on the hidden cells pass through the bar to the canvas (attack); Lock and Dodge stay tappable');
+  check(/vip3-day9b-20261223/.test(fs.readFileSync(DIR + 'index.html', 'utf8')), 'the cache tag is bumped to vip3-day9b');
   const me = b.me(); me.cd.q = 0; me.cd.e = 0; b.ultCd = 0;
   check(b.skillQ() === false && b.skillE() === false && b.ultimate() === false && me.cd.q === 0 && me.cd.e === 0, 'fight 1: Q, E and R (keys or buttons) do nothing; no cooldown starts');
   check(b.coach.steps.every(st => !st.hl || !/^mv-(basic|q|e)$|^ult-btn$/.test(st.hl)), `fight 1's coach points at no hidden button (${b.coach.steps.map(st => st.key + ':' + st.hl).join(', ')})`);

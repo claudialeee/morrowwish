@@ -5273,3 +5273,7 @@ html.cb-f1-attack-only #mv-basic,html.cb-f1-attack-only #mv-q,html.cb-f1-attack-
    to 900 px tall get day5c's smaller cat art too, which frees about 50 px so the last box sits above the buttons. */
 @media (max-height:900px) and (max-width:600px){#panel>.card.cr-split #cr{width:128px!important;height:100px!important;margin:2px auto!important}
  #panel>.card.cr-split .card-toast + h2,#panel>.card.cr-split h2{margin-top:4px}}
+/* Supervisor day9b: in fight 1 the bar itself lets touches through, so a finger on a hidden button's cell reaches the
+   canvas and attacks (hold the right side), instead of a dead spot. Lock and Dodge stay tappable. */
+html.cb-f1-attack-only #battle-ui .move-bar{pointer-events:none!important}
+html.cb-f1-attack-only #battle-ui .move-bar>#mv-lock,html.cb-f1-attack-only #battle-ui .move-bar>#mv-dodge{pointer-events:auto!important}
