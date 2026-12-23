@@ -524,7 +524,7 @@ try{
    // Who first? a feed that leaves one order fish a bite from Adult brings both back hungry, with both costs on their tags
    await page.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();for(let i=0;i<p.fish.length;i++)g.full(i);window.__PA_FEAT__.growDays.setStage(0,1);g.feedFish(0);g.feedFish(0);});
    await page.waitForTimeout(1900);const fz=(await pk()).fish,ro2=await page.evaluate(()=>window.__PA_FEAT__.growDays.roles()),h=fz.map((f,i)=>ro2[i]?.kind==="need"&&f.hunger>=0),tg=(await page.evaluate(()=>window.__PA_FEAT__.growCore.state().tags)).join(" | "),cw2=await page.textContent("#coach");
-   /* the spare fry bubbles on its own (R1 tune), so only the order fish are counted; this failed on vip-98 too (h [true,true,true]) */check("grow days: Day 2 Who first? both order fish hungry together; bar B: the coach says the rule once and the tags don't repeat it",h.filter(Boolean).length===2&&!/first: \+10|second: sulks/.test(tg)&&/^One eats first: (orange|green|pink) \+10, (orange|green|pink) sulks 8 s, water −15%/.test(cw2),JSON.stringify({h,tg,cw2}));
+   /* the spare fry bubbles on its own (R1 tune), so only the order fish are counted; this failed on vip-98 too (h [true,true,true]) */check("grow days: Day 2 Who first? both order fish hungry together; bar B: the coach says the rule once and the tags don't repeat it",h.filter(Boolean).length===2&&!/first: \+10|second: sulks/.test(tg)&&/^One eats first: (orange|green|pink) \+10, (orange|green|pink) sulks, water −15%$/.test(cw2),JSON.stringify({h,tg,cw2}));
    const sv0=await page.evaluate(()=>window.__PA_DEBUG__.peek().shells),wa=(await pk()).water;await page.evaluate(()=>window.__PA_FEAT__.growCore.feedFish(0));await page.waitForTimeout(5000);const pa=await pk();
    check("grow days: near-Adult first pays +10 shells and the other fish sulks at once: water about −15%",pa.shells-sv0>=10&&pa.sulks===1&&pa.water<=wa-10,JSON.stringify({sh:pa.shells-sv0,sulks:pa.sulks,wa,w:pa.water}));
    await page.waitForTimeout(2000);const sk=await page.evaluate(()=>{const p=window.__PA_DEBUG__.peek(),e=p.ext.growDays;return {tg:window.__PA_FEAT__.growCore.state().tags.join(" | "),c:document.getElementById("coach").textContent,d:[e.sulkN,e.twistUntil,p.t,e.swapOffer,p.stock,e.idle]};});
@@ -631,12 +631,12 @@ try{
     await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles();p.fish.forEach((f,i)=>{if(ro[i].kind==='need'){g.hungry(i);g.feedFish(i);}});});
     await q.waitForTimeout(700);const c1=await q.textContent("#coach"),tm1=await q.evaluate(()=>window.__PA_DEBUG__.peek().time);await q.waitForTimeout(1000);const tm2=await q.evaluate(()=>window.__PA_DEBUG__.peek().time),pc=await q.evaluate(()=>window.__PA_DEBUG__.peek().fish.map(f=>+f.content.toFixed(1)));
     const tch=await q.evaluate(()=>window.__PA_FEAT__.growCore.state().teach);
-    check("a8 stake + bar B: Day 3's first wait is taught: the day pauses, the coach and the ★3 line step aside, and each choice sits on its control ('Tap water: wait, no food' / 'Tap twice: 1 scoop, bubble now'; no seconds, director 10:45Z)",c1===""&&await q.evaluate(()=>document.getElementById("gStar3Hud")?.hidden!==false)&&/^Tap water: wait, no food$/.test(tch?.water||"")&&tch?.fish==="Tap twice: 1 scoop, bubble now"&&Math.abs(tm1-tm2)<.05,JSON.stringify({c1,tch,tm1,tm2,pc}));
+    check("a8 stake + bar B: Day 3's first wait is taught: the day pauses, the coach and the ★3 line step aside, and each choice sits on its control ('Tap water: wait, no food' / 'Tap twice: 1 scoop, bubble now'; no seconds, director 10:45Z)",c1===""&&await q.evaluate(()=>{const e=document.getElementById("gStar3Hud");return !e||getComputedStyle(e).display==="none"||!e.getClientRects().length;})&&/^Tap water: wait, no food$/.test(tch?.water||"")&&tch?.fish==="Tap twice: 1 scoop, bubble now"&&Math.abs(tm1-tm2)<.05,JSON.stringify({c1,tch,tm1,tm2,pc}));
     // E c257dc35 rule H (H2 probe): a tap on the water goes on for free, and the taught fish bubbles at the n shown (not 1 s, not a jump)
     {const n=Number(await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.coachTeach?.n)),k=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.coachTeach?.k??-1);
      const s0=await q.evaluate(()=>window.__PA_DEBUG__.peek().stock);const t0=Date.now();await q.mouse.click(box.x+box.width/2,box.y+box.height-30);await q.waitForTimeout(300);const c2=await q.textContent("#coach"),s1=await q.evaluate(()=>window.__PA_DEBUG__.peek().stock);
      let at=null;for(let j=0;j<120&&at==null;j++){await q.waitForTimeout(100);const h=await q.evaluate(i=>window.__PA_DEBUG__.peek().fish[i].hunger,k);if(h>=0)at=(Date.now()-t0)/1000;}
-     check("a8c pause H2: a tap on the water ends the pause for free, the line then says the bubble is coming (bar B: the seconds stay on the fish tag), and the fish bubbles n s later (±1 s)",n>=2&&s1===s0&&/^Its bubble is coming: wait, or tap twice/.test(c2)&&at!=null&&Math.abs(at-n)<=1.2,JSON.stringify({n,k,s0,s1,c2,at}));}
+     check("a8c pause H2: a tap on the water ends the pause for free, the line then says the bubble is coming (no seconds: director 10:45Z), and the fish bubbles n s later (±1 s)",n>=2&&s1===s0&&/^Its bubble is coming: wait, or tap twice/.test(c2)&&at!=null&&Math.abs(at-n)<=1.2,JSON.stringify({n,k,s0,s1,c2,at}));}
     check("a8 stake: a fed Day 3 order fish's next bubble is about 6 s away",pc.some(x=>x>=4.5&&x<=6.1)&&!errors.length,JSON.stringify({pc,errors}));}finally{await c.close().catch(()=>{});}}
    // #1 + #6 on Day 4 (no lesson pause): the one countdown on screen falls with the clock, 3 frames 1 s apart
    {const {ctx:c,page:q}=await newPage({save:GS([3,3,3],A4)});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");await q.click("#overlay .g-card[data-card='1']");await q.click("#overlay .g-card[data-card='2']");await q.click("#growStart");await q.waitForTimeout(300);
@@ -647,7 +647,7 @@ try{
     check("a8 #1 + director 10:45Z: over 9 frames 1 s apart no fish tag shows seconds; a fed fish's 'bubble soon' is not up 6 s early, and it bubbles within 4 s of the line",fr.every(f=>!f.secs)&&k0>=1&&bubAt>=k0&&bubAt-k0<=4,JSON.stringify(fr.map(f=>({soon:f.soon,secs:f.secs,cd:f.cd}))));
     check("a8 #6: at most one countdown tag on screen in each frame",fr.every(f=>f.cd<=1),JSON.stringify(fr.map(f=>f.cd)));
    }finally{await c.close().catch(()=>{});}}
-   // #2: every hungry pair is labelled first/then; a sulk warning names its cost, and the sulk pops with its cause
+   // #2 (bar B): of a hungry pair only the one to feed first is tagged; a sulk warning names its cost, and the sulk pops with its cause
    {const {ctx:c,page:q}=await newPage({save:GS([3,3,3],A4)});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");await q.click("#overlay .g-card[data-card='0']");await q.click("#overlay .g-card[data-card='1']");await q.click("#growStart");await q.waitForTimeout(300);
     const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+5,box.y+5);
     await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles();p.fish.forEach((f,i)=>g.full(i));const n=ro.map((x,i)=>x.kind==='need'?i:-1).filter(i=>i>=0);g.hungry(n[0]);g.hungry(n[1]);});
@@ -781,10 +781,10 @@ try{
      await q.click("#growStart");await q.waitForTimeout(300);const box=await q.locator("#sea").boundingBox();let worst={n:0},long=[],secs=[],readyN=0;
      for(let s=0;s<56;s++){const p=await q.evaluate(()=>{const d=window.__PA_DEBUG__.peek();return d&&{st:window.__PA_DEBUG__.state(),fish:d.fish.map(f=>({x:f.x,y:f.y,s:f.size,h:f.hunger,w:f.wait}))};});
       if(!p||p.st!=="playing")break;const f=p.fish.find(f=>f.h>=0&&f.w<=0);if(f&&s%2===0)await q.mouse.click(box.x+f.x,box.y+f.y-f.s-18);await q.waitForTimeout(450);
-      const r=await q.evaluate(()=>{const L=window.__PA_FEAT__?.growCore?.state?.()||{},vis=e=>e&&!e.hidden&&e.getClientRects().length&&getComputedStyle(e).visibility!=="hidden"&&e.textContent.trim();
+      const r=await q.evaluate(()=>{const L=window.__PA_FEAT__?.growCore?.state?.()||{},vis=e=>e&&e.getClientRects().length&&getComputedStyle(e).display!=="none"&&getComputedStyle(e).visibility!=="hidden"&&e.textContent.trim();/* real visibility, not the hidden attribute (supervisor round 3) */
        const ins=[];const co=document.getElementById("coach"),s3=document.getElementById("gStar3Hud");if(vis(co))ins.push(co.textContent.trim());if(vis(s3))ins.push(s3.textContent.trim());
        const tl=L.teach?[L.teach.fish,L.teach.water]:[];for(const t of window.__ftLast)if(tl.includes(t)||/food picks itself|自动换鱼食/.test(t))ins.push(t);
-       for(const t of (L.tags||[]))if(/feed first|then this one|first: \+10|second: sulks|先喂|再喂|后喂/.test(t||""))ins.push(t);
+       for(const t of (L.tags||[]))if(/feed first|then this one|first: \+10|second: sulks|先喂|再喂|后喂|bubble soon|sulks soon|快冒泡了|要闹脾气了/.test(t||""))ins.push(t);
        for(const n of document.querySelectorAll("#tank .pop"))if(/One more order|又来一单|food picks itself|自动换鱼食/.test(n.textContent))ins.push(n.textContent);
        return {ins,stock:document.getElementById("stock")?.textContent||"",tags:(L.tags||[]).join(" | "),st:window.__PA_DEBUG__.state()};});
       if(r.st!=="playing")break;if(r.ins.length>worst.n)worst={n:r.ins.length,ins:r.ins,s};const gt=await q.textContent("#goalTxt").catch(()=>"");if(/备齐|ready/i.test(gt))readyN++;if(/\d+\s?(s|秒)(?![a-z])/.test(gt))secs.push("goal: "+gt);
@@ -800,13 +800,29 @@ try{
    const fill={v:["Mina","小米"],n:["12","12"],a:["orange","橙鱼"],b:["orange","橙鱼"],c:["an orange","橙色"],f:["Plankton","浮游生物"],m:["3","3"],t:["45","45"],o:["1 adult orange","1 条成年橙鱼"],k:["2","2"],p:["Harbour","港口"],w:["70","70"]};
    const over=[],seen=new Set();for(const k of keys)for(const m of src.matchAll(new RegExp("\\b"+k+":'([^']*)'","g"))){seen.add(k);const v=m[1],zh=/[\u4e00-\u9fff]/.test(v),t=v.replace(/\{(\w)\}/g,(_,x)=>(fill[x]||["X","X"])[zh?1:0]);
     const n=zh?(t.match(/[\u4e00-\u9fff]/g)||[]).length:t.trim().split(/\s+/).length;if(n>(zh?20:12))over.push(k+" "+n+": "+v);}
-   const clock=[...src.matchAll(/\b(gShowHow|gShowHowTip|gCoaxTeach|gCoaxHow|gBubIn|gPreSulk|gSulkWait|gTeachWater):'([^']*)'/g)].filter(m=>/\{n\} ?(s|秒)/.test(m[2])).map(m=>m[1]+": "+m[2]);
+   const clock=[...src.matchAll(/\b(gShowHow|gShowHowTip|gCoaxTeach|gCoaxHow|gBubIn|gPreSulk|gSulkWait|gTeachWater|gWhoRule):'([^']*)'/g)].filter(m=>/\{n\} ?(s|秒)|\d+ ?(s|秒)\b|\d+ 秒/.test(m[2])).map(m=>m[1]+": "+m[2]);
    check("bar B lines: every play line (coach, rule, twist, trade, promise) is at most 20 Han / 12 words in both languages",!over.length&&seen.size>=40,JSON.stringify({over,seen:seen.size}));
    check("bar B lines: the Show, coax, sulk, fish-tag and pause lines carry no seconds (director 10:45Z: the TIME chip is the one clock)",!clock.length,JSON.stringify(clock));
    for(const lang of ["zh","en"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3,3,3,3,3,3,3,3,3,3,3]),lang});try{const bad=[];
     for(let i=0;i<12;i++){await q.evaluate(i=>window.__PA_FEAT__.growCore.start(i),i);await q.waitForTimeout(250);const t=(await q.textContent("#coach")).trim(),han=(t.match(/[\u4e00-\u9fff]/g)||[]).length,w=t.split(/\s+/).length;
      if(lang==="zh"?han>20:w>12)bad.push((i+1)+": "+t);}
-    check(`bar B lines (${lang}): each of the 12 days opens with a coach line of at most ${lang==="zh"?"20 Han":"12 words"}`,!bad.length&&!errors.length,JSON.stringify({bad,errors}));}finally{await c.close().catch(()=>{});}}});
+    check(`bar B lines (${lang}): each of the 12 days opens with a coach line of at most ${lang==="zh"?"20 Han":"12 words"}`,!bad.length&&!errors.length,JSON.stringify({bad,errors}));}finally{await c.close().catch(()=>{});}}
+   // symptom (supervisor round 3): a hungry order pair on Day 3 at 390 and 320 zh, counted by real visibility: coach + one 先喂 tag, the ★3 line gone
+   const shown=q=>q.evaluate(()=>{const vis=e=>e&&e.getClientRects().length&&getComputedStyle(e).display!=="none"&&getComputedStyle(e).visibility!=="hidden"&&e.textContent.trim();
+    const co=document.getElementById("coach"),s3=document.getElementById("gStar3Hud"),tg=window.__PA_FEAT__.growCore.state().tags.filter(t=>/先喂|再喂|快冒泡了|要闹脾气了|feed first|bubble soon|sulks soon/.test(t||""));
+    return {coach:vis(co)?co.textContent.trim():"",s3:vis(s3)?s3.textContent.trim():"",tg,n:(vis(co)?1:0)+(vis(s3)?1:0)+tg.length};});
+   for(const [vw,vh] of [[390,844],[320,568]]){const {ctx:c,page:q,errors}=await newPage({save:GS([3,3]),lang:"zh",viewport:{width:vw,height:vh}});try{
+    await q.click("#overlay .gday[data-i='2']");await q.waitForTimeout(400);
+    await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles();p.fish.forEach((f,i)=>g.full(i));ro.forEach((x,i)=>{if(x.kind==='need')g.hungry(i);});});
+    const fr=[];for(let k=0;k<8;k++){await q.waitForTimeout(500);fr.push(await shown(q));}const pair=fr.filter(f=>f.tg.some(t=>/先喂/.test(t)));
+    check(`bar B symptom (zh ${vw}x${vh}, Day 3): a hungry order pair shows one 先喂 tag beside the coach line and the ★3 line is really gone (at most 2 texts every 0.5 s)`,pair.length>0&&pair.every(f=>!f.s3&&f.tg.length===1)&&fr.every(f=>f.n<=2)&&!errors.length,JSON.stringify({fr,errors}));}finally{await c.close().catch(()=>{});}
+   // symptom (supervisor round 3): Day 3's taught pause at 390 and 320 zh: the two labels apart and off every tag, coach blank, ★3 really hidden, no soon-line
+   for(const [vw,vh] of [[390,844],[320,568]]){const {ctx:c,page:q,errors}=await newPage({save:GS([3,3]),lang:"zh",viewport:{width:vw,height:vh}});try{
+    await q.click("#overlay .gday[data-i='2']");await q.waitForTimeout(400);const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+5,box.y+5);
+    await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles();p.fish.forEach((f,i)=>{if(ro[i].kind==='need'){g.hungry(i);g.feedFish(i);}});});
+    let st=null;for(let k=0;k<10&&!(st&&st.teach);k++){await q.waitForTimeout(300);st=await q.evaluate(()=>window.__PA_FEAT__.growCore.state());}
+    const sh=await shown(q),T=st&&st.teach,hit=T?(st.placed||[]).filter(p=>Math.abs(p.y-T.wy)<14&&Math.abs(p.x-T.wx)<p.hw+T.whw):[];
+    check(`bar B symptom (zh ${vw}x${vh}, Day 3 pause): the two choice labels sit apart and off every fish tag; coach blank, ★3 hidden, no soon-line`,!!T&&Math.abs(T.wy-T.fy)>=22&&!hit.length&&!sh.coach&&!sh.s3&&!sh.tg.length&&!errors.length,JSON.stringify({T,hit,sh,errors}));}finally{await c.close().catch(()=>{});}}}});
   await sec("a8d R2",async keep=>{
    // next round R2 (director 23:53Z): Day 2's card B states both outcomes before the pick and pays A − 2 after any wasted scoop
    for(const lang of ["en","zh"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3]),lang,viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");
@@ -917,7 +933,7 @@ try{
     const sk=await q.evaluate(()=>({t:window.__PA_FEAT__.growCore.state().tags.join(" | "),pops:window.__PA_FEAT__.growCore.state().pops.map(x=>x.t).join("|"),s:window.__PA_DEBUG__.peek().fish.map(f=>Math.round(f.sulk))}));
     const en=lang==="en";
     check(`a8 ${lang}: Day 2 B (7 of 7) says it has no spare scoop and what running out costs`,en?/^Take it: no spare scoop \(run out: half pay and no ★ Clean clear\)/.test(bet):/^选它：没有余量（用完了：只付一半，还丢 ★干净完成）/.test(bet),bet);
-    check(`8b ${lang}: who-first says only one can eat first, the other sulks`,en?/^One eats first: (orange|green|pink) \+10, (orange|green|pink) sulks 8 s/.test(who):/^只能先喂一条：先喂(橙鱼|绿鱼|粉鱼) \+10，(橙鱼|绿鱼|粉鱼)会闹 8 秒/.test(who),who);
+    check(`8b ${lang}: who-first says only one can eat first, the other sulks`,en?/^One eats first: (orange|green|pink) \+10, (orange|green|pink) sulks, water −15%$/.test(who):/^只能先喂一条：先喂(橙鱼|绿鱼|粉鱼) \+10，(橙鱼|绿鱼|粉鱼)会闹脾气，水 −15%$/.test(who),who);
     check(`8b ${lang}: a sulking fish says so on its tag with no tap and no seconds (director 10:45Z)`,sk.s.some(x=>x>0)&&(en?/sulking/:/在闹/).test(sk.t)&&!/\d+ ?s\b|\d+ ?秒/.test(sk.t)&&!/bubble soon|快冒泡了/.test(sk.pops),JSON.stringify(sk));}finally{await c.close().catch(()=>{});}}
    // E #3: no 1/2/3 on the food buttons in Grow & Show
    {const {ctx:c,page:q}=await open2();try{await q.click("#overlay .g-card[data-card='0']");await q.click("#growStart");await q.waitForTimeout(300);

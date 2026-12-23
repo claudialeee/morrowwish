@@ -637,8 +637,8 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   // and off every hunger bubble on show (drawn by the shared fish art about size+10 px above the fish, its number to the right)
   const bub=fs.map(f=>f.wait===0?{x:f.x+8,y:f.y-f.size-10,hw:28}:null).filter(Boolean);
   const free=(x,y,hw,k)=>!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13)&&!bub.some(b=>Math.abs(b.x-x)<b.hw+hw&&Math.abs(b.y-y)<20)&&(k==null||!onBody(x,y,hw,k));
-  const gCd=run&&run.mode==='grow'&&run.ext.growDays&&roles?gCountdownPick(run,fs,roles):null;
-  for(const k of fs.map((_,k)=>k).sort((a,b)=>(roles?pri[roles[a].kind]:1)-(roles?pri[roles[b].kind]:1))){const f=fs[k],ro=roles&&roles[k];
+  const gCd=gOneCd(run,fs,roles),gTk=gTeachK(run);
+  for(const k of fs.map((_,k)=>k).sort((a,b)=>(roles?pri[roles[a].kind]:1)-(roles?pri[roles[b].kind]:1))){if(k===gTk)continue;/* the taught fish's label sits on it */const f=fs[k],ro=roles&&roles[k];
    const role=ro?tr(l.growRole[ro.kind],{t:l.growTags[ro.target]}):'',s0=f.stage||0,nm=tr(l.growTagFmt,{s:'',n:f.growth||0,m:GROW_AT[ro&&ro.target>0?ro.target:Math.min(3,s0+1)]}).trim();
    // r4 #3: short tags on the fish that matter (order, ★, ♥, ready); a spare has none unless it is rare
    // E f38b1837 #2: a fish with no bubble says when it comes (a sulking one, how long it sulks), without a tap
@@ -1054,9 +1054,9 @@ Object.assign(T.en,{gWakeAt:'after order'});Object.assign(T.zh,{gWakeAt:'备齐�
 // A5 (director 12:27Z): Day 2 "Who first?" and the clouded water; Day 3 keeps the pairing (busy order, see GAMEPLAY-PLAN A5).
 const G_PAIR_DAY=1,G_PAIR_LAST=2,G_PAIR_HUNGER=2.6,G_PAIR_MUD=3;// Day 3: a sulk = 3 sludge (-21% water for 25 s)
 const G_CLOUD_START=5,G_CLOUD_RATE=2,G_CLOUD_CLEAR=.3,G_WHO_SHELLS=10,G_WHO_SULK=15;// director 12:40Z: -15%, so a fast N-first player can still keep 70%
-Object.assign(T.en,{gCloudRule:'Hungry fish cloud the water: feed fast to keep 70%',gWhoRule:'One eats first: {a} +10, {b} sulks 8 s, water −15%',
+Object.assign(T.en,{gCloudRule:'Hungry fish cloud the water: feed fast to keep 70%',gWhoRule:'One eats first: {a} +10, {b} sulks, water −15%',
  gWhoN:' · first: +10',gWhoU:' · second: sulks, water −15%',gWhoWon:'+10 shells!',gWhoLost:'Bonus lost'});
-Object.assign(T.zh,{gCloudRule:'饿着的鱼会弄浑水：快喂，保持 70%',gWhoRule:'只能先喂一条：先喂{a} +10，{b}会闹 8 秒，水 −15%',
+Object.assign(T.zh,{gCloudRule:'饿着的鱼会弄浑水：快喂，保持 70%',gWhoRule:'只能先喂一条：先喂{a} +10，{b}会闹脾气，水 −15%',
  gWhoN:' · 先喂 +10',gWhoU:' · 后喂会闹 · 水 −15%',gWhoWon:'+10 贝壳！',gWhoLost:'奖励没了'});
 const gWhoTag=(r,f)=>'';/* bar B: the who-first rule is said once, in the coach line (gWhoRule), not again on the tags */
 hook('fed',f=>{const r=run;if(!r||r.mode!=='grow'||r.index<G_PAIR_DAY||r.index>G_PAIR_LAST||!r.ext.growDays||r.cfg.tut)return;const e=r.ext.growDays,roles=growRoles(r),k=r.fish.indexOf(f);
@@ -1379,10 +1379,13 @@ function gBubN(r,f){if(!r||f.hunger>=0)return 0;if(r.cfg&&r.cfg.bonus==='grow'&&
 // the one countdown on screen: the fish closest to a sulk (with its cost), else the next bubble;
 /* director 10:45Z (bar B, one clock): no seconds on a tag, and the soon-line shows only in a fish's last G_SOON s */
 const G_SOON=3;
-function gCountdownPick(r,fs,roles){if(r&&r.ext&&r.ext.growDays&&r.ext.growDays.idle)return null;/* auditor 23:39Z rule H2: while the idle hold stops the clock no countdown shows (it could not come true) */let pre=null,bub=null;fs.forEach((f,k)=>{const ro=roles[k];if(!ro||ro.kind==='ready'||ro.kind==='spare')return;
+function gCountdownPick(r,fs,roles){if(r&&r.ext&&r.ext.growDays&&r.ext.growDays.idle)return null;{const T=r&&r.ext&&r.ext.growDays&&r.ext.growDays.coachTeach;if(T&&!T.go&&!r.ext.growDays.coaxTaught)return null;}/* the Day 3 teach pause holds the fish's timer, so no soon-line *//* auditor 23:39Z rule H2: while the idle hold stops the clock no countdown shows (it could not come true) */let pre=null,bub=null;fs.forEach((f,k)=>{const ro=roles[k];if(!ro||ro.kind==='ready'||ro.kind==='spare')return;
   const p=f.hunger>=0?gPreSulkN(r,f):0;if(p>0&&p<=G_SOON&&(!pre||p<pre.n))pre={k,n:p,kind:'pre'};const b=gBubN(r,f);if(b>0&&b<=G_SOON&&(!bub||b<bub.n))bub={k,n:b,kind:'bub'};});return pre||bub;}
+/* bar B: one instruction tag at a time: the soon-line gives way to a 先喂 tag on another fish */
+function gOneCd(r,fs,roles){if(!(r&&r.mode==='grow'&&r.ext.growDays&&roles))return null;const cd=gCountdownPick(r,fs,roles);return cd&&fs.some((g,j)=>j!==cd.k&&gPairTag(r,g,roles))?null:cd;}
+const gTeachK=r=>{const e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coachTeach;return T&&!T.go&&!e.coaxTaught&&state==='playing'?T.k:-1;};
 // aquarium-8 #2: every hungry pair of order fish is labelled: the one that sulks sooner first (the Who-first round keeps its own labels)
-function gPairTag(r,f,roles,raw){const e=r&&r.ext.growDays;if(!e||!roles||r.cfg.tut||f.hunger<0||f.sulk>0||(e.who&&!e.who.done)||!raw&&performance.now()-gWideLive<900)return '';
+function gPairTag(r,f,roles){const e=r&&r.ext.growDays;if(!e||!roles||r.cfg.tut||f.hunger<0||f.sulk>0||(e.who&&!e.who.done)||performance.now()-gWideLive<900)return '';
  const h=r.fish.filter((x,i)=>roles[i]&&roles[i].kind==='need'&&x.hunger>=0&&x.sulk<=0);if(h.length<2||!h.includes(f))return '';
  const left=x=>x.sp.peck+x.sp.starve*r.patience-x.hunger,first=h.reduce((a,b)=>left(b)<left(a)?b:a);return f===first?L().gPairFirst:'';}/* bar B: one tag (先喂) on the fish to feed; 再喂 is implied, so the tag is one text */
 hook('update',(dt,r)=>{if(r.mode!=='grow'||!(dt>0))return;for(const f of r.fish){if(f.hunger>=0||f.sulk>0){f._pc=null;f._br=null;continue;}
@@ -1443,8 +1446,8 @@ hook('draw',c=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coachTea
  c.save();c.font='900 14px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#073b45';
  const put=(t,x,y,col)=>{const hw=c.measureText(t).width/2+6;x=cap(x,hw,W-hw);c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y);return {x,y,hw};};
  const ft=put(l.gTeachFish,f.x,cap(f.y-f.size-34,top()+14,H-30),'#ffd86b');
- const wy=f.y>H*.55?cap(top()+60,14,H-30):H-70;put(tr(l.gTeachWater,{n:T.n}),W/2,Math.abs(wy-ft.y)<30?wy+40:wy,'#cfe3ff');
- lastTeach={fish:l.gTeachFish,water:tr(l.gTeachWater,{n:T.n})};c.restore();});
+ /* the water label goes where it is farthest from the fish label and every fish and its tag (320 px tanks are short) */const ys=[ft.y].concat(...r.fish.map(g=>[g.y,g.y-g.size-12])),cs=[.08,.3,.55,.8,.95].map(q=>cap(top()+q*(H-top()),top()+14,H-24)),d=y=>Math.min(...ys.map(v=>Math.abs(v-y))),wy=cs.reduce((a,b)=>d(b)>d(a)?b:a),wt=put(l.gTeachWater,W/2,wy,'#cfe3ff');
+ lastTeach={fish:l.gTeachFish,water:l.gTeachWater,fy:Math.round(ft.y),wy:Math.round(wt.y),wx:Math.round(wt.x),whw:Math.round(wt.hw)};c.restore();});
 let lastTeach=null;
 hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coachTeach;if(!T||T.go||e.coaxTaught)return;
  if(r.fish.some(f=>f.sulk<=0&&Math.min(Math.hypot(x-f.x,y-f.y)-f.size,gBubD(f,x,y))<31))return;T.go=true;hud();return false;});
@@ -1911,9 +1914,9 @@ if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,shells:run.she
  patience:run.patience,sulks:run.sulks|0,fish:run.fish.map(f=>({kind:KINDS[f.type],stray:!!f.stray,type:f.type,stage:f.stage,growth:f.growth,x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,content:f.content,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:[],current:run.rules.current,ventOn:false}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 
-/* bar B (PLAN.md): the 先喂 tag on the fish to feed first is one instruction text; while it shows the ★3 line hides (Days 1-3), so with
-   the coach line at most 2 show. A tank-wide pop (900 ms) holds the tag (gPairTag). Registered last, so it runs after every other hud hook */
-hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playing'||!r.cfg.order?.fish?.length)return;const ro=growRoles(r);if(!r.fish.some(f=>gPairTag(r,f,ro)))return;
+/* bar B (PLAN.md): an instruction tag (先喂 on the fish to feed first, or one fish's 快冒泡了 / 要闹脾气了) is one text; while it shows the ★3 line
+   hides (Days 1-3), so with the coach line at most 2 show. A tank-wide pop (900 ms) holds the tag (gPairTag). Registered last, so it runs after every other hud hook */
+hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playing'||!r.cfg.order?.fish?.length)return;const ro=growRoles(r);if(!r.fish.some(f=>gPairTag(r,f,ro))&&!gOneCd(r,r.fish,ro))return;
  const s3=$('gStar3Hud');if(s3)s3.hidden=true;});
 size();setLang(lang,true);choose(0);show(homeFor('grow'));hud();previous=performance.now();requestAnimationFrame(animate);
 })();

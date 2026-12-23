@@ -266,6 +266,8 @@ body.grow-ui:not(.tut-food) .foods.tray{visibility:hidden}
 /* aquarium-8d rule J2: the third star's skill term on the HUD (goal chip), flipped at the first waste */
 .g-star3-hud{display:block;font-size:11px;line-height:1.2;font-weight:800;color:#ffe08a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-star3-hud.lost{color:#ffb3a0}
+/* bar B: [hidden] must win over display:block (the teach pause and the 先喂 tag hide this line) */
+.g-star3-hud[hidden]{display:none}
 .g-star3,.g-tomorrow{font-weight:700}
 /* aquarium-8d: at 320x568 the third Day 4 card clears the pinned bar after the picks (cards 38 px, tighter gaps); the J2 line stays one small line */
 @media (max-height:600px){.overlay .card.g-map.board .g-board{gap:3px;margin:2px 0}
