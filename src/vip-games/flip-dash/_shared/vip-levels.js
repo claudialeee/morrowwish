@@ -4,65 +4,47 @@
 // Per level: speed px/s, timeLimit s (star 3), length = finish x. Tune a level on its header line, objects one per line.
 // Laser cycle: off s of warning then on s of firing, offset by phase s (off 0 = always on). Boss n = lasers after it.
 window.FD_LEVELS=[
- {id:"L01",story:{nar:{en:"I'm Qing. Upstairs and downstairs haven't spoken in years.",cn:"我是小青。楼上和楼下，很久没说过话了。"},letter:{en:"Letter: \"Anyone still up there?\" Reply: \"Yes.\"",cn:"信：『楼上的人，你们还在吗？』回信：『在。』"},hook:{en:"Next: someone is waiting in the pinch point",cn:"下一关：有人在夹缝里等你"}},name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:28.2,length:9000,boss:false,easy:true,rule:{gold:4,air:true},
-  // fd-8 teaching forks (upgrade.js): from x-lead (default 300) to x+w the world runs at 30% with the prompt until the
-  // player taps; it prompts on each try until one tap in it, at most 3 untapped tries. F2 starts after the 5235 wall (R19-1).
-  teach:[{x:2930,w:360,lead:270,en:"TAP · +1 GOLD",cn:"点一下 · +1 金星"},{x:5400,w:180,lead:120,en:"TAP · BOOST",cn:"点一下 · 加速"}],
+ {id:"L01",story:{nar:{en:"I'm Qing. Upstairs and downstairs haven't spoken in years.",cn:"我是小青。楼上和楼下，很久没说过话了。"},letter:{en:"Letter: \"Anyone still up there?\" Reply: \"Yes.\"",cn:"信：『楼上的人，你们还在吗？』回信：『在。』"},hook:{en:"Next: someone is waiting in the pinch point",cn:"下一关：有人在夹缝里等你"}},name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:28.2,length:9000,boss:false,easy:true,rule:{gold:4},
+  // Bar A (director 06:00Z): L01 teaches the flip only. Its forks, boost rails and mid-air star are scenery (no prompt,
+  // no teaching-fork slow-down); they still give or cost stars, and the card names what was missed.
   // Guided (upgrade.js): the prompts shown, in order, when the world slows before a crash; a hit rewinds instead.
   guide:[{en:"TAP TO FLIP",cn:"点一下 · 翻转"},{en:"TAP · DODGE THE WALL",cn:"点一下 · 躲开墙"}],
-  // Coach lines (stranger runs 4189729f): each names a thing on screen and sits about 130 px before it, so line and
-  // target share the screen (review R9-1); each new thing (pink blocks, gold stars, the mid-air double tap, the boost
-  // rail, a middle-lane star row) is named before it arrives.
+  // Coach line: only the run-out wall line is left (bar A); the flip itself is taught by the guide prompts above.
   objects:[
   // fd-8 (CORE-LOOP-AUDIT section 4): 2 free gold (1200, the 4005 hover) and 5 forks with no wall: a gold side and a
   // short rail-only boost (from 130 px before the gold to 50 px after it), so one run cannot take both sides of a fork
   // (a lane switch covers 145 px, 290 px boosted; test t9b). Star 2 needs 4 gold, star 3 the time limit.
-  {t:"text",x:1070,y:250,en:"DODGE PINK BLOCKS · GRAB GOLD ★",cn:"躲开粉色方块 · 收集金色 ★"},
   {t:"star",x:1200,y:126},
   {t:"wall",x:1200,from:"floor",n:1},
   {t:"wall",x:2145,from:"ceil",n:1},
   {t:"wall",x:2625,from:"floor",n:1},
-  {t:"text",x:2400,y:250,en:"BOOST RAIL: TOUCH IT TO SPEED UP · WATCH AHEAD",cn:"加速轨道：碰到就变快 · 小心前面"},
   // F1 (taught): the runner is on the ceiling; the gold is on the floor side.
-  {t:"text",x:2900,y:250,en:"FORK: GOLD OR BOOST, PICK ONE",cn:"岔口：金星或加速，选一边"},
   {t:"boost",x:2975,w:180,rail:"ceil"},
-  {t:"text",x:3010,y:215,en:"BOOST -1.2s",cn:"加速 -1.2 秒",mark:true},
   {t:"star",x:3105,y:410},
-  {t:"text",x:3105,y:320,en:"+1 GOLD",cn:"+1 金星",mark:true},
-  {t:"text",x:3875,y:250,en:"MIDDLE ★: TAP, TAP AGAIN MID-AIR",cn:"中间的 ★：点一下，空中再点",arc:true},
   {t:"star",x:4005,y:250,air:true},  // rule J2: star 3 also needs this one, caught mid-air
   {t:"wall",x:4905,from:"ceil",n:1},
   {t:"wall",x:5235,from:"floor",n:1},
   // F2 (taught): the runner is on the ceiling; the boost is on the floor side.
   {t:"boost",x:5400,w:180,rail:"floor"},
-  {t:"text",x:5440,y:320,en:"BOOST -1.2s",cn:"加速 -1.2 秒",mark:true},
   {t:"star",x:5530,y:126},
-  {t:"text",x:5530,y:215,en:"+1 GOLD",cn:"+1 金星",mark:true},
   {t:"wall",x:6465,from:"floor",n:1},
   {t:"wall",x:7185,from:"ceil",n:1},
   // F3: a +2 gold pair up top against a short floor boost.
-  {t:"text",x:7250,y:250,en:"+2 GOLD OR BOOST",cn:"+2 金星或加速"},
   {t:"boost",x:7310,w:160,rail:"floor"},
-  {t:"text",x:7340,y:360,en:"BOOST -1.2s",cn:"加速 -1.2 秒",mark:true},
   {t:"star",x:7400,y:126},
   {t:"star",x:7460,y:126},
-  {t:"text",x:7480,y:200,en:"+2 GOLD",cn:"+2 金星",mark:true},
   // F4 and F5: free picks.
   {t:"boost",x:7770,w:180,rail:"floor"},
-  {t:"text",x:7810,y:320,en:"BOOST -1.2s",cn:"加速 -1.2 秒",mark:true},
   {t:"star",x:7900,y:126},
-  {t:"text",x:7900,y:215,en:"+1 GOLD",cn:"+1 金星",mark:true},
   {t:"boost",x:8220,w:180,rail:"ceil"},
-  {t:"text",x:8260,y:215,en:"BOOST -1.2s",cn:"加速 -1.2 秒",mark:true},
   {t:"star",x:8350,y:410},
-  {t:"text",x:8350,y:320,en:"+1 GOLD",cn:"+1 金星",mark:true},
   // The run-out: two walls 300 px apart at the level's own speed. The words are in the one hint row only (director
   // 19:01Z item 6: no floating TAP labels on the field; scorer E read them as places to tap).
   {t:"text",x:8810,y:250,en:"WALL ON YOUR SIDE? FLIP TO THE OTHER",cn:"墙在哪边，就翻到另一边"},
   {t:"wall",x:8640,from:"floor",n:1},
   {t:"wall",x:8940,from:"ceil",n:1}
  ]},
- {id:"L02",story:{nar:{en:"The track narrows. Don't let the letters scatter.",cn:"轨道变窄了。小心，别把信撞散。"},letter:{en:"Letter: \"Are you a carrier too?\" - a pink voice",cn:"信：『你也是送信的吗？』—— 一个粉色的声音"},hook:{en:"Next: letters fall, catch them in mid-air",cn:"下一关：信会往下掉，在半空接住它们"}},name:{en:"Pinch Point",cn:"夹缝"},speed:310,step:{x:4600,k:1.15},timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
+ {id:"L02",story:{nar:{en:"The track narrows. Don't let the letters scatter.",cn:"轨道变窄了。小心，别把信撞散。"},letter:{en:"Letter: \"Are you a carrier too?\" - a pink voice",cn:"信：『你也是送信的吗？』—— 一个粉色的声音"},hook:{en:"Next: letters fall, catch them in mid-air",cn:"下一关：信会往下掉，在半空接住它们"}},name:{en:"Pinch Point",cn:"夹缝"},speed:310,step:{x:4600,k:1.15,quiet:1},timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
   {t:"text",x:1273,y:250,en:"PINK BLOCK: FLIP TO THE OPEN SIDE",cn:"粉色方块：翻到空着的一边"},
   {t:"star",x:1403,y:126},
   {t:"block",x:1403,y:436},
@@ -70,18 +52,14 @@ window.FD_LEVELS=[
   {t:"block",x:2050,y:392},
   {t:"wall",x:2400,from:"ceil",n:1},
   {t:"block",x:2750,y:450},
-  {t:"text",x:2850,y:330,en:"BOOST RAIL: TOUCH IT TO SPEED UP",cn:"加速轨道：碰到就加速"},
   {t:"boost",x:2950,w:341},
   // Plan rev 2 item 7 (signed 01:10Z): fork SHIELD or +1 GOLD, one each side at one x (the shield was at 5150), after
   // the boost rail (its BOOST labels run to 3230). The two side labels sit 100 px apart, so they stack when upright.
   // The FORK line holds the row from x 2600 (BOOST RAIL keeps it before that), so it is up before the BOOST! toast.
-  {t:"text",x:3000,from:2600,y:250,en:"FORK: SHIELD OR GOLD, PICK ONE",cn:"岔口：护盾或金星，选一边"},
   // Gold up top, shield on the floor: the floor wall at 3600 is 220 px on (0.35 s boosted), so a floor rider meets it
   // with the shield it just took, and the gold side stays on the open rail (timing check: sloppy L02 died here).
-  {t:"text",x:3330,y:336,en:"SHIELD SAVES A HIT · NO ★2",cn:"护盾挡一次 · 没有二星",mark:true},
   {t:"shield",x:3380,y:410},
   {t:"star",x:3380,y:126},
-  {t:"text",x:3430,y:200,en:"+1 GOLD",cn:"+1 金星",mark:true},
   {t:"star",x:3600,y:126},
   {t:"wall",x:3600,from:"floor",n:1},
   {t:"wall",x:4000,from:"ceil",n:1},
@@ -116,11 +94,8 @@ window.FD_LEVELS=[
   {t:"star",x:1889,y:410},
   {t:"text",x:2017,y:250,en:"FLIP, FLIP AGAIN: HANG IN THE AIR FOR STARS",cn:"翻转再翻转：悬在空中拿星星"},
   {t:"star",x:2315,y:268},
-  {t:"text",x:2450,from:2217,y:250,en:"FORK: FAST GAP OR SAFE LANE",cn:"岔口：窄缝加速或稳路"},
   {t:"block",x:2465,y:106},
   {t:"boost",x:2657,w:320,rail:"ceil"},
-  {t:"text",x:2757,y:200,en:"BOOST · TIGHT GAP",cn:"加速 · 窄缝",mark:true},
-  {t:"text",x:2877,y:336,en:"SAFE · SLOWER",cn:"稳 · 慢一点",mark:true},
   {t:"block",x:3105,y:106},
   {t:"block",x:3617,y:268},
   {t:"star",x:4001,y:126},

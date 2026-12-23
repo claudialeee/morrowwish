@@ -326,7 +326,7 @@ function prep(lv){
   // rail:"floor"|"ceil" makes a boost count only on that rail (the other lane is the star lane); no rail: both.
   else if(o.t==="boost")W.boosts.push({x,w:Math.max(20,num(o.w,400)),rail:o.rail==="floor"?"f":o.rail==="ceil"?"c":""});
   // A text is a coach line (its own row, see draw) unless mark:true: then a label at (x, y) in the lanes, beside a thing.
-  else if(o.t==="text")W.texts.push({x,y:num(o.y,268),en:String(o.en||""),cn:String(o.cn||o.en||""),arc:o.arc===true,coach:o.mark!==true,from:num(o.from,x-700),lane:o.lane==="floor"?"f":o.lane==="ceil"?"c":""});
+  else if(o.t==="text")W.texts.push({x,y:num(o.y,268),en:String(o.en||""),cn:String(o.cn||o.en||""),arc:o.arc===true,mark:o.mark===true,coach:o.mark!==true,from:num(o.from,x-700),lane:o.lane==="floor"?"f":o.lane==="ceil"?"c":""});
   else if(o.t==="boss")W.bosses.push({x,n:Math.max(1,Math.floor(num(o.n,1)))});
   // Gravity lock: taps do nothing while the runner's world x is inside [x, x+w]. Its label is a level text line.
   else if(o.t==="lock"){const w=Math.max(20,num(o.w,400));W.locks.push({x,w});W.texts.push({x,y:268,en:"GRAVITY LOCKED",cn:"重力锁定"},{x:x+w,y:268,en:"FLIPS BACK ON",cn:"可以翻转了"});}
@@ -710,7 +710,7 @@ tick(dt){
  if(guided){
   // Scorer A flip-dash-10 item 2 (H2, en #033-034): the prompt goes the moment a tap would no longer save the runner, so
   // it is never up while tapping cannot avoid the hit (the rewind and the auto flip follow, as before).
-  if(guideOn){if(pending>0||!flipSafeIn(S,W,3,24)){guideOn=false;if(toast&&toast.gd)toast=null;}}
+  if(guideOn){if(pending>0||!flipSafeIn(S,W,3,24)){if(pending===0)tgtY=null;guideOn=false;if(toast&&toast.gd)toast=null;}}
   else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,30)&&flipSafeIn(S,W,3,24)){
    const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;
    say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);toast.gd=1;if(Array.isArray(W.lv.guide)){tgtY=S.g==="f"?CEIL:FLOOR;tgtT=0;}}
@@ -784,8 +784,9 @@ tick(dt){
  // Rule J3: a level's speed step says itself once a run, where it starts; its notices wait for a cue or the rewind line (round 25).
  if(tgtY!==null&&!guideOn){tgtT+=dt;if(Math.abs(S.y-tgtY)<=6||tgtT>1.2)tgtY=null;}
  const spQ=!cueUp()&&!(toast&&toast.life>1e-6&&toast.rw);
- if(S&&!ended&&!crash&&spQ&&W.lv.step&&!stepSaid&&!stepOff&&PX+S.dist>=W.lv.step.x){stepSaid=true;say("SPEED +15%","加速 15%",1.8);toast.wn=1;}
- if(S&&!ended&&!crash&&spQ&&stepOff&&!offSaid){offSaid=true;say("SPEED BACK TO NORMAL · 3 HITS","恢复原速 · 撞了 3 次",1.8);toast.wn=1;}
+ // A quiet step (L02, bar A: the speed-up is said on the L01 card instead) changes the speed with no toast.
+ if(S&&!ended&&!crash&&spQ&&W.lv.step&&!W.lv.step.quiet&&!stepSaid&&!stepOff&&PX+S.dist>=W.lv.step.x){stepSaid=true;say("SPEED +15%","加速 15%",1.8);toast.wn=1;}
+ if(S&&!ended&&!crash&&spQ&&stepOff&&!offSaid&&!(W.lv.step&&W.lv.step.quiet)){offSaid=true;say("SPEED BACK TO NORMAL · 3 HITS","恢复原速 · 撞了 3 次",1.8);toast.wn=1;}
  // Story chapter 1: the level's letter line, once a try, after its first gold star, as soon as no other line is up.
  if(S&&!ended&&!crash&&S.lq&&!S.lt&&!guideOn&&!(toast&&toast.life>1e-6)){const q=W.lv.story.letter;S.lt=1;S.lq=0;say(q.en,q.cn,1.8);}
  if(toast){toast.life-=dt;while(toast&&toast.life<=1e-6)toast=toast.then||null;}
@@ -871,7 +872,7 @@ draw(){
  // A label with a lane (the two-wall TAP labels) shows only while the ball is on that side, and upright it sits on
  // the ball's side, so it never reads "tap now" beside the far wall (director 17:12Z item 3).
  for(const o of W.texts){if(o.coach||o.lane&&o.lane!==S.g)continue;const lab=L(o.en,o.cn),[x,y]=P?[o.lane?at(o.x,o.lane==="f"?340:196)[0]:270,960-sxOf(o.x)]:[sxOf(o.x),Math.max(120,Math.min(420,o.y))];
-  if(P?y>130&&y<NEAR:x-textW(lab,20)/2<990&&ahead(x,lab,20))labels.push([x,y,lab,20,0,0,o.mark?"m":"t"]);}
+  if(P?y>130&&y<NEAR:x-textW(lab,20)/2<990&&ahead(x,lab,20))labels.push([x,y,lab,20,0,0,o.mark?"m":"t",o.x]);}
  {const fx=W.length+PX;if(on(fx)){const s=sxOf(fx);
   for(let y=104;y<432;y+=64){if(P){const X=mapX(y);if(920-s>=TOP&&960-s<=BOT)line(X,960-s,X,920-s,"#85e9ff35",4);}else line(s,y,s+40,y,"#85e9ff35",4);}
   const [x,y]=P?[270,960-s-30]:[s,268],lab=L("FINISH","终点");if(P?y>130&&y<NEAR:ahead(x,lab,24))labels.push([x,y,lab,24,0,0,"f"]);}}
@@ -880,13 +881,17 @@ draw(){
  // the crash line or the coach line) comes first; then the fork side marks, the lane labels and FINISH (nearest the
  // runner first); then the narrator line, the generic status line, the BOOST rail tags and the ghost label.
  // Symbols ((·), the target) do not count and always draw.
+ // A fork's two side marks are one place (review 34): they draw together or not at all. While they are on screen they
+ // take both slots and the coach line waits (a toast or the crash line hides them instead).
  const tOn=!!(toast&&toast.life>1e-6),RXc=PX+S.dist;let coach=null;
- if(!tOn&&!(crashShow>0))for(const o of W.texts)if(o.coach&&RXc>=o.from&&RXc<=o.x+200)coach=o;
+ const tgL=labels.find(q=>q[5]),lsee=labels.filter(q=>!tgL||q===tgL||Math.abs(q[0]-tgL[0])>=70||Math.abs(q[1]-tgL[1])>=34),
+  lnear=q=>P?Math.abs(q[1]-750):Math.abs(q[0]-PX),lkind=k=>lsee.filter(q=>q[6]===k).sort((a,b)=>lnear(a)-lnear(b)),lshow=new Set(),lmk0=lkind("m").slice(0,2),
+  lmk=lmk0.length===1&&W.texts.some(o=>o.mark&&o.x!==lmk0[0][7]&&Math.abs(o.x-lmk0[0][7])<=200)?[]:lmk0;
+ if(!tOn&&!(crashShow>0)&&!lmk.length)for(const o of W.texts)if(o.coach&&RXc>=o.from&&RXc<=o.x+200)coach=o;
  const hintOn=tOn||crashShow>0||!!coach,tn=tries[W.lv.id||"#"+idx]||1,sty=W.lv.story,narW=!!(sty&&sty.nar&&tn<=1&&!W.lv.daily&&S.t<5);
  let bud=hintOn?1:2;
- const tgL=labels.find(q=>q[5]),lsee=labels.filter(q=>!tgL||q===tgL||Math.abs(q[0]-tgL[0])>=70||Math.abs(q[1]-tgL[1])>=34),
-  lnear=q=>P?Math.abs(q[1]-750):Math.abs(q[0]-PX),lkind=k=>lsee.filter(q=>q[6]===k).sort((a,b)=>lnear(a)-lnear(b)),lshow=new Set();
- for(const q of [...lkind("m"),...lkind("t"),...lkind("f")])if(bud>0){lshow.add(q);bud--;}
+ if(lmk.length&&bud>=lmk.length)for(const q of lmk){lshow.add(q);bud--;}
+ for(const q of [...lkind("t"),...lkind("f")])if(bud>0){lshow.add(q);bud--;}
  const narOn=narW&&bud>0;if(narOn)bud--;
  const stOn=!hintOn&&bud>0;if(stOn)bud--;
  for(const q of lkind("b"))if(bud>0){lshow.add(q);bud--;}
@@ -940,7 +945,7 @@ draw(){
  // pace (elapsed - limit x progress), "SLOW" while behind. A goal met gets a ★ and turns cyan. Other levels unchanged.
  const RU=W.lv.rule&&!W.lv.daily;
  if(RU){const G=W.lv.rule.gold,gOk=S.got>=G&&!S.af,pace=sec-W.limit*frac,pOk=pace<=0;
-  // Short board form; the status line under the board says it in words (status()).
+  // Short board form (the status line under the board names the level only, bar B).
   txt(P?78:880,P?46:36,L("GOLD ","金 ")+S.got+"/"+G+(gOk?" ★":""),20,gOk?"#bff2ff":"#ffce65");
   txt(P?452:730,P?46:36,pOk?L(tText(-pace)+"s AHEAD ★","比目标快 "+tText(-pace)+" 秒 ★"):L(tText(pace)+"s BEHIND","比目标慢 "+tText(pace)+" 秒"),P?16:18,pOk?(P?"#e0faff":"#bff2ff"):"#ffb6c8");}
  else{txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
