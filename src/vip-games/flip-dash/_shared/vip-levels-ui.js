@@ -361,6 +361,7 @@ function resultRows(){
   return lead(out,hint);}
  out.push((r.cleared?L("LEVEL "+n+" CLEARED · ","第 "+n+" 关通过 · "):L("LEVEL "+n+" NOT CLEARED · ","第 "+n+" 关未通过 · "))+nameOf(r.index));
  // Plan rev 2 (C3): a lost run's card (from L03, every 3rd loss in a row) gives one tip for what ended it, under the header.
+ // lead() puts the hint row 2nd, so the tip is row 3: render() shows one more row on the card face for it (tipR).
  if(!r.cleared&&r.cause)out.push(r.cause==="beams"?L("TIP: beams on both rails never go off, pass them mid-flip, in the middle","提示：两边常亮光束不会熄灭，翻转到一半时从中间穿过"):r.cause==="beam"?L("TIP: a steady beam never goes off, flip to its open side early","提示：常亮光束不会熄灭，提前翻到空着的一边"):r.cause==="laser"?L("TIP: wait for the beam's countdown, cross while it is off","提示：看光束倒计时，熄灭时再过"):L("TIP: flip a beat earlier, before the pink block reaches you","提示：早一点翻转，别等方块到面前"));
  // fd-8 levels: one checklist row, each goal with its number, then one line that says how to earn a missing star.
  const lvF=levels()[r.index]||{};
@@ -456,7 +457,7 @@ function render(){
  if(ok){paintGrid(u.grid);rows(u.stInfo,startRows());}
  rows(u.skHead,skins().length?[L("RUNNER COLOURS","跑者配色")]:[]);paintSkins(u.sk);
  // fd-8 levels: the title, the goal checklist and its fix line all on the card face (director 17:12Z item 2).
- const lvC=last&&!last.daily&&(levels()[last.index]||{}).rule,rr=resultRows(),cut=Math.min(lvC?(last.index===0&&last.cleared?4:3):2,rr.length);rows(u.rsRows,rr.slice(0,cut));rows(u.rsMore,u.more?rr.slice(cut):[]);
+ const lvC=last&&!last.daily&&(levels()[last.index]||{}).rule,rr=resultRows(),tipR=last&&!last.daily&&!last.cleared&&last.cause?1:0,cut=Math.min((lvC?(last.index===0&&last.cleared?4:3):2)+tipR,rr.length);rows(u.rsRows,rr.slice(0,cut));rows(u.rsMore,u.more?rr.slice(cut):[]);
  setText(u.moreBtn,u.more?L("LESS ▴","收起 ▴"):L("MORE ▾","更多 ▾"));u.moreBtn.setAttribute("aria-expanded",u.more?"true":"false");
  u.moreBtn.hidden=rr.length<=cut&&!u.more;
  u.shareBtn.hidden=!(shownView()==="levels"&&last&&resultShown()&&last.beatBest===true);setText(u.shareBtn,L("SHARE ↗","分享 ↗"));
