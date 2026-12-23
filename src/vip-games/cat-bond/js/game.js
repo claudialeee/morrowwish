@@ -1633,7 +1633,7 @@ class Game {
     {
       const me=b.me?.(),e=b.firstBattleManual?(b.liveEnemies?.()||[])[0]:null;
       const cue=!!(e&&me&&!e._f1FirstDone&&b.warnCue?.(e,me));
-      if(cue){const d=Math.hypot(me.x-e.x,me.y-e.y)||1,k=.55+.45*Math.sin((b.t||0)*14);b._f1StickBack={x:(me.x-e.x)/d*k,y:(me.y-e.y)/d*k};}
+      if(cue){const d=Math.hypot(me.x-e.x,me.y-e.y)||1,k=.55+.45*Math.sin(((b.t||0)+(b._f1FreezeT||0))*14);b._f1StickBack={x:(me.x-e.x)/d*k,y:(me.y-e.y)/d*k};}
       else b._f1StickBack=null;
       document.getElementById('battle-touch-joystick')?.classList.toggle('cb-stick-back',cue);
     }
@@ -1766,9 +1766,12 @@ class Game {
       // (GAMEPLAY-PLAN addendum, day4: criterion 2 returned because the player did not always know what to do next).
       const goal=!step&&!showcase?this.battleGoalLine(b):'';
       // Hard bar B (day7): while the 「继续攻击，收服它！」 banner pops, it is the one goal line on screen.
-      coachCard.hidden=(!step&&!showcase&&!goal)||this.battleHelpOpen||(b._captureBanner>0&&!b.captureSeq&&!b.befriendPick&&!b.befriendResult);
+      const lesson=b._f1LessonLine||'';   // PA day12: the freeze-frame lesson line takes the one coach slot
+      coachCard.classList.toggle('cb-now-pulse',!!lesson&&!b._f1Freeze);
+      coachCard.hidden=lesson?false:(!step&&!showcase&&!goal)||this.battleHelpOpen||(b._captureBanner>0&&!b.captureSeq&&!b.befriendPick&&!b.befriendResult);
       coachCard.classList.toggle('is-goal',!!goal);
-      if(step||showcase||goal){
+      if(lesson){if(coachCard.textContent!==lesson)coachCard.textContent=lesson;}
+      else if(step||showcase||goal){
         const chinese=window.MorrowwishI18n?.get?.()==='zh';
         const message=goal?goal:showcase
           ?(chinese?(b.autoMode?'💞 合击已就绪！小猫即将释放，也可点击合击。':this.isTouch?'💞 合击已就绪！点右上角「双猫合击！」。':'💞 合击已就绪！按 F 或点击合击。')

@@ -4852,8 +4852,32 @@ class CaptureBattle {
   }
 
   // ---------------- update ----------------
+  tickF1Freeze(dt) {
+    this._f1FreezeT = (this._f1FreezeT || 0) + (dt || 0);   // real time while frozen (the stick nub keeps pulsing)
+    const e = this._f1Freeze, me = this.me?.(), K = this.game.keys || {}, joy = this.game.joystick;
+    const en = window.MorrowwishI18n?.get?.() !== 'zh', touch = !!this.game.isTouch;
+    this._f1LessonLine = touch ? (en ? 'Push the stick away to dodge!' : '\u5f80\u53cd\u65b9\u5411\u63a8\u6447\u6746\uff0c\u8eb2\u5f00\uff01')
+      : (en ? 'Press away from it to dodge!' : '\u6309\u65b9\u5411\u952e\u5f80\u53cd\u65b9\u5411\u8eb2\u5f00\uff01');
+    let mx = 0, my = 0;
+    if (K['w'] || K['arrowup']) my -= 1;
+    if (K['s'] || K['arrowdown']) my += 1;
+    if (K['a'] || K['arrowleft']) mx -= 1;
+    if (K['d'] || K['arrowright']) mx += 1;
+    if (joy && joy.active && (Math.abs(joy.dx) > 0.15 || Math.abs(joy.dy) > 0.15)) { mx += joy.dx; my += joy.dy; }
+    if (!e || !e.alive || !me) { this._f1Freeze = null; this._f1LessonLine = null; return; }
+    const ax = me.x - e.x, ay = me.y - e.y, al = Math.hypot(ax, ay) || 1, ml = Math.hypot(mx, my);
+    if (ml > 0 && (mx * ax + my * ay) / (al * ml) > 0.3) {   // the player pushed away: resume, and this strike is the read
+      this._f1Freeze = null; this._f1LessonLine = null;
+      e._f1LessonRead = true; e._f1Touched = true; e._f1Stepped = true;
+    }
+  }
+
   update(dt) {
     if (this.done) return;
+    // PA day12 (C RETURN ea8bfecc): fight 1's first wind-up is a freeze-frame lesson. Time stops with the wild cat
+    // holding its wind-up, one line says to push away, the stick pulses away, and play resumes only on an away input.
+    if (this._f1Freeze) { this.tickF1Freeze(dt); return; }
+    if (this._f1NowT > 0) { this._f1NowT = Math.max(0, this._f1NowT - dt); if (!this._f1NowT) this._f1LessonLine = null; }
     const realDt = dt;                 // unscaled frame time for cinematic timers
     // Trait system: per-frame poll for traits that need position/stillness/field
     // checks. Each team cat gets its trait polled; trait effect/condition decides
@@ -5202,6 +5226,8 @@ class CaptureBattle {
         const armed = e.swipeCd > 0;
         const reach1 = !!me1 && Math.hypot(me1.x - e.x, me1.y - e.y) < (e.r || 20) + (me1.r || 20) + 8;
         if (armed) { e.swipeCd -= dt; if (reach1) e._f1Touched = true; }      // was my cat in claw reach during the wind-up?
+        // PA day12: the first wind-up that reaches the warning freezes the game once (the lesson); later ones are free.
+        if (armed && near1 && !e._f1LessonRead && !e._f1FirstDone && !this._f1Freeze && e.swipeCd > 0 && e.swipeCd < 0.6 && this.warnCue(e, me1)) this._f1Freeze = e;
         // C RETURN 1dfde586 part (b) (day11): a read is MY input stepping away (stick or keys pointing away from the wild cat)
         // during the wind-up, or a dodge. Hit knockback that shoves the wild cat out of reach while I mash does not count.
         if (armed && me1 && (me1._mvx || me1._mvy)) {
@@ -5214,7 +5240,8 @@ class CaptureBattle {
           // C HOLD 1dfde586 (day10): fight 1's FIRST strike always whiffs, even on a player who stands still, and opens the
           // gold ring, so a masher sees the loop once; from the second 「！」 on, it is the player's own read.
           // It is spent only on a strike that resolves near my cat (one that would land or pounce), never on one I already left.
-          const firstFree = !e._f1FirstDone && near1; if (firstFree) e._f1FirstDone = true;
+          // PA day12: the free whiff is now the lesson strike only (the player pushed away during the freeze).
+          const firstFree = !!e._f1LessonRead && !e._f1FirstDone; if (firstFree) e._f1FirstDone = true;
           // Supervisor day8 r2/r3: a cat that kept its distance through the wind-up gets POUNCED: the wild cat lunges
           // up to 160 px, which covers the whole 200 px wind-up band, so no standing-off spot is safe.
           if (!firstFree && !e._f1Touched && near1 && !reach1 && !(me1.inv > 0)) {
@@ -5240,6 +5267,7 @@ class CaptureBattle {
           const read1 = (e._f1Touched && e._f1Stepped && !inReach1) || dodged1;   // day11: my own step away, or a dodge
           e._f1Touched = false; e._f1Stepped = false; e._warnUntil = 0;                                   // the 「！」 clears as the strike resolves
           if (near1) e._f1Strikes = (e._f1Strikes || 0) + 1;                       // C day8: the bar holds until 2 strikes
+          if (!landed && firstFree) { this._f1NowT = 1.0; this._f1LessonLine = window.MorrowwishI18n?.get?.() !== 'zh' ? 'Hit it now!' : '\u73b0\u5728\u6253\uff01'; }
           if (!landed && (firstFree || (near1 && read1))) { e._openT = 1.0; e._opens = (e._opens || 0) + 1; this.vfx.ring?.(e.x, e.y, { r0: (e.r || 20) + 26, vr: -40, life: 1.0, color: '#ffd166', width: 3 }); }
           e.swipeCd = near1 ? 1.6 : 0;                                            // 0.9 s quiet, then the next 0.7 s wind-up
         }

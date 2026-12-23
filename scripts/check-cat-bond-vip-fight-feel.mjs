@@ -112,6 +112,17 @@ function fight(cc, { species = 'doudou', team = ['tangyuan'], duo = false } = {}
   return game.battle;
 }
 const lowHp = b => Math.min(...b.team.map(f => f.hp));
+// PA day12: fight 1's first 「！」 freezes the game until an away input. Scripted players that are not testing the lesson
+// push the stick away from the frozen wild cat for that one frozen frame, then play on as before.
+function tick(b) {
+  const z = b._f1Freeze, me = b.me();
+  if (z && me) {
+    const j0 = game.joystick, d = Math.hypot(me.x - z.x, me.y - z.y) || 1;
+    const K = game.keys || {}, k0 = { ...K }; for (const kk of ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']) K[kk] = false;
+    game.joystick = { active: true, dx: (me.x - z.x) / d, dy: (me.y - z.y) / d }; b.update(1 / 60); game.joystick = j0; Object.assign(K, k0);
+  }
+  b.update(1 / 60);
+}
 
 // Seeded random numbers (supervisor day8: the unseeded sim flaked).
 let seed = 20261223; Math.random = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -128,7 +139,7 @@ function play(policy, secs = 15, rangeGap = 80) {
     // day11: a read needs MY input stepping away; the read player holds the key pointing away (left) while it backs off.
     const K = game.keys = game.keys || {}; K['a'] = policy === 'read' && gap === 90;
     if (policy === 'range') { const d = Math.hypot(me.x - e.x, me.y - e.y) || 1; if (Math.abs(d - gap) > 30) { me.x = e.x - gap; me.y = e.y; } } else { me.x = e.x - gap; me.y = e.y; }
-    b.update(1 / 60); low = Math.min(low, lowHp(b));
+    tick(b); low = Math.min(low, lowHp(b));
     if (K['a'] && policy === 'read') K['a'] = false;
     const open = (e._openT || 0) > 0; if (open && !wasOpen) opens++; wasOpen = open;
   }
@@ -171,7 +182,7 @@ function play(policy, secs = 15, rangeGap = 80) {
   const css = fs.readFileSync(DIR + 'css/style.css', 'utf8');
   check(/html\.cb-f1-attack-only #mv-basic,html\.cb-f1-attack-only #mv-q,html\.cb-f1-attack-only #mv-e,html\.cb-f1-attack-only #ult-btn,html\.cb-f1-attack-only #ult-wrap\{visibility:hidden!important;pointer-events:none!important\}/.test(css), 'the CSS hides #mv-basic (毛球出击), #mv-q, #mv-e, #ult-btn and #ult-wrap (not dimmed) under that class');
   check(/html\.cb-f1-attack-only #battle-ui \.move-bar\{pointer-events:none!important\}/.test(css) && /#mv-lock,html\.cb-f1-attack-only #battle-ui \.move-bar>#mv-dodge\{pointer-events:auto!important\}/.test(css), 'fight 1: touches on the hidden cells pass through the bar to the canvas (attack); Lock and Dodge stay tappable');
-  check(/vip3-day11a-20261223/.test(fs.readFileSync(DIR + 'index.html', 'utf8')), 'the cache tag is bumped to vip3-day11a');
+  check(/vip3-day12a-20261223/.test(fs.readFileSync(DIR + 'index.html', 'utf8')), 'the cache tag is bumped to vip3-day12a');
   const me = b.me(); me.cd.q = 0; me.cd.e = 0; b.ultCd = 0;
   check(b.skillQ() === false && b.skillE() === false && b.ultimate() === false && me.cd.q === 0 && me.cd.e === 0, 'fight 1: Q, E and R (keys or buttons) do nothing; no cooldown starts');
   check(b.coach.steps.every(st => !st.hl || !/^mv-(basic|q|e)$|^ult-btn$/.test(st.hl)), `fight 1's coach points at no hidden button (${b.coach.steps.map(st => st.key + ':' + st.hl).join(', ')})`);
@@ -186,7 +197,7 @@ function play(policy, secs = 15, rangeGap = 80) {
   for (; k < 60 * 30 && e.alive && !b.befriendPick; k++) {
     const bang = P.warnCue.call(b, e, me); if (bang && !wasBang) bangs++; wasBang = bang;
     me.x = e.x - ((e.r || 20) + (me.r || 20)); me.y = e.y;
-    b.update(1 / 60);
+    tick(b);
     if (e.alive && k % 20 === 0) { const s0 = e._f1Strikes || 0; P.hurtEnemy.call(b, e, e.maxhp * 5, e.x, e.y, false); if (!e.alive) strikesAtFall = s0; }
   }
   check(strikesAtFall >= 2 && bangs >= 2, `burst play cannot end fight 1 before the wild cat strikes twice: it fell after ${strikesAtFall} strikes, ${bangs} 「！」, at ${(k / 60).toFixed(1)} s`);
@@ -195,31 +206,77 @@ function play(policy, secs = 15, rangeGap = 80) {
   const b2 = fight(1, { team: ['tangyuan', 'doudou'], species: 'nietu', duo: true }); game.updateBattleUI();
   b2.me().cd.q = 0; check(!document.documentElement.classList.contains('cb-f1-attack-only') && b2.skillQ() !== false, 'fight 2: the skills are back (class off; Q casts)');
 }
-// Day10 (scorer C HOLD 1dfde586): on fight 1's FIRST 「！」 the claw always whiffs, even on a player who stands still, the
-// gold ring opens (×1.6), and the Move stick's nub pulses backwards during that 「！」 (no text). From strike 2 on, it is the read.
-{
+// Day12 (PA, after C RETURN ea8bfecc: the stranger held attack through all 6 「！」 and never moved away): fight 1's FIRST
+// 「！」 is a freeze-frame lesson. Time stops with the wild cat holding its wind-up, one line (≤ 20 Han) says to push away,
+// the Move stick nub pulses away, and play resumes only on an away input. That dodge opens the gold ring and the pulsing
+// line 「现在打！」. Later 「！」 do not freeze. (Day10's unconditional free whiff is now this lesson strike only.)
+for (const [lang, isTouch] of [['zh', true], ['en', true], ['zh', false], ['en', false]]) {
+  sandbox.window.MorrowwishI18n = { get: () => lang, set() {}, t: x => x };
   const b = fight(0); b.coach.i = b.coach.steps.findIndex(s => s.key === 'attack');
   const me = b.me(), e = b.liveEnemies()[0], touch = (e.r || 20) + (me.r || 20);
+  const K = game.keys = game.keys || {}; for (const k in K) K[k] = false;   // startBattle replaces game.keys
   const pad = document.getElementById('battle-touch-joystick'), nub = makeEl('nub'); pad.querySelector = () => nub;
   game.joystick = Object.assign(game.joystick || {}, { active: false, dx: 0, dy: 0 });
-  const wasTouch = game.isTouch; game.isTouch = true; game.scene = 'battle';   // supervisor day10: paint the nub as a phone does
-  let hp0 = me.hp, firstLoss = null, secondLoss = null, ringAfterFirst = false, cueSeen = false, cueBack = false, cueAfter = false, strikes = 0;
-  for (let k = 0; k < 60 * 12 && strikes < 2; k++) {
-    me.x = e.x - touch; me.y = e.y;                     // stands still in its face, holding attack, never reacts
-    const s0 = e._f1Strikes || 0; b.update(1 / 60); game.updateBattleUI();
-    if (pad.classList.contains('cb-stick-back')) { cueSeen = true; const m = /translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(nub.style.transform || ''); if (m && +m[1] < -5) cueBack = true; }
-    if ((e._f1Strikes || 0) > s0) {
-      strikes++;
-      if (strikes === 1) { firstLoss = hp0 - me.hp; ringAfterFirst = (e._openT || 0) > 0.9 && (e._opens || 0) === 1; hp0 = me.hp; }
-      else { secondLoss = hp0 - me.hp; cueAfter = cueAfter || pad.classList.contains('cb-stick-back'); }
-    } else if (strikes === 1 && pad.classList.contains('cb-stick-back')) cueAfter = true;
+  const wasTouch = game.isTouch; game.isTouch = isTouch; game.scene = 'battle';
+  const card = document.getElementById('battle-coach-card');
+  // (i) A stranger standing in its face holding attack, never moving: the first 「！」 freezes the game.
+  let k = 0;
+  for (; k < 60 * 12 && !b._f1Freeze; k++) {
+    me.x = e.x - touch; me.y = e.y;
+    K['j'] = true;                                       // holding attack the whole time (C's stranger)
+    b.update(1 / 60); game.updateBattleUI();
   }
+  const tag = `${lang} ${isTouch ? 'touch' : 'desktop'}`;
+  check(!!b._f1Freeze && b._f1Freeze === e && P.warnCue.call(b, e, me), `${tag}: a stranger holding attack, never moving, reaches the first 「！」 and the game freezes (${(k / 60).toFixed(1)} s in)`);
+  const t0 = b.t, cd0 = e.swipeCd, ex = e.x, ey = e.y, hp0 = me.hp, ehp0 = e.hp;
+  let cueSeen = false, cueAway = false, cardOk = true, nubX = new Set();
+  for (let f = 0; f < 240; f++) {                     // 4 s frozen, still holding attack, and a toward / sideways key
+    K['j'] = true;
+    K['d'] = f >= 60 && f < 120; K['w'] = f >= 120 && f < 180;   // toward the cat, then perpendicular: neither counts
+    if (f >= 180) { game.joystick.active = true; game.joystick.dx = 0.8; game.joystick.dy = 0; }   // stick toward
+    b.update(1 / 60); game.updateBattleUI();
+    if (pad.classList.contains('cb-stick-back')) { cueSeen = true; const m = /translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(nub.style.transform || ''); if (m) { nubX.add(Math.round(+m[1])); if (+m[1] < -5) cueAway = true; } }
+    if (card.hidden || card.textContent !== b._f1LessonLine) cardOk = false;
+  }
+  K['d'] = false; K['w'] = false; K['j'] = false; game.joystick.active = false; game.joystick.dx = 0;
+  const line = b._f1LessonLine || '', han = (line.match(/[\u4e00-\u9fff]/g) || []).length;
+  const want = isTouch ? (lang === 'zh' ? '往反方向推摇杆，躲开！' : 'Push the stick away to dodge!') : (lang === 'zh' ? '按方向键往反方向躲开！' : 'Press away from it to dodge!');
+  check(!!b._f1Freeze && b.t === t0 && e.swipeCd === cd0 && e.x === ex && e.y === ey && me.hp === hp0 && e.hp === ehp0,
+    `${tag}: 4 s of attack, a toward key, a sideways key and the stick toward the cat do not unfreeze it: time ${b.t === t0 ? 'stopped' : 'ran'}, wind-up held (${e.swipeCd?.toFixed(3)}), no HP change on either side`);
+  check(line === want && (lang === 'zh' ? han <= 20 : true) && cardOk, `${tag}: the one coach card shows the lesson line the whole freeze: 「${line}」 (${han} Han, ≤ 20)`);
+  check(!isTouch || (cueSeen && cueAway && nubX.size >= 3), `${tag}: while frozen the Move stick lights and its nub pulses away from the cat (${isTouch ? `lit ${cueSeen}, away ${cueAway}, ${nubX.size} nub positions` : 'desktop: no stick'})`);
+  check(!(e._openT > 0) && (e._opens || 0) === 0, `${tag}: no ring opens while frozen or on a non-away input (opens ${e._opens || 0})`);
+  // (ii) Bar B: the lesson line is the only instruction text on screen (#battle-hint stays hidden; no steer line).
+  const steer = document.getElementById('battle-steer');
+  check(!steer || steer.hidden || !steer.textContent, `${tag}: bar B holds during the freeze: the coach card is the one instruction line`);
+  // (iii) The away input (stick on touch, key on desktop) resumes; the claw whiffs; the ring opens with 「现在打！」 pulsing.
+  if (isTouch) { game.joystick.active = true; game.joystick.dx = -0.9; game.joystick.dy = 0; } else K['a'] = true;
+  b.update(1 / 60); game.updateBattleUI();
+  game.joystick.active = false; game.joystick.dx = 0; K['a'] = false;
+  check(!b._f1Freeze && e._f1LessonRead, `${tag}: one away input ends the freeze`);
+  let s0 = e._f1Strikes || 0, f2 = 0, ringT = null, nowLine = '', nowPulse = false, nowAlone = true;
+  for (; f2 < 120 && (e._f1Strikes || 0) === s0; f2++) { me.x = e.x - touch; me.y = e.y; b.update(1 / 60); game.updateBattleUI(); }
+  game.updateBattleUI();
+  ringT = e._openT || 0; nowLine = b._f1LessonLine || ''; nowPulse = card.classList.contains('cb-now-pulse'); nowAlone = !card.hidden && card.textContent === nowLine;
+  check((e._f1Strikes || 0) > s0 && me.hp >= hp0 - me.maxhp * 0.02 && ringT > 0.9 && (e._opens || 0) === 1, `${tag}: the lesson claw whiffs even standing in its face (HP ${hp0.toFixed(1)} → ${me.hp.toFixed(1)}) and the gold ring opens (${ringT.toFixed(2)} s)`);
+  check(nowLine === (lang === 'zh' ? '现在打！' : 'Hit it now!') && nowPulse && nowAlone, `${tag}: the ring shows 「${nowLine}」 alone on the coach card, pulsing (cb-now-pulse ${nowPulse})`);
+  let g = 0; for (; g < 70 && b._f1LessonLine; g++) { b.update(1 / 60); game.updateBattleUI(); }
+  check(!b._f1LessonLine && !card.classList.contains('cb-now-pulse'), `${tag}: 「现在打！」 clears with the ring (${(g / 60).toFixed(2)} s)`);
+  // (iv) Later 「！」 do not freeze: standing still, the next claw lands; (v) fight 1 still cannot be lost.
+  s0 = e._f1Strikes || 0; const hp1 = me.hp; let froze = false, low = me.hp;
+  for (let f = 0; f < 60 * 30 && !b.done && !b.befriendPick; f++) {
+    me.x = e.x - touch; me.y = e.y; b.update(1 / 60); if (b._f1Freeze) froze = true; low = Math.min(low, me.hp);
+    if (e.hp < e.maxhp * 0.5) e.hp = e.maxhp * 0.9;
+  }
+  check(!froze && (e._f1Strikes || 0) >= s0 + 3 && low < hp1, `${tag}: later 「！」 never freeze (${(e._f1Strikes || 0) - s0} more strikes; standing still they land: HP ${hp1.toFixed(1)} → low ${low.toFixed(1)})`);
+  check(low >= 1 && !b.done, `${tag}: fight 1 still cannot be lost (30 s standing in its claws, low ${low.toFixed(1)} HP)`);
   game.isTouch = wasTouch;
-  check(strikes >= 1 && firstLoss !== null && firstLoss < me.maxhp * 0.02 && ringAfterFirst, `fight 1's first strike whiffs on a player who stands still (lost ${firstLoss?.toFixed(1)} HP at it) and opens the gold ring (ring ${ringAfterFirst})`);
-  check(cueSeen && cueBack, `during the first 「！」 the Move stick lights and its nub pulses backwards, away from the cat (seen ${cueSeen}, back ${cueBack})`);
-  check(strikes >= 2 && secondLoss >= me.maxhp * 0.05 && !cueAfter, `from strike 2 on it is the player's read: standing still the second claw lands (-${secondLoss?.toFixed(1)} HP) and the stick cue does not return`);
-  const b2 = fight(1, { team: ['tangyuan', 'doudou'], species: 'nietu', duo: true }); const e2 = b2.liveEnemies()[0];
-  check(!e2._f1FirstDone && !b2.firstBattleManual, 'fight 2 has no free whiff (fight 1 only)');
+}
+sandbox.window.MorrowwishI18n = { get: () => 'en', set() {}, t: x => x };
+{
+  const b2 = fight(1, { team: ['tangyuan', 'doudou'], species: 'nietu', duo: true }), e2 = b2.liveEnemies()[0], me2 = b2.me();
+  let froze = false; for (let k = 0; k < 60 * 10 && !b2.done; k++) { me2.x = e2.x - 40; me2.y = e2.y; b2.update(1 / 60); if (b2._f1Freeze) froze = true; }
+  check(!froze && !b2.firstBattleManual, 'fight 2 never freezes (fight 1 only)');
 }
 // Day11 (scorer C RETURN 1dfde586 part (b)): after the free first whiff, a ring opens only on a real read (my own input
 // stepping away during the wind-up, or a dodge). A masher whose hits knock the wild cat out of reach gets no ring.
@@ -231,7 +288,7 @@ function play(policy, secs = 15, rangeGap = 80) {
   for (let k = 0; k < 60 * 20 && e.alive && !b.befriendPick; k++) {
     if ((e.swipeCd || 0) > 0 && (e.swipeCd || 0) < 0.15) { me.x = e.x - (touch + 30); me.y = e.y; kbOut++; }   // knocked out of reach at the strike
     else { me.x = e.x - touch; me.y = e.y; }
-    const s0 = e._f1Strikes || 0; b.update(1 / 60); if ((e._f1Strikes || 0) > s0) strikes++;
+    const s0 = e._f1Strikes || 0; tick(b); if ((e._f1Strikes || 0) > s0) strikes++;
     const open = (e._openT || 0) > 0; if (open && !wasOpen) opens++; wasOpen = open;
     if (e.hp < e.maxhp * 0.5) e.hp = e.maxhp * 0.9;   // keep the fight going to see several strikes
   }
@@ -243,7 +300,7 @@ function play(policy, secs = 15, rangeGap = 80) {
   for (let k = 0; k < 60 * 20 && e2.alive && !b2.befriendPick; k++) {
     const late = (e2.swipeCd || 0) > 0 && (e2.swipeCd || 0) < 0.15;
     K2['a'] = late; if (late) { me2.x = e2.x - (t2 + 30); me2.y = e2.y; } else { me2.x = e2.x - t2; me2.y = e2.y; }
-    const s0 = e2._f1Strikes || 0; b2.update(1 / 60); if ((e2._f1Strikes || 0) > s0) strikes2++; K2['a'] = false;
+    const s0 = e2._f1Strikes || 0; tick(b2); if ((e2._f1Strikes || 0) > s0) strikes2++; K2['a'] = false;
     const open = (e2._openT || 0) > 0; if (open && !was2) opens2++; was2 = open;
     if (e2.hp < e2.maxhp * 0.5) e2.hp = e2.maxhp * 0.9;
   }
