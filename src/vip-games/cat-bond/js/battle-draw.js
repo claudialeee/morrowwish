@@ -38,6 +38,12 @@ P.drawDuoField = function(ctx){
     ctx.beginPath();ctx.ellipse(0,0,rad+6,(rad+6)*.64,0,-Math.PI/2,
       -Math.PI/2+2*Math.PI*v.remaining/v.duration);ctx.stroke();
     ctx.restore();
+  };
+
+// The field caption is drawn after the cats (scorer A at 72dbbc75: en #34, a cat sprite cut off "Pulse damage").
+P.drawDuoFieldLabel = function(ctx){
+    const v=this.duoField;if(!v||v.remaining<=0)return;
+    const rad=v.radius+4*Math.sin(v.age*2.3);
     // Readable battlefield HUD for what the field actually DOES. This stays
     // anchored to the moving resonance, below the ground-ring silhouette.
     const zh=window.MorrowwishI18n?.get?.()==='zh';

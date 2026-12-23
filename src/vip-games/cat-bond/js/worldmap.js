@@ -596,6 +596,12 @@
     updateRegion(dt);
   }
 
+  // The wild cat nearest to the player, for the map goal ring.
+  function mapGoalTarget(){
+    const w=world;if(!w?.spawns?.length)return null;let best=null,bd=Infinity;
+    for(const s of w.spawns){if(s.cd>0||s.caught)continue;const d=Math.hypot(s.x-w.px,s.y-w.py);if(d<bd){bd=d;best=s;}}
+    return best;
+  }
   // Uniform world/camera transform, including latest encounter selection.
   function regionViewport(){
     const sw=Math.max(1,game?.W||1),sh=Math.max(1,game?.H||1);
@@ -746,6 +752,7 @@
     }
     // bias the roll a little by difficulty using the existing luck system,
     // but keep the species anchored to the one standing in the field.
+    world._goalMet=true;
     if (cbEncounter) cbEncounter({...sp,encounterLevel:s.level||1,encounterRoll:s.encounterRoll}, world.region.id);
   }
 
@@ -1207,12 +1214,24 @@
     }
 
     drawRegionHUD(ctx);
-    if(w.t<12){
+    // The open map has a goal (director day5b item 3; zh 056: 「no goal and no wild cat on screen… tapped around at
+    // random」): the nearest wild cat's spot rings, an arrow points to it from the edge when it is off screen, and
+    // the hint says 「去发光的圈」 (spawns are drawn as cats, not bushes) for 25 s or until the first encounter.
+    const goal=w.t<25&&!w._goalMet?mapGoalTarget():null;
+    if(goal){const v=regionViewport(),sx=(goal.x-w.cam.x)*v.scale,sy=(goal.y-w.cam.y)*v.scale,p=.5+.5*Math.sin(w.t*5);
+      const m=30,inside=sx>m&&sx<W-m&&sy>110&&sy<H-110,cx=Math.max(m,Math.min(W-m,sx)),cy=Math.max(110,Math.min(H-110,sy));
+      ctx.save();ctx.lineWidth=4;ctx.strokeStyle='rgba(255,214,92,'+(.55+.4*p)+')';ctx.shadowColor='#ffe58a';ctx.shadowBlur=10;
+      ctx.beginPath();ctx.arc(cx,cy,(inside?34:22)+5*p,0,Math.PI*2);ctx.stroke();
+      if(!inside){const a=Math.atan2(sy-cy,sx-cx);ctx.translate(cx,cy);ctx.rotate(a);ctx.fillStyle='#ffd65c';
+        ctx.beginPath();ctx.moveTo(30,0);ctx.lineTo(16,-9);ctx.lineTo(16,9);ctx.closePath();ctx.fill();}
+      ctx.restore();w._goalAt={x:cx,y:cy,inside};}
+    if(w.t<12||goal){
       ctx.save();
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       // A phone is a phone before its first touch too (stranger at 449c9f1f saw 「鼠标拖拽」 on a phone).
       const touch=game.isTouch||!!window.matchMedia?.('(pointer:coarse)')?.matches;
-      const hint=touch?(en?'Tap to walk · Drag to pan':'轻点草坪行走 · 手指拖动平移地图')
+      const hint=goal?(en?'🐾 Go to the glowing ring: a wild cat is there':'🐾 去发光的圈：那里有野猫')
+        :touch?(en?'Tap to walk · Drag to pan':'轻点草坪行走 · 手指拖动平移地图')
         :(en?'Click to walk · Mouse drag to pan':'点击草坪行走 · 鼠标拖拽查看周围');
       ctx.font='700 12px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
       const hw=Math.min(W-16,ctx.measureText(hint).width+24),hx=W/2,hy=Math.max(95,H-74);
@@ -1324,6 +1343,8 @@
     regionById: regionById,
     REGIONS: REGIONS,
     get currentRegion() { return cur; },
+    // read-only: where the map goal ring is drawn this frame (day5b item 3 probe), or null
+    get goal() { return world&&world._goalAt&&world.t<25&&!world._goalMet ? {...world._goalAt} : null; },
     get mode() { return mode; },
     // read-only view of the current region's roaming spawns (species id + encounter level + any
     // counter-seed mark) — for the counter-floor regression test + telemetry. Never mutate via this.
