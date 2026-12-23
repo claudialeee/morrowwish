@@ -120,7 +120,7 @@ P.dodge=function(f,...a){const me=this.me?.(),who=f||me,before=this.perfectDodge
  const left=threat?Math.min(...(this.enemies||[]).filter(e=>this.warnCue(e,who)).map(e=>e.telegraph>0?e.telegraph:e.swipeCd)):null;
  const r=dodge?dodge.call(this,f,...a):false;
  if(r!==false&&threat&&(this.perfectDodges||0)===before){const best=left<=.25;this._dodgeWord=best?'best':'ok';
-  this.vfx?.text?.(who.x,who.y-50,best?(en()?'Perfect!':'刚好！'):(en()?'Dodged':'闪开了'),best?'#ffd65c':'#bfe8ff',best?20:16);}
+  this.vfx?.text?.(who.x,who.y-66,best?(en()?'Perfect!':'刚好！'):(en()?'Dodged':'闪开了'),best?'#ffd65c':'#bfe8ff',best?20:16);}
  const m=this.vipMood;
  if(r!==false&&threat&&(this.perfectDodges||0)===before&&m&&!m.pinned&&!m.ultShy&&!this.befriendPick)setMood(this,'playful','dodge');
  return r;};

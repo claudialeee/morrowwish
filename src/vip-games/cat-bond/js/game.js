@@ -1852,6 +1852,10 @@ class Game {
     this._meFar.since=far?(this._meFar.since??b.t):null;
     // About 1.5 s, not 4 (director day5b item 4; en #045: "the hint only appeared after a few seconds").
     b._meFarOutline=manual&&far&&b.t-this._meFar.since>1.5;
+    // Supervisor 03:1xZ item 4 (3d en 5, adjacent pit): out of reach comes first, before the Duo and Ultimate lines,
+    // which used to pre-empt it in every later fight.
+    if(b._meFarOutline)return zh?'🏃 '+State.catName(me.cat)+' 离太远，打不到：'+(this.isTouch?'拖左边摇杆':'用 WASD')+'走近野猫'
+      :'🏃 '+State.catName(me.cat)+' is too far to hit: '+(this.isTouch?'drag the left stick':'use WASD')+' toward the wild cat';
     if(manual&&b.duoReady?.())return zh?'💞 合击已就绪：点右上角「双猫合击！」':'💞 Duo ready: tap 「Duo attack!」 at the top right';
     // The Ultimate's cost is said before it is used (director rev 120): it scares the wild cat, and a cat it turns
     // Shy gives no S.

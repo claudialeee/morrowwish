@@ -3266,6 +3266,7 @@ const UI = {
       ${this.battleRecoveryMarkup()}
       ${won?(window.CBBefriend?.resultLine?.(performance,en)||''):''}
       <p class="center mastery-challenge-note">${note}</p>
+      ${this.dexPreviewHtml(en,1)}
       ${won&&performance?.autoUsed?'<p class="center mastery-grade-hint">'+(performance.autoExceptional
         ?(en?'Exceptional auto run!':'自动战斗发挥出色！')
         :this.rankSHelp(wildSp.rarity,true))+'</p>':''}
@@ -3277,6 +3278,7 @@ const UI = {
     document.querySelector('#panel .card')?.classList.add('cat-highlight-card');
     CatArt.renderCatThumb(document.getElementById('mc-cat'),wildSp);
     document.getElementById('mc-retry').onclick=()=>{this.closeAll();this.game.startMasteryChallenge(wildSp);};
+    this.wireDexPreview();
     document.getElementById('mc-dex').onclick=()=>this.openDex();
     document.getElementById('mc-exit').onclick=()=>{
       this.closeAll();document.getElementById('yard-actions').classList.remove('hidden');
@@ -3294,6 +3296,12 @@ const UI = {
     return '<div class="cr-dex">'+head+'<div class="cr-sil-row">'+next.map(s=>'<button type="button" class="cr-sil" data-dex="'+s.id+'" aria-label="'
       +(en?'Unknown breed: open the Catdex':'未知品种：打开图鉴')+'"><canvas width="90" height="70"></canvas><span>？？？</span></button>').join('')+'</div><small>'
       +(en?(total-owned)+' more cats to befriend':'还有 '+(total-owned)+' 种猫等你交朋友')+'</small></div>';
+  },
+
+  wireDexPreview(){
+    document.querySelectorAll('#panel .cr-sil').forEach(btn=>{const sp=GameData.speciesById(btn.dataset.dex);
+      if(sp)CatArt.renderCatThumb(btn.querySelector('canvas'),sp);
+      btn.onclick=()=>{this.game.refreshCollectionGoal?.();this.openDex(btn.dataset.dex);};});
   },
 
   openCatchResult(wildSp, newCat, rewards=[], performance=null, masteryReward=null, reunion=false, skillUnlock=null, duoUnlock=null) {
@@ -3405,9 +3413,7 @@ const UI = {
         card.insertBefore(body,act);card.classList.add('cr-split');}}
     CatArt.renderCatThumb(document.getElementById('cr'),wildSp);
     // Silhouettes: the breed's own portrait under a CSS filter (.cr-sil canvas). A tap opens the Catdex on its locked cell.
-    document.querySelectorAll('#panel .cr-sil').forEach(btn=>{const sp=GameData.speciesById(btn.dataset.dex);
-      if(sp)CatArt.renderCatThumb(btn.querySelector('canvas'),sp);
-      btn.onclick=()=>{this.game.refreshCollectionGoal?.();this.openDex(btn.dataset.dex);};});
+    this.wireDexPreview();
     window.arcadeFeedback?.(document.querySelector('#panel .card'),english?'en':'zh');
     const dismiss=()=>{
       this.closeAll();

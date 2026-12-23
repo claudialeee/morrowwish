@@ -34,5 +34,35 @@ for (const lang of ['zh', 'en']) {
     check(b.hint === attackLine && !b._coachFarLine, `${lang} ${touch ? 'touch' : 'desktop'}: back in reach (80 px), the attack line returns (${b.hint})`);
   }
 }
+
+// Supervisor 03:1xZ item 4: in every later fight YOUR cat out of reach comes before the Duo and Ultimate lines.
+{
+  const gctx = vm.createContext({ console, setTimeout, clearTimeout, Math, JSON, Date });
+  gctx.window = gctx; gctx.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} };
+  gctx.addEventListener = () => {};
+  vm.runInContext(fs.readFileSync(root + 'game.js', 'utf8') + '\n;globalThis.__Game=Game;', gctx, { filename: 'game.js' });
+  const G = gctx.__Game.prototype;
+  for (const lang of ['zh', 'en']) {
+    gctx.MorrowwishI18n = { get: () => lang }; gctx.State = { S: {}, catName: c => c.name };
+    const me = { x: 100, y: 600, cat: { name: 'Bean' } }, wild = { x: 100, y: 200, alive: true, hp: 50, maxhp: 100 };
+    const b = { t: 0, autoMode: false, me: () => me, nearestEnemy: () => wild, enemies: [wild], duoReady: () => true, canUltimate: () => true, vipMood: { mood: 'playful', nerve: 2, shyPips: 0 } };
+    const g = Object.create(G); g.isTouch = true;
+    let line = '';
+    for (let k = 0; k < 20; k++) { b.t += 0.1; line = G._battleGoalLineInner.call(g, b); }
+    check(/^🏃/.test(line), `${lang}: Duo and Ultimate ready, my cat 400 px off for 2 s: the line says too far (${line})`);
+    me.y = 260; b.t += 0.1; line = G._battleGoalLineInner.call(g, b);
+    check(/^💞/.test(line), `${lang}: back in reach, the Duo line returns (${line})`);
+  }
+}
+// Fight 1's finish step ("empty its spirit") also says walk closer when out of reach.
+for (const lang of ['zh', 'en']) {
+  bctx.MorrowwishI18n = { get: () => lang }; bctx.State = { S: { battlePrefs: {} }, save() {} };
+  const me = { x: 100, y: 600 }, wild = { x: 100, y: 250, alive: true };
+  const b = Object.create(P);
+  Object.assign(b, { game: { isTouch: true }, autoMode: false, firstBattleManual: true, team: [{}], t: 0, me: () => me, nearestEnemy: () => wild, enemies: [wild] });
+  b.coach = P.initCoach.call(b); b.coach.i = b.coach.steps.findIndex(s => s.key === 'finish');
+  for (let k = 0; k < 18; k++) { b.t += 0.1; P.tickCoach.call(b, 0.1); if (!b.coach) break; }
+  check(/^🏃/.test(b._coachFarLine || ''), `${lang}: fight 1 finish step, out of reach 1.8 s: walk closer (${b._coachFarLine})`);
+}
 console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP coach-reach checks passed');
 process.exit(failed ? 1 : 0);
