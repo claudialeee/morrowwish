@@ -1382,9 +1382,9 @@ const G_SOON=3;
 function gCountdownPick(r,fs,roles){if(r&&r.ext&&r.ext.growDays&&r.ext.growDays.idle)return null;/* auditor 23:39Z rule H2: while the idle hold stops the clock no countdown shows (it could not come true) */let pre=null,bub=null;fs.forEach((f,k)=>{const ro=roles[k];if(!ro||ro.kind==='ready'||ro.kind==='spare')return;
   const p=f.hunger>=0?gPreSulkN(r,f):0;if(p>0&&p<=G_SOON&&(!pre||p<pre.n))pre={k,n:p,kind:'pre'};const b=gBubN(r,f);if(b>0&&b<=G_SOON&&(!bub||b<bub.n))bub={k,n:b,kind:'bub'};});return pre||bub;}
 // aquarium-8 #2: every hungry pair of order fish is labelled: the one that sulks sooner first (the Who-first round keeps its own labels)
-function gPairTag(r,f,roles,raw){const e=r&&r.ext.growDays;if(!e||!roles||r.cfg.tut||f.hunger<0||f.sulk>0||(e.who&&!e.who.done)||!raw&&r.t<(e.pairHideUntil||0))return '';
+function gPairTag(r,f,roles,raw){const e=r&&r.ext.growDays;if(!e||!roles||r.cfg.tut||f.hunger<0||f.sulk>0||(e.who&&!e.who.done)||!raw&&performance.now()-gWideLive<900)return '';
  const h=r.fish.filter((x,i)=>roles[i]&&roles[i].kind==='need'&&x.hunger>=0&&x.sulk<=0);if(h.length<2||!h.includes(f))return '';
- const left=x=>x.sp.peck+x.sp.starve*r.patience-x.hunger,first=h.reduce((a,b)=>left(b)<left(a)?b:a);return f===first?L().gPairFirst:L().gPairThen;}
+ const left=x=>x.sp.peck+x.sp.starve*r.patience-x.hunger,first=h.reduce((a,b)=>left(b)<left(a)?b:a);return f===first?L().gPairFirst:'';}/* bar B: one tag (先喂) on the fish to feed; 再喂 is implied, so the tag is one text */
 hook('update',(dt,r)=>{if(r.mode!=='grow'||!(dt>0))return;for(const f of r.fish){if(f.hunger>=0||f.sulk>0){f._pc=null;f._br=null;continue;}
  if(f._pc!=null&&f.content<=f._pc+1e-6){const v=(f._pc-f.content)/dt;f._br=f._br==null?v:f._br*.85+v*.15;}else f._br=null;f._pc=f.content;}});
 Object.assign(T.en,{gRescue:'Neighbour brings {n} scoops: half pay, no ★ Clean clear',gCappedRescue:'Lost (ran out)',gScoop:'Food {n} scoops',gMinus:'−{n} scoop',gChipCard:'{c} order',gChipMix:'mixed order',gChipOrder:'order',gChipDone:'{c} ✓',gChipOf:'{c} {d}/{t}',gChipShort:'{n} scoops short',
@@ -1911,10 +1911,9 @@ if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,shells:run.she
  patience:run.patience,sulks:run.sulks|0,fish:run.fish.map(f=>({kind:KINDS[f.type],stray:!!f.stray,type:f.type,stage:f.stage,growth:f.growth,x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,content:f.content,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:[],current:run.rules.current,ventOn:false}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 
-/* bar B (PLAN.md): when the order tags 先喂 / 再喂 show, they are the instruction on the fish: the coach line steps aside and the ★3 line hides,
-   so at most 2 instruction texts show; an urgent coach line (food out, a swap) or a day or event line while it is on the coach (rules, promise, twist, rush: 4-8 s; not the repeating murky/sulk nags) wins, and so does a tank-wide pop (900 ms); the tags wait 0.5 s and the wait is checked without it, so they never flash. Registered last, so it runs after every other hud hook */
-hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playing'||!r.cfg.order?.fish?.length)return;const ro=growRoles(r);if(!r.fish.some(f=>gPairTag(r,f,ro,true)))return;
- const c=$('coach'),s3=$('gStar3Hud');const l=L(),rule=e.twistMsg&&e.twistUntil>r.t&&![l.gMurky,l.gSulkWater].includes(e.twistMsg)&&c.textContent===e.twistMsg,pop=performance.now()-gWideLive<900;
- if(pop||c.textContent&&(c.classList.contains('urgent')||rule)){e.pairHideUntil=r.t+.5;return;}if(c.textContent)c.textContent='';if(s3)s3.hidden=true;});
+/* bar B (PLAN.md): the 先喂 tag on the fish to feed first is one instruction text; while it shows the ★3 line hides (Days 1-3), so with
+   the coach line at most 2 show. A tank-wide pop (900 ms) holds the tag (gPairTag). Registered last, so it runs after every other hud hook */
+hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playing'||!r.cfg.order?.fish?.length)return;const ro=growRoles(r);if(!r.fish.some(f=>gPairTag(r,f,ro)))return;
+ const s3=$('gStar3Hud');if(s3)s3.hidden=true;});
 size();setLang(lang,true);choose(0);show(homeFor('grow'));hud();previous=performance.now();requestAnimationFrame(animate);
 })();

@@ -651,9 +651,9 @@ try{
    {const {ctx:c,page:q}=await newPage({save:GS([3,3,3],A4)});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");await q.click("#overlay .g-card[data-card='0']");await q.click("#overlay .g-card[data-card='1']");await q.click("#growStart");await q.waitForTimeout(300);
     const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+5,box.y+5);
     await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles();p.fish.forEach((f,i)=>g.full(i));const n=ro.map((x,i)=>x.kind==='need'?i:-1).filter(i=>i>=0);g.hungry(n[0]);g.hungry(n[1]);});
-    /* bar B: the Day 4 rule line (6 s) shows first; the pair tags follow it (one text at a time), well before the sulk */
-    await q.waitForTimeout(3600);let t=(await tags(q)).join(" | ");for(let k=0;k<24&&!(/feed first/.test(t)&&/sulks soon/.test(t));k++){await q.waitForTimeout(500);t=(await tags(q)).join(" | ");}
-    check("a8 #2: two hungry order fish are labelled 'feed first' and 'then this one', and the sooner sulk says its cost",/feed first/.test(t)&&/then this one/.test(t)&&/sulks soon: clouds the water/.test(t)&&!SECS.test(t),t);
+    /* bar B: one tag, 'feed first', on the fish to feed (再喂 / 'then this one' is implied), shown beside the coach line (2 texts); its sulk warning comes in its last 3 s */
+    await q.waitForTimeout(3600);const t0=(await tags(q)).join(" | "),c0=await q.textContent("#coach");let t=t0;for(let k=0;k<24&&!(/feed first/.test(t)&&/sulks soon/.test(t));k++){await q.waitForTimeout(500);t=(await tags(q)).join(" | ");}
+    check("a8 #2 + bar B: of two hungry order fish only the one to feed first is tagged 'feed first' (the coach line stays), and its sulk warning says its cost",(t0.match(/feed first/g)||[]).length===1&&!/then this one/.test(t0+t)&&!!c0.trim()&&/feed first[^|]*sulks soon: clouds the water/.test(t)&&!SECS.test(t),JSON.stringify({t0,c0,t}));
     await q.evaluate(()=>{window.__pp=[];new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList?.contains("pop"))window.__pp.push(n.textContent);}).observe(document.getElementById("tank"),{childList:true});});
     await GD(q,"sulkNow",(await GD(q,"roles")).findIndex(x=>x.kind==='need'));await q.waitForTimeout(300);const pp=await q.evaluate(()=>window.__pp.concat(window.__PA_FEAT__.growCore.state().pops.map(x=>x.t)).join("|"));
     check("a8 #2: a sulk pops with its cause and its cost",/Sulked: it waited too long · water clouds/.test(pp),pp);
