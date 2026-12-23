@@ -1,0 +1,275 @@
+:root{--ink:#234744;--muted:#6c8279;--mint:#247c76;--cream:#f4f3e9;--paper:#fffdf8;--coral:#e98a69;--gold:#f7c777;--line:#e2e7da;--deep:#0d4a52}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:ui-rounded,"Avenir Next","Noto Sans SC","PingFang SC",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--cream)}
+body{background-image:radial-gradient(ellipse at 0% 0%,#fff,transparent 50%),radial-gradient(ellipse at 100% 15%,#dce9dca6,transparent 48%);overflow-x:hidden}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #edba71;outline-offset:2px}
+.pa-top{display:flex;align-items:center;gap:8px;max-width:1080px;margin:auto;padding:10px max(12px,env(safe-area-inset-right)) 4px max(12px,env(safe-area-inset-left))}
+.brand{font-size:12px;font-weight:900;color:#526e65;letter-spacing:.2em;text-decoration:none;white-space:nowrap;min-height:44px;display:flex;align-items:center}
+.pa-title{flex:1 1 auto;min-width:0;text-align:center;font:normal 22px/1.1 Georgia,"Noto Serif SC",serif;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pa-top .mw-mini-aqua-top{display:flex;align-items:center;flex:0 0 auto}
+main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right)) 14px max(10px,env(safe-area-inset-left))}
+.shell{background:var(--paper);border:1px solid #e6e7dc;box-shadow:0 18px 50px #25494219;border-radius:22px;padding:10px}
+.hud{display:grid;grid-template-columns:minmax(0,1.5fr) auto auto minmax(0,1.1fr) auto;gap:6px;align-items:stretch;margin-bottom:8px}
+.chip{background:#f6f8f1;border:1px solid var(--line);border-radius:12px;padding:5px 8px;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.chip small{display:block;font-size:10px;font-weight:900;letter-spacing:.08em;color:#748d81;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip b{font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.goal-track,.water-track{height:6px;border-radius:9px;background:#dbe5df;overflow:hidden;margin-top:3px}
+.goal-fill{height:100%;width:0;background:linear-gradient(90deg,#eeb46d,#f8d88f);transition:width .2s}
+.water-fill{height:100%;width:100%;background:linear-gradient(90deg,#4ca99f,#9ad5b6);transition:width .2s}
+.water-fill.warning{background:linear-gradient(90deg,#eaba6d,#e27c6a)}
+.water-fill.murky{background:linear-gradient(90deg,#e27c6a,#c94f3f);animation:aqMurky 1s ease-in-out infinite}@keyframes aqMurky{50%{opacity:.5}}@media (prefers-reduced-motion:reduce){.water-fill.murky{animation:none}}
+.hearts{color:#db8466}
+.iconbtn{border:1px solid var(--line);background:#fff;border-radius:12px;min-width:44px;min-height:44px;display:grid;place-items:center;padding:0 8px;font-weight:900;color:#3c6a62}
+.tank{position:relative;border-radius:19px;overflow:hidden;background:#146f73;touch-action:none;user-select:none;-webkit-user-select:none;height:clamp(260px,calc(100dvh - 290px),560px);box-shadow:inset 0 0 0 2px #a5d4c366}
+.tank canvas{display:block;width:100%;height:100%;cursor:crosshair}
+.pop{position:absolute;pointer-events:none;font-size:17px;font-weight:950;white-space:nowrap;text-shadow:0 2px 2px #145453;animation:float .9s ease-out forwards;color:#ffdfa1}@keyframes float{0%{opacity:0;transform:translate(-50%,0)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-70px)}}.pop.bad{color:#ffc4af}
+.hint{color:#c18a5c;text-align:center;font-size:12px;font-weight:850;line-height:1.45;min-height:36px;margin:7px 4px 0;display:flex;align-items:center;justify-content:center}
+.foods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 5px}.food{display:flex;align-items:center;justify-content:center;gap:9px;border:2px solid #e2e8df;border-radius:15px;padding:12px 4px;background:white;color:#496b61;font-weight:900;min-height:48px;min-width:0}.food.active{background:#edf9f0;border-color:#36877a;box-shadow:0 3px #a8cebb}.dot{width:18px;height:18px;border-radius:50%;flex:0 0 auto;box-shadow:inset -3px -3px #0002,0 0 0 3px #fff}.shortcut{font-size:11px;font-weight:950;opacity:.8}
+.food-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.under{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;color:#6f877d;font-size:12px;font-weight:800;flex-wrap:wrap}
+.stock-dots{font-variant-numeric:tabular-nums}.stock-dots.low{color:#b4442f;font-weight:950}.hint.urgent{color:#b4442f}
+.linkbtn[hidden]{display:none}
+.linkbtn{border:0;background:none;text-decoration:underline;color:#4f7b71;font-size:12px;font-weight:800;min-height:44px;padding:0 6px}
+.overlay{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;background:linear-gradient(150deg,#0e3843ef,#195f5fe8);backdrop-filter:blur(3px);color:#fff;padding:12px;overflow-y:auto;overscroll-behavior:contain;z-index:5}
+.overlay[hidden]{display:none}
+.card{width:100%;max-width:560px;margin:auto;text-align:center}
+.card h2{font:normal clamp(24px,5vw,36px)/1.15 Georgia,"Noto Serif SC",serif;margin:4px 0 6px;letter-spacing:-.02em}
+.card p{font-size:14px;line-height:1.55;color:#d6e9e3;margin:6px auto;max-width:460px}
+.card .kicker{font-size:11px;font-weight:900;letter-spacing:.16em;color:#f7d79a;text-transform:uppercase}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 4px}
+.play{border:0;border-radius:99px;background:var(--gold);color:#16433f;padding:12px 24px;min-height:48px;font-weight:950;box-shadow:0 4px #cc994c}
+.play:active{transform:translateY(2px);box-shadow:0 2px #cc994c}
+.ghost{border:2px solid #ffffff55;background:#ffffff14;color:#fff;border-radius:99px;padding:10px 18px;min-height:48px;font-weight:900}
+.ghost[disabled]{opacity:.45;cursor:not-allowed}
+.stars{font-size:22px;font-weight:950;color:#f7c777;margin:2px 0}
+.fish-icon{line-height:0}.food-art{width:22px;height:22px;flex:0 0 auto}.end-art{display:block;width:192px;max-width:70%;height:auto;margin:0 auto 2px}.card h2[tabindex="-1"]:focus{outline:none}@media(max-width:420px){.food{flex-wrap:wrap;gap:3px 6px;padding:7px 3px;align-content:center}.food-label{flex-basis:100%;text-align:center;line-height:1.15}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:420px;margin:8px auto}
+.stats div{background:#ffffff14;border-radius:12px;padding:6px 4px}
+.stats small{display:block;font-size:10px;letter-spacing:.08em;opacity:.8;font-weight:900}
+.stats b{font-size:18px}
+.checks{list-style:none;padding:0;margin:8px auto;max-width:420px;text-align:left;font-size:13px}
+.checks li{display:flex;gap:8px;align-items:flex-start;padding:4px 0;color:#d6e9e3}
+.checks .mark{flex:0 0 auto;min-width:4.2em;font-weight:900;color:#9ad5b6}.checks li:not(.done) .mark{color:#d6e9e3aa}
+.checks li.done{color:#fff}
+.map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.place{background:#ffffff12;border-radius:14px;padding:6px;min-width:0}
+.place h3{font-size:12px;margin:2px 0 6px;font-weight:900;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;border:1px solid #ffffff33;background:#ffffff10;border-radius:10px;color:#fff;min-height:44px;padding:3px 8px;margin:4px 0;font-weight:900;font-size:13px}
+.day.next{background:#f7c77733;border-color:#f7c777}
+.day[disabled]{opacity:.38;cursor:not-allowed}
+.day .ds{font-size:12px;color:#f7c777;white-space:nowrap}
+.modes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.codex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0;text-align:left}
+.codex div{display:flex;gap:8px;align-items:center;background:#ffffff12;border-radius:12px;padding:6px}
+.codex canvas,.codex .who{width:80px;height:46px;flex:0 0 80px}.codex .who{display:grid;place-items:center;font-size:24px;font-weight:900;opacity:.5}
+.codex b{display:block;font-size:13px}.codex span{font-size:11.5px;color:#d6e9e3;line-height:1.35;display:block}
+.codex .unknown span{opacity:.7}
+.footer{text-align:center;color:#9aac9e;font-size:11px;margin-top:12px}
+@media(max-width:620px){
+ .pa-title{font-size:18px}
+ .brand{letter-spacing:.12em;font-size:11px}
+ .shell{padding:7px;border-radius:18px}
+ .hud{grid-template-columns:minmax(0,1fr) auto auto auto;gap:5px}
+ .hud .water{grid-column:1/-1;order:5}
+ .chip{padding:4px 7px}
+ .chip b{font-size:16px}
+ .tank{height:clamp(240px,calc(100dvh - 300px),560px)}
+ .foods{gap:6px}.food{gap:5px;padding:10px 4px}
+ .food .shortcut{font-size:11px}.food .dot{width:15px;height:15px}.food .food-label{font-size:12px}
+ .hint{font-size:11px;min-height:32px}
+ .map{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .codex{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:480px){.pa-title{display:none}.pa-top{justify-content:space-between;gap:4px}.brand{font-size:10px;letter-spacing:.08em}.tank{height:clamp(200px,calc(100dvh - 345px),560px)}}
+@media(max-width:360px){
+ .hint{min-height:48px}.tank{height:clamp(200px,calc(100dvh - 361px),560px)}
+ .food{gap:4px;padding:10px 2px}
+ .food .food-label{font-size:11px}
+ .chip small{font-size:9px;letter-spacing:.04em}
+ .card p{font-size:13px}
+ .play,.ghost{padding:10px 14px}
+}
+/* Short phones (320x460, 320x568): the tank keeps its 200 px floor and the whole play screen fits without page scroll.
+   Layout only: tighter spacing, the water meter on one line, food labels on one line, a three-line coach box. */
+@media(max-width:480px) and (max-height:620px){
+ .pa-top{padding-top:0;padding-bottom:0}
+ .shell{padding:3px 7px 5px}
+ .hud{gap:4px;margin-bottom:4px}
+ .chip{padding:2px 6px}.chip b{font-size:15px;line-height:1.15}.goal-track{margin-top:2px}
+ .hud .water{flex-direction:row;align-items:center;gap:6px;padding:2px 8px}.hud .water small{flex:0 0 auto}.hud .water .water-track{flex:1;margin-top:0}
+ .tank{height:clamp(200px,calc(100dvh - 260px),560px)}
+ .hint{font-size:11px;line-height:1.25;min-height:42px;margin:3px 4px 0}
+ .foods{gap:5px;margin:3px 0 0}
+ .food{flex-wrap:nowrap;gap:4px;padding:0 3px;min-height:44px}.food .food-label{flex-basis:auto;font-size:11px}.food .dot{width:13px;height:13px}
+ .under{margin-top:3px}
+}
+@media(prefers-reduced-motion:reduce){.pop{animation:fade .9s ease-out forwards}@keyframes fade{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}}
+/* ==== feature: gear ==== */
+/* Each item: its name and effect on one row, then its state and its button. */
+.gear-list li{flex-wrap:wrap;align-items:center;padding:6px 0}
+.gear-list .gear-text{order:-1;flex:1 1 100%}
+.gear-list .gear-btns{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
+.gear-list button{flex:0 0 auto;min-height:44px;padding:8px 16px}
+.gear-art{width:40px;height:40px;vertical-align:middle;margin-right:6px}
+.gear-msg{min-height:1.5em}
+/* ==== end feature: gear ==== */
+/* ==== feature: feast ==== */
+/* Feast: the held food's button reads "Feast!" in place of its name while the meter is full (text only). */
+.feast-word{display:none}.food.feast-ready .food-label{display:none}.food.feast-ready .feast-word{display:inline;color:#b4532a;white-space:nowrap}.food.feast-armed .feast-word{color:#8a2f6e;text-decoration:underline}
+/* ==== end feature: feast ==== */
+/* ==== feature: specials ==== */
+.specials-title{font-size:13px;margin:10px 0 0;font-weight:900;letter-spacing:.04em}
+.specials-log li{display:block}
+/* ==== end feature: specials ==== */
+/* ==== feature: tide ==== */
+.tide{margin:6px auto 4px;max-width:420px}.tide .tide-head{margin:4px auto 0;font-weight:900;color:#f7d79a}.tide .checks{margin:2px auto}.tide .checks{font-size:12px}.tide .checks li{padding:1px 0}.tide .checks .mark{min-width:3.6em}.tide .tide-rules{margin:2px auto 0}
+/* ==== end feature: tide ==== */
+/* ==== grow: core ==== */
+/* Trade: a pill button in the row under the tray (grow runs only), at least 44 px tall. */
+.trade-btn{min-height:44px;border:2px solid #4f7b71;border-radius:99px;background:#fff;color:#2f5f55;font-size:12px;font-weight:900;padding:0 12px;white-space:nowrap}
+.trade-btn[aria-pressed="true"]{background:#2f5f55;color:#fff}.trade-btn[disabled]{opacity:.5;cursor:not-allowed}
+/* ==== end grow: core ==== */
+/* ==== grow: days ==== */
+.chip b.g-order{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:480px){.chip b.g-order{font-size:12px;letter-spacing:-.01em}}
+.g-map .g-next{color:#f7d79a}.g-lock{font-size:11px;line-height:1.3;color:#f7d79a;margin:4px 2px 0}
+.g-react{font-style:italic;color:#fff}.g-back{margin-top:8px}
+.galbum ul{list-style:none;padding:0;margin:0;text-align:left;font-size:12px}
+.galbum li{padding:3px 4px;border-radius:8px;color:#d6e9e3;opacity:.6}.galbum li.met{opacity:1;color:#fff;background:#ffffff12}
+/* ==== end grow: days ==== */
+/* ==== fixes ==== */
+/* Result cards (overlay.res, screens with guard:true): buttons are dimmed while the misclick guard holds them (~0.7 s).
+   At phone widths their buttons sit at the bottom edge of the tank, away from where the player was tapping at the bell:
+   the card fills the tank as a column and its .actions row comes last, sticky to the bottom while the card scrolls. */
+.overlay .card button.guarded{opacity:.55;cursor:default}
+@media(max-width:480px){
+ .overlay.res .card{display:flex;flex-direction:column;min-height:100%;margin:0 auto}
+ .overlay.res .card>*{width:100%;box-sizing:border-box}
+ .overlay.res .card>.actions{order:9;position:sticky;bottom:-12px;margin:auto 0 -12px;padding:8px 0 12px;background:linear-gradient(#123f4800,#123f48f2 10px)}
+}
+/* ==== end fixes ==== */
+/* Grow map on short phones: the Next line already names the order, so the lead gives way and Play stays in view. */
+@media(max-height:520px){.g-map .g-lead{display:none}}
+/* Short phones (tank ~200 px): one compact row of result buttons and no album line, so the stars and order lines stay in view. */
+@media(max-width:480px) and (max-height:620px){
+ .overlay.res .card.g-result .g-new{display:none}/* the album line gives way; the visitor's one-line reaction stays */
+ .overlay.res .card.g-result h2{font-size:22px;margin:2px 0}
+ .overlay.res .card.g-result>.actions{flex-wrap:nowrap;gap:6px;padding:6px 0 10px}
+ .overlay.res .card.g-result>.actions button{flex:1 1 0;min-width:0;min-height:44px;padding:0 6px;font-size:13px;letter-spacing:0;white-space:normal;line-height:1.1}
+}
+.g-result .g-why{color:#ffd86b;font-weight:800;margin:4px 0}
+/* Phones: a Grow & Show result card has up to seven lines (order, water, bonus, why, album, shells), more than the tank holds
+   at 320x568, so it covers the whole screen like a modal; its buttons stay sticky at the bottom behind the misclick guard. */
+@media(max-width:480px){.overlay.res:has(>.card.g-result){position:fixed;inset:0;z-index:50;padding-top:64px}}/* 64px: starts below the header's settings buttons */
+/* Grow & Show: no mood chip (sulks cost water there, not hearts) and no classic score/best line. */
+.grow-ui .hearts-chip,.grow-ui .score-best{display:none}
+/* Grow & Show shell helpers (map) and per-day best */
+.g-helpers{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 4px}
+.g-helpers .g-help-lead{width:100%;margin:0 0 2px;text-align:center}
+.g-helpers .g-help{min-height:44px;padding:4px 12px;font-size:13px;line-height:1.15}
+.g-helpers .g-help[aria-pressed="true"]{background:#f7c77733;border-color:#f7c777;color:#fff}
+.g-helpers .g-help[disabled]{opacity:.4;cursor:not-allowed}
+.g-best{color:#f7d79a}
+@media(max-width:420px){.g-helpers .g-help{flex:1 1 calc(50% - 6px);min-width:0;padding:4px 8px;font-size:12px;white-space:normal;word-break:keep-all}}
+.checks li.capped .mark{color:#f7d79a}
+/* F1: before a Grow & Show day starts the tray is inactive and Start is the one big action */
+body.grow-ui.pre-play .food{opacity:.4;pointer-events:none}
+#growStart{min-height:64px;font-size:22px;padding:16px 40px}
+.g-map .g-first{font-size:15px}
+/* guided Day 1: the one live control is outlined and pulses; the coach line is large */
+.tut-hi{outline:3px solid var(--gold);outline-offset:2px;animation:tutPulse 1.1s ease-in-out infinite}
+@keyframes tutPulse{50%{outline-offset:6px}}
+#coach.tut{font-size:17px;font-weight:900}
+@media (prefers-reduced-motion:reduce){.tut-hi{animation:none}}
+.food:disabled{opacity:.4}
+#showBtn.tut-hi{background:var(--gold);color:#16433f;border-color:transparent;font-size:18px;font-weight:950;min-height:52px;padding:0 22px}
+/* main's shared settings row (taken as is from origin/main) sizes its buttons 28-39 px; the aquarium keeps 44x44 tap targets */
+html body #mw-game-settings button[class]{width:auto!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0 8px!important}
+/* a two-item order on a narrow phone names both items on two short lines */
+#goalTxt.two{white-space:normal!important;font-size:11px;line-height:1.15}
+
+/* aquarium-7: Pause keeps the tank in view (director 15:11Z #6); a missed tap ripples (#5) */
+.overlay:has(.pause-card){background:linear-gradient(150deg,#0e384366,#195f5f55);backdrop-filter:none;align-items:flex-end}
+.aq-ripple{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:3px solid #ffffffcc;border-radius:50%;pointer-events:none;animation:aqRipple .6s ease-out forwards;z-index:3}
+@keyframes aqRipple{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){.aq-ripple{animation:none;opacity:.7}}
+
+/* a7 order board: 3 stacked full-width cards, 72 px at 390, 64 px at 320; drawn UI and text only */
+.g-board{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.g-board-title{margin:0;font-weight:900}
+.g-card{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-items:center;min-height:72px;width:100%;padding:8px 12px;border-radius:14px;border:2px solid #ffffff55;background:#ffffff18;color:#fff;text-align:left;font:inherit;cursor:pointer}
+.g-card .g-card-need{font-weight:900;font-size:15px;grid-column:1}.g-card .g-card-meta{font-size:14px;opacity:.9;grid-column:1}
+.g-card .g-card-prize{grid-column:2;grid-row:1/3;font-weight:950;font-size:14px;background:#ffd86b;color:#073b45;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.g-card.on{border-color:#ffd86b;background:#ffd86b33;box-shadow:0 0 0 2px #ffd86b inset}
+.g-board.grey .g-card{opacity:.55;cursor:default}
+@media (max-width:340px){.g-card{min-height:64px;padding:6px 10px}.g-card .g-card-need{font-size:14px}.g-card .g-card-meta{font-size:13px}}
+/* a8 core loop (director 16:53Z): the scoop count the hand spends, its bar, the order chips and the board's bet line. CSS/DOM only. */
+.under{position:relative}
+#stock.g-scoops{font-size:15px;font-weight:950;color:#0b4f5c;padding-bottom:6px;background:linear-gradient(#e7a33a,#e7a33a) 0 100%/var(--scoop,100%) 5px no-repeat,linear-gradient(#0b4f5c22,#0b4f5c22) 0 100%/100% 5px no-repeat}
+#stock.g-scoops.one-order{animation:aqChipPulse .9s ease-in-out infinite alternate;color:#b4442f}
+@keyframes aqChipPulse{from{opacity:1}to{opacity:.55}}
+.scoop-minus{position:absolute;left:8px;top:-10px;font-weight:950;font-size:17px;color:#b4442f;pointer-events:none;animation:aqMinus .8s ease-out forwards}
+@keyframes aqMinus{from{transform:translateY(0);opacity:1}to{transform:translateY(-18px);opacity:0}}
+.g-board-food{margin:0;font-weight:950;font-size:17px;color:#ffd86b}
+.g-board-stake{margin:0;opacity:.95}
+.g-board-bet{width:100%;box-sizing:border-box;text-align:left;margin:0 0 4px;font-weight:900;padding:6px 10px;border-radius:10px;background:#1d5a4f;border:1px solid #a8f0c0}
+.g-board-bet.short{background:#6a3530;border-color:#ff9f8a}
+.g-card.short{border-color:#ff9f8a;border-style:dashed}
+.g-board.grey{border:2px dashed #ffffff55;border-radius:14px;padding:6px 8px}
+.g-board.grey .g-card{opacity:.45;pointer-events:none;border-style:dashed}
+.overlay .card.g-map>.actions.g-start{position:sticky;bottom:-12px;z-index:2;margin:6px -12px 6px;padding:8px 12px 12px;background:#123f48;box-shadow:0 -8px 10px -4px #123f48;pointer-events:none}.overlay .card.g-map>.actions.g-start>*{pointer-events:auto}.overlay .card.g-map>.actions.g-start>.g-board-bet{pointer-events:none}
+.g-bought{margin:2px 0 0;width:100%;text-align:center;font-weight:900;color:#a8f0c0}
+.g-trade{font-weight:900;color:#ffd86b;margin:4px 0}
+.g-day-budget{font-weight:900;color:#ffd86b}
+/* 8b (E f38b1837 #3): the food keys mean nothing in Grow & Show (the food picks itself) */
+body.grow-ui .food .shortcut{display:none}
+/* 8b (E f38b1837 #4): at short heights a board day drops its kicker and title so both cards sit above the pinned Play, and
+   the Show button stays on screen */
+@media (max-height:640px){.overlay .card.g-map.board>.kicker,.overlay .card.g-map.board>h2{display:none}.overlay .card.g-map.board .g-card{min-height:56px;padding:5px 10px}
+ .overlay .card.g-map.board .g-board{gap:4px;margin:4px 0}.overlay .card.g-map.board .g-board-title,.overlay .card.g-map.board .g-board-food{line-height:1.2}
+ .show-btn:not([hidden]){position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:30;box-shadow:0 4px 14px #073b4566}}
+/* E f38b1837 #4: at 320x568 both Day 2 cards sit above the pinned Play before a pick (the bar says how many to pick) */
+@media (max-height:640px){.overlay .card.g-map.board .g-board-title{display:none}
+ .overlay .card.g-map.board .g-card{min-height:44px;padding:4px 8px;row-gap:1px}
+ .overlay .card.g-map.board .g-card .g-card-need{grid-column:1/3;font-size:13px;line-height:1.15}
+ .overlay .card.g-map.board .g-card .g-card-meta{font-size:12px;line-height:1.15}
+ .overlay .card.g-map.board .g-card .g-card-prize{grid-row:2;grid-column:2;font-size:12px;padding:1px 8px}}
+/* aquarium-8 #4 (E e66cf41e): every board card sits above the pinned Play at 390 and 320 before a pick, so the bar (and 已选) never covers one */
+.overlay .card.g-map.board>.kicker,.overlay .card.g-map.board>h2,.overlay .card.g-map.board .g-board:not(.grey) .g-board-title{display:none}
+.overlay .card.g-map.board .g-board{gap:5px;margin:4px 0}
+.overlay .card.g-map.board .g-card{min-height:46px;padding:4px 10px;row-gap:1px}
+.overlay .card.g-map.board .g-card .g-card-need{grid-column:1/3;font-size:14px;line-height:1.2}
+.overlay .card.g-map.board .g-card .g-card-meta{font-size:12.5px;line-height:1.2}
+.overlay .card.g-map.board .g-card .g-card-prize{grid-row:2;grid-column:2;font-size:12.5px;padding:1px 8px}
+.overlay .card.g-map.board .g-board-stake{margin:0;font-size:12px;line-height:1.25}
+@media (max-height:640px){.overlay .card.g-map.board>.g-next,.overlay .card.g-map.board .g-board-stake{display:none}}
+/* aquarium-8 #5: the food row is hidden in Grow & Show (a bubble tap picks the food) except where it is taught (Day 1 lesson step 3) */
+body.grow-ui:not(.tut-food) .foods.tray{visibility:hidden}
+/* aquarium-8 #4 at 320: two lines a card (the need and its prize, then the meta across), the card name left to the line, a smaller pinned bar */
+@media (max-height:640px){.overlay .card.g-map.board .g-card{min-height:44px;padding:3px 8px;grid-template-columns:1fr auto;grid-template-rows:auto auto}
+ .overlay .card.g-map.board .g-card .g-card-name{display:none}
+ .overlay .card.g-map.board .g-card .g-card-need{grid-column:1;grid-row:1;font-size:13px;line-height:1.15}
+ .overlay .card.g-map.board .g-card .g-card-prize{grid-column:2;grid-row:1;font-size:12px;padding:1px 7px}
+ .overlay .card.g-map.board .g-card .g-card-meta{grid-column:1/3;grid-row:2;font-size:12px;line-height:1.15}
+ .overlay .card.g-map.board>.actions.g-start{padding:5px 12px 10px}.overlay .card.g-map.board>.actions.g-start .g-board-bet{font-size:12px;line-height:1.2;margin:0 0 4px}
+ .overlay .card.g-map.board>.actions.g-start button{min-height:44px;padding-top:6px;padding-bottom:6px}}
+/* aquarium-8c line 6: keep/sell and the upgrade pick, sheets on the result card with 44 px buttons */
+.g-sheet{margin:10px 0 4px;padding:10px;border-radius:14px;background:#073b4514;text-align:left}
+.g-sheet-h{margin:0 0 6px;font-weight:800;font-size:14px}
+.g-keep-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+.g-keep-name{flex:1 1 100%;font-weight:700;font-size:13px}
+.g-keep-row button,.g-upb{min-height:44px;flex:1 1 40%;font-size:13px;line-height:1.25;white-space:normal;padding:6px 8px}
+.g-upb{display:block;width:100%;margin:6px 0}
+.g-keep-done,.g-up-done{margin:6px 0;font-weight:700}
+.g-extra-food{font-weight:700}
+/* aquarium-8d rule J2: the third star's skill term on the HUD (goal chip), flipped at the first waste */
+.g-star3-hud{display:block;font-size:11px;line-height:1.2;font-weight:800;color:#ffe08a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-star3-hud.lost{color:#ffb3a0}
+.g-star3,.g-tomorrow{font-weight:700}
+/* aquarium-8d: at 320x568 the third Day 4 card clears the pinned bar after the picks (cards 38 px, tighter gaps); the J2 line stays one small line */
+@media (max-height:600px){.overlay .card.g-map.board .g-board{gap:3px;margin:2px 0}
+ .overlay .card.g-map.board .g-card{min-height:36px;padding:2px 8px}
+ .overlay .card.g-map.board .g-card .g-card-need,.overlay .card.g-map.board .g-card .g-card-meta{font-size:12px;line-height:1.1}
+ .overlay .card.g-map.board .g-board-food{margin:0 0 2px;font-size:12px}}
+@media (max-height:640px){.overlay .card.g-map .g-star3{margin:2px 0;font-size:12px;line-height:1.2}}
