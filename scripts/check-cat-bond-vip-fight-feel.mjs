@@ -198,7 +198,8 @@ function play(policy, secs = 15, rangeGap = 80) {
   const b = fight(0); b.coach.i = b.coach.steps.findIndex(s => s.key === 'attack');
   const me = b.me(), e = b.liveEnemies()[0], touch = (e.r || 20) + (me.r || 20);
   const pad = document.getElementById('battle-touch-joystick'), nub = makeEl('nub'); pad.querySelector = () => nub;
-  game.joystick = Object.assign(game.joystick || {}, { active: false });
+  game.joystick = Object.assign(game.joystick || {}, { active: false, dx: 0, dy: 0 });
+  const wasTouch = game.isTouch; game.isTouch = true; game.scene = 'battle';   // supervisor day10: paint the nub as a phone does
   let hp0 = me.hp, firstLoss = null, secondLoss = null, ringAfterFirst = false, cueSeen = false, cueBack = false, cueAfter = false, strikes = 0;
   for (let k = 0; k < 60 * 12 && strikes < 2; k++) {
     me.x = e.x - touch; me.y = e.y;                     // stands still in its face, holding attack, never reacts
@@ -210,6 +211,7 @@ function play(policy, secs = 15, rangeGap = 80) {
       else { secondLoss = hp0 - me.hp; cueAfter = cueAfter || pad.classList.contains('cb-stick-back'); }
     } else if (strikes === 1 && pad.classList.contains('cb-stick-back')) cueAfter = true;
   }
+  game.isTouch = wasTouch;
   check(strikes >= 1 && firstLoss !== null && firstLoss < me.maxhp * 0.02 && ringAfterFirst, `fight 1's first strike whiffs on a player who stands still (lost ${firstLoss?.toFixed(1)} HP at it) and opens the gold ring (ring ${ringAfterFirst})`);
   check(cueSeen && cueBack, `during the first 「！」 the Move stick lights and its nub pulses backwards, away from the cat (seen ${cueSeen}, back ${cueBack})`);
   check(strikes >= 2 && secondLoss >= me.maxhp * 0.05 && !cueAfter, `from strike 2 on it is the player's read: standing still the second claw lands (-${secondLoss?.toFixed(1)} HP) and the stick cue does not return`);
