@@ -53,15 +53,16 @@ function install(win){
   return this._fp.open&&isDot?1:0;};
  const ultBtn=()=>doc.getElementById("ult-btn");
  const priceTag=b=>{const btn=ultBtn();if(!btn)return;let t=btn.querySelector(".sb-fp-price");if(!t){t=doc.createElement("span");t.className="sb-fp-price";btn.append(t);}t.textContent=tr(narrow()?TXT.ultShort:TXT.ult);btn.classList.add("sb-fp-pulse");};
- const clearTag=()=>{const btn=ultBtn();btn?.querySelector(".sb-fp-price")?.remove();btn?.classList.remove("sb-fp-pulse");};
+ /* starbell-10 plan item 10 / row 52 (H3): the hand finish names its price on its own control too */const handTag=n=>{const btn=doc.getElementById("mv-basic");if(!btn)return;let t=btn.querySelector(".sb-fp-keep");if(!t){t=doc.createElement("span");t.className="sb-fp-price sb-fp-keep";btn.append(t);}const v=tr(TXT.handShort(n));if(t.textContent!==v)t.textContent=v;};
+ const clearTag=()=>{const btn=ultBtn();btn?.querySelector(".sb-fp-price")?.remove();btn?.classList.remove("sb-fp-pulse");doc.getElementById("mv-basic")?.querySelector(".sb-fp-keep")?.remove();};
  function openPick(b){
   const e=b.liveEnemies()[0];const n=keepOf(b.ult);
   b._fp={open:true,n,at:b.t||0,idleAt:b.t||0,said:false,choice:null,ringAt:-9};
-  b.slowmo=Math.max(b.slowmo||0,PICK.slow);priceTag(b);
+  b.slowmo=Math.max(b.slowmo||0,PICK.slow);priceTag(b);handTag(n);
   b.vfx?.text?.(e.x,e.y-82,tr(narrow()?TXT.handShort(n):TXT.hand(n)),"#ffe9a8",18);
  }
  function tickPick(b){
-  const f=b._fp;if(!f?.open)return;const e=b.liveEnemies()[0];if(!e)return;f.n=keepOf(b.ult);/* N is live: it follows the meter */
+  const f=b._fp;if(!f?.open)return;const e=b.liveEnemies()[0];if(!e)return;f.n=keepOf(b.ult);handTag(f.n);/* N is live: it follows the meter */
   if((b.t||0)-f.ringAt>.9){f.ringAt=b.t||0;b.vfx?.ring?.(e.x,e.y,{r0:(e.r||24)+18,vr:0,life:.85,color:"#ffd36b",width:4});b.vfx?.text?.(e.x,e.y-82,tr(narrow()?TXT.handShort(f.n):TXT.hand(f.n)),"#ffe9a8",17);}
   if(!f.said&&(b.t||0)-f.idleAt>=PICK.idle){f.said=true;b.game?.toast?.({zh:TXT.idle[0],en:TXT.idle[1]});}
  }

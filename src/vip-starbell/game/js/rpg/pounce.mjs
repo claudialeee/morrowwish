@@ -16,8 +16,8 @@ export const POUNCE=Object.freeze({
  ringFrom:150      // px radius the ring closes from
 });
 export const ringScale=noPerfect=>(noPerfect|0)>=POUNCE.assistAfter?POUNCE.assistRing:1;
-// lead = seconds between the dodge tap and the impact; scale = ring speed (a slower ring widens the window to match)
-export const gradeDodge=(lead,scale=1)=>lead<=POUNCE.perfect/(scale||1)+1e-9?'perfect':'early';
+// lead = seconds between the dodge tap and the impact. The plan's window is the last .35 s; the rule-13 slow ring only gives more time to see it coming, it does not widen the window (starbell-10 J2 lane: a widened window let the sloppy bot reach 2/2 in 7/12)
+export const gradeDodge=lead=>lead<=POUNCE.perfect+1e-9?'perfect':'early';
 export const hitMul=s=>s?.counter?POUNCE.counterMul:s?.armour?POUNCE.armourMul:1;
 export const hitTone=s=>s?.counter?'gold':s?.armour?'grey':'white';
 export const TONE=Object.freeze({gold:'#ffd36b',grey:'#a9a9b4',white:'#ffffff'});

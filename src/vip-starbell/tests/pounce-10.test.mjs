@@ -12,7 +12,7 @@ if(P){
  const {POUNCE,gradeDodge,hitMul,hitTone,armourAfter,ringScale,T}=P;
  check('the perfect window is the last 0.35 s before impact, and the slowed ring widens it to match',()=>{
   assert.equal(POUNCE.perfect,.35);assert.equal(gradeDodge(.2),'perfect');assert.equal(gradeDodge(.35),'perfect');assert.equal(gradeDodge(.36),'early');assert.equal(gradeDodge(1.1),'early');
-  assert.equal(gradeDodge(.8,ringScale(3)),'perfect','at 40% ring speed the window is .35/.4 s');assert.equal(gradeDodge(.9,ringScale(3)),'early');});
+  assert.equal(ringScale(3),.4);assert.equal(gradeDodge(.8),'early','the slow ring does not widen the .35 s window (plan rule 13)');assert.equal(gradeDodge.length,1);});
  check('damage: x0.4 grey through armour, x3 gold in a counter window, x1 white once the armour is broken',()=>{
   assert.equal(hitMul({armour:true,counter:false}),.4);assert.equal(hitTone({armour:true,counter:false}),'grey');
   assert.equal(hitMul({armour:true,counter:true}),3);assert.equal(hitTone({armour:true,counter:true}),'gold');
@@ -58,5 +58,6 @@ check('item 6 / row 38: the first-run H-05 card is 2 boxes of at most 2 short li
 {const te=fs.readFileSync(new URL('../game/js/resonance/title-entry.mjs',import.meta.url),'utf8');
 check('item 13: the faint answer ring gets a tappable hand and 点它, removed when the cards go',()=>{assert.match(te,/h\.className="sb-ring-hint";h\.textContent="👆 "\+tr\("点它","Tap it"\);/);assert.match(te,/left:72%;top:46%/);assert.match(te,/min-width:44px;min-height:44px/);assert.match(te,/h\.onclick=\(\)=>\{h\.remove\(\);finish\(\);\};/);assert.match(te,/function finish\(\)\{const duel=window\.StarbellOpeningDuel;hintEl\?\.remove\(\);/);assert.match(te,/render\(\);play\.focus\(\);ringHint\(\);\},1100\);/);});}
 check('row 13: the practice dodge names the ring cue, and its float fits 11 characters',()=>{assert.match(bj,/zh:touch\?'🌀 圈合上时点「闪避」'/);assert.match(bj,/en:touch\?'🌀 Tap "Dodge" as the ring closes'/);assert.ok(P.T.practice.every(x=>x.length<=11));});
+check('item 10 (H3): both finishes name their price on their own control during the pick',()=>{assert.match(lc,/const handTag=n=>\{const btn=doc\.getElementById\("mv-basic"\)/);assert.match(lc,/priceTag\(b\);handTag\(n\);/);assert.match(lc,/f\.n=keepOf\(b\.ult\);handTag\(f\.n\);/);assert.match(lc,/querySelector\("\.sb-fp-keep"\)\?\.remove\(\)/);});
 check('item 9: the attack button has an opaque plate with a dark edge in touch battles',()=>{assert.match(css,/#stage #battle-ui\.on\.touch-battle \.move#mv-basic\{background:#fff8ea!important;border:2px solid #8a6a3a!important/);});}
 console.log('pounce-10: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

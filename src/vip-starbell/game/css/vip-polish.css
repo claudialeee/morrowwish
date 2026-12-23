@@ -81,6 +81,8 @@ html .toast.toast-battle{background:#fffbea!important;backdrop-filter:none!impor
 [data-quest-kind="main"].sb-main-pulse{position:relative;animation:sbMainPulse 1.2s ease-out infinite;border-color:#e0a94a!important}
 [data-quest-kind="main"].sb-main-pulse::after{content:"👆";position:absolute;right:-6px;bottom:-18px;font-size:24px;pointer-events:none;animation:sbMainHand .9s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){[data-quest-kind="main"].sb-main-pulse,[data-quest-kind="main"].sb-main-pulse::after{animation:none}}
+/* starbell-10 item 10 (H3): the hand-finish price on the attack control during the finish pick */
+html #stage #battle-ui #mv-basic .sb-fp-keep{display:block;font-size:12px;line-height:1.15;font-weight:800;white-space:nowrap;margin:2px auto 0;color:#5a3a00}
 /* Garden hotspots: when the garden layer is inactive (map, battle) its hidden buttons drop out of layout instead of
    sitting past the phone edge, and the facility button's art-anchored x (world.js, up to ~91% on a cropped
    portrait garden) is clamped so the whole button and its label stay on screen. Wide screens are unchanged. */
