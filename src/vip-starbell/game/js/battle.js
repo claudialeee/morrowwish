@@ -3262,7 +3262,8 @@ class CaptureBattle {
   }
   // Zero poise is the sole recovery trigger. Vulnerability lasts for the
   // stagger window; only then does gradual refilling begin.
-  // starbell-13 (PA 21:25Z): the pause after a fight-1 graze is not shown as a stagger (no 虚弱 on the bar, no ring); any later, longer stagger is.
+  // starbell-13 (PA 21:25Z): the pause a fight-1 graze sets is not shown as a stagger (no 虚弱 on the bar, no ring). A stagger that ends after that pause
+  // (a perfect, a later clean dodge, or a longer stagger already running when the graze lands) is shown.
   staggerShown(e){return !!(e?.staggerT>0)&&!(e._sbGrazeEnd!=null&&(this.t||0)+e.staggerT<=e._sbGrazeEnd+.01);}
   // A partially depleted gauge never regenerates automatically.
   triggerStagger(e,seconds=3) {
