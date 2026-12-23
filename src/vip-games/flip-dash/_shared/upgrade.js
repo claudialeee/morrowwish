@@ -450,6 +450,9 @@ let bestP={};
 // Plan rev 2 (signed 01:10Z), the fun change: from L03 a lost run restarts by itself after 0.6 s (autoR) with its death
 // line on the board; the card shows on a clear and on every 3rd loss in a row (fails.n). tries[id]: this run's try number.
 let autoR=null,forceIdx=-1,API=null,tries={},tried=false,deathLab="";
+// Plan rev 2 item 5: the "(·)" flip target stays from the guide prompt until the flip lands on that rail (tgtY), or
+// 1.2 s after the prompt ends (tgtT), whichever is first; a crash, rewind or new try clears it.
+let tgtY=null,tgtT=0;
 // midCp: from the 3rd death in a row on a non-boss level, the run stores a checkpoint at half the level (FROM
 // CHECKPOINT, as on a boss level; a checkpoint run never earns the time star).
 let midCp=false;
@@ -660,7 +663,7 @@ return API={init(l){
  const all=levels(),want=Math.max(0,Math.floor(num(hub()?.levelStart?.(),0)));
  // NEXT LEVEL (l>1) plays the one after the last; a new start (l=1) plays FDVIP.levelStart() (the level UI sets it
  // to the pick, the level to RETRY, or the level being restarted).
- idx=forceIdx>=0?forceIdx:l>1&&lastIdx>=0?lastIdx+1:want;forceIdx=-1;autoR=null;deathLab="";
+ idx=forceIdx>=0?forceIdx:l>1&&lastIdx>=0?lastIdx+1:want;forceIdx=-1;autoR=null;deathLab="";tgtY=null;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;tried=false;
  W=prep(all[idx]);S=fresh(W);forkTap=[];lostG=false;lostT=false;nowOn=false;fork=null;teachRep=null;teachWait=false;acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;preR=null;hitCost=0;lostA=false;stepSaid=false;stepOff=false;stepHits=0;offSaid=false;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
@@ -706,7 +709,7 @@ tick(dt){
   if(guideOn){if(pending>0){guideOn=false;if(toast&&toast.gd)toast=null;}}
   else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,30)&&flipSafe(S,W,24)){
    const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;
-   say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);toast.gd=1;}
+   say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);toast.gd=1;if(Array.isArray(W.lv.guide)){tgtY=S.g==="f"?CEIL:FLOOR;tgtT=0;}}
   // Slow to 20% only in the last 12 steps (as before): a prompt alone never changes the pace of a player who taps in time.
   if(guideOn&&doomed(S,W,12))dt*=.2;
   // Director 19:01Z item 1 (A3): the teaching try runs at 30% from the first tap until one in-window tap succeeds.
@@ -746,7 +749,7 @@ tick(dt){
     if(W.lv.step&&!stepOff&&RXd>=W.lv.step.x&&++stepHits>=3)stepOff=true;
     crashes.push({pct:Math.min(99,Math.floor(S.dist/W.length*100)),laser:S.dead==="laser",n,of:wallXs.length});
     preR=rescue(S);{const pt=preR.k<0||(Math.abs(S.dist-crashX)<40?crashN+1:1)>=3;hitCost=W.lv.rule&&!W.lv.daily&&!S.af&&(pt||preR.k===0)?(pt?2:1):0;}
-    crash={t:.5,x:RXd,y:S.y};crashShow=1.5;crashY=S.y;acc=0;pending=0;guideOn=false;toast=null;break;}}
+    crash={t:.5,x:RXd,y:S.y};tgtY=null;crashShow=1.5;crashY=S.y;acc=0;pending=0;guideOn=false;toast=null;break;}}
   if(midCp&&!S.cp&&!S.dead&&!S.cleared&&!(cpSave&&cpSave.idx===idx)&&S.dist>=W.length*.5){cpSave={idx,S:clone(S)};say("CHECKPOINT","检查点",1.1);}
   if(S.dead||S.cleared)end();}
  // A notice that ends hands over to the one it cut into; one with no time left is skipped, never drawn at alpha 0.
@@ -774,6 +777,7 @@ tick(dt){
   if(!lostT&&!cueUp()&&timeGone()){lostT=true;say("TIME STAR LOST · TOO FAR BEHIND","用时那颗星没了 · 追不上了",2.2);toast.lq=1;}
   if(!lostA&&!cueUp()&&airGone()){lostA=true;say("MID-AIR STAR MISSED · NO ★3 THIS RUN","空中星没接到 · 这次没有三星",2.2);toast.lq=1;}}
  // Rule J3: a level's speed step says itself once a run, where it starts; its notices wait for a cue or the rewind line (round 25).
+ if(tgtY!==null&&!guideOn){tgtT+=dt;if(Math.abs(S.y-tgtY)<=6||tgtT>1.2)tgtY=null;}
  const spQ=!cueUp()&&!(toast&&toast.life>1e-6&&toast.rw);
  if(S&&!ended&&!crash&&spQ&&W.lv.step&&!stepSaid&&!stepOff&&PX+S.dist>=W.lv.step.x){stepSaid=true;say("SPEED +15%","加速 15%",1.8);toast.wn=1;}
  if(S&&!ended&&!crash&&spQ&&stepOff&&!offSaid){offSaid=true;say("SPEED BACK TO NORMAL · 3 HITS","恢复原速 · 撞了 3 次",1.8);toast.wn=1;}
@@ -824,7 +828,7 @@ draw(){
  if(win&&teachN<3&&!teachOK){const [gx,gy]=at(win.a,win.ya);labels.push([gx,gy,"(·)",24,"#e0faff"]);}
  // The flip taught on a highlighted target (PA shared bar, director 22:15Z (c)): while level 1's guide prompt is up,
  // the same dot sits on the other lane just ahead of the runner, where the flip takes it.
- if(guideOn&&Array.isArray(W.lv.guide)&&!crash){const [tx,ty]=at(PX+S.dist+100,S.g==="f"?CEIL:FLOOR);if(P?ty>130&&ty<NEAR:true)labels.push([tx,ty,"(·)",24,"#e0faff"]);}
+ if(tgtY!==null&&Array.isArray(W.lv.guide)&&!crash){const [tx,ty]=at(PX+S.dist+100,tgtY);if(P?ty>130&&ty<NEAR:true)labels.push([tx,ty,"(·)",24,"#e0faff"]);}
  // The boost seen while it bites (director 22:15Z (e)): public rail dashes streak across the board while boosted.
  if(S.boostT>0)for(let k=0;k<6;k++){const u=((bgT*1600+k*167)%1040+1040)%1040-40,v=150+k*50;
   if(P){const X=mapX(v),Y=960-u;if(Y-40>=TOP&&Y<=BOT)line(X,Y,X,Y-40,"#85e9ff35",4);}else line(u,v,u+40,v,"#85e9ff35",4);}
