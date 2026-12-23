@@ -55,7 +55,7 @@ function duel(n){return {place:"lift",time:n===1?"18:50":n===2?"18:54":"18:57",a
  meter:s=>[n===1&&!s.f.retry1?L("拆穿划线的话 · 可信度 "+pips(s),"Break the underlined words · Credibility "+pips(s)):L("可信度 "+pips(s)+" · 拿错一条 −1","Credibility "+pips(s)+" · wrong clue −1")],
  lines:s=>{if(s.f["retry"+n])return [["kuro",ROUND[n].claim]];
   if(n===1)return [[N,L("18:50，黑泽带着赞助商和阿健来到升降台前。","At 18:50 Kurosawa brings the sponsors and Ken to the lift.")],["kuro",L("准备好对口型了吧？","Ready to lip-sync?")],
-   [N,s.f.shake?L("你又摇了摇头。","You shake your head again."):L("你想起那块 FX-3 旋钮，这一次摇了摇头。","You think of that FX-3 knob, and this time you shake your head.")],
+   [N,s.f.shake?L("你又摇了摇头。","You shake your head again."):L("你想起那块 FX-3 旋钮，没有回答。","You think of that FX-3 knob, and you don't answer.")],
    [N,L("只要拆穿他，你就能真唱。","Expose him, and you can sing live.")],["kuro",ROUND[1].claim]];
   if(n===2)return [[N,L("黑泽对全员说过「光病了」，现在他得有个病因。","Kurosawa told everyone you were sick, so now he needs a cause.")],
    [N,L("他转身指向暖场新人莉子。","He turns and points at Riko, the opening act.")],["kuro",ROUND[2].claim]];
