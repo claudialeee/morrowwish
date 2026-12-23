@@ -76,10 +76,12 @@ window.FD_LEVELS=[
   // the boost rail (its BOOST labels run to 3230). The two side labels sit 100 px apart, so they stack when upright.
   // The FORK line holds the row from x 2600 (BOOST RAIL keeps it before that), so it is up before the BOOST! toast.
   {t:"text",x:3000,from:2600,y:250,en:"FORK: SHIELD OR GOLD, PICK ONE",cn:"岔口：护盾或金星，选一边"},
-  {t:"text",x:3330,y:200,en:"SHIELD SAVES A HIT · NO ★2",cn:"护盾挡一次 · 没有二星",mark:true},
-  {t:"shield",x:3380,y:126},
-  {t:"star",x:3380,y:410},
-  {t:"text",x:3430,y:336,en:"+1 GOLD",cn:"+1 金星",mark:true},
+  // Gold up top, shield on the floor: the floor wall at 3600 is 220 px on (0.35 s boosted), so a floor rider meets it
+  // with the shield it just took, and the gold side stays on the open rail (timing check: sloppy L02 died here).
+  {t:"text",x:3330,y:336,en:"SHIELD SAVES A HIT · NO ★2",cn:"护盾挡一次 · 没有二星",mark:true},
+  {t:"shield",x:3380,y:410},
+  {t:"star",x:3380,y:126},
+  {t:"text",x:3430,y:200,en:"+1 GOLD",cn:"+1 金星",mark:true},
   {t:"star",x:3600,y:126},
   {t:"wall",x:3600,from:"floor",n:1},
   {t:"wall",x:4000,from:"ceil",n:1},
