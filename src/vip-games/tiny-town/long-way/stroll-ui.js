@@ -962,7 +962,8 @@ function actMode(){const v=vw(),pos=v.pos;if(!S||!pos)return {m:'wait'};
   if(v.savour&&v.savour.id)return {m:'savour'};
   const h=cueList.find(c=>c.x===pos.x&&c.y===pos.y&&c.catchable!==false);
   // stranger 6b5a77f0 (zh 2): a moment here that starts much later never hides a live one elsewhere behind a wait
-  if(h&&h.phase==='coming'&&h.from!=null&&h.from-v.t>WAIT_FAR&&!(S.invite&&!S.inviteDone&&S.invite.x===pos.x&&S.invite.y===pos.y)&&!(pendingModal&&pendingModal.type==='bake')){if(phoneGoal(v)){const pl=map.places.pier;return {m:'go',x:pl.x,y:pl.y,p:placeName('pier'),ph:true,later:h}}const o=topCue();if(o&&o.reachable!==false&&o.phase!=='coming')return {m:'go',c:o,x:o.x,y:o.y,p:placeName(o.place),later:h}}
+  // tt-9b (lw-tt8f careful runs lock at 32 s, 2e592f328): standing on the glowing ★3 detour, its moment is waited for, never redirected elsewhere
+  if(h&&h.phase==='coming'&&h.from!=null&&h.from-v.t>WAIT_FAR&&!(jOn()&&S.jset&&S.jset.detour&&S.jset.detour.id===h.id)&&!(S.invite&&!S.inviteDone&&S.invite.x===pos.x&&S.invite.y===pos.y)&&!(pendingModal&&pendingModal.type==='bake')){if(phoneGoal(v)){const pl=map.places.pier;return {m:'go',x:pl.x,y:pl.y,p:placeName('pier'),ph:true,later:h}}const o=topCue();if(o&&o.reachable!==false&&o.phase!=='coming')return {m:'go',c:o,x:o.x,y:o.y,p:placeName(o.place),later:h}}
   // tt-7 (lw-ada-wait, red on 2d0a3f5f6): standing spends nothing now, so at the meeting place short of the stay the
   // button is the priced wait for the resident (a snap at the bakery is 10 of Ada's 20 minutes)
   {const iv=S.invite;if(v.raw&&v.raw.choice&&iv&&!S.inviteDone&&!S.inviteStayed&&pos.x===iv.x&&pos.y===iv.y&&v.t<(iv.to!=null?iv.to:1e9)&&!(h&&h.phase!=='coming')){
