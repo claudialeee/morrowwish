@@ -2995,6 +2995,7 @@ class CaptureBattle {
 
   skillQ(f, aim) {
     f = f || this.me(); if (f.cd.q > 0) return false;
+    if (this.firstBattleManual && f === this.me()) return false;   // fight 1 teaches attack only (scorer C day8): no skills
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me()) this._coachUsedSkill = true;      // coach: step 3
     const sk = f.qSkill;
@@ -4007,6 +4008,7 @@ class CaptureBattle {
   }
   skillE(f, aim) {
     f = f || this.me(); if (f.cd.e > 0) return false;
+    if (this.firstBattleManual && f === this.me()) return false;   // fight 1: attack only
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     const sk = f.eSkill;
     if(sk&&(sk.kind==='heal'||sk.kind==='buff')){
@@ -4236,6 +4238,7 @@ class CaptureBattle {
     return live.some(e=>Math.hypot(e.x-f.x,e.y-f.y)<=R);
   }
   ultimate(){
+    if(this.firstBattleManual)return false;   // fight 1: attack only, no Ultimate
     if(this.ultCd>0||this.ultCinematic||this._solarUlt){
       if(!this.autoMode&&this.ultCd>0&&this.t-(this._ultWarnAt??-999)>2.5){
         const en=window.MorrowwishI18n?.get?.()!=='zh';
@@ -5224,6 +5227,7 @@ class CaptureBattle {
           const dodged1 = !!me1 && (me1.dodgeCd || 0) > 0.2;
           const read1 = (e._f1Touched && !inReach1) || dodged1;
           e._f1Touched = false; e._warnUntil = 0;                                   // the 「！」 clears as the strike resolves
+          if (near1) e._f1Strikes = (e._f1Strikes || 0) + 1;                       // C day8: the bar holds until 2 strikes
           if (!landed && near1 && read1) { e._openT = 1.0; e._opens = (e._opens || 0) + 1; this.vfx.ring?.(e.x, e.y, { r0: (e.r || 20) + 26, vr: -40, life: 1.0, color: '#ffd166', width: 3 }); }
           e.swipeCd = near1 ? 1.6 : 0;                                            // 0.9 s quiet, then the next 0.7 s wind-up
         }
@@ -6475,7 +6479,7 @@ class CaptureBattle {
       // damage-over-time
       if (info.dps) {
         const d = e.maxhp * info.dps * dt;
-        e.hp = Math.max(0, e.hp - d);
+        e.hp = Math.max(this.firstBattleManual && (e._f1Strikes || 0) < 2 ? 1 : 0, e.hp - d);   // fight 1: holds until 2 strikes
         if (Math.random() < dt * 3) this.vfx.text(e.x + (Math.random() * 16 - 8), e.y - 18, '-' + Math.max(1, Math.round(e.maxhp * info.dps)), info.color, 10);
         if (e.hp <= 0 && e.alive) { e.alive = false; this._lastDropped = e; this.spawnBurst(e.x, e.y, '💫', info.color, 10); this.game.toast(e.sp.name + ' 倒下了！'); }
       }
@@ -6620,7 +6624,10 @@ class CaptureBattle {
     // C RETURN f54b8d76 item 1 (supervisor day8 r2): in fight 2's showcase the Duo's lingering field cannot take the
     // bar below 35%; the rest is fought out (the player and the partner cat).
     const duoFloor = fromDuo && this._firstDuoShowcase && this.duoUses === 1 ? e.maxhp * .35 : 0;
-    e.hp = Math.max(lessonPending ? 1 : 0, Math.min(e.hp, Math.max(duoFloor, e.hp - scaled)));
+    // C RETURN c5a5e4dd item 1: fight 1's bar cannot empty before the wild cat has struck twice, so the 「！」 → step back
+    // → gold ring loop is played at least twice.
+    const f1Hold = this.firstBattleManual && (e._f1Strikes || 0) < 2;
+    e.hp = Math.max(lessonPending || f1Hold ? 1 : 0, Math.min(e.hp, Math.max(duoFloor, e.hp - scaled)));
     // CAST-INTERRUPT accumulator: damage dealt while an enemy is winding up a heavy
     // counts toward cancelling it (checked in the AI telegraph tick).
     if (e.castInterruptible && e.telegraph > 0) e.castDmgTaken = (e.castDmgTaken || 0) + scaled;

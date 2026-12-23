@@ -1624,6 +1624,9 @@ class Game {
 
   updateBattleUI() {
     const b = this.battle; if (!b) return;
+    // C RETURN c5a5e4dd item 1: fight 1 teaches attack only. Its skill and Ultimate buttons and the Ultimate meter are hidden
+    // (the director: hidden, not dimmed; a dimmed button invites a dead tap).
+    document.documentElement.classList.toggle('cb-f1-attack-only',!!b.firstBattleManual);
     this.syncBattleModeUI();
     // wild HP + player active HP shown on canvas; here we update the control bar
     // Always-visible, compact ENEMY health bar. Canvas world HP floats with

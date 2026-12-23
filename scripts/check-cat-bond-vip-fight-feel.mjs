@@ -159,6 +159,35 @@ function play(policy, secs = 15, rangeGap = 80) {
   const frac = e.hp / e.maxhp;
   check(e.alive && frac <= 0.351 && frac > 0.3, `the showcase Duo takes the Spirit bar to ${(100 * frac).toFixed(1)}% (35%: a big visible drop, a short fight left)`);
 }
+// Day9 (scorer C RETURN c5a5e4dd item 1): fight 1 teaches attack only, and its bar outlasts 2 strikes, so the
+// 「！」 → step back → gold ring loop is played at least twice. C's stranger tapped every skill and ended fight 1 in 6 s.
+{
+  const b = fight(0); b.coach.i = b.coach.steps.findIndex(s => s.key === 'attack');
+  game.updateBattleUI();
+  check(document.documentElement.classList.contains('cb-f1-attack-only'), 'fight 1: <html> has cb-f1-attack-only (skills, Ultimate button and meter hidden)');
+  const css = fs.readFileSync(DIR + 'css/style.css', 'utf8');
+  check(/html\.cb-f1-attack-only #mv-q,html\.cb-f1-attack-only #mv-e,html\.cb-f1-attack-only #ult-btn,html\.cb-f1-attack-only #ult-wrap\{visibility:hidden!important;pointer-events:none!important\}/.test(css), 'the CSS hides #mv-q, #mv-e, #ult-btn and #ult-wrap (not dimmed) under that class');
+  const me = b.me(); me.cd.q = 0; me.cd.e = 0; b.ultCd = 0;
+  check(b.skillQ() === false && b.skillE() === false && b.ultimate() === false && me.cd.q === 0 && me.cd.e === 0, 'fight 1: Q, E and R (keys or buttons) do nothing; no cooldown starts');
+  const e = b.liveEnemies()[0];
+  P.hurtEnemy.call(b, e, e.maxhp * 5, e.x, e.y, false);
+  check(e.alive && e.hp >= 1 && !(e._f1Strikes > 0), `a hit of 5× its whole bar before any strike leaves the bar at ${e.hp.toFixed(1)} (≥ 1)`);
+  // Worst case: a player in contact whose every hit (one per 0.33 s, a fast tap rate; every frame would freeze the game in
+  // hit-stop) deals 5× the whole bar. The bar may empty only after strike 2.
+  b.coach.i = b.coach.steps.findIndex(s => s.key === 'finish');   // the attack step ends at the player's first hit
+  let k = 0, bangs = 0, wasBang = false, strikesAtFall = -1;
+  for (; k < 60 * 30 && e.alive && !b.befriendPick; k++) {
+    const bang = P.warnCue.call(b, e, me); if (bang && !wasBang) bangs++; wasBang = bang;
+    me.x = e.x - ((e.r || 20) + (me.r || 20)); me.y = e.y;
+    b.update(1 / 60);
+    if (e.alive && k % 20 === 0) { const s0 = e._f1Strikes || 0; P.hurtEnemy.call(b, e, e.maxhp * 5, e.x, e.y, false); if (!e.alive) strikesAtFall = s0; }
+  }
+  check(strikesAtFall >= 2 && bangs >= 2, `burst play cannot end fight 1 before the wild cat strikes twice: it fell after ${strikesAtFall} strikes, ${bangs} 「！」, at ${(k / 60).toFixed(1)} s`);
+  // A reader gets the loop at least twice within the first minute (opening rings before the bar empties).
+  const r = play('read', 60); check(r.opens >= 2, `a player who steps back on the 「！」 sees the gold ring ${r.opens}× in fight 1 (≥ 2)`);
+  const b2 = fight(1, { team: ['tangyuan', 'doudou'], species: 'nietu', duo: true }); game.updateBattleUI();
+  b2.me().cd.q = 0; check(!document.documentElement.classList.contains('cb-f1-attack-only') && b2.skillQ() !== false, 'fight 2: the skills are back (class off; Q casts)');
+}
 // Item 2: fight 4's steer line is the mood read only; fight 5's carries the Ultimate-finish 🙈 rule.
 for (const [cc, lang] of [[3, 'zh'], [3, 'en'], [4, 'zh'], [4, 'en']]) {
   sandbox.window.MorrowwishI18n = { get: () => lang, set() {}, t: x => x };
@@ -168,6 +197,12 @@ for (const [cc, lang] of [[3, 'zh'], [3, 'en'], [4, 'zh'], [4, 'en']]) {
   const text = html.replace(/<[^>]+>/g, '');
   if (cc === 3) check(!!st && /险险躲开|Close dodge/.test(text) && !/必杀|Ult|满|full/.test(text), `${lang} fight 4: the steer line is the mood read only (${text})`);
   else check(!!st && /必杀收尾|Ult finish/.test(text), `${lang} fight 5: the steer line adds the Ultimate-finish 🙈 rule (${text})`);
+}
+// Day9 non-deciding (C's stranger #1 read 「變強、慢慢成為彼此…」): the zh title text is simplified only.
+{
+  const html = fs.readFileSync(DIR + 'index.html', 'utf8'), m = html.match(/<p>每只小猫[^<]*<\/p>/);
+  const trad = /[變強為處貓戰鬥獎勵詳設體個們這會讓與還國門開關時說話]/;
+  check(!!m && /变强，慢慢成为彼此/.test(m[0]) && !trad.test(m[0]), `the zh title line is simplified only (${m && m[0]})`);
 }
 console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP fight-feel checks passed');
 process.exit(failed ? 1 : 0);
