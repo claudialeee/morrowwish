@@ -413,7 +413,7 @@ function install(){
  // arrival and to Alder right after, and opens each talk itself; only the garden stranger is a quest you look for.
  /* starbell-6, the story hook after battle 1 (plan: Gran's request, then wild fights 2 and 3): once Windchime's chapter closes (H-05),
     the main quest bar sends you to the square for Gran's tassel until 2 wild wins; side labels stay quiet until then (stranger afa36e3f #1). */
- /* story-1 (director 08:4xZ, FUN-CHECK r7; signed outline section 6 order): the tassel fights come right after Skye's card, before the bell repair, the 归家调 ceremony and H-05 */const granStep=v=>current().world().location==="harbor"&&!!State.S?.vipRpg?.firstWin&&(State.S.vipRpg.wild|0)<2&&((v.completed||[]).includes("harbor:H-05")||(v.completed||[]).includes("harbor:H-04")&&!!State.S.vipRpg.skye&&State.S.vipRpg.skye!=="asked")&&!hasPendingDialogue(v);
+ /* story-1 (director 08:4xZ, FUN-CHECK r7; signed outline section 6 order): the tassel fights come right after Skye's card, before the bell repair, the 归家调 ceremony and H-05 */const granStep=v=>current().world().location==="harbor"&&!!State.S?.vipRpg?.firstWin&&(State.S.vipRpg.wild|0)<2&&((v.completed||[]).includes("harbor:H-05")||(v.completed||[]).includes("harbor:H-04")&&State.S.vipRpg.skye!=="asked")/* verify r8 #1: same condition as the repair gate, so a save with Skye never asked still gets the fights */&&!hasPendingDialogue(v);
  const sideQuiet=v=>current().world().location==="harbor"&&!!State.S?.vipRpg?.firstWin&&(hasPendingDialogue(v)||granStep(v));
  const AUTO_TALK=Object.freeze({"harbor:H-01":"npc:harbor-arrival","harbor:H-02":"npc:keeper-talk"});
  let autoTalkTimer=0;
