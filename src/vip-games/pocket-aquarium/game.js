@@ -1445,9 +1445,9 @@ Object.assign(T.zh,{gPausedHead:'已暂停 · 余 {m} 勺',gTeachWater:'点水�
 hook('draw',c=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coachTeach;if(!T||T.go||e.coaxTaught||state!=='playing')return;const f=r.fish[T.k];if(!f)return;const l=L();
  c.save();c.font='900 14px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#073b45';
  const put=(t,x,y,col)=>{const hw=c.measureText(t).width/2+6;x=cap(x,hw,W-hw);c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y);return {x,y,hw};};
- const ft=put(l.gTeachFish,f.x,cap(f.y-f.size-34,top()+14,H-30),'#ffd86b');
- /* the water label goes where it is farthest from the fish label and every fish and its tag (320 px tanks are short) */const ys=[ft.y].concat(...r.fish.map(g=>[g.y,g.y-g.size-12])),cs=[.08,.3,.55,.8,.95].map(q=>cap(top()+q*(H-top()),top()+14,H-24)),d=y=>Math.min(...ys.map(v=>Math.abs(v-y))),wy=cs.reduce((a,b)=>d(b)>d(a)?b:a),wt=put(l.gTeachWater,W/2,wy,'#cfe3ff');
- lastTeach={fish:l.gTeachFish,water:l.gTeachWater,fy:Math.round(ft.y),wy:Math.round(wt.y),wx:Math.round(wt.x),whw:Math.round(wt.hw)};c.restore();});
+ /* the fish label takes the first spot (above, below, higher) off every fish tag drawn this frame */const hwF=c.measureText(l.gTeachFish).width/2+6,fxF=cap(f.x,hwF,W-hwF),offTags=y=>!lastPlaced.some(q=>Math.abs(q.y-y)<16&&Math.abs(q.x-fxF)<q.hw+hwF),fys=[f.y-f.size-34,f.y+f.size+22,f.y-f.size-56].map(y=>cap(y,top()+14,H-30)),ft=put(l.gTeachFish,f.x,fys.find(offTags)??fys[0],'#ffd86b');
+ /* the water label goes where it is farthest from the fish label and every fish and its tag (320 px tanks are short) */const ys=[ft.y].concat(...r.fish.map(g=>[g.y,g.y-g.size-12]),lastPlaced.map(q=>q.y)),cs=[.08,.3,.55,.8,.95].map(q=>cap(top()+q*(H-top()),top()+14,H-24)),d=y=>Math.min(...ys.map(v=>Math.abs(v-y))),wy=cs.reduce((a,b)=>d(b)>d(a)?b:a),wt=put(l.gTeachWater,W/2,wy,'#cfe3ff');
+ lastTeach={fish:l.gTeachFish,water:l.gTeachWater,fx:Math.round(ft.x),fhw:Math.round(ft.hw),fy:Math.round(ft.y),wy:Math.round(wt.y),wx:Math.round(wt.x),whw:Math.round(wt.hw)};c.restore();});
 let lastTeach=null;
 hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coachTeach;if(!T||T.go||e.coaxTaught)return;
  if(r.fish.some(f=>f.sulk<=0&&Math.min(Math.hypot(x-f.x,y-f.y)-f.size,gBubD(f,x,y))<31))return;T.go=true;hud();return false;});
