@@ -125,7 +125,8 @@ function fitCanvasPixels(){queueMusicPlace();
  if(c.width!==w||c.height!==h){c.width=w;c.height=h}
  ctx.setTransform(scale,0,0,scale,0,0);
 }
-let lang=window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
+const savedLang=()=>{try{return localStorage.getItem("morrowwish.language")}catch{return null}}; // the homepage/in-game choice, if lang.js did not run
+let lang=(window.MorrowwishI18n?.get?.()||savedLang())==="en"?"en":"zh"; // bar C: only an explicit en is English; nothing known means zh, as the homepage
 const SAVE_KEY="pawsibly-innocent-save-v1";
 function freshSave(){return {unlocked:0,best:{},cat:0,souvenirs:{},stats:{fish:0,wins:0,lures:0,vases:0,nearMisses:0,ghostWins:0,dailyWins:0,combos:0},achievements:{},alibi:{},endings:{}}}
 let save=freshSave();try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"{}");if(s&&typeof s==="object"){save={...save,...s};save.best=s.best||{};save.souvenirs=s.souvenirs||{};}}catch{}
@@ -1573,7 +1574,7 @@ $("closeResult").onclick=closeResult;
  };
 $("tool")&&($("tool").onclick=throwYarn);
 $("sound").onclick=()=>{window.MorrowwishAudio?.toggle?.();$("sound").textContent=tr(window.MorrowwishAudio?.isEnabled?.()?"soundOn":"soundOff")};
-window.addEventListener("morrowwish-language-change",e=>{lang=e.detail.lang==="zh"?"zh":"en";translateUI();syncUI();refreshToasts();if(s.done)finishOverlayTranslate()});
+window.addEventListener("morrowwish-language-change",e=>{lang=(e?.detail?.lang||window.MorrowwishI18n?.get?.()||savedLang())==="en"?"en":"zh";translateUI();syncUI();refreshToasts();if(s.done)finishOverlayTranslate()});
 function finishOverlayTranslate(){syncResultActions();renderNewCatUnlocks();$("resultTitle").textContent=resultHeading();$("resultDesc").textContent=resultDescription();renderResultBreakdown();$("resultScore").textContent=resultLine();$("resultStarGuide").textContent=resultStarGuide();if($("resultUnlocks"))$("resultUnlocks").textContent=resultLoot();$("retryResult").textContent=tr("tryAgain");$("nextResult").textContent=nextResultLabel();$("shareResult").textContent=tr("share");$("closeResult").setAttribute("aria-label",lang==="zh"?"关闭结算":"Close results");$("closeResult").title=lang==="zh"?"关闭结算":"Close results"}
 /* ==== VIP module: tricks (猫猫小把戏) — owner: tricks builder ==== */
 // Three once-per-room cat verbs. The player carries two (the loadout, changeable before the first move of a room).

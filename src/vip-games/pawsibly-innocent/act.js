@@ -135,7 +135,8 @@ goal:"{n} 条鱼 + {pts} 分打开猫门",
  brokenVase:"打碎的花瓶",vase:"花瓶",fishN:"小鱼",box:"纸箱",sofa:"沙发",counter:"台面",door:"猫门"}
 };
 // First visit is Chinese, as the homepage is (bar C): the VIP _shared/lang.js decides (no saved site-wide key is written here).
-let lang=window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
+const savedLang=()=>{try{return localStorage.getItem("morrowwish.language")}catch{return null}}; // the homepage/in-game choice, if lang.js did not run
+let lang=(window.MorrowwishI18n?.get?.()||savedLang())==="en"?"en":"zh"; // only an explicit en is English; nothing known means zh, as the homepage
 const tr=(k,v={})=>String(TX[lang][k]??TX.en[k]).replace(/\{(\w+)\}/g,(m,n)=>v[n]??m);
 // ---- save (shared with classic; every other field is kept) ------------------------------------------------------------
 const SAVE_KEY="pawsibly-innocent-save-v1";const BADGES=["unseen","decoy","sweep"];
@@ -940,7 +941,7 @@ c.addEventListener?.("pointerup",up);c.addEventListener?.("pointercancel",up);c.
 window.addEventListener?.("keydown",e=>{if(e.key==="Escape"){setMenu(!menuOpen);return}if(KEYDIR[e.key]||e.key===" "){if(e.target?.closest?.("button,a,input")&&!e.target?.closest?.("#freezeBtn"))return;e.preventDefault?.();if(KEYDIR[e.key]&&!keyBoard){keyBoard=true}act.key(e.key,true)}});
 window.addEventListener?.("keyup",e=>{if(KEYDIR[e.key])act.key(e.key,false);if(e.key.length===1)for(const k of [e.key.toLowerCase(),e.key.toUpperCase()])input.keys.delete(k)});
 window.addEventListener?.("blur",()=>{input.drag=null;input.keys.clear();pointer=null;stopWalk()});window.addEventListener?.("pawsibly-hosted-pause",()=>{pointer=null;stopWalk()});
-window.addEventListener?.("morrowwish-language-change",e=>{lang=(e?.detail?.lang||window.MorrowwishI18n?.get?.())==="zh"?"zh":"en";translateUI()});
+window.addEventListener?.("morrowwish-language-change",e=>{lang=(e?.detail?.lang||window.MorrowwishI18n?.get?.()||savedLang())==="en"?"en":"zh";translateUI()});
 // ---- loop ----------------------------------------------------------------------------------------------------------------
 let acc=0,lastT=null;
 const paused=()=>menuOpen||!!window.__PAWSIBLY_HOSTED_PAUSED__||!!document.hidden;
