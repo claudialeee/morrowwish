@@ -140,7 +140,12 @@ s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 2, 0, 'c6','c4']);
 if(s.clues.includes('c3')||said(/dust visor in your bag|with a (dust )?visor/i))fail('Hale and the narrator must not name a visor nobody found');
 if(s.clues.includes('c2')||said(/windowless Suite 9/))fail('the 22:00 narrator must not name Suite 9 when nobody found it');
 // Reversal 2 (rev 7): Crane's last word is his help, then the 20:00 board comes back, on caught and walks nights alike.
-for(const at of ['caught','walks'])for(const f of [{override:true},{}]){const t=JSON.stringify(LIFE.scenes[at].lines({f,hits:0,clues:[]}));if(!/05:40 cargo, V\. Crane/.test(t)||!(f.override?/you unlocked the safety yourself/:/I'll pay for it myself/).test(t))fail(at+': the 22:00 last beat must be his help line, then the 05:40 board')}
+for(const at of ['caught','walks'])for(const f of [{override:true},{}]){const ls=LIFE.scenes[at].lines({f,hits:0,clues:[]}),en=ls.map(l=>Array.isArray(l[1])?l[1][1]:String(l[1]));
+ const help=en.findIndex(x=>(f.override?/you unlocked the safety yourself/:/I'll pay for it myself/).test(x)),board=en.findIndex(x=>/05:40 cargo, V\. Crane/.test(x)),lastCrane=ls.map(l=>l[0]).lastIndexOf('crane');
+ if(help<0||board<0||lastCrane!==help||board<help)fail(at+': Crane\'s last word must be his help line, then the 05:40 board');
+ // The reveal is one tap: under the caps, so the name never splits from 05:40.
+ const bl=ls[board][1];if(bl[1].split(/\s+/).length>14||bl[0].replace(/\s/g,'').length>24)fail(at+': the 05:40 board line must fit one tap')}
+{const t=JSON.stringify(LIFE.scenes.walks.lines({f:{},hits:0,clues:[]}));if(/Suite 9/.test(t))fail('walks: the narrator must not name Suite 9 when nobody found it')}
 if(!said(/dock crew logged it/i))fail('without the visor, Hale cites the dock crew');
 // The 21:05 blackout: freezing and following Crane each get their own line on every ending they reach.
 s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'timeout', 'timeout','timeout','drop']);
