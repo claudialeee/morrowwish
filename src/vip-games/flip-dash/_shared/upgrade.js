@@ -843,8 +843,7 @@ draw(){
   if(P){const X=mapX(v),Y=960-u;if(Y-40>=TOP&&Y<=BOT)line(X,Y,X,Y-40,"#85e9ff35",4);}else line(u,v,u+40,v,"#85e9ff35",4);}
  // The planned path's TAP / TAP AGAIN words are not drawn on the field (director 19:01Z item 6, scorer E: they read
  // as places to tap); the path dashes and the teaching dot stay, and the words are in the one hint row.
- if(arcD)for(const q of arcD){const x=q[0];if(x<RX+30||!on(x,40))continue;
-  for(let k=0;k<2;k++){if(P){const [X,Y]=at(x,q[1]);if(Y-40>=TOP&&Y<=BOT)line(X,Y,X,Y-40,"#85e9ff35",4);}else{const sx=sxOf(x);line(sx,q[1],sx+40,q[1],"#85e9ff35",4);}}}
+ // Bar A: no shipped level has a path hint (arc text) any more, so its dashes are not drawn (original-art coverage).
  // Platforms: a public rail segment (moving ones bob up and down).
  for(const p of W.plats){if(!on(p.x,p.w))continue;const yc=platY(p,sec);
   if(P){const [X,Y]=at(p.x,yc),Yt=Math.max(TOP,Y-p.w),Ye=Math.min(BOT,Y);if(Ye>Yt)box(X-PH,Yt,15,Ye-Yt,"#79ecff",6);}else box(sxOf(p.x),yc-PH,p.w,15,"#79ecff",6);}
@@ -909,7 +908,8 @@ draw(){
  // ghost.js slot upright (270,105); sideways that slot holds the level name, so it goes under the status line.
  if(running&&GH&&!GH.cleared&&!GH.dead){const [gx,gy]=at(PX+GH.dist,GH.y);
   if(P?gy-18>=TOP&&gy+18<=BOT:gx>-18&&gx<978){c.save();c.globalAlpha=.33;circ(gx,gy,18,"#d9e6ff");circ(gx+5,gy-5,4,"#192b55");c.globalAlpha=.8;
-   if(bud>0){bud--;txt(P?270:480,P?105:60,L("BEST GHOST","最佳纪录残影"),13,"#b4d1ff");}c.restore();}}
+   // The ghost.js name tag goes with the ghost (body + eye + label, original art); it names a figure, not an instruction (bar B).
+   txt(P?270:480,P?105:60,L("BEST GHOST","最佳纪录残影"),13,"#b4d1ff");c.restore();}}
  // Runner and trail: the public template in the chosen colours.
  const [px,pyS]=P?[mapX(S.y),750]:[PX,S.y];
  if(P){glow(px,pyS,73,sk.glowP);circ(px,pyS,22,sk.body);circ(px+8,pyS-5,5,sk.eye);for(let i=0;i<3;i++)circ(px-28-i*15,pyS+(i%2?5:-5),4.5-i,sk.trail);}
@@ -938,7 +938,7 @@ draw(){
   nameLine=narOn?L(sty.nar.en,sty.nar.cn):L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf()+(tn>1&&!guided&&!W.lv.daily?L(" · TRY "+tn," · 第 "+tn+" 次"):"");
  // Story chapter 1 (director 05:28Z): the level's narrator line takes the name row for the first 5 s of its first try,
  // shrunk to fit (500 px upright, 330 sideways; 11 px at the least).
- let nz=17;if(narOn){c.font="800 17px system-ui,Segoe UI,sans-serif";const m=c.measureText&&c.measureText(nameLine),w=m&&m.width||0,room=P?500:330;if(w>room)nz=Math.max(11,Math.floor(17*room/w));}
+ let nz=17;if(narOn){c.font="800 17px system-ui,Segoe UI,sans-serif";const m=c.measureText&&c.measureText(nameLine),w=Math.max(m&&m.width||0,textW(nameLine,17)),room=P?500:330;if(w>room)nz=Math.max(11,Math.floor(17*room/w));}
  txt(hx,hy,nameLine,nz,"#f2eaff");box(hx-100,hy+(P?18:16),200,6,"#ffffff26",3);box(hx-100,hy+(P?18:16),200*frac,6,"#ffe38a",3);
  // The best-% tick (a 2x12 notch in the fill colour across the track) at the best % this session; a cleared level
  // (best 100) keeps it at the bar's end (drawn at 99%, inside the track).
@@ -958,9 +958,10 @@ draw(){
  if(S.ba>=0)txt(P?270:180,P?20:60,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?15:17,"#ffb6c8");
  if(toast&&toast.life>1e-6){c.globalAlpha=Math.min(1,toast.life*2);
   // Fit the line to the board: shrink the font past 500 px (portrait) / 560 px (landscape) and keep it inside the right edge.
-  const msg=L(toast.en,toast.cn),room=P?500:560,wide=z=>{c.font="800 "+z+"px system-ui,Segoe UI,sans-serif";const m=c.measureText&&c.measureText(msg);return m&&m.width||0;};
+  // Sideways the line keeps right of x 540, clear of the BEST GHOST tag (480,60): at most 400 px (review 36).
+  const msg=L(toast.en,toast.cn),room=P?500:400,wide=z=>{c.font="800 "+z+"px system-ui,Segoe UI,sans-serif";const m=c.measureText&&c.measureText(msg);return Math.max(m&&m.width||0,textW(msg,z));};
   let size=P?18:17;const tw=wide(size);if(tw>room)size=Math.max(11,Math.floor(size*room/tw));
-  txt(P?270:Math.min(800,940-wide(size)/2),P?858:60,msg,size,"#bff2ff");c.globalAlpha=1;}
+  txt(P?270:Math.max(545+textW(msg,size)/2,Math.min(800,940-wide(size)/2)),P?858:60,msg,size,"#bff2ff");c.globalAlpha=1;}
 }
 };};
 G["parcel-panic"]=()=>{

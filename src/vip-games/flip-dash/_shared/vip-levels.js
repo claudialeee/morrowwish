@@ -4,7 +4,7 @@
 // Per level: speed px/s, timeLimit s (star 3), length = finish x. Tune a level on its header line, objects one per line.
 // Laser cycle: off s of warning then on s of firing, offset by phase s (off 0 = always on). Boss n = lasers after it.
 window.FD_LEVELS=[
- {id:"L01",story:{nar:{en:"I'm Qing. Upstairs and downstairs haven't spoken in years.",cn:"我是小青。楼上和楼下，很久没说过话了。"},letter:{en:"Letter: \"Anyone still up there?\" Reply: \"Yes.\"",cn:"信：『楼上的人，你们还在吗？』回信：『在。』"},hook:{en:"Next: someone is waiting in the pinch point",cn:"下一关：有人在夹缝里等你"}},name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:28.2,length:9000,boss:false,easy:true,rule:{gold:4},
+ {id:"L01",story:{nar:{en:"I'm Qing. Upstairs and downstairs no longer speak.",cn:"我是小青。楼上和楼下，很久没说过话了。"},letter:{en:"Letter: \"Anyone still up there?\" Reply: \"Yes.\"",cn:"信：『楼上的人，你们还在吗？』回信：『在。』"},hook:{en:"Next: someone is waiting in the pinch point",cn:"下一关：有人在夹缝里等你"}},name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:28.2,length:9000,boss:false,easy:true,rule:{gold:4},
   // Bar A (director 06:00Z): L01 teaches the flip only. Its forks, boost rails and mid-air star are scenery (no prompt,
   // no teaching-fork slow-down); they still give or cost stars, and the card names what was missed.
   // Guided (upgrade.js): the prompts shown, in order, when the world slows before a crash; a hit rewinds instead.

@@ -66,7 +66,12 @@ export const LEVELS_NAMES=`FD_LEVELS mkFrom mkTo quiet lmk lmk0 mark late flipSa
 // "20#e0faff" (GRAVITY-SPEC.md). A new style fails and is printed for review.
 // The levels status line, drawn in the public status slot (same place and style as the public status line).
 export const STATUS_TEXTS=['TAP TO FLIP GRAVITY','KEEP MOVING','点击翻转重力','继续前进'];
-export const LEVELS_TEXT_STYLES=['20#e0faff','17#f2eaff','18#f2eaff','19#f2eaff','26#ffe38a','26#9ff8ff','26#d8d2f0','20#fff4b8',
+export const LEVELS_TEXT_STYLES=[
+ // Story chapter 1 (review 33): the narrator line in the name row, shrunk to fit (11-16 px); bar B (review 34): the boss meter in the top band, upright 15 px.
+ '11#f2eaff','12#f2eaff','13#f2eaff','14#f2eaff','15#f2eaff','16#f2eaff','15#ffb6c8',
+ // Review 36: sideways a long toast line (a story letter) fits 400 px right of the BEST GHOST tag, shrunk to 11-16 px.
+ '11#bff2ff','12#bff2ff','13#bff2ff','14#bff2ff','15#bff2ff','16#bff2ff',
+ '20#e0faff','17#f2eaff','18#f2eaff','19#f2eaff','26#ffe38a','26#9ff8ff','26#d8d2f0','20#fff4b8',
  '21#9ff8ff','18#ffd0dc','17#ffb2c4','20#bff2ff','22#bff2ff','19#ffe38a','24#9ff8ff','21#ffb6c8','17#ffe38a','16#ffe38a',
  '17#d8d2f0','16#d8d2f0','17#9ff8ff','16#9ff8ff','20#ffe38a','36#ffffff','30#ffffff','16#cfe9ff','15#ffe38a','17#ffffffcc','22#ffffffa8',
  // Levels HUD (reviewed at merge): boost label, time, boss meter, notices, star count, FINISH.
@@ -74,7 +79,8 @@ export const LEVELS_TEXT_STYLES=['20#e0faff','17#f2eaff','18#f2eaff','19#f2eaff'
  // The guided crash flash "CRASH · REWIND" at the crash spot (flip-dash-5), in the notice pink.
  '24#ffb6c8'];
 // Text content: the classic VIP text alphabet plus "/" and the star glyphs ★☆ (stars are text).
-const TEXT=/^[A-Za-z0-9 \u4e00-\u9fff\u3001-\u3003\u300c\u300d\uff01\uff08\uff09\uff0c\uff1a\uff1f·!?+=\-:.,'()×→「」%\/★☆]+$/;
+// Story lines (director-signed chapter 1): straight quotes, 『』 and the dash ——.
+const TEXT=/^[A-Za-z0-9 \u4e00-\u9fff\u3001-\u3003\u300c\u300d\u300e\u300f\u2014"\uff01\uff08\uff09\uff0c\uff1a\uff1f·!?+=\-:.,'()×→「」%\/★☆]+$/;
 // The colours of the reviewed #304 pieces (laser, shield, HUD bar, #304 text and bursts), which public does not draw.
 // Draw calls and effects may use public colours and these; skins only public colours.
 const V304_COLOURS=new Set(['#ff4f74','#fff0f4','#ffe1e8','#ffd0dc','#8fe3ff55','#8fe3ff','#bff2ff','#bff2ffcc','#ffffff26','#ffe38a',
