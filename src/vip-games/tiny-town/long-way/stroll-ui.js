@@ -357,9 +357,9 @@ const toastQ=[];let toastLive=0;
 const ARITH=/[+＋]\s?\d|×\s?\d|\d+\s?秒内|within \d+\s?s|\d+ s,|\bgold arc\b|金弧|◑|◔|→\s?\d+:\d\d/;
 function hanN(x){return (String(x).match(/[\u4e00-\u9fff]/g)||[]).length}
 function lean(x){let o=String(x||'').replace(/\s+/g,' ').trim();if(!o)return o;
-  const parts=o.split(/\s[·|]\s/).map(q=>q.trim()).filter(Boolean),keep=parts.filter(q=>!ARITH.test(q));o=(keep[0]||parts[0]||o).replace(/\s*[+＋]\s?\d+\b/g,'').replace(/\s*×\s?\d+/g,'').replace(/\s*[（(][^）)]*\d[^）)]*[）)]/g,'').trim();
+  const parts=o.split(/\s[·|]\s/).map(q=>q.trim()).filter(Boolean),keep=parts.filter(q=>!ARITH.test(q));o=(keep[0]||parts[0]||o).trim();{const o2=o.replace(/\s*[+＋]\s?\d+(?!\s?(分|min|小时|h\b|秒|s\b))/g,'').replace(/^×\s?\d+\s*[:：]\s*/,'').trim();if(/[\u4e00-\u9fffA-Za-z]{2}/.test(o2))o=o2}if(/\d+\s?秒内|within \d+\s?s/.test(o)){const h=o.split(/[：:，,]/)[0].trim();if(h)o=h}
   if(lang()==='zh'){if(hanN(o)>20){const m=o.match(/^[^。！？]*[。！？]/);if(m&&hanN(m[0])<=20&&hanN(m[0])>=4)o=m[0];else{const c=o.match(/^[^，；：]*[，；：]/);if(c&&hanN(c[0])<=20&&hanN(c[0])>=4)o=c[0].replace(/[，；：]$/,'');else{let n=0,r='';for(const ch of o){if(/[\u4e00-\u9fff]/.test(ch)&&++n>19)break;r+=ch}o=r+'…'}}}}
-  else{const m=o.match(/^.*?[.!?](\s|$)/);if(m&&m[0].split(/\s+/).filter(w=>/[A-Za-z]/.test(w)).length>=2)o=m[0].trim();const w=o.split(/\s+/);let n=0,r=[];for(const q of w){if(/[A-Za-z]/.test(q)&&++n>12)break;r.push(q)}if(r.length<w.length)o=r.join(' ')+'…'}
+  else{const wn=x=>x.split(/\s+/).filter(w=>/[A-Za-z]/.test(w)).length;if(wn(o)>12){const m=o.match(/^.*?[.!?](\s|$)/);if(m&&wn(m[0])>=2)o=m[0].trim()}const w=o.split(/\s+/);let n=0,r=[];for(const q of w){if(/[A-Za-z]/.test(q)&&++n>12)break;r.push(q)}if(r.length<w.length)o=r.join(' ')+'…'}
   return o}
 function toast(text,cls,fixed,now,ok,fn){if(!toastRoot||!text)return;if(view==='game')text=lean(text);
   // now: an answer to the player's own input (a bump, a chip tap) shows at once, taking the oldest slot
@@ -396,7 +396,7 @@ function pumpToasts(){
   // director 20:33Z: one message at a time; nothing covers the map mid-walk (an answer to the player's own input still shows)
   if(S&&toastQ.length&&!toastQ[0].now&&!/^(sunset|warn)$/.test(toastQ[0].cls||'')){const co=document.getElementById('nzCoach');if(arr(S.path).length||S.step||(hintNow&&performance.now()-hintSince<10000)||(co&&!co.hidden&&co.textContent))return} // checker 02f3b693: never over a card's header or Back (tt-8: nor over the Journal)
   placeToasts();
-  const cap=toastInline()||innerHeight<700||phoneUI()?1:2;
+  const cap=1; // tt-10 bar B: one toast at a time on every screen (a hidden second toast would time out unseen)
   // an answer to input gets one slot above the cap when every live toast is a one-shot it may not push out
   while(toastQ.length&&(toastLive<cap||(!phoneUI()&&toastQ[0].now&&toastLive<cap+1))){
     if(S&&!toastQ[0].now&&!/^(sunset|warn)$/.test(toastQ[0].cls||'')){const co=document.getElementById('nzCoach');if(arr(S.path).length||S.step||(hintNow&&performance.now()-hintSince<10000)||(co&&!co.hidden&&co.textContent))break}
@@ -687,7 +687,7 @@ function renderCueLine(){
   // tt-10 bar B: the line keeps its glyph and one short part (no tags, second ways, times or sums); on Day 1 before the first
   // savour it never names Ada's deadline (pacing note, director 05:25Z); after it, a cue line for her is 「阿朵：最晚 7:40 到」
   {const d=document.createElement('div');d.innerHTML=html;const ivl=d.querySelector('.nz-invdl');const ivt=ivl?ivl.textContent:'';d.querySelectorAll('small,br,.nz-tags,.nz-keep,.nz-yday,button,.nz-alt,.nz-invdl').forEach(e=>e.remove());
-    const g=d.querySelector('.nz-cue-g'),gt=g?g.textContent:'';const bar0=d.querySelector('.nz-bar');const bt=bar0?bar0.textContent:'';if(bar0)bar0.remove();if(g)g.remove();let tx=lean(d.textContent.replace(/\s+/g,' ').trim());
+    const g=d.querySelector('.nz-cue-g'),gt=g?g.textContent:'';const bar0=d.querySelector('.nz-bar');const bt=bar0?bar0.textContent:'';if(bar0)bar0.remove();if(g)g.remove();const ar=d.querySelector('.nz-arrow'),at=ar?ar.textContent.trim():'';if(ar)ar.remove();let tx=lean(d.textContent.replace(/\s+/g,' ').trim());if(at)tx=tx+' '+at;
     if(ivt&&!(v.savour&&v.savour.id)&&actM&&actM.m==='go'&&S.invite&&actM.x===S.invite.x&&actM.y===S.invite.y)tx=lean(ivt);
     html=(gt?'<span class="nz-cue-g">'+esc(gt)+'</span>':'')+'<span class="nz-cue-t">'+esc(tx)+(bt?' <span class="nz-bar">'+esc(bt)+'</span>':'')+'</span>'}
   const key=html+(end?'E':'')+lang();if(line._k===key)return;line._k=key;
@@ -861,13 +861,14 @@ function leanSlot(){if(view!=='game'||modal)return;const vis=e=>!!e&&!e.hidden&&
   for(const e of order){if(!e)continue;const ve=e===cu?vis(e.querySelector('.nz-cue-in')):vis(e);if(!won&&ve){won=true;e.classList.remove('nz-lean-off')}else e.classList.add('nz-lean-off')}}
 // tt-10 bar B: the in-play cards (a walk that breaks a chain, the bake, dusk, the chain card, end-of-day) say one short line each;
 // the evening result card and the journal keep their full text (scores belong on the result screen)
-function leanCard(){if(!modal||!/^(walkBrk|bake|dusk|chain|endConfirm|invite)$/.test(modal.type))return;const d=modalRoot.querySelector('.lw-dialog');if(!d)return;
+function leanCard(){if(!modal||!/^(walkBrk|bake|dusk|chain|endConfirm)$/.test(modal.type))return;const d=modalRoot.querySelector('.lw-dialog');if(!d)return;
   for(const e of d.querySelectorAll('p,h2')){if(e.closest('.nz-steps')||e.querySelector('button,input,a'))continue;const x=e.textContent;const y=lean(x);if(y!==x.trim())e.textContent=y}}
+let ihT=0;
 function d1Auto(){return !!(P&&P.dayIndex===0)}
 function hold(k,on){
   if(!S||view!=='game'||modal)return;
   // tt-10 bar A (DIFFICULTY.md, scorer A 05:41Z): Day 1 teaches one thing, go and hold; the hold is the slow savour, no pick to choose
-  if(k==='act'&&d1Auto()){const v0=vw(),ch=arr(v0.raw&&v0.raw.choices),i=ch.findIndex(c=>c.k==='slow');
+  if(k==='act'&&d1Auto()){const v0=vw(),ch=arr(v0.raw&&v0.raw.choices),is=ch.findIndex(c=>c.k==='share'),i=is>=0?is:ch.findIndex(c=>c.k==='slow');
     if(on&&i>=0&&!S.savour&&!actHeld&&actMode().m==='savour')return hold('pick'+i,true);
     if(!on&&actHeld&&actHeld.pick!=null)return hold('pick'+actHeld.pick,false)}
   if(k==='gaze'){gazeBtn=on;applyGaze();if(on)noteGaze();return}
@@ -1222,7 +1223,7 @@ function loop(now){
     let evs=[];if(!tutFrozen()&&!(performance.now()<peakFreezeUntil))try{evs=arr(ST.tick(S,P,dt))}catch(e){console.error(e)}slipBeat();
     for(const e of evs)onEvent(e);
     if(view==='game'&&el.walker&&document.body.contains(el.walker)){
-      frameView(dt);if(relFlash&&performance.now()>=relFlash.until){relFlash=null;const b=document.getElementById('nzAct');if(b)b._k=''}{const hn=document.getElementById('nzHint');if(hn)hn.classList.toggle('nz-under',phoneUI()&&!!(toastRoot&&toastRoot.querySelector('.lw-toast:not(.out)')))}actHoldBeat();updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);if(toastLive)placeToasts();leanSlot();
+      frameView(dt);if(relFlash&&performance.now()>=relFlash.until){relFlash=null;const b=document.getElementById('nzAct');if(b)b._k=''}{const hn=document.getElementById('nzHint');if(hn)hn.classList.toggle('nz-under',phoneUI()&&!!(toastRoot&&toastRoot.querySelector('.lw-toast:not(.out)')))}actHoldBeat();updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);if(toastLive)placeToasts();leanSlot();if(S.inviteHeldEv){if(!ihT)ihT=now;else if(now-ihT>20000){const e2=S.inviteHeldEv;S.inviteHeldEv=null;onEvent(e2)}}
       cueTimer+=dt;if(cueTimer>=250||evs.length){cueTimer=0;renderCues()}else renderCueLine();
       if(hintNow===3&&now-hintSince>14000)doneHint(3);
     }
@@ -1290,7 +1291,7 @@ function onEvent(e){
     case 'favour':grantToast({favour:e.favour});break;
     case 'invite':if(e.invite&&!S.inviteSeen){S.inviteSeen=true;
       // game-craft F4: on day 1 no second card before the first move; the invitation is a line in play (the HUD chip opens the card)
-      if(P&&P.dayIndex===0&&!arr(S.caught).length){S.inviteSeen=false;S.inviteHeldEv=e;break}
+      if(P&&P.dayIndex===0&&!arr(S.caught).length&&!(ihT&&performance.now()-ihT>20000)){S.inviteSeen=false;S.inviteHeldEv=e;if(!ihT)ihT=performance.now();break}
       if(P&&P.dayIndex===0){const inv=e.invite,pe=personById(inv.person)||{};toast(fmt('tInviteDay1',{p:(pe.icon||'💬')+' '+tr(pe.name),x:stripName(tr(inv.text),tr(pe.name))}),'meet',true);S.inviteCardDue=true;if(!U.hints[1])showHint(1)}
       else openModal({type:'invite',first:true})}break;
     case 'inviteDone':{const inv=e.invite||S.invite;
@@ -1405,8 +1406,8 @@ function storyHTML(sy){if(!sy||!arr(sy.lines).length)return '';
   return '<div class="nz-story" style="margin:0 0 10px">'+(sy.chapter?'<p class="lw-muted" style="margin:0 0 4px;font-weight:700">'+esc(fmt('storyCh',{n:sy.chapter.n,c:tr(sy.chapter.name)}))+'</p>':'')+
     storySteps(arr(sy.lines).map(l=>tr(l)))+'</div>'}
 // tt-10 bar B: story text one sentence at a time; a tap on the card shows the next one (the card's buttons work at any point)
-function storySteps(ls){const ss=[];for(const l of ls){const m=String(l||'').match(/[^。！？.!?]+[。！？.!?]+[”"’」]?\s*|[^。！？.!?]+$/g)||[l];for(const q of m){const x=q.trim();if(x)ss.push(x)}}
-  if(!ss.length)return '';return '<div class="nz-steps" data-act="storyNext" role="button" tabindex="0" aria-label="'+esc(t('storyNext'))+'">'+ss.map((x,i)=>'<p class="nz-step" style="margin:0 0 4px;line-height:1.4;font-size:16px"'+(i?' hidden':'')+'>'+esc(x)+'</p>').join('')+(ss.length>1?'<span class="nz-step-more" aria-hidden="true">▸</span>':'')+'</div>'}
+function storySteps(ls){const ss=[];for(const l of ls){const m=String(l||'').match(/.*?(?:[。！？]+[”"’」]?|[.!?]+[”"’]?(?=\s+["“‘A-Z(]|\s*$))\s*|.+$/g)||[l];for(const q of m){const x=q.trim();if(x)ss.push(x)}}
+  if(!ss.length)return '';return '<div class="nz-steps" data-act="storyNext" aria-live="polite">'+ss.map((x,i)=>'<p class="nz-step" style="margin:0 0 4px;line-height:1.4;font-size:16px"'+(i?' hidden':'')+'>'+esc(x)+'</p>').join('')+(ss.length>1?'<button type="button" class="nz-step-more" data-act="storyNext" aria-label="'+esc(t('storyNext'))+'">▸</button>':'')+'</div>'}
 function inviteHTML(){
   const inv=S&&S.invite;if(!inv)return '';
   const am=modal&&modal.first?storyHTML(storyOf('morning',P)):'';
@@ -1533,7 +1534,7 @@ function onClick(ev){
     // stranger 6b5a77f0 (en 5): the warning offers the way to keep the lantern bonus, not only a way back
     case 'endRest':{closeModal();if(!S||!P||!isHome())break;const ss=(S.ctx&&S.ctx.sunset)||1170;let evs=[];if(vw().t<ss){try{evs=arr(ST.drift(S,P,ss))}catch(_){evs=[]}}for(const e of evs)onEvent(e);if(S&&!S.ended)doEnd(true);break}
     case 'endHome':{closeModal();if(S&&map&&map.home)actGo({x:map.home.x,y:map.home.y});break}
-    case 'storyNext':{const box=(ev&&ev.target&&ev.target.closest)?ev.target.closest('.nz-steps'):document.querySelector('.nz-steps');if(box){const ps=[...box.querySelectorAll('.nz-step')],i=ps.findIndex(p=>!p.hidden);if(i>=0&&i<ps.length-1){ps[i].hidden=true;ps[i+1].hidden=false;if(i+1===ps.length-1){const m=box.querySelector('.nz-step-more');if(m)m.remove()}}}break}
+    case 'storyNext':{const box=(ev&&ev.target&&ev.target.closest)?ev.target.closest('.nz-steps'):document.querySelector('.nz-steps');if(box&&modal)modal._step=(modal._step||0)+1;if(box){const ps=[...box.querySelectorAll('.nz-step')],i=ps.findIndex(p=>!p.hidden);if(i>=0&&i<ps.length-1){ps[i].hidden=true;ps[i+1].hidden=false;if(i+1===ps.length-1){const m=box.querySelector('.nz-step-more');if(m)m.remove()}}}break}
     case 'next':nextDay();break;
     case 'invite':if(S)S.inviteSeen=true;openModal({type:'invite'});break;
     case 'journal':parked=modal&&modal.type==='evening'?modal:null;releaseAll();modal=null;view='journal';render();try{G.scrollTo({top:0})}catch(_){}break;

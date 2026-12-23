@@ -496,5 +496,5 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 #nzCue.nz-lean-off .nz-cue-in{visibility:hidden!important}
 .nz-hud .nz-quest,.nz-hud .nz-combo,.nz-hud .nz-pts{display:none!important}
 .nz-steps{cursor:pointer;position:relative;padding-right:18px}
-.nz-step-more{position:absolute;right:0;bottom:2px;opacity:.6;animation:nzStepPulse 1.4s ease-in-out infinite}
+.nz-step-more{position:absolute;right:-4px;bottom:0;min-width:32px;min-height:32px;border:0;background:none;font:inherit;color:inherit;cursor:pointer;opacity:.6;animation:nzStepPulse 1.4s ease-in-out infinite}
 @keyframes nzStepPulse{50%{opacity:.25}}
