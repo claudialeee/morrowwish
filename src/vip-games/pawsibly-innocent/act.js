@@ -132,7 +132,7 @@ goal:"{n} 条鱼 + {pts} 分打开猫门",
  moving:"正在走动",sitting:"正在装乖",middle:"在{room}中间",nextTo:"在{n}旁",
  brokenVase:"打碎的花瓶",vase:"花瓶",fishN:"小鱼",box:"纸箱",sofa:"沙发",counter:"台面",door:"猫门"}
 };
-// First visit follows the browser language: the VIP _shared/lang.js decides (no saved site-wide key is written here).
+// First visit is Chinese, as the homepage is (bar C): the VIP _shared/lang.js decides (no saved site-wide key is written here).
 let lang=window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const tr=(k,v={})=>String(TX[lang][k]??TX.en[k]).replace(/\{(\w+)\}/g,(m,n)=>v[n]??m);
 // ---- save (shared with classic; every other field is kept) ------------------------------------------------------------

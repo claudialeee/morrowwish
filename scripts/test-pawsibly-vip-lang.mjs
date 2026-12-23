@@ -1,5 +1,5 @@
-// VIP Pawsibly first-visit language: with no ?lang= and no saved choice, the browser language decides
-// (any zh* -> zh, anything else or nothing -> en). A URL choice and a saved choice still win.
+// VIP Pawsibly first-visit language (bar C): with no ?lang= and no saved choice the game is Chinese, as the homepage
+// (public/lang.js) is. A URL choice and a saved choice (the homepage's switch) still win.
 // Runs the VIP copy of lang.js in a node vm with a fake window, document, localStorage and navigator.
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -23,11 +23,11 @@ function run({search="",saved=null,navigator}){
 }
 
 const cases=[
-  ["en-US gives en",{navigator:{languages:["en-US","en"],language:"en-US"}},"en"],
+  ["bar C: first visit with en-US gives zh, as the homepage (public/lang.js) does",{navigator:{languages:["en-US","en"],language:"en-US"}},"zh"],
   ["zh-CN gives zh",{navigator:{languages:["zh-CN","zh"],language:"zh-CN"}},"zh"],
   ["zh-TW gives zh",{navigator:{languages:["zh-TW"],language:"zh-TW"}},"zh"],
   ["navigator.language alone (zh-HK) gives zh",{navigator:{language:"zh-HK"}},"zh"],
-  ["no navigator gives en",{},"en"],
+  ["no navigator gives zh (the homepage's first-visit default)",{},"zh"],
   ["a saved zh with en-US gives zh",{saved:"zh",navigator:{languages:["en-US"],language:"en-US"}},"zh"],
   ["bar C: the homepage chose en (saved) with a zh-CN browser gives en",{saved:"en",navigator:{languages:["zh-CN"],language:"zh-CN"}},"en"],
   ["?lang=en with zh-CN gives en",{search:"?lang=en",navigator:{languages:["zh-CN"],language:"zh-CN"}},"en"],
