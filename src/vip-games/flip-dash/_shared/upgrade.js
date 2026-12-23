@@ -579,8 +579,10 @@ function say(en,cn,life,then){toast={en,cn,life:life||1.4,then:then||null};}
 // at or after x are no longer touched (the run went back before them, R20-5).
 // R22: no queue. The lost check runs every tick and says its line in the first tick with no cue up (fk/tw/wn/NOW,
 // the cost notices, an earlier lost line: lq) and no crash on screen, so a line is never stale or dropped.
-// The nearest blocks ahead of RX sit on both rails (one above the middle, one below): no side is open, pass mid-flip.
-const bothAhead=RX=>{let nx=Infinity;for(const b of W.blocks)if(b.x+BLOCK_W>=RX&&b.x<nx)nx=b.x;return nx<Infinity&&W.blocks.some(b=>b.x===nx&&b.y<268)&&W.blocks.some(b=>b.x===nx&&b.y>268);};
+// Where a no-tap run from S0 dies within n steps: its cause and the runner's x at the hit (null if it lives).
+const doomAt=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,false,null);if(T.dead)return{cause:T.dead,x:PX+T.dist};if(T.cleared)return null;}return null;};
+// The block hit at x has a partner at the same x on the other rail (one above the middle, one below): no side is open.
+const pairAt=x=>{let b0=null;for(const b of W.blocks)if(!b0||Math.abs(b.x-x)<Math.abs(b0.x-x))b0=b;return !!b0&&W.blocks.some(b=>b.x===b0.x&&(b.y<268)!==(b0.y<268));};
 const cueUp=()=>!!(toast&&toast.life>1e-6&&(toast.fk||toast.tw||toast.wn||toast.lq||toast.gd||toast===nowT));
 const airGone=()=>{if(!W.lv.rule||!W.lv.rule.air)return false;const RX=PX+S.dist;for(let i=0;i<W.stars.length;i++)if(W.stars[i].air&&!S.sg[i]&&W.stars[i].x<RX-STAR_R)return true;return false;};
 const timeGone=()=>S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9;
@@ -719,8 +721,9 @@ tick(dt){
   if(guideOn){if(pending>0||!flipSafeIn(S,W,3,24)){if(pending===0)tgtY=null;guideOn=false;if(toast&&toast.gd)toast=null;}}
   else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,30)&&flipSafeIn(S,W,3,24)){
    const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;
-   // Scorer A item 3: where the next blocks sit on both rails the generic line does not help: it names the way through.
-   const b2=bothAhead(PX+S.dist);say(m?m.en:b2?"BOTH SIDES: FLIP NOW, GO THROUGH THE MIDDLE":"TAP TO FLIP",m?m.cn:b2?"两边都有：现在翻，从中间穿过":"点一下 · 翻转",9);toast.gd=1;if(Array.isArray(W.lv.guide)){tgtY=S.g==="f"?CEIL:FLOOR;tgtT=0;}}
+   // Scorer A item 3: where the block it would hit has a partner on the other rail the generic line does not help: it names
+   // the way through (review 39: only for the hit doomed() found, not the nearest pair ahead).
+   const dA=doomAt(S,W,30),b2=!!(dA&&dA.cause==="block"&&pairAt(dA.x));say(m?m.en:b2?"BOTH SIDES: FLIP NOW, GO THROUGH THE MIDDLE":"TAP TO FLIP",m?m.cn:b2?"两边都有：现在翻，从中间穿过":"点一下 · 翻转",9);toast.gd=1;if(Array.isArray(W.lv.guide)){tgtY=S.g==="f"?CEIL:FLOOR;tgtT=0;}}
   // Slow to 20% in the last 12 steps a tap still saves (it was the last 12 steps before the crash, when a tap no longer
   // could): a prompt alone never changes the pace of a player who taps in time.
   if(guideOn&&!flipSafeIn(S,W,15,24))dt*=.2;
