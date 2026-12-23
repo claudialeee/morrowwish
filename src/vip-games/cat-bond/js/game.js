@@ -1831,7 +1831,7 @@ class Game {
     if(!isDefaultGoal)return base;
     const prefs=State.S.battlePrefs||(State.S.battlePrefs={});
     if(b._coachUsedSkill&&!prefs.skillUsed){prefs.skillUsed=true;State.save();}
-    if(!prefs.skillUsed&&me?.cd){const slot=me.cd.q<=0?'q':me.cd.e<=0?'e':null;
+    if(!prefs.skillUsed&&me?.cd&&!((State.S.catchCount||0)<4&&!b.masteryChallenge)){const slot=me.cd.q<=0?'q':me.cd.e<=0?'e':null;
       if(slot){const name=this.battleSkillInfo(slot,me)?.name||'';b._goalHl='mv-'+slot;
         return zh?'✨ 点亮起的「'+name+'」打空斗志':'✨ Tap the lit 「'+name+'」 to empty its spirit';}}
     // Idle 6 s (no move, no hit): name the next verb on its lit button.
@@ -1860,7 +1860,9 @@ class Game {
     // Shy gives no S.
     // Rule H2 (playbook rev 4): the warning comes true when the player does the warned thing, so it says whether THIS
     // Ultimate fills the last 🙈 (then no S) or only one more.
-    if(manual&&b.canUltimate?.()){const m=b.vipMood;
+    // Hard bar A (DIFFICULTY.md rev 2): fights 1-4 each teach one thing, so no Ultimate or skill goal lines before fight 5.
+    const early=(State.S.catchCount||0)<4&&!b.masteryChallenge;
+    if(manual&&!early&&b.canUltimate?.()){const m=b.vipMood;
       // Supervisor item 6: fight 1's S line says no Ultimate, so its ready line says the cost (rule J2).
       // Hard bars A/B: fights 1-2 teach no S, and every line stays within 20 Han characters / 12 words (C D5(d): it broke).
       if(m&&m.pinned)return zh?'💥 必杀已就绪：点「必杀技」':'💥 Ultimate ready: tap Ultimate';

@@ -27,7 +27,7 @@ const catches=()=>window.State?.S?.catchCount||0;
 function treatPrice(b){return 1;}
 // From encounter 3 (director, day5 P1) the second card is a real stake: it needs the right read or a sure Treat, and
 // a second miss sends the cat back into the grass. Encounters 1-2 keep the free second try (the B2 guard).
-const stakes=b=>!b?.masteryChallenge&&catches()>=3;   // hard bar A: a second miss runs from fight 4
+const stakes=b=>!b?.masteryChallenge&&catches()>=4;   // hard bar A (rev 2): a second miss runs from fight 5
 function treatMode(b){
  if(b?.masteryChallenge)return 'free';
  if(b?.befriendPick?.second&&!stakes(b))return 'free';
@@ -38,8 +38,8 @@ function treatMode(b){
 const en=()=>window.MorrowwishI18n?.get?.()!=='zh';
 // Encounter 1 is a Hungry cat (the fish lesson: 🐠 5 → 4); encounter 2 is never Hungry (a free read pays +2 🐠)
 // (cb-8 line 6). From encounter 3 a cat starts in its breed's mood and only the fight steers it.
-const firstLesson=b=>!b?.masteryChallenge&&catches()<=1;   // hard bar A: fights 1-2 keep the guided Hungry card
-const noHungry=b=>!b?.masteryChallenge&&catches()===2;   // hard bar A: fight 3 is the first read
+const firstLesson=b=>!b?.masteryChallenge&&catches()<=2;   // hard bar A (rev 2): fights 1-3 keep the guided Hungry card
+const noHungry=b=>!b?.masteryChallenge&&catches()===3;   // hard bar A (rev 2): fight 4 is the first read
 function temperament(sp){
  const el=window.Skills?.elementOf?.(sp?.id)||'';
  return el==='fire'||el==='elec'?'playful':el==='water'||el==='dark'?'shy':'hungry';
@@ -50,8 +50,8 @@ function nerveOf(sp){const id=String(sp?.id||'');let h=2166136261;for(let i=0;i<
 // The mood a wild cat starts with, also shown on the prep card before the fight.
 function startMood(sp,mastery=false){
  const t=temperament(sp);
- if(!mastery&&catches()<=1)return 'hungry';   // hard bar A: fights 1-2 add no card skill
- if(!mastery&&catches()===2&&t==='hungry')return 'playful';
+ if(!mastery&&catches()<=2)return 'hungry';   // hard bar A (rev 2): fights 1-3 add no card skill
+ if(!mastery&&catches()===3&&t==='hungry')return 'playful';
  return t;
 }
 function totals(b){let hp=0,max=0;for(const e of b.enemies||[]){max+=e.maxhp||0;hp+=e.alive?Math.max(0,e.hp):0;}return {hp,max};}
@@ -243,7 +243,7 @@ const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries
   // Right after a mood change the sure Treat is said and pulses (director day5b item 1; en 033/050: Shy after an
   // Ultimate). On a first card a miss does not run, so the stake words stay on the second card.
   :justChanged?'<p class="cbb-coach cbb-stake">'+(E?'Mood just changed · not sure? 🐠1 is sure':'心情刚变了 · 看不准就 🐠1 一定成功')+'</p>'
-  :!b.masteryChallenge&&!p.second&&catches()===2&&fishNow()>=1
+  :!b.masteryChallenge&&!p.second&&catches()===3&&fishNow()>=1
   ?'<p class="cbb-coach">'+(E?'Not sure? 🐠1 always works':'看不准？花 🐠1 一定成功')+'</p>':'';
  const chip=a=>{
   if(!a.cost)return coarse?(E?'free':'免费'):(E?'free · key ':'免费 · 按键 ')+a.key;

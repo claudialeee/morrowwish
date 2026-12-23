@@ -37,8 +37,8 @@ function loadBattle(catchCount) {
   b.team = [cat]; b.me = () => cat;
   return { b, cat, toasts, P, counts: () => ({ lost, captured }) };
 }
-// Hard bar A (DIFFICULTY.md, day7): fights 1-3 cannot be lost; fight 4 is the first that can.
-for (const cc of [0, 1, 2]) {
+// Hard bar A (DIFFICULTY.md rev 2, day7): fights 1-4 cannot be lost; fight 5 is the first that can.
+for (const cc of [0, 1, 2, 3]) {
   const { b, cat, toasts, P, counts } = loadBattle(cc);
   check(typeof P.onFaint === 'function', `enc ${cc + 1}: onFaint exists`);
   try { P.onFaint.call(b, cat); } catch (e) { check(false, `enc ${cc + 1}: onFaint threw ${e.message}`); }
@@ -53,10 +53,10 @@ for (const cc of [0, 1, 2]) {
   }
 }
 {
-  const { b, cat, P, counts } = loadBattle(3);
+  const { b, cat, P, counts } = loadBattle(4);
   try { P.onFaint.call(b, cat); } catch (e) {}
-  check(cat.alive === false && counts().lost === 1, 'enc 4: a team faint is still a loss');
-  if (typeof P.timeCap === 'function') { const c = loadBattle(3); P.timeCap.call(c.b); check(c.counts().lost === 1, 'enc 4: the 85 s cap still ends the fight'); }
+  check(cat.alive === false && counts().lost === 1, 'enc 5: a team faint is still a loss');
+  if (typeof P.timeCap === 'function') { const c = loadBattle(4); P.timeCap.call(c.b); check(c.counts().lost === 1, 'enc 5: the 85 s cap still ends the fight'); }
 }
 console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP B2 guard checks passed');
 process.exit(failed ? 1 : 0);

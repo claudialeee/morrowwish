@@ -335,10 +335,11 @@ class CaptureBattle {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
-  // Fight 2 (one befriended wild cat) carries the dodge lesson once (hard bar A).
+  // Fight 3 (two befriended wild cats) carries the dodge lesson once (hard bar A, DIFFICULTY.md rev 2: fight 2 is the
+  // existing first-Duo showcase, which clears the coach).
   dodgeLessonFight() {
     const S = window.State && State.S;
-    return !!S && !this.masteryChallenge && !this.autoMode && (S.catchCount || 0) === 1 && !S.battlePrefs?.dodgeLessonSeen;
+    return !!S && !this.masteryChallenge && !this.autoMode && (S.catchCount || 0) === 2 && !S.battlePrefs?.dodgeLessonSeen;
   }
 
   // Build the tutorial state, or null if this isn't the first battle.
@@ -7000,8 +7001,8 @@ class CaptureBattle {
   }
 
   // Encounters 1-2 cannot be lost (playbook B2; core-loop audit, section 2 line 7).
-  // Hard bar A (DIFFICULTY.md): fights 1-3 cannot be lost; fight 4 is the first that can.
-  earlyNoLoss() { return (window.State?.S?.catchCount || 0) < 3 && !this.masteryChallenge; }
+  // Hard bar A (DIFFICULTY.md rev 2): fights 1-4 cannot be lost; fight 5 is the first that can.
+  earlyNoLoss() { return (window.State?.S?.catchCount || 0) < 4 && !this.masteryChallenge; }
   // The 85 s backstop. Early on it opens the befriend card (the wild cat is worn out) instead of a "got away" loss.
   timeCap() {
     if (this.earlyNoLoss()) {

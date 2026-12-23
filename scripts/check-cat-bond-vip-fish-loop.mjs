@@ -131,12 +131,12 @@ for (const lang of ['zh', 'en']) {
   }
   // 4. No time-Hungry; encounter 1 Hungry; encounter 2 never Hungry.
   {
-    const env = load(lang, { element: 'fire', catchCount: 2 });
+    const env = load(lang, { element: 'fire', catchCount: 3 });
     const b = new env.CaptureBattle(); b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.game = { toast() {} };
     b.t = 29; b.update(1 / 60);
-    check(b.vipMood.mood === 'playful', lang + ': enc 3 fire cat is Playful at 29 s');
+    check(b.vipMood.mood === 'playful', lang + ': enc 4 fire cat is Playful at 29 s');
     b.t = 90; b.update(1 / 60);
-    check(b.vipMood.mood === 'playful', lang + ': enc 3 stays Playful at 90 s: no time rule (got ' + b.vipMood.mood + ')');
+    check(b.vipMood.mood === 'playful', lang + ': enc 4 stays Playful at 90 s: no time rule (got ' + b.vipMood.mood + ')');
   }
   {
     const env = load(lang, { element: 'fire', catchCount: 0 });
@@ -145,23 +145,23 @@ for (const lang of ['zh', 'en']) {
     check(b.vipMood.mood === 'hungry', lang + ': enc 1 is a Hungry cat and stays Hungry (got ' + b.vipMood.mood + ')');
   }
   {
-    // Hard bar A (DIFFICULTY.md, day7): enc 2 adds the dodge lesson only, so its card stays Hungry and pinned;
-    // enc 3 is the first read and is never Hungry.
-    for (const el of ['grass', 'fire']) {
-      const e2 = load(lang, { element: el, catchCount: 1 });
+    // Hard bar A (DIFFICULTY.md rev 2, day7): encs 2-3 add the Duo and the dodge lesson, so their cards stay Hungry and
+    // pinned; enc 4 is the first read and is never Hungry.
+    for (const [el, cc] of [['grass', 1], ['fire', 1], ['grass', 2], ['fire', 2]]) {
+      const e2 = load(lang, { element: el, catchCount: cc });
       const b2 = new e2.CaptureBattle(); b2.wild = { id: 'x' }; b2.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b2.game = { toast() {} };
       b2.t = 1; b2.update(1 / 60); const f2 = b2.vipMood.mood; b2.t = 60; b2.update(1 / 60);
-      check(f2 === 'hungry' && b2.vipMood.mood === 'hungry' && b2.vipMood.pinned === true, lang + ': enc 2 (' + el + ') stays Hungry and pinned (start ' + f2 + ', at 60 s ' + b2.vipMood.mood + ')');
+      check(f2 === 'hungry' && b2.vipMood.mood === 'hungry' && b2.vipMood.pinned === true, lang + ': enc ' + (cc + 1) + ' (' + el + ') stays Hungry and pinned (start ' + f2 + ', at 60 s ' + b2.vipMood.mood + ')');
     }
-    const env = load(lang, { element: 'grass', catchCount: 2 });
+    const env = load(lang, { element: 'grass', catchCount: 3 });
     const b = new env.CaptureBattle(); b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.game = { toast() {} };
     b.t = 1; b.update(1 / 60); const first = b.vipMood.mood; b.t = 60; b.update(1 / 60);
-    check(first !== 'hungry' && b.vipMood.mood !== 'hungry', lang + ': enc 3 is never Hungry (start ' + first + ', at 60 s ' + b.vipMood.mood + ')');
+    check(first !== 'hungry' && b.vipMood.mood !== 'hungry', lang + ': enc 4 is never Hungry (start ' + first + ', at 60 s ' + b.vipMood.mood + ')');
   }
   // 6. Encounter 1 used to light the matching card; rule J2 (director 22:07Z cond. 1) lights the mood bubble instead (J checks below).
   // Enc 3: the coach line names the price.
   {
-    const env = load(lang, { catchCount: 2, fish: 5 }); openCard(env, { mood: 'playful' });
+    const env = load(lang, { catchCount: 3, fish: 5 }); openCard(env, { mood: 'playful' });
     check((zh ? /看不准？花 🐠1 一定成功/ : /Not sure\? 🐠1 always works/).test(cardHtml(env)), lang + ': enc 3 card coaches the sure-Treat price');
   }
 }
@@ -224,18 +224,18 @@ for (const lang of ['zh', 'en']) {
     env.window.CBBefriend.choose(b, then);
     return { b, html, finished, fish: env.window.State.S.fish };
   };
-  const s1 = second(3, 5, 'soothe', 'treat');
-  check((zh ? /再错一次它就跑了 · 🐠1 一定成功/ : /Miss again and it runs · 🐠1 is sure/).test(s1.html), lang + ': enc 4 second card says the stake');
+  const s1 = second(4, 5, 'soothe', 'treat');
+  check((zh ? /再错一次它就跑了 · 🐠1 一定成功/ : /Miss again and it runs · 🐠1 is sure/).test(s1.html), lang + ': enc 5 second card says the stake');
   check(/data-approach="treat"[^>]*class="[^"]*is-pulse/.test(s1.html), lang + ': the sure-Treat chip pulses on the second card');
-  check(s1.b.befriendResult?.sure === true && s1.fish === 4, lang + ': enc 4 second card: a sure Treat befriends for 🐠1');
-  const s2 = second(3, 5, 'soothe', 'play');
-  check(s2.b.befriendResult?.right === false && !!s2.b.befriendResult && !s2.b.vipRunaway, lang + ': enc 4 second card: the right read befriends (no S)');
-  const env = load(lang, { catchCount: 3, fish: 5 }); const b = openCard(env, { mood: 'playful' });
+  check(s1.b.befriendResult?.sure === true && s1.fish === 4, lang + ': enc 5 second card: a sure Treat befriends for 🐠1');
+  const s2 = second(4, 5, 'soothe', 'play');
+  check(s2.b.befriendResult?.right === false && !!s2.b.befriendResult && !s2.b.vipRunaway, lang + ': enc 5 second card: the right read befriends (no S)');
+  const env = load(lang, { catchCount: 4, fish: 5 }); const b = openCard(env, { mood: 'playful' });
   let finished = null; b.finish = w => { finished = w; };
   env.window.CBBefriend.choose(b, 'soothe'); b.befriendPick = null; b.startCaptureSeq(); b.befriendPick.openedAt = -1e9;
   // A second miss: Play on a cat that is now Shy.
   b.vipMood.mood = 'shy'; env.window.CBBefriend.choose(b, 'play');
-  check(b.vipRunaway === true && finished === false && !b.befriendResult, lang + ': enc 4 second miss: the cat runs off into the grass');
+  check(b.vipRunaway === true && finished === false && !b.befriendResult, lang + ': enc 5 second miss: the cat runs off into the grass');
   // enc23 zh probe at 8d96f8019: Play was wrong on a Shy cat, a dodge then made it Playful, and the second card kept
   // Play disabled, so the right read could not be picked. A tried approach that is right for the mood now stays open.
   for (const cc of [1, 2]) {
@@ -544,8 +544,8 @@ for (const lang of ['zh', 'en']) {
   { const f1 = bs.slice(bs.indexOf('if (this.firstBattleManual) return { short: true'), bs.indexOf('if (this.dodgeLessonFight()) return'));
     const f2 = bs.slice(bs.indexOf('if (this.dodgeLessonFight()) return'), bs.indexOf('// Each step: {key, zh, en, done(battle)}'));
     check(f1.length > 100 && !/key: 'dodge/.test(f1) && /key: 'attack'/.test(f1), 'hard bar A: fight 1 teaches attacking only (no dodge step)');
-    check(/key: 'dodge'/.test(f2) && !/key: 'dodge2'/.test(f2) && /catchCount \|\| 0\) === 1 && !S\.battlePrefs\?\.dodgeLessonSeen/.test(bs) && /st\.key==='dodge'&&!this\._coachDodged/.test(bs),
-      'hard bar A: fight 2 carries the slowed dodge lesson once'); }
+    check(/key: 'dodge'/.test(f2) && !/key: 'dodge2'/.test(f2) && /catchCount \|\| 0\) === 2 && !S\.battlePrefs\?\.dodgeLessonSeen/.test(bs) && /st\.key==='dodge'&&!this\._coachDodged/.test(bs),
+      'hard bar A (rev 2): fight 3 carries the slowed dodge lesson once'); }
   { const env = load('zh', { catchCount: 0 }), R = env.window.CBBefriend.resultLine, E = load('en', { catchCount: 0 }).window.CBBefriend.resultLine;
     const r = { mood: 'hungry', approach: 'treat', right: true, firstTry: true, lesson: true };
     const NL = env.window.CBBefriend.nextLine, NE = load('en', { catchCount: 0 }).window.CBBefriend.nextLine;
@@ -569,7 +569,7 @@ for (const lang of ['zh', 'en']) {
     check(/P\.hurtEnemy=function\(e,dmg,\.\.\.a\)/.test(src) && /_inUltCast=true/.test(src) && /_lastHitUlt=!!this\._inUltCast/.test(src),
       lang + ': supervisor 1: the KO source is also read in hurtEnemy, inside the Ultimate cast (Claw Cyclone)'); }
   { // behaviour: Claw Cyclone KO in enc 3 fills a pip; in fight 1 it costs the S; a later hurtEnemy hit (Duo) clears it
-    const env = load(lang, { catchCount: 2, fish: 5, cyclone: 99 }); const b = new env.CaptureBattle();
+    const env = load(lang, { catchCount: 3, fish: 5, cyclone: 99 }); const b = new env.CaptureBattle();
     b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.t = 1; b.game = { toast() {}, refreshHUD() {} };
     b.update(1 / 60); b.vipMood.mood = 'playful'; b.ultimate(); b.openNow = true; b.update(1 / 60);
     check((b.vipMood.shyPips || 0) === 1, lang + ': supervisor 1: a Claw Cyclone KO fills the pip (' + (b.vipMood.shyPips || 0) + ')');
@@ -615,7 +615,7 @@ for (const lang of ['zh', 'en']) {
       check(!c._ultKO && !g.ultKO && g.grade === 'S', `${lang}: K2: fight 1 ${what} KO after a Claw Cyclone is no Ultimate KO and keeps the S (grade ${g.grade}, ultKO ${!!g.ultKO})`); }
   }
   // The Ultimate's own KO still counts when a DoT tick then lands on the already empty cat (no double count, no clear).
-  { const env = load(lang, { catchCount: 2, fish: 5, cyclone: 99 }); const b = new env.CaptureBattle();
+  { const env = load(lang, { catchCount: 3, fish: 5, cyclone: 99 }); const b = new env.CaptureBattle();
     b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.t = 1; b.game = { toast() {}, refreshHUD() {} };
     b.update(1 / 60); b.vipMood.mood = 'playful'; b.ultimate(); b.openNow = true; b.update(1 / 60);
     check((b.vipMood.shyPips || 0) === 1, `${lang}: K2: the Claw Cyclone's own KO still fills the pip (${b.vipMood.shyPips || 0})`); }
