@@ -6,7 +6,7 @@ export const REGIONAL_BOSSES=Object.freeze({
  starfall:{region:"starfall",point:[.84,.33],scene:"starfall:F-04",op:"battle:star-guardian",name:["星蚀幻灵","Eclipse Wraith"],clue:["前半场使用光系，生命值降至一半时转为暗系。暗系克制光相，光系克制暗相。避开星轨标记。","It starts in light and shifts to dark below half health. Dark counters light, and light counters dark. Dodge the marked orbits."],reward:[80,5,55],hp:1.16},
  // VIP RPG-CORE: the Belltongue rematch for three bells (●●●), at the bell house once the harbor melody is back.
  bellhouse:{region:"harbor",point:[.34,.478],optional:true,ending:false,name:["铃舌兽","Belltongue Beast"],clue:["它铃响两声时，等第二声再按星铃；它发光后会扑过来，先闪避再反击。","When its bell rings twice, tap the Starbell on the second chime. When it glows it lunges: dodge, then counter."],reward:[40,2,30],hp:1.2},
- tidecave:{region:"harbor",point:[.66,.46],optional:true,ending:false,name:["学舌兽","Mockingtongue"],clue:["它会学你的铃声。星铃按钮显示「假铃」时别答，等下一声。","It mimics your bell. When the Starbell button says Fake, wait for the next chime."],reward:[70,4,50],hp:1.9},
+ tidecave:{region:"harbor",point:[.66,.46],optional:true,ending:false,name:["仿铃精","Mockingtongue"],clue:["它会学你的铃声。星铃按钮显示「假铃」时别答，等下一声。","It mimics your bell. When the Starbell button says Fake, wait for the next chime."],reward:[70,4,50],hp:1.9},
  mastery:{region:"starfall",point:[.41,.58],optional:true,ending:true,name:["星轨大师试炼","Orbital Master Trial"],clue:["终局试炼：光相封锁纵向星轨，暗相封锁横向星轨。进入未标记的安全带，抓住破绽反击。","Postgame trial: light seals vertical lanes; dark seals horizontal lanes. Move into the unmarked safe lane, then counter."],reward:[150,8,90],hp:1.65}
 });
 // Authored chapter pacing. HP scales with active party health; later chapters

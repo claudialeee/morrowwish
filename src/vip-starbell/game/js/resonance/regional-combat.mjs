@@ -458,7 +458,7 @@ function install(){
   if(!L.first)L.first=g;}
  function jAfter(b,L,me,n,hit){const s=pState(b);if(!L.gotPerfect)s.noPerfect=(s.noPerfect|0)+1;else s.noPerfect=0;L.gotPerfect=false;
   if(s.armour&&!armourAfter({perfects:L.perfects|0,since:0}))breakArmour(b);jHud(b,L);
-  if(!b._sbJMark&&(L.perfects|0)>=POUNCE.need){b._sbJMark=true;const paid=bonusChimes("j:perfect2",1);b.vfx.text(me.x,me.y-140,tr(paid?["准 2 次！+1 铃音","+1 Chime!"]:["准 2 次！","2 Perfects!"]),TONE.gold,20);/* floats keep 11 characters (vfx.js); the full line is on the centre line */pLine(b,PT.got);}
+  if(!b._sbJMark&&(L.perfects|0)>=POUNCE.need){b._sbJMark=true;const paid=bonusChimes("j:perfect2",1);b.vfx.text(me.x,me.y-140,tr(paid?["闪得准！+1 铃音","+1 Chime!"]:["闪得准！","Clean dodges!"])/* story-1: no 准 n/2 counter in fight 1 */,TONE.gold,20);/* floats keep 11 characters (vfx.js); the full line is on the centre line */pLine(b,PT.got);}
   if(hit)b.vfx.text(me.x,me.y-92,tr(["被扑中了！","Hit!"]),"#ff8a8a",20);/* starbell-10b: the mark lives on the HUD; the float stays short so nothing is cut */
   /* story-1: a lunge the player dodged (Dodge pressed in this glow, not hit) breaks one toughness segment; after the 3rd the beast is worn out */if(!hit&&L.tap!=null&&(b._sbDodges|0)<J.dodges){b._sbDodges=(b._sbDodges|0)+1;b._sbSegCue=-1;if(me)b.vfx.text(me.x,me.y-118,tr(["韧性碎了一格！","Toughness cracked!"]),TONE.gold,22);if(b._sbDodges>=J.dodges)tired(b,L.e);}jHud(b,L);}
  /* battle.js calls this on every hit to an enemy: x0.4 grey through the armour, x3 gold in a counter window, else x1 white */
@@ -637,7 +637,7 @@ function install(){
  };
  const libraryOp="battle:mirror-guardian",libraryScene="library:M-02";
  const victoryNotes={
-  tidecave:["学舌兽散成一缕潮雾。洞里只剩下真正的回声。","The Mockingtongue scatters into sea mist. Only true echoes are left in the cave."],
+  tidecave:["仿铃精散成一缕潮雾。洞里只剩下真正的回声。","The Mockingtongue scatters into sea mist. Only true echoes are left in the cave."],
   harbor:["铃房恢复了安静。去找暮铃，告诉她这里发生的事。","The bell house is quiet. Find Luna and tell her what happened."],
   forest:["根须退回林中深处，林间小路重新畅通。","The roots retreat into the woods and the forest trail opens again."],
   forge:["剪影退入幕后，灯下的故事可以继续了。去找烬婆。","The shadow slips backstage. The lantern show can go on. Find Ember."],

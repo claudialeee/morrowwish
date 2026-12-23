@@ -10,13 +10,13 @@ export const revealed=S=>done(S,"library:M-03");
 export const ECHO_COST=3,EXTRA_COSTS=[7,14];
 const L=(zh,en,anon)=>anon?{zh,en,anon:{zh:anon[0],en:anon[1]}}:{zh,en};
 export const VIGNETTES=[
- {id:"first-bell",scene:"harbor:H-05",gift:true,title:["第一只铃","The first bell"],hint:["打败潮音洞里的学舌兽","Defeat the Mockingtongue in the Tide Cave"],lines:[
+ {id:"first-bell",scene:"harbor:H-05",gift:true,title:["第一只铃","The first bell"],hint:["打败潮音洞里的仿铃精","Defeat the Mockingtongue in the Tide Cave"],lines:[
   L("那年春天，暮铃在旧铃房后面捡到一块碎铜。","That spring, Luna found a scrap of bronze behind the old bell house.",["那年春天，一只猫在旧铃房后面捡到一块碎铜。","That spring, a cat found a scrap of bronze behind the old bell house."]),
   L("她磨了三个晚上，磨出一只爪子大小的小铃，送给小曦。","She filed it for three nights into a bell no bigger than a paw, and gave it to Sunny.",["那只猫磨了三个晚上，磨出一只爪子大小的铜铃，送给了同伴。","That cat filed it for three nights into a bell no bigger than a paw, and gave it to a friend."]),
   L("小曦摇了一下。屋顶上，暮铃轻轻回了一声。","Sunny gave it a shake. From the roof, Luna rang back, softly.",["铜铃摇了一下。屋顶上，有谁轻轻回了一声。","The bell gave a shake. From the roof, someone rang back, softly."]),
   L("「以后你摇，我就答。」","\"You ring, and I'll answer.\"")]},
  {id:"tide-promise",scene:"harbor:H-05",title:["潮音洞的约定","The Tide Cave promise"],hint:["动身去眠根林时","When you set out for Rootsleep"],lines:[
-  L("潮音洞里住着学舌兽，什么声音都学，学铃也学得像，只是总比真的早一点。","A Mockingtongue lived in the Tide Cave. It copied every sound, even bells, though always a beat too early."),
+  L("潮音洞里住着仿铃精，什么声音都学，学铃也学得像，只是总比真的早一点。","A Mockingtongue lived in the Tide Cave. It copied every sound, even bells, though always a beat too early."),
   L("小曦非要进去听。暮铃在洞口急得直甩尾巴。","Sunny insisted on going in to listen. Luna paced the mouth of the cave, tail lashing.",["一只猫非要进去听。另一只在洞口急得直甩尾巴。","One cat insisted on going in to listen. The other paced the mouth of the cave, tail lashing."]),
   L("「它学的是假的。真的那一声，你听得出来吗？」","\"What it makes is fake. Can you tell the real one?\""),
   L("「听得出来。真的那一声，总是你。」","\"I can. The real one is always you.\""),

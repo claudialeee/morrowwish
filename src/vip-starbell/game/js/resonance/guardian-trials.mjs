@@ -6,7 +6,7 @@ import {bossKey} from "./regional-bosses.mjs?v=vip-story-45";
 // Used only inside renderTrials (land-requests imports this module too; nothing here runs at load).
 import {trialRequests,readout as requestReadout,isClaimed,canClaim,openRequest,speaker} from "./land-requests.mjs?v=vip-story-45";
 export const GUARDIANS=Object.freeze(["harbor","tidecave","forest","forge","sky","library","starfall","mastery"]);
-export const GUARDIAN_NAMES=Object.freeze({harbor:["铃舌兽","Belltongue Beast"],tidecave:["学舌兽","Mockingtongue"],forest:["古根巨兽","Ancient Root Beast"],forge:["剪影兽","Shadow Beast"],sky:["裂风幻兽","Riftwind Wyrm"],library:["镜中幻灵","Mirror Wraith"],starfall:["星蚀幻灵","Eclipse Wraith"],mastery:["星轨大师","Orbital Master"]});
+export const GUARDIAN_NAMES=Object.freeze({harbor:["铃舌兽","Belltongue Beast"],tidecave:["仿铃精","Mockingtongue"],forest:["古根巨兽","Ancient Root Beast"],forge:["剪影兽","Shadow Beast"],sky:["裂风幻兽","Riftwind Wyrm"],library:["镜中幻灵","Mirror Wraith"],starfall:["星蚀幻灵","Eclipse Wraith"],mastery:["星轨大师","Orbital Master"]});
 // Story scenes whose completion means the guardian was beaten in an older save without a bell record.
 const STORY_SCENE={harbor:"harbor:H-04",forest:"forest:R-04",forge:"forge:E-03",sky:"sky:S-03",library:"library:M-02",starfall:"starfall:F-04"};
 const NONE=Object.freeze({window:1,pace:1,crackEvery:0,decoy:false,noAlly:false});

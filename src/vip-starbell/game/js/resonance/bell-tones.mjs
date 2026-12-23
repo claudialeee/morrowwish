@@ -6,7 +6,7 @@ import {chimeState} from "./vip-chimes.mjs?v=vip-story-45";
 const zh=()=>globalThis.window?.MorrowwishI18n?.get?.()==="zh";
 export const TONES=Object.freeze([
  {id:"tide",from:["harbor"],name:["潮音","Tide"],text:["完美回响时，场上两只猫各回 6% 生命。","A perfect echo heals both cats 6%."],source:["铃舌兽","the Belltongue Beast"]},
- {id:"mirror",from:["tidecave"],name:["镜音","Mirror"],text:["没答假铃、接住真铃：星铃和弦进度 +1，必杀能量 +8。","Skip a Fake chime, land the true one: +1 toward the Starbell Chord, +8 ultimate."],source:["学舌兽","Mockingtongue"]},
+ {id:"mirror",from:["tidecave"],name:["镜音","Mirror"],text:["没答假铃、接住真铃：星铃和弦进度 +1，必杀能量 +8。","Skip a Fake chime, land the true one: +1 toward the Starbell Chord, +8 ultimate."],source:["仿铃精","Mockingtongue"]},
  {id:"root",from:["forest"],name:["根音","Root"],text:["每次回响，守卫的下一招晚 0.8 秒。","Each echo delays the guardian's next cast by 0.8 s."],source:["古根巨兽","the Ancient Root Beast"]},
  {id:"lantern",from:["forge"],name:["灯音","Lantern tone"],text:["回响后，接下来 3 下打守卫伤害 +25%。","After an echo, your next 3 hits on the guardian deal +25%."],source:["剪影兽","the Shadow Beast"]},
  {id:"gale",from:["sky"],name:["风音","Gale"],text:["回响后，闪避立刻可以再用。","An echo resets the dodge cooldown."],source:["裂风幻兽","the Riftwind Wyrm"]},
