@@ -89,6 +89,11 @@ function splitLine(l){
   unmask=x=>x.replace(/[\u2402-\u2407]/g,c=>"。！？.!?"[c.charCodeAt(0)-0x2402]);
  const sentences=cut(mask(t),zh?/[^。！？]+[。！？」”…]*|[^。！？]+$/g:/[^.!?]+[.!?…”"]*\s*|[^.!?]+$/g).map(unmask);
  const levels=zh?[/[^，；：、]+[，；：、」”]*|[^，；：、]+$/g,/[^—·]+[—·]*|[^—·]+$/g]:[/[^,;:]+[,;:]?\s*/g,/[^—]+—?\s*/g];
+ // A life may set oneSentence:true so a line holding several sentences becomes one tap per sentence (Moon keeps packing).
+ if(life&&life.oneSentence){const parts=[];let open=0;
+  // A sentence end inside an open quote 「…」 or “…” does not end the tap.
+  for(const x of sentences.map(x=>x.trim()).filter(Boolean)){if(open>0)parts[parts.length-1]+=(zh?"":" ")+x;else parts.push(x);open=Math.max(0,open+(x.match(/[「“]/g)||[]).length-(x.match(/[」”]/g)||[]).length)}
+  if(parts.length>1)return parts.flatMap(x=>splitLine([l[0],x.replace(/\u2024/g,".")]))}
  if(size(t)<=cap&&sentences.filter(x=>x.trim()).length<2)return [[l[0],l[1]]];
  // Taps show groups of lines now, so whole sentences pack back into lines up to the cap.
  const out=[];let line="";const put=x=>{if(line){out.push(line);line=""}line+=x};
@@ -102,7 +107,7 @@ function splitLine(l){
  return out.map(x=>[l[0],x.replace(/\u2024/g,".").replace(/\u2236/g,":").trim()]).filter(x=>x[1])}
 // Groups: one tap shows up to 3 capped lines (at most 60 zh characters / 35 en words in all). A group never crosses an
 // action (null), and a clue or a name card ends its group. A choice's own lines start a new group.
-// Bar B (jxianhua 12-22): one sentence per tap, so a group is one line.
+// Bar B (jxianhua 12-22): one sentence per tap, so a group is one line. A life may still set groupN or perTap.
 const GROUP_N=1,GROUP_ZH=60,GROUP_EN=35;
 function cardLines(all){const marks=new Map(),cards=life.cards||{};
  for(const k of Object.keys(cards)){if(cards[k].at!==s.at)continue;const nm=T(life.people[k]||k);
@@ -110,7 +115,7 @@ function cardLines(all){const marks=new Map(),cards=life.cards||{};
  return marks}
 // A life may set perTap (Amalfi, Maldives: 1, one story sentence per tap); then only story lines count toward it, so the echo of
 // your pick and a short feedback line (fx) ride along with the story line beside them. Unset, every line counts (the Moon).
-function beatsOf(all){const out=[],marks=cardLines(all),per=life.perTap||GROUP_N;let cur=null,n=0,size=0,open=false,seg=0;
+function beatsOf(all){const out=[],marks=cardLines(all),per=life.perTap||life.groupN||GROUP_N;let cur=null,n=0,size=0,open=false,seg=0;
  for(const l of all){if(l===null){open=false;seg=out.length;continue}
   // A clue joins the first screen of the action that found it (it ends that screen), so a look never feels wasted.
   if(l[0]==="clue"){const g=out[seg];if(seg>0&&g&&seg<out.length-1){g.push(l)}else if(cur)cur.push(l);else{cur=[l];out.push(cur)}open=false;continue}
@@ -118,7 +123,9 @@ function beatsOf(all){const out=[],marks=cardLines(all),per=life.perTap||GROUP_N
    const counts=!life.perTap||(piece[0]!=="pick"&&piece[0]!=="fx");
    if(!open||counts&&n>=per||size+sz>(zh?GROUP_ZH:GROUP_EN)){cur=[];out.push(cur);n=0;size=0;open=true}
    cur.push(piece);if(counts)n++;size+=sz;
-   if(i===pieces.length-1&&marks.has(l)){piece.card=marks.get(l);open=false}})}
+   // A name card goes on the tap that names the person (oneSentence lives); otherwise on the line's last piece.
+   const ci=marks.has(l)&&life.oneSentence?pieces.findIndex(p=>(T(p[1])||"").includes(T(life.people[marks.get(l)]||""))):-1;
+   if(marks.has(l)&&i===(ci<0?pieces.length-1:ci)){piece.card=marks.get(l);open=false}})}
  return out.length?out:[[[null,""]]]}
 function allLines(sc){let a=(val(sc.lines,s)||[]).concat(s.entryClues||[]);
  // null marks where an action's lines begin, so they never share a screen with the lines before them.

@@ -390,6 +390,7 @@ console.log('Morrow Wish Cloudflare Pages source, Analytics, branding and game l
 await import('./check-elsewhere-vip-moon.mjs');
 await import('./check-elsewhere-vip-amalfi.mjs');
 await import('./check-elsewhere-vip-maldives.mjs');
+await import('./check-elsewhere-vip-paris.mjs');
 await import('./check-skill-registry-drift.mjs');
 await import('./check-pawsibly.mjs');
 await import('./test-pawsibly-vip-pounce.mjs');
