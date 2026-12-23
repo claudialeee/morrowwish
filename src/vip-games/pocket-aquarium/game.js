@@ -233,7 +233,7 @@ const wants=(f,type)=>f.sulk<=0&&f.hunger>=0&&f.type===type;
 const patienceFor=()=>cap(12000/(Math.max(1,(W-84)*(bottom()-top()))/Math.max(1,run.fish.length)),1,1.6);
 const sense=f=>f.sp.sense*Math.max(.95,Math.min(1,scale))*(run.rules.shy?.5:1);
 // Grow & Show: tank-wide pops ("Hungry rush!", a twist, "Swam off!") come at least 1 s apart, so two never print over each other.
-let gWideAt=-1e9,gWideLive=-1e9;// gWideAt: when the last queued wide pop shows; gWideLive: when one last went up
+let gWideAt=-1e9,gWideLive=-1e9,gPlacedNow=[];/* gPlacedNow: the fish tags drawn this frame (the teach labels keep off them) */// gWideAt: when the last queued wide pop shows; gWideLive: when one last went up
 function addPop(x,y,text,bad,wide,queued){if(!wide&&run&&run.noRefill&&growPop&&growPop(x,y,text,bad))return;
  if(wide&&!queued&&run&&run.noRefill){const now=performance.now(),at=Math.max(now,gWideAt+1000),r0=run;gWideAt=at;
   if(at>now){const go=()=>{if(run!==r0||r0.ended)return;if(state==='paused'){setTimeout(go,250);return;}addPop(x,y,text,bad,wide,true);};setTimeout(go,at-now);return;}}
@@ -655,7 +655,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
    // Stacked a line (14 px) at a time off its fish until it clears every tag already placed (and a hunger bubble if it can).
    if(!done&&ro&&(ro.kind==='need'||ro.kind==='promise'||ro.kind==='bonus'||f.stray)&&short){const t=short,hw=c.measureText(t).width/2+4,x=cap(f.x,hw,W-hw),ys=[0,-14,14,-28,28,-42,42,-56,56].map(d=>cap(f.y+d,10,H-9));
     const clear=y=>!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13);const y=ys.find(y=>free(x,y,hw))??ys.find(clear)??f.y;placed.push({x,y,hw,k});c.strokeText(t,x,y);c.fillStyle=rc[ro.kind];c.fillText(t,x,y);}}
-  lastPlaced=placed.map(q=>({k:q.k,x:Math.round(q.x),y:Math.round(q.y),hw:Math.round(q.hw)}));lastBub=bub.map(b=>({x:Math.round(b.x),y:Math.round(b.y),hw:b.hw}));
+  lastPlaced=placed.map(q=>({k:q.k,x:Math.round(q.x),y:Math.round(q.y),hw:Math.round(q.hw)}));gPlacedNow=lastPlaced;lastBub=bub.map(b=>({x:Math.round(b.x),y:Math.round(b.y),hw:b.hw}));
   // A fish's pop ("Hungry! Algae!", "Young!", "Sulking") follows its fish for 0.9 s and takes the first spot clear of every tag
   // and earlier pop (above the fish, higher, then beside); with no clear spot it waits a frame rather than print over a tag.
   const now=performance.now();gPops=gPops.filter(q=>now-q.t0<900&&fs[q.k]);lastPops=[];c.font='900 14px ui-rounded,system-ui,sans-serif';
@@ -1445,8 +1445,8 @@ Object.assign(T.zh,{gPausedHead:'已暂停 · 余 {m} 勺',gTeachWater:'点水�
 hook('draw',c=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coachTeach;if(!T||T.go||e.coaxTaught||state!=='playing')return;const f=r.fish[T.k];if(!f)return;const l=L();
  c.save();c.font='900 14px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#073b45';
  const put=(t,x,y,col)=>{const hw=c.measureText(t).width/2+6;x=cap(x,hw,W-hw);c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y);return {x,y,hw};};
- /* the fish label takes the first spot (above, below, higher) off every fish tag drawn this frame */const hwF=c.measureText(l.gTeachFish).width/2+6,fxF=cap(f.x,hwF,W-hwF),offTags=y=>!lastPlaced.some(q=>Math.abs(q.y-y)<16&&Math.abs(q.x-fxF)<q.hw+hwF),fys=[f.y-f.size-34,f.y+f.size+22,f.y-f.size-56].map(y=>cap(y,top()+14,H-30)),ft=put(l.gTeachFish,f.x,fys.find(offTags)??fys[0],'#ffd86b');
- /* the water label goes where it is farthest from the fish label and every fish and its tag (320 px tanks are short) */const ys=[ft.y].concat(...r.fish.map(g=>[g.y,g.y-g.size-12]),lastPlaced.map(q=>q.y)),cs=[.08,.3,.55,.8,.95].map(q=>cap(top()+q*(H-top()),top()+14,H-24)),d=y=>Math.min(...ys.map(v=>Math.abs(v-y))),wy=cs.reduce((a,b)=>d(b)>d(a)?b:a),wt=put(l.gTeachWater,W/2,wy,'#cfe3ff');
+ /* the fish label takes the first spot (above, below, higher) off every fish tag drawn this frame */const hwF=c.measureText(l.gTeachFish).width/2+6,fxF=cap(f.x,hwF,W-hwF),offTags=y=>!gPlacedNow.some(q=>Math.abs(q.y-y)<16&&Math.abs(q.x-fxF)<q.hw+hwF),fys=[f.y-f.size-34,f.y+f.size+22,f.y-f.size-56].map(y=>cap(y,top()+14,H-30)),ft=put(l.gTeachFish,f.x,fys.find(offTags)??fys[0],'#ffd86b');
+ /* the water label goes where it is farthest from the fish label and every fish and its tag (320 px tanks are short) */const ys=[ft.y].concat(...r.fish.map(g=>[g.y,g.y-g.size-12]),gPlacedNow.map(q=>q.y)),cs=[.08,.3,.55,.8,.95].map(q=>cap(top()+q*(H-top()),top()+14,H-24)),d=y=>Math.min(...ys.map(v=>Math.abs(v-y))),wy=cs.reduce((a,b)=>d(b)>d(a)?b:a),wt=put(l.gTeachWater,W/2,wy,'#cfe3ff');
  lastTeach={fish:l.gTeachFish,water:l.gTeachWater,fx:Math.round(ft.x),fhw:Math.round(ft.hw),fy:Math.round(ft.y),wy:Math.round(wt.y),wx:Math.round(wt.x),whw:Math.round(wt.hw)};c.restore();});
 let lastTeach=null;
 hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coachTeach;if(!T||T.go||e.coaxTaught)return;
