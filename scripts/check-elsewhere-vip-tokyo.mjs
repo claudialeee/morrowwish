@@ -1,4 +1,4 @@
-// Elsewhere VIP, the Tokyo life (OUTLINE-tokyo.md v2): plays every level as logic, no browser.
+// Elsewhere VIP, the Tokyo life (OUTLINE-tokyo.md v2, signed 07:11Z with 3 build fixes): plays every level as logic, no browser.
 // A: level 1 cannot be lost, each level adds one new thing, every route ends, the loss needs a nod plus credibility 0.
 // B: one sentence per tap; at most 1 instruction text in the engine's html (the browser's "more options" cue is the 2nd),
 //    each at most 20 Chinese characters or 12 English words.
@@ -40,7 +40,7 @@ function play(lang,runs,policy,script={}){
  const trail=[];
  for(let step=0;step<800;step++){const st=core.s,sc=core.scene();
   if(!LEVEL[st.at]&&sc.kind!=='end')fail('scene with no level: '+st.at);
-  if(sc.kind==='end'){trail.push('end');const eh=core.html();if(!/lf-end/.test(eh)||!/lf-stars/.test(eh))fail('ending screen did not render');
+  if(sc.kind==='end'){trail.push('end');const eh=core.html();if(!/lf-end/.test(eh)||!/lf-stars/.test(eh))fail('ending screen did not render');if(!artOk(eh))fail('ending screen cover missing or ids not prefixed');
    for(const t of [...LIFE.epilogue(st,st.ending),...(LIFE.tease(st)?[LIFE.tease(st)]:[])])pair(t,'ending '+st.ending);return {st,trail}}
   for(const l of [...(val(sc.lines,st)||[]),...(st.res||[]),...st.looked.flatMap(i=>st['out_'+i]||[])])if(l&&l[0]!=='clue'&&l[0]!=='pick')pair(l[1],st.at);
   if(sc.choices&&!st.res)for(const {c} of core.choicesOf())pair(val(c.t,st),st.at+' choice');
@@ -91,7 +91,7 @@ function tally({st,trail}){stats.runs++;const e=st.ending;endings[e]=(endings[e]
  if(st.secret&&!st.f.shake)fail('the secret ending is on the shake route only');
  // Level 2: both answers hand over the FX-3 clue. Level 3: every pair of places gives a clue for the last round.
  if(!st.clues.includes('fx3'))fail('level 2 did not give FX-3');
- if(!['alb','set'].some(c=>st.clues.includes(c)))fail('level 3 gave no last-round clue: '+st.visited.join(','));
+ if(!['alb','ship','set'].some(c=>st.clues.includes(c)))fail('level 3 gave no last-round clue: '+st.visited.join(','));
  if(st.f.nod&&trail.includes('duel2'))fail('a nod has two rounds');if(st.f.shake&&st.f.won1&&!trail.includes('duel2'))fail('a shake has three rounds')}
 for(const lang of ['zh','en'])for(let run=0;run<300;run++)tally(play(lang,run%3,'random'));
 // Every pair of places, in both orders, both answers at the rehearsal, a careful player: never loses, always five stars.
@@ -103,6 +103,11 @@ for(const nod of [true,false]){const r=play('zh',0,'sloppy',{nod});tally(r);if(r
 // Secret: shake + the letter + asking Yuki.
 {let got=false;for(let k=0;k<200&&!got;k++){const r=play('en',1,'careful',{nod:false,places:['dress','merch'],looks:{dress:[1,0]}});tally(r);got=r.st.secret}if(!got)fail('secret ending unreachable')}
 for(const nod of [true,false]){const r=play('en',2,'careful',{skip:true,nod});tally(r);if(r.trail[0]!=='wake'||r.trail[1]!=='break'||r.st.ending!=='five')fail('a skipped night did not play through: '+r.trail.slice(0,3).join('>')+' '+r.st.ending)}
+// Signed build fixes: one cause for the crack (no earpiece clue), the 18:00 sign is found at the merch stand, no crescent.
+{const src=fs.readFileSync(dir+'life-tokyo.js','utf8');if(/☾|玛戈|Margot/.test(src))fail('the cross-life crescent and Margot are cut');if(LIFE.clues.ear||/耳返被扔|旧耳返/.test(src))fail('the broken voice has one cause: no old earpiece');
+ if(LIFE.scenes.plan.clue)fail('the 18:00 sign is found, not handed over on entering the search');if(!LIFE.scenes.merch.spots.some(x=>x.clue==='alb'))fail('the 18:00 sign must be found at the merch stand')}
+// The title screen (shown when a saved night resumes) uses the same prefixed cover as the scenes.
+{const eng=fs.readFileSync(dir+'life-engine.js','utf8'),th=(eng.match(/function titleHtml\(\)\{[\s\S]*?\n\}/)||[''])[0];if(!/coverSvg\(\)/.test(th)||/opts\.art\?\.\(life\.id\)\|\|""/.test(th))fail('the title screen must use the prefixed cover')}
 // Replay: the opening can be skipped from the second night; the skip lands on the rehearsal with the throat clue kept.
 {core.use('tokyo',{v:1,found:['five'],secret:false,runs:1,run:null},{track(){},lang:()=>'zh'});if(!/data-lf="skip"/.test(core.html()))fail('no skip on a replay');core.skip();
  if(core.s.at!=='break')fail('skip landed on '+core.s.at);core.next();if(!core.s.clues.includes('v1'))fail('skip lost the throat clue')}
