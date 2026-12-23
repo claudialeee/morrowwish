@@ -1003,11 +1003,11 @@ hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.ext.growDays;if(!e||r.ended)re
 Object.assign(T.en,{gKeepHead:'Tonight: keep or sell? · home tank {n}/{m}',gSellBtn:'Sell +{n} shells',gKeepBtn:'Keep · food +{k} scoops tomorrow only · its home slot stays taken',gHomeFull:'Home tank full',
  gSold:'sold +{n} shells · {t} shells now',gKept:'kept · food +{k} scoops tomorrow',gUpHead:'Only one upgrade, ever (it lasts) · you have {t} shells',
  gUp:{feeder:'Auto-feeder · food +{f} scoops every day · {c} shells',filter:'Filter · water clouds half as fast · food ±0 scoops · {c} shells'},gUpName:{feeder:'Auto-feeder',filter:'Filter'},
- gUpOwned:'{u}: yours',gUpBought:'Bought {u}: −{c} shells · {t} left',gUpShort:'{n} shells short',gExtraFood:'Today +{k} scoops: {why}',gFryWhy:'kept fish +{n}',gFeederWhy:'auto-feeder +{n}'});
+ gUpOwned:'{u}: yours',gUpBought:'Bought {u}: −{c} shells · {t} left',gUpShort:'{n} shells short',gUpLater:'Upgrade (one, ever): {c} shells · you have {t}',gExtraFood:'Today +{k} scoops: {why}',gFryWhy:'kept fish +{n}',gFeederWhy:'auto-feeder +{n}'});
 Object.assign(T.zh,{gKeepHead:'今晚：留下还是卖掉？· 家里鱼缸 {n}/{m}',gSellBtn:'卖掉 +{n} 贝壳',gKeepBtn:'留下 · 只有明天鱼食 +{k} 勺 · 鱼缸位一直占着',gHomeFull:'家里鱼缸满了',
  gSold:'已卖 +{n} 贝壳 · 现有 {t} 贝壳',gKept:'已留下 · 明天鱼食 +{k} 勺',gUpHead:'只能选一个升级（一直有效）· 你有 {t} 贝壳',
  gUp:{feeder:'自动投食器 · 每天鱼食 +{f} 勺 · {c} 贝壳',filter:'过滤器 · 水变浑慢一半 · 鱼食 ±0 勺 · {c} 贝壳'},gUpName:{feeder:'自动投食器',filter:'过滤器'},
- gUpOwned:'{u}：已拥有',gUpBought:'已买{u}：−{c} 贝壳 · 剩 {t}',gUpShort:'还差 {n} 贝壳',gExtraFood:'今天多 {k} 勺：{why}',gFryWhy:'留下的鱼 +{n}',gFeederWhy:'自动投食器 +{n}'});
+ gUpOwned:'{u}：已拥有',gUpBought:'已买{u}：−{c} 贝壳 · 剩 {t}',gUpShort:'还差 {n} 贝壳',gUpLater:'升级（只能选一个）：{c} 贝壳 · 你有 {t}',gExtraFood:'今天多 {k} 勺：{why}',gFryWhy:'留下的鱼 +{n}',gFeederWhy:'自动投食器 +{n}'});
 const gExtraFor=i=>{const g=growData(),fry=g.fry&&g.fry.day===i?g.fry.k*G_FRY_FOOD:0,feed=i>G_UP_FROM&&(g.ups||[]).includes('feeder')?G_UPS[0].food:0;return {fry,feed,k:fry+feed};};
 function gExtraUi(i){const l=L(),x=gExtraFor(i);if(!x.k)return null;
  return h('p',{class:'small g-extra-food'},tr(l.gExtraFood,{k:x.k,why:[x.fry?tr(l.gFryWhy,{n:x.fry}):'',x.feed?tr(l.gFeederWhy,{n:x.feed}):''].filter(Boolean).join(' · ')}));}
@@ -1021,7 +1021,12 @@ function gKeepUi(r){const box=h('div',{class:'g-sheet g-keep',role:'group'});
      g.fry={day:r.index+1,k:(g.fry&&g.fry.day===r.index+1?g.fry.k:0)+1};x.done='keep';persist();sfx('aq_join');draw();}},room>0?tr(l.gKeepBtn,{k:G_FRY_FOOD}):l.gHomeFull));}));};
  draw();return box;}
 function gUpUi(r){const box=h('div',{class:'g-sheet g-up',role:'group'});
- const draw=()=>{const l=L(),g=growData(),own=g.ups||[];
+ const draw=()=>{const l=L(),g=growData(),own=g.ups||[],low=Math.min(...G_UPS.map(u=>u.cost));
+  /* Day 12 fit bar (37c49ecb1): the finale's card is the tallest, and at 320x568 two greyed upgrade buttons pushed its result rows
+     under the buttons. On the finale, while no upgrade is affordable, the sheet is one line (price and shells); Days 7-11 keep
+     the full sheet with each upgrade's effect and shortfall (a8c line6 H3). */
+  box.classList.toggle('g-up-later',!!r.cfg.finale&&!r.up.picked&&!own.length&&save.shells<low);
+  if(box.classList.contains('g-up-later')){box.replaceChildren(h('p',{class:'small g-up-line'},tr(l.gUpLater,{c:low,t:save.shells})));return;}
   box.replaceChildren(h('p',{class:'g-sheet-h'},tr(l.gUpHead,{t:save.shells})),...G_UPS.map(u=>{const name=l.gUpName[u.id];
    if(r.up.picked===u.id)return h('p',{class:'small g-up-done','data-up':u.id},tr(l.gUpBought,{u:name,c:u.cost,t:save.shells}));
    if(own.includes(u.id))return h('p',{class:'small g-up-done','data-up':u.id},tr(l.gUpOwned,{u:name}));
