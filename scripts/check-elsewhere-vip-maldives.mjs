@@ -92,7 +92,7 @@ for(const e of LIFE.endings)if(!ends[e.id])fail('ending never reached: '+e.id);
 if(!secret)fail('the secret ending was never reached');
 for(const id of Object.keys(LIFE.scenes))if(!scenes.has(id))fail('scene never reached: '+id);
 // Level 3 cannot be lost: whichever two places, every showdown round has a clue that breaks it, without spending a look.
-for(const cut of [true,false])for(const a of ['bridge','engine','suite'])for(const b of ['bridge','engine','suite']){if(a===b)continue;
+for(const cut of [true,false])for(const a of ['chart','engine','suite'])for(const b of ['chart','engine','suite']){if(a===b)continue;
   const {s,trail}=play(()=>0.99,[cut?'cut':'keep',a,'leave',b,'leave','steer']);
   const need=cut?[1,2]:[1,2,3];
   for(const r of need)if(!LIFE.right[r].some(c=>s.clues.includes(c)))fail('round '+r+' has no clue via '+a+'+'+b+(cut?' (cut)':''));
@@ -105,10 +105,10 @@ function showdown(first,places,picks,runs=0){// picks: per round, 'R' = a right 
     if(sc.kind==='end')return s;
     if(sc.kind==='jump'){if(!(s.at===LIFE.start?s.jumped:s.f['tap_'+s.at]))core.jump();else core.next();continue}
     if(sc.kind==='hub'){if(s.visited.length>=sc.max)core.next();else core.visit(places[s.visited.length]);continue}
-    if(sc.kind==='search'){core.next();continue}
+    if(sc.kind==='search'){const want=(picks.looks?.[s.at]||[]).filter(i=>!s.looked.includes(i)&&core.lookLeft()>0);if(want.length){core.look(want[0]);continue}core.next();continue}
     if(sc.choices&&!s.res){const list=core.choicesOf();
       if(s.at==='cut'){core.pick(list.find(x=>x.c.ev===first).i);continue}
-      if(s.at==='gap'){const w=picks.secret?list.find(x=>x.c.ev==='photo'):list.find(x=>x.c.ev==='steer');core.pick(w.i);continue}
+      if(s.at==='gap'){const w=(picks.secret&&list.find(x=>x.c.ev==='photo'))||list.find(x=>x.c.ev==='steer');core.pick(w.i);continue}
       const n=+s.at.slice(-1),mode=picks[n-1];const r=right(n,s);
       const wrongs=list.filter(x=>!LIFE.right[n].includes(x.c.ev));
       if(mode==='L'||mode==='W'&&!s.f['try'+n]){core.pick((wrongs[0]||list.find(x=>x.c.ev!==r)||list[0]).i);continue}
@@ -116,14 +116,19 @@ function showdown(first,places,picks,runs=0){// picks: per round, 'R' = a right 
     core.next()}
   fail('scripted run did not end')}
 const v=(id,s,want)=>{if(s.ending!==want)fail(id+': expected '+want+', got '+s.ending)};
-let s=showdown('keep',['bridge','suite'],['R','R','R']);v('keep, all right',s,'home');
-if(s.secret)fail('the secret needs the photo shown at the gap');
-s=showdown('keep',['engine','suite'],Object.assign(['R','R','R'],{secret:true}));v('secret run',s,'home');if(!s.secret)fail('showing the photo at the gap must give the secret');
-s=showdown('keep',['bridge','engine'],['R','W','R']);v('keep, one wrong',s,'sunset');if(core.s.at!=='end')fail('run must end');
-s=showdown('cut',['bridge','engine'],['R','R']);v('cut, all right',s,'sunset');
-s=showdown('cut',['bridge','engine'],['L','L']);v('cut, trust lost',s,'empty');
-s=showdown('keep',['bridge','engine'],['R','L','L']);v('keep, trust lost',s,'moonlit');
-s=showdown('keep',['bridge','suite'],['L']);v('keep, lost at round 1',s,'moonlit');
+let s=showdown('keep',['chart','suite'],['R','R','R']);v('keep, all right',s,'home');
+if(s.secret)fail('the secret needs the close look at the photo');
+s=showdown('keep',['engine','suite'],Object.assign(['R','R','R'],{secret:true,looks:{suite:[4]}}));v('secret run',s,'home');if(!s.secret)fail('asking Hassan about the boy at the gap must give the secret');
+// The secret is earned: the photo alone (no close look) does not offer it.
+s=showdown('keep',['engine','suite'],Object.assign(['R','R','R'],{secret:true}));if(s.secret)fail('the secret needs the close look at the photo');
+// The cut rope buys a fourth look in the first place, and the cut route has no third round (Vic says why).
+core.use('maldives',null,{track:()=>{},lang:()=>LANG});core.jump();core.next();core.next();core.next();
+if(core.s.at!=='cut')fail('expected 10:00 after the opening, at '+core.s.at);core.pick(0);core.next();core.visit('suite');if(core.lookLeft()!==4)fail('cutting one rope must give four looks in the first place');
+s=showdown('keep',['chart','engine'],['R','W','R']);v('keep, one wrong',s,'sunset');if(core.s.at!=='end')fail('run must end');
+s=showdown('cut',['chart','engine'],['R','R']);v('cut, all right',s,'sunset');
+s=showdown('cut',['chart','engine'],['L','L']);v('cut, trust lost',s,'empty');
+s=showdown('keep',['chart','engine'],['R','L','L']);v('keep, trust lost',s,'moonlit');
+s=showdown('keep',['chart','suite'],['L']);v('keep, lost at round 1',s,'moonlit');
 // A replay may skip the opening; the letter's clue still goes into the notebook.
 core.use('maldives',{v:1,found:['home'],secret:false,runs:1,run:null},{track:()=>{},lang:()=>LANG});core.skip();
 if(core.s.at!=='cut'||!core.s.clues.includes('l1'))fail('replay skip must land at 10:00 with the letter clue');
