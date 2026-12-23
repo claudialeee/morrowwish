@@ -3269,6 +3269,8 @@ class CaptureBattle {
   }
   // Zero poise is the sole recovery trigger. Vulnerability lasts for the
   // stagger window; only then does gradual refilling begin.
+  // starbell-13 (PA 21:25Z): the pause after a fight-1 graze is not shown as a stagger (no 虚弱 on the bar, no ring); any later, longer stagger is.
+  staggerShown(e){return !!(e?.staggerT>0)&&!(e._sbGrazeEnd!=null&&(this.t||0)+e.staggerT<=e._sbGrazeEnd+.01);}
   // A partially depleted gauge never regenerates automatically.
   triggerStagger(e,seconds=3) {
     if (!e || !e.alive) return;
@@ -7371,8 +7373,8 @@ class CaptureBattle {
       }
       window.CatBondWardArt?.draw(ctx,e,e.x,e.y,this.t,this.catScale('enemy'),'front');
       this.drawControlOverlay(ctx, e);                     // persistent CC markers over the body
-      // 虚弱 stagger: a pulsing gold ring + dizzy mark so the open window reads clearly
-      if (e.staggerT > 0) {
+      // 虚弱 stagger: a pulsing gold ring + dizzy mark so the open window reads clearly (not after a graze)
+      if (this.staggerShown(e)) {
         ctx.save();
         ctx.globalAlpha = 0.5 + 0.4 * Math.abs(Math.sin(this.t * 10));
         ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 3;
@@ -7412,7 +7414,7 @@ class CaptureBattle {
       const bossOnPhone=this.W<600&&e.isBoss;
       /* starbell-10 (scorer B 9d zh 059, D5): on a phone a tag that would sit under the top HUD and party cards is drawn below the cat instead */let tagY=Math.max(26,e.y-tagOffset);if(this.W<600&&tagY-23<(this.topMargin||0))tagY=e.y+56;
       if(!e.finaleActor&&!bossOnPhone)this.hpTag(ctx, e.x, tagY, e.hp / e.maxhp, GameData.RARITY[e.sp.rarity].color,
-        `${elemSym} ${combatLabel} Lv.${e.level}`, {current:e.poise,max:e.poiseMax,stagger:e.staggerT,recovering:e.poiseRecovering});
+        `${elemSym} ${combatLabel} Lv.${e.level}`, {current:e.poise,max:e.poiseMax,stagger:this.staggerShown(e)?e.staggerT:0,recovering:e.poiseRecovering});
       // Finale locks, shields and copied memories use the dedicated objective HUD, not collectible-cat labels.
       // Compact status grid BELOW the HP + poise card. Lift the card to reserve
       // two rows between its bottom edge and the cat's head.

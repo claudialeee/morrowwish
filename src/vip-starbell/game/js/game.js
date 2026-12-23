@@ -1659,7 +1659,7 @@ class Game {
       let enemyName=enemy?(enemy.combatName?.[en?1:0]||window.CatBondI18n?.translate?.(enemy.sp?.name)||
         enemy.sp?.name|| (en?'Enemy':'野猫')):'';
       if(en&&/[\u3400-\u9fff]/.test(enemyName))enemyName='Wild cat';
-      const status=enemy?.staggerT>0
+      const status=b.staggerShown(enemy)
         ?(en?'Staggered':'虚弱')+' '+enemy.staggerT.toFixed(1)+'s'
         :enemy&&current<=0?(en?'Guard Broken':'破防')
         :enemy?.poiseRecovering?(en?'Recovering':'恢复中')
@@ -1668,7 +1668,7 @@ class Game {
       poiseFill.style.width=percentage.toFixed(1)+'%';
       poiseTrack.setAttribute('aria-label',(en?'Poise: ':'韧性：')+enemyName);
       poiseTrack.setAttribute('aria-valuenow',String(Math.round(percentage)));
-      poiseTrack.classList.toggle('is-staggered',!!(enemy?.staggerT>0));
+      poiseTrack.classList.toggle('is-staggered',!!b.staggerShown(enemy));
       if(poiseLabel.textContent!==label)poiseLabel.textContent=label;
     }
     document.getElementById('ult-bar').style.width = b.ult + '%';
