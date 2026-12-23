@@ -253,7 +253,7 @@ const SCENES={
    {t:L("塑料仙人掌","The plastic cactus"),res:[[N,L("标签：「唯一在月球上养不死的东西。——玛戈」","Label: “The only thing I couldn't kill on the Moon. — M.”")]]}]},
  shuttle:{place:"dock",time:"20:00",act:2,clue:"b3",
   lines:s=>[[N,L("八点，四十位客人飘了进来。网红琪琪在直播。","Eight sharp: forty guests float in. Kiki the influencer is streaming.")],
-   ["bell",L("「泰迪！」她冲海尔笑，「我是贝尔。」","“Teddy!” she beams at Hale. “I'm Bell.”")]]
+   [N,L("白发老太太冲海尔笑：「泰迪！我是贝尔。」","A white-haired woman beams at Hale: “Teddy! I'm Bell.”")]]
    .concat(s.f.override?[]:[[N,L("穹顶的百叶窗，已经自己升起来了。","The Dome's shutters have lifted by themselves. Earth is back.")]]),
   next:"gala"},
  gala:{place:"lobbyNight",time:"20:15",act:3,clue:"b4",coach:L("晚宴放在哪儿？","Where do you hold the gala?"),
