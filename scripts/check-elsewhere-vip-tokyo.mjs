@@ -1,4 +1,4 @@
-// Elsewhere VIP, the Tokyo life (OUTLINE-tokyo.md v1): plays every level as logic, no browser.
+// Elsewhere VIP, the Tokyo life (OUTLINE-tokyo.md v2): plays every level as logic, no browser.
 // A: level 1 cannot be lost, each level adds one new thing, every route ends, the loss needs a nod plus credibility 0.
 // B: one sentence per tap; at most 1 instruction text in the engine's html (the browser's "more options" cue is the 2nd),
 //    each at most 20 Chinese characters or 12 English words.
@@ -20,6 +20,8 @@ let pairs=0;
  if(Array.isArray(v)&&v.length===2&&typeof v[0]==='string'&&typeof v[1]==='string'&&/[\u4e00-\u9fff]/.test(v[0])){pairs++;if(!v[1].trim()||/[\u4e00-\u9fff]/.test(v[1]))fail('bad en string at '+path);return}
  if(Array.isArray(v))v.forEach((x,i)=>walk(x,path+'.'+i));else if(v&&typeof v==='object')for(const k of Object.keys(v))walk(v[k],path+'.'+k);
 })(LIFE,'tokyo');
+// Every string a route shows, including those built by functions: Chinese first, English second, both non-empty.
+const pair=(v,where)=>{if(!Array.isArray(v)||v.length!==2||typeof v[0]!=='string'||typeof v[1]!=='string'||!v[0].trim()||!v[1].trim()||!/[\u4e00-\u9fff]/.test(v[0])&&!/^[\d:●○ ·−]+$/.test(v[0].replace(/[A-Za-z]/g,''))||/[\u4e00-\u9fff]/.test(v[1]))fail('bad bilingual string at '+where+': '+JSON.stringify(v))};
 const INSTR=/<(?:p|div)[^>]*class="(lf-coach|lf-cue|lf-meter|lf-meta|lf-more)"[^>]*>([\s\S]*?)<\/(?:p|div)>/g;
 const text=h=>h.replace(/<[^>]+>/g,'').replace(/&[a-z#0-9]+;/g,'x').trim();
 const sentences=(t,zh)=>{const m=t.replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,'$1').replace(/\b([ap])\.m\./g,'$1m').replace(zh?/「[^」]*」/g:/“[^”]*”/g,q=>/[。！？.!?][」”]$/.test(q)?'Q'+(zh?'。':'. '):'Q');return (m.match(zh?/[。！？]+/g:/[.!?]+(?=\s|$)/g)||[]).length};
@@ -35,7 +37,11 @@ function play(lang,runs,policy,script={}){
  const trail=[];
  for(let step=0;step<800;step++){const st=core.s,sc=core.scene();
   if(!LEVEL[st.at]&&sc.kind!=='end')fail('scene with no level: '+st.at);
-  if(sc.kind==='end'){trail.push('end');return {st,trail}}
+  if(sc.kind==='end'){trail.push('end');const eh=core.html();if(!/lf-end/.test(eh)||!/lf-stars/.test(eh))fail('ending screen did not render');
+   for(const t of [...LIFE.epilogue(st,st.ending),...(LIFE.tease(st)?[LIFE.tease(st)]:[])])pair(t,'ending '+st.ending);return {st,trail}}
+  for(const l of [...(val(sc.lines,st)||[]),...(st.res||[]),...st.looked.flatMap(i=>st['out_'+i]||[])])if(l&&l[0]!=='clue'&&l[0]!=='pick')pair(l[1],st.at);
+  if(sc.choices&&!st.res)for(const {c} of core.choicesOf())pair(val(c.t,st),st.at+' choice');
+  if(sc.claim)pair(val(sc.claim,st)[1],st.at+' claim');if(sc.meter)for(const m of val(sc.meter,st))pair(m,st.at+' meter');
   trail.push(st.at);
   const h=core.html().replace(/<details[\s\S]*?<\/details>/g,'');stats.screens++;
   const ins=[...h.matchAll(INSTR)].map(m=>text(m[2])).filter(Boolean);stats.maxInstr=Math.max(stats.maxInstr,ins.length);
@@ -91,6 +97,9 @@ for(const lang of ['zh','en'])for(const a of PL)for(const b of PL)if(a!==b)for(c
 for(const nod of [true,false]){const r=play('zh',0,'sloppy',{nod});tally(r);if(r.st.ending!==(nod?'lip':'over'))fail('sloppy '+(nod?'nod':'shake')+' ended '+r.st.ending)}
 // Secret: shake + the letter + asking Yuki.
 {let got=false;for(let k=0;k<200&&!got;k++){const r=play('en',1,'careful',{nod:false,places:['dress','merch'],looks:{dress:[1,0]}});tally(r);got=r.st.secret}if(!got)fail('secret ending unreachable')}
+// Replay: the opening can be skipped from the second night; the skip lands on the rehearsal with the throat clue kept.
+{core.use('tokyo',{v:1,found:['five'],secret:false,runs:1,run:null},{track(){},lang:()=>'zh'});if(!/data-lf="skip"/.test(core.html()))fail('no skip on a replay');core.skip();
+ if(core.s.at!=='break')fail('skip landed on '+core.s.at);core.next();if(!core.s.clues.includes('v1'))fail('skip lost the throat clue')}
 for(const e of LIFE.endings.map(x=>x.id))if(!endings[e])fail('ending never reached: '+e);
 // A: each level adds one new kind of thing: 1 jump, 2 a choice, 3 the search (hub + looks), 4 the clue cards.
 const want={1:['jump'],2:['choice'],3:['hub','search'],4:['cards','choice']};
