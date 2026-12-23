@@ -104,7 +104,7 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
  .food{flex-wrap:nowrap;gap:4px;padding:0 3px;min-height:44px}.food .food-label{flex-basis:auto;font-size:11px}.food .dot{width:13px;height:13px}
  .under{margin-top:3px}
 }
-@media(prefers-reduced-motion:reduce){.pop{animation:fade .9s ease-out forwards}@keyframes fade{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}}
+@media(prefers-reduced-motion:reduce){.pop{animation:fade .9s ease-out forwards}.pop.long{animation:fadeLong 2.2s ease-out forwards}@keyframes fadeLong{0%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}@keyframes fade{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}}
 /* ==== feature: gear ==== */
 /* Each item: its name and effect on one row, then its state and its button. */
 .gear-list li{flex-wrap:wrap;align-items:center;padding:6px 0}

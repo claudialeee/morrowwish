@@ -1478,7 +1478,7 @@ Object.assign(T.en,{gJ3Later:'That order left',gAutoWait:'Waiting on (no food sp
 // bell (or Show) an unfilled second order is withdrawn before the stars, so Day 1 stays unlosable (J1)
 const gJ3Drop=(r,pop)=>{const e=r.ext.growDays;if(!e||!e.j3Line)return false;const i=r.cfg.order.fish.indexOf(e.j3Line);if(i<0)return false;
  const s=gOrderState(r);if((s.got?.[i]|0)>=e.j3Line.n)return false;r.cfg.order.fish.splice(i,1);r.cfg.goal-=e.j3Line.n;e.j3Line=null;e.j3Dropped=true;if(pop)addPop(W/2,top()-30,L().gJ3Later,false,true);hud();return true;};
-Object.assign(T.zh,{gStar3W:'每勺都喂给订单鱼',gStar3Rule:'★3：每勺都喂给订单鱼',gFullPayIn:'{c}单：满额还剩 {n} 秒',gMixNoun:'混合',gStar3Lost:'★3 没了：浪费了 {n} 勺',gMoreOrder:'又来一单：1 条成年绿鱼',gTomorrow:'明天：两张单子选一张，还有时钟'});
+Object.assign(T.zh,{gStar3W:'每勺都喂给订单鱼',gStar3Rule:'★3：每勺都喂给订单鱼',gFullPayIn:'{c}单满额还剩 {n} 秒',gMixNoun:'混合',gStar3Lost:'★3 没了：浪费了 {n} 勺',gMoreOrder:'又来一单：1 条成年绿鱼',gTomorrow:'明天：两张单子选一张，还有时钟'});
 Object.assign(T.zh,{gMinaAsk:'小米敲门：“我们班要办鱼角，还缺 {o}。”',gWall:'留店墙：{n} / 12 枚心意贝壳',gSilKick:'鱼册 · 最后一页',gTaleGo:'继续',gSil:'？？？ · 和珍珠一起放走的',gNoticeKick:'关店门时，门上贴着：',gNotice:'大潮后本店拆除 · 港务会'});
 /* the album's last page: an existing fish drawn by paintFish, blacked out by CSS (.g-sil canvas); the real silhouette fish is a later art slot (PROMPTS.md) */
 const gSilUi=(cls)=>h('div',{class:cls},h('span',{class:'small g-sil-kick'},L().gSilKick),fishPortrait(0,true),h('span',{class:'g-sil-cap'},L().gSil));
