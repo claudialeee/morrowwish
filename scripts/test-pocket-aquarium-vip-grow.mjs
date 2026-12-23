@@ -321,6 +321,10 @@ try{
     const ro=await GD(q,"roles"),ni=ro.findIndex(r=>r.kind==="need");await C(q,"full",ni);await C(q,"feedFish",ni);await q.waitForTimeout(1500);
     const pops=(await C(q,"state")).pops.map(x=>x.t||x.text);
     check("aquarium-12 #8: the cause pop 'Wasted: it was full' is still up 1.5 s after the wasted scoop (it was 0.9 s)",pops.some(t=>/Wasted: it was full/.test(t||"")),JSON.stringify(pops));
+    await o.ctx.close();}
+   // #9: the en singular fix must not touch a sum: carry 1 reads 'Food today: 11 + 1 scoops' (not '+ 1 scoop')
+   {const o=await newPage({save:GS([3,3,3],A4,{carry:1})});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await q.waitForSelector("#overlay .g-card");const ft=(await q.textContent("#overlay .g-board-food")||"").trim();
+    check("aquarium-12 #9: with carry 1 the Day 4 board says 'Food today: 11 + 1 scoops' (a sum keeps its plural)",/^Food today: 11 \+ 1 scoops$/.test(ft),ft);
     await o.ctx.close();}});
   // A sale on the finale card redraws the upgrade line with the new shells (the keep row and the line never disagree).
   await sec("finale sale redraws the upgrade line",async keep=>{const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
