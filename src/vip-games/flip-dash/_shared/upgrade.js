@@ -449,7 +449,7 @@ let fails={id:"",n:0};
 let bestP={};
 // Plan rev 2 (signed 01:10Z), the fun change: from L03 a lost run restarts by itself after 0.6 s (autoR) with its death
 // line on the board; the card shows on a clear and on every 3rd loss in a row (fails.n). tries[id]: this run's try number.
-let autoR=null,forceIdx=-1,API=null,tries={},tried=false,deathLab="";
+let autoR=null,forceIdx=-1,API=null,tries={},tried=false,deathLab="",idleW=null;
 // Plan rev 2 item 5: the "(·)" flip target stays from the guide prompt until the flip lands on that rail (tgtY), or
 // 1.2 s after the prompt ends (tgtT), whichever is first; a crash, rewind or new try clears it.
 let tgtY=null,tgtT=0;
@@ -638,9 +638,11 @@ function end(){if(ended)return;ended=true;crashShow=0;const tShow=+tText(S.t),st
   // Auto-restart (not on guided or daily levels, which have their own ends): every 3rd loss in a row shows the card.
   if(!guided&&!W.lv.daily&&!S.cp&&fails.id===W.lv.id&&fails.n%3!==0){autoR={t:AUTO_T};deathLab=dLine;crashShow=AUTO_T;crashY=S.y;toast=null;}
   else finish(false,dLine,false);}}
-const AUTO_T=.6;
+const AUTO_T=.6,IDLE_T=5;
 // The auto-restart: the same level again (from its checkpoint when it holds one), as RETRY would start it.
-function restartNow(){if(!autoR)return;const k=idx;autoR=null;forceIdx=k;if(cpSave&&cpSave.idx===k)resumeNext=true;API.init(1);}
+// PA 04:33Z (plan bar: a non-tapping player reaches the card within 10 s of the first loss): a try the game restarted
+// by itself (no tap in the 0.6 s) that gets no tap in its first IDLE_T s ends in the card for the loss before it.
+function restartNow(byTap){if(!autoR)return;const k=idx,lab=deathLab;autoR=null;forceIdx=k;if(cpSave&&cpSave.idx===k)resumeNext=true;API.init(1);idleW=byTap?null:{t:0,lab};}
 // timeText(t): the level time as every surface shows it (default: the current run's time).
 window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get lastStars(){return lastStars;},get state(){if(!S)return null;const RX=PX+S.dist,view=[];
   for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts"])for(let i=0;i<W[k].length;i++){const o=W[k][i],w=o.w||0;
@@ -663,7 +665,7 @@ return API={init(l){
  const all=levels(),want=Math.max(0,Math.floor(num(hub()?.levelStart?.(),0)));
  // NEXT LEVEL (l>1) plays the one after the last; a new start (l=1) plays FDVIP.levelStart() (the level UI sets it
  // to the pick, the level to RETRY, or the level being restarted).
- idx=forceIdx>=0?forceIdx:l>1&&lastIdx>=0?lastIdx+1:want;forceIdx=-1;autoR=null;deathLab="";tgtY=null;
+ idx=forceIdx>=0?forceIdx:l>1&&lastIdx>=0?lastIdx+1:want;forceIdx=-1;autoR=null;deathLab="";tgtY=null;idleW=null;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;tried=false;
  W=prep(all[idx]);S=fresh(W);forkTap=[];lostG=false;lostT=false;nowOn=false;fork=null;teachRep=null;teachWait=false;acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;preR=null;hitCost=0;lostA=false;stepSaid=false;stepOff=false;stepHits=0;offSaid=false;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
@@ -697,6 +699,7 @@ return API={init(l){
 tick(dt){
  if(autoR){crashShow=Math.max(0,crashShow-dt);autoR.t-=dt;if(autoR.t<=1e-6)restartNow();return;}
  if(!S||ended)return;crashShow=Math.max(0,crashShow-dt);
+ if(idleW){idleW.t+=dt;if(idleW.t>=IDLE_T-1e-9){const lab=idleW.lab,tid=W.lv.id||"#"+idx;idleW=null;ended=true;if(tried&&tries[tid]>0)tries[tid]--;finish(false,lab,false);return;}}
  // A try counts from its first tick (a level shown behind a card is not a try); a clear resets the count.
  if(!tried&&!W.lv.daily){tried=true;const tid=W.lv.id||"#"+idx;tries[tid]=(tries[tid]||0)+1;}
  // A guided crash: the crashed frame holds for 0.5 s of wall time (taps ignored), with the flash at the spot, then rewinds.
@@ -784,7 +787,7 @@ tick(dt){
  if(toast){toast.life-=dt;while(toast&&toast.life<=1e-6)toast=toast.then||null;}
  status();
 },
-down(){if(autoR){restartNow();return;}flipNow();},key(k){if([" ","ArrowUp","ArrowDown"].includes(k)){if(autoR){restartNow();return;}flipNow();}},
+down(){if(autoR){restartNow(true);return;}idleW=null;flipNow();},key(k){if([" ","ArrowUp","ArrowDown"].includes(k)){if(autoR){restartNow(true);return;}idleW=null;flipNow();}},
 draw(){
  if(!S)return;
  const P=typeof portrait!=="undefined"&&portrait,sec=S.t,bgS=guided?bgT:S.t,lx=145,rx=395,RX=PX+S.dist,HX=P?PXP:PX,sk=skin();
