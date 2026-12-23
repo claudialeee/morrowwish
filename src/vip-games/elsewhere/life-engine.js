@@ -81,7 +81,7 @@ function splitLine(l){
  if(!l||l[0]==="clue")return [l];const t0=T(l[1]);if(typeof t0!=="string")return [l];
  const zh=/[\u4e00-\u9fff]/.test(t0),size=x=>zh?x.replace(/\s/g,"").length:x.split(/\s+/).filter(Boolean).length,cap=zh?CAP_ZH:CAP_EN;
  // Titles and a.m./p.m. are not sentence ends.
- const t=zh?t0:t0.replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,"$1\u2024").replace(/\b([ap])\.m\./g,"$1\u2024m\u2024").replace(/\b([A-Z])\.(?=\s[A-Z])/g,"$1\u2024");
+ const t=zh?t0:t0.replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,"$1\u2024").replace(/\b([ap])\.m\./g,"$1\u2024m\u2024").replace(/\b([A-Z])\.(?=\s[A-Z])/g,"$1\u2024").replace(/(\d):(\d)/g,"$1\u2236$2");
  const cut=(x,re)=>x.match(re)||[x];
  // One sentence per tap (packed into capped lines). Only a sentence over the cap breaks, at commas, then dashes, then evenly; its pieces pack back up to the cap.
  // A short quote stays whole: its inner stops are masked while the line is cut into sentences. A long one splits at its sentences.
@@ -99,7 +99,7 @@ function splitLine(l){
    const c=[...p],k=Math.ceil(c.length/n),o=[];for(let i=0;i<c.length;i+=k)o.push(c.slice(i,i+k).join(""));return o});
   let cur="";for(const p of pieces){if(cur&&size(cur+p)>cap){out.push(cur);cur=""}cur+=p}if(cur)out.push(cur)}
  if(line)out.push(line);
- return out.map(x=>[l[0],x.replace(/\u2024/g,".").trim()]).filter(x=>x[1])}
+ return out.map(x=>[l[0],x.replace(/\u2024/g,".").replace(/\u2236/g,":").trim()]).filter(x=>x[1])}
 // Groups: one tap shows up to 3 capped lines (at most 60 zh characters / 35 en words in all). A group never crosses an
 // action (null), and a clue or a name card ends its group. A choice's own lines start a new group.
 // Bar B (jxianhua 12-22): one sentence per tap, so a group is one line.

@@ -52,5 +52,5 @@ if(/navigator\.language/.test(dreams)||!/getItem\("morrowwish\.language"\)[\s\S]
 // white block), and a duel tap whose text is the claim on the sheet leaves an empty body that must not hold its reserved height.
 {const eng=fs.readFileSync(dir+'life-engine.js','utf8'),css=fs.readFileSync(dir+'life-engine.css','utf8');
  if(!/you&&f\?'<span class="lf-you"><\/span>'/.test(eng))fail('the jump marker belongs to a life\'s own scene art, not a cover picture');
- if(!/\.lf-body:empty\{min-height:0;margin-top:0\}/.test(css))fail('an empty story body must not leave a band under the picture');}
+ if(!/\.lf\.is-beats \.lf-body:empty\{min-height:0;margin-top:0\}/.test(css))fail('an empty story body must not leave a band under the picture');}
 console.log(`Elsewhere VIP 9: bar B ${beats} taps one sentence each, ${screens} screens with at most ${maxInstr} instruction text in html (worst ${worst}); bar C homepage language`);

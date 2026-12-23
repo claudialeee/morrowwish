@@ -137,7 +137,10 @@ if(!s.f.override||!s.f.late||!said(/Nothing covers the glass now/)||!said(/two m
 {const src=fs.readFileSync(dir+'life-moon.js','utf8');
  if(/telescope off|关掉望远镜/.test(src)||/头盔/.test(src))fail('satellite wording and 防尘面罩 in both languages');}
 s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 2, 0, 'c6','c4']);
-if(s.clues.includes('c3')||said(/dust visor in your bag|with a dust visor\./))fail('Hale must not name a visor nobody found');
+if(s.clues.includes('c3')||said(/dust visor in your bag|with a (dust )?visor/i))fail('Hale and the narrator must not name a visor nobody found');
+if(s.clues.includes('c2')||said(/windowless Suite 9/))fail('the 22:00 narrator must not name Suite 9 when nobody found it');
+// Reversal 2 (rev 7): Crane's last word is his help, then the 20:00 board comes back, on caught and walks nights alike.
+for(const at of ['caught','walks'])for(const f of [{override:true},{}]){const t=JSON.stringify(LIFE.scenes[at].lines({f,hits:0,clues:[]}));if(!/05:40 cargo, V\. Crane/.test(t)||!(f.override?/you unlocked the safety yourself/:/I'll pay for it myself/).test(t))fail(at+': the 22:00 last beat must be his help line, then the 05:40 board')}
 if(!said(/dock crew logged it/i))fail('without the visor, Hale cites the dock crew');
 // The 21:05 blackout: freezing and following Crane each get their own line on every ending they reach.
 s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'timeout', 'timeout','timeout','drop']);
@@ -154,7 +157,7 @@ if(!/\.lf-strip\.is-dark::after\{[^}]*background:#05070f;opacity:\.8\}/.test(fs.
 if(!/@media \(max-width:360px\)\{\n \.brand-divider,\.brand,html\[data-mw-settings-game="elsewhere"\] body \.top a\.brand\{display:none\}/.test(fs.readFileSync(dir+'dreams.css','utf8')))fail('at 360 px and below the brand must stay hidden under the 44 px settings buttons');
 // The rest of Margot's tape is found mid-game in her office and changes 20:15 and 21:00.
 s=tour([2, 1, 'office',3,0,'leave', 'screen',1,'leave', 'tape', 'c6','c4']);
-if(!s.clues.includes('m1')||!said(/Any damage, I'll pay for it myself/)||!said(/don't let him talk you into the key/)||s.f.venue!=='ball')fail('the tape must pay off at 20:15 (Crane\'s offer, a way below despite his promise): '+s.f.venue);
+if(!s.clues.includes('m1')||!said(/If the shutters stick, use your key/)||!said(/don't let him talk you into the key/)||s.f.venue!=='ball')fail('the tape must pay off at 20:15 (Crane\'s offer, a way below despite his promise): '+s.f.venue);
 {const ev=LIFE.scenes.gala.choices.find(x=>/playing Margot's tape/.test(x.t[1]));if(!ev||ev.if({f:{lobby:true},clues:[]})||!ev.if({f:{lobby:true},clues:['m1']}))fail('the tape choice needs the lobby promise and the tape')}
 if(!JSON.stringify(LIFE.scenes.hold.lines({f:{},clues:['m1']})).includes('And the rest of the tape'))fail('the tape answers Crane at 21:00');
 {const r=JSON.stringify(LIFE.scenes.bell.choices[0].res({f:{},clues:['m1'],secret:true}));if(/The rest of it was/.test(r)||!/heard the whole tape/.test(r))fail('Bell must not re-quote a tape you heard')}
@@ -229,7 +232,7 @@ if(said(/^ella: I pulled/))fail('Ella helps at 22:00 after she was accused and n
 if(!said(/^hale: I asked the Lunar Authority/))fail('someone must still pull the satellite log');
 // Mrs. Bell: praise only for an owner who trusted the windows.
 s=tour([1, 0, 'dock',0,1,'leave','screen',1,2,'leave', 1, 'c2','c4', 0]);
-if(!s.secret||said(/Well done, kid/)||!said(/Next time, don't fight the windows/))fail('Mrs. Bell must not say "well done" to an owner who forced the shutters');
+if(!s.secret||said(/Well done, kid/)||!said(/Next time, let the windows be/))fail('Mrs. Bell must not say "well done" to an owner who forced the shutters');
 s=tour([1, 1, 'dock',0,1,'leave','screen',1,2,'leave', 2, 'c2','c4', 0]);
 if(!s.secret||!said(/Well done, kid/))fail('Mrs. Bell should praise an owner who trusted the windows');
 if(JSON.stringify(LIFE).includes('I know what you did'))fail('the dead accusation must be gone');
@@ -432,3 +435,6 @@ await import('./check-elsewhere-vip-ruleh.mjs');
 await import('./check-elsewhere-vip-8.mjs');
 // jxianhua's bars B and C of 12-22 (PLAN.md).
 await import('./check-elsewhere-vip-9.mjs');
+// The other shipped life and bar C's language test run in npm run check too (supervisor, elsewhere-10).
+await import('./check-elsewhere-vip-tokyo.mjs');
+await import('./test-elsewhere-vip-lang-follow.mjs');

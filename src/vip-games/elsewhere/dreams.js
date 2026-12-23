@@ -56,8 +56,8 @@ const Q={
 };
 Object.assign(Q,{
  hero:L("换一种人生，也换一个秘密。","A new life. A new secret."),
- intro:L("今晚你接手月球上的酒店，有人想把它骗走。也可以去巴黎、海边、舞台，活一种全新的人生。你的选择，会改写结局。","Tonight you inherit a hotel on the Moon, and someone means to take it from you. Or try Paris, the seaside, the stage. Your choices change how it ends."),
- tiny:L("八种人生 · 点选就能开始","8 DREAM LIVES · CHOOSE ONE TO BEGIN"),
+ intro:L("今晚你接手月球上的酒店，有人想把它骗走。也可以换一种，活一种全新的人生。你的选择，会改写结局。","Tonight you take over a hotel on the Moon, and someone means to take it from you. Or try a whole new life. Your choices change how it ends."),
+ tiny:L("选一种人生就能开始","CHOOSE A LIFE TO BEGIN"),
  choice:L("接下来，你想怎么活？","WHAT HAPPENS NEXT?"),
  stake:L("这一生的心愿","THE LIFE YOU WANT"),
  next:L("接下来会怎样","See what happens next"),
