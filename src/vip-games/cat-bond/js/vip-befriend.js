@@ -184,10 +184,10 @@ function choose(b,id,timeout=false){
    timeout,firstTry:!second,changes:m.changes,tries:(b._befriendTries||[]).length+1};
   if(readFish&&!b.masteryChallenge)fishPop(b,readFish);
   const E=en();
-  b.game?.toast?.((isRight&&scared?(E?'It comes along, still scared of your Ultimate: no S this time.':'它跟你走了，但还被必杀吓着：这次拿不到 S。')
+  b.game?.toast?.((isRight&&scared?(E?'Comes along, still scared of the Ultimate: no S.':'它跟你走了，但还被必杀吓着：这次拿不到 S。')
    :isRight?(E?'Perfect! It trusts you completely.':'完美！它完全信任你了。')+(readFish&&!b.masteryChallenge?' · 🐠+2':'')
    :sure?(E?'Sure thing: it comes along. No S for a paid pick.':'一定成功：它跟你走了。花鱼干交的朋友没有 S。')
-   :ask?(E?'It agrees to come along: free, but no S and no coins.':'它答应跟你走了：免费，但没有 S，也没有金币。')
+   :ask?(E?'It comes along free: no S, no coins.':'它答应跟你走了：免费，但没有 S，也没有金币。')
    :(E?'It comes along, a little unsure.':'它跟你走了，还有点犹豫。'))+paid);
   window.arcadeMetric?.('vip_befriend_choice',{mood:m.mood,approach:id||'timeout',right:b.befriendResult.right});
   startCapture.call(b);
@@ -291,7 +291,7 @@ function fishChip(b){
  const S=window.State?.S;
  // Not during the guided first fight (director rev 153: one line at a time); it shows in the next fight.
  // C RETURN be8bef06 item 3 (D5): this floating tip sat cut off under the Resonance panel at 390. The fish trade is now
- // said on fight 3's card (「看不准？花 🐠1 一定成功」), where fish is spent, so the HUD tip no longer shows.
+ // said on fight 4's card (catchCount 3) (「看不准？花 🐠1 一定成功」), where fish is spent, so the HUD tip no longer shows.
  if(false&&S&&!S.cbFishTipSeen&&!b.masteryChallenge&&!b.coach&&catches()>=1){S.cbFishTipSeen=true;window.State.save?.();
   const tip=document.createElement('span');tip.className='bf-tip';
   // Rule H2: true for every pick (a Hungry cat's Treat is a right read but costs 🐠1 and pays no +2).

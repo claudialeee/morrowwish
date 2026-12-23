@@ -44,7 +44,9 @@ for (const cc of [0, 1, 2, 3]) {
   try { P.onFaint.call(b, cat); } catch (e) { check(false, `enc ${cc + 1}: onFaint threw ${e.message}`); }
   check(cat.alive === true && cat.hp >= 1, `enc ${cc + 1}: a faint floors the cat at 1 HP`);
   check(b.slowmo >= 1.5, `enc ${cc + 1}: the floor slows the fight (slowmo ${b.slowmo})`);
-  check(toasts.some(m => /先闪避，再打/.test(m)), `enc ${cc + 1}: the coach says 先闪避，再打`);
+  // Supervisor day7 #2: dodge is fight 3's lesson (catchCount 2), so fights 1-2 say get up and keep hitting instead.
+  if (cc < 2) check(toasts.some(m => /站起来了，继续打/.test(m)) && !toasts.some(m => /闪避/.test(m)), `enc ${cc + 1}: the coach says 站起来了，继续打 (no dodge yet)`);
+  else check(toasts.some(m => /先闪避，再打/.test(m)), `enc ${cc + 1}: the coach says 先闪避，再打`);
   check(counts().lost === 0, `enc ${cc + 1}: no finish(false) from a faint`);
   check(typeof P.timeCap === 'function', `enc ${cc + 1}: the 85 s cap is one method (timeCap)`);
   if (typeof P.timeCap === 'function') {

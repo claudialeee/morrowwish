@@ -1080,8 +1080,8 @@ class Game {
         const old=Skills.skillById(c.awakenReplaced)?.name,neu=Skills.skillById(c.loadout?.[2])?.name;
         if(old&&neu){c.awakenNoted=true;State.save();const zh=window.MorrowwishI18n?.get?.()==='zh',bt=this.battle;
           document.getElementById('mv-e')?.classList.add('is-new');
-          setTimeout(()=>{if(this.battle===bt&&!bt.done)this.toast(zh?'✨ 新招式「'+neu+'」换下了「'+old+'」，就在这个按键上；可在技能搭配里换回'
-            :'✨ New move "'+neu+'" replaced "'+old+'" on this button. Swap back in skill loadout');},1400);
+          setTimeout(()=>{if(this.battle===bt&&!bt.done)this.toast(zh?'✨ 新招「'+neu+'」换下「'+old+'」'
+            :'✨ New move "'+neu+'" replaced "'+old+'"');},1400);   // bar B: ≤20 Han / 12 words
           setTimeout(()=>document.getElementById('mv-e')?.classList.remove('is-new'),9000);}}}
     // DEBUG 🐛 button: reveal + reset only when ?debug=1 (battle._debugAvailable). Hidden otherwise,
     // and reset to its un-pressed state each new battle so recording is opt-in per fight.
@@ -1812,8 +1812,8 @@ class Game {
     const c=team.find(f=>f!==me&&S.effectiveness(S.elementOf(f.cat.species),wildEl)>1);
     const needStr=need.map(e=>name[e]).join('/');
     if(c){const el=name[S.elementOf(c.cat.species)];
-      return zh?'🎯 效果一般：点上方「'+State.catName(c.cat)+'」，换它的 '+el+'系 来打':'🎯 Not very effective: tap '+State.catName(c.cat)+' at the top to switch to its '+el+' moves';}
-    return zh?'🎯 效果一般：这队没有克制'+name[wildEl]+'系的猫（要 '+needStr+'系）· 继续打也能收服，只是慢':'🎯 Not very effective: no cat here beats '+name[wildEl]+' (needs '+needStr+') · keep going, it just takes longer';
+      return zh?'🎯 效果一般：点上方「'+State.catName(c.cat)+'」，换它的 '+el+'系 来打':'🎯 Not very effective: tap '+State.catName(c.cat)+' up top to switch';}
+    return zh?'🎯 效果一般：没有克制'+name[wildEl]+'系的猫，继续打也能收服':'🎯 Not very effective: no counter here, keep hitting';   // bar B
   }
   // Guided first 60 s (director rev 153): every goal line that names a control lights that control, a skill is taught
   // the first time one is ready, and an idle player is told the next verb on its lit button (no auto-action).
@@ -1884,7 +1884,7 @@ class Game {
     // The bar can look empty before it is (scorer C at 4c118f80 en #026: "looked empty but no befriend prompt").
     if((b.enemies||[]).some(e=>e.alive&&e.hp>0&&e.hp/e.maxhp<.12))return zh?'🎯 再打一下就能收服！':'🎯 One more hit to befriend!';
     // Name what works (director day5b item 2; en #026-#029: "couldn't tell which element would beat it").
-    if(b._weakAt!=null&&b.t-b._weakAt<4)return this.counterLine(b,zh)||(zh?'🎯 效果一般：它的属性抗你的招，斗志掉得慢。换个技能或继续打':'🎯 Not very effective: its element resists your moves, so spirit drops slowly. Try another skill or keep hitting');
+    if(b._weakAt!=null&&b.t-b._weakAt<4)return this.counterLine(b,zh)||(((State.S.catchCount||0)<4&&!b.masteryChallenge)?(zh?'🎯 效果一般：继续打也能收服':'🎯 Not very effective: keep hitting, it still works'):(zh?'🎯 效果一般：它抗你的招，换个技能或继续打':'🎯 Not very effective: try another move or keep hitting'));   // bar B ≤20 Han / 12 words; no skill prompt in fights 1-4
     if(b.captureReady)return zh?'🎯 斗志快空了！再打几下就能收服':'🎯 Spirit almost empty! A few more hits';
     return zh?'🎯 打空斗志，再按心情选收服方式'+(mood?'（现在：'+mood+'）':''):'🎯 Empty its spirit, then pick by its mood'+(mood?' (now: '+mood+')':'');
   }

@@ -367,7 +367,7 @@ class CaptureBattle {
         en: '🎉 Empty its spirit to befriend it',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ] };
-    // Hard bar A (DIFFICULTY.md, PA 05:39Z): fight 1 teaches one thing (hold to attack); the dodge lesson is fight 2's one
+    // Hard bar A (DIFFICULTY.md, PA 05:39Z): fight 1 teaches one thing (hold to attack); the dodge lesson is fight 3's one (rev 2)
     // new thing. Its first 「！」 slows the world with Dodge lit, as it did in fight 1.
     if (this.dodgeLessonFight()) return { short: true, dodgeLesson: true, i: 0, _finishStamped: false, steps: [
       // The first 「！」: the world runs at 25% with Dodge lit until the first dodge (director rev 153 change 1).
@@ -462,7 +462,7 @@ class CaptureBattle {
           State.S.battlePrefs={...(State.S.battlePrefs||{}),manualTutorialSeen:true,tutorialSeen:true,...(c.dodgeLesson?{dodgeLessonSeen:true}:{})};
           State.save();
         }
-        window.arcadeMetric?.('bond_tutorial_complete',{mode:'manual'});
+        if(!c.dodgeLesson)window.arcadeMetric?.('bond_tutorial_complete',{mode:'manual'});   // supervisor day7 #7: once, fight 1
       }
     }
   }
@@ -2971,7 +2971,9 @@ class CaptureBattle {
       if (!info) continue;
       if (info.dps) {
         const d = f.maxhp * info.dps * dt;
-        f.hp = Math.max(0, f.hp - d);
+        // Hard bar A (supervisor day7 #1): fight 1's 1-HP floor covers status damage (bleed) as well as hurtMe.
+        const hpFloor = (this.coach || this.firstBattleManual) && (this.team || []).includes(f) ? 1 : 0;
+        f.hp = Math.max(hpFloor, f.hp - d);
         if (Math.random() < dt * 3) this.vfx.text(f.x + (Math.random() * 16 - 8), f.y - 18, '-' + Math.max(1, Math.round(f.maxhp * info.dps)), info.color, 10);
         if (f.hp <= 0 && f.alive) this.onFaint(f);
       }
@@ -5139,7 +5141,9 @@ class CaptureBattle {
       } else { this._stallT = Math.max(0, (this._stallT || 0) - dt * 2); }
       // Immediate stall when actively dying without casting — bypass the 5s accumulator so a
       // short-death masher sees the pulsed skill-button banner by frame one of crit.
-      this._stalled = this._stallT > 5 || (dyingNoSkill && !this.autoMode);
+      // Hard bar A (director 06:4xZ, supervisor day7 #3): no skill prompt in fights 1-4; the backstop timer still runs.
+      const earlyNoSkillTeach = ((window.State?.S?.catchCount) || 0) < 4 && !this.masteryChallenge;
+      this._stalled = !earlyNoSkillTeach && (this._stallT > 5 || (dyingNoSkill && !this.autoMode));
       if (this._stalled) this._stallBanner = 1.2;         // drawn + pulses the skill buttons
       // Hard backstop: the CLOSING ramp (45→70s) escalates both sides so a winnable fight
       // resolves by combat first; this is only the catch for a true stalemate (can't kill it,
@@ -6552,10 +6556,15 @@ class CaptureBattle {
     // Supervisor item 2: the J3 full-speed step holds the wild cat at 1 spirit for at most its 10 s failsafe (without the
     // hold the cat falls before the step's 「！」 comes: guided60 zh on 10cfe52d0, stepCue null).
     const ck=this.coach&&this.coach.steps[this.coach.i]?.key;
-    const lessonPending=!!ck&&ck!=='finish'&&!(ck==='dodge2'&&(this.coach._stepT||0)>10);
+    // Supervisor day7 #5: the dodge lesson's hold lasts at most 4 s; if no 「！」 came (my cat hits from range), the wild
+    // cat can be finished, so the spirit bar never sits at 1 for 20 s.
+    const heldLong=this._coachHeldSince!=null&&this.t-this._coachHeldSince>4;
+    const lessonPending=!!ck&&ck!=='finish'&&!(ck==='dodge2'&&(this.coach._stepT||0)>10)&&!(this.coach.dodgeLesson&&heldLong);
     // C RETURN be8bef06 item 2: the hold lasts only until the lesson's 「！」. When it engages, the wild cat pounces at once
     // (no 20 s of chip hits) and the coach line says why (tickCoach).
-    if (lessonPending && e.hp - scaled < 1) { this._coachHeldAt = this.t; if (ck === 'dodge' && !(e.telegraph > 0)) e.swipeCd = Math.min(e.swipeCd ?? 1, .65); }
+    if (lessonPending && e.hp - scaled < 1) { this._coachHeldAt = this.t; if (this._coachHeldSince == null) this._coachHeldSince = this.t;
+      // swipeCd counts below 0 away from contact; reset it into the 「！」 window (warnCue needs 0 < swipeCd < .7).
+      if (ck === 'dodge' && !(e.telegraph > 0)) e.swipeCd = e.swipeCd > 0 ? Math.min(e.swipeCd, .65) : .65; }
     e.hp = Math.max(lessonPending?1:0, e.hp - scaled);
     // CAST-INTERRUPT accumulator: damage dealt while an enemy is winding up a heavy
     // counts toward cancelling it (checked in the AI telegraph tick).
@@ -7023,7 +7032,9 @@ class CaptureBattle {
       this.vfx?.text?.(f.x, f.y - 40, '💫', '#c9b6ff', 16);
       if (!this._floorSaidAt || this.t - this._floorSaidAt > 6) {
         this._floorSaidAt = this.t;
-        this.game?.toast?.(window.MorrowwishI18n?.get?.() === 'zh' ? '🌀 先闪避，再打' : '🌀 Dodge first, then hit');
+        // Supervisor day7 #2: dodge is fight 3's lesson, so fights 1-2 never name it.
+        const taught = ((window.State?.S?.catchCount) || 0) >= 2, zhT = window.MorrowwishI18n?.get?.() === 'zh';
+        this.game?.toast?.(taught ? (zhT ? '🌀 先闪避，再打' : '🌀 Dodge first, then hit') : (zhT ? '💫 站起来了，继续打' : '💫 Back up: keep hitting'));
       }
       return;
     }

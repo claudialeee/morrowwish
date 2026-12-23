@@ -2938,7 +2938,7 @@ const UI = {
     const B=window.CBBefriend;if(!B?.startMood||!B.MOODS)return '';
     const mood=B.startMood(sp),M=B.MOODS[mood];if(!M)return '';
     const ic=window.CBIcons?.html?.('mood-'+mood,'')||'';
-    // Hard bar A: fight 4 is the first that can be lost. C RETURN be8bef06: 「这一场会输」 read as "scripted to lose".
+    // Hard bar A (rev 2): fight 5 (catchCount 4) is the first that can be lost. C RETURN be8bef06: 「这一场会输」 read as "scripted to lose".
     const lose=(State.S.catchCount||0)===4?'<p class="prep-lose">'+(en?'This one can be lost: retry at 0 HP':'这一场可能会输：血空就重来')+'</p>':'';
     // Rule J2 (director 22:03Z): fight 1's top mark needs a skill, said before the fight in at most 8 words.
     const sLine='';   // hard bar A/B: no S line in fight 1 (C RETURN be8bef06: cryptic)
