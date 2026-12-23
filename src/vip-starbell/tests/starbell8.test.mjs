@@ -66,7 +66,7 @@ await check('director 18:03Z line 7: the Duo-ready line waits for its visible bu
  assert.match(gj,/const btn=document\.getElementById\('duo-burst'\),shown=btn&&!btn\.hidden&&btn\.getClientRects\(\)\.length>0/);
  assert.match(gj,/if\(b0\.duoUses>0\)return;[^\n]*?if\(!b0\.duoReady\?\.\(\)\|\|!shown\|\|document\.getElementById\('sb-new-skill'\)\|\|performance\.now\(\)-\(this\._lastCombatNoticeAt\|\|0\)<950\)\{if\(\(b0\._duoSayTries=\(b0\._duoSayTries\|0\)\+1\)<40\)setTimeout\(say,500\);return;\}/);});
 await check('director 18:03Z line 7b: the lunge stake text matches the meter (full only in fight 1; +25 / -15 in loop fights)',()=>{
- assert.match(rc,/c\.textContent=tr\(guidedFirst\(b\)\?\["躲开：它会晕住 3 秒[^\]]*\]:(?:\/\*[^*]*\*\/)?b\._vipWild\?\["躲开：必杀最多 \+25 · 被扑中：掉血，必杀最多 −15","Dodge it: up to \+25 Ultimate · Get hit: lose HP and up to 15 Ultimate"\]/);});
+ assert.match(rc,/c\.textContent=tr\(guidedFirst\(b\)\?\["圈合上时闪：它晕住 3 秒[^\]]*\]:(?:\/\*[^*]*\*\/)?b\._vipWild\?\["躲开：必杀最多 \+25 · 被扑中：掉血，必杀最多 −15","Dodge it: up to \+25 Ultimate · Get hit: lose HP and up to 15 Ultimate"\]/);});
 await check('review s9 r1: auto-fire never raises the range cue; loop fights get the lunge; depart-phase garden still reaches fight 1',()=>{
  assert.match(bj,/this\.fireBasic\(undefined, undefined, !\(m\.down \|\| K\['j'\]\)\);/);assert.match(bj,/this\.fireBasic\(f,aim,true\);/);
  assert.match(rc,/const lungeFight=[^;]*\|\|!!b\._vipWild;/);assert.match(rc,/if\(guidedFirst\(b\)\|\|b\._vipWild\)lungeCall\(b,true\);/);

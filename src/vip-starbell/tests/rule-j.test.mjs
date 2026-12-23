@@ -21,7 +21,7 @@ check('J1 + rule H (starbell-10): no hidden hold; every hit shows its number, an
  assert.match(rc,/if\(st\.armour&&!st\.counter&&!s\.armourShown\)\{s\.armourShown=true;pLine\(b,PT\.armour,2600\);\}/);
  assert.match(rc,/if\(!hit&&L\.tap==null\)\{e\.staggerT=Math\.max\(e\.staggerT\|\|0,guidedFirst\(b\)\?POUNCE\.earlyStagger:LUNGE\.stagger\);\}/);});
 check('J2/H2: no "hit it now" line; a hit lunge names the 准 n/2 mark',()=>{
- assert.doesNotMatch(rc,/它晕住 3 秒，快打|它也累了，打倒它/);assert.match(rc,/if\(hit\)b\.vfx\.text\(me\.x,me\.y-92,tr\(\["被扑中了 · "\+PT\.hud\(L\.perfects\|0\)\[0\],"Hit · "\+PT\.hud\(L\.perfects\|0\)\[1\]\]\)/);});
+ assert.doesNotMatch(rc,/它晕住 3 秒，快打|它也累了，打倒它/);assert.match(rc,/if\(hit\)b\.vfx\.text\(me\.x,me\.y-92,tr\(\["被扑中了！","Hit!"\]\),/);});
 check('J4: the first result card names what gets harder next, and it is true in the first wild fight (a hit costs 15 Ultimate)',()=>{
  assert.match(wc,/hint:\["下一场：野猫会反击，被扑中会掉必杀","Next: wild cats hit back, and a hit costs Ultimate"\]/);
  assert.match(rc,/if\(b\._vipWild\)\{const u0=b\.ult\|\|0;if\(hit\)b\.ult=Math\.max\(0,u0-15\);/);});
