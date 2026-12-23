@@ -609,6 +609,11 @@ check('F2 (plan rev 3): the suspicion bar outline stays neutral when seen; red o
  const seenFill=rules.find(([sel])=>/\.act-susp\.seen\s+\.act-susp-track\s+i\s*$/.test(sel));assert.ok(seenFill&&/#e76e7a/i.test(seenFill[1]),'seen: the fill goes red');
 });
 
+check('K4 (plan rev 3): no card, menu or HUD text in act.css is under 14 px (the music credit line excepted)',()=>{
+ const css=fs.readFileSync(new URL('../src/vip-games/pawsibly-innocent/act.css',import.meta.url),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
+ for(const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)){const sel=m[1].trim();if(/music-credit/.test(sel))continue;for(const f of m[2].matchAll(/font(?:-size)?\s*:[^;]*?(\d+(?:\.\d+)?)px/g))assert.ok(Number(f[1])>=14,sel+': '+f[1]+' px')}
+});
+
 let failed=0;for(const [status,name,msg] of results){console.log((status==='ok'?'  ok   ':'  FAIL ')+name+(msg?'\n         '+msg:''));if(status!=='ok')failed++}
 console.log(failed?`\n${failed} of ${results.length} Pawsibly act checks failed`:`\nAll ${results.length} Pawsibly act checks passed`);
 // Exit only on a failure: check-source.mjs imports this file and runs more checks after it.

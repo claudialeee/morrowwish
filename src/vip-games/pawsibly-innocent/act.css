@@ -22,7 +22,7 @@ html.pi-tall .act-stage{width:min(100%,calc((100vh - 146px)*7/10));width:min(100
 .act-susp-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffbc80,#f68b9c);border-radius:99px}
 /* F2 (plan rev 3): seen turns only the fill red; the outline stays neutral, so an empty bar reads empty. */
 .act-susp.seen .act-susp-track i{background:#e76e7a}
-.act-menu-btn{border:2px solid #eee0e1;background:#fffefb;color:#806a89;border-radius:11px;height:44px;min-width:44px;padding:0 10px;font-weight:900;font-size:13px;box-shadow:0 2px 0 #ecded9}
+.act-menu-btn{border:2px solid #eee0e1;background:#fffefb;color:#806a89;border-radius:11px;height:44px;min-width:44px;padding:0 10px;font-weight:900;font-size:14px;box-shadow:0 2px 0 #ecded9}
 .act-field{position:relative;border:5px solid #fffcf6;border-radius:20px;overflow:hidden;background:#f6c9b4;box-shadow:0 8px 0 #eed1ca,0 18px 36px #a9767530}
 .act-field canvas{display:block;width:100%;height:auto;aspect-ratio:840/588;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.pi-tall .act-field canvas{aspect-ratio:588/840}
@@ -56,15 +56,15 @@ html[lang="zh-CN"] .modal h2{font-family:system-ui,-apple-system,"PingFang SC","
 .button:active{transform:translateY(3px);box-shadow:0 2px 0 #de728a}
 .button.secondary{background:#f2e7f5;color:#766283;box-shadow:0 5px 0 #e2d5e8}
 .button.mint{background:#98d9b9;color:#2f5a48;box-shadow:0 5px 0 #7fc2a1}
-.music-button{background:#f7e5e2;color:#855b73;box-shadow:0 5px 0 #edd3d4;font-size:12px}
-.act-classic{font-size:13px;font-weight:800;color:#806a89;text-decoration:underline;text-underline-offset:3px}
+.music-button{background:#f7e5e2;color:#855b73;box-shadow:0 5px 0 #edd3d4;font-size:14px}
+.act-classic{font-size:14px;font-weight:800;color:#806a89;text-decoration:underline;text-underline-offset:3px}
 .act-menu-card{display:flex;flex-direction:column;gap:11px}
 .act-room{font:700 20px/1.2 Fredoka,system-ui,sans-serif;color:#584563;margin:0}
-.act-rules{text-align:left;margin:0;padding-left:20px;font-size:13px;line-height:1.5;font-weight:750;color:#654b67}
+.act-rules{text-align:left;margin:0;padding-left:20px;font-size:14px;line-height:1.5;font-weight:750;color:#654b67}
 .act-menu-actions,.cat-sound-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.act-menu-actions .button,.cat-sound-controls .button{padding:10px 14px;font-size:13px}
+.act-menu-actions .button,.cat-sound-controls .button{padding:10px 14px;font-size:14px}
 .music-credit{margin:0;font-size:10px;line-height:1.35;color:#a48a91}.music-credit a{color:inherit}
-.back{align-self:center;font-weight:900;font-size:13px;color:#806a89;background:#fffefb;box-shadow:0 3px 0 #ecded9;border:2px solid #eee0e1;border-radius:40px;padding:9px 14px;text-decoration:none}
+.back{align-self:center;font-weight:900;font-size:14px;color:#806a89;background:#fffefb;box-shadow:0 3px 0 #ecded9;border:2px solid #eee0e1;border-radius:40px;padding:9px 14px;text-decoration:none}
 .music-permission{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:90;padding:12px 22px;border:2px solid #fff9f5;border-radius:999px;color:#fff;background:#af6680;box-shadow:0 6px 20px #49263e40;font:800 14px/1.3 Nunito,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
 .music-permission[hidden]{display:none}
 button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #b67bd4;outline-offset:2px}
@@ -95,7 +95,7 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #b67
 .button[hidden]{display:none}
 /* Phone comfort: 44 px targets for the Classic links; a smaller music pill that keeps clear of the board's middle. */
 .act-classic{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px}
-.music-permission{padding:8px 14px;font-size:12px;min-height:44px}
+.music-permission{padding:8px 14px;font-size:14px;min-height:44px}
 html:not(.pi-tall) .music-permission{left:max(10px,env(safe-area-inset-left));transform:none}
 /* Desktop and other landscape views without room beside the board (up to 18:10): while the "play music" pill shows, the board
    gives up 60 px at the bottom so the pill sits under it, not on it. Wider views keep the pill in the side margin. */
