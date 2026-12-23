@@ -108,15 +108,16 @@ function cardLines(all){const marks=new Map(),cards=life.cards||{};
  for(const k of Object.keys(cards)){if(cards[k].at!==s.at)continue;const nm=T(life.people[k]||k);
   const l=all.find(l=>l&&l[0]!=="clue"&&(l[0]===k||(T(l[1])||"").includes(nm)));if(l&&!marks.has(l))marks.set(l,k)}
  return marks}
-function beatsOf(all){const out=[],marks=cardLines(all);let cur=null,n=0,size=0,open=false,seg=0;
+// A life may set perTap (Amalfi, Maldives: 1, one story sentence per tap); then only story lines count toward it, so the echo of
+// your pick and a short feedback line (fx) ride along with the story line beside them. Unset, every line counts (the Moon).
+function beatsOf(all){const out=[],marks=cardLines(all),per=life.perTap||GROUP_N;let cur=null,n=0,size=0,open=false,seg=0;
  for(const l of all){if(l===null){open=false;seg=out.length;continue}
   // A clue joins the first screen of the action that found it (it ends that screen), so a look never feels wasted.
   if(l[0]==="clue"){const g=out[seg];if(seg>0&&g&&seg<out.length-1){g.push(l)}else if(cur)cur.push(l);else{cur=[l];out.push(cur)}open=false;continue}
   const pieces=splitLine(l);pieces.forEach((piece,i)=>{const t=T(piece[1])||"",zh=/[\u4e00-\u9fff]/.test(t),sz=zh?t.replace(/\s/g,"").length:t.split(/\s+/).filter(Boolean).length;
-   // A life with perTap (Amalfi: 1) shows that many story lines per tap; your own pick and an fx chip ride along uncounted.
-   const ride=!!life.perTap&&(piece[0]==="pick"||piece[0]==="fx");
-   if(!open||(!ride&&n>=(life.perTap||GROUP_N))||size+sz>(zh?GROUP_ZH:GROUP_EN)){cur=[];out.push(cur);n=0;size=0;open=true}
-   cur.push(piece);if(!ride)n++;size+=sz;
+   const counts=!life.perTap||(piece[0]!=="pick"&&piece[0]!=="fx");
+   if(!open||counts&&n>=per||size+sz>(zh?GROUP_ZH:GROUP_EN)){cur=[];out.push(cur);n=0;size=0;open=true}
+   cur.push(piece);if(counts)n++;size+=sz;
    if(i===pieces.length-1&&marks.has(l)){piece.card=marks.get(l);open=false}})}
  return out.length?out:[[[null,""]]]}
 function allLines(sc){let a=(val(sc.lines,s)||[]).concat(s.entryClues||[]);
