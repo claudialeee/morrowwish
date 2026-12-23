@@ -485,3 +485,8 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 .nz-jset{font-weight:800;white-space:nowrap;font-size:14px;color:#5a4a12;letter-spacing:1px}
 .nz-jset[hidden]{display:none}
 .nz-jgoal{font-weight:800}
+/* tt-9 option C: the ★3 detour glows softly on its tile; the glyph sits in the corner so the place name stays readable */
+.nz-jdet{position:absolute;border-radius:12px;box-shadow:0 0 0 3px rgba(242,193,78,.85),0 0 14px 4px rgba(242,193,78,.55);z-index:4;pointer-events:none;animation:nzJdet 1.6s ease-in-out infinite alternate;font-size:14px;line-height:1;text-align:right;padding:2px 3px;box-sizing:border-box}
+.nz-jdet[hidden]{display:none}
+@keyframes nzJdet{to{box-shadow:0 0 0 3px rgba(242,193,78,.5),0 0 6px 2px rgba(242,193,78,.3)}}
+@media (prefers-reduced-motion:reduce){.nz-jdet{animation:none}}

@@ -363,7 +363,24 @@ var LongWayStrollApi = (function () {
     var q = questFor(P.dayIndex);
     if (q) questRec(P, q);
     S.questDone = null; S.questMissed = null;
+    if (P.dayIndex === 0) S.jset = senseSet(S, P);
     return S;
+  }
+  /* Rule J, signed NEXT-ROUND-PLAN option C (01:31Z): Day 1's ★3 is a set of 3 senses. Two are the ones the first moments near
+     home offer (the guided route), one is a detour: an off-route moment that is reachable, open at least 60 min, at most 8 tiles
+     from home, and can still be savoured slowly before sunset. It grades the star only; nothing is held or gated. */
+  var JSET_DIST = 8, JSET_WIN = 60;
+  function senseSet(S, P) {
+    var cs = cues(S, P).filter(function (c) { return c.catchable !== false && c.reachable !== false; });
+    var near = cs.filter(function (c) { return c.dist <= JSET_DIST && c.from < S.t + 120; }).sort(function (a, b) { return a.dist - b.dist || a.from - b.from || (a.id < b.id ? -1 : 1); }); // the guide leads to the nearest early moments first
+    var route = [];
+    for (var i = 0; i < near.length && route.length < 2; i++) if (route.indexOf(near[i].sense) < 0) route.push(near[i].sense);
+    var pickD = function (dist, win) {
+      return cs.filter(function (c) { return route.indexOf(c.sense) < 0 && c.dist <= dist && (c.end - c.from) >= win && c.to - 45 <= S.ctx.sunset - 30 && c.to > S.t + c.dist; })
+        .sort(function (a, b) { return a.dist - b.dist || b.to - a.to || (a.id < b.id ? -1 : 1); })[0] || null; };
+    var d = pickD(JSET_DIST, JSET_WIN) || pickD(JSET_DIST + 2, 45) || pickD(99, 30);
+    var senses = route.slice(); if (d) senses.push(d.sense);
+    return { senses: senses, detour: d ? { sense: d.sense, id: d.id, place: d.place, x: d.x, y: d.y, to: d.to, dist: d.dist, win: d.end - d.from } : null };
   }
 
   function isHome(S) { var h = mapc().home; return !!S && S.pos.x === h.x && S.pos.y === h.y && !S.step; }
@@ -1111,7 +1128,7 @@ var LongWayStrollApi = (function () {
   }
 
   return {
-    REAL_MS_PER_MIN: REAL_MS_PER_MIN, WALK_RATE: WALK_RATE, BEST_PTS: BEST_PTS, GOAL_PTS: GOAL_PTS, goalFor: goalFor, setChoiceClock: setChoiceClock, choices: choices, pick: pick, commit: commit, SNAP_MIN: SNAP_MIN, SHARE_MIN: SHARE_MIN, SLOW_MIN: SLOW_MIN, SLOW_MAX: SLOW_MAX, savourBest: savourBest, savourFinish: savourFinish, savourEarly: savourEarly, EARLY_MIN: EARLY_MIN, savourSlip: savourSlip, daySenseFor: daySenseFor, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
+    REAL_MS_PER_MIN: REAL_MS_PER_MIN, WALK_RATE: WALK_RATE, BEST_PTS: BEST_PTS, GOAL_PTS: GOAL_PTS, goalFor: goalFor, senseSet: senseSet, setChoiceClock: setChoiceClock, choices: choices, pick: pick, commit: commit, SNAP_MIN: SNAP_MIN, SHARE_MIN: SHARE_MIN, SLOW_MIN: SLOW_MIN, SLOW_MAX: SLOW_MAX, savourBest: savourBest, savourFinish: savourFinish, savourEarly: savourEarly, EARLY_MIN: EARLY_MIN, savourSlip: savourSlip, daySenseFor: daySenseFor, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
     SAVOUR_MUL: SAVOUR_MUL, SAVOUR_PAD: SAVOUR_PAD, LANTERN_MIN: LANTERN_MIN, LANTERN_BONUS: LANTERN_BONUS, COMBO_GAP: COMBO_GAP, COMBO_PTS_MAX: COMBO_PTS_MAX, INVITE_STAY: INVITE_STAY,
     outSavours: outSavours, FOCUS_AWAY: FOCUS_AWAY, SEEN_R: SEEN_R, SIGHT_R: SIGHT_R, TOMORROW_MAX: TOMORROW_MAX, LANTERN_MIN_SAVOURS: LANTERN_MIN_SAVOURS, LATE_END: LATE_END, LATE_END_LANTERN: LATE_END_LANTERN,
     newGame: newGame, newDay: newDay, setDir: setDir, goTo: goTo, setGaze: setGaze, tick: tick, drift: drift,
