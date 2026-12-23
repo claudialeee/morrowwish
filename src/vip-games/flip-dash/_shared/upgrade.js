@@ -598,7 +598,7 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   // A guided crash is heard too (tone 230, the classic death pitch); strangers missed a silent one. With studio audio
   // this is a soft note (review R15-1, open: the studio fail sound needs a reviewed sandbox key).
   else if(e==="die"){burst(HXe,y,"#f67f97",20);flash=Math.max(flash,.7);shake=10;vibrate(40);if(guided)tone(230,"crash_hit");}  // studio slot crash_hit (louder than a flip note); plain tone 230 without studio audio
-  else if(e==="star"){combo=S.got%3;winEffect(HXe,y);if(W.lv.story&&W.lv.story.letter&&!W.lv.daily&&!S.lt)S.lq=1;}
+  else if(e==="star"){combo=S.got%3;winEffect(HXe,y);if(W.lv.story&&W.lv.story.letter&&!W.lv.story.letter.late&&!W.lv.daily&&!S.lt)S.lq=1;}
   else if(e==="shield"){burst(HXe,y,"#8fe3ff",16);tone(720);say(W.lv.easy?"SHIELD READY":"SHIELD READY · STAR 2 LOST",W.lv.easy?"护盾就绪":"护盾就绪 · 失去第 2 颗星");}
   else if(e==="saved"){flash=.8;shake=8;burst(HXe,y,"#8fe3ff",24);tone(820);vibrate(25);say("SHIELD SAVED YOU","护盾抵挡！");}
   // Boost: a "BOOST!" flash on the touch (its line held 2 s) (a burst at the runner and a light screen flash), so a player sees the rail did it.
