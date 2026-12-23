@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 const FILE=process.env.PAWSIBLY_ACT_FILE||'src/vip-games/pawsibly-innocent/act.js';
 const source=fs.readFileSync(FILE,'utf8');
 const SAVE='pawsibly-innocent-save-v1';
-function boot({seed=null,lang='en'}={}){
+function boot({seed=null,lang='en',story=false}={}){
  const nop=()=>{},nodes=new Map(),listeners={},saved={};
  if(seed)saved[SAVE]=JSON.stringify(seed);
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){return o[k]??nop}});
@@ -25,7 +25,7 @@ function boot({seed=null,lang='en'}={}){
  vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:{language:'en-US'},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
   localStorage:{getItem:k=>saved[k]??null,setItem:(k,v)=>saved[k]=v,removeItem:k=>delete saved[k]},
   requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:()=>1,clearTimeout:nop},{timeout:2500});
- const test=window.__PAWSIBLY_TEST__;
+ const test=window.__PAWSIBLY_TEST__;if(!story)test.storyDone?.();
  const ev=(x,y)=>({pointerId:1,pointerType:'touch',clientX:x,clientY:y,preventDefault:nop});
  const tap=(wx,wy)=>{const x=wx*84,y=wy*84;listeners['board:pointerdown'](ev(x,y));listeners['board:pointerup'](ev(x,y))};
  return {test,s:()=>test.getState(),nodes,saved,tap,el:id=>document.getElementById(id),coach:()=>document.getElementById('coach').textContent};
@@ -369,6 +369,33 @@ check('S13-1 (supervisor): a star 3 loss takes the coach row from an older note 
   for(let i=0;i<240&&!s.star3Lost;i++)g.test.step(1/60);assert.equal(s.star3Lost,true,k+': scenario: seen moving');g.test.step(.1);assert.equal(g.coach(),X.star3Lost,k+': the cause line at once');
   g.test.input.release();const t0=s.star3At;s.note={k:'suspNote1',t:s.time};g.test.step(.1);assert.equal(g.coach(),X.star3Lost,k+': a newer note waits behind the cause (supervisor 13b)');
   while(s.time-t0<2.9)g.test.step(1/60);assert.equal(g.coach(),X.star3Lost,k+': the cause holds 3 s');while(s.time-t0<3.2)g.test.step(1/60);assert.equal(g.coach(),X.suspNote1,k+': then the newer note shows');s.note={k:'flapLocked',v:{n:0,need:3},t:s.time};g.test.step(.02);assert.notEqual(g.coach(),X.star3Lost,k+': a flap note (why the flap stays shut) always shows')}
+});
+
+check('STORY-1 (signed outline, chapter 1): a fresh save opens on the porch panel; the game waits; Start begins the guide; it plays once per save',()=>{
+ for(const lang of ['en','zh']){const g=boot({story:true,lang}),s=g.s(),X=g.test.strings[lang];const st=g.el('story');
+  assert.equal(st.hidden,false,lang+': the opening shows on a fresh save');assert.equal(g.el('storyLine1').textContent,X.s_open1);assert.equal(g.el('storyLine2').textContent,X.s_open2);
+  assert.equal(g.el('storyArt').getAttribute('data-slot'),'porch');assert.equal(g.el('storyNext').textContent,X.storyGo);
+  const ck=s.tut.ck||0;g.test.step(3);assert.equal(s.tut.ck||0,ck,'the guide clock waits');assert.equal(s.played||0,0,'the room waits');
+  g.el('storyNext').onclick();assert.equal(st.hidden,true,'Start closes it');assert.equal(JSON.parse(g.saved[SAVE]).act.story.open,1,'seen is saved');g.test.step(.1);assert.equal(g.coach(),X.tut_walk,'then the guide');
+  const h=boot({story:true,lang,seed:JSON.parse(g.saved[SAVE])});assert.equal(h.test.story(),null,'not again on the same save')}
+});
+
+check('STORY-2 (signed outline, chapter 1): the first kitchen escape shows the box panel, then the morning panel with the letter hook, then the result card; once',()=>{
+ for(const lang of ['en','zh']){const g=boot({story:true,lang}),X=g.test.strings[lang];g.el('storyNext').onclick();playTutorial(g);const s=g.s();assert.equal(g.test.story(),null,'no story mid-room');g.el('overlay').hidden=true;g.test.finish('escape');
+  assert.equal(s.result?.kind,'escape','scenario: the kitchen run escapes');assert.equal(g.el('overlay').hidden,true,lang+': the result waits for the story');
+  assert.equal(g.el('story').hidden,false);assert.equal(g.el('storyArt').getAttribute('data-slot'),'box');assert.equal(g.el('storyLine1').textContent,X.s_box1);assert.equal(g.el('storyLine2').textContent,X.s_box2);assert.equal(g.el('storyNext').textContent,X.storyMore);
+  g.el('storyNext').onclick();assert.equal(g.el('storyArt').getAttribute('data-slot'),'count');assert.equal(g.el('storyLine1').textContent,X.s_count1);assert.equal(g.el('storyLine2').textContent,X.s_hook);assert.equal(g.el('storyNext').textContent,X.storyResult);
+  g.el('storyNext').onclick();assert.equal(g.el('story').hidden,true);assert.equal(g.el('overlay').hidden,false,'then the result card');assert.equal(JSON.parse(g.saved[SAVE]).act.story.c1,1);
+  g.el('retryResult').onclick();const s2=g.s();s2.started=true;s2.got=s2.fish.length;for(const f of s2.fish)f.taken=true;s2.items.forEach(i=>i.state='broken');s2.score=1e4;g.el('overlay').hidden=true;g.test.finish('escape');
+  assert.equal(s2.done,true);assert.equal(g.test.story(),null,'once per save');assert.equal(g.el('overlay').hidden,false)}
+});
+
+check('STORY-3 (signed outline): the guide speaks the story (the kittens, Lan); designer terms never reach the player',()=>{
+ const g=boot(),T=g.test.strings;assert.match(T.en.tut_fish,/kitten/);assert.match(T.zh.tut_fish,/小猫/);assert.match(T.en.tut_knock,/Lan/);assert.match(T.zh.tut_knock,/阿岚/);assert.match(T.zh.tut_freeze,/阿岚/);
+ for(const [k,v] of Object.entries(T.zh))assert.ok(!/守护鱼|旧地重查/.test(v),'zh '+k+' shows a designer term: '+v);
+ const html=fs.readFileSync(new URL('../src/vip-games/pawsibly-innocent/index.html',import.meta.url),'utf8');assert.match(html,/id="story"[^>]*hidden/);assert.match(html,/id="storyNext"/);
+ const css=fs.readFileSync(new URL('../src/vip-games/pawsibly-innocent/act.css',import.meta.url),'utf8');assert.match(css,/\.act-story-line\{[^}]*font:\d+ (1[4-9]|2\d)px/,'story text is 14 px or more');assert.match(css,/\.act-story-art span\{[^}]*font-size:(1[4-9]|2\d)px/);
+ const pr=fs.readFileSync(new URL('../src/vip-games/pawsibly-innocent/PROMPTS.md',import.meta.url),'utf8');for(const k of ['porch','box','count'])assert.match(pr,new RegExp('story-'+k),'PROMPTS.md lists the '+k+' slot')
 });
 
 const bad=results.filter(r=>r[0]!=='ok');

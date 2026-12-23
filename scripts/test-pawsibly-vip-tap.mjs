@@ -23,7 +23,7 @@ function boot({seed={act:{tut:1}},lang='en',tall=false,measure=false}={}){
  vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:{language:'en-US'},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
   localStorage:{getItem:k=>saved[k]??null,setItem:(k,v)=>saved[k]=v,removeItem:k=>delete saved[k]},
   requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:()=>1,clearTimeout:nop},{timeout:2500});
- const test=window.__PAWSIBLY_TEST__;test.cfg.windup=0;
+ const test=window.__PAWSIBLY_TEST__;test.storyDone?.();test.cfg.windup=0;
  const ev=(x,y)=>({pointerId:1,pointerType:'touch',clientX:x,clientY:y,preventDefault:nop});
  const down=(x,y)=>listeners['board:pointerdown'](ev(x,y)),move=(x,y)=>listeners['board:pointermove'](ev(x,y)),up=(x,y)=>listeners['board:pointerup'](ev(x,y));
  // A tap at world point (wx,wy), with optional finger jitter (dx,dy) in px between down and up.
