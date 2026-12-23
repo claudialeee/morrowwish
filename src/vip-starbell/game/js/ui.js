@@ -117,6 +117,9 @@ const UI = {
           this.game.syncTouchBattleUI();
           return;
         }
+        if(m==='basic'&&this.game.isTouch&&!b.autoMode&&b.sbHand?.()){/* story-1 round 11: in fight 1 and wild fight 1 each tap is one claw */
+          b.castMove('basic');this.game.touchAutoFire=false;this.game.syncTouchBattleUI();return;
+        }
         if(m==='basic'&&this.game.isTouch&&!b.autoMode){
           if(!this.game.touchAutoFire)b.castMove('basic');
           this.game.touchAutoFire=!this.game.touchAutoFire;

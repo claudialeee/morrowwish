@@ -311,7 +311,7 @@ class CaptureBattle {
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
-    /* starbell-9c fix 5 (skill first taught in wild fight 2); story-1: fight 1 now teaches only the dodge. */if(this._guidedGuardian){/* story-1 (DIFFICULTY.md rev 1, bar A): fight 1 teaches one thing, the dodge; the cat walks in and claws by itself */const one=[{...steps[3],zh:touch?'🌀 圈合上时点「闪避」':'🌀 圈合上时按空格「闪避」',en:touch?'🌀 Tap "Dodge" as the ring closes':'🌀 Press Space to "Dodge" as the ring closes'}];return {steps:one,i:0,_finishStamped:false,short:true};}
+    /* starbell-9c fix 5 (skill first taught in wild fight 2); story-1: fight 1 now teaches only the dodge. */if(this._guidedGuardian){/* story-1 (DIFFICULTY.md rev 1, bar A): fight 1 teaches one thing, the dodge; the cat walks in and claws by itself */const one=[{...steps[3],zh:touch?'🌀 圈合上时闪避，再点「毛球出击」反击':'🌀 圈合上时按空格闪避，再按 J 反击',en:touch?'🌀 Dodge as the ring closes, then tap Fluff Attack':'🌀 Space to dodge as the ring closes, then J to counter'}];/* story-1 round 11 (director 09:2xZ): one loop, dodge then claw */return {steps:one,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
   }
 
@@ -1975,7 +1975,7 @@ class CaptureBattle {
     const pressed = k => K[k] && !this._prevKeys[k];
     // basic attack: left mouse held OR J
     // review s9 r1 #2: phone auto-fire is not a tap, so it never raises the range cue (fight 1 still refuses the far basic, quietly).
-    if (m.down || K['j'] || (this.game.isTouch&&this.game.touchAutoFire) || (this._guidedGuardian&&this._firstSafe&&!this.coach)/* story-1: fight 1 claws by itself */) this.fireBasic(undefined, undefined, !(m.down || K['j']));
+    if (m.down || K['j'] || (this.game.isTouch&&this.game.touchAutoFire&&!this.sbHand()) || (this._guidedGuardian&&this._firstSafe&&!this.coach&&!this.sbHand())/* story-1: fight 1 claws by itself */ /* story-1 round 11: not in fight 1 and wild fight 1, where the player presses the claw */) this.fireBasic(undefined, undefined, !(m.down || K['j']));
     if (pressed('q')) this.skillQ();
     if (pressed('e')) this.skillE();
     if (pressed(' ')) this.dodge();
@@ -2027,6 +2027,15 @@ class CaptureBattle {
     return true;
   }
 
+  // story-1 round 11 (director 09:2xZ): in fight 1 and wild fight 1 the player presses the claw. The foe drops to 0 only to the
+  // player's own claw or skill (pressed in the last 0.8 s); after 3 missed stun windows Luna or the ally may finish it, so neither fight stalls.
+  sbHand(){return !this.autoMode&&!this.done&&!!((this._guidedGuardian&&this._firstSafe)||this._vipWild===2);}
+  sbHandFloor(e,next){
+    if(!this.sbHand()||!e?.maxhp||(this._sbMissed|0)>=3)return 0;
+    if((this.t||0)-(this._sbMineAt??-9)<.8)return 0;
+    if(next<1&&this._sbHeldAt==null)this._sbHeldAt=this.t||0;
+    return 1;
+  }
   guidedFloor(e){
     if(!this._guidedGuardian||!e?.maxhp)return 0;
     return this.coach?e.maxhp*.15*(this.coach.steps.length-this.coach.i):(this._firstSafe&&(this._sbDodges|0)<2)?e.maxhp*[.5,.12][this._sbDodges|0]/* story-1 (FUN-CHECK r5): 2 toughness segments, so fight 1 ends after 2 dodges *//* story-1: each dodged lunge breaks one of 3 toughness segments */:0;/* starbell-10: no hidden hold; the armour is visible (regional-combat pounceHit) */
@@ -2047,6 +2056,7 @@ class CaptureBattle {
   // actions accept an optional fighter + aim so ALLIES can use them too.
   fireBasic(f, aim, auto) {
     f = f || this.me(); if (f.cd.basic > 0) return;
+    if (f === this.me() && !auto) this._sbMineAt = this._sbClawAt = this.t || 0; // story-1 round 11: the player's own claw press (fight 1, wild fight 1)
     // director 18:03Z line 1 (no basic hit below 5%, ever): in fight 1 a far tap is refused, not spent on a -1 hit.
     // Outside fight 1 the cue still shows and the basic still fires.
     // starbell-9 lane (18:30Z): a refused tap stalled lesson 2 ("hit it once") for a player who stays far, so in fight 1 an explicit
@@ -2799,6 +2809,7 @@ class CaptureBattle {
   skillQ(f, aim) {
     /* review r1 #4: fight 1 hides these buttons, and the keys obey the same rule for the player's cat */if(this._guidedGuardian&&this._firstSafe&&(f||this.me?.())===this.me?.())return false;/* review r2 #1: keys and buttons call with no cat */
     f = f || this.me(); if (f.cd.q > 0 || f._castRoot>0 || f._beamRoot>0) return false;
+    if (f === this.me()) this._sbMineAt = this.t || 0; // story-1 round 11: the player's own skill can finish a hand-claw fight
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me()) this._coachUsedSkill = true;      // coach: step 3
     const sk = f.qSkill;
@@ -3652,6 +3663,7 @@ class CaptureBattle {
   skillE(f, aim) {
     /* review r1 #4: fight 1 hides these buttons, and the keys obey the same rule for the player's cat */if(this._guidedGuardian&&this._firstSafe&&(f||this.me?.())===this.me?.())return false;/* review r2 #1: keys and buttons call with no cat */
     f = f || this.me(); if (f.cd.e > 0 || f._castRoot>0 || f._beamRoot>0) return false;
+    if (f === this.me()) this._sbMineAt = this.t || 0;
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     const sk = f.eSkill;
     if(sk&&(sk.kind==='heal'||sk.kind==='buff')){
@@ -4342,7 +4354,7 @@ class CaptureBattle {
       window.MorrowwishAudio?.effect?.('ready');
     }
     // starbell-9b review r1 #1 / r2 #1: the region-1 loop fights price the full meter (finish pick, banking), so the reminder flashes but the idle auto-cast never spends it
-    if(this._ultReadyT>=9 && !this._ultAutoFired && !this._vipWild){          // failsafe auto-cast so the payoff is never missed
+    if(this._ultReadyT>=9 && !this._ultAutoFired && !this._vipWild && !this._vipPickFight/* supervisor r5 #2: the pick fight prices the full meter too */){          // failsafe auto-cast so the payoff is never missed
       this._ultAutoFired=true;
       this.game.toast({en:'Auto-unleashing your ultimate!',zh:'自动释放必杀技！'});
       this.ultimate();
@@ -6362,7 +6374,7 @@ class CaptureBattle {
         const d = e.maxhp * info.dps * dt;
         if(this.resonanceFinale){this.hurtEnemy(e,d,e.x,e.y,true);continue;}
         if (this._firstSafe) { this.hurtEnemy(e, d, e.x, e.y, true); continue; }
-        e.hp = Math.max((this._vipWild||this._vipPickFight)&&this.finishPickFloor?this.finishPickFloor(e, true):0, e.hp - d); // story-1 (supervisor r3 #8, r4 #1): the W3 finish-pick floor also holds damage over time, without hurtEnemy's Ultimate gain or bursts
+        e.hp = Math.max((this._vipWild||this._vipPickFight)&&this.finishPickFloor?this.finishPickFloor(e, true):0, this.sbHandFloor?this.sbHandFloor(e, e.hp - d):0, e.hp - d); // story-1 (supervisor r3 #8, r4 #1): the W3 finish-pick floor also holds damage over time, without hurtEnemy's Ultimate gain or bursts
         if (Math.random() < dt * 3) this.vfx.text(e.x + (Math.random() * 16 - 8), e.y - 18, '-' + Math.max(1, Math.round(e.maxhp * info.dps)), info.color, 10);
         if (e.hp <= 0 && e.alive) { e.alive = false; this._lastDropped = e; this.spawnBurst(e.x, e.y, '💫', info.color, 10); this.game.toast(e.sp.name + ' 倒下了！'); }
       }
@@ -6444,7 +6456,7 @@ class CaptureBattle {
     const ph=window.SBPounce?.pounceHit?.(this,e);if(ph)scaled*=ph.mul;/* starbell-10: x0.4 through the fight-1 armour, x3 in a counter window */
     if (this._firstSafe && e.maxhp) scaled = Math.min(scaled, (e._sbCapHp||e.maxhp) * .22);/* starbell-10: the cap stays at 22% of the pre-resize spirit */
     // VIP stranger run 09:12Z: the guided first fight needs at least 3 player attacks before it can end.
-    e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(this._guidedGuardian&&this.coach)?e.maxhp*.15*(this.coach.steps.length-this.coach.i-(this.coach.steps[this.coach.i]?.key==='attack'&&!(this._coachAttacked>=1)?1:0)/* review s9 r4 #2: the attack lesson's counted hit may drop one floor */):(this._guidedGuardian&&this._firstSafe&&(this._sbDodges|0)<2)?e.maxhp*[.5,.12][this._sbDodges|0]/* story-1 (FUN-CHECK r5): 2 toughness segments, so fight 1 ends after 2 dodges *//* starbell-5: it survives until its one unprompted lunge has played */:(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3))?1:0, this.finishPickFloor?this.finishPickFloor(e,isDot):0, e.hp - scaled);
+    e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(this._guidedGuardian&&this.coach)?e.maxhp*.15*(this.coach.steps.length-this.coach.i-(this.coach.steps[this.coach.i]?.key==='attack'&&!(this._coachAttacked>=1)?1:0)/* review s9 r4 #2: the attack lesson's counted hit may drop one floor */):(this._guidedGuardian&&this._firstSafe&&(this._sbDodges|0)<2)?e.maxhp*[.5,.12][this._sbDodges|0]/* story-1 (FUN-CHECK r5): 2 toughness segments, so fight 1 ends after 2 dodges *//* starbell-5: it survives until its one unprompted lunge has played */:(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3))?1:0, this.finishPickFloor?this.finishPickFloor(e,isDot):0, this.sbHandFloor?this.sbHandFloor(e,e.hp-scaled):0/* story-1 round 11 */, e.hp - scaled);
     // VIP (PA 09:38Z): the guided first win lands on a slow-motion final hit.
     if (this._firstSafe && e.hp <= 0 && !this._finalSlowmo) { this._finalSlowmo = true; this.slowmo = Math.max(this.slowmo || 0, 1.1); this.flash = Math.max(this.flash || 0, .25); this.shakeT = Math.max(this.shakeT || 0, .3); this.vfx?.text?.(e.x, e.y - 60, window.MorrowwishI18n?.get?.() !== 'zh' ? 'Final hit!' : '最后一击！', '#fff1b8', 24); }
     // PROGRESS-GATED SPECIAL (playtest P0): charge the enemy's must-dodge special in

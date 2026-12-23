@@ -1,7 +1,8 @@
 // VIP Starbell starbell-9b core loop (director 16:13Z lines 2, 3, 5, 6; audit sb-8 lines 2-7).
 // The one resource is Ultimate energy, earned by play. story-1 (FUN-CHECK: one new thing per fight): wild fight 2 has no
 // Ultimate (no charge, no button, no text); its dodges fill a hidden meter, banked as floor(energy/25) Chimes (at most 4) on a win. In wild fight 3 the finish is a priced pick: the Ultimate
-// for XP x1.5, or finishing by hand and keeping floor(energy/25) Chimes.
+// for XP x1.5, or finishing by hand and keeping floor(energy/25) Chimes. Round 10/11: that pick now opens once per save, in the first harbor wild
+// fight after Gran's two (_vipPickFight, rpg.pickDone); wild fight 3 adds only the Ultimate.
 // HP carries from wild fight 2 into wild fight 3 through Gran's bench card (three options), never entering below 40%.
 // Pure helpers are exported for tests; install() hooks the game only in the browser.
 const tr=pair=>globalThis.MorrowwishI18n?.get?.()==="zh"?pair[0]:pair[1];
@@ -32,6 +33,9 @@ export const TXT=Object.freeze({
  heal:["摇铃疗伤 · −1 铃音 · 回满血","Ring to heal · −1 Chime · full HP"],
  go:["直接去 · 赢了多 +"+BENCH.go+" 铃音","Go now · win for +"+BENCH.go+" Chimes"],
  noChime:["（铃音不够）","(not enough Chimes)"],
+ /* story-1 round 11 (director 09:2xZ (2)): the costed pick before wild fight 1, made of things already taught (Chimes, the stun) */
+ lureTitle:["野猫在广场等你","A wild cat waits in the square"],lureHave:n=>["你有 "+n+" 铃音","You have "+n+" Chime"+(n===1?"":"s")],
+ lureGo:["直接打","Just fight"],lure:["摇铃引它 · −1 铃音 · 开打时它先晕 3 秒","Ring to lure it · −1 Chime · it starts stunned 3 s"],
  // rule H3: each bench row names the HP it really starts wild fight 3 with, before the tap
  enter:p=>[" · 进场 "+p+"% 血"," · start at "+p+"% HP"]
 });
@@ -81,7 +85,7 @@ function install(win){
  BP.finish=function(w,...rest){const first=!this.done,loop=this._vipWild,fp=this._fp;
   if(first&&fp?.open){fp.open=false;clearTag();if(!fp.choice){fp.choice="hand";fp.n=keepOf(this.ult);}}
   const r=fin.call(this,w,...rest);const s=S();
-  if(first&&s&&!loop&&this._vipPickFight&&w&&!this._voluntaryFlee&&fp?.choice){const n=fp.choice==="hand"?fp.n:0,C=chimes();let paid=0;if(n>0&&C)paid=C.bonusChimes("loop:pick",n)/* one key: like the loop fights, a best pays once, so later wild fights cannot farm Chimes */;this._vipBank={n,paid,why:fp.choice,loop:4};win.__sbLastBank=this._vipBank;save();}/* round 10: the pick fight banks its own choice */
+  if(first&&s&&!loop&&this._vipPickFight&&w&&!this._voluntaryFlee&&fp?.choice){const n=fp.choice==="hand"?fp.n:0,C=chimes();let paid=0;if(n>0&&C)paid=C.bonusChimes("loop:pick",n)/* one key: like the loop fights, a best pays once, so later wild fights cannot farm Chimes */;this._vipBank={n,paid,why:fp.choice,loop:4};rpg(s).pickDone=1;win.__sbLastBank=this._vipBank;save();}/* round 10: the pick fight banks its own choice */
   if(first&&s&&loop&&w&&!this._voluntaryFlee){const R=rpg(s);let bank=0,why=null;
    if(loop===2){bank=keepOf(this._vipW2Energy|0);why="bank";
     const t=(this.team||[]).filter(f=>f?.cat);R.carry={};for(const f of t)R.carry[f.cat.uid]=Math.max(0,Math.min(1,(f.alive?f.hp:0)/Math.max(1,f.maxhp)));R.bench=null;}
@@ -104,9 +108,18 @@ function install(win){
  const panel=doc.getElementById("panel");
  if(panel)new win.MutationObserver(()=>{if(!panel.classList.contains("open"))return;const card=panel.querySelector(".card"),go=panel.querySelector("#bp-go"),s=S();
   if(!card||!go||!s||card.dataset.sbLoop||s.resonanceExploration?.location!=="harbor")return;const n=nextLoop(s);if(!n)return;card.dataset.sbLoop=String(n);
-  /* starbell-10 (scorer B 9d en 049): no rules line before the fight; each finish names its cost on its own control (H3) *//* story-1: slot 2 now opens after the fight-3 win, so the fight-3 prep card has no slot-2 note *//* starbell-10 plan item 15 (rows 48-52): the first wild fight starts from the walk itself, once per save; a retry still shows this card */if(n===2&&!rpg(s).w1Go&&go&&!go.disabled){rpg(s).w1Go=1;save();card.style.visibility="hidden";win.setTimeout(()=>go.click?.(),0);return;}
+  /* starbell-10 (scorer B 9d en 049): no rules line before the fight; each finish names its cost on its own control (H3) *//* story-1: slot 2 now opens after the fight-3 win, so the fight-3 prep card has no slot-2 note *//* starbell-10 plan item 15 (rows 48-52): the first wild fight starts from the walk itself, once per save; a retry still shows this card *//* story-1 round 11 (director 09:2xZ (2)): the walk now opens the lure card, two buttons in the bench layout */if(n===2&&!rpg(s).w1Go&&go&&!go.disabled){lure(card,go,s);return;}
   if(n===3&&rpg(s).carry&&!rpg(s).bench)bench(card,go,s);
  }).observe(panel,{attributes:true,attributeFilter:["class"],childList:true,subtree:true});
+ function lure(card,go,s){
+  const R=rpg(s),C=chimes(),bal=C?.chimeState?.()?.bal|0;
+  const box=doc.createElement("div");box.className="sb-bench sb-lure";box.setAttribute("role","group");
+  const h=doc.createElement("h3");h.textContent=tr(TXT.lureTitle);const p=doc.createElement("p");p.className="sub";p.textContent=tr(TXT.lureHave(bal));box.append(h,p);
+  const row=(key,label,primary,disabled)=>{const b=doc.createElement("button");b.type="button";b.className="btn "+(primary?"gold":"ghost")+" sb-lure-"+key;b.textContent=label+(disabled?" "+tr(TXT.noChime):"");b.disabled=!!disabled;
+   b.onclick=()=>{if(key==="lure"&&!C?.spendChimes?.(1))return;R.w1Go=1;R.w1Lure=key==="lure"?1:0;save();box.remove();go.hidden=false;go.click?.();};return b;};
+  box.append(row("fight",tr(TXT.lureGo),true),row("lure",tr(TXT.lure),false,bal<1));
+  go.hidden=true;let slot=go;while(slot.parentElement&&slot.parentElement!==card)slot=slot.parentElement;(slot.parentElement===card?slot:go).before(box);
+ }
  function bench(card,go,s){
   const R=rpg(s),me=(s.cats||[]).find(c=>c?.protagonist)||s.cats?.[0],carry=R.carry?.[me?.uid]??1,C=chimes(),bal=C?.chimeState?.()?.bal|0;
   const box=doc.createElement("div");box.className="sb-bench";box.setAttribute("role","group");

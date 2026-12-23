@@ -6,7 +6,7 @@ const W=await import(pathToFileURL(path.join(root,'js/rpg/win-card.mjs')).href),
 let n=0;const bad=[];const check=(name,fn)=>{try{fn();n++;}catch(e){bad.push(name+': '+e.message.split('\n')[0]);}};
 const bj=src('js/battle.js'),rc=src('js/resonance/regional-combat.mjs'),wl=src('js/rpg/wild-loop.mjs'),css=src('css/vip-polish.css');
 check('story-1 (bar A): the guided coach has one lesson, the dodge (no move, attack or skill lesson)',()=>{
- assert.match(bj,/const one=\[\{\.\.\.steps\[3\],zh:touch\?'🌀 圈合上时点「闪避」'/);assert.match(bj,/return \{steps:one,i:0,_finishStamped:false,short:true\};\}/);
+ assert.match(bj,/const one=\[\{\.\.\.steps\[3\],zh:touch\?'🌀 圈合上时闪避，再点「毛球出击」反击'/);/* story-1 round 11: one loop, dodge then claw */assert.match(bj,/return \{steps:one,i:0,_finishStamped:false,short:true\};\}/);
  assert.doesNotMatch(bj,/const selected=\[steps\[0\],steps\[1\],steps\[3\]\]/);});
 check('the guardian holds still until the dodge lesson by step name, not by a fixed index',()=>{
  assert.doesNotMatch(bj,/this\.coach\.i < 3/);assert.match(bj,/this\._guidedGuardian && this\.coach && \['move','attack','dodge'\]\.includes\(this\.coach\.steps\[this\.coach\.i\]\?\.key\)/);/* story-1 */
@@ -24,8 +24,8 @@ check('the win card names the stagger, never a free Ultimate',()=>{
  assert.match(W.LUNGE_DODGE[0],/晕住/);assert.match(W.LUNGE_DODGE[1],/stunned/);});
 check('the Starbell lesson never starts in the guided first fight',()=>{assert.match(rc,/if\(!x\.cracked&&!b\.autoMode&&!\(b\._guidedGuardian&&b\._firstSafe\)&&!echoLearned\(\)\)\{x\.teach=/);});
 check('wild fight 2 is the skill\'s first moment (a one-line lesson on Skill 1); story-1: slot 2 opens when wild fight 3 is won',()=>{
- assert.deepEqual(L.SKILL1.lesson('炫目光域'),['它发光时点「炫目光域」打断它','Tap 炫目光域 while it glows to interrupt']);/* supervisor r3 #2: at most 12 Han */
- assert.match(wl,/if\(n===2\)\{b\._vipNoLose=true;(?:if\(ui&&!doc\.getElementById\("sb-w1-chimes"\)\)\{[^}]*\}\/\*[^*]*\*\/)?\/\*[^*]*\*\/for\(const e of b\.enemies\|\|\[\]\)\{e\.maxhp=Math\.max\(1,Math\.round\(e\.maxhp\*W1\.hp\)\);e\.hp=Math\.min\(e\.hp,e\.maxhp\);\}if\(me===lead&&!b\._vipSlot2Shown\)newSkillLesson\(b,"mv-q",SKILL1\.lesson\(name\(me\?\.qSkill\)\)\);\}/);
+ assert.deepEqual(L.SKILL1.lesson('炫目光域','毛球出击'),['发光时点「炫目光域」打断，晕住时点「毛球出击」','Tap 炫目光域 when it glows, 毛球出击 while it is stunned']);/* story-1 round 11 (director 09:2xZ): at most 20 Han */
+ assert.match(wl,/if\(n===2\)\{b\._vipNoLose=true;(?:if\(ui&&!doc\.getElementById\("sb-w1-chimes"\)\)\{[^}]*\}\/\*[^*]*\*\/)?\/\*[^*]*\*\/for\(const e of b\.enemies\|\|\[\]\)\{e\.maxhp=Math\.max\(1,Math\.round\(e\.maxhp\*W1\.hp\)\);e\.hp=Math\.min\(e\.hp,e\.maxhp\);\}if\(rpg\(s\)\.w1Lure===1\)\{rpg\(s\)\.w1Lure=2;b\._sbLure=true;\}\/\*[^*]*\*\/if\(me===lead&&!b\._vipSlot2Shown\)newSkillLesson\(b,"mv-q",SKILL1\.lesson\(name\(me\?\.qSkill\),doc\.querySelector\("#mv-basic \.mv-name"\)\?\.textContent\?\.trim\(\)\|\|tr\(\["毛球出击","Fluff Attack"\]\)\)\);\}/);
  assert.match(wl,/if\(n===3\)\{g\.toast\?\.\(\{zh:RISK\[0\],en:RISK\[1\]\}\);if\(me&&!me\.eSkill\)\{const sk=slot2Skill\(me\.cat,win\.Skills\);if\(sk\)b\._vipSlot2Next=name\(sk\);\}\}/);assert.doesNotMatch(wl,/me\.eSkill=sk;b\._vipSlot2=name\(sk\);if\(me===lead\)/);assert.match(wl,/if\(this\._vipWild===3\)R\.slot2=1;/);assert.match(wl,/if\(!R\.slot2Taught&&me===lead\)\{R\.slot2Taught=1;/);
  assert.match(wl,/newSkillLesson\(b,"mv-e",SLOT2\.lesson\(b\._vipSlot2\)\)/);});
 check('story-1: the next-unlock line says slot 2 opens when wild fight 3 is won',()=>{

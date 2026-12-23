@@ -11,7 +11,7 @@ check('wiring: the pick opens at <=12% in wild fight 2 only; idle 6 s names the 
  assert.match(lc,/if\(this\._vipPickFight&&!this\.done\)\{if\(!this\._fp\)\{const es=this\.liveEnemies\(\);if\(es\.length===1&&es\[0\]\.hp<=es\[0\]\.maxhp\*PICK\.at\+\.01\)openPick\(this\);\}/);
  assert.match(lc,/if\(!f\.said&&\(b\.t\|\|0\)-f\.idleAt>=PICK\.idle\)/);
  assert.match(bj,/\|\| this\._fp\?\.open\) \{ const me = this\.me\(\); if \(me && me !== f\) \{/);
- assert.match(bj,/this\.finishPickFloor\?this\.finishPickFloor\(e,isDot\):0, e\.hp - scaled\);/);
+ assert.match(bj,/this\.finishPickFloor\?this\.finishPickFloor\(e,isDot\):0, this\.sbHandFloor\?this\.sbHandFloor\(e,e\.hp-scaled\):0\/\* story-1 round 11 \*\/, e\.hp - scaled\);/);
  assert.match(lc,/return this\._fp\.open&&isDot\?1:0;/);});
 check('wiring: the Chimes on the ring are the Chimes banked; Ultimate finish is XP x1.5',()=>{
  assert.match(lc,/f\.n=keepOf\(b\.ult\);/);assert.match(lc,/if\(!fp\.choice\)\{fp\.choice="hand";fp\.n=keepOf\(this\.ult\);\}/);assert.match(lc,/bank=keepOf\(this\.ult\);if\(R\.bench==="go"\)bank\+=BENCH\.go;/);/* story-1: wild fight 2 hides the Ultimate and banks its energy; the pick is in wild fight 3 */assert.match(lc,/if\(loop===2\)\{bank=keepOf\(this\._vipW2Energy\|0\);why="bank";/);/* supervisor r3 #1: wild fight 2 charges no Ultimate */assert.match(lc,/BP\.gainUlt=function\(\.\.\.a\)\{if\(this\._vipWild===2\)return;/);assert.match(lc,/if\(!this\._vipPickFight\|\|!e\?\.maxhp/);assert.match(lc,/BP\.ultimate=function\(\.\.\.a\)\{if\(this\._vipWild===2\)return false;/);

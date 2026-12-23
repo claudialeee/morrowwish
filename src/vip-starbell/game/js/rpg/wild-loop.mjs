@@ -1,6 +1,7 @@
 // VIP Starbell RPG-CORE (starbell-4): Gran's request pulls the player into wild fights 2 and 3 in Windchime's square.
 // story-1 (FUN-CHECK, DIFFICULTY rows 2-4): one new thing per fight. Fight 2 (the first wild win after the guided guardian)
-// teaches Skill 1 only and cannot be lost; its Ultimate button stays hidden. Fight 3 adds the finish pick and is the first
+// teaches Skill 1 only and cannot be lost; its Ultimate button stays hidden. Round 11: there the claw is pressed by hand, and the Skill 1 interrupt opens
+// the stun window fight 1 taught to claw. Fight 3 adds the Ultimate only (round 10; the finish pick opens once, in the next harbor wild fight) and is the first
 // fight that can be lost: a loss names what to try and offers a one-tap gentler retry; nothing earned is taken away
 // (XP, shards and talents are only ever added). Winning fight 3 opens slot 2, taught once in the next wild fight.
 // Pure helpers are exported for tests; install() hooks the game only in the browser.
@@ -14,7 +15,7 @@ export const GRAN=Object.freeze({
 });
 export const SLOT2=Object.freeze({lesson:n=>["新按钮「"+n+"」：点一下试试它","New button "+n+": tap it once to try it"],toast:n=>["新技能槽：技能二「"+n+"」已解锁！","Second skill slot unlocked: "+n+"!"],did:n=>["这一战你多了一招：技能二「"+n+"」。","This fight gave you a second skill: "+n+"."]});
 /* starbell-9c fix 5: Skill 1 is first taught in wild fight 2 (fight 1 teaches only move, attack and dodge). */
-export const SKILL1=Object.freeze({lesson:n=>["它发光时点「"+n+"」打断它","Tap "+n+" while it glows to interrupt"],/* story-1 (supervisor r3 #2; FUN-CHECK r4): the lesson names the skill's job, at most 12 Han characters with a 4-character name */
+export const SKILL1=Object.freeze({lesson:(n,c)=>["发光时点「"+n+"」打断，晕住时点「"+c+"」","Tap "+n+" when it glows, "+c+" while it is stunned"],/* story-1 round 11 (director 09:2xZ): the interrupt opens the stun window fight 1 taught to claw *//* story-1 (supervisor r3 #2; FUN-CHECK r4): the lesson names the skill's job, at most 12 Han characters with a 4-character name */
  did:n=>n>0?["你用新招式打断了它 "+n+" 次！","Your new move interrupted it "+n+" time"+(n>1?"s":"")+"!"]:["下次它发光时放招，就能打断它","Next time it glows, cast to interrupt it"]});
 export const RISK=Object.freeze(["这一场会输的：它发光后会扑过来，先闪避再反击。","This one can be lost: when it glows it lunges. Dodge, then counter."]);
 export const LOSS=Object.freeze({
@@ -51,7 +52,7 @@ function install(win){
  G.startBattle=function(team,species,opts={},...rest){
   const gentle=!!win.__sbGentleRetry;win.__sbGentleRetry=false;
   const ret=this._returnScene,theme=this._battleTheme;
-  const r=start.call(this,team,species,opts,...rest);const b=this.battle,s=S();{const u0=doc.getElementById("battle-ui");u0?.removeAttribute("data-sb-wild");u0?.classList.remove("sb-fp-open");doc.documentElement?.removeAttribute?.("data-sb-fight-curtain");doc.getElementById("sb-w1-chimes")?.remove();}if(!b||!s||storyOpts(opts)||!isWild(b)){/* story-1 (supervisor r3 #5): once open, slot 2 is in every fight (rematch, guardians, trials), not only wild ones */if(b&&s&&rpg(s).slot2){const g0=this;win.queueMicrotask(()=>{if(g0.battle===b&&!b.done)grantSlot2(g0,b,s);});}return r;}
+  const r=start.call(this,team,species,opts,...rest);const b=this.battle,s=S();{const u0=doc.getElementById("battle-ui");u0?.removeAttribute("data-sb-wild");u0?.classList.remove("sb-fp-open");doc.getElementById("mv-basic")?.classList.remove("sb-claw-pulse");doc.documentElement?.removeAttribute?.("data-sb-fight-curtain");doc.getElementById("sb-w1-chimes")?.remove();}if(!b||!s||storyOpts(opts)||!isWild(b)){/* story-1 (supervisor r3 #5): once open, slot 2 is in every fight (rematch, guardians, trials), not only wild ones */if(b&&s&&rpg(s).slot2){const g0=this;win.queueMicrotask(()=>{if(g0.battle===b&&!b.done)grantSlot2(g0,b,s);});}return r;}
   const g=this;
   win.queueMicrotask(()=>{
    if(g.battle!==b||b.done||!isWild(b))return;
@@ -62,9 +63,9 @@ function install(win){
    const lead=b.me?.(),me=lead?.cat?.protagonist?lead:((b.team||[]).find(f=>f?.cat?.protagonist)||lead);/* review r6 #5: the toast below fires only when the protagonist is the cat on the field */
    // Once the fight-3 win has opened slot 2, every later fight keeps it until the cat learns its own.
    grantSlot2(g,b,s);
-   const n=region==="harbor"?loopIndex(s):0;b._vipWild=n;/* story-1 round 10 (director 09:1xZ a): the first harbor wild fight after Gran's two is where the finish pick opens */b._vipPickFight=!n&&region==="harbor"&&!!rpg(s).firstWin&&(rpg(s).wild|0)>=2;const ui=doc.getElementById("battle-ui");if(n&&ui)ui.dataset.sbWild=String(n);
+   const n=region==="harbor"?loopIndex(s):0;b._vipWild=n;/* story-1 round 10 (director 09:1xZ a): the first harbor wild fight after Gran's two is where the finish pick opens */b._vipPickFight=!n&&region==="harbor"&&!!rpg(s).firstWin&&(rpg(s).wild|0)>=2&&!rpg(s).pickDone;/* supervisor r5 #1: once per save, the win that banks the pick ends it, so 「留下 n 铃音」 is always paid */const ui=doc.getElementById("battle-ui");if(n&&ui)ui.dataset.sbWild=String(n);
    /* story-1: one new thing per fight. Wild fight 2 teaches Skill 1 (the Ultimate button is hidden); wild fight 3 adds the finish pick and losing. */
-   if(n===2){b._vipNoLose=true;if(ui&&!doc.getElementById("sb-w1-chimes")){const c=doc.createElement("div");c.id="sb-w1-chimes";c.setAttribute("role","status");c.textContent=tr(["铃音 0","Chimes 0"]);ui.append(c);}/* story-1 (director 09:0xZ b): the live Chimes start at 0; regional-combat w1Hud updates them *//* story-1 (FUN-CHECK r6: "40 s feels long for something this safe") */for(const e of b.enemies||[]){e.maxhp=Math.max(1,Math.round(e.maxhp*W1.hp));e.hp=Math.min(e.hp,e.maxhp);}if(me===lead&&!b._vipSlot2Shown)newSkillLesson(b,"mv-q",SKILL1.lesson(name(me?.qSkill)));}
+   if(n===2){b._vipNoLose=true;if(ui&&!doc.getElementById("sb-w1-chimes")){const c=doc.createElement("div");c.id="sb-w1-chimes";c.setAttribute("role","status");c.textContent=tr(["铃音 0","Chimes 0"]);ui.append(c);}/* story-1 (director 09:0xZ b): the live Chimes start at 0; regional-combat w1Hud updates them *//* story-1 (FUN-CHECK r6: "40 s feels long for something this safe") */for(const e of b.enemies||[]){e.maxhp=Math.max(1,Math.round(e.maxhp*W1.hp));e.hp=Math.min(e.hp,e.maxhp);}if(rpg(s).w1Lure===1){rpg(s).w1Lure=2;b._sbLure=true;}/* story-1 round 11: the lure card's opening stun, applied by regional-combat handTick */if(me===lead&&!b._vipSlot2Shown)newSkillLesson(b,"mv-q",SKILL1.lesson(name(me?.qSkill),doc.querySelector("#mv-basic .mv-name")?.textContent?.trim()||tr(["毛球出击","Fluff Attack"])));}
    if(n===3){g.toast?.({zh:RISK[0],en:RISK[1]});if(me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk)b._vipSlot2Next=name(sk);}}
    if(gentle)for(const e of b.enemies||[]){e.maxhp=Math.max(1,Math.round(e.maxhp*GENTLE.hp));e.hp=Math.min(e.hp,e.maxhp);e.dmg*=GENTLE.dmg;}
    b._vipGentle=gentle;g.updateSkillLabels?.();

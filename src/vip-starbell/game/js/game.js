@@ -1387,7 +1387,7 @@ class Game {
       attack.title=full;attack.setAttribute('aria-label',full);
       // Scorer B afa36e3f #4: during the whole guided first fight the attack button says what it does (点我攻击 / Tap to attack), not OFF.
       const guided=!!this.battle?._guidedGuardian&&!!this.battle?._firstSafe&&!this.touchAutoFire;
-      const key=attack.querySelector('.mv-k');if(key&&manual)key.textContent=guided?(en?'Tap to attack':'点我攻击'):en?(this.touchAutoFire?'Auto':'Tap'):(this.touchAutoFire?'自动攻击':'点按');/* starbell-7 (scorer B 08423fd4 crit 2 #2): no bare 已暂停 */
+      const key=attack.querySelector('.mv-k');if(key&&manual)key.textContent=this.battle?.sbHand?.()?''/* story-1 round 11 (bar B): no extra words on the claw while it is pressed by hand */:guided?(en?'Tap to attack':'点我攻击'):en?(this.touchAutoFire?'Auto':'Tap'):(this.touchAutoFire?'自动攻击':'点按');/* starbell-7 (scorer B 08423fd4 crit 2 #2): no bare 已暂停 */
     }
     const lock=document.getElementById('mv-lock');
     if(lock){

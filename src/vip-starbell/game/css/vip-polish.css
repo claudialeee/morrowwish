@@ -59,6 +59,7 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 #sb-lunge-call{position:absolute;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 190px);z-index:9;width:max-content;max-width:calc(100% - 100px);box-sizing:border-box;background:#fff6e0f2;border:3px solid #c81e1e;border-radius:14px;padding:7px 12px;color:#7a2a10;text-align:center;pointer-events:none;line-height:1.3;box-shadow:0 4px 14px rgba(80,20,0,.25)}
 #sb-lunge-call b{display:block;font-size:15px;font-weight:900;color:#b31616}#sb-lunge-call span{display:block;font-size:13px;font-weight:800}
 #battle-ui:not(.on) #sb-lunge-call{display:none}
+/* story-1 round 11 (director 09:2xZ): the claw pulses in a stun window, and after a window passed with no claw */html #stage #battle-ui.on .move#mv-basic.sb-claw-pulse{animation:coachPulse .6s ease-in-out infinite;box-shadow:0 0 0 3px #ffd36b,0 0 18px 4px rgba(255,200,90,.8)!important}
 #mv-dodge.sb-lunge-pulse{animation:coachPulse .6s ease-in-out infinite;box-shadow:0 0 0 3px #ffd36b,0 0 18px 4px rgba(255,200,90,.8)!important}
 /* scorer B 9b fix 1: the Starbell rule sits beside the bell while it arms (first two Starbell fights) */
 #sb-echo-tip{position:absolute;right:86px;bottom:var(--cb-echo-bottom,178px);z-index:11;max-width:min(230px,calc(100% - 100px));background:#fffbe8;border:2px solid #d9a441;border-radius:12px;padding:6px 10px;font:800 13px/1.35 var(--cb-font-body,sans-serif);color:#5a3a10;pointer-events:none;box-shadow:0 3px 10px rgba(60,30,0,.25)}
@@ -138,6 +139,7 @@ html #sb-rpg-card .rc-pick .rc-cost{display:block;font-size:12px;font-weight:600
 #battle-ui[data-sb-guided] #mv-e,#battle-ui[data-sb-guided] #ult-btn,#battle-ui[data-sb-guided] #mv-lock,#battle-ui[data-sb-guided] #duo-burst,
 #battle-ui[data-sb-guided] #ult-wrap,#battle-ui[data-sb-guided] #btn-auto,#battle-ui[data-sb-guided] #battle-help-toggle,#battle-ui[data-sb-guided] #cb-region-combat,#battle-ui[data-sb-guided] #cb-echo-bell,
 #battle-ui[data-sb-guided=move] #mv-basic,#battle-ui[data-sb-guided=move] #mv-q,#battle-ui[data-sb-guided=move] #mv-dodge,
+#battle-ui[data-sb-guided=dodge] #mv-basic,
 #battle-ui[data-sb-guided=attack] #mv-q,#battle-ui[data-sb-guided=attack] #mv-dodge{visibility:hidden!important;pointer-events:none!important}
 /* Scorer B afa36e3f #6: after the lessons the guided first fight still keeps the region support box (never explained there),
    the Manual toggle and the help button out, so the 390 HUD stays light and the retreat chip clears the boss HP bar. */
@@ -145,7 +147,7 @@ html #sb-rpg-card .rc-pick .rc-cost{display:block;font-size:12px;font-weight:600
 /* starbell-5, 390 HUD (scorer B afa36e3f #6, director HUD load): the guided first fight shows only the stick, Fluff Attack, the skill, Dodge, the Starbell and the Ultimate. The Starbell stays (its echo lesson waits for it). Lock, Duo and the top Ultimate meter come back from the next fight. */
 #battle-ui[data-sb-first] #mv-lock,#battle-ui[data-sb-first] #duo-burst,#battle-ui[data-sb-first] #ult-wrap{display:none!important}
 /* starbell-9c fix 5 (director 19:30Z): fight 1 teaches only move, attack and dodge. The skill, slot 2, the Ultimate and the Starbell stay out of the whole fight and get their own first moments later (Skill 1 in wild fight 2, the Ultimate at its finish pick, slot 2 in wild fight 3, the Starbell at the next guardian). */
-#battle-ui[data-sb-first="1"] #mv-q,#battle-ui[data-sb-first="1"] #mv-e,#battle-ui[data-sb-first="1"] #ult-btn,#battle-ui[data-sb-first="1"] #ult-wrap,#battle-ui[data-sb-first="1"] #cb-echo-bell,#battle-ui[data-sb-first="1"] #duo-burst,#battle-ui[data-sb-first="1"] #mv-basic{display:none!important} /* starbell-9c fix 5 */ /* story-1 bar B: #mv-basic too, fight 1 claws by itself, so no 「太远 点我攻击」 */
+#battle-ui[data-sb-first="1"] #mv-q,#battle-ui[data-sb-first="1"] #mv-e,#battle-ui[data-sb-first="1"] #ult-btn,#battle-ui[data-sb-first="1"] #ult-wrap,#battle-ui[data-sb-first="1"] #cb-echo-bell,#battle-ui[data-sb-first="1"] #duo-burst{display:none!important} /* starbell-9c fix 5 */ /* story-1 bar B: #mv-basic too, fight 1 claws by itself, so no 「太远 点我攻击」 */
 /* Cooldown badges sat at top:-7px and were clipped by the button row: keep them inside the button corner. */
 /* starbell-6: cooldown badges sit on the button corner, outside the label (inside, they covered the button name; v34-v37 60s). */
 html #battle-ui .move-bar .move{overflow:visible!important}html #battle-ui .move-bar .move .cd{top:-7px!important;bottom:auto!important;left:auto!important;right:-5px!important;transform:none!important;height:17px!important;min-height:17px!important;font-size:11px!important;z-index:2!important}/* starbell-7: the cooldown badge sits on the button's top-right corner, never over 闪避 / Dodge or a two-line name */html #battle-ui .move-bar .move.cooling .mv-k{visibility:hidden!important}/* director 17686126 #4: the cooldown takes the 点按 line under the name, never the name */
@@ -207,7 +209,7 @@ html #sb-rpg-card .rc-hint{text-align:center}
 #battle-ui:not(.on) #sb-pounce-line{display:none}
 #battle-ui #sb-j-mark.sb-armour{border-color:#a9a9b4;background:#f1f0f4}/* starbell-10 (scorer B 9d en 054, D5): the stake line wraps to two lines at 390/320 instead of being cut off */html #battle-ui #sb-lunge-call span{white-space:normal!important}html #battle-ui #sb-lunge-call{white-space:normal!important;width:max-content!important}
 /* story-1 (FUN-CHECK): wild fight 2 teaches Skill 1 only; its Ultimate waits for the finish pick in wild fight 3 */
-#battle-ui[data-sb-wild="2"] #ult-btn,#battle-ui.touch-battle[data-sb-wild="2"] #mv-basic,#battle-ui[data-sb-wild="2"] #sb-hud-more{display:none!important} /* supervisor r3 #3: on phones the claws fire by themselves (touchAutoFire), so Skill 1 is the one new button; desktop keeps its attack key */
+#battle-ui[data-sb-wild="2"] #ult-btn,#battle-ui[data-sb-wild="2"] #sb-hud-more{display:none!important} /* supervisor r3 #3: on phones the claws fire by themselves (touchAutoFire), so Skill 1 is the one new button; desktop keeps its attack key */
 #battle-ui.touch-battle[data-sb-wild="3"]:not(.sb-fp-open) #mv-basic,#battle-ui[data-sb-wild="3"] #sb-hud-more{display:none!important} /* story-1 (supervisor r4 #3b): wild fight 2 adds only the Ultimate and its finish pick; on phones the claws still fire by themselves, so the claw button shows only while the pick is open, and More stays folded */
 /* story-1 (director 08:2xZ): the one-tap story box right before fight 1 */
 #panel .card[data-sb-auto-go] .sb-motive{margin:18px 6px;font-size:18px;line-height:1.6;text-align:center;cursor:pointer;color:inherit}
