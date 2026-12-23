@@ -98,7 +98,7 @@ const T={
   sub:{en:'Nobody needs you anywhere, ever again.',zh:'再也没人需要你去哪儿了。'},
   classic:{en:'Classic town',zh:'经典小镇'},sunday:{en:'Forever Sunday',zh:'永远的星期天'},
   heroTitle:{en:'Step outside and follow your nose',zh:'出门走走，跟着鼻子走'},
-  heroH:{en:'How a day goes',zh:'一天怎么过'},heroS1:{en:'Follow a smell, a sound or a glint to a moment in town.',zh:'跟着一股香味、一阵声音或一点闪光，走到镇上的某个时刻。'},heroS2:{en:'Hold the big button to savour it. Switch senses (♪ ~ ✦) to keep the streak going.',zh:'按住大按钮慢慢品。换一种感觉（♪ ~ ✦），连击就不断。'},heroS3:{en:'Be home while the lanterns are lit. Each day brings new moments, people and ways.',zh:'灯笼亮着的时候回到家。每天都有新的时刻、新的人和新的路。'},heroFound:{en:'Moments found so far: {n} of {m}',zh:'目前发现的时刻：{n} / {m}'},
+  heroH:{en:'How a day goes',zh:'一天怎么过'},heroS1:{en:'Follow a smell, a sound or a glint to a moment in town.',zh:'跟着一股香味、一阵声音或一点闪光，走到镇上的某个时刻。'},heroS2:{en:'Hold the big button to savour it. Switch senses to keep the streak going.',zh:'按住大按钮慢慢品。换一种感觉，连击就不断。'},heroS3:{en:'Be home while the lanterns are lit. Each day brings new moments, people and ways.',zh:'灯笼亮着的时候回到家。每天都有新的时刻、新的人和新的路。'},heroFound:{en:'Moments found so far: {n} of {m}',zh:'目前发现的时刻：{n} / {m}'},
   heroText:{en:'You quit. You took the slow train to the sea, to a little town where nobody works any more. Smell the bread, hear the gulls, follow whatever pulls you, stay as long as you like, and walk home under the lanterns.',zh:'你辞职了，坐慢车来到海边。这个小镇已经没人上班了。闻着面包香，听着海鸥叫，被什么吸引就往哪儿走，想待多久就待多久，再踩着灯笼的光回家。'},
   heroBack:{en:'The town kept your step warm.',zh:'小镇给你留着台阶上那块暖和的地方。'},
   // game-craft F4: one short line before the first move; the rest is taught in play
@@ -163,7 +163,7 @@ const T={
   bakeL1:{en:'Ada slides a tray out of the oven and the whole shop sighs.',zh:'阿朵把一盘面包从炉里拉出来，整间店都叹了口气。'},
   bakeL2:{en:'“The first one is always ugly,” she says, and hands it to you anyway.',zh:'“第一炉总是丑的，”她说着，还是塞给你一个。'},
   bakeL3:{en:'“Stay and knead the next batch with me? Or take it warm and go and see the sea.”',zh:'“留下来和我揉下一炉？还是趁热拿着，去看海。”'},
-  bakeKnead:{en:'🙌 Knead the next batch · +30 · ◑ → {e}',zh:'🙌 揉下一炉 · +30 · ◑ → {e}'},bakeCost:{en:'Kneading moves the clock {a} → {b}.',zh:'揉一炉，时钟从 {a} 走到 {b}。'},bakeLose:{en:'You would miss: {l}.',zh:'会错过：{l}。'},bakeSafe:{en:'Nothing you can still reach closes in that time.',zh:'这段时间里，能赶上的时刻都不会结束。'},bakePhone:{en:'The +80 for the phone before 9:00 would be gone (+30 later).',zh:'9:00 前扔手机的 +80 就没了（之后扔 +30）。'},bakeTake:{en:'🥖 Take it warm and go · +10',zh:'🥖 趁热拿着就走 · +10'},
+  bakeKnead:{en:'🙌 Knead the next batch',zh:'🙌 揉下一炉'},bakeCost:{en:'Kneading moves the clock {a} → {b}.',zh:'揉一炉，时钟从 {a} 走到 {b}。'},bakeLose:{en:'You would miss: {l}.',zh:'会错过：{l}。'},bakeSafe:{en:'Nothing you can still reach closes in that time.',zh:'这段时间里，能赶上的时刻都不会结束。'},bakePhone:{en:'The +80 for the phone before 9:00 would be gone (+30 later).',zh:'9:00 前扔手机的 +80 就没了（之后扔 +30）。'},bakeTake:{en:'🥖 Take it warm and go',zh:'🥖 趁热拿着就走'},
   tKnead:{en:'Your loaf comes out lopsided. Ada puts it in the window anyway. +30',zh:'你揉的那个歪歪扭扭，阿朵还是把它摆进了橱窗。+30'},
   tTake:{en:'Warm bread in your pocket. The sea is that way. +10',zh:'口袋里揣着热面包，海就在那边。+10'},
   eveKnead:{en:'Your lopsided loaf sits in Ada’s window',zh:'你那个歪面包摆在阿朵的橱窗里'},eveTake:{en:'You ate Ada’s first loaf by the sea',zh:'你在海边吃掉了阿朵的第一炉面包'},
