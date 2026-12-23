@@ -251,7 +251,7 @@ check('R9-1: a one-time rule note that fires during a hold is still shown (above
 check('R8-3: tapping the guarded fish on a risky path still says it is guarded',()=>{
  const g=boot({seed:{act:{tut:1,unlocked:8}}});let st=0;for(;st<g.test.stages.length;st++){g.test.goStage(st);if(g.s().guard)break}const s=g.s(),gd=s.guard;s.started=true;
  const o=s.owner;o.mode='dwell';o.t=1e9;o.path=[];o.x=gd.x;o.y=Math.max(.5,gd.y-1);o.base=o.ang=Math.PI/2;
- place(g,gd.x<5?9.5:0.5,gd.y);g.tap(gd.x,gd.y);assert.equal(g.test.hold(),true,'risky');assert.match(g.test.coach(),/Guarded: crash a pot first/);assert.match(g.test.coach(),/tap again to go/);
+ place(g,gd.x<5?9.5:0.5,gd.y);g.tap(gd.x,gd.y);assert.equal(g.test.hold(),true,'risky');assert.match(g.test.coach(),/Lure the owner first: crash a pot/);assert.match(g.test.coach(),/tap again to go/);
 });
 check('P11-1: the one pot label follows the path: a pot beside the tapped route is the one named',()=>{
  const g=boot(),s=g.s();pin(g,9.5,0.5,0);place(g,0.5,6.5);g.tap(4.5,5.5);g.test.step(.05);const P=g.test.walk().path;g.fonts.length=0;g.test.draw(1000);
@@ -335,6 +335,19 @@ check('To-do strip (plan rev 3 s1, F4): in play the coach row is a strip of the 
  const out=v.fish.filter(q=>!q.taken).length+(v.guard&&!v.guard.taken?1:0);assert.ok(out<w.test.cfg.need,'scenario: some fish still queued');assert.equal(fi.filter(i=>i.st==='live').length,out,'fish on the floor show full');assert.equal(fi.filter(i=>i.st==='queued').length,w.test.cfg.need-out,'the rest are outlines');
  // The strip is not on during the guide (the prompt owns the row).
  const n=boot({seed:{act:{}}});n.test.step(.1);assert.equal(n.el('todo').hidden,true,'guide: no strip');
+});
+
+check('F1 (plan rev 3): the x6 fish says "Lure the owner first" on the fish and when the cat is turned back, never "Guarded" while nobody faces it; a crash that pulls the owner off pops "Lured!" with its own sound',()=>{
+ for(const lang of ['en','zh']){const g=boot({lang}),s=g.s(),t=g.test,X=t.strings[lang],gd=s.guard;assert.ok(gd,'room 1 has the x6 fish');s.started=true;s.played=10;
+  pin(g,9.5,0.5,0);place(g,gd.x-1.2,gd.y);t.step(.1);g.fonts.length=0;t.draw(2000);
+  assert.ok(g.fonts.some(([x])=>x===X.guardLure),lang+': the fish says lure first: '+JSON.stringify(g.fonts.map(f=>f[0])));
+  assert.equal(X.guardLure,lang==='en'?'Lure the owner first':'先引开主人');
+  place(g,gd.x,gd.y);t.step(.1);assert.equal(gd.taken,false,'not lured: the fish stays');const c=t.coach();
+  assert.ok(!/Guarded|有人看着/.test(c),lang+': no "guarded" while the owner faces away: '+c);assert.ok(c.includes(X.guardLure),lang+': the cat is told to lure first: '+c);
+  const asked=()=>t.audio.asked().lured||0,b=asked();const vase=s.items.find(i=>!i.shelf);place(g,vase.x-1,vase.y);t.input.drag(vase.x,vase.y);
+  for(let i=0;i<180&&vase.state!=='broken';i++){t.step(1/60);if(vase.state==='fall')t.input.release()}assert.equal(vase.state,'broken','scenario: a crash');t.step(.05);
+  assert.equal(s.owner.mode,'investigate');assert.ok(s.pops.some(p=>p.text===X.lured),lang+': "Lured!" pops');assert.equal(asked(),b+1,lang+': with its sound');
+  assert.equal(X.lured,lang==='en'?'Lured!':'引开了！')}
 });
 
 const bad=results.filter(r=>r[0]!=='ok');

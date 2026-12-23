@@ -523,7 +523,7 @@ check('guarded fish: one per room on the owner\'s longest stop; locked (with a h
  for(let i=0;i<8;i++){const s=bootStage(i,{rules:'room'}).s(),g=s.guard,t=s.grid[Math.floor(g.y)][Math.floor(g.x)];assert.ok(t!=='#'&&t!=='S','floor '+i);
   assert.ok(![...s.fish,...s.queue,...s.items].some(q=>Math.hypot(q.x-g.x,q.y-g.y)<.5),'not on another fish or item '+i)}
  const h=boot();const s=h.s();start(h);const g=s.guard;pin(h,0.5,0.5,180);s.owner.mode='dwell';s.owner.t=1e9;s.owner.lure=false;const sc=s.score,got=s.got;place(h,g.x,g.y);h.test.step(1/60);
- assert.equal(g.taken,false);assert.equal(s.score,sc);assert.ok(s.events.some(e=>e.type==='guardLocked'));assert.equal(s.note?.k,'guardLocked');assert.match(h.test.coach(),/lure the owner off/,'the hint is in the coach row, not on the fish');
+ assert.equal(g.taken,false);assert.equal(s.score,sc);assert.ok(s.events.some(e=>e.type==='guardLocked'));assert.equal(s.note?.k,'guardLocked');assert.match(h.test.coach(),/Lure the owner first: crash a pot/,'the hint is in the coach row (F1: lure wording)');
  s.owner.mode='investigate';s.owner.lure=true;s.combo=1;place(h,g.x+.01,g.y);h.test.step(1/60);assert.equal(g.taken,true);assert.equal(s.score-sc,150*6);assert.equal(s.got,got+1);assert.ok(s.events.some(e=>e.type==='guard'));
 });
 

@@ -193,7 +193,7 @@ check('F7: in rooms 1-2 being seen moving costs star 3 at once (the star line sa
   assert.ok(s.sightings>=1,'stage '+st+': seen');assert.equal(s.star3Lost,true,'stage '+st+': star 3 lost');assert.ok(s.pops.some(p=>p.text===g.test.strings.en.star3Lost),'the pop')}
 });
 check('F8: a hint stays on screen 6 s',()=>{
- const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);g.test.step(5.5);assert.match(g.coach(),/crash a pot first/);
+ const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);g.test.step(5.5);assert.match(g.coach(),/Lure the owner first: crash a pot/);
 });
 
 check('a restart clears the cancelled-trip ring; the lost-star tip names the cause in both languages',()=>{
