@@ -447,6 +447,9 @@ let fails={id:"",n:0};
 // Director 22:31Z (REFERENCES 6): the furthest % a run of each level got this session (bestP[id], 100 once cleared).
 // The HUD bar marks it with a tick; a lost run that beats it says NEW BEST on the death line.
 let bestP={};
+// Plan rev 2 (signed 01:10Z), the fun change: from L03 a lost run restarts by itself after 0.6 s (autoR) with its death
+// line on the board; the card shows on a clear and on every 3rd loss in a row (fails.n). tries[id]: this run's try number.
+let autoR=null,forceIdx=-1,API=null,tries={},tried=false,deathLab="";
 // midCp: from the 3rd death in a row on a non-boss level, the run stores a checkpoint at half the level (FROM
 // CHECKPOINT, as on a boss level; a checkpoint run never earns the time star).
 let midCp=false;
@@ -626,9 +629,15 @@ function end(){if(ended)return;ended=true;crashShow=0;const tShow=+tText(S.t),st
  if(!S.cp&&!W.lv.daily){if(S.cleared)fails={id:"",n:0};else fails=fails.id===W.lv.id?{id:fails.id,n:fails.n+1}:{id:W.lv.id,n:1};}
  emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,helped:!!S.af,missed:missedForks(),time:tShow,stars,ghostNew,ghostBest,
    railBoost:!!S.rb,fork:W.boosts.some(b=>b.rail),checkpoint:!!S.cp,assist:!!S.assist,rewound,air:airOk(S,W),newBest,crashes:crashes.slice(),canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
- if(S.cleared){combo=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
+ if(S.cleared){combo=0;tries[W.lv.id||"#"+idx]=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
   finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars),"第 "+(idx+1)+" 关通过 · "+stars3(stars)),next);}
- else finish(false,(S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"))+(newBest?L(" · NEW BEST"," · 新纪录"):""),false);}
+ else{const line=(S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"))+(newBest?L(" · NEW BEST"," · 新纪录"):"");
+  // Auto-restart (not on guided or daily levels, which have their own ends): every 3rd loss in a row shows the card.
+  if(!guided&&!W.lv.daily&&!S.cp&&fails.id===W.lv.id&&fails.n%3!==0){autoR={t:AUTO_T};deathLab=line;crashShow=AUTO_T;crashY=S.y;toast=null;}
+  else finish(false,line,false);}}
+const AUTO_T=.6;
+// The auto-restart: the same level again (from its checkpoint when it holds one), as RETRY would start it.
+function restartNow(){if(!autoR)return;const k=idx;autoR=null;forceIdx=k;if(cpSave&&cpSave.idx===k)resumeNext=true;API.init(1);}
 // timeText(t): the level time as every surface shows it (default: the current run's time).
 window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get lastStars(){return lastStars;},get state(){if(!S)return null;const RX=PX+S.dist,view=[];
   for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts"])for(let i=0;i<W[k].length;i++){const o=W[k][i],w=o.w||0;
@@ -647,12 +656,12 @@ window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get lastStars(){re
  // The pure simulation, for the solver and tests (scripts/check-flip-dash-levels.mjs).
  sim:{prep,fresh,clone,step,starsOf,laserPhase,platY,STEP,PX,PXP,FLOOR,CEIL,R,GRAV,VMAX,FLIPK,HIT,LHIT,STAR_R,SHIELD_R,BOOST_T,BLOCK_W,BLOCK_H,PH,CLOSE}};
 function flipNow(){if(running&&S&&!ended)pending=Math.min(2,pending+1);}
-return{init(l){
+return API={init(l){
  const all=levels(),want=Math.max(0,Math.floor(num(hub()?.levelStart?.(),0)));
  // NEXT LEVEL (l>1) plays the one after the last; a new start (l=1) plays FDVIP.levelStart() (the level UI sets it
  // to the pick, the level to RETRY, or the level being restarted).
- idx=l>1&&lastIdx>=0?lastIdx+1:want;
- idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
+ idx=forceIdx>=0?forceIdx:l>1&&lastIdx>=0?lastIdx+1:want;forceIdx=-1;autoR=null;deathLab="";
+ idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;tried=false;
  W=prep(all[idx]);S=fresh(W);forkTap=[];lostG=false;lostT=false;nowOn=false;fork=null;teachRep=null;teachWait=false;acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;preR=null;hitCost=0;lostA=false;stepSaid=false;stepOff=false;stepHits=0;offSaid=false;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
@@ -683,7 +692,10 @@ return{init(l){
  status();
 },
 tick(dt){
+ if(autoR){crashShow=Math.max(0,crashShow-dt);autoR.t-=dt;if(autoR.t<=1e-6)restartNow();return;}
  if(!S||ended)return;crashShow=Math.max(0,crashShow-dt);
+ // A try counts from its first tick (a level shown behind a card is not a try); a clear resets the count.
+ if(!tried){tried=true;const tid=W.lv.id||"#"+idx;tries[tid]=(tries[tid]||0)+1;}
  // A guided crash: the crashed frame holds for 0.5 s of wall time (taps ignored), with the flash at the spot, then rewinds.
  if(crash){crash.t-=dt;pending=0;if(crash.t>0){if(toast){toast.life-=dt;while(toast&&toast.life<=1e-6)toast=toast.then||null;}status();return;}crash=null;rewind();}
  bgT+=dt;
@@ -768,7 +780,7 @@ tick(dt){
  if(toast){toast.life-=dt;while(toast&&toast.life<=1e-6)toast=toast.then||null;}
  status();
 },
-down(){flipNow();},key(k){if([" ","ArrowUp","ArrowDown"].includes(k))flipNow();},
+down(){if(autoR){restartNow();return;}flipNow();},key(k){if([" ","ArrowUp","ArrowDown"].includes(k)){if(autoR){restartNow();return;}flipNow();}},
 draw(){
  if(!S)return;
  const P=typeof portrait!=="undefined"&&portrait,sec=S.t,bgS=guided?bgT:S.t,lx=145,rx=395,RX=PX+S.dist,HX=P?PXP:PX,sk=skin();
@@ -857,7 +869,7 @@ draw(){
  // upright 70 px below the runner row (the block it hit is above it), so it never covers the runner or the block.
  // It stays 1 s into the rewound run, at the same place on screen (the crash height, beside the runner row).
  // One hint line at a time (see the status line): a toast up hides it (it was shown at once, the 0.5 s hold has no toast).
- if(crashShow>0&&!(toast&&toast.life>1e-6)){const lz=crashes.length&&crashes[crashes.length-1].laser,lab=W.lv.rule&&!W.lv.daily?(hitCost?(hitCost===1?L("HIT: -2★ · AUTO FLIP","撞了：-2★ · 自动翻转"):L("HIT: -2★ · PASS-THROUGH","撞了：-2★ · 穿过去")):lz?L("LASER HIT · REWIND · +1.5s","被激光打中 · 倒带 · +1.5 秒"):L("HIT A BLOCK · REWIND · +1.5s","撞到方块 · 倒带 · +1.5 秒")):L("CRASH · REWIND","撞到了！倒带"),[cx,cy]=at(PX+S.dist,crashY<268?crashY+90:crashY-90);
+ if(crashShow>0&&!(toast&&toast.life>1e-6)){const lz=crashes.length&&crashes[crashes.length-1].laser,lab=deathLab?deathLab:W.lv.rule&&!W.lv.daily?(hitCost?(hitCost===1?L("HIT: -2★ · AUTO FLIP","撞了：-2★ · 自动翻转"):L("HIT: -2★ · PASS-THROUGH","撞了：-2★ · 穿过去")):lz?L("LASER HIT · REWIND · +1.5s","被激光打中 · 倒带 · +1.5 秒"):L("HIT A BLOCK · REWIND · +1.5s","撞到方块 · 倒带 · +1.5 秒")):L("CRASH · REWIND","撞到了！倒带"),[cx,cy]=at(PX+S.dist,crashY<268?crashY+90:crashY-90);
   if(P)txt(270,Math.min(BOT-20,cy+70),lab,24,"#ffb6c8");else txt(Math.max(130,Math.min(830,cx)),cy,lab,24,"#ffb6c8");}
  // The best-run ghost, just before the runner, with the public ghost.js look (body, eye, label) at its own track
  // place: shown while it is on the board (upright inside the lane frames) and still racing. Its label sits in the
@@ -891,7 +903,7 @@ draw(){
  // then level, bar and boss meter in three separate rows under the lanes.
  // On guided levels (star 3 = no crash) the time never turns pink.
  const frac=Math.max(0,Math.min(1,S.dist/W.length)),over=!guided&&sec>W.limit,tStr=tText(sec)+" / "+W.limit+L("s"," 秒");
- const hx=P?270:180,hy=P?905:22,nameLine=L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf();
+ const hx=P?270:180,hy=P?905:22,tn=tries[W.lv.id||"#"+idx]||1,nameLine=L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf()+(tn>1&&!guided&&!W.lv.daily?L(" · TRY "+tn," · 第 "+tn+" 次"):"");
  txt(hx,hy,nameLine,17,"#f2eaff");box(hx-100,hy+(P?18:16),200,6,"#ffffff26",3);box(hx-100,hy+(P?18:16),200*frac,6,"#ffe38a",3);
  // The best-% tick (a 2x12 notch in the fill colour across the track) at the best % this session; a cleared level
  // (best 100) keeps it at the bar's end (drawn at 99%, inside the track).
