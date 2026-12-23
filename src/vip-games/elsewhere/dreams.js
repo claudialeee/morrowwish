@@ -23,7 +23,7 @@ const NEW_TITLES={
 for(const meta of META)Object.assign(meta,NEW_TITLES[meta.id]||{});
 // The VIP lobby shows only lives rebuilt as played stories and SHIPped (PA 12-23, jxianhua 22:4x PST). A life leaves this list
 // hidden, not deleted (its files and the free version stay as they are); add its id here when its rebuild ships.
-const SHOWN=["moon"];
+const SHOWN=["moon","tokyo"];
 for(let i=META.length-1;i>=0;i--)if(!SHOWN.includes(META[i].id))META.splice(i,1);
 // Lives rebuilt as played stories lead the list and sell their own story on the card.
 const lifeCard=id=>window.ELSEWHERE_LIVES?.[id]?.card||null;

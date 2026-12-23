@@ -56,7 +56,7 @@
 @media (max-width:360px){.lf-strip{display:block;height:44px;border-radius:8px;background-size:cover;background-position:center;margin:0 0 8px}}
 .lf-line.is-tease{color:#7a6a92;font-style:italic}
 /* Tutorial pacing and the phone bar. One line card at a time; the coach names the one ringed target. */
-.lf.is-beats .lf-body{min-height:6.4em}
+.lf.is-beats .lf-body{min-height:6.4em}.lf-body:empty{min-height:0;margin-top:0}
 .lf.is-beats .lf-line{font-size:19px;line-height:1.55}
 .lf-coach{margin:14px 0 0;color:var(--rose);font-size:16px;font-weight:800;line-height:1.3}
 .is-ring{outline:3px solid var(--rose);outline-offset:3px;border-radius:12px}
