@@ -214,3 +214,6 @@ html #sb-rpg-card .rc-hint{text-align:center}
 #panel .card[data-sb-auto-go] .sb-motive-tap{display:block;margin-top:8px;font-size:14px;opacity:.7}
 /* story-1 (FUN-CHECK r7 trace): wild fight 2 teaches the Ultimate, so its meter shows there (data-sb-first="wild" hides it for the light wild fights) */
 #battle-ui[data-sb-first][data-sb-wild="3"] #ult-wrap{display:block!important}
+/* story-1 (director 08:4xZ): Fight it goes to the fight; the town map is hidden behind a dark stage until fight 1 starts (npc-world fightFirstGo sets it, wild-loop clears it) */
+html[data-sb-fight-curtain] #stage{background:#14111d!important}
+html[data-sb-fight-curtain] #stage>:not(#panel):not(#battle-ui){visibility:hidden!important}
