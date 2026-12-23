@@ -861,8 +861,9 @@ function leanSlot(){if(view!=='game'||modal)return;const vis=e=>!!e&&!e.hidden&&
   for(const e of order){if(!e)continue;const ve=e===cu?vis(e.querySelector('.nz-cue-in')):vis(e);if(!won&&ve){won=true;e.classList.remove('nz-lean-off')}else e.classList.add('nz-lean-off')}}
 // tt-10 bar B: the in-play cards (a walk that breaks a chain, the bake, dusk, the chain card, end-of-day) say one short line each;
 // the evening result card and the journal keep their full text (scores belong on the result screen)
-function leanCard(){if(!modal||!/^(walkBrk|bake|dusk|chain|endConfirm)$/.test(modal.type))return;const d=modalRoot.querySelector('.lw-dialog');if(!d)return;
-  for(const e of d.querySelectorAll('p,h2')){if(e.closest('.nz-steps')||e.querySelector('button,input,a'))continue;const x=e.textContent;const y=lean(x);if(y!==x.trim())e.textContent=y}}
+function leanCard(){if(!modal||!/^(walkBrk|bake|dusk|chain|endConfirm|invite)$/.test(modal.type))return;const d=modalRoot.querySelector('.lw-dialog');if(!d)return;
+  for(const e of d.querySelectorAll('p,h2')){if(e.closest('.nz-steps')||e.closest('.nz-inv-when')||e.classList.contains('nz-inv-when')||e.classList.contains('lw-eyebrow')||e.querySelector('button,input,a,b'))continue;const x=e.textContent;let y=lean(x);
+    const m=y.match(/^.*?(?:[。！？]+[”"’」]?|[.!?]+[”"’]?(?=\s+["“‘A-Z]))/);if(m&&m[0].length<y.length&&/[\u4e00-\u9fffA-Za-z]{2}/.test(m[0]))y=m[0].replace(/^[“"]/,'').replace(/[”"]$/,'');if(y!==x.trim())e.textContent=y}}
 let ihT=0;
 function d1Auto(){return !!(P&&P.dayIndex===0)}
 function hold(k,on){
