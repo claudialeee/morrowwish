@@ -7,6 +7,9 @@ const origin=(process.env.PA_ORIGIN||"http://127.0.0.1:18744").replace(/\/$/,"")
 const page0=origin+"/pocket-aquarium/";
 const results=[];const check=(id,ok,detail="")=>{results.push({id,ok:!!ok});console.log((ok?"PASS ":"FAIL ")+id+(detail?" — "+detail:""));};
 const browser=await chromium.launch({headless:true});
+// Section isolation: a section starts with no page of an earlier section still open (a page left open keeps running its game
+// loop in the shared browser and takes CPU from the timing checks of the sections after it).
+const leftOpen=[];const isolated=name=>{const n=browser.contexts().length;if(n)leftOpen.push(name+": "+n);};
 const SAVEKEY="mwvip:mw:pocket-aquarium:journey-v1";
 // A fresh page; save (object) is written before the game loads. Query adds to ?lang=en&pa_debug=1.
 async function newPage({save=null,query="",viewport={width:1280,height:900},lang="en"}={}){
@@ -143,7 +146,7 @@ try{
  // Real clicks start days and press buttons; window.__PA_FEAT__.growDays (debug only) sets fish stages and rings the bell.
  {const GS=(days=[],album=[],extra={})=>({v:1,days:{},open:0,daily:{date:"",best:0},met:[],shells:0,x:{grow:{days,album,...extra}}});
   const GD=(page,fn,...a)=>page.evaluate(([fn,a])=>{const g=window.__PA_FEAT__?.growDays;if(!g)throw new Error("no growDays helper");return g[fn](...a);},[fn,a]);
-  const sec=async(name,fn)=>{if(process.env.GROW_ONLY&&!process.env.GROW_ONLY.split("|").some(x=>name.includes(x)))return;let c=null;try{await fn(x=>c=x);}catch(e){check("grow days: "+name,false,String(e).split("\n")[0]);}finally{await c?.close().catch(()=>{});}};
+  const sec=async(name,fn)=>{if(process.env.GROW_ONLY&&!process.env.GROW_ONLY.split("|").some(x=>name.includes(x)))return;isolated(name);let c=null;try{await fn(x=>c=x);}catch(e){check("grow days: "+name,false,String(e).split("\n")[0]);}finally{await c?.close().catch(()=>{});}};
   const ovl=page=>page.textContent("#overlay").catch(()=>"");
   const fillDay1=async page=>{const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());const idx=p.fish.map((f,i)=>[f,i]).filter(([f])=>f.kind==="orange").map(([,i])=>i);for(const i of idx.slice(0,2))await GD(page,"setStage",i,2);};
   const ringBell=async page=>{await GD(page,"bell");await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await page.waitForTimeout(150);};
@@ -1205,7 +1208,7 @@ try{
   await ctx.close();}
  // ---- end fixes ----
  // ---- feel: growth per bite, full fish swim aside, stacked tags ----
- {const fsec=async(name,fn)=>{let c=null;try{await fn(x=>c=x);}catch(e){check("feel: "+name,false,String(e).split("\n")[0]);}finally{await c?.close().catch(()=>{});}};
+ {const fsec=async(name,fn)=>{isolated(name);let c=null;try{await fn(x=>c=x);}catch(e){check("feel: "+name,false,String(e).split("\n")[0]);}finally{await c?.close().catch(()=>{});}};
   const C=(page,fn,...a)=>page.evaluate(([fn,a])=>window.__PA_FEAT__.growCore[fn](...a),[fn,a]);
   const frames=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   await fsec("a bite grows the fish",async keep=>{const {ctx,page,peek}=await newPage({query:"&pa_grow=fixture"});keep(ctx);page.setDefaultTimeout(4000);
@@ -1232,7 +1235,7 @@ try{
    check("feel: with Day 7's six fish crowded at 390, no two stage tags overlap (colliding tags stack a line apart)",res.pl.length>=4&&bad.length===0,JSON.stringify({n:res.n,placed:res.pl.length,overlaps:bad}));});
  }
  // ---- end feel ----
-}finally{await browser.close();}
+}finally{check("harness: every section starts with no page of an earlier section still open",!leftOpen.length,leftOpen.join(" | ").slice(0,600));await browser.close();}
 const failed=results.filter(r=>!r.ok);
 console.log(results.length+" checks, "+failed.length+" failed");
 if(failed.length)process.exitCode=1;
