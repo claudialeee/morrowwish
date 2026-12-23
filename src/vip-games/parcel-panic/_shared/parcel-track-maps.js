@@ -3,15 +3,17 @@
 (()=>{const TRACK=window.MWParcelTrack=window.MWParcelTrack||{};
 const truck=(x,y,colour,cap,away)=>({x,y,type:"truck",colour,cap,away});
 TRACK.MAPS=[
- {id:"m1",target:470,name:{en:"First Switch",zh:"第一个道岔"},
+ {id:"m1",target:290,name:{en:"First Switch",zh:"第一个道岔"},
   tip:{en:"Tap the switch to send each box to the truck of its colour.",zh:"点道岔，把每个包裹送进同色的货车。"},
   calm:true,grid:[5,8],speed:1.3,
   nodes:{A:{x:2,y:0,type:"spawn"},S1:{x:2,y:3,type:"switch",out:["L1","R1"],start:0},
    L1:{x:0,y:3},R1:{x:4,y:3},T0:truck(0,7,0,3,5),T1:truck(4,7,1,3,5)},
   edges:[["A","S1"],["S1","L1"],["S1","R1"],["L1","T0"],["R1","T1"]],
-  parcels:{count:12,gap:2.6,first:0.6,colours:[0,1],express:0,mystery:0,expressTime:14,squeeze:true},spawns:["A"]},
+  parcels:{count:8,gap:2.6,first:0.6,colours:[0,1],express:0,mystery:0,expressTime:14,squeeze:true},spawns:["A"],
+  // parcel-8b (director 19:33Z DIFFICULTY 4): Day 1 is 8 boxes and its belt runs 15% faster from the 5th box on.
+  rampAfter:4,rampMul:1.15},
 
- {id:"m2",target:1220,name:{en:"Three Bays",zh:"三个车位"},
+ {id:"m2",target:900,name:{en:"Three Bays",zh:"三个车位"},
   tip:{en:"Switches stay where you set them. The second switch sorts gold from pink.",zh:"道岔拨到哪边就停在哪边。第二个道岔分开黄色和粉色。"},
   // One new piece at a time (stranger runs at edbb7f16 and 85dc56f6): one switch and two bays for the first six boxes,
   // then the second switch and the pink bay open with a pink box; the truck tap is coached later (board).
@@ -23,7 +25,7 @@ TRACK.MAPS=[
    S2:{x:3,y:5,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:5},
    T0:truck(1,10,0,4,5),T1:truck(3,10,1,4,5),T2:truck(5,10,2,4,5)},
   edges:[["A","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
-  parcels:{count:26,gap:3.2,first:2.4,intro:6,ramp:[[0,5],[6,4.8],[12,4.2],[18,3.6]],colours:[0,1,2],express:0,mystery:0,expressTime:17},spawns:["A"]},
+  parcels:{count:16,gap:3.2,first:2.4,intro:6,ramp:[[0,5],[6,4.8],[12,4.2],[18,3.6]],colours:[0,1,2],express:0,mystery:0,expressTime:17},spawns:["A"]},
 
  {id:"m3",target:1200,name:{en:"The Siding",zh:"暂存支线"},
   tip:{en:"Truck gone? Park a box in the siding, then tap it to release.",zh:"货车开走了？先把包裹停进暂存线，再点击放行。"},
@@ -111,7 +113,7 @@ TRACK.MAPS.forEach((m,i)=>{m.allow2=i<4?2:i<6?1:0;m.forgive=i===0;m.noFail=i<1;i
  if(i===2)m.forgiveTillLesson=true;});
 // One new piece per day (GAMEPLAY-PLAN c; express waits for day 4, so days 2-3 add one thing each). The result card
 // shows the next day's yard with this piece lit (kind: which nodes light up) and says what it is.
-const TEACH={m2:["switch","A second switch and a third truck","第二个道岔，第三辆货车"],m3:["siding","The siding: park a box while its truck is away","暂存支线：货车不在时，包裹先停一停"],
+const TEACH={m2:["switch","A second switch, a third truck, 16 boxes","第二个道岔，第三辆货车，16 件包裹"],m3:["siding","The siding: park a box while its truck is away","暂存支线：货车不在时，包裹先停一停"],
  m4:["scan","? boxes show their colour at SCAN","问号包裹经过扫描才显出颜色"],m5:["scan","The loop, and switches lock for 1.5 s","环线，道岔每次切换后锁住 1.5 秒"],
  m6:["spawn","Express boxes: beat the timer","加急包裹：赶在倒计时前送到"],m7:["spawn","Two chutes feed the yard at once","两个入口同时来货"],m8:["switch","Rush hour: every rule at once","高峰时段：所有规则一起来"]};
 TRACK.MAPS.forEach(m=>{const t=TEACH[m.id];if(t)m.teach={kind:t[0],en:t[1],zh:t[2]};});

@@ -78,7 +78,7 @@ function paintResult(){
  // The next yard, drawn small under the card text, its new piece pulsing (the reason to play the next day).
  document.getElementById("pp-next-yard")?.remove();const ny=trackOn&&TRACK.nextYard?.();
  if(ny&&TRACK.drawYard){const fig=document.createElement("figure"),cv2=document.createElement("canvas"),cap=document.createElement("figcaption");fig.id="pp-next-yard";fig.className="pp-next-yard";
-  cv2.setAttribute("role","img");const nz=zh?"zh":"en";cap.textContent=(zh?"下一天的新内容：":"New next: ")+ny.teach[nz];cv2.setAttribute("aria-label",cap.textContent);
+  cv2.setAttribute("role","img");const nz=zh?"zh":"en";cap.textContent=(zh?"下一天更难：":"Harder next: ")+ny.teach[nz];cv2.setAttribute("aria-label",cap.textContent);
   fig.append(cv2,cap);overDesc.after(fig);try{TRACK.drawYard(cv2,ny,nz);}catch(e){fig.remove();}}
 }
 window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";lastRunSeconds=seconds;lastWin=w;overAt=performance.now();

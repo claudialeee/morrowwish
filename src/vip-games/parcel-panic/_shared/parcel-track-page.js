@@ -77,7 +77,7 @@ const T={
   next:"NEXT DAY →",all:"ALL DAYS",kicker:"HOW TO PLAY",
   // The "?" rules, three short lines. Trucks you can tap (day 2), locks (day 5) and the rush are taught by each day's tip.
   desc:kb=>"Tap a switch to turn it: it stays until you tap it again. Send each box to the truck of its colour. Tap a chute to drop boxes early for points. 3 stars: no returns and the target."+(kb?" Keys: 1–9 switches, Space siding, Enter early.":""),
-  intro:"Send each box to the truck of its colour.",rule:(cap,medal,n)=>"All "+n+" boxes out"+(cap?", under "+cap+" returns":"")+": pass"+(medal?" · Medal "+medal:""),lastWhy:m=>"Last try: the returns pile filled up ("+m+" of "+m+").",
+  intro:"Send each box to the truck of its colour.",rule:(cap,medal,n,ex)=>"All "+n+" boxes out"+(cap?", under "+cap+" returns":"")+": pass · ★3: no wrong truck"+(ex?", none late":"")+(medal?" · Medal "+medal:""),lastWhy:m=>"Last try: the returns pile filled up ("+m+" of "+m+").",
   prevBest:(n,y)=>(y?" · yesterday ":" · last ")+n,
   done:n=>"DAY "+n+" COMPLETE",over:"RETURNS PILE FULL",passed:n=>"DAY "+n+" · PASSED",failed:n=>"DAY "+n+" · FAILED",whyDone:(n,cap)=>n+" out"+(cap?", under "+cap+" returns":"")+": passed",whyCap:"Passed · too many returns: play again for 2★",whyOver:m=>"The returns pile is full ("+m+" of "+m+"): the day ends here.",sameOrder:"Play again: same boxes in the same order.",
   delivered:(a,b)=>a+"/"+b+" delivered",returns:n=>n===1?"1 return":n+" returns",express:(a,b)=>"express on time "+a+"/"+b,
@@ -85,11 +85,11 @@ const T={
   target:(a,b)=>"score "+a+" · target "+b,met:(a,b)=>"TARGET BEATEN "+a+"/"+b,newBest:n=>"new best "+n,bestScore:n=>"best score "+n,
   listBest:(a,b)=>a?"best "+a+" · medal "+b:"medal "+b,overtime:"OVERTIME",startOT:"START OVERTIME",otDone:"OVERTIME OVER",
   otDelivered:n=>n+" delivered",otNext:(n,k)=>n+" more for star "+k,otList:a=>a?"best "+a:"stars at 30 · 60 · 100",otMeta:"STARS AT 30 · 60 · 100 PARCELS",
-  otUnlocked:"OVERTIME UNLOCKED: AN ENDLESS SHIFT",need:n=>"3rd star: a day with no returns and "+n+" more points",needClean:"3rd star: the same score with no returns",need2:n=>n?"2nd star: at most "+n+(n===1?" return":" returns")+" on this day":"2nd star: no returns on this day",need3:"3rd star: a day with no wrong truck",need3late:"3rd star: every express on time",perfect:"PERFECT DAY!",medal:"RUSH MEDAL!",medalNeed:n=>"Rush medal: "+n+(n===1?" more point":" more points")+" · tap NEXT NOW earlier",failHow:(a,b,r,m)=>a+" of "+b+" delivered · "+r+" returns of "+m,tipWrong:"Look at the next box, then flip before it arrives.",tipLate:"Send express boxes first: their timer cannot wait.",preview:(n,name)=>"Next: Day "+n+" · "+name,short:n=>"no returns! "+n+" more points for the 3rd star: tap a chute to drop parcels early",goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
+  otUnlocked:"OVERTIME UNLOCKED: AN ENDLESS SHIFT",need:n=>"3rd star: a day with no returns and "+n+" more points",needClean:"3rd star: the same score with no returns",wrongLost:(n,k)=>n+(n===1?" wrong truck":" wrong trucks")+": star 3 lost"+(k?" · "+k+" sent round":""),need2:n=>n?"2nd star: at most "+n+(n===1?" return":" returns")+" on this day":"2nd star: no returns on this day",need3:"3rd star: a day with no wrong truck",need3late:"3rd star: every express on time",perfect:"PERFECT DAY!",medal:"RUSH MEDAL!",medalNeed:n=>"Rush medal: "+n+(n===1?" more point":" more points")+" · tap NEXT NOW earlier",failHow:(a,b,r,m)=>a+" of "+b+" delivered · "+r+" returns of "+m,tipWrong:"Look at the next box, then flip before it arrives.",tipLate:"Send express boxes first: their timer cannot wait.",preview:(n,name)=>"Next: Day "+n+" · "+name,short:n=>"no returns! "+n+" more points for the 3rd star: tap a chute to drop parcels early",goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
  zh:{day:n=>"第 "+n+" 天",stars:n=>n+"/3 星",locked:"未解锁",start:n=>"开始第 "+n+" 天",startDaily:"开始每日线路",daily:"每日线路",dailyDone:"每日线路完成",classic:"经典模式",track:"道岔模式",
   next:"下一天 →",all:"全部关卡",kicker:"玩法说明",
   desc:kb=>"点道岔改方向，它会一直停在那边。把包裹送进同色货车。点入口提前放包裹能加分。三星：零退货并达到目标分。"+(kb?"键盘：1–9 道岔，空格放行，回车提前放。":""),
-  intro:"把每个包裹送进同色的货车。",rule:(cap,medal,n)=>n+" 件全部放出"+(cap?"，退货少于 "+cap:"")+"：过关"+(medal?" · 奖章 "+medal+" 分":""),lastWhy:m=>"上次：退货堆满了（"+m+"/"+m+" 件）。",
+  intro:"把每个包裹送进同色的货车。",rule:(cap,medal,n,ex)=>n+" 件全部放出"+(cap?"，退货少于 "+cap:"")+"：过关 · ★3：不装错车"+(ex?"、不超时":"")+(medal?" · 奖章 "+medal+" 分":""),lastWhy:m=>"上次：退货堆满了（"+m+"/"+m+" 件）。",
   prevBest:(n,y)=>(y?" · 昨天 ":" · 上次 ")+n,
   done:n=>"第 "+n+" 天完成",over:"退货堆满了",passed:n=>"第 "+n+" 天 · 通过",failed:n=>"第 "+n+" 天 · 未通过",whyDone:(n,cap)=>n+" 件全部放出"+(cap?"，退货少于 "+cap:"")+"：过关",whyCap:"过关 · 退货太多：再来一次拿 2★",whyOver:m=>"退货堆满了（"+m+"/"+m+" 件）：今天到此结束。",sameOrder:"再玩一次：包裹和顺序都不变。",
   delivered:(a,b)=>"送达 "+a+"/"+b+" 件",returns:n=>"退货 "+n+" 件",express:(a,b)=>"加急准时 "+a+"/"+b,
@@ -97,7 +97,7 @@ const T={
   target:(a,b)=>"得分 "+a+" · 目标 "+b,met:(a,b)=>"达成目标 "+a+"/"+b,newBest:n=>"新纪录 "+n,bestScore:n=>"最高分 "+n,
   listBest:(a,b)=>a?"最高 "+a+" · 奖章 "+b:"奖章 "+b,overtime:"加班",startOT:"开始加班",otDone:"加班结束",
   otDelivered:n=>"送达 "+n+" 件",otNext:(n,k)=>"再送 "+n+" 件拿第 "+k+" 颗星",otList:a=>a?"最高 "+a:"送达 30 · 60 · 100 件得星",otMeta:"送达 30 · 60 · 100 件各得一星",
-  otUnlocked:"已解锁加班：没有尽头的班次",need:n=>"第三颗星：零退货，并再多得 "+n+" 分",needClean:"第三颗星：同样的分数，零退货",need2:n=>n?"第二颗星：这一天最多退货 "+n+" 件":"第二颗星：这一天不能有退货",need3:"第三颗星：一件也不送错",need3late:"第三颗星：加急件全部准时",perfect:"完美的一天！",medal:"冲刺奖章！",medalNeed:n=>"冲刺奖章：再得 "+n+" 分 · 早点按「提前放」",failHow:(a,b,r,m)=>"送达 "+a+"/"+b+" 件 · 退货 "+r+"/"+m+" 件",tipWrong:"先看下一件的颜色，到道岔前拨好。",tipLate:"加急件先送，它的倒计时等不了。",preview:(n,name)=>"下一天：第 "+n+" 天 · "+name,short:n=>"零退货！再得 "+n+" 分拿第三颗星：点入口提前放包裹",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
+  otUnlocked:"已解锁加班：没有尽头的班次",need:n=>"第三颗星：零退货，并再多得 "+n+" 分",needClean:"第三颗星：同样的分数，零退货",wrongLost:(n,k)=>"装错 "+n+" 件：第三颗星没了"+(k?" · 已转回 "+k+" 件":""),need2:n=>n?"第二颗星：这一天最多退货 "+n+" 件":"第二颗星：这一天不能有退货",need3:"第三颗星：一件也不送错",need3late:"第三颗星：加急件全部准时",perfect:"完美的一天！",medal:"冲刺奖章！",medalNeed:n=>"冲刺奖章：再得 "+n+" 分 · 早点按「提前放」",failHow:(a,b,r,m)=>"送达 "+a+"/"+b+" 件 · 退货 "+r+"/"+m+" 件",tipWrong:"先看下一件的颜色，到道岔前拨好。",tipLate:"加急件先送，它的倒计时等不了。",preview:(n,name)=>"下一天：第 "+n+" 天 · "+name,short:n=>"零退货！再得 "+n+" 分拿第三颗星：点入口提前放包裹",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
 };
 const L=lang=>T[zh(lang)?"zh":"en"];
 const starGlyphs=n=>"★".repeat(clampStars(n))+"☆".repeat(3-clampStars(n));
@@ -106,7 +106,9 @@ TRACK.TEXT=T;
 // The ready card names the selected day's pass rule and medal (e15c1dcc fix 5), and after a failed try of that day keeps
 // the one-line reason (fix 6).
 TRACK.ready=lang=>{const t=L(lang),kb=!matchMedia?.("(pointer:coarse)")?.matches,sel=TRACK.selected||0,m=maps()[sel],r=window.mwTrackResult;
- const rule=m?t.rule(m.noFail?0:m.maxReturns||5,m.target||0,(m.parcels&&m.parcels.count)||0):"",why=m&&r&&r.mapId===m.id&&!r.done?t.lastWhy(m.maxReturns||5):"";
+ // Rule J2 (director 22:03Z): the card before the day names what the third star needs (a perfect day: no wrong truck,
+ // and on an express day no late box), the same rule the sim scores.
+ const rule=m?t.rule(m.noFail?0:m.maxReturns||5,m.target||0,(m.parcels&&m.parcels.count)||0,!!(m.parcels&&m.parcels.express)):"",why=m&&r&&r.mapId===m.id&&!r.done?t.lastWhy(m.maxReturns||5):"";
  return {kicker:t.kicker,desc:t.desc(kb),short:t.intro,rule,why,start:(TRACK.selected||0)>maps().length?t.startOT:(TRACK.selected||0)===maps().length?t.startDaily:t.start((TRACK.selected||0)+1),classic:t.classic,track:t.track};};
 TRACK.goalText=lang=>L(lang).goal(store.total(),maps().length*3);
 TRACK.labels=lang=>{const t=L(lang);return {next:t.next,all:t.all};};
@@ -186,6 +188,9 @@ TRACK.resultText=lang=>{
  const r=window.mwTrackResult;if(!r)return null;const t=L(lang),m=mapById(r.mapId),i=Math.max(0,maps().indexOf(m)),last=store.last&&store.last.mapId===r.mapId?store.last:null;
  const stars=r.done?clampStars(r.stars):0,ot=!!(m&&m.endless);
  const parts=[ot?t.otDelivered(r.delivered||0):t.delivered(r.delivered||0,r.total||0),t.returns(r.returns||0)];
+ // parcel-8 (director 18:01Z and 18:10Z B4): beside the returns, a wrong truck is named with the star it cost; on a
+ // forgiving day the boxes sent round are counted too, so 「退货 0 件」 never stands alone after a miss.
+ if(!ot&&(r.wrong|0)>0)parts.push(t.wrongLost(r.wrong|0,r.forgiven|0));
  const ex=(r.expressOk||0)+(r.expressLate||0);if(ex)parts.push(t.express(r.expressOk||0,ex));
  if(last&&last.best>stars)parts.push(t.best(last.best));
  // The score target itself is on the meta line (TRACK.metaText); here a new best, or the best to beat.
