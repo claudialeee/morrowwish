@@ -86,7 +86,7 @@ for (const lang of ['zh', 'en']) {
   {
     const env = load(lang, { fish: 5 }); const b = openCard(env, { mood: 'playful' });
     const chip = treatChip(cardHtml(env));
-    check((zh ? /🐠1 · 一定成功 · 无 S/ : /🐠1 · Always works · no S/).test(chip), lang + ': non-Hungry Treat chip reads 🐠1 · always works · no S');
+    check((zh ? /🐠1 · 一定成/ : /🐠1 · sure/).test(chip), lang + ': non-Hungry Treat chip reads 🐠1 · sure (hard bar B: short)');
     env.window.CBBefriend.choose(b, 'treat');
     check(!!b.befriendResult && b.befriendResult.right === false && b.befriendResult.sure === true, lang + ': non-Hungry Treat always befriends, as a sure pick');
     check(env.window.State.S.fish === 4, lang + ': sure Treat costs 1 fish (5 → ' + env.window.State.S.fish + ')');
@@ -94,7 +94,7 @@ for (const lang of ['zh', 'en']) {
   for (const [fish, mood] of [[0, 'playful'], [0, 'hungry'], [0, 'shy']]) {
     const env = load(lang, { fish }); const b = openCard(env, { mood });
     const chip = treatChip(cardHtml(env));
-    check((zh ? /求它跟你走[ ·]*免费 · 无 S、无金币/ : /Ask it along[ ·]*free · no S, no coins/).test(chip), `${lang}: ${fish} fish on a ${mood} cat: Treat reads ask-along`);
+    check((zh ? /求它跟你走[ ·]*免费 · 无 S/ : /Ask it along[ ·]*free · no S/).test(chip), `${lang}: ${fish} fish on a ${mood} cat: Treat reads ask-along`);
     env.window.CBBefriend.choose(b, 'treat');
     check(!!b.befriendResult && b.befriendResult.askAlong === true && b.befriendResult.right === false, `${lang}: ${fish} fish ${mood}: ask-along befriends, never a right read`);
     check(env.window.State.S.fish === fish, `${lang}: ask-along spends no fish`);
@@ -312,7 +312,7 @@ for (const lang of ['zh', 'en']) {
     B.choose(b, 'soothe');
     const out = new env.Game().gradeBattle(Object.assign(b, { testGrade: 'S' }));
     check(b.befriendResult?.readFish === 2 && out.grade === 'S', lang + ': a naturally Shy cat keeps the full S and read fish for a right Soothe (' + out.grade + ', ' + b.befriendResult?.readFish + ')');
-    check((zh ? /读对了，不花鱼/ : /Read right: no fish spent/).test(html), lang + ': the foot says 「读对了，不花鱼」 / "Read right: no fish spent"');
+    check(!/cbb-foot/.test(html), lang + ': hard bar B (day7): the card has no reward footer');
   }
   {
     const env = load(lang, { catchCount: 3, fish: 5, element: 'grass' });
@@ -397,8 +397,8 @@ for (const lang of ['zh', 'en']) {
   {
     const env = load(lang, { catchCount: 3, fish: 5 }); const b = openCard(env, { mood: 'hungry' });
     const html = cardHtml(env), foot = (html.match(/cbb-foot">([\s\S]*?)<br>/) || ['', ''])[1];
-    check((zh ? /饿了：喂 🐠1 才算读对（拿到 S 会补回 1 条）/ : /Hungry: the right read is a 🐠1 Treat \(an S gives that fish back\)/).test(foot) && !/不花鱼|no fish spent/.test(foot),
-      lang + ': day5c 1: the Hungry first card foot says the right read costs 🐠1 (' + foot.slice(0, 60) + ')');
+    check(!/cbb-foot/.test(html) && /data-approach="treat"[\s\S]*?cbb-price">🐠1</.test(html),
+      lang + ': day5c 1 / hard bar B: no footer; the Hungry card\'s Treat button says it costs 🐠1');
     const fish0 = env.window.State.S.fish; env.window.CBBefriend.choose(b, 'treat');
     const pl = openCard(load(lang, { catchCount: 3, fish: 5 }), { mood: 'playful' });
     check(!!pl, lang + ': harness ok');
@@ -508,7 +508,7 @@ for (const lang of ['zh', 'en']) {
     check((zh ? /看它的心情，选同色的卡/ : /Read its mood, pick the same color/).test(html) && !(zh ? /它饿了：喂小鱼干/ : /It's hungry: give a fish/).test(html),
       lang + ': J2: the fight-1 line teaches the read without naming the answer');
     const foot = (html.match(/<p class="cbb-foot">([\s\S]*?)<\/p>/) || [, ''])[1];
-    check(!/喂|Treat|fish/i.test(foot.replace(/<[^>]+>/g, '')) && (zh ? /S/ : /S/).test(foot), lang + ': J2: the fight-1 card foot does not name the answer (' + foot.replace(/<[^>]+>/g, ' ').trim().slice(0, 60) + ')');
+    check(!/cbb-foot/.test(html), lang + ': J2 / hard bar B: the fight-1 card has no footer, so nothing names the answer');
     const col = id => ((html.match(new RegExp('data-approach="' + id + '"[^>]*style="--mood:(#[0-9a-f]+)')) || [])[1]);
     const M = env.window.CBBefriend.MOODS;
     check(col('treat') === M.hungry.color && col('play') === M.playful.color && col('soothe') === M.shy.color,
@@ -589,7 +589,7 @@ for (const lang of ['zh', 'en']) {
   check(/finish line starts, never only after it ends[\s\S]{0,200}manualTutorialSeen: true/.test(bs), 'b2-sloppy zh: the tutorial counts as seen when the finish line starts');
   check(/f === this\.me\(\) && \(!this\.coach\?\.short \|\| \(this\.enemies \|\| \[\]\)\.some\(e => this\.warnCue\(e, f\)\)\)\) this\._coachDodged = true/.test(bs), 'supervisor 3: the coach dodge counts only at a 「！」');
   check(/m&&m\.pinned\)return zh\?'💥 必杀已就绪：点「必杀技」'/.test(g), 'hard bar A: fights 1-2 teach no S, so the Ultimate line only says where it is');
-  check(/用必杀收尾了，这次没有 S/.test(v), 'supervisor 6: the lesson foot drops the S promise after an Ultimate KO');
+  check(!/cbb-foot/.test(v), 'hard bar B (day7): no card footer at all, so no S promise to drop after an Ultimate KO');
 }
 
 // ---- NEXT-ROUND-PLAN rev 5 K2 (supervisor FAIL on 141871da7 item 3), red first on 9108c42ce ----

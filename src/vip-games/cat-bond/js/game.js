@@ -1642,7 +1642,7 @@ class Game {
       hpbar.setAttribute('aria-label',en?'Wild cat spirit: empty it to befriend':'野猫斗志：打空就收服');
       // One clear bar per wild cat (scorer A at 72dbbc75: two unlabelled bars, which one befriends?): this one is named.
       const spiritLabel=document.getElementById('battle-spirit-label');
-      const spiritText=en?'Spirit · empty = befriend':'斗志 · 打空就收服';
+      const spiritText=en?'Spirit':'斗志';   // hard bar B: a label; the coach line says what to do
       if(spiritLabel&&spiritLabel.textContent!==spiritText)spiritLabel.textContent=spiritText;
       hpbar.setAttribute('aria-valuenow',String(Math.round(pct)));
     }
@@ -1752,7 +1752,8 @@ class Game {
       // After the practice lines, the same card keeps the ONE next goal on screen for the rest of the fight
       // (GAMEPLAY-PLAN addendum, day4: criterion 2 returned because the player did not always know what to do next).
       const goal=!step&&!showcase?this.battleGoalLine(b):'';
-      coachCard.hidden=(!step&&!showcase&&!goal)||this.battleHelpOpen;
+      // Hard bar B (day7): while the 「继续攻击，收服它！」 banner pops, it is the one goal line on screen.
+      coachCard.hidden=(!step&&!showcase&&!goal)||this.battleHelpOpen||(b._captureBanner>0&&!b.captureSeq&&!b.befriendPick&&!b.befriendResult);
       coachCard.classList.toggle('is-goal',!!goal);
       if(step||showcase||goal){
         const chinese=window.MorrowwishI18n?.get?.()==='zh';

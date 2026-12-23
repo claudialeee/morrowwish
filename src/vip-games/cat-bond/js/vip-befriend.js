@@ -66,7 +66,8 @@ function setMood(b,mood,why){
  // notice filter keeps 心情变了 / Mood changed, and it stays up long enough to read.
  // Rule H1: the cause, in the same line (a close dodge, a long combo, an Ultimate).
  const cause={dodge:['险险躲开了 → ','Close dodge → '],combo:['连击 8 → ','8-hit combo → '],ult:['必杀吓到它了 → ','Your Ultimate scared it → ']}[why];
- b.game?.toast?.(en()?'💭 '+(cause?cause[1]:'')+'Mood changed: '+M.en+' · '+M.hintEn:'💭 '+(cause?cause[0]:'')+'心情变了：'+M.zh+' · '+M.hintZh);
+ // Hard bar B (day7): one short line; the card's mood bubble carries the tell.
+ b.game?.toast?.(en()?'💭 '+(cause?cause[1]:'')+'Mood changed: '+M.en:'💭 '+(cause?cause[0]:'')+'心情变了：'+M.zh);
 }
 P.vipInitMood=function(){
  if(this.vipMood)return;
@@ -163,7 +164,7 @@ function choose(b,id,timeout=false){
  // The notice says what was spent (scorer A at 94a31cc6), and the fight's 🐠 chip pops it.
  let paid='';
  if(mode==='read'||mode==='sure'){const price=treatPrice(b);window.State.S.fish-=price;b.game?.refreshHUD?.();fishPop(b,-price);
-  paid=en()?' · −'+price+' fish ('+window.State.S.fish+' left)':' · −'+price+' 小鱼干（还剩 '+window.State.S.fish+'）';}
+  paid=' · 🐠−'+price;}   // hard bar B: the 🐠 chip pops the count; the notice stays short
  const second=b.befriendPick.second,stake=second&&stakes(b);
  if(mode==='none')return;
  closePick(b);
@@ -184,7 +185,7 @@ function choose(b,id,timeout=false){
   if(readFish&&!b.masteryChallenge)fishPop(b,readFish);
   const E=en();
   b.game?.toast?.((isRight&&scared?(E?'It comes along, still scared of your Ultimate: no S this time.':'它跟你走了，但还被必杀吓着：这次拿不到 S。')
-   :isRight?(E?'Perfect! It trusts you completely.':'完美！它完全信任你了。')+(readFish&&!b.masteryChallenge?(E?' · +2 fish for the read':' · 读对了：+2 小鱼干'):'')
+   :isRight?(E?'Perfect! It trusts you completely.':'完美！它完全信任你了。')+(readFish&&!b.masteryChallenge?' · 🐠+2':'')
    :sure?(E?'Sure thing: it comes along. No S for a paid pick.':'一定成功：它跟你走了。花鱼干交的朋友没有 S。')
    :ask?(E?'It agrees to come along: free, but no S and no coins.':'它答应跟你走了：免费，但没有 S，也没有金币。')
    :(E?'It comes along, a little unsure.':'它跟你走了，还有点犹豫。'))+paid);
@@ -233,7 +234,7 @@ const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries
  const justChanged=!b.masteryChallenge&&!p.second&&!lesson&&mode==='sure'&&m.changes>0&&b.t-(m.changedAt||0)<8;
  const hint=lesson?(E?'Read its mood, pick the same color':'看它的心情，选同色的卡')
   :stake?(E?M.hintEn:M.hintZh)
-  :p.second?(E?M.hintEn+'. Any approach works now.':M.hintZh+'。现在任何方式都可以。'):(E?M.hintEn:M.hintZh);
+  :p.second?(E?'Second try: any pick befriends it':'第二次：怎么选都能交到'):(E?M.hintEn:M.hintZh);   // hard bar B: <= 20 Han
  // Encounter 3 brings in the price (cb-8 line 6): one coach line, only when the player can pay it.
  // The stake is said before the choice (director, day5 P1 condition 1).
  const coach=stake?'<p class="cbb-coach cbb-stake">'+(mode==='none'?(E?'Miss again and it runs · no fish: read its mood':'再错一次它就跑了 · 小鱼干不够：读准心情')
@@ -248,32 +249,22 @@ const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries
   if(!a.cost)return coarse?(E?'free':'免费'):(E?'free · key ':'免费 · 按键 ')+a.key;
   // Supervisor item 5: no S word on the Treat alone, or the chip names the answer on a Hungry card.
   if(mode==='read')return '🐠1';
-  if(mode==='sure')return E?'🐠1 · Always works · no S':'🐠1 · 一定成功 · 无 S';
-  if(mode==='ask')return E?'free · no S, no coins':'免费 · 无 S、无金币';
-  if(mode==='none')return E?'🐠1 · not enough fish':'🐠1 · 小鱼干不够';
+  if(mode==='sure')return E?'🐠1 · sure':'🐠1 · 一定成';
+  if(mode==='ask')return E?'free · no S':'免费 · 无 S';
+  if(mode==='none')return E?'🐠1 · no fish':'🐠1 · 鱼不够';
   return E?'free':'免费';
  };
  const label=a=>a.cost&&mode==='ask'?(E?'Ask it along':'求它跟你走'):(E?a.en:a.zh);
  box.innerHTML='<div class="cbb-card"><div class="cbb-mood'+(lesson?' is-lit':'')+'" style="--mood:'+M.color+'">'+ic('mood-'+m.mood)+
-  '<b>'+(E?'Mood: ':'心情：')+(E?M.en:M.zh)+'</b></div><p class="cbb-title">'+(E?'Its spirit is calm. How will you befriend it?':'它的斗志平静下来了。你要怎样和它交朋友？')+
-  '</p><p class="cbb-hint'+(lesson?' cbb-lesson':'')+'">'+hint+'</p>'+coach+'<div class="cbb-row">'+APPROACHES.map(a=>{
+  '<b>'+(E?'Mood: ':'心情：')+(E?M.en:M.zh)+'</b></div><p class="cbb-title">'+(E?'How will you befriend it?':'怎样和它交朋友？')+
+  // Hard bar B (day7): one line under the title, the coach line when there is one, else the hint.
+  '</p>'+(coach||'<p class="cbb-hint'+(lesson?' cbb-lesson':'')+'">'+hint+'</p>')+'<div class="cbb-row">'+APPROACHES.map(a=>{
    const off=(tried.includes(a.id)&&a.id!==M.approach)||(a.cost&&mode==='none'),cls=lit?(a.id===lit?'is-lit':'is-dim'):(a.cost&&(stake||(justChanged&&!scaredNow))&&mode!=='none'?'is-pulse':'');
    return '<button type="button" data-approach="'+a.id+'" style="--mood:'+colorOf(a.id)+'"'+(cls?' class="'+cls+'"':'')+(off?' disabled':'')+'>'+ic(a.icon)+'<span>'+label(a)+
     '</span><small class="cbb-price">'+chip(a)+'</small></button>';}).join('')+
-  '</div><p class="cbb-foot">'+
-  (b.masteryChallenge?(scaredNow?(E?'Rematch: your Ultimate scared it, so no S this time. No coins or bond here.':'重赛：必杀吓到它了，这次拿不到 S。不发金币和默契。')
-    :(E?'Rematch: the right read is needed for S. No coins or bond here.':'重赛：选对才能拿 S，不发金币和默契。'))
-   :stake?(E?'Last try: the right read or 🐠1 befriends it, no S. A miss sends it back to the grass; it returns next visit.':'最后一次：读对或花 🐠1 都能交上朋友（没有 S）。再错它会躲回草丛，下次还会出现。')
-   :p.second?(E?'Second try: it joins you, but the read bonus and S grade are gone.':'第二次机会：它会跟你走，但没有读心奖励，也拿不到 S。')
-   :scaredNow?(E?'Read right: no fish spent. It is scared, so no read fish and no S this time.':'读对了，不花鱼。它被吓到了，这次没有读心小鱼干，也拿不到 S。')
-   // Rule H2 (rev 148 item 1): on a Hungry card the right read IS the 🐠1 Treat, so the free-read foot would lie.
-   // Rule J2: the fight-1 foot never names the answer; the lit bubble is the source (director 22:07Z cond. 1).
-   :lesson?(b._ultKO?(E?'Right read: +15 bond, +12 coins. The Ultimate finished it, so no S.':'选对了：默契 +15、金币 +12。用必杀收尾了，这次没有 S。')
-    :(E?'Right read: +15 bond, +12 coins, and S is possible.':'选对了：默契 +15、金币 +12，还可以拿 S。'))
-   :m.mood==='hungry'?(E?'Hungry: the right read is a 🐠1 Treat (an S gives that fish back). +15 bond, +12 coins.':'饿了：喂 🐠1 才算读对（拿到 S 会补回 1 条）。默契 +15、金币 +12。')
-   :(E?'Read right: no fish spent. +15 bond, +12 coins, +2 fish, and S is possible.':'读对了，不花鱼：默契 +15、金币 +12、小鱼干 +2，还可以拿 S。'))+
-  // Nothing picks for the player (stranger at 449c9f1f), and the card says so (director, day4 addendum).
-  '<br><span class="cbb-untimed">'+(E?'No time limit: take your time.':'不限时，慢慢选。')+'</span></p></div>';
+  // Hard bar B (day7, barb probe on be8bef062: 6-9 texts on the card): the reward footer and the untimed note are gone;
+  // the result notice says what the pick gave.
+  '</div></div>';
  (document.getElementById('stage')||document.body).appendChild(box);
  // One tap always counts (stranger at fe2be84e: Soothe needed two taps because a tap inside the input
  // guard was dropped). A click needs a fresh press on the button itself, so a fight hold released over the
