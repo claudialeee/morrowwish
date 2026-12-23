@@ -13,6 +13,7 @@ const introIds=new Set(["prologue:P-01","prologue:P-02","prologue:P-03","prologu
 export function classifyPrologue(view){const id=view?.current?.id;if(introIds.has(id)||view?.ending||["epilogue:E-01","epilogue:E-02","epilogue:E-03"].includes(id))return "garden";if(id==="prologue:P-05")return view.objective?.includes("travel:harbor")?"garden":"world";return "world";}
 export function finishCinematicScene(){return {ok:false,reason:"opening-animation-retired"};}
 let active=null;
+function existingArt(f,css){if(typeof document==="undefined")return null;const img=document.createElement("img");img.src=new URL("../../assets/cinematics/prologue/"+f+".webp",import.meta.url).href;img.alt="";img.setAttribute("aria-hidden","true");img.decoding="async";img.style.cssText="display:block;max-width:100%;height:auto;aspect-ratio:1672/941;object-fit:cover;"+css;img.dataset.existingArt=f;return img;}
 function openContext(owner){
  const stage=document.getElementById("stage");if(!stage||owner!==window.State.S)return;
  const root=document.createElement("section");root.id="cb-player-first-intro";root.setAttribute("aria-label",tr("花园里的铃","The garden bell"));root.setAttribute("aria-live","polite");
@@ -23,7 +24,7 @@ function openContext(owner){
  row.style.cssText="display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap";
  for(const b of [play,skip]){b.type="button";b.style.cssText="display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;min-height:44px;padding:5px 10px;border:1px solid #bba780;border-radius:9px;font:inherit;font-size:14px;line-height:1.25;color:#443b2d;background:#fff3dc;max-width:100%;white-space:normal";}
  play.style.background="#536b4d";play.style.color="#fff";row.append(play,skip);
- const arts=["opening-star-bell","opening-split-tongue"].map(id=>slotImage(id,"width:min(220px,60vw);margin:4px auto 0;border-radius:10px"));
+ const arts=[["opening-star-bell","star-bell"],["opening-split-tongue","broken-bell-tongue"]].map(([id,f])=>slotImage(id,"width:min(220px,60vw);margin:4px auto 0;border-radius:10px")||existingArt(f,"width:min(220px,60vw);margin:4px auto 0;border-radius:10px"));/* story-1 OPENING-30S (director 06:30Z item 4): until the painted slots land, the cards show the existing prologue art */
  const fuse=document.createElement("div");fuse.setAttribute("aria-hidden","true");fuse.dataset.introFuse="1";fuse.style.cssText="height:3px;margin:8px auto 0;width:min(220px,70%);border-radius:2px;background:#cdbb9655;overflow:hidden";
  const fuseFill=document.createElement("div");fuseFill.style.cssText="height:100%;width:0;background:#e9b96b";fuse.append(fuseFill);
  root.append(title,...arts.filter(Boolean),body,row,fuse);
@@ -31,13 +32,13 @@ function openContext(owner){
  const label=document.createElement("span");play.append(label);
  // GAMEPLAY-PLAN (b): the first screen is the playable bell (verb 1 on a glowing target, about 1 s after Play).
  // The two lore cards (0, 1) are not shown in the first minute; their lines stay here for the story book.
- let step=2,answered=false,busy=false,disposed=false,timers=[],autoT=0,autoAnim=null,glow=null,hintEl=null;
- /* starbell-10 (plan row 1, A1/A2): the two story cards turn by themselves in 1.8 s each, so the bell is the first input before 5 s, with 17 Han characters / 12 words before it */const AUTO=[1800,1800,0,2500]; // ms a card stays before it turns by itself; 0 = waits for the player (the bell)
+ let step=0/* story-1 OPENING-30S (director 06:30Z): the two story cards come back first, so the title promise is kept by 0:06 */,answered=false,busy=false,disposed=false,timers=[],autoT=0,autoAnim=null,glow=null,hintEl=null;
+ /* starbell-10 (plan row 1, A1/A2): the two story cards turn by themselves in 1.8 s each, so the bell is the first input before 5 s, with 17 Han characters / 12 words before it */const AUTO=[2200,2200,0,2500]; // ms a card stays before it turns by itself; 0 = waits for the player (the bell)
  const later=(fn,ms)=>timers.push(window.setTimeout(()=>{if(!disposed&&owner===window.State.S)fn();},ms));
  function render(){
   const card=answered?3:step;
-  title.textContent=[tr("很久以前","Long ago"),tr("后来","And then"),tr("爪子里的小铃","A bell in your paw"),""][card];
-  body.textContent=[tr("星铃一响，猫就记得回家。","One toll of the Star Bell led cats home."),tr("后来，它碎了。","Then it broke."),"",tr("你只摇了一下，却响了两声","You rang once. It rang twice")][card];
+  title.textContent=["","",tr("爪子里的小铃","A bell in your paw"),""][card];/* director 06:38Z card-1 text says "now": the old 很久以前 / 后来 headings would contradict it, so the two picture cards carry their one line only */
+  body.textContent=[tr("如今星铃不响，走散的猫回不了家。","Now the bell is silent, and lost cats can't get home.")/* director 06:38Z sign-off condition: card 1 states the consequence, not the title again */,tr("星铃碎了，铃舌断成两半。","The Star Bell broke, and its tongue snapped in two."),tr("小铃里，藏着星铃的半截铃舌。","Your little bell holds half of the Star Bell's tongue."),tr("第二声是谁？找到它，就知道我是谁。","Who rang back? Find them, and I'll know who I am.")][card];/* story-1 OPENING-30S items 2 and 4: one sentence a card, at most 20 Han */
   label.textContent=[tr("后来呢？","And then?"),tr("睁开眼睛","Open your eyes"),tr("点它摇一下","Tap to ring"),tr("去找回铃的猫","Find who rang back")][card];
   title.hidden=!title.textContent;body.hidden=!body.textContent;
   skip.textContent=tr("跳过","Skip");skip.hidden=card===2;bell.hidden=card!==2;bell.style.width=bell.style.maxWidth=card===2?"56px":"26px";bell.style.height=bell.style.maxHeight=card===2?"60px":"28px";

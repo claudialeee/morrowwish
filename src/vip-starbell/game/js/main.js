@@ -192,7 +192,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const tagline=document.querySelector('.cb-intro-tagline');
     if(tagline)tagline.textContent=en?'When the Star Bell rang, every cat could find home. Then it broke.':'星铃一响，猫都找得到家。后来，它碎了。';
     const who=document.getElementById('cb-intro-who');/* story-1 (director 06:04Z fix 3): the first screen says plainly that you are a cat */
-    if(who)who.textContent=en?'You are Sunny, a little cat.':'你是小猫小曦。';
+    if(who)who.textContent=en?'You are Sunny, a little cat who remembers nothing.':'你是小猫小曦，什么都不记得了。';/* OPENING-30S item 1 */
     const kicker=document.querySelector('.cb-save-picker-kicker');
     if(kicker)kicker.textContent=en?'Save Archive':'存档';
     document.getElementById('intro-slot-close')?.setAttribute('aria-label',en?'Close':'关闭');
