@@ -2809,7 +2809,7 @@ class CaptureBattle {
   skillQ(f, aim) {
     /* review r1 #4: fight 1 hides these buttons, and the keys obey the same rule for the player's cat */if(this._guidedGuardian&&this._firstSafe&&(f||this.me?.())===this.me?.())return false;/* review r2 #1: keys and buttons call with no cat */
     f = f || this.me(); if (f.cd.q > 0 || f._castRoot>0 || f._beamRoot>0) return false;
-    if (f === this.me()) this._sbMineAt = this.t || 0; // story-1 round 11: the player's own skill can finish a hand-claw fight
+    if (f === this.me()) this._sbMineAt = (this.t || 0) + 1.5; // story-1 round 11: the player's own skill can finish a hand-claw fight (its hit lands after the wind-up, up to 1.4 s)
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me()) this._coachUsedSkill = true;      // coach: step 3
     const sk = f.qSkill;
@@ -3663,7 +3663,7 @@ class CaptureBattle {
   skillE(f, aim) {
     /* review r1 #4: fight 1 hides these buttons, and the keys obey the same rule for the player's cat */if(this._guidedGuardian&&this._firstSafe&&(f||this.me?.())===this.me?.())return false;/* review r2 #1: keys and buttons call with no cat */
     f = f || this.me(); if (f.cd.e > 0 || f._castRoot>0 || f._beamRoot>0) return false;
-    if (f === this.me()) this._sbMineAt = this.t || 0;
+    if (f === this.me()) this._sbMineAt = (this.t || 0) + 1.5;
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     const sk = f.eSkill;
     if(sk&&(sk.kind==='heal'||sk.kind==='buff')){
@@ -6456,7 +6456,7 @@ class CaptureBattle {
     const ph=window.SBPounce?.pounceHit?.(this,e);if(ph)scaled*=ph.mul;/* starbell-10: x0.4 through the fight-1 armour, x3 in a counter window */
     if (this._firstSafe && e.maxhp) scaled = Math.min(scaled, (e._sbCapHp||e.maxhp) * .22);/* starbell-10: the cap stays at 22% of the pre-resize spirit */
     // VIP stranger run 09:12Z: the guided first fight needs at least 3 player attacks before it can end.
-    e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(this._guidedGuardian&&this.coach)?e.maxhp*.15*(this.coach.steps.length-this.coach.i-(this.coach.steps[this.coach.i]?.key==='attack'&&!(this._coachAttacked>=1)?1:0)/* review s9 r4 #2: the attack lesson's counted hit may drop one floor */):(this._guidedGuardian&&this._firstSafe&&(this._sbDodges|0)<2)?e.maxhp*[.5,.12][this._sbDodges|0]/* story-1 (FUN-CHECK r5): 2 toughness segments, so fight 1 ends after 2 dodges *//* starbell-5: it survives until its one unprompted lunge has played */:(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3))?1:0, this.finishPickFloor?this.finishPickFloor(e,isDot):0, this.sbHandFloor?this.sbHandFloor(e,e.hp-scaled):0/* story-1 round 11 */, e.hp - scaled);
+    e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(this._guidedGuardian&&this.coach)?e.maxhp*.15*(this.coach.steps.length-this.coach.i-(this.coach.steps[this.coach.i]?.key==='attack'&&!(this._coachAttacked>=1)?1:0)/* review s9 r4 #2: the attack lesson's counted hit may drop one floor */):(this._guidedGuardian&&this._firstSafe&&(this._sbDodges|0)<2)?e.maxhp*[.5,.12][this._sbDodges|0]/* story-1 (FUN-CHECK r5): 2 toughness segments, so fight 1 ends after 2 dodges *//* starbell-5: it survives until its one unprompted lunge has played */:(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3&&(this._sbMissed|0)<3/* story-1 round 11 (script check #3): the 3-miss guard also lifts the 3-claw floor, so a player who never claws is not stuck at 1 HP */))?1:0, this.finishPickFloor?this.finishPickFloor(e,isDot):0, this.sbHandFloor?this.sbHandFloor(e,e.hp-scaled):0/* story-1 round 11 */, e.hp - scaled);
     // VIP (PA 09:38Z): the guided first win lands on a slow-motion final hit.
     if (this._firstSafe && e.hp <= 0 && !this._finalSlowmo) { this._finalSlowmo = true; this.slowmo = Math.max(this.slowmo || 0, 1.1); this.flash = Math.max(this.flash || 0, .25); this.shakeT = Math.max(this.shakeT || 0, .3); this.vfx?.text?.(e.x, e.y - 60, window.MorrowwishI18n?.get?.() !== 'zh' ? 'Final hit!' : '最后一击！', '#fff1b8', 24); }
     // PROGRESS-GATED SPECIAL (playtest P0): charge the enemy's must-dodge special in
