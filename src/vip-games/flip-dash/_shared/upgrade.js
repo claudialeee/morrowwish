@@ -581,9 +581,18 @@ function say(en,cn,life,then){toast={en,cn,life:life||1.4,then:then||null};}
 // the cost notices, an earlier lost line: lq) and no crash on screen, so a line is never stale or dropped.
 // Where a no-tap run from S0 dies within n steps: its cause and the runner's x at the hit (null if it lives).
 const doomAt=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,false,null);if(T.dead)return{cause:T.dead,x:PX+T.dist};if(T.cleared)return null;}return null;};
-// At the hit x (the runner's x, within BLOCK_W+HIT of the block it hit) blocks cover both rails and none covers the
-// middle (review 40: a 3-high wall or a middle block is not a pass-through pair): no side is open, the middle is.
-const pairAt=x=>{const near=W.blocks.filter(b=>Math.abs(b.x-x)<=BLOCK_W+HIT+R),on=y=>near.some(b=>Math.abs(b.y-y)<BLOCK_H+HIT);return on(CEIL)&&on(FLOOR)&&!on(268);};
+// "No side is open, go through the middle", proved by the sim (review 42, not by the block layout): the no-tap run dies
+// on a block at x d; the same runner set on the other rail (no shield) dies within BLOCK_W+HIT+R of d too; and one flip within 30
+// steps carries it alive past d+120 while it is off both rails as it crosses d.
+// One flip within 30 steps (the doomed() horizon), not only now: in a boost the prompt comes early and the pass-through
+// flip is a little later, so the line names the way ("mid-flip"), not the moment.
+const midWay=(S0,W)=>{const d=doomAt(S0,W,30);if(!d||d.cause!=="block")return false;const sp=BLOCK_W+HIT+R,e=d.x+sp;
+ const O=clone(S0),up=O.g?O.g==="f":O.dir>0;O.g=up?"c":"f";O.y=up?CEIL:FLOOR;O.dir=up?-1:1;O.vy=0;O.shield=0;
+ while(!O.dead&&!O.cleared&&PX+O.dist<=e)step(O,W,STEP,false,null);if(!O.dead||PX+O.dist<d.x-sp)return false;
+ for(let k=0;k<=30;k++){const T=clone(S0);let ok=true,mid=false;for(let i=0;i<k;i++)step(T,W,STEP,false,null);if(T.dead)break;
+  step(T,W,STEP,true,null);while(!T.dead&&!T.cleared&&PX+T.dist<=d.x+120){const x0=PX+T.dist;step(T,W,STEP,false,null);if(x0<d.x&&PX+T.dist>=d.x)mid=T.g==="";}
+  if(T.dead)ok=false;if(ok&&mid)return true;}
+ return false;};
 const cueUp=()=>!!(toast&&toast.life>1e-6&&(toast.fk||toast.tw||toast.wn||toast.lq||toast.gd||toast===nowT));
 const airGone=()=>{if(!W.lv.rule||!W.lv.rule.air)return false;const RX=PX+S.dist;for(let i=0;i<W.stars.length;i++)if(W.stars[i].air&&!S.sg[i]&&W.stars[i].x<RX-STAR_R)return true;return false;};
 const timeGone=()=>S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9;
@@ -723,8 +732,8 @@ tick(dt){
   else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,30)&&flipSafeIn(S,W,3,24)){
    const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;
    // Scorer A item 3: where the block it would hit has a partner on the other rail the generic line does not help: it names
-   // the way through (review 39: only for the hit doomed() found, not the nearest pair ahead).
-   const dA=doomAt(S,W,30),b2=!!(dA&&dA.cause==="block"&&pairAt(dA.x));say(m?m.en:b2?"BOTH SIDES: FLIP NOW, GO THROUGH THE MIDDLE":"TAP TO FLIP",m?m.cn:b2?"两边都有：现在翻，从中间穿过":"点一下 · 翻转",9);toast.gd=1;if(Array.isArray(W.lv.guide)){tgtY=S.g==="f"?CEIL:FLOOR;tgtT=0;}}
+   // the way through (review 39/42: only when midWay proves it on the sim).
+   const b2=midWay(S,W);say(m?m.en:b2?"BOTH SIDES BLOCKED: GO THROUGH THE MIDDLE MID-FLIP":"TAP TO FLIP",m?m.cn:b2?"两边都有：翻转途中从中间穿过":"点一下 · 翻转",9);toast.gd=1;if(Array.isArray(W.lv.guide)){tgtY=S.g==="f"?CEIL:FLOOR;tgtT=0;}}
   // Slow to 20% in the last 12 steps a tap still saves (it was the last 12 steps before the crash, when a tap no longer
   // could): a prompt alone never changes the pace of a player who taps in time.
   if(guideOn&&!flipSafeIn(S,W,15,24))dt*=.2;
