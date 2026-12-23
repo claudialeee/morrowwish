@@ -436,7 +436,9 @@ function createMode(api){
      guide={kind:"switch",id:p.to,text:gDone.flip?t().gFlip2:t().gFlip,key:"flip",pid:p.id};return;}}}
   // Day 2 opens like day 1: the belt waits at the first decision on each switch, the new switch on its own.
   // The switch that opens with the pink bay is always taught once, at its first pink box (e15c1dcc fix 4).
-  if(d===1){const isNew=id=>id===map.newSw||!!(map.closed&&map.closed.nodes.includes(id));for(const p of s.parcels){if(p.from===p.to||node(p.to).type!=="switch"||(gDone["sw:"+p.to]|0)>=(isNew(p.to)?2:1))continue;
+  // parcel-10 (C f244cf3c deciding fix 2): the Day 2 switch coach (and its 「这件已经对了」 line) waits for a real mistake,
+  // a box at a wrong truck, so the switch decision Day 2 adds stays the player's. Day 1 keeps its full tutorial.
+  if(d===1&&(gDone.d2miss|0)>0){const isNew=id=>id===map.newSw||!!(map.closed&&map.closed.nodes.includes(id));for(const p of s.parcels){if(p.from===p.to||node(p.to).type!=="switch"||(gDone["sw:"+p.to]|0)>=(isNew(p.to)?2:1))continue;
     if((gDone.flip2|0)>=2&&!isNew(p.to))continue;
     // The belt keeps running under this coach, so it comes about 2 s before the box reaches its switch, only for the
     // nearest box riding in, and never while another box is on the tile.
@@ -558,7 +560,7 @@ function createMode(api){
     api.burst(x,y,COL[p.colour]||COL[0],15);sfx(st>0&&st%4===0?"perfect":"sort");api.vibrate?.(8);
     if(p.kind==="mystery")mysteryOk++;window.mwMiniDelivered=s.delivered|0;
     api.event("parcel_sorted",{input:"click",color:p.colour,delivered:s.delivered,kind:TK(p.kind),shift:Math.min(sel(),4)+1});break;}
-   case"wrong":{if(e.landed){const [lx2,ly2]=at(g,e.truck);api.burst(lx2,ly2,"#f67f97",9);break;}
+   case"wrong":{if(sel()===1&&!map.daily&&!map.endless)gDone.d2miss=(gDone.d2miss|0)+1;if(e.landed){const [lx2,ly2]=at(g,e.truck);api.burst(lx2,ly2,"#f67f97",9);break;}
     const q0=e.truck?null:sim.pos(p),[x,y]=e.truck?at(g,e.truck):q0?g.toPx(q0.x,q0.y):[g.w/2,g.h/2],first=!e.forgiven&&!e.lost&&!gDone.wrong&&sel()<=2,gm=map.noFail||map.passAtCap?0:s.maxReturns||5;
     say([e.forgiven?t().forgiven:e.lost?t().lost:first?t().gWrong(gm):e.early?t().wrongWay:t().wrong,...lostStars(!e.forgiven,e.forgiven||first&&!gm)].join(" · "),BAD,first?3.2:2.4);if(!e.forgiven&&!e.lost)gDone.wrong=1;
     // The return counted at the wrong branch is named on the box itself, in the frame the HUD count goes up (director fix 5).
@@ -620,7 +622,7 @@ function createMode(api){
   const tr=nx&&nx.colour!=null?Object.values(s.trucks).find(x=>x.colour===nx.colour):null;
   if(tr&&tr.away>0&&!gDone.risk&&!guide){if(riskArm>s.t){gDone.risk=1;sim.rush();return;}riskArm=s.t+2.5;say(t().gRisk,COL[1],2.2);sfx("hold");return;}
   // A refused call never leaves the belt held under the NEXT NOW coach.
-  if(!sim.rush()){unhold("call");if(s.phase==="play"&&toCome()>0)say(sim.callIn&&sim.callIn()>0?t().coolN(Math.ceil(sim.callIn())):t().cool,COL[1],1.6);}}
+  if(!sim.rush()){unhold("call");if(s.phase==="play"&&toCome()>0){const ci=sim.callIn?sim.callIn():0;say(ci>0?t().coolN(Math.ceil(ci)):t().cool,COL[1],ci>0?Math.max(.3,ci):1.6);}}}
  return{
   init(){
    const MS=TRACK.MAPS||[];

@@ -57,7 +57,7 @@ function shareOptions(){return{title:names[id],score:Math.floor(score),url:getLi
 shareTop.onclick=()=>window.MorrowwishSocialShare?.open(shareOptions());
 function refreshShare(){if(window.MWGamePix)return;window.MorrowwishSocialShare?.render(extras.querySelector("#lab-share"),shareOptions());}
 window.addEventListener("morrowwish-language-change",()=>{paintGoal();paintNext();replayLabel();if(!extras.hidden){refreshShare();paintResult();}});
-const zhNames={"flip-dash":"翻转冲刺","parcel-panic":"快递大作战","tiny-town":"不再有星期一：小镇","pocket-aquarium":"口袋水族馆"};
+const zhNames={"flip-dash":"翻转冲刺","parcel-panic":"包裹大作战","tiny-town":"不再有星期一：小镇","pocket-aquarium":"口袋水族馆"};
 function paintNext(){if(window.MWGamePix||self!==top)return;const box=extras.querySelector("#lab-next");let a=box.querySelector(".lab-next");
  if(!a){a=document.createElement("a");a.className="lab-next";a.href="/vip/content/"+next+"/";a.onclick=()=>event("next_game_click");box.append(a);}
  a.textContent=language()==="zh"?"下一款："+zhNames[next]+" →":"TRY NEXT: "+names[next].toUpperCase()+" →";}
