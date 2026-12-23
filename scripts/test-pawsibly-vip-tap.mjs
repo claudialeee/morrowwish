@@ -178,7 +178,7 @@ check('A7 zh6/en5: the suspicion bar is labelled with its fill, and its rule sho
 check('A8 en3: the watched x6 fish note names the fish and what to crash',()=>{
  const g=boot({seed:{act:{tut:1,unlocked:8}}});let st=0;for(;st<g.test.stages.length;st++){g.test.goStage(st);if(g.s().guard)break}const s=g.s();assert.ok(s.guard,'a room with a guarded fish');
  s.started=true;s.owner.mode='dwell';s.owner.t=1e9;place(g,s.guard.x+.5,s.guard.y+2.2>6.5?s.guard.y-2:s.guard.y+2);g.test.step(1/60);
- assert.match(g.test.coach(),/The ×6 fish by the owner: crash a pot to lure them, then grab/);
+ assert.match(g.test.coach(),/The ×6 fish by the owner: crash a pot to lure them first/);
 });
 check('A9 en4: pots are labelled on first sight, and again when the fish are in but points are short',()=>{
  for(const [lang,txt] of [['en','Pot: tap to knock'],['zh','花盆：点它碰倒']]){const g=boot({lang}),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,2.5);g.tap(1.5,3.5);g.test.step(.5);
@@ -420,6 +420,16 @@ check('S13-2 (supervisor): the pot label box never covers a fish, the x6 fish, a
    for(const [f,r,what] of av){const [fx,fy]=tall?[f.y*84,f.x*84]:[f.x*84,f.y*84];
     assert.ok(Math.hypot(Math.max(b.x0-fx,0,fx-b.x1),Math.max(b.y0-fy,0,fy-b.y1))>=r,w+' '+lang+': label box '+[b.x0,b.y0,b.x1,b.y1].map(Math.round)+' covers '+what+' at '+[f.x,f.y]+' (cat '+[x,y]+')')}}
   assert.ok(n>10,'scenario: the label showed')}
+});
+
+check('BAR-B (PLAN.md): while playing, at most 2 instruction texts show at once (the coach row first), each at most 20 Han / 12 words',()=>{
+ const g0=boot(),T=g0.test.strings,han=x=>(x.match(/[\u4e00-\u9fff]/g)||[]).length,wd=x=>x.trim().split(/\s+/).filter(w=>/[A-Za-z]/.test(w)).length;
+ const inPlay=k=>/^(tut_|hint_|c_|d2_|d2n_|intro_|goal|flap)/.test(k)||['coach','turnSee','riskyTap','boxSee','potSee','guardSee','guardLocked','guardLure','hatchSee','star3Lost','star3Susp','closeAgain','holdStill','letGo','innocent','suspNote1','suspNote3','lureHint','tutFroze','tutSkipped'].includes(k);
+ for(const k of Object.keys(T.zh).filter(inPlay)){for(const l of String(T.zh[k]).split('\n'))assert.ok(han(l)<=20,'zh '+k+' is '+han(l)+' Han: '+l);for(const l of String(T.en[k]??'').split('\n'))assert.ok(wd(l)<=12,'en '+k+' is '+wd(l)+' words: '+l)}
+ assert.ok(!/旧地重查/.test(JSON.stringify(T.zh)),'no designer term on screen');
+ for(const lang of ['zh','en'])for(const st of [0,1,6]){const g=boot({seed:{act:{tut:1,unlocked:8}},lang}),t=g.test;if(st)t.goStage(st);const s=g.s();s.started=true;let max=0,n=0;
+  for(let i=0;i<240;i++){if(i%40===0){const f=s.fish.find(f=>!f.taken);if(f)g.tap(f.x,f.y)}if(i===20)s.note={k:'boxSee',t:s.time};t.step(1/60);g.fonts.length=0;t.draw(1000+i*16);max=Math.max(max,s.texts??9);n++}
+  assert.ok(max<=2,lang+' stage '+st+': '+max+' instruction texts at once')}
 });
 
 const bad=results.filter(r=>r[0]!=='ok');

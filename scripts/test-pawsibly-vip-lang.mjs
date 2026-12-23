@@ -29,6 +29,7 @@ const cases=[
   ["navigator.language alone (zh-HK) gives zh",{navigator:{language:"zh-HK"}},"zh"],
   ["no navigator gives en",{},"en"],
   ["a saved zh with en-US gives zh",{saved:"zh",navigator:{languages:["en-US"],language:"en-US"}},"zh"],
+  ["bar C: the homepage chose en (saved) with a zh-CN browser gives en",{saved:"en",navigator:{languages:["zh-CN"],language:"zh-CN"}},"en"],
   ["?lang=en with zh-CN gives en",{search:"?lang=en",navigator:{languages:["zh-CN"],language:"zh-CN"}},"en"],
 ];
 let failed=0;
