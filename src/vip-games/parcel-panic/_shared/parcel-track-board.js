@@ -249,7 +249,7 @@ function createMode(api){
   for(const id of trIds){const [x,y]=at(g,id),tr=s.trucks[id]||{},ci=tr.colour!=null?tr.colour:node(id).colour,w=truckW(g,id),away=tr.away>0;
    fit(x,y-th*.22,t().colour[ci]||"",Math.max(15,Math.round(cell*.25)),away?pl.sub:pl.text,w-8);
    const cap=tr.cap!=null?tr.cap:node(id).cap,ow=outWhy[id];
-   fit(x,y+th*.2,away?(ow&&ow.b!=null&&(node(id).away||0)-tr.away<1.5?(ow.shipped?t().sentOut:t().fullOut)(ow.b):t().out(Math.max(1,Math.ceil(tr.away/((s.spawned|0)>=(s.total|0)?2:1))))):ow&&ow.back>s.t&&!(tr.load|0)?t().newTruck(cap):(tr.load|0)+"/"+cap,Math.max(18,Math.round(cell*(away?.26:.36))),away?pl.sub:pl.text,w-8);}
+   fit(x,y+th*.2,away?(ow&&ow.b!=null&&(node(id).away||0)-tr.away<1.5?(ow.shipped?t().sentOut:t().fullOut)(ow.b):t().out(Math.max(1,Math.ceil(tr.away/(toCome()===0?2:1))))):ow&&ow.back>s.t&&!(tr.load|0)?t().newTruck(cap):(tr.load|0)+"/"+cap,Math.max(18,Math.round(cell*(away?.26:.36))),away?pl.sub:pl.text,w-8);}
  }
  // The bay strip (director 15:34Z gap 1): per bay, "Send now" (+sendPts, next truck in sendAway s) and "Wait till full"
  // (+20, belt backs up), each at least 44 CSS px, below the belt and never over it. Columns follow the trucks left to right.
@@ -450,7 +450,9 @@ function createMode(api){
   // A player who already sorts on their own (three boxes in) still gets the call guide.
   // parcel-8b2: Day 1 has 8 boxes, so "10 s in and 4 still to come" left about a 1 s window and the teach could be
   // missed (the NEXT NOW button stays hidden until it). It now opens after two gaps with 3 still to come.
-  if(d===0&&((gDone.flip|0)>=2||s.delivered>=3)&&!gDone.call&&!(s.rushes|0)&&s.t>=Math.min(10,(map.parcels.first||0)+2*(map.parcels.gap||3))&&(s.spawned|0)<(s.total|0)-2&&s.parcels.filter(q=>q.from!==q.to).length<=2
+  if(d===0&&((gDone.flip|0)>=2||s.delivered>=3)&&!gDone.call&&!(s.rushes|0)&&s.t>=Math.min(10,(map.parcels.first||0)+2*(map.parcels.gap||3))&&toCome()>2&&s.parcels.filter(q=>q.from!==q.to).length<=2
+   // parcel-12 (C 9effe874 fix 1): "boxes still to drop" is toCome(), which counts a forgiven box riding round again;
+   // s.total does not, so one Day 1 mistake used to close this window for good.
    // The coach holds the belt, so raise it only while a call would be taken (sp11 Day 1 hang at 8d168a6f8).
    &&(!sim.callValue||sim.callValue()>0)
    // and only while every switch is already right, for the boxes on the belt and the box it would drop (director fix 6).
