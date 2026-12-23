@@ -161,7 +161,7 @@ let lang='zh';
 try{lang=q.get('lang')||localStorage.getItem('morrowwish.language')||localStorage.getItem('mw:lang')||'zh';}catch(e){}
 if(lang!=='en')lang='zh';
 const L=()=>T[lang];
-const tr=(s,o={})=>{const t=String(s).replace(/\{(\w+)\}/g,(_,k)=>String(o[k]??''));return lang==='en'?t.replace(/(^|[^\d.,])1 (scoop|shell|sulk|feed|pellet)s\b/g,'$11 $2'):t;};/* aquarium-12: en singular after 1 ('1 scoop') */
+const tr=(s,o={})=>{const t=String(s).replace(/\{(\w+)\}/g,(_,k)=>String(o[k]??''));return lang==='en'?t.replace(/(?<![\d.,]|\+ )1 (scoop|shell|sulk|feed|pellet)s\b/g,'1 $1'):t;};/* aquarium-12: en singular after 1 ('1 scoop') */
 function setLang(next,silent){
  lang=next==='en'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
  document.title=L().title+' | Morrow Wish';
