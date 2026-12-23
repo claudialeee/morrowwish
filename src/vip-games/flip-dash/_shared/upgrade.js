@@ -326,7 +326,7 @@ function prep(lv){
   // rail:"floor"|"ceil" makes a boost count only on that rail (the other lane is the star lane); no rail: both.
   else if(o.t==="boost")W.boosts.push({x,w:Math.max(20,num(o.w,400)),rail:o.rail==="floor"?"f":o.rail==="ceil"?"c":""});
   // A text is a coach line (its own row, see draw) unless mark:true: then a label at (x, y) in the lanes, beside a thing.
-  else if(o.t==="text")W.texts.push({x,y:num(o.y,268),en:String(o.en||""),cn:String(o.cn||o.en||""),arc:o.arc===true,coach:o.mark!==true,from:typeof o.from==="number"?o.from:x-700,lane:o.lane==="floor"?"f":o.lane==="ceil"?"c":""});
+  else if(o.t==="text")W.texts.push({x,y:num(o.y,268),en:String(o.en||""),cn:String(o.cn||o.en||""),arc:o.arc===true,coach:o.mark!==true,from:num(o.from,x-700),lane:o.lane==="floor"?"f":o.lane==="ceil"?"c":""});
   else if(o.t==="boss")W.bosses.push({x,n:Math.max(1,Math.floor(num(o.n,1)))});
   // Gravity lock: taps do nothing while the runner's world x is inside [x, x+w]. Its label is a level text line.
   else if(o.t==="lock"){const w=Math.max(20,num(o.w,400));W.locks.push({x,w});W.texts.push({x,y:268,en:"GRAVITY LOCKED",cn:"重力锁定"},{x:x+w,y:268,en:"FLIPS BACK ON",cn:"可以翻转了"});}
@@ -404,7 +404,7 @@ function step(S,W,dt,flip,ev){
  for(let i=lower(W.blocks,RX-BLOCK_W-HIT);i<W.blocks.length;i++){const b=W.blocks[i];if(b.x-BLOCK_W-HIT>RX)break;
   if(rectGap(RX,y,b.x-BLOCK_W,b.y-BLOCK_H,b.x+BLOCK_W,b.y+BLOCK_H)<HIT){hurt(S,"block",ev);if(S.dead)return;}}
  for(let i=lower(W.lasers,RX-LHIT-W.maxW.lasers);i<W.lasers.length;i++){const l=W.lasers[i];if(l.x-LHIT>RX)break;
-  if(RX<=l.x+l.w+LHIT&&hot(l,t1)&&rectGap(RX,y,l.x,l.y0,l.x+l.w,l.y1)<LHIT){hurt(S,"laser",ev);if(S.dead){S.steady=!(l.on>0&&l.off>0);return;}}}
+  if(RX<=l.x+l.w+LHIT&&hot(l,t1)&&rectGap(RX,y,l.x,l.y0,l.x+l.w,l.y1)<LHIT){hurt(S,"laser",ev);if(S.dead){const st=b=>!(b.on>0&&b.off>0);S.steady=!st(l)?0:W.lasers.some(o=>o!==l&&st(o)&&Math.abs(o.x-l.x)<=l.w&&(l.y0<=90?o.y1>=446:o.y0<=90))?2:1;return;}}}
  // Close call: clearance is the gap beyond the hit distance to a block or a firing laser within CLOSE px of the
  // runner's x. Once nothing is beside the runner any more, a pass whose smallest clearance was under CLOSE px (and
  // never an overlap, as through a shield's grace) is a close call: the "close" event.
@@ -631,7 +631,7 @@ function end(){if(ended)return;ended=true;crashShow=0;const tShow=+tText(S.t),st
  const pb=bestP[W.lv.id]||0,newBest=!S.cleared&&!W.lv.daily&&pb>0&&pct>pb;if(!W.lv.daily&&W.lv.id)bestP[W.lv.id]=S.cleared?100:Math.max(pb,pct);
  if(!S.cp&&!W.lv.daily){if(S.cleared)fails={id:"",n:0};else fails=fails.id===W.lv.id?{id:fails.id,n:fails.n+1}:{id:W.lv.id,n:1};}
  emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,helped:!!S.af,missed:missedForks(),time:tShow,stars,ghostNew,ghostBest,
-   railBoost:!!S.rb,fork:W.boosts.some(b=>b.rail),checkpoint:!!S.cp,assist:!!S.assist,rewound,air:airOk(S,W),newBest,cause:S.cleared?"":S.dead==="laser"?(S.steady?"beam":"laser"):"block",crashes:crashes.slice(),canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
+   railBoost:!!S.rb,fork:W.boosts.some(b=>b.rail),checkpoint:!!S.cp,assist:!!S.assist,rewound,air:airOk(S,W),newBest,cause:S.cleared?"":S.dead==="laser"?(S.steady===2?"beams":S.steady?"beam":"laser"):"block",crashes:crashes.slice(),canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
  if(S.cleared){combo=0;if(!W.lv.daily)tries[W.lv.id||"#"+idx]=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
   finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars),"第 "+(idx+1)+" 关通过 · "+stars3(stars)),next);}
  else{const dLine=(S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"))+(newBest?L(" · NEW BEST"," · 新纪录"):"");
