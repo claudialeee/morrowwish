@@ -405,6 +405,7 @@ await import('./test-pawsibly-vip-classic-art.mjs');
 await import('./test-pawsibly-vip-suspicion.mjs');
 await import('./test-pawsibly-vip-ninelives.mjs');
 await import('./test-pawsibly-vip-lang.mjs');
+await import('./test-vip-list-en-labels.mjs');
 await import('./test-pawsibly-vip-pulse.mjs');
 await import('./test-pawsibly-vip-act.mjs');
 await import('./test-pawsibly-vip-tap.mjs');

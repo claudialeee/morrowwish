@@ -282,6 +282,8 @@ body.nz-night .nz-world{filter:brightness(.78) saturate(.8)}
 /* scorer F r3 (320x568: the map showed about 2 rows): on short phones the pad and gaze take less height (still >= 44 px) and the tip card is compact, so the map gets the room */
 @media (max-width:799px) and (max-height:620px){.nz-pad{min-width:52px;min-height:44px;width:52px;height:44px;font-size:18px}.nz-gaze{min-height:92px}.nz-gaze .g{font-size:20px}.nz-hint{left:4px;right:4px;bottom:4px;padding:2px 2px 2px 8px}.nz-hint p{font-size:12px;line-height:1.25}}
 body.lw-modal-open .lw-toasts{display:none}
+/* tt-14: an open card never sits over the cue/hint lines (Day 2 morning card at 320) */
+body.lw-modal-open #nzCue,body.lw-modal-open #nzHint,body.lw-modal-open #nzCoach{visibility:hidden!important}
 /* in the game the toast sits in the cue-line slot under the map, so it never covers the map's top row */
 .lw-toasts.inline{transform:translateX(-50%);gap:0}
 .lw-toasts.inline .lw-toast{min-height:var(--cueh,44px);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;font-size:14px;line-height:1.2;padding:6px 12px;border-radius:14px}
