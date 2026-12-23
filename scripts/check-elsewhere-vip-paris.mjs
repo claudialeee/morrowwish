@@ -11,7 +11,7 @@ ctx.window=ctx;vm.createContext(ctx);
 for(const f of ['life-paris.js','life-engine.js'])vm.runInContext(fs.readFileSync(dir+f,'utf8'),ctx,{filename:f});
 const E=ctx.ElsewhereLife,LIFE=ctx.ELSEWHERE_LIVES.paris;if(!E||!LIFE)fail('engine or story missing');
 const core=E._,val=(v,s)=>typeof v==='function'?v(s):v;
-const ZH=s=>/[\u4e00-\u9fff]/.test(s),zsize=t=>t.replace(/\s/g,'').length,esize=t=>t.split(/\s+/).filter(Boolean).length;
+const T=(v,L)=>Array.isArray(v)?v[L==='zh'?0:1]:String(v||'');const ZH=s=>/[\u4e00-\u9fff]/.test(s),zsize=t=>t.replace(/\s/g,'').length,esize=t=>t.split(/\s+/).filter(Boolean).length;
 // Bilingual: every [zh,en] pair has Chinese first and English second, both non-empty, English free of Han characters.
 let pairs=0;
 (function walk(v,path){
@@ -26,7 +26,12 @@ function checkScreen(s){const sc=core.scene();
  for(const L of ['zh','en']){LANG=L;
   for(const g of core.beats()){const story=g.filter(l=>l&&l[0]!=='clue'&&l[1]).map(l=>[l[0],Array.isArray(l[1])?l[1][L==='zh'?0:1]:l[1]]);
    if(story.length>1)fail('a tap shows more than one line in '+s.at+': '+JSON.stringify(story));
+   // At most two instruction texts on one screen: the coach (first run) plus this tap's fx line.
+   if(story.filter(l=>l[0]==='fx').length+(val(sc.coach,s)?1:0)>2)fail('more than two instruction texts on one screen in '+s.at);
    for(const [who,t] of story){taps++;seenText.add(t);
+    if(L==='en'&&ZH(t))fail('Chinese in an English tap in '+s.at+': '+t);if(L==='zh'&&!ZH(t)&&!/^[…\s.·♥♡\d:]*$/.test(t))fail('no Chinese in a Chinese tap in '+s.at+': '+t);
+    if((t.match(/[「“]/g)||[]).length!==(t.match(/[」”]/g)||[]).length)fail('a quote is split across taps in '+s.at+': '+t);
+    const card=g.find(l=>l&&l.card);if(card&&!T(LIFE.people[card.card],L).length)fail('card without a name');
     const n=ZH(t)?zsize(t):esize(t);
     if(who==='fx'){if(n>(ZH(t)?20:12))fail('instruction text over the cap in '+s.at+': '+t);continue}
     if(n>(ZH(t)?24:14))fail('story line over the per-tap cap in '+s.at+' ('+L+' '+n+'): '+t);
@@ -39,7 +44,10 @@ const opts={track(){},lang:()=>LANG};
 function play(pol){
  const s=core.use('paris',{v:1,found:[],secret:false,runs:0,run:null},opts);const trail=[];
  for(let step=0;step<300;step++){const sc=core.scene();checkScreen(core.s);trail.push(core.s.at);
-  if(sc.kind==='end'){if(!LIFE.endings.some(e=>e.id===core.s.ending))fail('unknown ending '+core.s.ending);return {s:core.s,trail}}
+  if(sc.kind==='end'){if(!LIFE.endings.some(e=>e.id===core.s.ending))fail('unknown ending '+core.s.ending);
+   // The end screen (epilogue, tease) is bilingual and every line stays short.
+   for(const l of [...LIFE.epilogue(core.s,core.s.ending),LIFE.tease(core.s)].filter(Boolean)){if(!ZH(l[0])||!l[1]||ZH(l[1]))fail('bad end-screen pair: '+JSON.stringify(l));if(zsize(l[0])>40||esize(l[1])>24)fail('end-screen line too long: '+l[0])}
+   return {s:core.s,trail}}
   if(sc.kind==='jump'){if(!core.s.jumped)core.jump();else core.next();continue}
   if(sc.kind==='hub'){if(core.s.visited.length>=sc.max){core.next();continue}const left=val(sc.spots,core.s).filter(p=>!core.s.visited.includes(p));core.visit(pol.place(left,core.s));continue}
   if(sc.kind==='search'){const open=sc.spots.map((p,i)=>i).filter(i=>!core.s.looked.includes(i));const i=core.lookLeft()>0&&open.length?pol.look(open,core.s):null;if(i==null)core.next();else core.look(i);continue}
@@ -60,8 +68,8 @@ const OK={1:['nine','jacques','seat','martine'],2:['sale','jacques','wall'],3:['
 const seenEnd={},routes=new Set();
 for(let n=0;n<6000;n++){const {s,trail}=play(policy());seenEnd[s.ending]=(seenEnd[s.ending]||0)+1;if(s.secret)seenEnd.first=(seenEnd.first||0)+1;routes.add(s.picks.join('-'));
  const firstDuel=trail.indexOf('duel1');if(firstDuel<0)fail('a run skipped the duel: '+trail.join(' > '));
- if(trail.slice(0,firstDuel).some(at=>LIFE.scenes[at].kind==='end'||at==='lost'))fail('a run ended before level 4');
- if(trail[0]!=='window'||LIFE.scenes.window.kind!=='jump'||LIFE.scenes.window.choices)fail('level 1 must be a tap-to-jump scene with no choice')}
+ if(trail[0]!=='window'||trail.slice(0,firstDuel).some(at=>LIFE.scenes[at].kind==='end'||at==='lost'))fail('a run ended before level 4')}
+if(LIFE.scenes.window.kind!=='jump'||LIFE.scenes.window.choices)fail('level 1 must be a tap-to-jump scene with no choice');
 for(const e of [...LIFE.endings.map(e=>e.id),'first'])if(!seenEnd[e])fail('ending never reached: '+e);
 // Every two-of-three lunch route (both offer choices, any looks, even none) can win the duel by picking a right clue.
 const pairsDone=[];
@@ -77,6 +85,10 @@ for(const offer of ['keep','return'])for(const a of ['bakery','cafe','stall'])fo
 {const k=play(policy({offer:'keep',place:['cafe','stall'],look:()=>null,duel:'right'})),r=play(policy({offer:'return',place:['cafe','stall'],look:()=>null,duel:'right'}));
  if(!k.trail.includes('duel3')||r.trail.includes('duel3'))fail('round 3 only on the keep route');
  if(!k.s.clues.includes('offer')||!r.s.clues.includes('martine'))fail('each offer choice gives its own clue')}
+// The choice changes the very next screen.
+if(JSON.stringify(LIFE.scenes.offer.choices[0].res)===JSON.stringify(LIFE.scenes.offer.choices[1].res))fail('the two offer answers must show different next screens');
+// The secret question only opens on a clean keep-route win (a miss gives four stars, whose epilogue would contradict it).
+{const {s}=play(policy({offer:'keep',place:['stall','cafe'],look:open=>open.includes(2)?2:null,duel:'rand',secret:true}));if(s.secret&&s.ending!=='six')fail('secret with ending '+s.ending)}
 // The secret needs the keep route, a win and Jacques's ledger.
 {const {s}=play(policy({offer:'keep',place:['stall','cafe'],look:open=>open.includes(2)?2:null,duel:'right',secret:true}));if(!s.secret||s.ending!=='six')fail('the first-book secret must open on keep + ledger + win: '+s.ending)}
 // Each level adds one new thing: L1 jump only; L2 one remembered choice; L3 hub + looks; L4 clue cards with hearts.
@@ -91,5 +103,9 @@ for(const t of ['他下夜班在睡觉。谁也别想上楼。','咖啡馆里，
 const pg=fs.readFileSync(dir+'index.html','utf8');if(!/life-paris\.js[^"]*"><\/script>\s*\n\s*<script defer src="\/elsewhere\/life-engine\.js/.test(pg))fail('index.html must load life-paris.js before the engine');
 for(const f of ['paris-window','paris-stairs'])if(!fs.existsSync(dir+'life/'+f+'.svg'))fail('placeholder art missing: '+f);
 for(const f of Object.values(LIFE.art))if(!fs.existsSync(dir+'life/'+f+'.svg'))fail('art file missing: '+f);
-if(!/groupN/.test(fs.readFileSync(dir+'life-engine.js','utf8')))fail('engine must honour groupN');
+// The engine options are on for Paris and off for Moon (Moon keeps packing lines).
+if(LIFE.groupN!==1||LIFE.oneSentence!==true)fail('Paris must set groupN:1 and oneSentence');
+if(/groupN|oneSentence/.test(fs.readFileSync(dir+'life-moon.js','utf8')))fail('Moon must not set the one-line options');
+// Name cards land on the tap that names the person.
+{core.use('paris',null,{track(){},lang:()=>'zh'});LANG='zh';const g=core.beats().flat().find(l=>l&&l.card==='emile');if(!g||!String(g[1]).includes('埃米尔'))fail('Émile\'s name card must sit on the tap that names him: '+JSON.stringify(g))}
 console.log('elsewhere vip paris: OK ('+pairs+' string pairs, '+taps+' taps checked, '+routes.size+' routes, endings '+JSON.stringify(seenEnd)+', lunch routes '+pairsDone.length+')');

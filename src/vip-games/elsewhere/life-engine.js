@@ -80,7 +80,10 @@ function splitLine(l){
  const sentences=cut(t,zh?/[^。！？]+[。！？」”…]*|[^。！？]+$/g:/[^.!?]+[.!?…”"]*\s*|[^.!?]+$/g);
  const levels=zh?[/[^，；：、]+[，；：、」”]*|[^，；：、]+$/g,/[^—·]+[—·]*|[^—·]+$/g]:[/[^,;:]+[,;:]?\s*/g,/[^—]+—?\s*/g];
  // A life may set oneSentence:true so a line holding several sentences becomes one tap per sentence (Moon keeps packing).
- if(life&&life.oneSentence){const parts=sentences.map(x=>x.trim()).filter(Boolean);if(parts.length>1)return parts.flatMap(x=>splitLine([l[0],x.replace(/\u2024/g,".")]))}
+ if(life&&life.oneSentence){const parts=[];let open=0;
+  // A sentence end inside an open quote 「…」 or “…” does not end the tap.
+  for(const x of sentences.map(x=>x.trim()).filter(Boolean)){if(open>0)parts[parts.length-1]+=(zh?"":" ")+x;else parts.push(x);open+=(x.match(/[「“]/g)||[]).length-(x.match(/[」”]/g)||[]).length}
+  if(parts.length>1)return parts.flatMap(x=>splitLine([l[0],x.replace(/\u2024/g,".")]))}
  if(size(t)<=cap)return [[l[0],l[1]]];
  // Taps show groups of lines now, so whole sentences pack back into lines up to the cap.
  const out=[];let line="";const put=x=>{if(line&&size(line+x)>cap){out.push(line);line=""}line+=x};
@@ -107,7 +110,9 @@ function beatsOf(all){const out=[],marks=cardLines(all);let cur=null,n=0,size=0,
   const pieces=splitLine(l);pieces.forEach((piece,i)=>{const t=T(piece[1])||"",zh=/[\u4e00-\u9fff]/.test(t),sz=zh?t.replace(/\s/g,"").length:t.split(/\s+/).filter(Boolean).length;
    if(!open||n>=(life.groupN||GROUP_N)||size+sz>(zh?GROUP_ZH:GROUP_EN)){cur=[];out.push(cur);n=0;size=0;open=true}
    cur.push(piece);n++;size+=sz;
-   if(i===pieces.length-1&&marks.has(l)){piece.card=marks.get(l);open=false}})}
+   // A name card goes on the tap that names the person (oneSentence lives); otherwise on the line's last piece.
+   const ci=marks.has(l)&&life.oneSentence?pieces.findIndex(p=>(T(p[1])||"").includes(T(life.people[marks.get(l)]||""))):-1;
+   if(marks.has(l)&&i===(ci<0?pieces.length-1:ci)){piece.card=marks.get(l);open=false}})}
  return out.length?out:[[[null,""]]]}
 function allLines(sc){let a=(val(sc.lines,s)||[]).concat(s.entryClues||[]);
  // null marks where an action's lines begin, so they never share a screen with the lines before them.

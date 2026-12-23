@@ -24,7 +24,7 @@ const CLUES={
 const MISS={
  offer:L("聘书是你的事，不是他的。","That offer is your business, not his."),
  martine:L("站在橱窗前的人多了。","Plenty of people stop at windows."),
- sale:L("不卖，是因为他舍不得。跟你有什么关系？","He won't sell them because he's fond of them. What's that to you?"),
+ sale:L("不卖，只说明他爱面包，不说明他认识你。","Not selling them shows he loves bread, not that he knows you."),
  wall:L("一墙照片，说明他勤快。","A wall of photos shows he works hard. That's all."),
  nine:L("九点零五分，他下班路过而已。","At 9:05 he's walking home from work. That's all."),
  seat:L("他爱坐哪儿坐哪儿。","He sits where he likes."),
@@ -47,8 +47,8 @@ const SAY={
  first:L("我第一天摆的书，是《小王子》。","My first window book was The Little Prince.")};
 const ROUNDS={
  1:{claim:L("你根本不认识他。","You don't even know him."),ok:["nine","jacques","seat","martine"]},
- 2:{claim:L("那些怪面包是做给游客看的，跟你没关系。","Those odd breads are for the tourists. They've nothing to do with you."),ok:["sale","jacques","wall"]},
- 3:{claim:L("你今晚就走了。别让他等一个要走的人。","You leave tonight. Don't make him wait for someone who's leaving."),ok:["offer"]}};
+ 2:{claim:L("那些怪面包是做给游客看的，跟你没关系。","Those odd breads are for the tourists, not for you."),ok:["sale","jacques","wall"]},
+ 3:{claim:L("你今晚就走了，别让他等一个要走的人。","You leave tonight, so don't make him wait for you."),ok:["offer"]}};
 const hearts=s=>3-(s.f.miss||0);
 const heartText=s=>"♥".repeat(Math.max(0,hearts(s)))+"♡".repeat(Math.min(3,s.f.miss||0));
 const rounds=s=>s.f.kept?3:2;
@@ -72,8 +72,8 @@ const SCENES={
  window:{place:"window",time:"09:00",act:1,kind:"jump",beats:true,
   lines:[[N,L("今天是你在巴黎的最后一天。","Today is your last day in Paris.")],
    [N,L("三个月来，你在这家旧书店打工。","For three months you've worked in this old bookshop.")],
-   [N,L("每天九点零五分，对面面包店的夜班面包师路过你的橱窗。","Every day at 9:05, the night baker from across the street passes your window.")],
-   [N,L("他叫埃米尔。三个月了，你们一句话也没说过。","His name is Émile. In three months you've never said a word.")],
+   [N,L("对面的夜班面包师，每天九点零五分路过你的橱窗。","The night baker across the street passes your window at 9:05 each day.")],
+   [N,L("他叫埃米尔，三个月了，你们一句话也没说过。","He's called Émile, and in three months you've never spoken.")],
    [N,L("去机场的大巴六点五十开，七点你就不在这条街上了。","The airport bus leaves at 18:50; by seven you're gone.")],
    ["fx",L("七点前，跟埃米尔说上第一句话","Before seven, say your first words to Émile")]],
   jump:L("跳上梯子，换今天的书","Jump up the ladder, change the book"),coach:L("点一下，跳上去","Tap to jump"),ring:'[data-lf="jump"]',
@@ -99,7 +99,7 @@ const SCENES={
    [N,L("伊莲娜姑妈坐在楼梯门口，看了一眼楼上，又看了一眼表。","Aunt Hélène sits by the stair door. She glances upstairs, then at her watch.")],
    ["helene",L("他下夜班在睡觉。谁也别想上楼。","He worked all night and he's asleep. Nobody goes up.")],
    [N,L("字条不行。这次，你想当面说。","Not a note. This time you want to say it to his face.")],
-   [N,L("你第一次绕到面包店朝另一条街的橱窗。","For the first time you walk round to the bakery's window on the other street.")],
+   [N,L("你第一次绕到面包店朝另一条街的橱窗。","For the first time you walk round to the bakery's other window.")],
    [N,L("里面摆着一个鲸鱼形状的大面包。","Inside sits a big whale-shaped loaf.")],
    [N,L("游客排着队跟它拍照。","Tourists queue to take photos with it.")],
    [N,L("咖啡馆里，他常坐的那个位子今天空着。","In the café, his usual seat is empty today.")],
@@ -142,11 +142,11 @@ const SCENES={
    {t:L("说出第一句话：「明天早上，一起吃早饭？」","Say your first words: “Breakfast tomorrow?”"),ev:"ask",do:s=>{s.f.asked=true},
     res:s=>s.f.kept&&!s.f.miss?[["emile",L("……你不是要走吗？","…Aren't you leaving?")],[N,L("你掏出口袋里的聘书。","You take the job offer out of your pocket.")],["emile",L("那……六点。我烤好了等你。","Then… six. It'll be baked and waiting.")]]:
      [["emile",L("你今晚就走了。","You leave tonight.")],["emile",L("那就等你回来。我每天都烤。","Then when you come back. I'll bake every day.")]]},
-   {t:L("说出第一句话：「第一个面包是什么？」","Say your first words: “What was the first bread?”"),ev:"first",if:s=>s.f.kept&&has(s,"first"),do:s=>{s.secret=true;s.f.asked=true},
+   {t:L("说出第一句话：「第一个面包是什么？」","Say your first words: “What was the first bread?”"),ev:"first",if:s=>s.f.kept&&!s.f.miss&&has(s,"first"),do:s=>{s.secret=true;s.f.asked=true},
     res:[["emile",L("狐狸。你第一天摆的是《小王子》。","A fox. Your first book was The Little Prince.")],["emile",L("书里说，要每天在同一个时间来。","The book says you must come at the same hour every day.")],[N,L("你约他明天九点零五分，橱窗前见。","You ask him to meet you at the window tomorrow, at 9:05.")]]}],
   next:"end"},
  lost:{place:"stairs",time:"18:50",act:4,beats:true,
-  lines:s=>[["helene",L("还没好。再等等。","It's not ready. Wait a little.")],[N,L("你等到十八点四十五，不能再等了。","You wait until 18:45. You can't wait any longer.")],
+  lines:s=>[["helene",L("还没好。再等等。","It's not ready. Wait a little.")],[N,L("你等到十八点四十七，不能再等了。","You wait until 18:47. You can't wait any longer.")],
    [N,L("十八点五十，去机场的大巴开了。","At 18:50 the airport bus pulls away.")],
    [N,L("一分钟后，他捧着一个圆面包跑出楼梯门。","A minute later he runs out of the stair door with a round loaf.")],[N,L("街上已经没有你了。","You are no longer on the street.")]],
   next:"end"},
