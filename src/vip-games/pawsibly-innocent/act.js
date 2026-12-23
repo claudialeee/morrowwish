@@ -856,9 +856,13 @@ function translateUI(){hudCache={};document.documentElement.lang=lang==="zh"?"zh
 const roomName=i=>{const r=ROOMS[STAGES[i].room];return lang==="zh"?r.zh:r.en};
 const dayTag=i=>STAGES[i].daily?tr("daily"):tr("day",{n:STAGES[i].day}),stageName=i=>dayTag(i)+" · "+roomName(i)+(STAGES[i].day===2&&STAGES[i].d2?" · "+tr("d2n_"+STAGES[i].d2):"");
 // Menu room list: every stage, locked ones disabled, with the best stars.
+// Room list (plan rev 3 s1, Hitman GO's replay pull): each open room's three star conditions, ticked from its best run.
+function roomRules(i){if(i>unlocked())return null;const st=STAGES[i],C=Object.assign({},BASE_CFG,st.day===2?DAY2:{},st.tune||{}),n=Math.max(0,Math.min(3,Number(actSave().best[stageId(i)]?.stars)||0)),m=k=>n>=k?" ✓":" ○";
+ if(i===0&&C.noFail)return tr("sr1")+m(2)+" · "+tr("sr3room1")+m(3);
+ return [tr("srA",{n:C.stars[0]})+m(1),tr("srB",{n:C.stars[1]})+m(2),tr(C.noFail?"sr3still":"sr3calm",{n:C.stars[2],lim:C.star3Susp})+m(3)].join(" · ")}
 function renderRooms(){const box=$("roomList");if(!box||!document.createElement)return;box.textContent="";const a=actSave(),open=unlocked();
  STAGES.forEach((st,i)=>{const b=document.createElement("button");b.type="button";b.className="act-room-btn"+(i===STAGE?" current":"");const best=a.best[stageId(i)],n=Math.max(0,Math.min(3,Number(best?.stars)||0));
-  const nb=Array.isArray(best?.badges)?best.badges.filter(x=>BADGES.includes(x)).length:0;b.textContent=stageName(i)+(i>open?" · "+tr("locked"):" "+"★".repeat(n)+"☆".repeat(3-n)+" · "+tr("badgeCount",{n:nb}));if(i>open)b.disabled=true;b.onclick=()=>goStage(i);box.appendChild(b)})}
+  const nb=Array.isArray(best?.badges)?best.badges.filter(x=>BADGES.includes(x)).length:0;const rr=roomRules(i);b.textContent=stageName(i)+(i>open?" · "+tr("locked"):" "+"★".repeat(n)+"☆".repeat(3-n)+" · "+tr("badgeCount",{n:nb}))+(rr?"\n"+rr:"");if(i>open)b.disabled=true;b.onclick=()=>goStage(i);box.appendChild(b)})}
 function renderCats(){const box=$("catList");if(!box||!document.createElement)return;box.textContent="";const open=catsOpen(),cur=actCat(),tot=badgeTotal();
  CAT_AT.forEach((at,i)=>{const b=document.createElement("button");b.type="button";b.className="act-room-btn"+(i===cur?" current":"");b.setAttribute("aria-pressed",String(i===cur));
   b.textContent=tr("cat"+i)+" · "+(i<open?tr("trait"+i):tr("catLocked",{n:at-tot}));if(i>=open)b.disabled=true;b.onclick=()=>{actSave().cat=i;saveGame();setStage(STAGE);reset();renderCats()};box.appendChild(b)})}
@@ -918,7 +922,7 @@ fresh();translateUI();
 window.__PAWSIBLY_TEST__={walk:()=>input.path?{path:input.path.map(p=>({x:p.x,y:p.y})),dest:input.dest&&{...input.dest},wait:input.wait,risky:riskOf(input.path)}:null,innocent:()=>innocent(),shortBy:()=>shortBy(),coach:()=>coachText(),
  todo:()=>s?{items:todoItems().map((it,i)=>({...it,squash:sqK(i)}))}:null,tutorial:()=>s.tut?{step:s.tut.done?"done":TUT[s.tut.i].k,i:s.tut.i,done:s.tut.done,wait:s.tut.wait,turned:s.tut.turned,target:tutTarget(),nudges:s.tut.nudges}:null,skipTutorial(){actSave().tut=1;saveGame();fresh();return s},
  pop:(x,y,t,c)=>addPop(x,y,t,c),potLabels:()=>s.potLabels||0,potPick:()=>s.potPick||null,routes:(tx,ty)=>{const from=tileOf(s.cat),to={x:tx,y:ty};return {short:catPath(from,to,keepOff()),safe:routeTo(from,to)}},riskOf:p=>riskOf(p),turnSoon:()=>turnSoon(),hold:()=>input.hold,getState:()=>s,step(dt){const n=Math.round(dt/STEP);for(let i=0;i<n;i++)update(STEP);hud();return s},catTag:()=>catTag(innocent()||!!(s&&s.done)),windupK:()=>windupK(),input:act,rooms:ROOMS,
- get room(){return ROOM},get chores(){return CHORES},get stage(){return STAGE},stages:STAGES,goStage,unlocked,cfg:CFG,strings:TX,reset:()=>{fresh();return s},sees,recap:()=>recapText(s.result?.recap),noise,bark:()=>bark(),dogNose:()=>dogNose(),path:(a,b)=>bfs(a,b),draw:t=>draw(t),route:()=>routeView(),cues:()=>paw.cues(),dailyStage,
+ get room(){return ROOM},get chores(){return CHORES},get stage(){return STAGE},stages:STAGES,goStage,unlocked,cfg:CFG,strings:TX,reset:()=>{fresh();return s},sees,roomRules:i=>roomRules(i),recap:()=>recapText(s.result?.recap),noise,bark:()=>bark(),dogNose:()=>dogNose(),path:(a,b)=>bfs(a,b),draw:t=>draw(t),route:()=>routeView(),cues:()=>paw.cues(),dailyStage,
  audio:{asked:()=>({...asked}),state:()=>paw.state(),count:()=>({...paw.count}),render:type=>paw.render(type)}};
 requestAnimationFrame(tick);
 })();

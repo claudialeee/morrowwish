@@ -368,6 +368,13 @@ check('F5 (plan rev 3): one floating pop at a time (the next waits its turn), an
  const gd=s.guard;t.pop(gd.x,gd.y,'+900');assert.ok(s.pops.at(-1).k>=1,'by the x6 fish the pop is lifted over its label');
 });
 
+check('Room list (plan rev 3 s1, E1): each open room shows its three star conditions with a tick for the ones earned, so replay for star 3 shows from the menu',()=>{
+ for(const lang of ['en','zh']){const g=boot({lang,seed:{act:{tut:1,unlocked:3,best:{'room-1':{stars:2},'room-3':{stars:3}}}}}),t=g.test,X=t.strings[lang];
+  assert.equal(t.roomRules(0),X.sr1+' ✓ · '+X.sr3room1+' ○','room 1: out the flap earned, star 3 still open');
+  const c2=t.roomRules(2);assert.equal(c2.split(' · ').length,3,'three conditions');assert.ok(c2.split(' · ').every(x=>/ ✓$/.test(x)),'room 3: all earned');
+  assert.ok(t.roomRules(1).split(' · ').every(x=>/ ○$/.test(x)),'room 2: none yet');assert.equal(t.roomRules(5),null,'a locked room shows no conditions')}
+});
+
 const bad=results.filter(r=>r[0]!=='ok');
 for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
 if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tap checks failed`);process.exit(1)}
