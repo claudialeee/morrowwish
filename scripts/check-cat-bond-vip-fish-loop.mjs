@@ -34,14 +34,17 @@ function load(lang, { fish = 5, catchCount = 3, element = 'grass', cyclone = fal
   CaptureBattle.prototype.startCaptureSeq = function () {};
   CaptureBattle.prototype.draw = function () {};
   // The real Ultimate deals its damage through resolveHit with the Ultimate skill (ultCost > 0).
-  CaptureBattle.prototype.resolveHit = function () { return { dealt: 1 }; };
+  // K2 (plan rev 5): a stub hit lands its damage like the real one, emptying the spirit (a test that wants a cat left
+  // standing sets e.hp afterwards). The KO source is then the hit that wrote e.hp last, as in battle.js.
+  CaptureBattle.prototype.resolveHit = function (t) { if (t && typeof t.hp === 'number') t.hp = 0; return { dealt: 1 }; };
   // battle.js's own 「！」 predicate, installed as is (director 21:50Z: one predicate for the cue and the counted dodge).
   { const src = fs.readFileSync(root + 'battle.js', 'utf8'), i = src.indexOf('  warnCue(e, me) {');
     if (i >= 0) { let j = src.indexOf('{', i), d = 0, k = j; for (; k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) break; }
       CaptureBattle.prototype.warnCue = new Function('e', 'me', src.slice(j + 1, k)); } }
   CaptureBattle.prototype.hurtEnemy = function (e, dmg) { e.hp = Math.max(0, e.hp - dmg); };
   // cyclone: the ordinary Ultimate (Claw Cyclone, battle.js fireUltimatePayload) hurts through hurtEnemy, not resolveHit.
-  CaptureBattle.prototype.ultimate = cyclone ? function () { for (const e of this.enemies || []) this.hurtEnemy(e, 1, e.x, e.y, true); return true; }
+  // cyclone: true or a damage number (true = 1). K2 (plan rev 5): only a hit that empties the spirit is a KO.
+  CaptureBattle.prototype.ultimate = cyclone ? function () { for (const e of this.enemies || []) this.hurtEnemy(e, cyclone === true ? 1 : cyclone, e.x, e.y, true); return true; }
     : function () { this.resolveHit?.(this.enemies?.[0], 'me', { ultCost: 100 }); return true; };
   CaptureBattle.prototype.dodge = function () { const f = this.me?.(); if (!f || f.dodgeCd > 0) return false; f.dodgeCd = 1.2; return true; };
   CaptureBattle.prototype.finish = function () {};
@@ -555,18 +558,18 @@ for (const lang of ['zh', 'en']) {
     check(/P\.hurtEnemy=function\(e,dmg,\.\.\.a\)/.test(src) && /_inUltCast=true/.test(src) && /_lastHitUlt=!!this\._inUltCast/.test(src),
       lang + ': supervisor 1: the KO source is also read in hurtEnemy, inside the Ultimate cast (Claw Cyclone)'); }
   { // behaviour: Claw Cyclone KO in enc 3 fills a pip; in fight 1 it costs the S; a later hurtEnemy hit (Duo) clears it
-    const env = load(lang, { catchCount: 2, fish: 5, cyclone: true }); const b = new env.CaptureBattle();
+    const env = load(lang, { catchCount: 2, fish: 5, cyclone: 99 }); const b = new env.CaptureBattle();
     b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.t = 1; b.game = { toast() {}, refreshHUD() {} };
     b.update(1 / 60); b.vipMood.mood = 'playful'; b.ultimate(); b.openNow = true; b.update(1 / 60);
     check((b.vipMood.shyPips || 0) === 1, lang + ': supervisor 1: a Claw Cyclone KO fills the pip (' + (b.vipMood.shyPips || 0) + ')');
-    const e1 = load(lang, { catchCount: 0, fish: 5, cyclone: true }); const c = new e1.CaptureBattle();
+    const e1 = load(lang, { catchCount: 0, fish: 5, cyclone: 99 }); const c = new e1.CaptureBattle();
     c.wild = { id: 'x' }; c.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; c.t = 1; c.game = { toast() {}, refreshHUD() {} };
     c.update(1 / 60); c.ultimate(); c.openNow = true; c.update(1 / 60); c.befriendPick.openedAt = -1e9;
     e1.window.CBBefriend.choose(c, e1.window.CBBefriend.MOODS[c.vipMood.mood].approach);
     check(new e1.Game().gradeBattle(c).grade !== 'S', lang + ': supervisor 1: a Claw Cyclone KO in fight 1 costs the S');
     const e2 = load(lang, { catchCount: 2, fish: 5, cyclone: true }); const d = new e2.CaptureBattle();
     d.wild = { id: 'x' }; d.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; d.t = 1; d.game = { toast() {}, refreshHUD() {} };
-    d.update(1 / 60); d.vipMood.mood = 'playful'; d.ultimate(); d.hurtEnemy(d.enemies[0], 1, 0, 0, false, true); d.openNow = true; d.update(1 / 60);
+    d.update(1 / 60); d.vipMood.mood = 'playful'; d.ultimate(); d.hurtEnemy(d.enemies[0], 99, 0, 0, false, true); d.openNow = true; d.update(1 / 60);
     check((d.vipMood.shyPips || 0) === 0, lang + ': supervisor 1: a Duo hit after the Ultimate is the KO, no pip (' + (d.vipMood.shyPips || 0) + ')'); }
 }
 { const bs = fs.readFileSync(root + 'battle.js', 'utf8'), g = fs.readFileSync(root + 'game.js', 'utf8'), v = fs.readFileSync(root + 'vip-befriend.js', 'utf8');
@@ -576,6 +579,35 @@ for (const lang of ['zh', 'en']) {
   check(/f === this\.me\(\) && \(!this\.coach\?\.short \|\| \(this\.enemies \|\| \[\]\)\.some\(e => this\.warnCue\(e, f\)\)\)\) this\._coachDodged = true/.test(bs), 'supervisor 3: the coach dodge counts only at a 「！」');
   check(/m&&m\.pinned\)return zh\?'💥 必杀已就绪：用它收尾就没有 S'/.test(g), 'supervisor 6: the fight-1 Ultimate line says it costs the S');
   check(/用必杀收尾了，这次没有 S/.test(v), 'supervisor 6: the lesson foot drops the S promise after an Ultimate KO');
+}
+
+// ---- NEXT-ROUND-PLAN rev 5 K2 (supervisor FAIL on 141871da7 item 3), red first on 9108c42ce ----
+// battle.js empties the spirit outside hurtEnemy/resolveHit in three places: the DoT tick and the 回溯 rewind
+// (status loop) and the 85 s time cap. Each sets e.hp and _lastDropped directly. A KO there after an Ultimate hit
+// that left the cat standing is not an Ultimate KO: no 🙈 pip, and fight 1 keeps its S.
+for (const lang of ['zh', 'en']) {
+  const finishers = {
+    'a burn (DoT) tick': (b, e) => { e.hp = Math.max(0, e.hp - 6); if (e.hp <= 0 && e.alive) { e.alive = false; b._lastDropped = e; } },
+    'a 回溯 rewind': (b, e) => { e.hp = 0; if (e.alive) { e.alive = false; b._lastDropped = e; } },
+    'the 85 s time cap': (b, e) => { e.hp = 0; e.alive = false; e.captured = true; b._lastDropped = e; },
+  };
+  for (const [what, fin] of Object.entries(finishers)) {
+    { const env = load(lang, { catchCount: 2, fish: 5, cyclone: 4 }); const b = new env.CaptureBattle();
+      b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.t = 1; b.game = { toast() {}, refreshHUD() {} };
+      b.update(1 / 60); b.vipMood.mood = 'playful'; b.ultimate(); fin(b, b.enemies[0]); b.openNow = true; b.update(1 / 60);
+      check((b.vipMood.shyPips || 0) === 0, `${lang}: K2: ${what} KO after a Claw Cyclone that left the cat standing fills no pip (${b.vipMood.shyPips || 0})`); }
+    { const env = load(lang, { catchCount: 0, fish: 5, cyclone: 4 }); const c = new env.CaptureBattle();
+      c.wild = { id: 'x' }; c.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; c.t = 1; c.game = { toast() {}, refreshHUD() {} };
+      c.update(1 / 60); c.ultimate(); fin(c, c.enemies[0]); c.openNow = true; c.update(1 / 60); c.befriendPick && (c.befriendPick.openedAt = -1e9);
+      env.window.CBBefriend.choose(c, env.window.CBBefriend.MOODS[c.vipMood.mood].approach);
+      const g = new env.Game().gradeBattle(c);
+      check(!c._ultKO && !g.ultKO && g.grade === 'S', `${lang}: K2: fight 1 ${what} KO after a Claw Cyclone is no Ultimate KO and keeps the S (grade ${g.grade}, ultKO ${!!g.ultKO})`); }
+  }
+  // The Ultimate's own KO still counts when a DoT tick then lands on the already empty cat (no double count, no clear).
+  { const env = load(lang, { catchCount: 2, fish: 5, cyclone: 99 }); const b = new env.CaptureBattle();
+    b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.t = 1; b.game = { toast() {}, refreshHUD() {} };
+    b.update(1 / 60); b.vipMood.mood = 'playful'; b.ultimate(); b.openNow = true; b.update(1 / 60);
+    check((b.vipMood.shyPips || 0) === 1, `${lang}: K2: the Claw Cyclone's own KO still fills the pip (${b.vipMood.shyPips || 0})`); }
 }
 console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP fish-loop checks passed');
 process.exit(failed ? 1 : 0);

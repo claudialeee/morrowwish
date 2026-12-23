@@ -103,10 +103,10 @@ P.update=function(dt){
 const ultimate=P.ultimate,hurtEnemy=P.hurtEnemy;
 if(ultimate)P.ultimate=function(...a){this._inUltCast=true;try{return ultimate.apply(this,a);}finally{this._inUltCast=false;}};
 if(hurtEnemy)P.hurtEnemy=function(e,dmg,...a){const before=e?.hp;const r=hurtEnemy.call(this,e,dmg,...a);
- if(e&&(this.enemies||[]).includes(e)&&e.hp<before)this._lastHitUlt=!!this._inUltCast;return r;};
+ if(e&&(this.enemies||[]).includes(e)&&e.hp<before){this._lastHitUlt=!!this._inUltCast;this._lastHitE=e;this._lastHitHp=e.hp;}return r;};
 const resolveHit=P.resolveHit;
 P.resolveHit=function(target,side,skill,...a){const r=resolveHit?resolveHit.call(this,target,side,skill,...a):undefined;
- if(side==='me'&&target&&(this.enemies||[]).includes(target)&&!(r&&r.dealt===0))this._lastHitUlt=!!(skill&&skill.ultCost>0)||!!this._inUltCast;
+ if(side==='me'&&target&&(this.enemies||[]).includes(target)&&!(r&&r.dealt===0)){this._lastHitUlt=!!(skill&&skill.ultCost>0)||!!this._inUltCast;this._lastHitE=target;this._lastHitHp=target.hp;}
  return r;};
 // The 「！」 contact swipe never spawns a projectile, so battle.js's perfect dodge (a wild shot within 40 px) misses it.
 // Dodging a swipe that is about to land counts as the close dodge the steer line names (director rev 148 item 6).
@@ -118,6 +118,11 @@ P.dodge=function(f,...a){const me=this.me?.(),who=f||me,before=this.perfectDodge
  const m=this.vipMood;
  if(r!==false&&threat&&(this.perfectDodges||0)===before&&m&&!m.pinned&&!m.ultShy&&!this.befriendPick)setMood(this,'playful','dodge');
  return r;};
+// Plan rev 5 K2: battle.js also empties the spirit outside these two paths (the DoT tick, the 回溯 rewind, the 85 s
+// time cap). Those write e.hp directly, so an Ultimate KO needs the last tracked hit to be the Ultimate's AND no
+// untracked damage since it (the cat's hp is still what that hit left), on the cat that dropped last.
+function ultFinished(b){const e=b._lastHitE;
+ return !!b._lastHitUlt&&!!e&&!(e.hp<(b._lastHitHp??e.hp))&&(!b._lastDropped||b._lastDropped===e);}
 function ultPip(b){
  b._lastHitUlt=false;const m=b.vipMood;if(!m||m.pinned||m.mood==='shy'||b.done)return;
  m.shyPips=Math.min(m.nerve,(m.shyPips||0)+1);m.pipFlash=1;
@@ -128,7 +133,7 @@ const startCapture=P.startCaptureSeq;
 P.startCaptureSeq=function(){
  this.vipInitMood();
  // An Ultimate that empties the spirit counts before the card reads the mood.
- if(this._lastHitUlt&&!this.befriendResult){if(this.vipMood?.pinned)this._ultKO=true;ultPip(this);}
+ if(ultFinished(this)&&!this.befriendResult){if(this.vipMood?.pinned)this._ultKO=true;ultPip(this);}
  if(this.befriendResult)return startCapture.call(this);
  openPick(this);
 };
