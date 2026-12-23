@@ -2029,7 +2029,7 @@ class CaptureBattle {
 
   // story-1 round 11 (director 09:2xZ): in fight 1 and wild fight 1 the player presses the claw. The foe drops to 0 only to the
   // player's own claw or skill (pressed in the last 0.8 s); after 3 missed stun windows Luna or the ally may finish it, so neither fight stalls.
-  sbHand(){return !this.autoMode&&!this.done&&!!((this._guidedGuardian&&this._firstSafe)||this._vipWild===2);}
+  sbHand(){return !this.autoMode&&!this.done&&!!((this._guidedGuardian&&this._firstSafe)||this._vipWild===2||this._vipWild===3);}/* starbell-12 (scorer B item 1): wild fight 2 keeps the claw by hand, so it adds only the Ultimate */
   sbHandFloor(e,next){
     if(!this.sbHand()||!e?.maxhp||(this._sbMissed|0)>=3)return 0;
     if((this.t||0)-(this._sbMineAt??-9)<.8)return 0;
@@ -3858,6 +3858,7 @@ class CaptureBattle {
     return live.some(e=>Math.hypot(e.x-f.x,e.y-f.y)<=R);
   }
   ultimate(){
+    if(!(this.ultCd>0||this.ultCinematic||this._solarUlt))this._sbMineAt=(this.t||0)+2.5; // starbell-12: the player's own Ultimate can finish a hand-claw fight (its hits land through the cut-in)
     if(this.ultCd>0||this.ultCinematic||this._solarUlt){
       if(!this.autoMode&&this.ultCd>0&&this.t-(this._ultWarnAt??-999)>2.5){
         this.game.toast({en:'Ultimate cooldown: '+Math.ceil(this.ultCd)+'s',zh:'必杀冷却中：'+Math.ceil(this.ultCd)+'秒'});

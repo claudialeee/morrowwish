@@ -65,7 +65,7 @@ goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main que
 // director CHANGES 1 (Addendum A): the card names what the lunge answer earned.
 export const PULL=Object.freeze({first:["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗","Skye is hurt · the square's wild cats took Gran's tassel"],
  /* rule J4: the first result card says what comes next (story-1: the first wild fight teaches Skill 1; its Ultimate is hidden) */hint:["下一场：野猫会反击，你会学到一招新技能","Next: wild cats hit back, and you learn a new move"],
- w2:n=>n>0?["铃穗还差 1 根 · 下一场：广场的另一只野猫 · 🔒 回忆还差 "+n+" 铃音","1 tassel cord to go · next: the square's other wild cat · 🔒 memory: "+n+" more Chimes"]:["铃穗还差 1 根 · 下一场：广场的另一只野猫 · 回忆可以听了","1 tassel cord to go · next: the square's other wild cat · a memory is ready to hear"]/* story-1 (FUN-CHECK r7 trace): the quest bar and Gran say the square */});
+ w2:()=>["铃穗还差 1 根","1 tassel cord to go"]/* starbell-12 (scorer B starbell-11 item 2, bar B): a status line, not a second goal prompt; the quest bar is the one Next *//* story-1 (FUN-CHECK r7 trace): the quest bar and Gran say the square */});
 /* story-1: the first card names the one thing fight 1 taught */export const JDODGE=n=>{const d=Math.min(2,n|0);return d>=2?["躲开 2/2：你打穿了铃舌兽！","Dodged 2/2: you broke through!"]:["躲开 "+d+"/2 · 等圈合上再闪","Dodged "+d+"/2 · dodge as the ring closes"];};
 /* starbell-10: one skill comment on the first card, with the same 准 n/2 as the HUD */export const JMARK=n=>{const d=Math.min(2,n|0);return d>=2?["准 2/2：干净！+1 铃音","Perfect 2/2: clean! +1 Chime"]:["准 "+d+"/2 · 等圈合上再闪","Perfect "+d+"/2 · dodge as the ring closes"];};
 /* starbell-10: a perfect dodge stuns it 3 s and opens the counter; an early one only staggers it */export const LUNGE_DODGE=Object.freeze(["准！它晕住 3 秒，你反击打赢","Perfect! It was stunned 3 s and you countered"]);
@@ -153,7 +153,7 @@ export function showWinCard(doc,card,onDone){
  const liveGoal=()=>((doc.querySelector('[data-next-scene][data-quest-kind="main"]')||doc.querySelector(".rw-next"))?.textContent||"").replace(/^\s*(主线下一步：|Main quest next: )/,"").replace(/\s*›\s*$/,"").trim();/* v31 card1: read the visible main-quest button first; .rw-next can be stale behind it */
  const goalText=()=>tr(["下一步：","Next: "])+(liveGoal()||tr(card.goal).replace(/^下一步：|^Next: /,""));
  if(card.side)more.append(el(doc,"div","rc-small rc-side",tr(card.side)));
- const goalEl=el(doc,"div","rc-goal",goalText());face.append(goalEl);
+ const goalEl=el(doc,"div","rc-goal",goalText());if(!card.noGoal)face.append(goalEl);/* starbell-12 (scorer B item 2): the wild-fight-1 card has no Next line of its own, the quest bar says it */
  // The map redraws its quest bar a moment after the fight ends: keep the card's Next in step with it.
  const sync=()=>{if(!goalEl.isConnected){(doc.defaultView||globalThis).clearInterval(timer);return;}/* review r6 #3: stop once another card replaced this one */const t=goalText();if(goalEl.textContent!==t)goalEl.textContent=t;};const timer=(doc.defaultView||globalThis).setInterval(sync,300);
  go.onclick=()=>{if(go.disabled)return;(doc.defaultView||globalThis).clearInterval(timer);pickTalent?.();close();};
@@ -204,10 +204,10 @@ export function install(win){
   const card=planCard(S,b,before);if(pending0?.result)card.result=pending0.result;
   // starbell-4: Gran's request (with its contradiction) follows the guided win; wild fights 2-3 report its progress.
   /* story-1 (director 07:46Z ruling c): no Gran line on the first win card; Gran is met on screen on Skye's card */
-  if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2&&b._vipSlot2Shown)card.did=SLOT2.did(b._vipSlot2);else if(b._vipWild===3&&b._vipSlot2Next)card.did=SLOT2.toast(b._vipSlot2Next);else if(b._vipWild===2)card.did=SKILL1.did(b._vipInterrupts|0);/* story-1 (FUN-CHECK r4): the wild-fight-1 card says what the new move did *//* story-1: the fight-3 win opens slot 2 */if(n>=2)card.payoff=[...GRAN.done];else card.side=GRAN.goal(n);}/* starbell-6: the tassel payoff is the story beat, on the face *//* the tassel is a side line; Next stays the main quest */if(card.first){rpg(S).firstWin=1;save();}else if(!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* review r5 #12: a veteran save skips Gran's starter fights */
+  if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2&&b._vipSlot2Shown)card.did=SLOT2.did(b._vipSlot2);else if(b._vipWild===3&&b._vipSlot2Next)card.did=SLOT2.toast(b._vipSlot2Next);else if(b._vipWild===2){if(b._vipInterrupts|0)card.did=SKILL1.did(b._vipInterrupts|0);card.noGoal=true;}/* starbell-12 (scorer B item 2): no tip line on the W1 card; a count only when it happened *//* story-1 (FUN-CHECK r4): the wild-fight-1 card says what the new move did *//* story-1: the fight-3 win opens slot 2 */if(n>=2)card.payoff=[...GRAN.done];else card.side=GRAN.goal(n);}/* starbell-6: the tassel payoff is the story beat, on the face *//* the tassel is a side line; Next stays the main quest */if(card.first){rpg(S).firstWin=1;save();}else if(!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* review r5 #12: a veteran save skips Gran's starter fights */
   /* starbell-9b line 4 (director 16:13Z): the story pull into the next fight; after wild fight 2 the next memory's price is named too. */
   if(card.first&&regionOf(b)==="harbor"){card.hint=[...PULL.hint];}/* story-1 (director 07:46Z c): no Skye or Gran line before they are met */
-  else if(b._vipWild===2){const bal=win.StarbellVipChimes?.chimeState?.()?.bal|0;card.pull=PULL.w2(Math.max(0,3-bal));}
+  else if(b._vipWild===2){const bal=win.StarbellVipChimes?.chimeState?.()?.bal|0;card.pull=PULL.w2();}
   card.unlock=nextUnlock(S);
   try{const rc=card.cliff||card.side||card.goal;if(rc)win.localStorage?.setItem(RECAP_KEY,JSON.stringify([rc[0],rc[1]]));}catch{}
   if(card.first){try{const t=win.StarbellBellTalents?.state?.(S),lv=hero(S)?.level|0;if(t&&lv>(t.seen|0))t.seen=lv;}catch{}} /* the old picker also waits for the next level */showWinCard(doc,card);};
