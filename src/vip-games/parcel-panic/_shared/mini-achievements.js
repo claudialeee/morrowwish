@@ -74,9 +74,7 @@ try{
 const isZh=()=>id==='pocket-aquarium'?document.getElementById('zh')?.classList.contains('active'):(window.MorrowwishI18n?.get?.()==='zh'||document.documentElement.lang.toLowerCase().startsWith('zh'));
 const tr=(cn,en)=>isZh()?cn:en;
 const trackMode=()=>{const T=window.MWParcelTrack;return !!(T&&typeof T.classic==='function'&&typeof T.createMode==='function'&&!T.classic());};
-// Switch-track mode: a "reach day n" badge is named after that day (day 3 is the siding, not the classic express rush).
-const dayName=b=>{if(id!=='parcel-panic'||b.stat!=='shiftReached'||!trackMode())return null;const m=(window.MWParcelTrack.MAPS||[])[b.goal-1];return m&&m.name?(isZh()?m.name.zh:m.name.en):null;};
-const name=b=>dayName(b)||(isZh()?b.cn:b.en);
+const name=b=>isZh()?b.cn:b.en;
 const count=()=>badges.filter(b=>state.unlocked[b.id]).length;
 const number=v=>Math.max(0,Number(v)||0);
 function condition(b){return number(state[b.stat])>=b.goal}
@@ -103,9 +101,9 @@ function requirement(b){
  case 'perfects':return tr('单局 '+b.goal+' 次完美分拣','Sort '+b.goal+' PERFECTs in one run');
  case 'trucks':return tr('单局送走 '+b.goal+' 辆货车','Send off '+b.goal+' trucks in one run');
  case 'early':return trackMode()?tr('单局提前放 '+b.goal+' 件包裹','Call '+b.goal+' parcels early in one run'):tr('单局提前发车 '+b.goal+' 次','Send '+b.goal+' trucks early in one run');
- case 'holds':return trackMode()?tr('单局用暂存线 '+b.goal+' 次','Park '+b.goal+' parcels on the siding in one run'):tr('单局用暂存架 '+b.goal+' 次','Use the shelf '+b.goal+' times in one run');
+ case 'holds':return trackMode()?tr('单局用暂存支线 '+b.goal+' 次','Park '+b.goal+' parcels on the siding in one run'):tr('单局用暂存架 '+b.goal+' 次','Use the shelf '+b.goal+' times in one run');
  case 'express':return tr('单局送出 '+b.goal+' 件加急件','Deliver '+b.goal+' express parcels in one run');
- case 'mystery':return tr('单局送对 '+b.goal+(trackMode()?' 个问号包裹':' 个盲盒'),'Deliver '+b.goal+' mystery boxes in one run');
+ case 'mystery':return tr('单局送对 '+b.goal+' 个盲盒','Deliver '+b.goal+' mystery boxes in one run');
  case 'daysTotal':return tr('在 '+b.goal+' 个不同日期各干完一天（已有 '+Math.floor(v)+' 个日期）','Finish a day on '+b.goal+' different dates ('+Math.floor(v)+' so far)');
  case 'sortedTotal':return tr('累计分拣 '+b.goal+' 件（已分拣 '+Math.floor(v)+' 件）','Sort '+b.goal+' parcels in total ('+Math.floor(v)+' so far)');
  case 'stars3Days':return tr('在 '+b.goal+' 个不同日期拿到三星（已有 '+Math.floor(v)+' 个日期）','Get three stars on '+b.goal+' different dates ('+Math.floor(v)+' so far)');

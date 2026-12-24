@@ -27,23 +27,19 @@ TRACK.MAPS=[
   edges:[["A","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
   parcels:{count:16,gap:3.2,first:2.4,intro:6,ramp:[[0,5],[6,4.8],[12,4.2],[18,3.6]],colours:[0,1,2],express:0,mystery:0,expressTime:17},spawns:["A"]},
 
- {id:"m3",target:860,name:{en:"The Siding",zh:"暂存线"},
+ {id:"m3",target:1200,name:{en:"The Siding",zh:"暂存支线"},
   tip:{en:"Truck gone? Park a box in the siding, then tap it to release.",zh:"货车开走了？先把包裹停进暂存线，再点击放行。"},
-  // VIP first-play fix (PP4): one new thing on day 3, the siding. Below its gate (S1, at the top) the yard is day 2's: two
-  // colour switches, three trucks that hold 4 each, and 20 boxes at day 2's pace (it was 3 colour switches, 3-box trucks
-  // and 26 boxes at once). The ids stay, so saved stars still count. Medal 860: perfect no-call 570 plus the old margin
-  // per box (370/26 x 20).
   grid:[7,12],speed:1.1,
-  nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:2,type:"switch",out:["J","H"],start:0},H:{x:5,y:2,type:"siding",cap:2,out:"Q"},Q:{x:5,y:4},J:{x:3,y:4,gap:3},
-   S2:{x:3,y:6,type:"switch",out:["L1","S3"],start:1},L1:{x:1,y:6},
-   S3:{x:3,y:8,type:"switch",out:["T1","R3"],start:0},R3:{x:5,y:8},
-   T0:truck(1,11,0,4,6),T1:truck(3,11,1,4,6),T2:truck(5,11,2,4,6)},
-  edges:[["A","S1"],["S1","J"],["S1","H"],["H","Q"],["Q","J"],["J","S2"],["S2","L1"],["L1","T0"],["S2","S3"],
+  nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:3,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:3},
+   S2:{x:3,y:5,type:"switch",out:["J","H"],start:0},H:{x:5,y:5,type:"siding",cap:2,out:"Q"},Q:{x:5,y:7},J:{x:3,y:7,gap:3},
+   S3:{x:3,y:9,type:"switch",out:["T1","R3"],start:0},R3:{x:5,y:9},
+   T0:truck(1,11,0,4,6),T1:truck(3,11,1,3,7),T2:truck(5,11,2,3,7)},
+  edges:[["A","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","J"],["S2","H"],["H","Q"],["Q","J"],["J","S3"],
    ["S3","T1"],["S3","R3"],["R3","T2"]],
-  parcels:{count:20,gap:3.3,colours:[0,1,2],express:0,mystery:0,expressTime:16},spawns:["A"]},
+  parcels:{count:26,gap:3.1,colours:[0,1,2],express:0,mystery:0,expressTime:16},spawns:["A"]},
 
- {id:"m4",target:1030,name:{en:"Mystery Boxes",zh:"问号包裹"},
-  tip:{en:"A mystery box (?) shows its colour at SCAN. Set the switches after that.",zh:"问号包裹经过扫描点才显示颜色，之后再拨道岔。"},
+ {id:"m4",target:1030,name:{en:"Mystery Boxes",zh:"神秘包裹"},
+  tip:{en:"A ? box shows its colour at SCAN. Set the switches after that.",zh:"问号包裹经过扫描点才显示颜色，之后再拨道岔。"},
   grid:[7,11],speed:1.22,
   nodes:{A:{x:3,y:0,type:"spawn"},SC:{x:3,y:2,type:"scan"},
    S1:{x:3,y:5,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:5},
@@ -108,7 +104,7 @@ TRACK.MAPS=[
 // The same seed always gives the same route (a shared ?seed= link plays the same daily route).
 // Each day's target (the third star) is set from what early callers score on a clean day (tgt.mjs): a good caller
 // (call while fewer than 6-8 boxes ride the belt) reaches it on most seeds of days 1-3, about 40% on days 4-5, and
-// rarely on days 6-8; a player who never calls early never does. Calling more than that costs clean days. Perfect no-call days: m1 350, m2 900, m3 570 (TRACK.perfectScore; the PP4 day 3), m4 900, m5 870, m6/m7 1050, m8 930.
+// rarely on days 6-8; a player who never calls early never does. Calling more than that costs clean days. Perfect no-call days: m1 350, m2 900, m3 920, m4 900, m5 870, m6/m7 1050, m8 930.
 // The second star allows 2 returns on every day (parcel-11: one bar for the whole run; the daily route allows none).
 // The rising bar is the days themselves (DIFFICULTY.md); the third star is the callers' bar.
 // Day 1 cannot be lost (a box at the wrong truck rides round again) and days 1-2 never end on returns: the first
@@ -118,8 +114,8 @@ TRACK.MAPS.forEach((m,i)=>{m.allow2=2;m.forgive=i===0;m.noFail=i<1;if(i===1){m.m
  if(i===2)m.forgiveTillLesson=true;});
 // One new piece per day (GAMEPLAY-PLAN c; express waits for day 4, so days 2-3 add one thing each). The result card
 // shows the next day's yard with this piece lit (kind: which nodes light up) and says what it is.
-const TEACH={m2:["switch","A second switch sorts gold from pink","第二个道岔：分开黄色和粉色"],m3:["siding","The siding parks a box while its truck is away","暂存线，货车不在时让包裹先停一停"],
- m4:["scan","Mystery boxes (?) show their colour at SCAN","问号包裹经过扫描才显出颜色"],m5:["scan","The loop: a box rides back past SCAN","环线：包裹绕回扫描点"],
+const TEACH={m2:["switch","A second switch, a third truck, 16 boxes","第二个道岔，第三辆货车，16 件包裹"],m3:["siding","The siding: park a box while its truck is away","暂存支线：货车不在时，包裹先停一停"],
+ m4:["scan","? boxes show their colour at SCAN","问号包裹经过扫描才显出颜色"],m5:["scan","The loop: a box rides back past SCAN","环线：包裹绕回扫描点"],
  m6:["spawn","Express boxes: beat the timer","加急包裹：赶在倒计时前送到"],m7:["spawn","Two chutes feed the yard at once","两个入口同时来货"],m8:["switch","Rush hour: every rule at once","高峰时段：所有规则一起来"]};
 TRACK.MAPS.forEach(m=>{const t=TEACH[m.id];if(t)m.teach={kind:t[0],en:t[1],zh:t[2]};});
 // Score of a perfect day without calling any parcel early (the sim's scoring: 10 + 2 x streak up to 10 per parcel, 30 per

@@ -17,10 +17,6 @@
 body[data-game="parcel-panic"] .game-sub,body[data-game="parcel-panic"] .lab-daily,body[data-game="parcel-panic"] .lab-daily *,
 body[data-game="parcel-panic"] .mw-ach-teaser,body[data-game="parcel-panic"] .brand-label,body[data-game="parcel-panic"] .game-foot,
 body[data-game="parcel-panic"] .game-foot *{font-size:14px!important}
-/* VIP first-play round 2 (B1, B5): on a narrow phone the two halves of the strip stack instead of breaking inside the date
-   or 「共 8 天」, and the result title breaks at its " · ", never before a lone STARS. */
-body[data-game="parcel-panic"] .lab-daily{flex-wrap:wrap;row-gap:4px}body[data-game="parcel-panic"] .lab-daily strong{white-space:nowrap}
-body[data-game="parcel-panic"] .overlay-title{text-wrap:balance}
 body[data-game="parcel-panic"] .mw-mini-frame-hud .score-chip,body[data-game="parcel-panic"] .mw-mini-frame-hud .score-chip *{font-size:14px!important}
 body[data-game="parcel-panic"] .mw-mini-frame-hud #help,body[data-game="parcel-panic"] .mw-mini-frame-hud #restart{font-size:18px!important}
 /* parcel-4: the result card says passed or failed first, one fact per line, and folds the share buttons (85dc56f6 fixes 1, 8). */

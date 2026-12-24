@@ -199,7 +199,7 @@ function openShare(){
   'tiny-town':['自由小镇','Tiny Town'],
   'elsewhere':['平行人生','Elsewhere'],
   'flip-dash':['反转冲刺','Flip Dash'],
-  'parcel-panic':['包裹大作战','Parcel Panic']
+  'parcel-panic':['包裹分拣','Parcel Panic']
  };
  const title=niceNames[route]?.[chinese?0:1]||document.title.split(/[|—]/)[0].trim();
  // Never share a transient fullscreen/query-state URL, only the game link.
