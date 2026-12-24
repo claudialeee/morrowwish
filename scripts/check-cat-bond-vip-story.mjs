@@ -187,8 +187,9 @@ if (API) {
   ok(/function showPlay\(\)\{const v=V\(\);if\(!v\|\|!TEXT\.play\|\|v\.seen\.c1_play\|\|!v\.playDue\)return false;\s*v\.seen\.c1_play=Date\.now\(\);delete v\.playDue;save\(\);\s*showCard\(TEXT\.play,\{id:'c1_play',chapter:en\(\)\?'Tips':'提示'/.test(src)
     && /if\(id==='c1_note'&&TEXT\.play&&!v\.seen\.c1_play\)v\.playDue=1;/.test(src) && /if\(id==='c1_note'\)showPlay\(\);/.test(src) && /calmFor\+=dt;if\(calmFor<1\.2\)return;\s*if\(showPlay\(\)\)\{calmFor=0;return;\}/.test(src)
     && !ORDER.includes('c1_play'), 'c1_play shows once, right after the c1_note card (or at the next calm moment after a reload under c1_note), as a 提示/Tips card that is not a story beat');
-  ok(/let flushPos=null;\s*function flush\(\)\{/.test(src) && /function flush\(\)\{[\s\S]{0,700}if\(g\.scene==='map'\)\{const w=window\.WorldMap\?\.view;if\(!w\|\|w\.target\)return null;[\s\S]{0,160}if\(moved\)return null;\}/.test(src)
-    && /result=true;flushPos=null;/.test(src), 'the result-card flush never shows a card while the cat walks (a target or a moved stick)');
+  ok(/let flushPos=null;\s*const mapPos=\(\)=>\{const g=game\(\),w=g&&g\.scene==='map'&&window\.WorldMap\?\.view;return w\?\{x:w\.px,y:w\.py\}:null;\};\s*function flush\(\)\{/.test(src) && /function flush\(\)\{[\s\S]{0,700}if\(g\.scene==='map'\)\{const w=window\.WorldMap\?\.view;if\(!w\|\|w\.target\)return null;[\s\S]{0,160}if\(moved\)return null;\}/.test(src)
+    && /else if\(wasOpen\)\{wasOpen=false;if\(!result\)return;flushPos=mapPos\(\);tryFlush\(false\);/.test(src), 'the result-card flush never shows a card while the cat walks (a target, or moved since the close or the last try)');
+  ok(/if\(chain\)\{flushPos=null;flush\(\);\}/.test(src), 'a clue chain shows its next card right after 继续 (no stale walk position from an earlier try)');
   ok(/yard/.test(T.beats.c1_open.en.lines[0].text) && !/buys it/.test(T.beats.c1_open.en.lines[0].text), 'c1_open en line 1 names the yard');
   ok(/hide\(intro\.querySelector\(':scope > p:not\(\[id\]\)'\),true\)/.test(tb), 'the title paragraph is gone');
   const main = fs.readFileSync(path.join(dir, 'js/main.js'), 'utf8');

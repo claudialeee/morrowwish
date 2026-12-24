@@ -1804,7 +1804,8 @@ function showCard(b,opts={}){
   (t.lines||[]).map(lineHtml).join('')+(t.next?'<p class="cbs-next">'+esc(String(t.next).replace(/\b1\/20\b/,kinds()+'/'+GOAL))+'</p>':'')+
   (opts.choice?'<div class="cbs-choice"><p>'+esc(L(opts.choice).q)+'</p><button type="button" data-pick="a">'+esc(L(opts.choice).a)+'</button><button type="button" data-pick="b">'+esc(L(opts.choice).b)+'</button></div>'
    :'<button type="button" class="cbs-ok">'+esc(t.cta||(en()?'Continue':'继续'))+'</button>');
- // A backdrop holds the yard and the map still while the card is up, so no tap under it starts a fight.
+ // A backdrop takes every tap while the card is up, so no tap under it starts a fight. (The map itself only pauses
+ // for #panel; calm() and flush() wait for the cat to stand still before a card shows.)
  const bd=document.createElement('div');bd.className='cbs-backdrop';bd.appendChild(el);
  (document.getElementById('stage')||document.body).appendChild(bd);
  el.querySelector('.cbs-ok')?.addEventListener('click',()=>{closeCard();opts.done?.();});
@@ -1985,7 +1986,7 @@ function hintFor(ch,i){let h=TEXT.hints[ch][i];const k=keyNew(ch)&&TEXT.hintFoun
  const swap=(b,kk)=>({...b,...(kk.title?{title:kk.title}:{}),...(kk.next?{next:kk.next}:{}),lines:b.lines.map((l,j)=>kk.lines&&kk.lines[j]?{...l,text:kk.lines[j]}:l)});
  return {...h,zh:swap(h.zh,k.zh),en:swap(h.en,k.en)};}
 function showHint(ch,i,chain){const v=V(),k=ch+'_'+i;v.hint=v.hint||{};v.hint[k]=Date.now();
- showCard(hintFor(ch,i),{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();if(chain)flush();}});save();}
+ showCard(hintFor(ch,i),{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();if(chain){flushPos=null;flush();}}});save();}
 // A chapter that ends before its clue cards were seen (the key cat befriended right after the reveal) plays the unseen
 // clue cards first, one per card, then the end card. The key cat is never held back, so no chapter can stall.
 function cluesFirst(id){
@@ -2038,7 +2039,9 @@ function tick(){
 // A beat that came due during a fight shows as the result card (a win, or a loss / runaway card) closes, before the next walk can start an encounter
 // (the calm timer alone let a player who went straight on miss c2_reveal by 2 befriends).
 // null = something is still up (try again later); true/false = it ran (a card showed or nothing was due).
+// flushPos: where the cat stood at the last try (set as the result card closes, cleared before a clue chain's next card).
 let flushPos=null;
+const mapPos=()=>{const g=game(),w=g&&g.scene==='map'&&window.WorldMap?.view;return w?{x:w.px,y:w.py}:null;};
 function flush(){
  const g=game(),v=V();if(!g||!v||card||document.hidden||g.battle||(g.scene!=='yard'&&g.scene!=='map'))return null;
  const intro=document.getElementById('intro');if(intro&&!intro.classList.contains('hide'))return null;
@@ -2059,8 +2062,9 @@ function watchResult(){
  const panel=document.getElementById('panel');if(!panel||typeof MutationObserver!=='function')return;
  let result=false;
  const tryFlush=last=>{if(!result||panel.classList.contains('open'))return;const r=flush();if(r===true||(last&&r===false))result=false;};
- new MutationObserver(()=>{if(panel.classList.contains('open')){if(panel.querySelector('#cr-ok,#battle-recovery-ok')){result=true;flushPos=null;}}
-  else if(result){tryFlush(false);if(result){setTimeout(()=>tryFlush(false),400);setTimeout(()=>tryFlush(false),1200);setTimeout(()=>tryFlush(true),2500);}}})
+ let wasOpen=false;
+ new MutationObserver(()=>{if(panel.classList.contains('open')){wasOpen=true;if(panel.querySelector('#cr-ok,#battle-recovery-ok'))result=true;}
+  else if(wasOpen){wasOpen=false;if(!result)return;flushPos=mapPos();tryFlush(false);if(result){setTimeout(()=>tryFlush(false),400);setTimeout(()=>tryFlush(false),1200);setTimeout(()=>tryFlush(true),2500);}}})
   .observe(panel,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
 }
 const style=document.createElement('style');
