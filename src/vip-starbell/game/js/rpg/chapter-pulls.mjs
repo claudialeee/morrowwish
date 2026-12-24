@@ -5,7 +5,7 @@
 export const LANDS=Object.freeze([["风铃镇","Windchime"],["眠根林","Rootsleep"],["千灯城","Lantern City"],["云脊群岛","Skyspine"],["月镜书库","Moonmirror"],["星坠原","Starfall"]]);
 const P=(who,zh,en)=>Object.freeze({who,line:[zh,en]});
 // First time a name appears on a card it carries its role (director 02:09Z: six names land at once).
-const WHO={yahe:["芽禾 · 眠根林的小园丁","Fern · Rootsleep's little gardener"],muling:["暮铃","Luna"],jinpo:["烬婆 · 千灯城灯火节的主持","Ember · host of the lantern festival"],jinpo2:["烬婆","Ember"],baikan:["白笺 · 月镜书库的管书猫","Ivy · Moonmirror's librarian"],baikan2:["白笺","Ivy"],player:["你","You"],note:["第二天一早，她留下的笔记","Next morning, the note she left"],lunaNight:["暮铃 · 前一晚","Luna, the night before"]};
+const WHO={yahe:["芽禾 · 眠根林的小园丁","Fern · Rootsleep's little gardener"],muling:["暮铃","Luna"],jinpo:["烬婆 · 千灯城灯火节的主持","Ember · host of the lantern festival"],jinpo2:["烬婆","Ember"],baikan:["白笺 · 月镜书库的管书猫","Ivy · Moonmirror's librarian"],baikan2:["白笺","Ivy"],player:["你","You"],note:["第二天，她只留下一张笔记","Next day, she left only a note"],lunaNight:["暮铃","Luna"]};
 // The scene that ends each chapter, in story order; lit = bells awake after it.
 export const CHAPTERS=Object.freeze([
  Object.freeze({id:"forest",end:"forest:R-04",lit:2,title:["第二章 眠根林 · 第二座古铃醒了","Chapter 2 · Rootsleep · the second bell wakes"],
@@ -31,7 +31,7 @@ export const CHAPTERS=Object.freeze([
  Object.freeze({id:"finale",end:"finale:B-04",lit:7,title:["终章 星铃 · 两半铃舌一起响了","Finale · the Star Bell · both halves ring together"],
   answer:P(WHO.muling,"封印是我松开的。我只想把你拉出来。……我们回家。","I loosened the seal. I only wanted to pull you out… Let's go home."),
   reveal:P(WHO.player,"一人一半，走散了也找得到。以后谁都不替谁选。","One half each, so we can always find each other. From now on, nobody chooses for anybody."),
-  after:Object.freeze([["噬忆兽散了：两半铃舌一起响，它就再也聚不起来。","The Memory Devourer is gone: with both halves of the tongue ringing, it can never gather again."],["交换没有发生。暮铃松开了铃坠，六地的猫一只都没忘。","The trade never happened. Luna let go of the pendant, and no cat in the six lands forgot a thing."],["一人一半的，是星铃的铃舌：一半在你的小铃里，一半在她的铃坠里。","The halves were the Star Bell's tongue: one in your little bell, one in her pendant."],["暮铃：「对不起。」你：「下次想替我做什么，先问我。」她点了点头，没有松开你的爪子。","Luna: \"I'm sorry.\" You: \"Next time you want to do something for me, ask me first.\" She nods, and doesn't let go of your paw."]]),
+  after:Object.freeze([["两半铃舌一起响的那一刻，噬忆兽像雾一样散开，再也没聚起来。","The moment both halves of the tongue rang, the Memory Devourer scattered like mist and never gathered again."],["被它吃掉的记忆，全都回到了六地的猫身上，也回到了你身上。","Every memory it had eaten went back to the cats of the six lands, and back to you."],["暮铃收回了铃坠。交换停在了最后一刻，谁的记忆都没少。","Luna took her pendant back. The trade stopped at the last moment, and nobody lost a single memory."],["暮铃：「对不起。这七年，我一个人守着这个秘密。」你：「以后，两个人守。」","Luna: \"I'm sorry. For seven years I kept this secret alone.\" You: \"From now on, we keep it together.\""]]),
   question:["回到花园，暮铃停在门外，不敢进来：「以后……我还能来这里吗？」","Back at the garden, Luna stops outside the gate, afraid to come in. \"Can I… still come here?\""]})
 ]);
 export const chapterFor=end=>CHAPTERS.find(c=>c.end===end)||null;
@@ -39,7 +39,7 @@ export const chapterById=id=>CHAPTERS.find(c=>c.id===id)||null;
 export const ENDING_SCENE="epilogue:E-03";
 // The 3 endings, decided by how many of the 8 Echoes of Before the player heard.
 export const ENDINGS=Object.freeze({
- dim:Object.freeze({min:0,title:["结局一 · 门外的一声","Ending 1 · One note at the gate"],text:["六地的猫都回了家。暮铃攥着你给的钥匙，还是站在门外，不敢进来。你们之间那七年，还有好多回声没听过。她把多带的一罐罐头推给你：「没关系。我们慢慢听。」","Every cat in the six lands is home. Luna holds the key you gave her but still stands outside the gate. So many Echoes of your seven years are still unheard. She pushes her spare can towards you. \"It's all right. We'll listen slowly.\""]}),
+ dim:Object.freeze({min:0,title:["结局一 · 门外的一声","Ending 1 · One note at the gate"],text:["六地的猫都回了家。暮铃攥着你给的钥匙，在门口站了好久，才轻轻走进来。你们之间那七年，还有好多回声没听过。她把多带的一罐罐头推给你：「没关系。我们慢慢听。」","Every cat in the six lands is home. Luna holds the key you gave her and stands at the gate a long while before she steps in. So many Echoes of your seven years are still unheard. She pushes her spare can towards you. \"It's all right. We'll listen slowly.\""]}),
  home:Object.freeze({min:4,title:["结局二 · 回家","Ending 2 · Home"],text:["六地的猫都回了家。暮铃用你给的钥匙进了花园，和你在铃架下坐了一下午，说起你们听过的那些从前。还没听的几段，她说：「明天接着听。」","Every cat in the six lands is home. Luna lets herself into the garden with the key you gave her and sits with you under the bell frame all afternoon, talking over the Echoes you have heard. The ones still unheard? \"Tomorrow,\" she says."]}),
  true:Object.freeze({min:8,title:["真结局 · 花园里的两声","True ending · Two notes in the garden"],text:["八段从前，你们一段不落地听完了。第二天一早，暮铃用你给的钥匙推开花园的门，先响的是铃坠。叮。你摇了摇小铃，回了一声。她笑了：「说好的，这回我先摇，你来答。」","You two have heard all eight Echoes, every one. Next morning Luna opens the garden gate with the key you gave her, and the pendant rings first. Ding. You shake your little bell and answer. She smiles. \"Like we promised. This time I ring, and you answer.\""]})
 });
@@ -51,7 +51,7 @@ export function echoLine(heard,next,isZh,ready=false,ended=false){const n=Math.m
  const base=isZh?"旧日回声 "+n+"/"+ECHO_TOTAL:"Echoes of Before "+n+"/"+ECHO_TOTAL;
  const daily=ended?(isZh?" · 回花园，暮铃每天会说起一件你们一起经历的事":" · back in the garden, Luna brings up one day you shared, each day"):"";
  if(!left)return base+(isZh?" · 真结局已解锁":" · true ending unlocked")+daily;
- const tail=ended?(isZh?" · 听齐 8 段，结局会变（铃音靠守卫战的 ● 和六地委托免费赚）":" · hear all 8 and the ending changes (chimes are free: guardian ● and land requests)"):(isZh?" · 听齐 8 段，结局会不一样（铃音靠守卫战的 ● 和六地委托免费赚）":" · hear all 8 and the ending changes (chimes are free: earn them from guardian ● and land requests)");
+ const tail=ended?(isZh?" · 听齐 8 段，结局会变（铃音在守卫战评星和六地委托里得到）":" · hear all 8 and the ending changes (chimes come from guardian stars and land requests)"):(isZh?" · 听齐 8 段，结局会不一样（铃音在守卫战评星和六地委托里得到）":" · hear all 8 and the ending changes (chimes come from guardian stars and land requests)");
  const where=ready?(isZh?"现在就能在铃谱里听":"ready in the Bell Score"):null;
  return base+(next?(isZh?" · 下一段：「"+next.title[0]+"」（"+(where||next.hint[0])+"）":" · next: \""+next.title[1]+"\" ("+(where||next.hint[1])+")"):"")+tail+daily;}
 // The next Echo to aim for: the first one not heard yet, in story order.

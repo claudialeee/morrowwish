@@ -35,9 +35,9 @@ check('the 3 endings by Echoes heard: under 4 dim, 4-7 home, all 8 true; the 8 E
 });
 check('the come-back line names the count, the next Echo and why it matters; full set says the true ending is open',()=>{
  const nx=P.nextEcho(VIGNETTES,['first-bell']);assert.equal(nx.id,'tide-promise');
- assert.equal(P.echoLine(1,nx,true),'旧日回声 1/8 · 下一段：「潮音洞的约定」（动身去眠根林时） · 听齐 8 段，结局会不一样（铃音靠守卫战的 ● 和六地委托免费赚）');
- assert.match(P.echoLine(1,nx,false),/^Echoes of Before 1\/8 · next: "The Tide Cave promise" .* hear all 8 and the ending changes \(chimes are free: earn them from guardian ● and land requests\)$/);
- assert.equal(P.echoLine(1,nx,true,true),'旧日回声 1/8 · 下一段：「潮音洞的约定」（现在就能在铃谱里听） · 听齐 8 段，结局会不一样（铃音靠守卫战的 ● 和六地委托免费赚）');assert.match(P.echoLine(1,nx,false,true),/\(ready in the Bell Score\)/);
+ assert.equal(P.echoLine(1,nx,true),'旧日回声 1/8 · 下一段：「潮音洞的约定」（动身去眠根林时） · 听齐 8 段，结局会不一样（铃音在守卫战评星和六地委托里得到）');
+ assert.match(P.echoLine(1,nx,false),/^Echoes of Before 1\/8 · next: "The Tide Cave promise" .* hear all 8 and the ending changes \(chimes come from guardian stars and land requests\)$/);
+ assert.equal(P.echoLine(1,nx,true,true),'旧日回声 1/8 · 下一段：「潮音洞的约定」（现在就能在铃谱里听） · 听齐 8 段，结局会不一样（铃音在守卫战评星和六地委托里得到）');assert.match(P.echoLine(1,nx,false,true),/\(ready in the Bell Score\)/);
  assert.equal(P.nextEcho(VIGNETTES,VIGNETTES.map(v=>v.id)),null);assert.equal(P.echoLine(8,null,true),'旧日回声 8/8 · 真结局已解锁');assert.match(P.echoLine(5,null,true,false,true),/结局会变.*回花园，暮铃每天会说起一件你们一起经历的事$/,'after an ending: the line says the ending can still change, plus the daily garden memory');
 });
 
@@ -90,7 +90,7 @@ check('supervisor r1 + director 02:08Z: endings agree with canon, secrets are ho
  assert.doesNotMatch(JSON.stringify(P.ENDINGS),/想起了一半|雾蒙蒙/,'B-04: you already remember everything');
  assert.match(P.secretLine(['月镜书库','Moonmirror'],['三叶书签','x'],false,true,true),/等星铃修好，再回来找/);
  const W0=read('../game/js/rpg/win-card.mjs');assert.match(W0,/RANK\[k\]>RANK\[R\.ending\]/);assert.match(W0,/later=\(c\.id==="library"\|\|c\.id==="starfall"\)/);
- const fin=P.chapterById('finale');assert.equal(fin.after.length,4);assert.match(fin.after[0][0],/噬忆兽/);assert.match(fin.after[1][0],/交换没有发生/);assert.match(fin.question[0],/我还能来这里吗/);
+ const fin=P.chapterById('finale');assert.equal(fin.after.length,4);assert.match(fin.after[0][0],/噬忆兽/);assert.match(fin.after[1][0],/也回到了你身上/,'the title promise (remember who you are) is paid off');assert.match(fin.after[2][0],/谁的记忆都没少/);assert.match(fin.question[0],/我还能来这里吗/);
  assert.match(read('../game/js/main.js'),/cb-intro-want/);assert.match(read('../game/index.html'),/id="cb-intro-want">爪子里的小铃还在响。修好星铃/);
  const rc=read('../game/js/resonance/regional-combat.mjs');for(const n of ['古根巨兽','裂风幻兽','星蚀幻灵'])assert.ok(rc.includes('凝成了'+n),n+' first-sight line');
 });
