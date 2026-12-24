@@ -7,7 +7,7 @@
 // Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
 import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-45";
 import {GRAN,SLOT2,SKILL1} from "./wild-loop.mjs?v=vip-rpg-17";
-import {LANDS as PULL_LANDS,chapterFor,chapterById,ch1Card,CH1,ENDING_SCENE,ENDINGS,endingFor,echoLine,nextEcho,ECHO_TOTAL,SKYE_END,secretLine,echoShort,secretShort} from "./chapter-pulls.mjs?v=vip-story-14g";
+import {LANDS as PULL_LANDS,chapterFor,chapterById,ch1Card,CH1,ENDING_SCENE,ENDINGS,endingFor,echoLine,nextEcho,ECHO_TOTAL,SKYE_END,secretLine,echoShort,secretShort,freshPages,LOCAL_CLIFF} from "./chapter-pulls.mjs?v=vip-story-14h";
 
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
 const tr=p=>zh()?p[0]:p[1];
@@ -59,8 +59,8 @@ const regionOf=b=>String(b?.libraryEncounter?.region||b?.regionalCombat?.region|
 // What the card shows for one won fight (pure; tested).
 export function planCard(S,b,before){
  const r=S?.vipRpg||{},guard=isGuardian(b),first=!r.firstWin&&guard&&(before?.level|0||1)<=1,region=regionOf(b); // supervisor 09:10Z: the first-win memory belongs to the first guardian, not a wild cat
- const key=first?"first":guard?"guardian":null;
- return {growth:growthOf(S,before),memory:key?[...MEMORY[key]]:null,cliff:key?[...CLIFF[key]]:null,
+ const key=first?"first":guard?"guardian":null,landEnd=(chapterById(region)||chapterById(String(S?.resonanceExploration?.location||"")))?.end,local=key==="guardian"&&!!landEnd&&!(S?.resonance?.completed||[]).includes(landEnd);
+ return {growth:growthOf(S,before),memory:key?[...MEMORY[key]]:null,cliff:key?[...(local?LOCAL_CLIFF:CLIFF[key])]:null,
   talent:points(S)>0&&!first&&!b?._vipWild?offers(S).slice(0,2).map(t=>t.id):[],/* story-1 (FUN-CHECK r2, 3 of 3; supervisor r3 #7): Gran's two wild fights offer no Bell Mark pick (wild fight 1 has no Ultimate, the echo is taught at the next guardian); the point waits for a later win */ // director 09:38Z: the first win (before 回响 is taught) has no talent pick; the point waits
 goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main quest, never a different place */first,did:first?[...DID]:null,waiting:first&&points(S)>0,lunge:b?._vipLunge==="dodge"?[...LUNGE_DODGE]:b?._vipLunge==="early"?[...LUNGE_EARLY]:b?._vipLunge==="hit"?LUNGE_HIT(b._vipLungeLoss|0,b._vipLungePct|0):null,jmark:first&&b?.regionalCombat?.lunge?JDODGE(b._sbDodges|0):null};/* story-1 (bar A, one lesson): fight 1 counts dodges, not perfects */}
 // director CHANGES 1 (Addendum A): the card names what the lunge answer earned.
@@ -225,20 +225,20 @@ function titleRecap(win){const doc=win.document;const put=()=>{const cont=doc.ge
  put();win.addEventListener("morrowwish-language-change",()=>win.setTimeout(put,0));win.setTimeout(put,400);}
 // The Echoes list lives in bell-score.mjs (it pulls in the Book); load it only when a card needs it. Only Echo ids count as heard.
 let VCACHE=null,REACHED=()=>false;
-async function echoState(S){let V=VCACHE||[];if(!VCACHE)try{const m=await import("../resonance/bell-score.mjs?v=vip-story-14g");V=VCACHE=m.VIGNETTES||[];if(m.reached)REACHED=m.reached;}catch{}
+async function echoState(S){let V=VCACHE||[];if(!VCACHE)try{const m=await import("../resonance/bell-score.mjs?v=vip-story-14h");V=VCACHE=m.VIGNETTES||[];if(m.reached)REACHED=m.reached;}catch{}
  const mem=Array.isArray(S?.vipChimes?.memories)?S.vipChimes.memories:[],heard=V.filter(v=>mem.includes(v.id)).length;return {V,mem,heard};}
-async function echoNext(win,S){const {V,mem,heard}=await echoState(S),nx=nextEcho(V,mem),rd=!!nx&&!nx.gift&&REACHED(nx,S),ed=!!ENDINGS[S?.vipRpg?.ending],both=[echoLine(heard,nx,true,rd,ed),echoLine(heard,nx,false,rd,ed)];
+async function echoNext(win,S){const {V,mem,heard}=await echoState(S),nx=nextEcho(V,mem,v=>REACHED(v,S)),rd=!!nx&&!nx.gift&&REACHED(nx,S),ed=!!ENDINGS[S?.vipRpg?.ending],both=[echoLine(heard,nx,true,rd,ed),echoLine(heard,nx,false,rd,ed)];
  try{win.localStorage?.setItem(slotKey(win,NEXT_KEY),JSON.stringify(both));}catch{}return zh()?both[0]:both[1];}
 // One story card at a time: wait while a talk, a cinematic, a fight or another card is on screen (same test as Skye's card).
 function whenClear(win,busy,fn,tries=0){win.setTimeout(()=>{if(busy())return whenClear(win,busy,fn,tries+1);fn();},tries?(tries<240?500:2000):700);}/* never over a fight or a talk: it keeps waiting, slower after 2 min */
-async function echoShortNow(S){const {heard}=await echoState(S),mem=Array.isArray(S?.vipChimes?.memories)?S.vipChimes.memories:[],nx=nextEcho(VCACHE||[],mem),rd=!!nx&&!nx.gift&&REACHED(nx,S);return echoShort(heard,nx,zh(),rd);}
+async function echoShortNow(S){const {heard}=await echoState(S),mem=Array.isArray(S?.vipChimes?.memories)?S.vipChimes.memories:[],nx=nextEcho(VCACHE||[],mem,v=>REACHED(v,S)),rd=!!nx&&!nx.gift&&REACHED(nx,S);return echoShort(heard,nx,zh(),rd);}
 // After an ending the title's 上次 shows the ending's state, not the finale hook it answered (scorer B 03:01Z #4).
 function endingRecap(win,k){try{win.localStorage?.setItem(slotKey(win,RECAP_KEY),JSON.stringify(ENDINGS[k].recap));}catch{}}
 function showEnding(win,S,k){endingRecap(win,k);return Promise.all([echoNext(win,S),echoShortNow(S)]).then(([echo,short])=>showEndingCard(win.document,ENDINGS[k],echo,null,SKYE_END[S?.vipRpg?.skye]||null,short));}
 function storyPull(win,S,c,busy){try{win.localStorage?.setItem(slotKey(win,RECAP_KEY),JSON.stringify(c.question));}catch{}
- whenClear(win,busy,()=>{Promise.all([echoNext(win,S),landSecret(S,c),echoShortNow(S)]).then(([echo,secret,short])=>showLandCard(win.document,c,echo,null,secret,short));});}
+ whenClear(win,busy,()=>{Promise.all([echoNext(win,S),landSecret(S,c),echoShortNow(S),import("../resonance/campaign.mjs?v=vip-story-45").then(m=>m.campaign?.scenes||[],()=>[])]).then(([echo,secret,short,scenes])=>showLandCard(win.document,freshPages(c,scenes),echo,null,secret,short));});}
 // What the land still hides: its optional discoveries open once the land's story begins (regional-discoveries.mjs:507, director live 04:29Z #9); the card at chapter end says what is still unfound. The finale has none.
-async function landSecret(S,c){try{const m=await import("../resonance/regional-discoveries.mjs?v=vip-story-14g"),d=m.discoveries[c.id];if(!d)return "";const k=PULL_LANDS[c.lit-1],later=(c.id==="library"||c.id==="starfall")&&!(S?.resonance?.completed||[]).includes("epilogue:E-03");/* regional-discoveries.mjs:508 keeps these two until the ending */return secretShort(k,m.progress(c.id,S?.resonanceExploration?.interactions||{}).complete,zh(),later);}catch{return "";}}
+async function landSecret(S,c){try{const m=await import("../resonance/regional-discoveries.mjs?v=vip-story-14h"),d=m.discoveries[c.id];if(!d)return "";const k=PULL_LANDS[c.lit-1],later=c.id==="starfall"&&!(S?.resonance?.completed||[]).includes("epilogue:E-03");/* regional-discoveries.mjs:508 keeps Starfall's until the ending (director 06:00Z N2) */return secretShort(k,m.progress(c.id,S?.resonanceExploration?.interactions||{}).complete,zh(),later);}catch{return "";}}
 export function install(win){
  titleRecap(win);
  const doc=win.document,BP=win.Battle?.CaptureBattle?.prototype;if(!BP||BP.__rpgCard)return;BP.__rpgCard=true;
@@ -284,7 +284,7 @@ export function install(win){
  // Review r2 B3: a scene card shows only when that scene was just completed in play, never at boot, slot load or on an old save.
  const last=new WeakMap();let endingShown=false;const busy=()=>talkOpen()||!!doc.getElementById("sb-rpg-card");
  /* starbell-14 story: an Echo bought in the Book also moves the title line; on leaving the page it is written at once (the list is cached by then) */
- const keepNext=()=>{const S=win.State?.S;if(!VCACHE||!S||!(S.resonance?.completed||[]).includes("harbor:H-05"))return;const mem=Array.isArray(S.vipChimes?.memories)?S.vipChimes.memories:[],heard=VCACHE.filter(v=>mem.includes(v.id)).length,nx=nextEcho(VCACHE,mem),rd=!!nx&&!nx.gift&&REACHED(nx,S),ed=!!ENDINGS[S.vipRpg?.ending];try{win.localStorage?.setItem(slotKey(win,NEXT_KEY),JSON.stringify([echoLine(heard,nx,true,rd,ed),echoLine(heard,nx,false,rd,ed)]));}catch{}};
+ const keepNext=()=>{const S=win.State?.S;if(!VCACHE||!S||!(S.resonance?.completed||[]).includes("harbor:H-05"))return;const mem=Array.isArray(S.vipChimes?.memories)?S.vipChimes.memories:[],heard=VCACHE.filter(v=>mem.includes(v.id)).length,nx=nextEcho(VCACHE,mem,v=>REACHED(v,S)),rd=!!nx&&!nx.gift&&REACHED(nx,S),ed=!!ENDINGS[S.vipRpg?.ending];try{win.localStorage?.setItem(slotKey(win,NEXT_KEY),JSON.stringify([echoLine(heard,nx,true,rd,ed),echoLine(heard,nx,false,rd,ed)]));}catch{}};
  win.addEventListener("pagehide",keepNext);
  /* starbell-14 (supervisor r1 #3): the ending is not frozen. Echoes heard after E-03 upgrade it, and the better ending card plays once the screen is clear */
  const RANK={dim:0,home:1,true:2};win.setInterval?.(()=>{const S=win.State?.S,R=S?.vipRpg;if(!VCACHE||!R||!ENDINGS[R.ending]||busy())return;const mem=Array.isArray(S.vipChimes?.memories)?S.vipChimes.memories:[],k=endingFor(VCACHE.filter(v=>mem.includes(v.id)).length);

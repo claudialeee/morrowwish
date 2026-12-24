@@ -13,16 +13,17 @@ check('a later wild win: growth and a goal only (no memory, no cliffhanger); no 
  const S={...hero(1,10),vipRpg:{v:1,firstWin:1}};globalThis.State.S=S;const c=W.planCard(S,{},{level:1,xp:0});
  assert.equal(c.first,false);assert.equal(c.memory,null);assert.equal(c.cliff,null);assert.deepEqual(c.talent,[]);assert.equal(c.growth.up,false);assert.deepEqual(c.goal,[...W.GOAL.any]);
 });
-check('a later guardian win: the guardian memory and cliffhanger',()=>{
- const S={...hero(3,0),vipRpg:{v:1,firstWin:1}};globalThis.State.S=S;const c=W.planCard(S,{libraryEncounter:{region:'forest'},regionalCombat:{region:'forest'}},{level:3,xp:0});
- assert.deepEqual(c.memory,[...W.MEMORY.guardian]);assert.deepEqual(c.cliff,[...W.CLIFF.guardian]);
-});
+const {LOCAL_CLIFF}=await import('../game/js/rpg/chapter-pulls.mjs');
+check('a later guardian win: the guardian memory; a land-local line before the land\'s bell is done, the next-bell hook after (director 06:00Z N3)',()=>{
+ const S={...hero(3,0),vipRpg:{v:1,firstWin:1}};globalThis.State.S=S;const b={libraryEncounter:{region:'forest'},regionalCombat:{region:'forest'}},c=W.planCard(S,b,{level:3,xp:0});
+ assert.deepEqual(c.memory,[...W.MEMORY.guardian]);assert.deepEqual(c.cliff,[...LOCAL_CLIFF],'Rootsleep is not done yet');
+ const S2={...S,resonance:{completed:['forest:R-04']}};globalThis.State.S=S2;assert.deepEqual(W.planCard(S2,b,{level:3,xp:0}).cliff,[...W.CLIFF.guardian],'after R-04 the hook points at the next bell');});
 check('every line is bilingual; the chapter card names six lands; no innerHTML, no drawn art, no duel import',()=>{
  for(const p of [W.MEMORY.first,W.MEMORY.guardian,W.CLIFF.first,W.CLIFF.guardian,W.GOAL.harbor,W.GOAL.any,W.CHAPTER.title,W.CHAPTER.question,W.CHAPTER.ding])assert.ok(p.length===2&&p[0]&&p[1]);
  assert.equal(W.CHAPTER.lands.length,6);
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/rpg/win-card.mjs',import.meta.url)),'utf8');
  assert.doesNotMatch(src,/innerHTML|<svg|getContext\(|gradient\(/);assert.doesNotMatch(src,/duel\//);
- const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');assert.ok(html.includes('js/rpg/win-card.mjs?v=vip-story-14g'));
+ const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');assert.ok(html.includes('js/rpg/win-card.mjs?v=vip-story-14h'));
  assert.match(src,/get\("ringback"\)==="1"/,'the card stays out of the opt-in duel build (same check as ringBackOptIn)');
 });
 check('Skye: hurt and refusing after the bell-room fight (director 09:38Z); two picks, each echoed in her join line at the chapter end',()=>{

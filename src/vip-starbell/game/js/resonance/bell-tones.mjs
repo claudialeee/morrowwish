@@ -1,4 +1,4 @@
-import {beaten} from "./guardian-trials.mjs?v=vip-story-14g";
+import {beaten} from "./guardian-trials.mjs?v=vip-story-14h";
 import {chimeState} from "./vip-chimes.mjs?v=vip-story-45";
 // VIP Starbell 铃音调式 Bell Tones: each beaten guardian grants its land's tone. Equip 2 before a guardian
 // fight (3 from protagonist level 5). A tone changes what a landed echo does; some pairs ring a named Chord,
