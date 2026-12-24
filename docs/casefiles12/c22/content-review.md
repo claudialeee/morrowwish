@@ -18,3 +18,16 @@ Method. Each round used three new readers who had never seen the case. Each one 
 
 
 Automated checks on the shipped text: `casefiles12-pack` reports 0 warnings, and `check-casefiles12-content` passes for all 12 shards (options, form, length, card-run, same-answer, docs and inline-quote).
+
+## 2026-12-24 playability revision (task cf-play-c22-c12)
+
+Play-test c22-p1/p2 scored 12/12 with fun 4/4 and a clear reversal, but the head-cloth match and the ash sweeping showed up only in the 结案, and the cards handed 王五 over before the last question. Changes: the finder (何老三, the neighbour who alone vouched for the coat) is no longer the digger; the 堂叔 meets an ash-covered 后生 with a hoe and a dragging right foot on the kiln path before dawn (甲 card); the kiln scene plants the dug corner, the cloth corner that matches the head cloth, the sweep marks and the dried pine branch, and 王五 limps in first with a petition (乙 card); the hall is full of 何家庄 onlookers; cover names changed (胡成, 冯安, 费公 to 杜成, 葛安, 严公) so the source cannot be guessed from the cover; stems give no hints (P-d); option lengths meet the per-case rule (P-e).
+
+| Round | Text | Result | Main points fixed after the round |
+|---|---|---|---|
+| p1 | Plan | FAIL 3/3 | L6 (二甲1 ranking, 二乙1 overlap); L20 (last question settled by one card) |
+| p2 | Plan | FAIL 2/3 | 三乙2 stem presupposed 三甲1; source names on the cover; no physical tie to 王五 |
+| p3 | Plan | PASS 3/3, fun 4/4/4 | Two option nits |
+| built | Built text | see task evidence (CASE-STATUS.md) | |
+
+Readers, reports and the transcripts are in the task evidence (PLAN-c22.md, READER-*.md).
