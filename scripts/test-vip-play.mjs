@@ -262,7 +262,9 @@ const PLAY={
 };
 // VIP Elsewhere opens on the Moon life: tap the ringed target or the bar's primary button, else a choice, until an ending.
 async function playElsewhereMoon(page,touch){
-  await tap(page,page.locator('#home .big-btn[data-world="moon"]').first(),touch);
+  // elsewhere-story-3: the lobby's main button follows the story thread (the first unlived life), so the Moon life is
+  // opened from its own life card when the main button points elsewhere.
+  await tap(page,page.locator('#home .big-btn[data-world="moon"], #home .life-card[data-world="moon"]').first(),touch);
   await page.locator("#life .lf").first().waitFor({state:"visible",timeout:20000});
   const end=page.locator("#life .lf-end");
   for(let step=0;step<400&&!await end.count();step++){
