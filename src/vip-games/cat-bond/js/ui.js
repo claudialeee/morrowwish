@@ -1900,7 +1900,12 @@ const UI = {
     document.getElementById('cd-trainnext').onclick=()=>this.quickTrainCat(cat);
     // Guide step 4/5 (培养) lights the button it names.
     if(this.game?.firstAdventureTour?.()?.step===3&&!this.game.firstAdventureTour().done&&!this.game.firstAdventureTour().skipped)
-      document.getElementById('cd-trainnext')?.classList.add('cb-guide-target');
+    { const gb = document.getElementById('cd-trainnext'); gb?.classList.add('cb-guide-target');
+      // Director day14 #2 (C 033-035/062: a stranger could not scroll the cat card to 「一键升级」): the guide brings the
+      // button it names into view, so it is reachable without scrolling.
+      // Supervisor day14 #9: scroll only the cat card (never the host page), once per opened cat.
+      const card = gb?.closest('#panel>.card');
+      if (gb && card && this._guideScrolled !== cat.uid) { this._guideScrolled = cat.uid; requestAnimationFrame(() => { const r = gb.getBoundingClientRect(), c = card.getBoundingClientRect(); card.scrollTop += (r.top + r.height / 2) - (c.top + c.height / 2); }); } }
     document.getElementById('cd-stat-ten').onclick=()=>this.quickStatCat(cat,10);
     const renameBtn = document.getElementById('cd-rename');
     if (renameBtn) renameBtn.onclick = () => {
@@ -3220,7 +3225,7 @@ const UI = {
         :(en?'Returning to the yard restores all HP.':'已返回庭院，所有猫咪恢复满血。');
     const rows=(recovery.team||[]).map(c=>'<span class="battle-recovery-cat"><strong>'+
       this.battlePrepEsc(c.name)+'</strong> '+c.before+'% → <b>'+c.after+'%</b></span>').join('');
-    return '<section class="battle-recovery" aria-label="'+(en?'Post-battle recovery':'战后回血')+'">'+
+    return '<section class="battle-recovery'+(casual?' is-casual':'')+'" aria-label="'+(en?'Post-battle recovery':'战后回血')+'">'+
       '<strong class="battle-recovery-title">'+heading+'</strong>'+
       '<p>'+detail+'</p>'+(rows?'<div class="battle-recovery-team">'+rows+'</div>':'')+'</section>';
   },
@@ -3307,6 +3312,20 @@ const UI = {
         // had no bush and no 「去草丛」 card. On a yard result card it starts the next search first, as Continue does.
         if(seekNext&&this.game.scene==='yard'&&!this.game.yard?.hide)this.game.yard?.startHideAndSeek?.();
         this.openDex(btn.dataset.dex);};});
+  },
+
+  // C #021/#057 (day12 stranger at 390): the new-skill line and the 「休闲模式 · 战后满血」 card sat cut off above the
+  // buttons (the body scrolls, and the stranger never scrolled). When the text does not fit, the card compacts in two
+  // steps: smaller art and silhouettes plus no secondary lines, then no silhouette row. No text or art is added.
+  // keep=true (a card toast came or went): only tighten further, so the open card never jumps back. If it still does not
+  // fit (very short phones), the body shows a scroll cue at its foot until it is scrolled to the end.
+  fitResultCard(keep=false){
+    const card=document.querySelector('#panel .card.cr-split'),body=card?.querySelector(':scope > .cr-body');if(!body)return;
+    const over=()=>body.scrollHeight>body.clientHeight+1;
+    if(!keep)card.classList.remove('cr-tight','cr-tighter','cr-tightest');
+    for(const c of ['cr-tight','cr-tighter','cr-tightest'])if(over())card.classList.add(c);
+    const cue=()=>body.classList.toggle('cr-more',body.scrollTop+body.clientHeight<body.scrollHeight-4);
+    cue();if(!body._crCue){body._crCue=true;body.addEventListener('scroll',cue,{passive:true});}
   },
 
   openCatchResult(wildSp, newCat, rewards=[], performance=null, masteryReward=null, reunion=false, skillUnlock=null, duoUnlock=null) {
@@ -3416,6 +3435,7 @@ const UI = {
       if(card&&act){const body=document.createElement('div');body.className='cr-body';
         for(const el of [...card.children]){if(el===act||el.classList.contains('card-close'))continue;body.appendChild(el);}
         card.insertBefore(body,act);card.classList.add('cr-split');}}
+    this.fitResultCard();
     CatArt.renderCatThumb(document.getElementById('cr'),wildSp);
     // Silhouettes: the breed's own portrait under a CSS filter (.cr-sil canvas). A tap opens the Catdex on its locked cell.
     this.wireDexPreview(true);
