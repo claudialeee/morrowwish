@@ -19,3 +19,5 @@ Round 2 (after the fresh split-reader verify: 24/24 right, one-book-sure 6 -> 2,
 - Stick lead: "从墙根到小路两丈宽" and "早上站在路边浇透" moved from 甲二幕 to 甲三幕, so in act 2 the stick can reach and nothing rules it out. 二-甲本-1 got new wrong options (stick too short, bottle blocks the window, gap fits only a finger) that the act-1/2 cards refute. 三-甲本-2 swaps its "too short" option for "bottle blocks the gap".
 - Lengths: L=3, S=2.
 - Round 3: in 乙二幕, the motive line "倒像你早知道这屋里要起火" became "如今窦三那杆枪真叫火点响了，这话说出来，倒像你早知道那杆枪要走火" (the shot was fired by fire, nothing in the room burned; same motive).
+
+Round 5 (grade fit, 进阶): act-2 tells moved to act 3. 乙二幕 now shows only "一瓶酒" on the sill and a scorch "焦黑了一块" with no "捂着烧了一阵". "桌面跟里头的窗台一般平" moved from 甲二幕 to 甲三幕, and "圆肚洋瓶，酒清得能照见灯芯" is new on 乙三幕. The act-2 scene adds the two buyers. 二-乙本-2 now asks whether being away at the time of the shot clears anyone, and the key "留块慢火再走，人不在跟前照样能响" keeps both 秀姑 and the buyers suspect. 三-甲本-1 names both. 三-乙本-2's wrong option became "买酒的留了根慢香". The ending says the buyers left nothing. The stick lead is unchanged and lives through act 2. L=3, S=2.
