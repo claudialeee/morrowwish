@@ -205,7 +205,7 @@ if (API) {
     'touch tablets get the two-line skill names too (scorer C at 6b: "Emb…" on a 1280 touch screen)');
   ok(/else this\.toast\(\{zh:'💨 野生猫猫跑掉了…下次再来！',en:'💨 The wild cat ran away… try again next time!'\}\)/.test(gameJs) && !/this\.toast\('💨 野生猫猫跑掉了/.test(gameJs),
     'the wipe/time-cap toast follows the game language (train-22 residual: an EN player saw Chinese)');
-  ok(/html:not\(\.cb-cg\) #stage #battle-ui \.move-bar\{grid-template-columns:repeat\(3,100px\)!important;grid-template-rows:repeat\(2,64px\)!important/.test(css) && /html:not\(\.cb-cg\) #stage #battle-ui \.move-bar \.move \.mv-name\{font-size:11\.5px!important/.test(css),
+  ok(/html:not\(\.cb-cg\) #stage #battle-ui \.move-bar\{grid-template-columns:repeat\(3,100px\)!important;grid-template-rows:repeat\(2,74px\)!important/.test(css) && /html:not\(\.cb-cg\) #stage #battle-ui \.move-bar \.move \.mv-name\{font-size:11\.5px!important/.test(css),
     'touch tablets get a roomier skill grid with readable 11.5px names (train-22 residual: whole but phone-sized at 1280 touch)');
   ok(/"韧性": "Poise",/.test(fs.readFileSync(path.join(dir, 'js/i18n.js'), 'utf8')), 'the arena word under the cat reads Poise in en, the word the HUD and its gloss use');
   ok(/function glossLine\(b\)/.test(bf) && /catches\(\)<=1/.test(bf) && /'：打空就能交朋友'/.test(bf) && /'：打破它会虚弱'/.test(bf) && /': 0 = befriend'/.test(bf) && /': 0 = stagger'/.test(bf) && /glossLine\(this\);/.test(bf)
