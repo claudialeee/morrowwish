@@ -36,13 +36,14 @@ check('the come-back line names the count, the next Echo and why it matters; ful
  const nx=P.nextEcho(VIGNETTES,['first-bell']);assert.equal(nx.id,'tide-promise');
  assert.equal(P.echoLine(1,nx,true),'旧日回声 1/8 · 下一段：「潮音洞的约定」（动身去眠根林时） · 听齐 8 段，结局会不一样');
  assert.match(P.echoLine(1,nx,false),/^Echoes of Before 1\/8 · next: "The Tide Cave promise" .* hear all 8 and the ending changes$/);
+ assert.equal(P.echoLine(1,nx,true,true),'旧日回声 1/8 · 下一段：「潮音洞的约定」（现在就能在铃谱里听） · 听齐 8 段，结局会不一样');assert.match(P.echoLine(1,nx,false,true),/\(ready in the Bell Score\)/);
  assert.equal(P.nextEcho(VIGNETTES,VIGNETTES.map(v=>v.id)),null);assert.equal(P.echoLine(8,null,true),'旧日回声 8/8 · 真结局已解锁');
 });
 
 // A tiny fake DOM: enough for shell(), el() and the cards.
 const fakeDoc=()=>{const byId=new Map();const mk=tag=>{const e={tag,children:[],className:'',textContent:'',attrs:{},style:{},parent:null,
  append(...k){for(const c of k){c.parent=e;e.children.push(c);if(c.id)byId.set(c.id,c);}},remove(){if(e.parent)e.parent.children=e.parent.children.filter(x=>x!==e);if(e.id)byId.delete(e.id);},
- setAttribute(k,v){e.attrs[k]=v;},focus(){},onclick:null,after(x){const P=e.parent;if(!P)return;x.parent=P;P.children.splice(P.children.indexOf(e)+1,0,x);if(x.id)byId.set(x.id,x);},get parentElement(){return e.parent;}};let id='';Object.defineProperty(e,'id',{get:()=>id,set:v=>{id=v;byId.set(v,e);}});return e;};
+ setAttribute(k,v){e.attrs[k]=v;},focus(){},onclick:null,after(x){const P=e.parent;if(!P)return;x.parent=P;P.children.splice(P.children.indexOf(e)+1,0,x);if(x.id)byId.set(x.id,x);},get parentElement(){return e.parent;},prepend(x){x.parent=e;e.children.unshift(x);if(x.id)byId.set(x.id,x);}};let id='';Object.defineProperty(e,'id',{get:()=>id,set:v=>{id=v;byId.set(v,e);}});return e;};
  const doc={head:mk('head'),body:mk('body'),createElement:mk,getElementById:k=>byId.get(k)||null};return doc;};
 const texts=e=>[e.textContent,...e.children.flatMap(texts)].filter(Boolean);
 const find=(e,cls)=>e.className.split(' ').includes(cls)?e:e.children.map(c=>find(c,cls)).find(Boolean)||null;
@@ -59,7 +60,8 @@ check('the ending card (en) shows the ending reached and the Echoes line',()=>{
 });
 check('wiring: each chapter end fires once per save, the ending once, cards wait for a clear screen, title shows the come-back line',()=>{
  const src=read('../game/js/rpg/win-card.mjs');
- assert.match(src,/const c=chapterFor\(id\);if\(!c\|\|rpg\(S\)\["ch_"\+c\.id\]\)continue;rpg\(S\)\["ch_"\+c\.id\]=1;save\(\);storyPull\(win,S,c,busy\)/);
+ assert.match(src,/const c=chapterFor\(id\);if\(!c\|\|rpg\(S\)\["ch_"\+c\.id\]\)continue;rpg\(S\)\["ch_"\+c\.id\]=1;rpg\(S\)\.chq=c\.id;save\(\);storyPull\(win,S,c,busy\)/);
+ const outside=src.slice(src.indexOf('function whenClear'),src.indexOf('export function install'));assert.doesNotMatch(outside,/rpg\(/,'rpg() lives inside install(); the module-level story helpers must not call it (real-build ReferenceError 01:44Z)');
  assert.match(src,/fresh\(ENDING_SCENE\)&&!ENDINGS\[rpg\(S\)\.ending\]/);assert.match(src,/const busy=\(\)=>talkOpen\(\)\|\|!!doc\.getElementById\("sb-rpg-card"\)/);
  assert.match(src,/if\(busy\(\)\)return whenClear/);assert.match(src,/q\.id="intro-next"/);assert.match(src,/chapterById\(rpg\(S\)\.chq\)\?\.question\|\|card\.cliff/);
  assert.doesNotMatch(src,/innerHTML/);assert.doesNotMatch(read('../game/js/rpg/chapter-pulls.mjs'),/import |duel|\.webp|\.png|\.jpg/,'pure text: no art, no duel');
@@ -71,5 +73,6 @@ const store=new Map([[W.RECAP_KEY,JSON.stringify(P.chapterById('forest').questio
 
  W.install(win);const r=doc.getElementById('intro-recap'),q=doc.getElementById('intro-next');assert.ok(r&&q);
  assert.equal(r.textContent,'上次：'+P.chapterById('forest').question[0]);assert.equal(q.textContent,'旧日回声 2/8 · 下一段：「千灯夜」');assert.equal(q.hidden,false);
+ assert.deepEqual(acts.children.slice(0,3).map(x=>x.id),['intro-recap','intro-next','intro-continue'],'both lines sit inside the button grid, above the buttons');
 });
 console.log('story-14: '+n+' checks passed');

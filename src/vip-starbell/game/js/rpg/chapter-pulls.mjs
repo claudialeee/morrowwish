@@ -44,10 +44,12 @@ export const ENDINGS=Object.freeze({
 export const ECHO_TOTAL=8;
 export function endingFor(heard){const n=heard|0;return n>=ENDINGS.true.min?"true":n>=ENDINGS.home.min?"home":"dim";}
 // What the player still has to hear, shown on every chapter card, the ending card and the title.
-export function echoLine(heard,next,isZh){const n=Math.max(0,Math.min(ECHO_TOTAL,heard|0)),left=ECHO_TOTAL-n;
+// ready: the next Echo can be heard now (its scene is done), so the line says where instead of when.
+export function echoLine(heard,next,isZh,ready=false){const n=Math.max(0,Math.min(ECHO_TOTAL,heard|0)),left=ECHO_TOTAL-n;
  const base=isZh?"旧日回声 "+n+"/"+ECHO_TOTAL:"Echoes of Before "+n+"/"+ECHO_TOTAL;
  if(!left)return base+(isZh?" · 真结局已解锁":" · true ending unlocked");
  const tail=isZh?" · 听齐 8 段，结局会不一样":" · hear all 8 and the ending changes";
- return base+(next?(isZh?" · 下一段：「"+next.title[0]+"」（"+next.hint[0]+"）":" · next: \""+next.title[1]+"\" ("+next.hint[1]+")"):"")+tail;}
+ const where=ready?(isZh?"现在就能在铃谱里听":"ready in the Bell Score"):null;
+ return base+(next?(isZh?" · 下一段：「"+next.title[0]+"」（"+(where||next.hint[0])+"）":" · next: \""+next.title[1]+"\" ("+(where||next.hint[1])+")"):"")+tail;}
 // The next Echo to aim for: the first one not heard yet, in story order.
 export function nextEcho(vignettes,memories){return (vignettes||[]).find(v=>!(memories||[]).includes(v.id))||null;}
