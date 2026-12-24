@@ -708,7 +708,9 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "月月的项圈上空着一个小环。樱花树下的铃铛，原来是它的。"
+      "text": "月月的项圈上空着一个小环。樱花树下的铃铛，原来是它的。",
+      "ifLore": "sakura",
+      "alt": "月月的项圈上空着一个小环，像是少了一只铃铛。"
      },
      {
       "who": "柯琳",
@@ -731,7 +733,9 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "Luna's collar has an empty little ring. The bell under the cherry tree was hers."
+      "text": "Luna's collar has an empty little ring. The bell under the cherry tree was hers.",
+      "ifLore": "sakura",
+      "alt": "Luna's collar has one empty little ring, as if a bell is missing."
      },
      {
       "who": "Corinne",
@@ -1620,7 +1624,11 @@ function kinds(){return new Set((S()?.cats||[]).map(c=>c.species)).size;}
 function owns(id){return (S()?.cats||[]).some(c=>c.species===id);}
 function countOf(id){return (S()?.cats||[]).filter(c=>c.species===id).length;}
 // The key cat must be befriended in this chapter: a 幽幽 already met in the creek does not open the ruins door.
-function keyNew(ch){const v=V();return !!KEY[ch]&&countOf(KEY[ch])>(v.baseKey?.[ch]??countOf(KEY[ch]));}
+// A 3rd befriend of a breed is a reunion (game.js adds no cat, it bumps dex), so the dex count since the chapter opened counts too.
+function dexOf(id){return (S()?.dex?.[id])|0;}
+function keyNew(ch){const v=V();if(!KEY[ch])return false;if(countOf(KEY[ch])>(v.baseKey?.[ch]??countOf(KEY[ch])))return true;
+ v.baseDex=v.baseDex||{};if(v.seen[ch+'_open']&&v.baseDex[ch]==null)v.baseDex[ch]=dexOf(KEY[ch]);
+ return v.baseDex[ch]!=null&&dexOf(KEY[ch])>v.baseDex[ch];}
 function battles(){return (S()?.aiProfile?.battles)|0;}
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function chapterOf(id){return id.slice(0,2);}
@@ -1686,7 +1694,7 @@ function playBeat(id){
  const v=V();v.seen[id]=Date.now();
  const ch=chapterOf(id);
  if(id.endsWith('_reveal')){v.revealAt=v.revealAt||{};v.revealAt[ch]=S().catchCount|0;}
- if(id.endsWith('_open')){v.base[ch]=kinds();v.baseKey=v.baseKey||{};if(KEY[ch])v.baseKey[ch]=countOf(KEY[ch]);}
+ if(id.endsWith('_open')){v.base[ch]=kinds();v.baseKey=v.baseKey||{};if(KEY[ch]){v.baseKey[ch]=countOf(KEY[ch]);v.baseDex=v.baseDex||{};v.baseDex[ch]=dexOf(KEY[ch]);}}
  let beat=TEXT.beats[id];
  // Chapter 2's choice (the wish slip) pays off in chapter 4: 柯琳 remembers what you did.
  if(id==='c4_reveal'&&v.slip&&TEXT.echo[v.slip])beat={zh:{...beat.zh,lines:[...beat.zh.lines,TEXT.echo[v.slip].zh]},en:{...beat.en,lines:[...beat.en.lines,TEXT.echo[v.slip].en]}};
