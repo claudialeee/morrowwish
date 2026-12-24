@@ -54,11 +54,19 @@ TRACK.createSim=({map,seed})=>{
  const spawns=map.spawns||Object.keys(N).filter(k=>N[k].type==="spawn"),cols=P.colours||[0,1,2];let n=P.count;
  // The run's parcels: a shuffled bag of equal colour counts; express/mystery on random slots after the first two.
  const bag=shuffle(Array.from({length:n},(_,i)=>cols[i%cols.length]),rng),kinds=Array(n).fill("normal");
- // Day 1 ends on a squeeze (P.squeeze, two colours): one colour's truck fills with the fourth box from the end, so its
- // last three boxes queue on the belt behind it while it is away.
- if(P.squeeze&&cols.length===2&&n%2===0){const X=cols[Math.floor(rng()*2)],Y=X===cols[0]?cols[1]:cols[0],
-   tv=Object.values(N).find(v=>v.type==="truck"&&v.colour===X),cap=tv?tv.cap:3,half=n/2;
-  if(half>cap){const head=shuffle([...Array(half-cap-1).fill(X),...Array(half).fill(Y)],rng);bag.splice(0,n,...head,...Array(cap+1).fill(X));}}
+ // Day 1 ends on a squeeze (P.squeeze, two colours): one colour's truck fills with the box cap+1 from the end (the
+ // fourth, for a 3-box truck), so its last cap boxes queue on the belt behind it while it is away. The head before that
+ // tail holds k boxes of the colour with (k+1) a whole number of truckloads, k as near an even split as the run allows
+ // (8 boxes: 2 of 4 in the head; 12 boxes: 2 of 8). The old rule (half-cap-1) only filled the truck when half was a
+ // multiple of cap, so on the 8-box Day 1 the truck filled one box late and only one box queued.
+ // The squeeze colour is the one the first switch does not start toward (parcel-11), so a player who never taps sends
+ // most of the day wrong and an idle Day 1 stays at one star; rng() is still drawn once to keep the stream as it was.
+ const idleTo=()=>{let id=(map.spawns||[])[0];for(let k=0;id&&k<60;k++){const v=N[id];if(!v)return null;if(v.type==="truck")return v.colour;
+   const e=v.type==="switch"?v.out[v.start||0]:((map.edges||[]).find(x=>x[0]===id)||[])[1];id=e;}return null;};
+ if(P.squeeze&&cols.length===2){const r0=cols[Math.floor(rng()*2)],i0=idleTo(),X=cols.includes(i0)?(i0===cols[0]?cols[1]:cols[0]):r0,Y=X===cols[0]?cols[1]:cols[0],
+   tv=Object.values(N).find(v=>v.type==="truck"&&v.colour===X),cap=tv?tv.cap:3,h=n-cap-1,want=n/2-cap-1;
+  let k=-1;for(let c=cap-1;c<=h;c+=cap)if(k<0||Math.abs(c-want)<Math.abs(k-want))k=c;
+  if(k>=0){const head=shuffle([...Array(k).fill(X),...Array(h-k).fill(Y)],rng);bag.splice(0,n,...head,...Array(cap+1).fill(X));}}
  // P.intro: the day's first boxes use only the first two colours, so a new truck colour arrives after the new switch.
  if(P.intro&&cols.length>2){const two=bag.filter(c=>c!==cols[2]),head=two.splice(0,P.intro),tail=shuffle([...two,...bag.filter(c=>c===cols[2])],rng);
   // The first box after the intro is the new colour, so the bay that opens then is used at once (map.closed).
