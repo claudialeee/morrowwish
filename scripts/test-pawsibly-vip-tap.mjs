@@ -183,7 +183,7 @@ check('A4b H2: the turn tell is drawn as a turn arrow, never as the sighting "!"
  g.fonts.length=0;g.test.draw(1000);assert.ok(g.fonts.some(([t])=>t==='↻'),'turn arrow drawn');assert.ok(!g.fonts.some(([t])=>t==='!'),'no sighting ! for a turn');
 });
 check('A5 zh2: the Freeze button says Stopped when the cat is already still',()=>{
- for(const [lang,on,off] of [['en','Freeze','Stopped'],['zh','定住','已停下 ✓']]){const g=boot({lang});pin(g,9.5,6.5,0);place(g,1.5,2.5);g.test.step(.1);
+ for(const [lang,on,off] of [['en','Freeze','Stopped'],['zh','定住','已停下']]){const g=boot({lang});pin(g,9.5,6.5,0);place(g,1.5,2.5);g.test.step(.1);
   assert.equal(g.el('freezeLabel').textContent,off,lang+' idle');g.tap(1.5,5.5);g.test.step(.3);assert.equal(g.el('freezeLabel').textContent,on,lang+' walking')}
 });
 check('A6 zh3/zh4: the box is taught on first sight, and a hidden cat is told when it is safe to come out',()=>{
@@ -320,10 +320,14 @@ check('F2 failsafe: a held walk always goes on the second tap, and an owner who 
  const n=s.events.filter(e=>e.type==='riskyReHold').length;for(let i=0;i<60*4&&g.test.walk();i++){g.test.step(1/60);assert.equal(g.test.hold(),false,'no re-hold after the player chose to go')}assert.equal(s.events.filter(e=>e.type==='riskyReHold').length,n);
 });
 
-check('F1b: the points lift is for the clockless rooms only; a lifted room 2 escape keeps a star, room 4 keeps its points gate',()=>{
- for(const st of [1,3]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();s.started=true;const o=s.owner;o.mode='nap';o.t=1e9;o.path=[];for(const it of s.items)it.state='broken';s.score=0;s.got=g.test.cfg.need;
-  place(g,s.door.x+.5,s.door.y+.5);g.test.step(.5);if(st===1){assert.equal(s.result?.kind,'escape','room 2 lifts');assert.ok(s.result.stars>=1,'room 2 lifted escape keeps a star');assert.ok(s.result.score<g.test.cfg.stars[0],'scenario: under the 1-star points');assert.match(g.el('resultHint').textContent,/^★1 \d+ pts ○/,'the checklist does not tick points not reached')}else{assert.ok(g.test.shortBy()>0,'room 4 keeps the gate');assert.notEqual(s.result?.kind,'escape','room 3: no 0-point escape')}}
+check('F1b: the points lift is for the clockless rooms only (rooms 1-4); a lifted room 2 or room 4 escape keeps a star, room 5 keeps its points gate',()=>{
+ for(const st of [1,3,4]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();s.started=true;const o=s.owner;o.mode='nap';o.t=1e9;o.path=[];for(const it of s.items)it.state='broken';s.score=0;s.got=g.test.cfg.need;
+  place(g,s.door.x+.5,s.door.y+.5);g.test.step(.5);if(st<4){const r='room '+(st+1);assert.equal(s.result?.kind,'escape',r+' lifts');assert.ok(s.result.stars>=1,r+' lifted escape keeps a star');assert.ok(s.result.score<g.test.cfg.stars[0],'scenario: under the 1-star points');assert.match(g.el('resultHint').textContent,/^★1 \d+ pts ○/,'the checklist does not tick points not reached')}else{assert.ok(g.test.shortBy()>0,'room 5 (a clock) keeps the gate');assert.notEqual(s.result?.kind,'escape','room 5: no 0-point escape')}}
  const g=boot(),s=g.s();for(const it of s.items)it.state='broken';s.items[0].state='fall';assert.ok(g.test.shortBy()>0,'a falling pot still counts');
+});
+check('review N5: a first tap of the room on the guarded fish keeps its reason line; the room intro does not overwrite it',()=>{
+ for(const st of [1,3]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();assert.equal(s.started,false,'scenario: the first tap of the room');assert.ok(s.guard,'room '+(st+1)+' has a guarded fish');
+  g.tap(s.guard.x,s.guard.y);g.test.step(1/60);assert.equal(s.started,true);assert.equal(s.note?.k,'guardLocked','room '+(st+1)+': the reason wins over intro_'+g.test.stages[st].intro)}
 });
 check('R11-3: the turn line waits while a walk is held, so it never sits beside the risky line',()=>{
  let fired=0,inHold=0;for(let run=0;run<60;run++){const g=boot({seed:{act:{tut:1}}}),s=g.s();g.test.cfg.windup=.6;let r=(run*7919+1)%233280;const rnd=()=>(r=(r*9301+49297)%233280)/233280;

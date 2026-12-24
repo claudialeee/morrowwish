@@ -93,7 +93,7 @@ window.FD_LEVELS=[
   {t:"block",x:10950,y:100},
   {t:"wall",x:11350,from:"floor",n:1}
  ]},
- {id:"L03",story:{nar:{en:"Some gold floats. Flip, flip again, catch it.",cn:"有些金星飘在半空。翻一下，再翻一下，接住。"},letter:{en:"A child: \"Mom, I'm fine down here.\"",cn:"一个孩子说：『妈妈，我在楼下很好。』"},hook:{en:"Next: the old power line still hums",cn:"下一关：旧电线还通着电"}},name:{en:"Hang Time",cn:"悬空"},speed:320,timeLimit:34.8,length:12160,boss:false,easy:true,objects:[
+ {id:"L03",story:{nar:{en:"Some gold floats. Flip, flip again, catch it.",cn:"有些金星飘在半空。翻一下，再翻一下，接住。"},letter:{en:"A child: \"Mom, I'm fine down here.\"",cn:"一个孩子说：『妈妈，我在楼下很好。』"},hook:{en:"Next: land on a moving rail and ride it",cn:"下一关：跳上会动的滑轨，跟着走"}},name:{en:"Hang Time",cn:"悬空"},speed:320,timeLimit:34.8,length:12160,boss:false,easy:true,objects:[
   {t:"text",x:545,y:250,en:"BLOCKS FLOAT NOW · HANG IN THE MIDDLE",cn:"方块会悬空 · 学会在中间停留"},
   {t:"block",x:1441,y:268},
   {t:"star",x:1441,y:126},

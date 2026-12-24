@@ -346,6 +346,13 @@ check('Day 1 rooms 1-3 are forgiving (DIFFICULTY.md): sitting seen and next to b
  const n=bootStage(0,{rules:'room'}),v=n.s();start(n);pin(n,2.5,0.5,0);place(n,4.5,0.5);n.test.input.drag(6.5,0.5);n.test.step(1);assert.equal(v.result,null,'never stopping is not a fail in room 1');assert.ok(v.events.some(e=>e.type==='inTheAct')&&v.events.some(e=>e.type==='closeCall'),'it is a close call');assert.equal(v.star3Lost,true,'and costs star 3');
  // Room 4 (director 06:37Z, softened; first-play fix): being caught is its one new rule, so no clock (noClock) until room 5; 6 fish and creaks; sitting seen, evidence and the reaction time as room 3.
  {const b=bootStage(3,{rules:'room'}).test.cfg;assert.equal(b.noFail,false);assert.equal(b.noClock,true,'room 4: no clock');assert.equal(bootStage(4,{rules:'room'}).test.cfg.noClock,undefined,'room 5: the clock');assert.equal(b.time,90);assert.equal(b.need,6);assert.equal(b.riseSit,0);assert.equal(b.evidenceMul,1);assert.equal(b.grace,.9);assert.ok(!b.fishOnly&&!b.noGuard)}
+check('review B1: room 4 (no clock) never soft-locks: every fish at combo 1, no lure, then nothing left to knock over: the flap opens, with a star',()=>{
+ const g=bootStage(3,{rules:'room'}),s=g.s(),C=g.test.cfg;start(g);pin(g,0.5,0.5,180);assert.equal(C.noClock,true);assert.equal(C.noFail,false);
+ for(const f of s.fish)f.taken=true;s.queue.length=0;s.got=C.need;s.decoys=0;s.score=150*8;assert.ok(s.guard&&!s.guard.taken,'scenario: the guarded fish is never lured');
+ assert.ok(g.test.shortBy()>0,'items still standing: the points gate holds');for(const it of s.items)it.state='broken';s.score+=100*s.items.length;
+ assert.ok(s.score<Math.ceil(C.stars[0]/C.flap),'scenario: combo-1 points ('+s.score+') are under the gate');assert.equal(g.test.shortBy(),0,'nothing left to knock over: no points gate');
+ s.susp=0;place(g,s.door.x+.5,s.door.y+.5);g.test.step(.5);assert.equal(s.result?.kind,'escape','out the flap');assert.ok(s.result.stars>=1,'a lifted escape keeps a star');
+});
  // Day 2 (room 5 on): the base rules.
  {const b=bootStage(4,{rules:'room'}).test.cfg;assert.equal(b.riseSit,15);assert.equal(b.evidenceMul,2);assert.equal(b.grace,.6)}
 });
