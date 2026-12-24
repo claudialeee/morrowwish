@@ -40,7 +40,7 @@ const SKYE_ECHO=Object.freeze({draw:P(["栖蓝","Skye"],"你陪我画的那一�
  go:P(["栖蓝","Skye"],"你信我，我就一步都没绕——下回也一样！","You trusted me, and I didn't take one wrong turn. Next time too!")});
 export const CH1=Object.freeze({id:"harbor",end:"harbor:H-05",lit:1,title:["第一章 风铃镇 · 第一座古铃醒了","Chapter 1 · Windchime · the first bell wakes"],
  answer:P(["栖蓝","Skye"],"暮铃姐姐，你的铃坠刚才也响了？","Luna, did your pendant just ring too?"),
- question:["下一座古铃在眠根林。暮铃的铃坠，为什么会回答你的铃？","The next bell is in Rootsleep. Why does Luna's pendant answer your bell?"]});
+ question:["镇上的事忙完，就去眠根林找下一座古铃。暮铃的铃坠，为什么会回答你的铃？","Once the town's errands are done, the next bell waits in Rootsleep. Why does Luna's pendant answer your bell?"]});/* first-play fix NEW-1: the card no longer reads as "leave now" while the quest bar still asks for Gran's tassel fights */
 export const ch1Card=pick=>Object.freeze({...CH1,reveal:SKYE_ECHO[pick]||null});
 export const chapterFor=end=>CHAPTERS.find(c=>c.end===end)||null;
 export const chapterById=id=>id==="harbor"?CH1:CHAPTERS.find(c=>c.id===id)||null;

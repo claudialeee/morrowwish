@@ -34,7 +34,7 @@ var LongWayStrollApi = (function () {
   // the player picks one priced way (slow / snap / share), holds it, and the release commits it (below EARLY_MIN cancels).
   var CHOICE = true, SNAP_MIN = 10, SNAP_PTS = 10, SHARE_MIN = 30, SHARE_PTS = 5;
   function setChoiceClock(on) { CHOICE = !!on; }
-  function goalFor(dayIndex) { return dayIndex < 1 ? 0 : dayIndex < 2 ? 3 : 4; } // x5 from day 5 was planned; the chain bot missed it on 4 of 87 days, and the goal must always be reachable
+  function goalFor(dayIndex) { return dayIndex < 1 ? 0 : dayIndex < 6 ? 3 : 4; } // first-play fix T4: the hidden goal stays ×3 until the chain is taught (day 6) and on that day; ×4 from day 7. x5 from day 5 was planned; the chain bot missed it on 4 of 87 days, and the goal must always be reachable
   var COMBO_GAP = 90, COMBO_PTS_MAX = 5, PTS_BASE = 10, PTS_NEW_SENSE = 5, FIRST_MUL = 2;
   var CUE_LEAD = 60, CUE_LEAD_Y = 120, CUE_FADE = 0.2, CUE_MIN = 0.2, CUE_Y_BOOST = 0.2;
   // a cue that is still coming (even yesterday's, with its boost) stays below a live one, so the moment you can savour
@@ -48,7 +48,9 @@ var LongWayStrollApi = (function () {
   // moments (the first ones wait for you), and the lanterns stay lit until you are home (no late end on day 1).
   // Director build note B3: the race home starts on day 3, so days 1-2 keep the lanterns lit until you are home; day 2
   // still waits for your first 2 moments while you walk (WAIT_BY_DAY), then the clock runs as usual.
-  var WAIT_N = 3, WAIT_BY_DAY = [3, 2];
+  // First-play fix T4 (one new rule a day): day 3 the lanterns go out (the race home), day 4 steps cost double after
+  // they go out (LATE_STEP_DAY), day 5 the gold arc and day 6 the chain (stroll-ui.js), day 7 the walk clock stops waiting.
+  var WAIT_N = 3, WAIT_BY_DAY = [3, 2, 2, 2, 2, 2], LATE_STEP_DAY = 3, CHAIN_DAY = 5;
   function day1(S) { return !!S && S.dayIndex <= 1; }
   function walkWaits(S) { return !!S && (S.caught || []).length < (WAIT_BY_DAY[S.dayIndex] || 0); }
   var INVITE_STAY = 20, DAY_POSTCARD_MIN = 5;
@@ -174,7 +176,7 @@ var LongWayStrollApi = (function () {
     var c = MP().stepCost(mapc().map, x, y, mapCtx(S, P, t));
     if (!(c < Infinity)) return Infinity;
     c = c / STEP_DIV;
-    if (t >= S.ctx.sunset + LANTERN_MIN && !day1(S)) c *= LATE_STEP_MUL;
+    if (t >= S.ctx.sunset + LANTERN_MIN && S.dayIndex >= LATE_STEP_DAY) c *= LATE_STEP_MUL;
     return Math.max(MIN_STEP, c);
   }
   function zoneName(id) {
@@ -1049,7 +1051,7 @@ var LongWayStrollApi = (function () {
       P.postcards.push(postcard);
     }
     var goal = S.chainGoal ? { n: S.chainGoal, hit: !!S.goalHit, best: S.bestCombo } : null;
-    if (goal && goal.hit) { P.postcards.push({ id: 'goal' + S.dayIndex, day: S.dayIndex, kind: 'goal', title: T('Day ' + (S.dayIndex + 1) + ': the ×' + S.chainGoal + ' chain', '第 ' + (S.dayIndex + 1) + ' 天：连击 ×' + S.chainGoal), moments: S.caught.slice(), weather: S.ctx.weather, points: S.points, goal: S.chainGoal }); }
+    if (goal && goal.hit) { P.postcards.push({ id: 'goal' + S.dayIndex, day: S.dayIndex, kind: 'goal', title: S.dayIndex < CHAIN_DAY ? T('Day ' + (S.dayIndex + 1) + ': all in one go', '第 ' + (S.dayIndex + 1) + ' 天：一气呵成') : T('Day ' + (S.dayIndex + 1) + ': the ×' + S.chainGoal + ' chain', '第 ' + (S.dayIndex + 1) + ' 天：连击 ×' + S.chainGoal), moments: S.caught.slice(), weather: S.ctx.weather, points: S.points, goal: S.chainGoal }); }
     if (goal) P.chainCarry = { day: S.dayIndex + 1, n: 2 };
     var sum = {
       goal: goal, dayIndex: S.dayIndex, points: S.points, savoured: S.caught.slice(), firsts: S.firsts.slice(), bestCombo: S.bestCombo,

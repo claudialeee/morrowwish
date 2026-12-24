@@ -27,7 +27,7 @@
 #stage #intro .cb-intro-eyebrow{font:600 clamp(14px,2vw,23px)/1.3 var(--cb-font-display)!important;letter-spacing:.18em!important;color:#edd0a1!important}
 #stage #intro p:not(#start-error){background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;
  width:auto!important;max-width:none!important;margin:0!important;padding:0!important;border-radius:0!important}
-#stage #intro .cb-intro-tagline{font:500 clamp(13px,1.5vw,17px)/1.55 var(--cb-font-body)!important;color:#e5e8df!important;letter-spacing:0!important}
+#stage #intro .cb-intro-tagline{font:500 clamp(13px,1.5vw,17px)/1.55 var(--cb-font-body)!important;color:#e5e8df!important;letter-spacing:0!important;text-wrap:balance}
 #stage #intro .cb-intro-actions{position:relative!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
  width:min(100%,504px)!important;max-width:100%!important;gap:12px!important;margin:5px 0 0!important;padding:0!important}
 #stage #intro .cb-intro-actions button:is(#intro-start,#intro-continue){

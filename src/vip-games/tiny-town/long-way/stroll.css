@@ -317,6 +317,8 @@ body.lw-modal-open #nzCue,body.lw-modal-open #nzHint,body.lw-modal-open #nzCoach
 .nz-quest{flex:1 1 100%;order:10;min-width:0;font-size:12px;line-height:1.25;color:var(--sub);white-space:normal}
 .nz-quest:empty{display:none}
 .nz-goal{margin:2px 0 6px;line-height:1.35}
+/* first-play fix round 2: the zh start-card goal breaks only at its comma; the day-1 done line splits evenly */
+.nz-hero-goal .nz-nw{white-space:nowrap}.nz-hero-goal,.nz-eve-done{text-wrap:balance}
 /* the work phone row: day 1's goal reads as a goal (text only) */
 .nz-quest.phone{color:#8a3d00;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nz-phone-alt{color:#8a3d00;font-weight:700}
@@ -353,7 +355,7 @@ html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-togg
 .nz-tut{position:absolute;border-radius:12px;border:3px solid #ffd24a;box-shadow:0 0 0 3000px rgba(18,14,30,.42),0 0 18px 6px rgba(255,210,74,.9);z-index:5;pointer-events:none;animation:nzTutP 1s ease-in-out infinite alternate}
 .nz-tut[hidden]{display:none}
 @keyframes nzTutP{to{transform:scale(1.08)}}
-.nz-coach{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:7;background:#fff7d6;border:2px solid #ffd24a;border-radius:14px;padding:8px 14px;font-weight:800;font-size:16px;line-height:1.25;color:#5b4300;white-space:nowrap;max-width:94%;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.nz-coach{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:7;background:#fff7d6;border:2px solid #ffd24a;border-radius:14px;padding:8px 14px;font-weight:800;font-size:16px;line-height:1.25;color:#5b4300;white-space:normal;width:max-content;max-width:94%;text-align:center;text-wrap:balance;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .nz-coach[hidden]{display:none}
 .nz-coach::after{content:'▼';position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);color:#ffd24a;font-size:14px}
 @media (prefers-reduced-motion:reduce){.nz-tut,.nz-act.pulse{animation:none}}
@@ -505,4 +507,4 @@ body.nz-tmoff .nz-peak{display:none!important}
 .nz-eve-more{margin:.6em 0}
 .nz-eve-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--lw-muted,#6b6b6b)}
 /* tt-12: the 1 s release flash reads as a label, not a button */
-#nzAct.nz-act-flash{background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:inherit!important;cursor:default}
+#nzAct.nz-act-flash{background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:inherit!important;cursor:default;text-wrap:balance}

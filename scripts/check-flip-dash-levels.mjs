@@ -6,7 +6,8 @@
 // height, speed, gravity, ground, distance, boost, shield and stars; a beam keeps the best ones) and proves:
 //  (a) the level can be cleared;
 //  (b) all 3 stars can be earned in one run (every star, no shield touched, finish within timeLimit);
-//  (c) the plain run (length/speed) lasts 30-60 s and timeLimit is below it (star 3 needs the boosts);
+//  (c) the plain run (length/speed) lasts 30-60 s and timeLimit is below it (star 3 needs the boosts; on the guided
+//      tutorial L01 it is at least the plain run, so a clean run without boosts earns star 3);
 //  (d) fair play: every free gap at least 84 px tall, the first 3 s empty, and both paths keep every two flips at
 //      least --min-gap s apart (default 0.35 s, so no flip inside 0.35 s of the previous one is ever forced).
 // Both found paths are replayed through the real factory object (init/tick/down, as game.js calls it) and must end
@@ -69,7 +70,10 @@ function staticChecks(lv,i){
  if(!Array.isArray(lv.objects)){fail(id,'objects must be an array');return out;}
  const plain=lv.length/lv.speed;
  if(!(plain>=30&&plain<=60))fail(id,'plain run '+plain.toFixed(1)+' s is outside 30-60 s');
- if(!(lv.timeLimit<plain))fail(id,'timeLimit '+lv.timeLimit+' s is not below the plain run '+plain.toFixed(1)+' s (star 3 must need the boosts)');
+ // The tutorial (L01, guided) is the one exception (first-play fix F2): a clean run without boosts earns star 3 there,
+ // so its limit is at least the plain run; on every other level star 3 needs the boosts.
+ if(Array.isArray(lv.guide)){if(!(lv.timeLimit>=plain))fail(id,'timeLimit '+lv.timeLimit+' s is below the plain run '+plain.toFixed(1)+' s (on the guided tutorial a clean run without boosts must earn star 3)');}
+ else if(!(lv.timeLimit<plain))fail(id,'timeLimit '+lv.timeLimit+' s is not below the plain run '+plain.toFixed(1)+' s (star 3 must need the boosts)');
  const bosses=lv.objects.filter(o=>o&&o.t==='boss');
  if(lv.boss&&!bosses.length)fail(id,'boss:true but no {t:"boss"} object');
  if(!lv.boss&&bosses.length)fail(id,'has a boss object but boss:false');

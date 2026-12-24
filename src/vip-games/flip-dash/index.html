@@ -18,9 +18,12 @@ html.fd-inline-portrait.fd-running body[data-game="flip-dash"] .mw-mini-playfiel
 @media (max-width:700px),(pointer:coarse) and (max-height:500px){
 html[data-mw-settings-game="flip-dash"] body[data-game="flip-dash"] .mw-mini-arcade-frame>.mw-mini-frame-hud{
  flex-wrap:wrap!important;overflow:visible!important;row-gap:4px!important}
-html body[data-game="flip-dash"] #help,html body[data-game="flip-dash"] #restart,
 html body[data-game="flip-dash"] #mw-game-settings button{
  width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;flex:0 0 44px!important}
+/* First play F3: help and restart carry a short word (帮助 / 重来, Help / Restart; vip-levels-ui.js sets it), so they
+   grow past 44 px to fit it and stay on the one row at 320 and 390. */
+html body[data-game="flip-dash"] #help,html body[data-game="flip-dash"] #restart{
+ width:auto!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0 5px!important;flex:0 0 auto!important;white-space:nowrap}
 html body[data-game="flip-dash"] button.mw-ach-teaser{min-height:44px!important}
 /* Result card and header links on phones: replay, share, rating, badges, next game, home link. */
 html body[data-game="flip-dash"] #lab-again,html body[data-game="flip-dash"] .lab-buttons button,

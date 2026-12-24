@@ -2194,7 +2194,7 @@
   "必 杀 技": "ULTIMATE",
   "野猫": "Wild Cat",
   "野猫韧性：": "Wild cat poise: ",
-  "韧性": "Resilience",
+  "韧性": "Poise",
   "破防": "Guard Broken",
   "恢复中": "Recovering",
   "野猫韧性": "Wild cat poise",

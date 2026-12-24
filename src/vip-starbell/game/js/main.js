@@ -189,12 +189,11 @@ window.addEventListener('DOMContentLoaded', () => {
     try{const has=(State.listSaveSlots?.()||[]).some(s=>s.readable),acts=document.querySelector('.cb-intro-actions');let d=document.getElementById('intro-daily');
      const intro=document.getElementById('intro');if(intro&&!d){d=document.createElement('p');d.id='intro-daily';d.style.cssText='position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;margin:0;max-width:92%;box-sizing:border-box;padding:6px 12px;border-radius:999px;background:#fff8e9e6;font-size:14px;line-height:1.35;color:#5b4a2e;text-align:center';intro.append(d);} // pinned at the bottom: it never pushes the title up (stranger r19: clipped)
      if(d){const en=window.MorrowwishI18n?.get?.()!=='zh';d.textContent=en?'Daily check-in: day 7 of a streak brings bonus fish':'每日签到：连签第 7 天有额外小鱼';d.hidden=!has;}}catch{}
-    const tagline=document.querySelector('.cb-intro-tagline');
-    if(tagline)tagline.textContent=en?'When the Star Bell rang, every cat could find home. Then it broke.':'星铃一响，猫都找得到家。后来，它碎了。';
+    /* first-play fix S1: the title is two short lines, who you are and the goal; the bell's lore is on the first two story cards */
     const who=document.getElementById('cb-intro-who');/* story-1 (director 06:04Z fix 3): the first screen says plainly that you are a cat */
     if(who)who.textContent=en?'You are Sunny, a little cat who remembers nothing.':'你是小猫小曦，什么都不记得了。';/* OPENING-30S item 1 */
     const want=document.getElementById('cb-intro-want');/* starbell-14 (skill point 1): the want and why it matters, in the first screen */
-    if(want)want.textContent=en?'The little bell in your paw still rings. Mend the Star Bell to remember who you are, and every lost cat finds home.':'爪子里的小铃还在响。修好星铃，你就能想起自己是谁，走失的猫也能回家。';
+    if(want)want.textContent=en?'Mend the Star Bell to remember, and lead lost cats home.':'修好碎掉的星铃，找回记忆，再把走散的猫带回家。';
     const kicker=document.querySelector('.cb-save-picker-kicker');
     if(kicker)kicker.textContent=en?'Save Archive':'存档';
     document.getElementById('intro-slot-close')?.setAttribute('aria-label',en?'Close':'关闭');

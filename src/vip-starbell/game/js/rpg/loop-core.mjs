@@ -37,7 +37,7 @@ export const TXT=Object.freeze({
  lureTitle:["野猫在广场等你","A wild cat waits in the square"],lureHave:n=>["你有 "+n+" 铃音","You have "+n+" Chime"+(n===1?"":"s")],
  lureGo:["直接打","Just fight"],lure:["摇铃引它 · −1 铃音 · 开打时它先晕 3 秒","Ring to lure it · −1 Chime · it starts stunned 3 s"],
  // rule H3: each bench row names the HP it really starts wild fight 3 with, before the tap
- enter:p=>[" · 进场 "+p+"% 血"," · start at "+p+"% HP"]
+ enter:p=>[" · 你进场 "+p+"% 血"," · you start at "+p+"% HP"]/* first-play round 2: the % is your own cat's HP (Luna keeps her own carry), so it says whose */
 });
 const rpg=S=>{if(!S.vipRpg||typeof S.vipRpg!=="object")S.vipRpg={v:1};return S.vipRpg;};
 // Which loop fight the next harbor wild fight would be (mirrors wild-loop.loopIndex).

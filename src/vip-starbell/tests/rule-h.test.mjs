@@ -11,6 +11,6 @@ check('H1: a wild fight 3 loss names the lunge hits and their HP, or the plain h
 check('H2: the lunge float shows the HP and Ultimate really moved; the warning names caps, not a fixed cost',()=>{const rc=src('js/resonance/regional-combat.mjs');
  assert.match(rc,/const du=Math\.round\(\(b\.ult\|\|0\)-u0\),lost=Math\.round\(100\*Math\.max\(0,hp0-me\.hp\)\/Math\.max\(1,me\.maxhp\)\)/);
  assert.doesNotMatch(rc,/tr\(\["必杀 -15","Ultimate -15"\]\)/);assert.match(rc,/躲开：必杀充能 · 被扑中：掉血，必杀减少/);/* story-1 (FUN-CHECK r6): the banner names no numbers */assert.doesNotMatch(rc,/必杀最多 \+25/);});
-check('H3: every bench row names the HP it starts wild fight 3 with, before the tap',()=>{assert.deepEqual(lc.TXT.enter(55),[' · 进场 55% 血',' · start at 55% HP']);
+check('H3: every bench row names the HP it starts wild fight 3 with, before the tap',()=>{assert.deepEqual(lc.TXT.enter(55),[' · 你进场 55% 血',' · you start at 55% HP']);
  assert.match(src('js/rpg/loop-core.mjs'),/row\("rest",tr\(TXT\.rest\(Math\.round\(100\*enterHp\(carry,"rest"\)\)-Math\.round\(100\*enterHp\(carry,null\)\),Math\.round\(100\*enterHp\(carry,null\)\)>=100\)\)\+at\("rest"\),true\),row\("heal",tr\(TXT\.heal\)\+at\("heal"\),false,bal<1\),row\("go",tr\(TXT\.go\)\+at\(null\),false\)/);});
 console.log('rule-h: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

@@ -63,6 +63,7 @@ html[lang="zh-CN"] .modal h2{font-family:system-ui,-apple-system,"PingFang SC","
 .act-menu-card{display:flex;flex-direction:column;gap:11px}
 .act-room{font:700 20px/1.2 Fredoka,system-ui,sans-serif;color:#584563;margin:0}
 .act-rules{text-align:left;margin:0;padding-left:20px;font-size:14px;line-height:1.5;font-weight:750;color:#654b67}
+.act-rules li{text-wrap:balance} /* first-play fix 2: no character alone on a rule's last line (1280 zh 停/下。, 320 zh 停/下装无辜) */
 .act-menu-actions,.cat-sound-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .act-menu-actions .button,.cat-sound-controls .button{padding:10px 14px;font-size:14px}
 .music-credit{margin:0;font-size:10px;line-height:1.35;color:#a48a91}.music-credit a{color:inherit}

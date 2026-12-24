@@ -354,7 +354,7 @@ var LongWayStoryApi = (function () {
   var UIW = {
     moments: L('Moments found {g} / {t}', '已找到小时刻 {g} / {t}'),
     best: L('best day \u2605 {b}', '单日最高 \u2605 {b}'),
-    firstBest: L('first day \u2605 {b} (your record)', '第一天 \u2605 {b}（你的纪录）'),
+    firstBest: L('Day 1 \u2605 {b} (your record)', '第 1 天 \u2605 {b}（你的纪录）'),
     newBest: L('a new record \u2605 {b}', '新纪录 \u2605 {b}'),
     onDay: L('day {d}: {x}', '第 {d} 天：{x}'),
     tomorrow: L('tomorrow: {x}', '明天：{x}'),
