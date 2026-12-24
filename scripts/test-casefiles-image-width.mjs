@@ -159,8 +159,8 @@ return checks;
 // The end-of-case recap (#reveal) spans the page's full text width, not the cover's column:
 // its edges sit on the .wrap content box's edges and on the whole two-column desk's edges (clues and questions together), centred in the window, at least 85% of a
 // phone or two-column desktop window up to 1280 px wide; every recap section spans it and its
-// rendered text (line boxes, not element boxes) reaches its right edge in Chinese (no narrow column
-// hugging the left) and never runs past it, and every full line of Chinese recap text ends on
+// rendered text (line boxes of its wrapping blocks, not element boxes) reaches its right edge
+// (2px in Chinese, 1.5em in English: no narrow column hugging the left) and never runs past it, and every full line of Chinese recap text ends on
 // its own block's right edge. zh and en (a translated page) alike; no horizontal scroll.
 // By hand: CASEFILES_CHECK=reveal node scripts/test-casefiles-image-width.mjs
 // (CASEFILES_IMAGE_CASES, CASEFILES_REVEAL_WIDTHS narrow it; CASEFILES_SCREENSHOTS=<dir> saves each recap).
@@ -182,11 +182,21 @@ const measure=reading=>{
   const d=R(document.getElementById('desk'));
   const out={desk:{l:d.left,r:d.right},vw:document.documentElement.clientWidth,wrap:{l:w.left+px(ws.paddingLeft),r:w.right-px(ws.paddingRight)},rev:{l:r.left,r:r.right},scroll:document.documentElement.scrollWidth-document.documentElement.clientWidth,parts:[],lines:[]};
   for(const s of rev.querySelectorAll(':scope>.rv')){
-    // How far its text actually runs: the right edge of every rendered line box of text in the section.
-    let reach=-Infinity;const tw=document.createTreeWalker(s,NodeFilter.SHOW_TEXT),rg=document.createRange();
-    for(let n=tw.nextNode();n;n=tw.nextNode()){if(!n.data.trim()||n.parentElement.closest('h3'))continue;rg.selectNodeContents(n);for(const b of rg.getClientRects())if(b.width)reach=Math.max(reach,b.right);}
+    // How far its text actually runs: the right edge of the rendered line boxes of every text block in the
+    // section that wraps (a block's last line, and so a one-line block, ends where its text ends).
+    const blocks=new Map(),tw=document.createTreeWalker(s,NodeFilter.SHOW_TEXT),rg=document.createRange();
+    for(let n=tw.nextNode();n;n=tw.nextNode()){
+      if(!n.data.trim()||n.parentElement.closest('h3'))continue;
+      const blk=n.parentElement.closest('p,li>span,h4,li,section'),rows=blocks.get(blk)||[];blocks.set(blk,rows);
+      rg.selectNodeContents(n);for(const b of rg.getClientRects())if(b.width)rows.push(b);
+    }
+    let reach=-Infinity,over=-Infinity,em=0;
+    for(const [blk,rows] of blocks){
+      const tops=[];for(const b of rows){over=Math.max(over,b.right);if(!tops.some(t=>Math.abs(t-b.top)<b.height/2))tops.push(b.top);}
+      if(tops.length>1){reach=Math.max(reach,...rows.map(b=>b.right));em=Math.max(em,px(getComputedStyle(blk).fontSize));}
+    }
     const b=R(s);
-    out.parts.push({s:name(s),l:b.left,r:b.right,reach:Number.isFinite(reach)?reach:null});
+    out.parts.push({s:name(s),l:b.left,r:b.right,text:blocks.size>0,reach:Number.isFinite(reach)?reach:null,over,em});
   }
   for(const p of rev.querySelectorAll(reading)){
     if(!p.getClientRects().length||!p.matches(':lang(zh)'))continue;
@@ -236,10 +246,10 @@ try{
       if(m.parts.length<2)bad.push('recap has '+m.parts.length+' sections');
       for(const p of m.parts){
         if(!near(p.l,m.rev.l)||!near(p.r,m.rev.r))bad.push('section '+p.s+' '+f(p.l)+'..'+f(p.r)+' vs recap '+f(m.rev.l)+'..'+f(m.rev.r));
-        if(p.reach===null)bad.push('section '+p.s+' has no text below its heading');
-        // Justified Chinese lines run to the edge; unjustified English stops up to a glyph short, so reach is a zh check.
-        else if(lang==='zh'&&m.rev.r-p.reach>2)bad.push('section '+p.s+' text stops '+f(m.rev.r-p.reach)+'px short of the right edge');
-        else if(p.reach-m.rev.r>0.5)bad.push('section '+p.s+' text runs '+f(p.reach-m.rev.r)+'px past the right edge');
+        // Justified Chinese lines run to the edge; unjustified English stops up to a glyph short (1.5em allowed).
+        if(!p.text)bad.push('section '+p.s+' has no text below its heading');
+        else if(p.reach!==null&&m.rev.r-p.reach>(lang==='zh'?2:1.5*p.em))bad.push('section '+p.s+' text stops '+f(m.rev.r-p.reach)+'px short of the right edge');
+        if(p.over-m.rev.r>0.5)bad.push('section '+p.s+' text runs '+f(p.over-m.rev.r)+'px past the right edge');
       }
       const short=m.lines.filter(x=>x.short>2||x.short<-0.5);
       if(lang==='zh'&&!m.lines.length)bad.push('no full Chinese recap lines measured');
