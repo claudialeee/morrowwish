@@ -72,19 +72,11 @@ const TEXT={
     "lines": [
      {
       "who": "舅舅（短信）",
-      "text": "外婆说院子是猫的家。中秋前住不满 20 种猫，就卖给柯琳。"
+      "text": "外婆搬走了，没说去哪。中秋前院里住不满 20 种猫，院子就卖给柯琳开猫咖。"
      },
      {
       "who": "",
-      "text": "外婆搬走了，没说去哪。院门口插着「出售」牌。"
-     },
-     {
-      "who": "柯琳",
-      "text": "我叫柯琳，想把这里开成猫咖。中秋见啦。"
-     },
-     {
-      "who": "汤圆",
-      "text": "喵！（汤圆挡在你前面，尾巴竖得直直的。）"
+      "text": "你拖着箱子进了外婆的院子，门口插着「出售」牌。汤圆挡在你前面：喵！"
      }
     ],
     "next": "院里的猫 1/20：灌木丛里好像还有一只！",
@@ -95,19 +87,11 @@ const TEXT={
     "lines": [
      {
       "who": "Uncle (text)",
-      "text": "Grandma says the yard is a home for cats. Not 20 kinds by mid-autumn? It goes to Corinne."
+      "text": "Grandma left without a word. Not 20 kinds of cats by mid-autumn? Corinne buys it for a cat café."
      },
      {
       "who": "",
-      "text": "Grandma has moved away without saying where. A FOR SALE sign stands at the gate."
-     },
-     {
-      "who": "Corinne",
-      "text": "I'm Corinne. I want to turn this place into a cat café. See you at mid-autumn."
-     },
-     {
-      "who": "Mochi",
-      "text": "Mew! (Mochi plants himself in front of you, tail straight up.)"
+      "text": "You carry your bags into Grandma's yard. A FOR SALE sign is at the gate. Mochi blocks your way: Mew!"
      }
     ],
     "next": "Cats in the yard 1/20: something is rustling in the bushes!",
@@ -1864,6 +1848,13 @@ function titleBlock(){
  const tip=intro.querySelector('.intro-guide');if(tip)tip.hidden=!!V()?.seen?.c1_note;
  let el=document.getElementById('cbs-title');
  if(!el){el=document.createElement('div');el.id='cbs-title';const g=intro.querySelector('.intro-guide');(g?.parentNode||intro).insertBefore(el,g||null);}
+ // First play (PA first-play steer 12-24, owner: 「上来就搞得莫名其妙」): a fresh title is the logo, one line (the
+ // one-step start tip) and the button. The paragraph always goes; the slogan, the four chips, the goal block and reset
+ // wait for the first friend.
+ const fresh=!(S().catchCount>0),hide=(n,on)=>{if(n)n.style.display=on?'none':'';};
+ hide(intro.querySelector(':scope > p:not([id])'),true);
+ hide(intro.querySelector('.intro-gallery-caption'),fresh);hide(intro.querySelector('.intro-features'),fresh);
+ hide(el,fresh);hide(document.getElementById('intro-reset'),fresh);
  const E=en(),v=V(),k=kinds(),ch=curChapter();
  el.innerHTML='<b>'+(E?'Cats in the yard ':'院里的猫 ')+k+'/'+GOAL+'</b> · '+esc(chapterName('c'+ch))+'<br><span>'+esc(letterLine())+'</span>'+
   (v.ending?'<br><span>'+(E?'Ending reached: ':'已到达结局：')+esc(L(TEXT.endings[v.ending]).title)+'</span>':'');

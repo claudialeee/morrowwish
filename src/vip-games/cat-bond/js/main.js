@@ -4,10 +4,13 @@ window.addEventListener('DOMContentLoaded', () => {
   // The published intro must follow the canonical playable species catalogue.
   // Keep Chinese as the source: the Cat Bond i18n layer translates it on mount
   // and on all later language changes without diverging the two labels.
+  // VIP (PA first-play steer 12-24): the chip names the yard goal, the same 20 as 「院里的猫 k/20」 beside it;
+  // the full catalogue size still shows in the Catdex.
   const introBreedCount=document.getElementById('intro-breed-count');
   const totalBreeds=window.GameData?.SPECIES?.length;
+  const yardGoal=Math.min(20,Number.isInteger(totalBreeds)?totalBreeds:20);
   if(introBreedCount && Number.isInteger(totalBreeds) && totalBreeds>0){
-    introBreedCount.textContent=`🐾 收集 ${totalBreeds} 种猫`;
+    introBreedCount.textContent=`🐾 收集 ${yardGoal} 种猫`;
   }
   const game = new Game();
   window.__game = game;

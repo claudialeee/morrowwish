@@ -163,5 +163,20 @@ if (API) {
   store.cats = [{ species: 'tangyuan' }];
   for (const k of Object.keys(v3.seen)) delete v3.seen[k];
 }
+// First-play steer (PA 12-24, FINDINGS vip-firstplay-1225 Cat Bond row): a short opening, a quiet fresh title, the
+// chip names the 20-kind goal, and 斗志 / 韧性 / 柯琳 are said the first time they show.
+{
+  for (const L of ['zh', 'en']) ok(T.beats.c1_open[L].lines.length === 2, 'c1_open ' + L + ' is 2 lines');
+  ok(T.beats.c1_open.zh.lines.some(l => /柯琳/.test(l.text) && /猫咖/.test(l.text)) && T.beats.c1_open.en.lines.some(l => /Corinne/.test(l.text) && /cat café/.test(l.text)), 'c1_open says who 柯琳 is (the cat café) in the line that names her');
+  const tb = src.slice(src.indexOf('function titleBlock(){'), src.indexOf('function pill(){'));
+  ok(/const fresh=!\(S\(\)\.catchCount>0\)/.test(tb) && /hide\(intro\.querySelector\('\.intro-features'\),fresh\)/.test(tb) && /hide\(intro\.querySelector\('\.intro-gallery-caption'\),fresh\)/.test(tb) && /hide\(el,fresh\)/.test(tb) && /hide\(document\.getElementById\('intro-reset'\),fresh\)/.test(tb) && /tip\.hidden=!!V\(\)\?\.seen\?\.c1_note/.test(tb),
+    'a fresh title (no friend yet) keeps only the start tip: the slogan, the chips, the goal block and reset wait');
+  ok(/hide\(intro\.querySelector\(':scope > p:not\(\[id\]\)'\),true\)/.test(tb), 'the title paragraph is gone');
+  const main = fs.readFileSync(path.join(dir, 'js/main.js'), 'utf8');
+  ok(/const yardGoal=Math\.min\(20,/.test(main) && /textContent=`🐾 收集 \$\{yardGoal\} 种猫`/.test(main), 'the title chip names the 20-kind goal');
+  const bf = fs.readFileSync(path.join(dir, 'js/vip-befriend.js'), 'utf8');
+  ok(/function glossLine\(b\)/.test(bf) && /catches\(\)>1/.test(bf) && /斗志：打空就能交朋友 · 韧性：打破它会虚弱/.test(bf) && /Spirit: empty it to befriend · Poise: break it to stagger/.test(bf) && /glossLine\(this\);/.test(bf), 'fights 1-2 gloss 斗志 and 韧性 under the bars');
+  ok(/vip3-firstplay-20261224/.test(html), 'first-play cache tag');
+}
 if (fail) { console.error(fail + ' story check(s) failed'); process.exit(1); }
 console.log('cat-bond vip story: ok');

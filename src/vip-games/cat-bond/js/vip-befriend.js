@@ -76,9 +76,19 @@ P.vipInitMood=function(){
   pinned:firstLesson(this),noHungry:noHungry(this),nerve:nerveOf(this.wild),shyPips:0};
 };
 const update=P.update;
+// First-play steer (PA 12-24): 斗志 and 韧性 were never said. Fights 1-2 carry one gloss line under the two bars.
+function glossLine(b){try{
+ const box=document.querySelector?.('#battle-ui .battle-enemy-summary');if(!box)return;
+ let g=document.getElementById?.('cb-gloss');
+ if(b.masteryChallenge||catches()>1||b.done){g?.remove();return;}
+ if(!g){g=document.createElement('p');g.id='cb-gloss';box.appendChild(g);}
+ const t=en()?'Spirit: empty it to befriend · Poise: break it to stagger':'斗志：打空就能交朋友 · 韧性：打破它会虚弱';
+ if(g.textContent!==t)g.textContent=t;
+}catch(e){}}
 P.update=function(dt){
  this.vipInitMood();
  fishChip(this);
+ glossLine(this);
  if(this.befriendPick){tickPick(this,dt);return;}
  const r=update.call(this,dt);
  const m=this.vipMood;if(!m||this.done)return r;
@@ -387,7 +397,7 @@ if(hurt)P.hurtEnemy=function(e){if(e&&e._befriendHopUntil>this.t)return;return h
 // The dialog is built per language, so a language switch rebuilds an open one.
 window.addEventListener('morrowwish-language-change',()=>setTimeout(()=>{const b=window.__game?.battle;if(b?.befriendPick)renderPick(b);},0));
 const finish=P.finish;
-P.finish=function(win){closePick(this);return finish.call(this,win);};
+P.finish=function(win){closePick(this);document.getElementById?.('cb-gloss')?.remove?.();return finish.call(this,win);};
 // Grading and rewards in Game.
 const G=window.Game?.prototype;
 if(G){
