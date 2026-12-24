@@ -229,9 +229,17 @@ const ROLE_CSS=BASE_CSS+flat(`
 .col-ask>.notes{order:3}
 @media(min-width:960px){
 .wrap{max-width:76rem;padding-left:32px;padding-right:32px}
-/* The recap and the footer below the desk keep the evidence column's width, so the recap is never wider than the cover. */
-#verdict,.foot{display:grid;grid-template-columns:minmax(0,3fr) minmax(19rem,2fr);gap:0 48px}
-#verdict>*,.foot>*{grid-column:1;min-width:0}
+/* The footer keeps the evidence column's width. The end-of-case recap spans both desk columns (the whole page width):
+   its story reads across the page and its lists and act-by-act review fill the width as a grid of cards.
+   scripts/test-casefiles-image-width.mjs (runRevealWidthCheck) measures this. */
+.foot{display:grid;grid-template-columns:minmax(0,3fr) minmax(19rem,2fr);gap:0 48px}
+.foot>*{grid-column:1;min-width:0}
+.reveal h2{font-size:2rem}
+.rv-ending p{font-size:18px;line-height:1.9}
+.reveal .fore{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:0 40px}
+/* Two cards a row: each act's 第一题 and 第二题 sit side by side, at any font size. */
+.rv-review{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;align-items:start}
+.rv-review>h3{grid-column:1/-1}
 .foot>*{justify-self:start}
 .desk{display:grid;grid-template-columns:minmax(0,3fr) minmax(19rem,2fr);gap:0 48px;align-items:start}
 .col-ev,#task{display:block}
