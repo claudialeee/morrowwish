@@ -19,7 +19,7 @@ const banned = /\b(N|R|SR|SSR)\b|金爪|S 评|S评|斗志|必杀/;
 const card = (b, id) => {
   for (const L of ['zh', 'en']) {
     const t = b && b[L];
-    ok(t && t.title && Array.isArray(t.lines) && t.lines.length >= 1 && t.lines.length <= 5, id + '.' + L + ' has a title and 1-5 lines');
+    ok(t && t.title && Array.isArray(t.lines) && t.lines.length >= 1 && t.lines.length <= 4, id + '.' + L + ' has a title and 1-4 lines');
     if (!t) continue;
     for (const l of t.lines) {
       ok(typeof l.text === 'string' && l.text.length > 0, id + '.' + L + ' line text');
@@ -122,6 +122,21 @@ if (API) {
   ok(!API.due('c5_reveal'), 'c5_reveal waits: 1 fight in chapter 5, no new kind, no 幽幽');
   store.aiProfile.battles = 6; ok(API.due('c5_reveal'), 'c5_reveal comes after 2 fights in chapter 5 (the ruins hold only rare cats while 幽幽 waits)');
   store.aiProfile.battles = 0; store.cats = [{ species: 'tangyuan' }];
+  for (const k of Object.keys(v3.seen)) delete v3.seen[k];
+  // Director rulings (story-5): every ending variant is 4 lines or fewer; a chapter that ends before its clue cards plays them first.
+  for (const slip of [null, 'gave', 'kept']) for (const choice of ['corinne', 'yard']) for (const e of ['A', 'B', 'C']) {
+    v3.slip = slip; v3.choice = choice; const c = API.endingCard(e);
+    for (const L of ['zh', 'en']) ok(c[L].lines.length <= 4, 'ending ' + e + ' (' + slip + ', ' + choice + ') is <= 4 lines in ' + L + ' (' + c[L].lines.length + ')');
+    c.zh.lines.forEach(l => ok(l.text.length <= 40, 'ending ' + e + ' zh line <= 40 chars: ' + l.text));
+  }
+  for (const ch of ['c2', 'c3', 'c4', 'c5']) (T.hints[ch] || []).forEach((h, i) => { for (const L of ['zh', 'en']) ok(h[L].lines.length <= 4, 'clue ' + ch + '_' + i + ' ' + L + ' <= 4 lines'); });
+  v3.slip = null; v3.choice = null;
+  Object.assign(v3.seen, { c1_open: 1, c1_note: 1, c1_end: 1, c2_open: 1, c2_reveal: 1 }); v3.baseKey = { c2: 0 }; v3.baseDex = { c2: 0 }; v3.hint = {}; v3.revealAt = { c2: store.catchCount };
+  store.cats = [{ species: 'tangyuan' }, { species: 'yinghua' }];
+  ok(API.due('c2_end') && API.cluesFirst('c2_end') && v3.hint.c2_0 && !v3.seen.c2_end, 'befriending 樱桃 right after the reveal: the first unseen clue card comes before c2_end');
+  ok(API.cluesFirst('c2_end') && v3.hint.c2_1 && API.cluesFirst('c2_end') && v3.hint.c2_2 && !API.cluesFirst('c2_end'), 'then the next clue cards one at a time, then the end may play');
+  ok(/if\(!cluesFirst\(id\)\)playBeat\(id\)/.test(src), 'the beat loop and the flush both play unseen clue cards before an end');
+  store.cats = [{ species: 'tangyuan' }];
   for (const k of Object.keys(v3.seen)) delete v3.seen[k];
 }
 if (fail) { console.error(fail + ' story check(s) failed'); process.exit(1); }

@@ -412,11 +412,7 @@ const TEXT={
      },
      {
       "who": "陈叔",
-      "text": "……字条是我学着写的。你外婆住进了疗养院。"
-     },
-     {
-      "who": "陈叔",
-      "text": "她记性越来越差，可嘴里还念着「月月」。我怕你难过。"
+      "text": "……字条是我学着写的，怕你难过。你外婆住进了疗养院，还念着「月月」。"
      },
      {
       "who": "",
@@ -439,11 +435,7 @@ const TEXT={
      },
      {
       "who": "Mr. Chen",
-      "text": "...I wrote the notes, copying her hand. Your grandma lives in a care home now."
-     },
-     {
-      "who": "Mr. Chen",
-      "text": "She forgets more each day, but she still says 'Luna'. I didn't want you to be sad."
+      "text": "...I wrote the notes in her hand. Grandma is in a care home now, and she still says 'Luna'."
      },
      {
       "who": "",
@@ -822,11 +814,7 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "外婆抱着猫看了好久，慢慢笑了：「……月月。」"
-     },
-     {
-      "who": "",
-      "text": "后来，柯琳常来院子，和你一起照顾这些猫。"
+      "text": "外婆抱着猫笑了：「……月月。」后来柯琳常来，和你一起照顾这些猫。"
      }
     ],
     "next": "真结局 · 月月回家了。",
@@ -845,11 +833,7 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "Grandma holds the cat for a long time, then slowly smiles: \"...Luna.\""
-     },
-     {
-      "who": "",
-      "text": "After that, Corinne comes by often, and the two of you care for the cats together."
+      "text": "Grandma holds the cat and smiles: \"...Luna.\" Corinne comes by often to help with the cats."
      }
     ],
     "next": "True ending · Luna is home.",
@@ -920,11 +904,7 @@ const TEXT={
     "lines": [
      {
       "who": "",
-      "text": "中秋到了，院里的猫还不满 20 种。"
-     },
-     {
-      "who": "",
-      "text": "「出售」牌换成了「柯琳猫咖」。猫还在，院子却不是你的了。"
+      "text": "中秋到了，猫不满 20 种。「出售」牌换成了「柯琳猫咖」，院子不是你的了。"
      },
      {
       "who": "汤圆",
@@ -943,11 +923,7 @@ const TEXT={
     "lines": [
      {
       "who": "",
-      "text": "Mid-autumn comes, and the yard has fewer than 20 kinds of cat."
-     },
-     {
-      "who": "",
-      "text": "FOR SALE becomes CORINNE'S CAT CAFÉ. The cats are still here, but the yard isn't yours."
+      "text": "Mid-autumn comes with under 20 kinds. FOR SALE becomes CORINNE'S CAT CAFÉ; the yard is not yours."
      },
      {
       "who": "Mochi",
@@ -1758,16 +1734,20 @@ function playBeat(id){
  save();
 }
 function endingFor(){const v=V();if(kinds()<GOAL)return 'C';return owns('yuelian')&&v.choice==='corinne'?'B':'A';}
+function endingCard(e){
+ const v=V();let card_=TEXT.endings[e];
+ // Every ending remembers the chapter-2 wish slip.
+ if(v.slip&&TEXT.slipEnd?.[v.slip]){const x=TEXT.slipEnd[v.slip];card_={...card_,zh:{...card_.zh,lines:[...card_.zh.lines,x.zh]},en:{...card_.en,lines:[...card_.en.lines,x.en]}};}
+ if(e==='A'&&card_.cause){const c=card_.cause[v.choice==='yard'?'yard':'luna'];const sub=(b,t,n)=>({...b,next:n||b.next,lines:b.lines.map(l=>l.text==='@cause'?{who:'',text:t}:l)});card_={...card_,zh:sub(card_.zh,c.zh,c.next?.zh),en:sub(card_.en,c.en,c.next?.en)};}if(e==='C'&&v.choice==='corinne'&&card_.zh.keyLine){card_={zh:{...card_.zh,lines:[...card_.zh.lines,card_.zh.keyLine]},en:{...card_.en,lines:[...card_.en.lines,card_.en.keyLine]}};}
+ return card_;
+}
 function endingCheck(force){
  const v=V();if(!v||!v.seen.c5_end||!v.choice)return false;
  const e=endingFor();
  if(!force&&v.ending===e)return false;
  if(!force&&v.ending&&e==='C')return false;
  v.ending=e;v.endings=v.endings||{};v.endings[e]=Date.now();
- let card_=TEXT.endings[e];
- // Every ending remembers the chapter-2 wish slip.
- if(v.slip&&TEXT.slipEnd?.[v.slip]){const x=TEXT.slipEnd[v.slip];card_={...card_,zh:{...card_.zh,lines:[...card_.zh.lines,x.zh]},en:{...card_.en,lines:[...card_.en.lines,x.en]}};}
- if(e==='A'&&card_.cause){const c=card_.cause[v.choice==='yard'?'yard':'luna'];const sub=(b,t,n)=>({...b,next:n||b.next,lines:b.lines.map(l=>l.text==='@cause'?{who:'',text:t}:l)});card_={...card_,zh:sub(card_.zh,c.zh,c.next?.zh),en:sub(card_.en,c.en,c.next?.en)};}if(e==='C'&&v.choice==='corinne'&&card_.zh.keyLine){card_={zh:{...card_.zh,lines:[...card_.zh.lines,card_.zh.keyLine]},en:{...card_.en,lines:[...card_.en.lines,card_.en.keyLine]}};}
+ const card_=endingCard(e);
  showCard(card_,{id:'end_'+e,chapter:en()?'Ending':'结局',done:()=>{save();refreshAll();}});
  save();return true;
 }
@@ -1871,11 +1851,18 @@ function hintCheck(){
   if(!v.seen[ch+'_reveal']||v.seen[ch+'_end'])continue;
   if(v.revealAt[ch]==null){v.revealAt[ch]=s.catchCount|0;continue;}
   const since=(s.catchCount|0)-v.revealAt[ch],list=TEXT.hints[ch]||[];
-  for(let i=0;i<list.length;i++){const k=ch+'_'+i;if(v.hint[k]||since<2*(i+1))continue;
-   v.hint[k]=Date.now();showCard(list[i],{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();}});save();return true;}
+  for(let i=0;i<list.length;i++){const k=ch+'_'+i;if(v.hint[k]||since<2*(i+1))continue;showHint(ch,i,false);return true;}
  }
  return false;
 }
+function showHint(ch,i,chain){const v=V(),k=ch+'_'+i;v.hint=v.hint||{};v.hint[k]=Date.now();
+ showCard(TEXT.hints[ch][i],{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();if(chain)flush();}});save();}
+// A chapter that ends before its clue cards were seen (the key cat befriended right after the reveal) plays the unseen
+// clue cards first, one per card, then the end card. The key cat is never held back, so no chapter can stall.
+function cluesFirst(id){
+ if(!id.endsWith('_end'))return false;const v=V(),ch=chapterOf(id),list=TEXT.hints[ch]||[];v.hint=v.hint||{};
+ for(let i=0;i<list.length;i++)if(!v.hint[ch+'_'+i]){showHint(ch,i,true);return true;}
+ return false;}
 // ---------- secrets: the first find in each place tells a piece of the backstory ----------
 const PLACES=['home','sakura','creek','volcano','ruins'];
 function loreCheck(){
@@ -1914,7 +1901,7 @@ function tick(){
  if(!calm()){calmFor=0;return;}
  calmFor+=dt;if(calmFor<1.2)return;
  if(endingCheck(false))return;
- const id=nextBeat();if(id&&due(id)){calmFor=0;playBeat(id);return;}
+ const id=nextBeat();if(id&&due(id)){calmFor=0;if(!cluesFirst(id))playBeat(id);return;}
  if(loreCheck()){calmFor=0;return;}
  if(hintCheck())calmFor=0;
 }
@@ -1926,7 +1913,7 @@ function flush(){
  if(document.querySelector('#panel.open,#cb-befriend'))return false;
  calmFor=0;
  if(endingCheck(false))return true;
- const id=nextBeat();if(id&&due(id)){playBeat(id);return true;}
+ const id=nextBeat();if(id&&due(id)){if(!cluesFirst(id))playBeat(id);return true;}
  return hintCheck();
 }
 function watchResult(){
@@ -1956,5 +1943,5 @@ window.addEventListener('morrowwish-language-change',()=>setTimeout(()=>{refresh
 setInterval(tick,1000);
 setTimeout(refreshAll,0);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchResult);else watchResult();
-window.CBStory={TEXT,wantCat,holdCat,gateEase,beatFor,flush,cueLore,open:openStory,hintCheck,chenLines,chenStage,loreCheck,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
+window.CBStory={TEXT,wantCat,holdCat,gateEase,beatFor,endingCard,flush,cluesFirst,cueLore,open:openStory,hintCheck,chenLines,chenStage,loreCheck,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
 })();
