@@ -211,6 +211,8 @@ export function slotKey(win,base){let id=null;try{id=win.State?.activeSlot?.();}
 let titleDerive=null,titleNext=null;
 function titleEnding(win,put){let d=null;try{const st=win.State,g=st?.getSaveSlot?.(st.activeSlot?.());const snap=g?.data;d=snap?.snapshotVersion===1?snap.state:snap;}catch{}
  if(!d)return;const done=d.resonance?.completed||[],get=k=>{try{return win.localStorage?.getItem(slotKey(win,k));}catch{return null;}};
+ /* supervisor 14g #2: a slot reused for a new game (deleted, or a fresh 序章) drops the old game's lines until its own first win */
+ if(!d.vipRpg?.firstWin&&!done.includes("harbor:H-04")){try{win.localStorage?.removeItem?.(slotKey(win,RECAP_KEY));win.localStorage?.removeItem?.(slotKey(win,NEXT_KEY));}catch{}return;}
  /* director live 04:29Z #6: a slot with no line of its own yet (saves from before per-slot lines) gets its lines from the save itself */
  if(!get(NEXT_KEY)&&done.includes("harbor:H-05")&&!titleNext)titleNext=echoNext(win,d).then(put,()=>{});
  if(!done.includes(ENDING_SCENE)){if(!get(RECAP_KEY)){const q=chapterById(d.vipRpg?.chq)?.question||(done.includes("harbor:H-05")?CH1.question:null);if(q)try{win.localStorage?.setItem(slotKey(win,RECAP_KEY),JSON.stringify(q));}catch{}}return;}

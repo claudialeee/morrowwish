@@ -158,16 +158,19 @@ check('supervisor r1 + director 02:08Z: endings agree with canon, secrets are ho
   const win={document:doc,State:{S:{resonance:{completed:[]},cats:[]},save(){return {ok:true};},activeSlot:()=>'slot2',getSaveSlot:id=>id==='slot2'&&slot?{slotId:id,data:{snapshotVersion:1,state:slot}}:null,load(){loads.push(1);}},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},addEventListener(){},setInterval:()=>1,setTimeout:()=>1,clearTimeout(){},Battle:{CaptureBattle:function(){}},CustomEvent:function(){},dispatchEvent(){},__game:{scene:'title',battle:null}};
   W.install(win);for(let k=0;k<10;k++)await new Promise(r=>setTimeout(r,20));
   return {line:doc.getElementById('intro-recap')?.textContent,loads:loads.length};};
- const fin=(ending,mem)=>({resonance:{completed:['harbor:H-05','finale:B-04','epilogue:E-03']},vipRpg:{v:1,...(ending?{ending}:{})},vipChimes:{memories:mem},cats:[{protagonist:true,level:9}]});
+ const fin=(ending,mem)=>({resonance:{completed:['harbor:H-04','harbor:H-05','finale:B-04','epilogue:E-03']},vipRpg:{v:1,firstWin:1,...(ending?{ending}:{})},vipChimes:{memories:mem},cats:[{protagonist:true,level:9}]});
  let r=await title(fin('true',['first-bell']));assert.equal(r.line,'上次：'+P.ENDINGS.true.recap[0],'first title visit, ended save holding the hook: the ending line');assert.equal(r.loads,0,'no save is loaded for it');n++;
  r=await title(fin(null,['first-bell','tide-promise','root-nap','lantern-night']));assert.equal(r.line,'上次：'+P.ENDINGS.home.recap[0],'first title visit, save that ended before endings: its derived ending line');n++;
- r=await title({resonance:{completed:['harbor:H-05','forest:R-04']},vipRpg:{v:1},cats:[]});assert.equal(r.line,'上次：'+P.chapterById('finale').question[0],'unfinished save: the stored line stays');
+ r=await title({resonance:{completed:['harbor:H-04','harbor:H-05','forest:R-04']},vipRpg:{v:1,firstWin:1},cats:[]});assert.equal(r.line,'上次：'+P.chapterById('finale').question[0],'unfinished save: the stored line stays');
  r=await title(null);assert.equal(r.line,'上次：'+P.chapterById('finale').question[0],'no slot: the stored line stays');n++;
  // director live 04:29Z #6: lines are per slot. Slot 1 ended; slot 2 (the one 继续故事 opens) is mid-story with no line of its own yet:
  // the title shows slot 2's chapter-1 hook from its save, never slot 1's ending line.
  r=await title({resonance:{completed:['harbor:H-05']},vipRpg:{v:1,firstWin:1,ch1:1},cats:[]},false);assert.equal(r.line,'上次：'+P.CH1.question[0],'per-slot: slot 2 shows its own hook');
- r=await title({resonance:{completed:['harbor:H-05','forest:R-04']},vipRpg:{v:1,chq:'forest'},cats:[]},false);assert.equal(r.line,'上次：'+P.chapterById('forest').question[0],'per-slot: from the save\'s last chapter');
+ r=await title({resonance:{completed:['harbor:H-04','harbor:H-05','forest:R-04']},vipRpg:{v:1,firstWin:1,chq:'forest'},cats:[]},false);assert.equal(r.line,'上次：'+P.chapterById('forest').question[0],'per-slot: from the save\'s last chapter');
  r=await title({resonance:{completed:['prologue:P-05']},vipRpg:{v:1},cats:[]},false);assert.ok(!r.line,'per-slot: a prologue slot shows no other slot\'s line');n++;
+ // supervisor 14g #2: a slot reused for a new game (a fresh 序章 where an ending used to be) drops the old game's line from that slot
+ {const doc=mkT(),store=new Map([[W.RECAP_KEY+':slot2',JSON.stringify(P.ENDINGS.true.recap)],[W.NEXT_KEY+':slot2','["旧","old"]']]);const win={document:doc,State:{S:{resonance:{completed:[]},cats:[]},save(){return {ok:true};},activeSlot:()=>'slot2',getSaveSlot:()=>({data:{snapshotVersion:1,state:{resonance:{completed:['prologue:P-01']},vipRpg:{v:1},cats:[]}}})},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},addEventListener(){},setInterval:()=>1,setTimeout:()=>1,clearTimeout(){},Battle:{CaptureBattle:function(){}},CustomEvent:function(){},dispatchEvent(){},__game:{scene:'title',battle:null}};
+  W.install(win);await new Promise(r=>setTimeout(r,50));assert.ok(!doc.getElementById('intro-recap')?.textContent,'reused slot: no old ending line');assert.equal(store.has(W.RECAP_KEY+':slot2'),false);assert.equal(store.has(W.NEXT_KEY+':slot2'),false);n++;}
 }
 // director live 04:29Z #1: chapter 1 ends on its card (H-05 in play), per pick; #8 the ch2 card does not repeat R-04's spoken line.
 for(const pick of ['draw','go']){
@@ -192,11 +195,24 @@ n++;
  assert.match(wr,/wild\?\.point,[^\]]*\.\.\.chapterExits\(v,w\)\.map\(r=>r\.point\)\];\n  for\(const q of/,'#2 glints keep clear of the gates');
  assert.match(wr,/!nearbyExploration\(target,k==="npc"\|\|k==="discovery"\?\.30:\.22\)\)return/,'#3 glints show from the arrival point');
  assert.match(wr,/showRewardPopup\(result\.souvenir\?\["获得「"\+result\.souvenir\[0\]\+"」 · 地区专长"/,'#4 the keepsake is named');
- assert.match(ap,/dismiss\.onclick=dismiss;/);assert.doesNotMatch(ap,/dismiss\.onclick=close;/);assert.match(ap,/if\(options\.every\(o=>later_\(\)\.has\(o\.id\)\)\)\{/,'#5 no re-pop after 稍后再聊');
+ 
  assert.match(du,/vipRpg\?\.skye==="draw"\?\[\[\{speaker:"qilan",text:\{zh:"阿婆到家了！我们一起画的那条路，她一步都没绕。"/,'#7 H-05 follows the draw pick');
  assert.match(dp,/if\(done\.includes\('harbor:H-05'\)\)\{const R=\{v:1,firstWin:1,wild:3,skye:'draw',ch1:1,chq:'harbor'\}/,'#11 jumps carry vipRpg');n++;}
 {const RD=await import('../game/js/resonance/regional-discoveries.mjs');const f=RD.discoveries.sky.steps.find(x=>x.id==='feather1');
  assert.deepEqual(f.at,[0.16,0.61],'#2 feather 1 is walked to up the path, not at the 返回千灯城 gate');assert.deepEqual(f.point.map(x=>+x.toFixed(3)),[0.22,0.6]);
  const reserved=[[.10,.80],[.10,.70],[.10,.60],[.10,.655],[.18,.55],[.18,.45],[.18,.505]];const out=RD.layoutDiscoveries([f],reserved,540,960)[0].point.map(x=>+x.toFixed(3));
  assert.deepEqual(out,[0.22,0.6],'#2/#3 the layout keeps it in place (>=52 px from the gate, Wren and 远帆), so it is drawn from the arrival point (real build: shotsh/probe-s.log)');n++;}
+// #5 behaviour (supervisor 14g #1): the real ambient-play module with a stub DOM. 稍后再聊 closes the talk; the next tap on that NPC
+// only toasts; a second tap within 5 s opens it again.
+{const H={},stage={children:[],append(x){x.parent=stage;stage.children.push(x);}};const mk=tag=>{const e={tag,children:[],className:'',textContent:'',dataset:{},parent:null,append(...k){for(const c of k){c.parent=e;e.children.push(c);}},replaceChildren(...k){e.children=[];e.append(...k);},remove(){if(e.parent)e.parent.children=e.parent.children.filter(x=>x!==e);},setAttribute(){},onclick:null,type:''};return e;};
+ const toasts=[];const S={};const prev={document:globalThis.document,window:globalThis.window,CustomEvent:globalThis.CustomEvent};
+ globalThis.document={readyState:'complete',getElementById:id=>id==='stage'?stage:null,createElement:mk,addEventListener(){}};
+ globalThis.window={addEventListener:(k,f)=>{(H[k]??=[]).push(f);},State:{S},__game:{scene:'map',toast:t=>toasts.push(t)},WorldMap:{currentRegion:'sky'},CatBondResonance:{isCurrentAction:()=>true,captureAction:()=>1,ambientAvailable:()=>[{id:'lingyu:prepare-flight'}],ambient:()=>({ok:true})},MorrowwishI18n:{get:()=>'zh'}};
+ await import('../game/js/resonance/ambient-play.mjs?test=14g');
+ const ask=()=>H['cat-bond-resonance-npc-profile'].forEach(f=>f({detail:{id:'lingyu',ambient:[{id:'lingyu:prepare-flight',npc:'lingyu',region:'sky'}]}}));
+ const open=()=>stage.children.length>0;const find=(e,txt)=>e.textContent===txt?e:e.children.map(c=>find(c,txt)).find(Boolean);
+ ask();assert.ok(open(),'the side talk opens on the first tap');const later=find(stage.children[0],'稍后再聊');assert.equal(typeof later.onclick,'function','稍后再聊 has a handler');later.onclick();assert.ok(!open(),'稍后再聊 closes it');
+ ask();assert.ok(!open(),'the next tap does not re-pop it');assert.equal(toasts.length,1);assert.match(toasts[0].zh,/再点一次/);
+ ask();assert.ok(open(),'a second tap within 5 s opens it');
+ Object.assign(globalThis,prev);n++;}
 console.log('story-14: '+n+' checks passed');
