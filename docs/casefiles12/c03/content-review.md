@@ -1,11 +1,13 @@
-# c03 content review (logic checklist L1-L16)
+# c03 content review (logic checklist L1-L16, playability L20)
 
-Source: 改编自《天才雷普利》. Outline and built text checked by fresh reader subagents that got only the case text and the checklist.
+Source: 改编自《奥斯卡·布罗茨基案》 (R. Austin Freeman, 1912). It replaces the 《天才雷普利》 version: jxianhua ruled out heavily adapted sources. Outline and built text were checked by fresh reader subagents. Each reader got only the case text and the checklist, answered act by act, and opened the key only after all 12 answers were written.
 
-- Outline round 1: FAIL 3/3 (present-day phones break the swap; ending meets the suspect where he refused to go; a police-station "signing"; 苏梅's silence; police asking about 汤一鸣 too early). Fixed: 1987, letters and an old ID photo; the father honours the will himself; the side-by-side photo.
-- Outline round 2: FAIL 2/3/2 (the will left the father's money; 陈警官 would see 汤一鸣 at nine; police would fetch his photo). Fixed: the mother's money, 陈警官 at the trailhead, the 银湖 county police search.
-- Outline round 3: FAIL 1/2/2 (one-line timing and procedure items). Fixed by following the novel more literally; no 4th outline round.
-- Built round 1: FAIL 1/5/2. Built round 2: FAIL 2/4/4. Final check: PASS/PASS/FAIL (2 wording). Re-check: PASS/FAIL 1/FAIL 4. Re-check 2: PASS/FAIL 1/FAIL 2. Re-check 3: PASS/PASS/PASS.
-- After re-check 3, wording only: credit cut to the bare title, the tractor trip, the 29th visit, two phrasings. One fresh reader checked every changed line in context: PASS. Adversarial review: 2 rounds, round 2 no blocking finding.
+- Outline round 1: FAIL 4/6/5. The self-defeating "never came" lie, discovery that came too early, the body placement, and questions answerable from the player's own card. Fixed.
+- Outline round 2: FAIL 4/6/4. Body temperature against the stove, no reason for the wait, a lie disproved on the spot, a straw-man second suspect. Fixed with the slow first train after snow and the stopped watch.
+- Outline round 3: FAIL 2/3/4. Final check with L20: FAIL 2/3/3 (fun 3). Two fix-readers and an N2 check followed. No clean outline PASS within the 3-round cap, so the built-text check is the gate.
+- Built round 1: FAIL 5/1/4 (fun 3/4/3). Timeline, the tea quote, stems naming the culprit, no "who" question, ending-only facts, option length. Fixed.
+- Built round 2: FAIL 3/3 (11/12 each, fun 4). The weapon was not forced, and the final key was the unique longest option. Fixed: the big scale's round iron weight is described on the card, the crock stone is flat and edged, and the final options were re-cut.
+- Built round 3: PASS / FAIL 1 / PASS (12/12 each, fun 4/4/4). The FAIL was Act 3 乙1 having two dead distractors. Fixed: four 祁 evidence options, only the wet patched boots proving the path. Shared nits fixed: the door stayed shut, train direction, the glasses case, sawdust in the hair, no snow on the card, who owns the 戥子.
+- Re-check by one fresh reader: see the CASE-STATUS log.
 
-Machine checks: scripts/check-casefiles12-content.mjs (options, form, length, card-run, same-answer, docs, inline-quote) pass; packer validation has no warnings.
+Option length (per-case cap, /tmp/cf-length-rule-note.txt): the key is the unique longest in 1 question (Act 1 甲2) and the unique shortest in 2 (Act 2 乙1, Act 3 甲1). Total 3, within the cap. The packer and the old content check still flag Act 1 甲2 under the retired per-question ban.
