@@ -27,7 +27,7 @@ function makeDom() {
     addEventListener() {}, removeEventListener() {}, querySelectorAll() { return []; }, querySelector() { return null; } };
 }
 
-function load(lang, { fish = 5, catchCount = 3, element = 'grass', cyclone = false } = {}) {
+function load(lang, { fish = 5, catchCount = 3, element = 'grass', cyclone = false, grace = true } = {}) {
   const document = makeDom();
   function CaptureBattle() {}
   CaptureBattle.prototype.update = function () { if (this.openNow) { this.openNow = false; this.startCaptureSeq(); } };
@@ -52,7 +52,8 @@ function load(lang, { fish = 5, catchCount = 3, element = 'grass', cyclone = fal
   Game.prototype.gradeBattle = function (b) { return { grade: b.testGrade || 'S', bonusCoins: { S: 42, A: 24, B: 14, C: 8 }[b.testGrade || 'S'], bonusFish: { S: 2, A: 1, B: 0, C: 0 }[b.testGrade || 'S'] }; };
   Game.prototype.recordBattleMastery = function () {};
   const window = { Battle: { CaptureBattle }, Game, MorrowwishI18n: { get: () => lang }, Skills: { elementOf: () => element },
-    State: { S: { fish, catchCount } }, addEventListener() {}, arcadeMetric() {} };
+    // grace: the save already used its one forgiven stake miss (first-play steer 12-24); grace: false is a fresh save.
+    State: { S: grace ? { fish, catchCount, vipRunGrace: 1 } : { fish, catchCount }, save() {} }, addEventListener() {}, arcadeMetric() {} };
   const ctx = { window, document, matchMedia: () => ({ matches: true }), performance, setTimeout, console };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(root + 'vip-befriend.js', 'utf8'), ctx);
@@ -248,6 +249,30 @@ for (const lang of ['zh', 'en']) {
     check(/data-approach="soothe"[^>]*disabled/.test(h3) === false, lang + ': enc ' + (cc + 1) + ' second card: Soothe was never tried, so it is open');
     env3.window.CBBefriend.choose(b3, 'play');
     check(!!b3.befriendResult && !b3.vipRunaway, lang + ': enc ' + (cc + 1) + ' second card: Play on the now-Playful cat befriends');
+  }
+  // First-play steer (PA 12-24): the first stake second miss of a save is forgiven once, and the card says so first.
+  {
+    const env = load(lang, { catchCount: 4, fish: 5, grace: false }); const b = openCard(env, { mood: 'playful' });
+    let finished = null; b.finish = w => { finished = w; };
+    env.window.CBBefriend.choose(b, 'soothe'); b.befriendPick = null; b.startCaptureSeq(); b.befriendPick.openedAt = -1e9;
+    const html = cardHtml(env);
+    check((zh ? /再错也没事：这次它原谅你，以后再错就跑/ : /Miss again\? It forgives you this once; next time it runs/).test(html) && !(zh ? /再错一次它就跑了/ : /Miss again and it runs/).test(html), lang + ': enc 5 first stake card (grace left) says the miss is forgiven this once');
+    b.vipMood.mood = 'shy'; env.window.CBBefriend.choose(b, 'play');
+    check(!b.vipRunaway && finished === null && !!b.befriendResult && b.befriendResult.right === false && env.window.State.S.vipRunGrace === 1, lang + ': enc 5 first stake second miss: forgiven, it comes along unsure and the grace is spent');
+    const b2 = openCard(env, { mood: 'playful' }); let fin2 = null; b2.finish = w => { fin2 = w; };
+    env.window.CBBefriend.choose(b2, 'soothe'); b2.befriendPick = null; b2.startCaptureSeq(); b2.befriendPick.openedAt = -1e9;
+    check((zh ? /再错一次它就跑了/ : /Miss again and it runs/).test(cardHtml(env)), lang + ': after the grace the next stake card says the stake again');
+    b2.vipMood.mood = 'shy'; env.window.CBBefriend.choose(b2, 'play');
+    check(b2.vipRunaway === true && fin2 === false && !b2.befriendResult, lang + ': after the grace a second miss runs off');
+  }
+  // Fight 5 only (choice bot: always-read stays >= 5% below mixed): a fresh save that reaches fight 6 is not forgiven.
+  {
+    const env = load(lang, { catchCount: 5, fish: 5, grace: false }); const b = openCard(env, { mood: 'playful' });
+    let finished = null; b.finish = w => { finished = w; };
+    env.window.CBBefriend.choose(b, 'soothe'); b.befriendPick = null; b.startCaptureSeq(); b.befriendPick.openedAt = -1e9;
+    check((zh ? /再错一次它就跑了/ : /Miss again and it runs/).test(cardHtml(env)) && !(zh ? /这次它原谅你/ : /forgives you this once/).test(cardHtml(env)), lang + ': enc 6 stake card on a fresh save says the stake (no forgive after fight 5)');
+    b.vipMood.mood = 'shy'; env.window.CBBefriend.choose(b, 'play');
+    check(b.vipRunaway === true && finished === false && !b.befriendResult && !env.window.State.S.vipRunGrace, lang + ': enc 6 second miss on a fresh save runs off');
   }
   const e2 = second(1, 5, 'soothe', 'treat');
   check(!!e2.b.befriendResult && !e2.b.vipRunaway && e2.fish === 5, lang + ': enc 2 second try stays free and always befriends (B2)');

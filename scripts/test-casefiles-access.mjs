@@ -772,10 +772,36 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
   const caseNumbersShown=async(page,slug,where)=>caseNumbers12(await page.evaluate(()=>document.title+'\n'+document.body.innerText),slug,where);
   const smallTargets=page=>page.evaluate(()=>[...document.querySelectorAll('button,a,label.choice,summary')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden')
     .map(e=>{const r=e.getBoundingClientRect();return {t:e.textContent.trim().slice(0,16),h:Math.round(r.height),w:Math.round(r.width)};}).filter(r=>r.h<44||r.w<44));
+  // Desktop, at the start of every act (each act has its own questions, so its own block height): the question block
+  // and the clue share the screen from the clue's first line to its last and at the page end (deskHeights logs each height).
+  const deskHeights=[];
+  const deskSameScreen=async(page,id,where)=>{
+    deskHeights.push(id+' '+where+' '+await page.evaluate(()=>Math.round(document.querySelector('#ask').getBoundingClientRect().height)));
+    // Reading the clue, the questions stay beside it, from its first line to its last; nothing is out of reach.
+    const view=async()=>page.evaluate(()=>{const v=s=>{const b=document.querySelector(s).getBoundingClientRect();return {top:Math.round(b.top),bottom:Math.round(b.bottom)};};return {clue:v('#task .evidence .paper-body'),ask:v('#ask'),notes:v('#notes'),h:innerHeight};});
+    const to=async f=>{await page.evaluate(f);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return view();};
+    // A block that fits stays whole on screen; a taller one keeps most of itself on screen with one edge at the window.
+    const beside=v=>v.ask.bottom-v.ask.top<=v.h-32?v.ask.top>=-1&&v.ask.bottom<=v.h+1:v.ask.top<v.h/2&&v.ask.bottom>v.h/2&&(v.ask.top>=-1||v.ask.bottom<=v.h+1);
+    let v=await to(()=>{const b=document.querySelector('#task .evidence .paper-body').getBoundingClientRect();window.scrollBy(0,b.top-40);});
+    assert.ok(v.clue.top<v.h&&beside(v),id+' '+where+' desktop: clue start and the question block on screen together: '+JSON.stringify(v));
+    // Reading on to the clue's last line only ever scrolls down: a clue already whole on screen is not scrolled back up
+    // (a short scroll up would move a window-tall block with the page, off both window edges, which no reader does here).
+    v=await to(()=>{const b=document.querySelector('#task .evidence .paper-body').getBoundingClientRect();window.scrollBy(0,Math.max(0,b.bottom-innerHeight+40));});
+    assert.ok(v.clue.bottom<=v.h&&v.clue.bottom>0&&beside(v),id+' '+where+' desktop: clue end and the question block on screen together: '+JSON.stringify(v));
+    v=await to(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+    assert.ok(beside(v),id+' '+where+' desktop: page end, the question block still on screen: '+JSON.stringify(v));
+    v=await to(()=>window.scrollBy(0,-400));
+    assert.ok(v.ask.top>=-1,id+' '+where+' desktop: scrolling back up brings the top of the question block into view: '+JSON.stringify(v));
+    v=await to(()=>window.scrollTo(0,0));
+    assert.ok(v.notes.top>=0&&v.notes.bottom<=v.h,id+' '+where+' desktop: notes box at the top of the right column: '+JSON.stringify(v));
+    await page.evaluate(()=>window.scrollTo(0,0));
+  };
   const runs=[];
   for(const slug of TOP12)for(const width of [390,320])runs.push({slug,width,serve:c,label:slug});
   runs.push({slug:'c22',width:1150,height:900,serve:c,label:'c22'});
   for(const slug of Object.keys(CASEFILES_CONTENT.selected))runs.push({slug,width:1280,height:900,serve:c,label:slug});
+  // A narrow desktop (the right column at its minimum, so options wrap most) and a short one (less room beside the clue).
+  for(const slug of Object.keys(CASEFILES_CONTENT.selected))runs.push({slug,width:960,height:900,serve:c,label:slug},{slug,width:1280,height:800,serve:c,label:slug+'-h800'});
   runs.push({slug:'c12',width:1024,height:640,serve:c,label:'c12-short'});
   for(const width of [390,320])runs.push({slug:'c25',width,serve:cf,label:'fixture-c25',packed:true});
   // CI narrows a payload-only PR to its cases; the renderer fixture always runs.
@@ -858,22 +884,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
           assert.ok(await page.locator('#notes').isVisible()&&await page.locator('#notes').isEditable(),id+' notes box is visible and writable');
           if(w<960)assert.deepEqual(await steadyViolations(page),[],id+' phone: nothing folds or moves on its own');
           else{
-            // Reading the clue, the questions stay beside it, from its first line to its last; nothing is out of reach.
-            const view=async()=>page.evaluate(()=>{const v=s=>{const b=document.querySelector(s).getBoundingClientRect();return {top:Math.round(b.top),bottom:Math.round(b.bottom)};};return {clue:v('#task .evidence .paper-body'),ask:v('#ask'),notes:v('#notes'),h:innerHeight};});
-            const to=async f=>{await page.evaluate(f);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return view();};
-            // A block that fits stays whole on screen; a taller one keeps most of itself on screen with one edge at the window.
-            const beside=v=>v.ask.bottom-v.ask.top<=v.h-32?v.ask.top>=-1&&v.ask.bottom<=v.h+1:v.ask.top<v.h/2&&v.ask.bottom>v.h/2&&(v.ask.top>=-1||v.ask.bottom<=v.h+1);
-            let v=await to(()=>{const b=document.querySelector('#task .evidence .paper-body').getBoundingClientRect();window.scrollBy(0,b.top-40);});
-            assert.ok(v.clue.top<v.h&&beside(v),id+' desktop: clue start and the question block on screen together: '+JSON.stringify(v));
-            v=await to(()=>{const b=document.querySelector('#task .evidence .paper-body').getBoundingClientRect();window.scrollBy(0,b.bottom-innerHeight+40);});
-            assert.ok(v.clue.bottom<=v.h&&v.clue.bottom>0&&beside(v),id+' desktop: clue end and the question block on screen together: '+JSON.stringify(v));
-            v=await to(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-            assert.ok(beside(v),id+' desktop: page end, the question block still on screen: '+JSON.stringify(v));
-            v=await to(()=>window.scrollBy(0,-400));
-            assert.ok(v.ask.top>=-1,id+' desktop: scrolling back up brings the top of the question block into view: '+JSON.stringify(v));
-            v=await to(()=>window.scrollTo(0,0));
-            assert.ok(v.notes.top>=0&&v.notes.bottom<=v.h,id+' desktop: notes box at the top of the right column: '+JSON.stringify(v));
-            await page.evaluate(()=>window.scrollTo(0,0));
+            await deskSameScreen(page,id,'act1');
           }
           // Notes stay on this device, per case and per book: B starts empty after A wrote, and a reload keeps them.
           assert.equal(await page.locator('#notes').inputValue(),'',id+' notes start empty (the other book never shares them)');
@@ -907,6 +918,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
               const cardContrast=await paperContrast(page);
               assert.ok(cardContrast.length&&cardContrast.every(x=>x>=4.5),id+' act'+(i+1)+' card text contrast '+cardContrast.map(x=>x.toFixed(2)).join('/'));
               assert.equal(await page.locator('#task .earlier .paper').count(),i,id+' act'+(i+1)+' earlier cards shown in full');
+              if(i>0&&w>=960)await deskSameScreen(page,id,'act'+(i+1));
               if(i>0&&w<960){const o=await page.evaluate(()=>['#ask','#task .earlier','.col-ask>.notes'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.top,r.bottom];}));
                 assert.ok(o[0][1]<=o[1][0]+1&&o[1][1]<=o[2][0]+1,id+' act'+(i+1)+' phone: questions, earlier clues, notes: '+JSON.stringify(o));}
               if(i===1){
@@ -980,6 +992,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
               const cardContrast=await paperContrast(page);
               assert.ok(cardContrast.length&&cardContrast.every(x=>x>=4.5),id+' act'+(i+1)+' card text contrast '+cardContrast.map(x=>x.toFixed(2)).join('/'));
               assert.equal(await page.locator('#task .earlier .paper').count(),i,id+' act'+(i+1)+' earlier cards shown in full');
+              if(i>0&&w>=960)await deskSameScreen(page,id,'act'+(i+1));
               if(i>0&&w<960){const o=await page.evaluate(()=>['#ask','#task .earlier','.col-ask>.notes'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.top,r.bottom];}));
                 assert.ok(o[0][1]<=o[1][0]+1&&o[1][1]<=o[2][0]+1,id+' act'+(i+1)+' phone: questions, earlier clues, notes: '+JSON.stringify(o));}
               if(i===1){
@@ -1086,6 +1099,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
       await ends.b.reload();await ends.b.locator('.reveal').waitFor();
       assert.deepEqual(errors,[],label+' browser errors: '+errors.join('; '));
       console.log(label,w,packedRun?'packed: both roles, every act question, layered feedback, soft gate, full overview, single-column flow, notes box, recap, contrast, 44px targets and isolated replay PASS':'both roles, options, hint, complete review, contrast and isolated replay PASS');
+      if(deskHeights.length){console.log(label,w+'x'+viewport.height,'ask heights:',deskHeights.join(', '));deskHeights.length=0;}
       await context.close();
     }
   }finally{await browser.close();}

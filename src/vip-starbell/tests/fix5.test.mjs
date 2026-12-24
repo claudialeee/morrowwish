@@ -6,7 +6,7 @@ const W=await import(pathToFileURL(path.join(root,'js/rpg/win-card.mjs')).href),
 let n=0;const bad=[];const check=(name,fn)=>{try{fn();n++;}catch(e){bad.push(name+': '+e.message.split('\n')[0]);}};
 const bj=src('js/battle.js'),rc=src('js/resonance/regional-combat.mjs'),wl=src('js/rpg/wild-loop.mjs'),css=src('css/vip-polish.css');
 check('story-1 (bar A): the guided coach has one lesson, the dodge (no move, attack or skill lesson)',()=>{
- assert.match(bj,/const one=\[\{\.\.\.steps\[3\],zh:touch\?'🌀 圈合上时闪避，再点「毛球出击」反击'/);/* story-1 round 11: one loop, dodge then claw */assert.match(bj,/return \{steps:one,i:0,_finishStamped:false,short:true\};\}/);
+ assert.match(bj,/const one=\[\{\.\.\.steps\[3\],zh:touch\?'🌀 金圈快碰到小猫时闪避，再点「毛球出击」反击'/);/* story-1 round 11: one loop, dodge then claw */assert.match(bj,/return \{steps:one,i:0,_finishStamped:false,short:true\};\}/);
  assert.doesNotMatch(bj,/const selected=\[steps\[0\],steps\[1\],steps\[3\]\]/);});
 check('the partner walks beside the player while the guided coach (the dodge practice) runs, not by a fixed index',()=>{
  assert.doesNotMatch(bj,/this\.coach\.i < 3/);assert.match(bj,/this\._guidedGuardian && this\.coach\/\* story-1: the guided coach is only the dodge practice \*\/\) \|\| this\._fp\?\.open/);/* story-1; starbell-13: the guided coach has one step, so no step-name list */

@@ -557,7 +557,7 @@ function renderMapOnly(){
 function setChrome(){
   const set=(id,txt)=>{const el=document.getElementById(id);if(el&&el.textContent!==txt)el.textContent=txt};
   set('lwTitle',t('title'));set('lwSub',t('sub'));set('lwClassicLink',t('classic'));set('lwSundayLink',t('sunday'));
-  document.title=t('title')+' · '+(lang()==='en'?'Tiny Town':'自由小镇');
+  document.title=t('title')+' · '+(lang()==='en'?'Tiny Town':'辞职去海边');
 }
 function render(){
   const active=document.activeElement,key=active&&active.dataset&&(active.dataset.act+(active.dataset.x!=null?':'+active.dataset.x+','+active.dataset.y:active.dataset.id?':'+active.dataset.id:''));

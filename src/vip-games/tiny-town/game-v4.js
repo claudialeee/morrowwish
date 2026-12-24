@@ -843,7 +843,7 @@ function share(){
  const end=S.ending||type(),e=endings[end],score=S.wonder+S.peace*4;
  const last=S.journeys.at(-1),trip=last?window.TownFreedom?.DATA?.[last]:null;
  const message=t('Seven free days made '+e[1]+'! '+(trip?'I went to '+trip.en+'. ':'')+'What life would you choose?','七天自由生活，我建成了「'+e[0]+'」！'+(trip?'还去过'+trip.zh+'。':'')+'你想过怎样的生活？');
- if(window.MorrowwishSocialShare?.open)window.MorrowwishSocialShare.open({title:t('No More Mondays: Wish Cascade','自由小镇：愿望连锁'),message,score,language:chinese()?'zh':'en',url:'https://morrowwish.vercel.app/tiny-town/',meta:{game:'tiny-town',ending:end},onShare:()=>send('town_shared-link')});
+ if(window.MorrowwishSocialShare?.open)window.MorrowwishSocialShare.open({title:t('No More Mondays: Wish Cascade','辞职去海边：愿望连锁'),message,score,language:chinese()?'zh':'en',url:'https://morrowwish.vercel.app/tiny-town/',meta:{game:'tiny-town',ending:end},onShare:()=>send('town_shared-link')});
 }
 function postcard(){
  if(!S.ended)return;

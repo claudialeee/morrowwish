@@ -72,19 +72,11 @@ const TEXT={
     "lines": [
      {
       "who": "舅舅（短信）",
-      "text": "外婆说院子是猫的家。中秋前住不满 20 种猫，就卖给柯琳。"
+      "text": "外婆搬走了，没说去哪。中秋前院里住不满 20 种猫，院子就卖给柯琳开猫咖。"
      },
      {
       "who": "",
-      "text": "外婆搬走了，没说去哪。院门口插着「出售」牌。"
-     },
-     {
-      "who": "柯琳",
-      "text": "我叫柯琳，想把这里开成猫咖。中秋见啦。"
-     },
-     {
-      "who": "汤圆",
-      "text": "喵！（汤圆挡在你前面，尾巴竖得直直的。）"
+      "text": "你拖着箱子进了外婆的院子，门口插着「出售」牌。汤圆挡在你前面：喵！"
      }
     ],
     "next": "院里的猫 1/20：灌木丛里好像还有一只！",
@@ -95,19 +87,11 @@ const TEXT={
     "lines": [
      {
       "who": "Uncle (text)",
-      "text": "Grandma says the yard is a home for cats. Not 20 kinds by mid-autumn? It goes to Corinne."
+      "text": "Grandma left without a word. Not 20 kinds by mid-autumn? The yard goes to Corinne's cat café."
      },
      {
       "who": "",
-      "text": "Grandma has moved away without saying where. A FOR SALE sign stands at the gate."
-     },
-     {
-      "who": "Corinne",
-      "text": "I'm Corinne. I want to turn this place into a cat café. See you at mid-autumn."
-     },
-     {
-      "who": "Mochi",
-      "text": "Mew! (Mochi plants himself in front of you, tail straight up.)"
+      "text": "You carry your bags into Grandma's yard. A FOR SALE sign is at the gate. Mochi blocks your way: Mew!"
      }
     ],
     "next": "Cats in the yard 1/20: something is rustling in the bushes!",
@@ -1329,7 +1313,7 @@ const TEXT={
      "title": "汤圆不肯走",
      "lines": [
       {
-       "who": "汤圆",
+       "who": "",
        "text": "汤圆蹲在许愿树下不肯走。树洞里露出一角旧纸。"
       }
      ],
@@ -1339,7 +1323,7 @@ const TEXT={
      "title": "Mochi won't leave",
      "lines": [
       {
-       "who": "Mochi",
+       "who": "",
        "text": "Mochi won't leave the wishing tree. A corner of old paper peeks out of the hollow."
       }
      ],
@@ -1683,6 +1667,52 @@ const TEXT={
     }
    }
   }
+ },
+ "play": {
+  "zh": {
+   "title": "院子里能做的事",
+   "lines": [
+    {
+     "who": "",
+     "text": "🐾 收集 20 种猫：住满了，院子就能留下。"
+    },
+    {
+     "who": "",
+     "text": "⚔️ 双猫合击 · 觉醒：两只猫结成纽带，会觉醒新招。"
+    },
+    {
+     "who": "",
+     "text": "🧶 工坊：让猫咪干活赚金币，金币用来养猫。"
+    },
+    {
+     "who": "",
+     "text": "🗺️ 解锁地图 · 发现外婆藏的秘密。"
+    }
+   ],
+   "cta": "知道了"
+  },
+  "en": {
+   "title": "What you can do in the yard",
+   "lines": [
+    {
+     "who": "",
+     "text": "🐾 Collect 20 cat breeds: a full yard stays yours."
+    },
+    {
+     "who": "",
+     "text": "⚔️ Duo attacks · Awaken: two cats form a bond and awaken new moves."
+    },
+    {
+     "who": "",
+     "text": "🧶 Workshop: put cats to work for coins, and spend the coins raising them."
+    },
+    {
+     "who": "",
+     "text": "🗺️ Unlock maps · find the secrets Grandma hid."
+    }
+   ],
+   "cta": "Got it"
+  }
  }
 };
 // Before i18n.js loads, follow the page language so the title never flashes the other language.
@@ -1774,7 +1804,8 @@ function showCard(b,opts={}){
   (t.lines||[]).map(lineHtml).join('')+(t.next?'<p class="cbs-next">'+esc(String(t.next).replace(/\b1\/20\b/,kinds()+'/'+GOAL))+'</p>':'')+
   (opts.choice?'<div class="cbs-choice"><p>'+esc(L(opts.choice).q)+'</p><button type="button" data-pick="a">'+esc(L(opts.choice).a)+'</button><button type="button" data-pick="b">'+esc(L(opts.choice).b)+'</button></div>'
    :'<button type="button" class="cbs-ok">'+esc(t.cta||(en()?'Continue':'继续'))+'</button>');
- // A backdrop holds the yard and the map still while the card is up, so no tap under it starts a fight.
+ // A backdrop takes every tap while the card is up, so no tap under it starts a fight. (The map itself only pauses
+ // for #panel; calm() and flush() wait for the cat to stand still before a card shows.)
  const bd=document.createElement('div');bd.className='cbs-backdrop';bd.appendChild(el);
  (document.getElementById('stage')||document.body).appendChild(bd);
  el.querySelector('.cbs-ok')?.addEventListener('click',()=>{closeCard();opts.done?.();});
@@ -1795,8 +1826,13 @@ function beatFor(id){
  if(id==='c4_reveal'&&v.slip&&TEXT.echo[v.slip]){const e=TEXT.echo[v.slip],put=(b,x)=>({...b,lines:b.lines.map((l,i)=>i===1?{...l,text:x.merged,ifLore:undefined}:l)});beat={zh:put(beat.zh,e.zh),en:put(beat.en,e.en)};}
  return beat;
 }
+function showPlay(){const v=V();if(!v||!TEXT.play||v.seen.c1_play||!v.playDue)return false;
+ v.seen.c1_play=Date.now();delete v.playDue;save();
+ showCard(TEXT.play,{id:'c1_play',chapter:en()?'Tips':'提示',done:()=>{save();refreshAll();}});return true;}
 function playBeat(id){
  const v=V();v.seen[id]=Date.now();
+ // Supervisor (story-6 r2): c1_note is marked seen as it opens, so a reload under it must not lose the 提示 card.
+ if(id==='c1_note'&&TEXT.play&&!v.seen.c1_play)v.playDue=1;
  const ch=chapterOf(id);
  if(id.endsWith('_reveal')){v.revealAt=v.revealAt||{};v.revealAt[ch]=S().catchCount|0;}
  if(id.endsWith('_open')){v.base[ch]=kinds();v.baseKey=v.baseKey||{};if(KEY[ch]){v.baseKey[ch]=countOf(KEY[ch]);v.baseDex=v.baseDex||{};v.baseDex[ch]=dexOf(KEY[ch]);}v.openFights=v.openFights||{};v.openFights[ch]=battles();}
@@ -1806,6 +1842,8 @@ function playBeat(id){
   if(isSlip)v.slip=pick==='a'?'gave':'kept';
   if(isLast){v.choice=pick==='a'?'corinne':'yard';endingCheck(true);}
   save();refreshAll();
+  // First-play steer (PA 12-24): the title's four gameplay lines move to right after fight 1, each glossed (纽带, 觉醒, 工坊).
+  if(id==='c1_note')showPlay();
  }});
  save();
 }
@@ -1864,6 +1902,14 @@ function titleBlock(){
  const tip=intro.querySelector('.intro-guide');if(tip)tip.hidden=!!V()?.seen?.c1_note;
  let el=document.getElementById('cbs-title');
  if(!el){el=document.createElement('div');el.id='cbs-title';const g=intro.querySelector('.intro-guide');(g?.parentNode||intro).insertBefore(el,g||null);}
+ // First play (PA first-play steer 12-24, owner: 「上来就搞得莫名其妙」): a fresh title is the logo, one line (the
+ // one-step start tip) and the button. The paragraph always goes; the slogan, the four chips and the goal block wait
+ // for the first friend (after fight 1 the c1_play card says the same four lines, glossed). Reset stays main.js's call
+ // (it shows for any save, an unreadable one included).
+ const fresh=!(S().catchCount>0),hide=(n,on)=>{if(n)n.style.display=on?'none':'';};
+ hide(intro.querySelector(':scope > p:not([id])'),true);
+ hide(intro.querySelector('.intro-gallery-caption'),fresh);hide(intro.querySelector('.intro-features'),fresh);
+ hide(el,fresh);
  const E=en(),v=V(),k=kinds(),ch=curChapter();
  el.innerHTML='<b>'+(E?'Cats in the yard ':'院里的猫 ')+k+'/'+GOAL+'</b> · '+esc(chapterName('c'+ch))+'<br><span>'+esc(letterLine())+'</span>'+
   (v.ending?'<br><span>'+(E?'Ending reached: ':'已到达结局：')+esc(L(TEXT.endings[v.ending]).title)+'</span>':'');
@@ -1886,14 +1932,18 @@ function wantCat(rid){const v=V();if(!v||!window.__CAT_BOND_STARTED__)return nul
  return null;}
 // A chapter's key cat stays out of the normal spawns until its reveal has played, so the reveal, the clue cards and the
 // end come one at a time (樱桃 as the 2nd new kind, or 幽幽 met in the creek in chapter 3, fired them back to back).
+// 月月 (the true-ending cat) waits for c5_reveal too (director run 3 #21: she was a normal spawn before it).
+const HOLD=Object.assign({},KEY,{c5luna:'yuelian'});
 function holdCat(id){const v=V();if(!v||!window.__CAT_BOND_STARTED__)return false;
- for(const ch of ['c2','c3','c4','c5'])if(KEY[ch]===id)return !v.seen[ch+'_reveal'];
+ for(const k of Object.keys(HOLD))if(HOLD[k]===id)return !v.seen[k.slice(0,2)+'_reveal'];
  return false;}
 // 火山口 and 月影遗迹 open sooner once the chapter before them has ended (their gates took 5-6 fights with no story):
 // half the explore target and 1 team level less, only while the story waits on that place. 樱花林 and 溪谷 keep their gates.
-function gateEase(rid){const v=V();if(!v||!window.__CAT_BOND_STARTED__)return false;
- for(const i of [4,5])if(REGION['c'+i]===rid)return !!v.seen['c'+(i-1)+'_end']&&!v.seen['c'+i+'_open'];
- return false;}
+// Director run 3 #19: half was not enough for 月影遗迹 (6 extra 火山口 fights after a short c4), so while c5 waits on it
+// the gate is open (2); 火山口 keeps the half gate (1).
+function gateEase(rid){const v=V();if(!v||!window.__CAT_BOND_STARTED__)return 0;
+ for(const i of [4,5])if(REGION['c'+i]===rid)return v.seen['c'+(i-1)+'_end']&&!v.seen['c'+i+'_open']?(i===5?2:1):0;
+ return 0;}
 // A place whose secret is not found yet shows a glow on its secret relic (drawn by the map) and says so once per visit.
 function cueLore(rid){const v=V();return !!(v&&window.__CAT_BOND_STARTED__&&PLACES.includes(rid)&&!v.lore?.[rid]);}
 let cuedAt=null;
@@ -1936,7 +1986,7 @@ function hintFor(ch,i){let h=TEXT.hints[ch][i];const k=keyNew(ch)&&TEXT.hintFoun
  const swap=(b,kk)=>({...b,...(kk.title?{title:kk.title}:{}),...(kk.next?{next:kk.next}:{}),lines:b.lines.map((l,j)=>kk.lines&&kk.lines[j]?{...l,text:kk.lines[j]}:l)});
  return {...h,zh:swap(h.zh,k.zh),en:swap(h.en,k.en)};}
 function showHint(ch,i,chain){const v=V(),k=ch+'_'+i;v.hint=v.hint||{};v.hint[k]=Date.now();
- showCard(hintFor(ch,i),{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();if(chain)flush();}});save();}
+ showCard(hintFor(ch,i),{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();if(chain){flushPos=null;flush();}}});save();}
 // A chapter that ends before its clue cards were seen (the key cat befriended right after the reveal) plays the unseen
 // clue cards first, one per card, then the end card. The key cat is never held back, so no chapter can stall.
 function cluesFirst(id){
@@ -1980,6 +2030,7 @@ function tick(){
  if(card){card.hidden=!!(g&&(g.scene==='battle'||g.battle))||!!document.querySelector('#panel.open,#cb-befriend');return;}
  if(!calm()){calmFor=0;return;}
  calmFor+=dt;if(calmFor<1.2)return;
+ if(showPlay()){calmFor=0;return;}
  if(endingCheck(false))return;
  const id=nextBeat();if(id&&due(id)){calmFor=0;if(!cluesFirst(id))playBeat(id);return;}
  if(loreCheck()){calmFor=0;return;}
@@ -1987,19 +2038,33 @@ function tick(){
 }
 // A beat that came due during a fight shows as the result card (a win, or a loss / runaway card) closes, before the next walk can start an encounter
 // (the calm timer alone let a player who went straight on miss c2_reveal by 2 befriends).
+// null = something is still up (try again later); true/false = it ran (a card showed or nothing was due).
+// flushPos: where the cat stood at the last try (set as the result card closes, cleared before a clue chain's next card).
+let flushPos=null;
+const mapPos=()=>{const g=game(),w=g&&g.scene==='map'&&window.WorldMap?.view;return w?{x:w.px,y:w.py}:null;};
 function flush(){
- const g=game(),v=V();if(!g||!v||card||document.hidden||g.battle||(g.scene!=='yard'&&g.scene!=='map'))return false;
- const intro=document.getElementById('intro');if(intro&&!intro.classList.contains('hide'))return false;
- if(document.querySelector('#panel.open,#cb-befriend'))return false;
+ const g=game(),v=V();if(!g||!v||card||document.hidden||g.battle||(g.scene!=='yard'&&g.scene!=='map'))return null;
+ const intro=document.getElementById('intro');if(intro&&!intro.classList.contains('hide'))return null;
+ if(document.querySelector('#panel.open,#cb-befriend'))return null;
+ // Supervisor (story-6 r2): never show a card mid-walk, the walk can end in an encounter under the card (calm()'s rule).
+ if(g.scene==='map'){const w=window.WorldMap?.view;if(!w||w.target)return null;
+  const moved=flushPos&&Math.hypot(w.px-flushPos.x,w.py-flushPos.y)>0.5;flushPos={x:w.px,y:w.py};if(moved)return null;}
  calmFor=0;
  if(endingCheck(false))return true;
  const id=nextBeat();if(id&&due(id)){if(!cluesFirst(id))playBeat(id);return true;}
  return hintCheck();
 }
+// Director run 3 #8: in c2 the beat after 樱桃's result card waited a whole fight. One flush at the close was not
+// enough (something still up, or the beat came due a moment later), and walking on keeps the calm timer at 0. The watch
+// now tries at the close and again at 0.4, 1.2 and 2.5 s, stops once a card shows, and stays armed for the next panel
+// close while something is still up.
 function watchResult(){
  const panel=document.getElementById('panel');if(!panel||typeof MutationObserver!=='function')return;
  let result=false;
- new MutationObserver(()=>{if(panel.classList.contains('open')){if(panel.querySelector('#cr-ok,#battle-recovery-ok'))result=true;}else if(result){result=false;flush();}})
+ const tryFlush=last=>{if(!result||panel.classList.contains('open'))return;const r=flush();if(r===true||(last&&r===false))result=false;};
+ let wasOpen=false;
+ new MutationObserver(()=>{if(panel.classList.contains('open')){wasOpen=true;if(panel.querySelector('#cr-ok,#battle-recovery-ok'))result=true;}
+  else if(wasOpen){wasOpen=false;if(!result)return;flushPos=mapPos();tryFlush(false);if(result){setTimeout(()=>tryFlush(false),400);setTimeout(()=>tryFlush(false),1200);setTimeout(()=>tryFlush(true),2500);}}})
   .observe(panel,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
 }
 const style=document.createElement('style');
@@ -2023,5 +2088,5 @@ window.addEventListener('morrowwish-language-change',()=>setTimeout(()=>{refresh
 setInterval(tick,1000);
 setTimeout(refreshAll,0);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchResult);else watchResult();
-window.CBStory={TEXT,wantCat,holdCat,gateEase,beatFor,endingCard,hintFor,flush,cluesFirst,cueLore,open:openStory,hintCheck,chenLines,chenStage,loreCheck,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
+window.CBStory={TEXT,HOLD,wantCat,holdCat,gateEase,beatFor,endingCard,hintFor,flush,cluesFirst,cueLore,open:openStory,hintCheck,chenLines,chenStage,loreCheck,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
 })();

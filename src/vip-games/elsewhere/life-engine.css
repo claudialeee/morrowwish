@@ -7,6 +7,8 @@
 .lf-art{position:relative;width:100%;aspect-ratio:900/540;max-height:34vh;overflow:hidden;border-radius:14px;background:#101b3f}
 .lf-art img,.lf-art svg{display:block;width:100%;height:100%;object-fit:cover}
 .lf-art.is-title{max-height:40vh}
+/* Amalfi cover (no scene art): a cropped box shows the picture from 70% down, not the middle, so the figure keeps its body. */
+.lf-art>svg:has(#lf-cover-sky-amalfi){position:absolute;left:0;top:70%;height:auto;min-height:100%;transform:translateY(-70%)}
 .lf-you{position:absolute;left:47%;bottom:16%;width:22px;height:34px;border-radius:11px 11px 6px 6px;background:#fff2df;transition:transform .45s ease-out}
 .lf-you.is-up{transform:translateY(-150%)}
 .lf-body{margin-top:12px;transition:opacity .3s,transform .3s}
@@ -19,7 +21,7 @@
 .lf-body h1,.lf-body h2{margin:.25em 0 .3em;line-height:1.25;color:var(--ink)}
 .lf-body h1{font-size:clamp(22px,5vw,32px)}
 .lf-body h2{font-size:clamp(20px,4.6vw,28px)}
-.lf-line{margin:.55em 0;font-size:17px;line-height:1.6;color:var(--ink)}
+.lf-line{margin:.55em 0;font-size:17px;line-height:1.6;color:var(--ink);text-wrap:pretty}
 .lf-line:not(.is-narr):not(.is-clue){padding-left:11px;border-left:3px solid #cfcde6}
 .lf-line b{margin-right:.5em;color:var(--rose);font-weight:800}
 .lf-line.is-clue{padding:8px 11px;border-radius:10px;background:#efeefb;color:#2f3a6e;font-size:15px}
@@ -62,6 +64,8 @@
 .is-ring{outline:3px solid var(--rose);outline-offset:3px;border-radius:12px}
 .lf-bar{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:end;margin-top:16px}
 .lf-bar .lf-actions{margin-top:0}
+/* Wide screens: with no coach line, the bar keeps the coach line's room (14px + one 16px line at 1.3) so the main button stays put. */
+@media (min-width:601px){.lf-body+.lf-bar{margin-top:calc(16px + 14px + 20.8px)}}
 .lf-bar .lf-notes{margin-top:0}
 .lf-bar .lf-notes[open]{grid-column:1/-1;max-height:45vh;overflow:auto}
 .lf .big-btn{transition:transform .1s,background-color .15s}

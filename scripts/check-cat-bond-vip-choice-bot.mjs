@@ -30,7 +30,8 @@ const SPECIES = [...dataSrc.matchAll(/\{ id: '([a-z_0-9]+)',[^}]*rarity: '(\w+)'
 const pool = SPECIES.filter(s => s.rarity === 'N' || s.rarity === 'R');
 
 function makeDom() {
-  const body = { kids: [], appendChild(el) { this.kids.push(el); el.isConnected = true; }, classList: { add() {}, remove() {} } };
+  // Removed nodes are dropped as new ones come in (the list only grew before, so every lookup got slower run by run).
+  const body = { kids: [], appendChild(el) { if (this.kids.length > 64) this.kids = this.kids.filter(k => k.isConnected); this.kids.push(el); el.isConnected = true; }, classList: { add() {}, remove() {} } };
   const makeEl = () => ({ id: '', innerHTML: '', attrs: {}, style: {}, dataset: {}, isConnected: false, classList: { add() {}, remove() {}, toggle() {} },
     setAttribute(k, v) { this.attrs[k] = v; }, querySelectorAll() { return []; }, querySelector() { return null; }, remove() { this.isConnected = false; } });
   return { body, getElementById: id => body.kids.find(k => k.id === id && k.isConnected) || null, createElement: makeEl,
@@ -83,7 +84,7 @@ const WANTS_S = new Set(['mixed', 'always-read', 'hoard-and-train']);
 const POLICIES = ['always-sure', 'always-read', 'steer-and-read', 'hoard-and-train', 'always-ult-then-soothe', 'mixed'];
 function run(policy, seed, scale) {
   const r = rng(seed * 7919 + 17);
-  S.fish = 5; S.catchCount = 0;
+  S.fish = 5; S.catchCount = 0; delete S.vipRunGrace; // each run is a fresh save: its one forgive (first-play steer) is unspent
   const team = [{ level: 1, xp: 0 }, { level: 1, xp: 0 }];
   let sCount = 0, seconds = 0, dryBy7 = false, caught = 0, returning = null, runaways = 0;
   const picks = { read: 0, sure: 0, train: 0, stake: 0, stakeSure: 0 }, moods = new Set(); let fights = 0, ultFinish = 0, skippedUlts = 0;

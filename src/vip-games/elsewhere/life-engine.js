@@ -261,9 +261,9 @@ function render(){
  newEls=kids.slice(same?Math.min(painted.n,kids.length):0);painted={key:pkey,n:kids.length};
  newEls.forEach(el=>el.classList.add("is-pre"));if(newEls.length)requestAnimationFrame(()=>requestAnimationFrame(()=>newEls.forEach(el=>el.classList.remove("is-pre"))));
  const settled=Date.now()+(newEls.length?FADE+80:0);fadeEnd=newEls.length?Date.now()+FADE:0;
- // Freshly drawn choices do not take a tap in their first 150 ms (see hold() below); any later tap commits.
+ // Freshly drawn choices do not take a tap in their first 350 ms (see hold() below); any later tap commits.
  const ck=view==="play"&&root.querySelector(".lf-actions .lf-choice")?(s.at+"|"+(s.beat||0)+"|"+(s.picks?.length||0)+"|"+(s.looked?.length||0)):"";
- if(ck&&ck!==choiceKey)choiceGuard=Date.now()+150;choiceKey=ck;
+ if(ck&&ck!==choiceKey)choiceGuard=Date.now()+350;choiceKey=ck;
  const sc=view==="play"&&scene();
  if(sc&&val(sc.timer,s)&&sc.choices&&!s.res&&!beatPending){const secs=val(sc.timer,s);
   // The clock starts only once the last choice is fully on screen, so small phones get the same time to decide as desktops.
@@ -348,7 +348,8 @@ function settle(){
  if(Math.abs(d)>2)window.scrollTo({top:window.scrollY+d,behavior:"instant"});
  // A ringed (hinted) option is never left below the fold.
  const rg=root.querySelector(".is-ring");if(rg){const r=rg.getBoundingClientRect(),limit=vh-(pinned?bar.offsetHeight:0)-8;if(r.bottom>limit)window.scrollTo({top:window.scrollY+r.bottom-limit,behavior:"instant"})}}
-// A tap in the first 150 ms after new choices are drawn was meant for the screen before (often a double tap on Continue):
+// A tap in the first 350 ms after new choices are drawn was meant for the screen before (often a fast tap on Continue, which
+// sits where choice 1 appears on wide screens):
 // it never picks, but the touched card pulses and says "tap again to choose it", so the tap is not lost silently.
 const hold=e=>{if(Date.now()>=choiceGuard)return false;const b=e.target.closest?.("[data-lf]");
  if(b){b.dataset.again=U("again1");b.classList.add("is-again","is-pulse");setTimeout(()=>b.classList.remove("is-pulse"),160)}return true};

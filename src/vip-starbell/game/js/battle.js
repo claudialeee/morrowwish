@@ -311,7 +311,7 @@ class CaptureBattle {
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
-    /* starbell-9c fix 5 (skill first taught in wild fight 2); story-1: fight 1 now teaches only the dodge. */if(this._guidedGuardian){/* story-1 (DIFFICULTY.md rev 1, bar A): fight 1 teaches one thing, the dodge, then the claw counter the player presses (round 11) */const one=[{...steps[3],zh:touch?'🌀 圈合上时闪避，再点「毛球出击」反击':'🌀 圈合上时按空格闪避，再按 J 反击',en:touch?'🌀 Dodge as the ring closes, then tap Fluff Attack':'🌀 Space to dodge as the ring closes, then J to counter'}];/* story-1 round 11 (director 09:2xZ): one loop, dodge then claw */return {steps:one,i:0,_finishStamped:false,short:true};}
+    /* starbell-9c fix 5 (skill first taught in wild fight 2); story-1: fight 1 now teaches only the dodge. */if(this._guidedGuardian){/* story-1 (DIFFICULTY.md rev 1, bar A): fight 1 teaches one thing, the dodge, then the claw counter the player presses (round 11) */const one=[{...steps[3],zh:touch?'🌀 金圈快碰到小猫时闪避，再点「毛球出击」反击':'🌀 金圈快碰到小猫时按空格闪避，再按 J 反击',en:touch?'🌀 Dodge as the ring nears your cat, then tap Fluff Attack':'🌀 Space to dodge as the ring nears your cat, then J to counter'}];/* story-1 round 11 (director 09:2xZ): one loop, dodge then claw */return {steps:one,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
   }
 
@@ -348,7 +348,7 @@ class CaptureBattle {
         this.slowmo = Math.max(this.slowmo || 0, .2); g.pose = 'windup';
         c._warnT = (c._warnT || 0) - dt;
         if (window.SBPounce) window.SBPounce.practiceRing(this, c, dt); else if (c._warnT <= 0) { c._warnT = .45; this.vfx.ring(me.x, me.y, { r0: 64, vr: -70, life: .45, color: '#ff5a5a', width: 4 }); }/* starbell-10: the ring closes slowly on the player; tap as it closes */
-        if (!c._warned) { c._warned = true; this.vfx.text(me.x, me.y - 72, en ? (window.SBPounce?.T.practice[1] || 'Wait for it') : (window.SBPounce?.T.practice[0] || '圈合上时闪'), '#ffd36b', 22); /* above the player, clear of the top HUD at 390 */ }
+        if (!c._warned) { c._warned = true; this.vfx.text(me.x, me.y - 72, en ? (window.SBPounce?.T.practice[1] || 'Wait for it') : (window.SBPounce?.T.practice[0] || '金圈快碰到时闪'), '#ffd36b', 22); /* above the player, clear of the top HUD at 390 */ }
         if (this._coachDodged && !c._chargeLanded) { c._chargeLanded = true; const ox = g.x, oy = g.y; g.x += (me.x - g.x) * .6; g.y += (me.y - g.y) * .6; this.vfx.slash?.(g.x, g.y, Math.atan2(g.y - oy, g.x - ox), '#ff6b8a', 80, .6); this.vfx.text(me.x, me.y - 50, en ? 'Dodged!' : '躲开了！', '#bff3c8', 22); }
       }
     }
@@ -5404,7 +5404,7 @@ class CaptureBattle {
       const step=this.coach.steps[this.coach.i];
       if(step)this.hint=english?step.en:step.zh;
     }
-    if(this._guidedGuardian&&this._firstSafe&&!this.coach)this.hint=english?'Tap Dodge as the ring closes':'圈合上时点「闪避」';/* story-1 bar B: the fight-1 hint names the dodge; round 11 added the claw, which the claw button's pulse shows */
+    if(this._guidedGuardian&&this._firstSafe&&!this.coach)this.hint=english?'Tap Dodge as the ring nears your cat':'金圈快碰到小猫时点「闪避」';/* story-1 bar B: the fight-1 hint names the dodge; round 11 added the claw, which the claw button's pulse shows */
     // CAPTURE-not-KO moment (你不是打死它，是收服它): when the last wild cat's 斗志
     // empties, don't just win — play a brief capture beat (the cat stops fighting, a
     // warm ring + hearts pull it in) before finishing. tickCaptureSeq() calls finish.

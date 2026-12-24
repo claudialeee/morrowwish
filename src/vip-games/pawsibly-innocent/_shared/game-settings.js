@@ -194,7 +194,7 @@ function openShare(){
  const chinese=zh();
  const niceNames={
   'cat-bond':['猫猫纽带','Cat Bond'],
-  'pawsibly-innocent':['猫猫捣蛋','Pawsibly Innocent'],
+  'pawsibly-innocent':['猫猫绝对无辜','Pawsibly Innocent'],
   'tiny-town':['自由小镇','Tiny Town'],
   'elsewhere':['平行人生','Elsewhere'],
   'flip-dash':['反转冲刺','Flip Dash'],

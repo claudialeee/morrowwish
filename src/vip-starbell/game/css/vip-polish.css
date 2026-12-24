@@ -22,6 +22,7 @@
 @media (max-width:480px){#stage #intro #intro-slot-panel.cb-save-picker.is-open{padding-top:52px!important;box-sizing:border-box}}
 /* Phones: a two-line basic-attack name ("Fluff Attack") keeps its ON/OFF key inside the button. */
 @media (max-width:600px){#stage #battle-ui .move#mv-basic .mv-name{line-height:1.02!important}#stage #battle-ui .move#mv-basic .mv-k{line-height:1!important;margin-top:1px!important}}
+/* first-play round 2 (1280 en showed "Fluff At.."): on wide screens the attack name wraps at the space instead of being cut; zh stays on one line (keep-all) */@media (min-width:601px){html #stage #battle-ui .move-bar .move#mv-basic .mv-name{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-height:none!important;line-height:1.08!important;word-break:keep-all!important;overflow-wrap:normal!important}}
 
 /* Original emoji are back (jxianhua). Where one stands alone on a phone, its word shows too, so a phone
    without that emoji still reads the button; the basic-attack emoji shrinks so the key stays inside. */

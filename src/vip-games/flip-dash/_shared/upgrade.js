@@ -800,7 +800,7 @@ tick(dt){
  if(S&&!ended&&!crash&&W.lv.rule&&!W.lv.daily&&!S.af){
   if(!lostG&&!cueUp()&&goldGone()){lostG=true;say("GOLD STAR LOST · NOT ENOUGH GOLD LEFT","金星那颗星没了 · 前面的金星不够了",2.2);toast.lq=1;}
   if(!lostT&&!cueUp()&&timeGone()){lostT=true;say("TIME STAR LOST · TOO FAR BEHIND","用时那颗星没了 · 追不上了",2.2);toast.lq=1;}
-  if(!lostA&&!cueUp()&&airGone()){lostA=true;say("MID-AIR STAR MISSED · NO ★3 THIS RUN","空中星没接到 · 这次没有三星",2.2);toast.lq=1;}}
+  if(!lostA&&!cueUp()&&airGone()){lostA=true;say("MID-AIR GOLD MISSED · NO ★3 THIS RUN","空中金星没接到 · 这次没有三星",2.2);toast.lq=1;}}
  // Rule J3: a level's speed step says itself once a run, where it starts; its notices wait for a cue or the rewind line (round 25).
  if(tgtY!==null&&!guideOn){tgtT+=dt;if(Math.abs(S.y-tgtY)<=6||tgtT>1.2)tgtY=null;}
  const spQ=!cueUp()&&!(toast&&toast.life>1e-6&&toast.rw);
@@ -971,15 +971,15 @@ draw(){
  const RU=W.lv.rule&&!W.lv.daily;
  if(RU){const G=W.lv.rule.gold,gOk=S.got>=G&&!S.af,pace=sec-W.limit*frac,pOk=pace<=0;
   // Short board form (the status line under the board names the level only, bar B).
-  // Scorer A item 4: the same "★ n/N" form as every other level (N is the goal here); a goal met turns it cyan.
-  txt(P?62:880,P?46:36,"★ "+S.got+"/"+G,P?20:22,gOk?"#bff2ff":"#ffce65");
+  // Scorer A item 4: the same "GOLD n/N" form as every other level (N is the goal here; over it "GOLD n ✓", never 5/4); a goal met turns it cyan.
+  txt(P?62:880,P?46:36,L("GOLD ","金星 ")+S.got+(S.got>G?" ✓":"/"+G),P?20:22,gOk?"#bff2ff":"#ffce65");
   txt(P?452:730,P?46:36,pOk?L(tText(-pace)+"s AHEAD ★","比目标快 "+tText(-pace)+" 秒 ★"):L(tText(pace)+"s BEHIND","比目标慢 "+tText(pace)+" 秒"),P?16:18,pOk?(P?"#e0faff":"#bff2ff"):"#ffb6c8");}
- else{txt(P?62:(crashes.length?846:880),P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
+ else{txt(P?62:880,P?46:36,L("GOLD ","金星 ")+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
  // Crashes this run (guided levels), beside the pickup count, so a crash shows on the HUD until the end. It is named
  // (scorer A item 4: a bare "× 2" was unexplained until the first rewind).
- // Upright at 15 px, x 126, so "HIT ×10" (94-158) stays clear of the star count (to 92) and the status line (from 162,
- // review 41).
- if(crashes.length)txt(P?126:922,P?46:36,L("HIT ×","撞 ×")+crashes.length,P?15:18,"#ffb6c8");
+ // First play F1: it sits under the pickup count ("GOLD 8/8" is wider than the old "★ 8/8"), so the two never touch
+ // and it stays clear of the status line (from 162 upright, review 41).
+ if(crashes.length)txt(P?62:880,P?74:62,L("HIT ×","撞 ×")+crashes.length,P?15:18,"#ffb6c8");
  txt(P?466:730,P?46:36,tStr,P?16:18,over?"#ffb6c8":"#f2eaff");}
  // The boss meter: upright in the top band over the HUD row (bar B: numbers are not stacked top and bottom).
  if(S.ba>=0)txt(P?270:180,P?20:60,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?15:17,"#ffb6c8");

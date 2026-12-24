@@ -252,12 +252,12 @@ check('decoy: a crash sends the owner to check it, and fish taken meanwhile scor
 check('badges: an escape earns Unseen / Decoy / Clean sweep, kept per room in the save; the card names the next one; the room list counts them',()=>{
  const g=boot(),s=g.s();start(g);pin(g,0.5,0.5,180);s.got=3;s.score=1600;s.decoys=1;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);
  assert.equal(s.result.kind,'escape');assert.deepEqual(plain(s.result.badges),['unseen','decoy']);assert.deepEqual(plain(JSON.parse(g.saved[SAVE]).act.best['room-1'].badges),['unseen','decoy']);
- assert.equal(g.nodes.get('resultBadges').hidden,false);assert.match(g.nodes.get('resultBadges').textContent,/^✓ Unseen \(new\)   ✓ Decoy \(new\)   ○ Clean sweep\nNext badge: take every fish, break everything, then escape\.\nNext cat: Mochi, 1 more badge to go!\nClear Day 2's last room to open a new room every day\.$/);assert.equal(g.nodes.get('dailyResult').hidden,true,'no daily button while it is locked');
+ assert.equal(g.nodes.get('resultBadges').hidden,false);assert.match(g.nodes.get('resultBadges').textContent,/^✓ Unseen \(new\)   ✓ Decoy \(new\)   ○ Clean sweep\nNext badge: take every fish, break everything, then escape\.\nNext cat: Mochi, 1 more badge to go!$/,'a new player (rooms 1-4) is not told about room 8');assert.equal(g.nodes.get('dailyResult').hidden,true,'no daily button while it is locked');
  {const kids=g.nodes.get('resultBadges').kids;if(kids)assert.deepEqual(kids.filter(k=>k.className).map(k=>k.className),['act-badge got','act-badge got','act-badge todo'],'earned and unearned badges look different')}
  // a later, lower run keeps the badges and adds a new one; a caught run shows no badge line
  const h=boot({seed:{act:{unlocked:1,stage:0,best:{'room-1':{score:9000,stars:3,badges:['decoy']}}}}}),t=h.s();start(h);pin(h,0.5,0.5,180);t.got=3;t.score=1600;place(h,8.6,6.5);h.test.input.drag(9.6,6.5);for(let i=0;i<60&&!t.done;i++)h.test.step(1/60);
  assert.deepEqual(plain(JSON.parse(h.saved[SAVE]).act.best['room-1']),{score:9000,stars:3,badges:['unseen','decoy']});assert.match(h.nodes.get('resultBadges').textContent,/^✓ Unseen \(new\)   ✓ Decoy   ○ Clean sweep/);
- const z=boot({lang:'zh',storedLang:'zh'}),u=z.s();start(z);u.susp=99;pin(z,u.cat.x-1,u.cat.y,0);z.test.step(1);assert.equal(u.result.kind,'caught');assert.equal(z.nodes.get('resultBadges').hidden,false,'a caught card still names the next cat');assert.match(z.nodes.get('resultBadges').textContent,/^下一只猫：糯米，还差 3 枚徽章。\n通关第 2 天最后一间/);
+ const z=boot({lang:'zh',storedLang:'zh'}),u=z.s();start(z);u.susp=99;pin(z,u.cat.x-1,u.cat.y,0);z.test.step(1);assert.equal(u.result.kind,'caught');assert.equal(z.nodes.get('resultBadges').hidden,false,'a caught card still names the next cat');assert.match(z.nodes.get('resultBadges').textContent,/^下一只猫：糯米，还差 3 枚徽章。$/);
  assert.equal(z.test.strings.zh.next_decoy,'下一枚徽章：打碎东西引开主人，趁机偷鱼。');
 });
 
@@ -266,7 +266,7 @@ check('Next room: an escape unlocks and offers the next stage; a caught run does
  for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);assert.equal(s.result.kind,'escape');assert.equal(g.nodes.get('nextResult').hidden,false,'Next shown');
  assert.equal(g.test.unlocked(),1);assert.equal(JSON.parse(g.saved[SAVE]).act.unlocked,1,'saved');
  g.nodes.get('nextResult').onclick();assert.equal(g.test.stage,1);s=g.s();assert.equal(s.done,false);assert.equal(s.twist,'noise');assert.equal(JSON.parse(g.saved[SAVE]).act.stage,1);
- assert.match(g.nodes.get('roomTag').textContent,/Day 1 · The Laundry Incident/);
+ assert.match(g.nodes.get('roomTag').textContent,/^Room 2 · The Laundry Incident$/);
  // Room 2 cannot be lost: full suspicion is a close call there, with no result card.
  start(g);s.susp=99;pin(g,s.cat.x-1,s.cat.y,0);g.test.step(2);assert.equal(s.result,null,'(2 s: the 0.6 s tell comes first)');assert.ok(!s.events.some(e=>e.type==='closeCall'),'a sitting cat never fills suspicion in rooms 1-3');assert.ok(s.susp<100,'never full while sitting: '+s.susp);
  const c3=bootStage(4);const t3=c3.s();start(c3);t3.susp=99;pin(c3,t3.cat.x-1,t3.cat.y,0);c3.test.step(2);assert.equal(t3.result.kind,'caught');assert.equal(c3.nodes.get('nextResult').hidden,true,'no Next after a caught run');
@@ -306,10 +306,10 @@ check('the goal is on screen in the opening, with the controls (first room) or t
  const h=boot({rules:'room',seed:{act:{unlocked:7,stage:1,turnSeen:1}}}),c2=h.nodes.get('coach'),k=new Set();c2.classList={toggle:(c,on)=>{if(on)k.add(c);else k.delete(c)},add(){},remove(){},contains:c=>k.has(c)};
  h.test.step(.1);assert.equal(c2.textContent,h.test.strings.en.hint_noise,'room 2: one line, its one new thing');assert.equal(k.has('off'),false);
  start(h);h.test.step(.1);assert.equal(c2.textContent,h.test.strings.en.intro_noise,'the room\'s new rule comes at the first move, alone in the row');
- {const q=boot({rules:'room',seed:{act:{unlocked:7,stage:3,turnSeen:1}}});q.test.step(.1);assert.equal(q.nodes.get('coach').textContent,q.test.strings.en.hint_creak,'room 4: its twist line')}
+ {const q=boot({rules:'room',seed:{act:{unlocked:7,stage:3,turnSeen:1}}});q.test.step(.1);assert.equal(q.nodes.get('coach').textContent,q.test.strings.en.intro_caught,'room 4: its one new rule (being caught)')}
  {const q=bootStage(4,{rules:'room'});start(q);q.test.step(.1);assert.equal(q.test.coach().split('\n')[0],q.test.strings.en.intro_evidence,'the evidence rule is taught where it starts (room 5)')}
  h.test.step(6.5);assert.equal(h.el('todo').hidden,false,'then the to-do strip alone');assert.equal(c2.hidden,true);
- const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/^Day 2 · Arms full: the basket blocks half their view$/);
+ const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/^Room 6 · Arms full: the basket blocks half their view$/);
 });
 
 check('touch: the target is lifted 44 CSS px above the finger while the cat is far, and is the finger itself up close; a mouse drags to the pointer',()=>{
@@ -344,8 +344,15 @@ check('Day 1 rooms 1-3 are forgiving (DIFFICULTY.md): sitting seen and next to b
  // Moving in view past 0.9 s is caught in the act, which in rooms 1-3 is a close call (star 3 lost, the run goes on); 0.7 s then still is not.
  const m=bootStage(0,{rules:'room'}),u=m.s();start(m);pin(m,2.5,0.5,0);place(m,4.5,0.5);m.test.input.drag(6.5,0.5);m.test.step(.7);m.test.input.release();m.test.step(.5);assert.equal(u.strikes,0,'700 ms reaction: no strike');
  const n=bootStage(0,{rules:'room'}),v=n.s();start(n);pin(n,2.5,0.5,0);place(n,4.5,0.5);n.test.input.drag(6.5,0.5);n.test.step(1);assert.equal(v.result,null,'never stopping is not a fail in room 1');assert.ok(v.events.some(e=>e.type==='inTheAct')&&v.events.some(e=>e.type==='closeCall'),'it is a close call');assert.equal(v.star3Lost,true,'and costs star 3');
- // Room 4 (director 06:37Z, softened): caught, 90 s, 6 fish and creaks; sitting seen, evidence and the reaction time as room 3.
- {const b=bootStage(3,{rules:'room'}).test.cfg;assert.equal(b.noFail,false);assert.equal(b.time,90);assert.equal(b.need,6);assert.equal(b.riseSit,0);assert.equal(b.evidenceMul,1);assert.equal(b.grace,.9);assert.ok(!b.fishOnly&&!b.noGuard)}
+ // Room 4 (director 06:37Z, softened; first-play fix): being caught is its one new rule, so no clock (noClock) until room 5; 6 fish and creaks; sitting seen, evidence and the reaction time as room 3.
+ {const b=bootStage(3,{rules:'room'}).test.cfg;assert.equal(b.noFail,false);assert.equal(b.noClock,true,'room 4: no clock');assert.equal(bootStage(4,{rules:'room'}).test.cfg.noClock,undefined,'room 5: the clock');assert.equal(b.time,90);assert.equal(b.need,6);assert.equal(b.riseSit,0);assert.equal(b.evidenceMul,1);assert.equal(b.grace,.9);assert.ok(!b.fishOnly&&!b.noGuard)}
+check('review B1: room 4 (no clock) never soft-locks: every fish at combo 1, no lure, then nothing left to knock over: the flap opens, with a star',()=>{
+ const g=bootStage(3,{rules:'room'}),s=g.s(),C=g.test.cfg;start(g);pin(g,0.5,0.5,180);assert.equal(C.noClock,true);assert.equal(C.noFail,false);
+ for(const f of s.fish)f.taken=true;s.queue.length=0;s.got=C.need;s.decoys=0;s.score=150*8;assert.ok(s.guard&&!s.guard.taken,'scenario: the guarded fish is never lured');
+ assert.ok(g.test.shortBy()>0,'items still standing: the points gate holds');for(const it of s.items)it.state='broken';s.score+=100*s.items.length;
+ assert.ok(s.score<Math.ceil(C.stars[0]/C.flap),'scenario: combo-1 points ('+s.score+') are under the gate');assert.equal(g.test.shortBy(),0,'nothing left to knock over: no points gate');
+ s.susp=0;place(g,s.door.x+.5,s.door.y+.5);g.test.step(.5);assert.equal(s.result?.kind,'escape','out the flap');assert.ok(s.result.stars>=1,'a lifted escape keeps a star');
+});
  // Day 2 (room 5 on): the base rules.
  {const b=bootStage(4,{rules:'room'}).test.cfg;assert.equal(b.riseSit,15);assert.equal(b.evidenceMul,2);assert.equal(b.grace,.6)}
 });
@@ -369,16 +376,16 @@ check('a caught or out-of-time card carries one tip (moving / sitting / next to 
  const a=caught(true,false);assert.equal(a.nodes.get('resultHint').hidden,false);assert.match(a.nodes.get('resultHint').textContent,/^Tip: stop the moment/m);
  // The tip matches the rule: one in-the-act (strikes 1) is out, after the grace; no "twice".
  // Director 22:24Z: the first line lists the room's star conditions (none earned when caught); the tip follows on its own line.
- const al=a.nodes.get('resultHint').textContent.split('\n');assert.match(al[0],/^★ 2400 pts ○ · ★★ 3600 pts ○ · ★★★ 5000 pts, suspicion under 25% ○$/);assert.equal(al[1],'Tip: stop the moment the owner shows !. Still moving '+a.test.cfg.grace+' s after being seen is out.');
+ const al=a.nodes.get('resultHint').textContent.split('\n');assert.match(al[0],/^★1 2400 pts ○ · ★2 3600 pts ○ · ★3 5000 pts, suspicion under 25% ○$/);assert.equal(al[1],'Tip: stop the moment the owner shows !. Still moving '+a.test.cfg.grace+' s after being seen is out.');
  assert.equal(a.test.strings.zh.tipMoving,'提示：主人头上一出现！就停下。被看见后 {g} 秒还在走动就出局。');
  assert.match(caught(false,false).nodes.get('resultHint').textContent,/sitting in view still adds suspicion/);
  assert.match(caught(false,true).nodes.get('resultHint').textContent,/next to something you just broke/);
- const z=caught(false,false);z.setLang('zh');assert.match(z.nodes.get('resultHint').textContent,/^提示：/m);assert.match(z.nodes.get('resultHint').textContent,/^★ 2400 分 ○/);
+ const z=caught(false,false);z.setLang('zh');assert.match(z.nodes.get('resultHint').textContent,/^提示：/m);assert.match(z.nodes.get('resultHint').textContent,/^★1 2400 分 ○/);
  const e=boot();const s=e.s();start(e);pin(e,0.5,0.5,180);s.got=3;s.score=1600;place(e,8.6,6.5);e.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)e.test.step(1/60);
- assert.equal(s.result.kind,'escape');assert.ok(s.result.stars<3);assert.equal(e.nodes.get('resultHint').hidden,false);assert.match(e.nodes.get('resultHint').textContent,/^★ 2400 pts ✓ · ★★ 3600 pts [✓○] · ★★★ 5000 pts, suspicion under 25% ○$/m,'the card shows which star conditions were met');
+ assert.equal(s.result.kind,'escape');assert.ok(s.result.stars<3);assert.equal(e.nodes.get('resultHint').hidden,false);assert.match(e.nodes.get('resultHint').textContent,/^★1 2400 pts ✓ · ★2 3600 pts [✓○] · ★3 5000 pts, suspicion under 25% ○$/m,'the card shows which star conditions were met');
  // 3 stars need the points AND a peak suspicion under 25%: the same 3-star score with a 30% peak gives 2.
  const q=(peak)=>{const g=boot();const t=g.s();start(g);pin(g,0.5,0.5,180);t.got=3;t.score=6000;t.peak=peak;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);for(let i=0;i<60&&!t.done;i++)g.test.step(1/60);return g};
- const hi=q(30),lo=q(10);assert.equal(hi.s().result.stars,2,'peak 30%: capped at 2');assert.equal(lo.s().result.stars,3,'peak 10%: 3 stars');assert.match(lo.nodes.get('resultHint').textContent,/★★★ 5000 pts, suspicion under 25% ✓/,'a 3-star escape shows all three met');assert.doesNotMatch(lo.nodes.get('resultHint').textContent,/Tip:/,'and no tip');
+ const hi=q(30),lo=q(10);assert.equal(hi.s().result.stars,2,'peak 30%: capped at 2');assert.equal(lo.s().result.stars,3,'peak 10%: 3 stars');assert.match(lo.nodes.get('resultHint').textContent,/★3 5000 pts, suspicion under 25% ✓/,'a 3-star escape shows all three met');assert.doesNotMatch(lo.nodes.get('resultHint').textContent,/Tip:/,'and no tip');
  assert.match(hi.s().result.peak>=30?'ok':'',/ok/);
 });
 
@@ -521,14 +528,14 @@ check('Day 2 twists of their own: lights out, arms full, a dog, over the shoulde
  // Over the shoulder: dwelling, the owner turns to face behind for glanceFor s every glanceEvery s.
  {const g=bootStage(7,{rules:'room'}),s=g.s(),C=g.test.cfg;start(g);const o=s.owner;o.mode='dwell';o.t=1e9;o.base=0;o.ang=0;o.path=[];o.phase=0;
   g.test.step(C.glanceEvery-C.glanceFor+.8);assert.ok(Math.abs(Math.cos(o.ang)+1)<.2,'faces behind: '+o.ang.toFixed(2));g.test.step(C.glanceFor);assert.ok(Math.cos(o.ang)>.5,'back to the chore')}
- assert.match(boot().test.stages[4]&&bootStage(4).nodes.get('roomTag').textContent||'',/Day 2 · .* · Lights out/);
+ assert.match(boot().test.stages[4]&&bootStage(4).nodes.get('roomTag').textContent||'',/^Room 5 · .* · Lights out$/);
 });
 
 check('guarded fish: one per room on the owner\'s longest stop; locked (with a hint) unless the owner is checking a crash, then x6; a sweep needs it',()=>{
  assert.equal(bootStage(0,{rules:'room'}).s().guard,null,'room 1 (sneak only) has no x6 fish: it needs a lure');for(let i=1;i<8;i++){const s=bootStage(i,{rules:'room'}).s(),g=s.guard,t=s.grid[Math.floor(g.y)][Math.floor(g.x)];assert.ok(t!=='#'&&t!=='S','floor '+i);
   assert.ok(![...s.fish,...s.queue,...s.items].some(q=>Math.hypot(q.x-g.x,q.y-g.y)<.5),'not on another fish or item '+i)}
  const h=boot();const s=h.s();start(h);const g=s.guard;pin(h,0.5,0.5,180);s.owner.mode='dwell';s.owner.t=1e9;s.owner.lure=false;const sc=s.score,got=s.got;place(h,g.x,g.y);h.test.step(1/60);
- assert.equal(g.taken,false);assert.equal(s.score,sc);assert.ok(s.events.some(e=>e.type==='guardLocked'));assert.equal(s.note?.k,'guardLocked');assert.match(h.test.coach(),/Lure the owner first: crash a pot/,'the hint is in the coach row (F1: lure wording)');
+ assert.equal(g.taken,false);assert.equal(s.score,sc);assert.ok(s.events.some(e=>e.type==='guardLocked'));assert.equal(s.note?.k,'guardLocked');assert.match(h.test.coach(),/The owner guards this fish: crash a pot to lure them/,'the hint is in the coach row (F1: lure wording; fresh player: it says why)');
  s.owner.mode='investigate';s.owner.lure=true;s.combo=1;place(h,g.x+.01,g.y);h.test.step(1/60);assert.equal(g.taken,true);assert.equal(s.score-sc,150*6);assert.equal(s.got,got+1);assert.ok(s.events.some(e=>e.type==='guard'));
 });
 
@@ -623,7 +630,7 @@ check('R14-2/10 (review 14): the star 3 chip ticks only when star 3 is earned; a
  {const n=bootStage(1,{rules:'room'}),v=n.s();start(n);pin(n,0.5,0.5,180);for(const f of v.fish)f.taken=true;if(v.guard)v.guard.taken=true;v.got=n.test.cfg.need;for(const i of v.items)i.state='broken';v.score=Math.ceil(n.test.cfg.stars[0]/n.test.cfg.flap);place(n,v.door.x+.5,v.door.y+.5);
   for(let i=0;i<60&&!v.done;i++)n.test.step(1/60);assert.equal(v.result.kind,'escape');assert.ok(v.result.stars<3,'scenario: under 3 stars');assert.equal(v.star3Lost,false);assert.equal(n.el('hudStar').textContent,'★3 ✗','not earned: crossed');
   assert.equal(n.el('hudStar').getAttribute('aria-label'),n.test.strings.en.star3Missed)}
- {const n=bootStage(3),v=n.s();start(n);pin(n,0.5,0.5,180);v.time=n.test.cfg.time-0.01;n.test.step(.1);assert.equal(v.done,true,'scenario: out of time');assert.equal(n.el('hudStar').textContent,'★3 ✗')}
+ {const n=bootStage(4),v=n.s();start(n);pin(n,0.5,0.5,180);v.time=n.test.cfg.time-0.01;n.test.step(.1);assert.equal(v.done,true,'scenario: out of time');assert.equal(n.el('hudStar').textContent,'★3 ✗')}
 });
 
 let failed=0;for(const [status,name,msg] of results){console.log((status==='ok'?'  ok   ':'  FAIL ')+name+(msg?'\n         '+msg:''));if(status!=='ok')failed++}

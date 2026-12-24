@@ -4,12 +4,12 @@
 // Per level: speed px/s, timeLimit s (star 3), length = finish x. Tune a level on its header line, objects one per line.
 // Laser cycle: off s of warning then on s of firing, offset by phase s (off 0 = always on). Boss n = lasers after it.
 window.FD_LEVELS=[
- {id:"L01",story:{nar:{en:"I'm Qing. Upstairs and downstairs no longer speak.",cn:"我是小青。楼上和楼下，很久没说过话了。"},letter:{en:"Letter: \"Anyone still up there?\" Reply: \"Yes.\"",cn:"信：『楼上的人，你们还在吗？』回信：『在。』"},hook:{en:"Next: someone is waiting in the pinch point",cn:"下一关：有人在夹缝里等你"}},name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:28.2,length:9000,boss:false,easy:true,rule:{gold:4},
+ {id:"L01",story:{nar:{en:"I'm Qing. Upstairs and downstairs no longer speak.",cn:"我是小青。楼上和楼下，很久没说过话了。"},letter:{en:"Downstairs: \"Anyone still up there?\" Upstairs: \"Yes.\"",cn:"楼下问：『楼上的人，你们还在吗？』楼上答：『在。』"},hook:{en:"Next: someone is waiting in the pinch point",cn:"下一关：有人在夹缝里等你"}},name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:30.5,length:9000,boss:false,easy:true,rule:{gold:4},
   // Bar A (director 06:00Z): L01 teaches the flip only. Its forks, boost rails and mid-air star are scenery (no prompt,
   // no teaching-fork slow-down); they still give or cost stars, and the card names what was missed.
   // Guided (upgrade.js): the prompts shown, in order, when the world slows before a crash; a hit rewinds instead.
-  guide:[{en:"TAP TO FLIP",cn:"点一下 · 翻转"},{en:"TAP · DODGE THE WALL",cn:"点一下 · 躲开墙"}],
-  // Coach line: only the run-out wall line is left (bar A); the flip itself is taught by the guide prompts above.
+  guide:[{en:"TAP TO FLIP",cn:"点一下 · 翻转"},{en:"TAP · DODGE THE BLOCK",cn:"点一下 · 躲开方块"}],
+  // Coach lines: round 2 names the mid-air gold, bar A kept the run-out one. The flip itself is taught by the guide prompts above.
   objects:[
   // fd-8 (CORE-LOOP-AUDIT section 4): 2 free gold (1200, the 4005 hover) and 5 forks with no wall: a gold side and a
   // short rail-only boost (from 130 px before the gold to 50 px after it), so one run cannot take both sides of a fork
@@ -21,6 +21,8 @@ window.FD_LEVELS=[
   // F1 (scenery since bar A): the runner is on the ceiling; the gold is on the floor side.
   {t:"boost",x:2975,w:180,rail:"ceil"},
   {t:"star",x:3105,y:410},
+  // First play round 2: the first mid-air gold is named where it first shows (the line was on L02 only).
+  {t:"text",x:3875,y:250,en:"MIDDLE GOLD: CATCH IT MID-FLIP",cn:"中间的金星：翻转到一半时接住"},
   {t:"star",x:4005,y:250,air:true},  // scenery since bar A (L01 star 3 is time only); a mid-air star
   {t:"wall",x:4905,from:"ceil",n:1},
   {t:"wall",x:5235,from:"floor",n:1},
@@ -40,11 +42,11 @@ window.FD_LEVELS=[
   {t:"star",x:8350,y:410},
   // The run-out: two walls 300 px apart at the level's own speed. The words are in the one hint row only (director
   // 19:01Z item 6: no floating TAP labels on the field; scorer E read them as places to tap).
-  {t:"text",x:8810,y:250,en:"WALL ON YOUR SIDE? FLIP TO THE OTHER",cn:"墙在哪边，就翻到另一边"},
+  {t:"text",x:8810,y:250,en:"BLOCK ON YOUR SIDE? FLIP TO THE OTHER",cn:"方块在哪边，就翻到另一边"},
   {t:"wall",x:8640,from:"floor",n:1},
   {t:"wall",x:8940,from:"ceil",n:1}
  ]},
- {id:"L02",story:{nar:{en:"The track narrows. Don't let the letters scatter.",cn:"轨道变窄了。小心，别把信撞散。"},letter:{en:"Letter: \"Are you a carrier too?\" - a pink voice",cn:"信：『你也是送信的吗？』—— 一个粉色的声音"},hook:{en:"Next: letters fall, catch them in mid-air",cn:"下一关：信会往下掉，在半空接住它们"}},name:{en:"Pinch Point",cn:"夹缝"},speed:310,step:{x:4600,k:1.15,quiet:1},timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
+ {id:"L02",story:{nar:{en:"More blocks now, sometimes on both sides.",cn:"方块更多了，有时两边都有。"},letter:{en:"A pink voice: \"Are you a carrier too?\"",cn:"一个粉色的声音：『你也是传话的吗？』"},hook:{en:"Next: gold floats in mid-air, catch it mid-flip",cn:"下一关：金星飘在半空，翻转时接住"}},name:{en:"Pinch Point",cn:"夹缝"},speed:310,step:{x:4600,k:1.15,quiet:1},timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
   {t:"text",x:1273,y:250,en:"PINK BLOCK: FLIP TO THE OPEN SIDE",cn:"粉色方块：翻到空着的一边"},
   {t:"star",x:1403,y:126},
   {t:"block",x:1403,y:436},
@@ -64,8 +66,7 @@ window.FD_LEVELS=[
   {t:"wall",x:3600,from:"floor",n:1},
   {t:"wall",x:4000,from:"ceil",n:1},
   {t:"wall",x:4400,from:"floor",n:1},
-  // Scorer A item 3: the middle stars (y 268) were never explained: they are taken mid-flip.
-  {t:"text",x:4470,y:250,en:"MIDDLE STARS: CATCH THEM MID-FLIP",cn:"中间的星：翻转到一半时接住"},
+  // Scorer A item 3: the middle gold (y 268) is taken mid-flip; round 2 moved its line to L01's first mid-air gold.
   {t:"star",x:4600,y:268},
   {t:"block",x:4750,y:436},
   {t:"boost",x:5400,w:310},
@@ -92,13 +93,13 @@ window.FD_LEVELS=[
   {t:"block",x:10950,y:100},
   {t:"wall",x:11350,from:"floor",n:1}
  ]},
- {id:"L03",story:{nar:{en:"Some letters float. Flip, flip again, catch them.",cn:"有些信飘在半空。翻一下，再翻一下，接住。"},letter:{en:"Letter: \"Mom, I'm fine down here.\"",cn:"信：『妈妈，我在楼下很好。』"},hook:{en:"Next: the old power line still hums",cn:"下一关：旧电线还通着电"}},name:{en:"Hang Time",cn:"悬空"},speed:320,timeLimit:34.8,length:12160,boss:false,easy:true,objects:[
+ {id:"L03",story:{nar:{en:"Some gold floats. Flip, flip again, catch it.",cn:"有些金星飘在半空。翻一下，再翻一下，接住。"},letter:{en:"A child: \"Mom, I'm fine down here.\"",cn:"一个孩子说：『妈妈，我在楼下很好。』"},hook:{en:"Next: land on a moving rail and ride it",cn:"下一关：跳上会动的滑轨，跟着走"}},name:{en:"Hang Time",cn:"悬空"},speed:320,timeLimit:34.8,length:12160,boss:false,easy:true,objects:[
   {t:"text",x:545,y:250,en:"BLOCKS FLOAT NOW · HANG IN THE MIDDLE",cn:"方块会悬空 · 学会在中间停留"},
   {t:"block",x:1441,y:268},
   {t:"star",x:1441,y:126},
   {t:"block",x:1889,y:268},
   {t:"star",x:1889,y:410},
-  {t:"text",x:2017,y:250,en:"FLIP, FLIP AGAIN: HANG IN THE AIR FOR STARS",cn:"翻转再翻转：悬在空中拿星星"},
+  {t:"text",x:2017,y:250,en:"FLIP, FLIP AGAIN: HANG IN THE AIR FOR GOLD",cn:"翻转再翻转：悬在空中拿金星"},
   {t:"star",x:2315,y:268},
   {t:"block",x:2465,y:106},
   {t:"boost",x:2657,w:320,rail:"ceil"},
@@ -130,7 +131,7 @@ window.FD_LEVELS=[
   {t:"wall",x:10593,from:"ceil",n:1},
   {t:"block",x:11105,y:430}
  ]},
- {id:"L04",story:{nar:{en:"The core lives on letters. Each one you bring lights it.",cn:"核心靠信发光。每送到一封信，它就亮一点。"},letter:{en:"Letter: \"Someone guards the wall of light.\"",cn:"信：『光墙那边，有人在守门。』"},hook:{en:"Next: the Warden knows your name",cn:"下一关：守门者知道你的名字"}},name:{en:"Rail Rider",cn:"滑轨骑士"},forkSave:1.4,speed:330,timeLimit:35.2,length:13200,boss:false,objects:[
+ {id:"L04",story:{nar:{en:"The core runs on gold. Each one you bring lights it.",cn:"核心靠金星发光。每带来一颗，它就亮一点。"},letter:{en:"A whisper: \"Someone guards the wall of light.\"",cn:"有人小声说：『光墙那边，有人在守门。』"},hook:{en:"Next: the Warden knows your name",cn:"下一关：守门者知道你的名字"}},name:{en:"Rail Rider",cn:"滑轨骑士"},forkSave:1.4,speed:330,timeLimit:36.4,length:13200,boss:false,objects:[
   {t:"text",x:555,y:250,en:"LAND ON THE RAIL AND RIDE IT",cn:"落到滑轨上，跟着走"},
   {t:"plat",x:1413,y:268,w:990,dy:0,period:0},
   {t:"star",x:1875,y:238},
@@ -140,53 +141,35 @@ window.FD_LEVELS=[
   {t:"shield",x:2650,y:126},
   {t:"plat",x:2865,y:268,w:990,dy:30,period:2.4},
   {t:"star",x:3327,y:238},
-  {t:"text",x:3987,y:250,en:"LIT RAILS: STAY ON THE BRIDGE",cn:"发光轨道：待在桥上"},
   {t:"block",x:4053,y:100},
   {t:"block",x:4053,y:436},
   {t:"plat",x:4383,y:268,w:1452,dy:0,period:0},
-  {t:"laser",x:4631,w:413,y0:84,y1:140,on:0,off:0,phase:0},
-  {t:"laser",x:4631,w:413,y0:396,y1:452,on:0,off:0,phase:0},
   {t:"star",x:4779,y:238},
-  {t:"text",x:4911,y:330,en:"FORK: TIMED BEAM BOOST OR WAIT",cn:"岔口：闪光束加速或等一等"},
-  {t:"boost",x:5069,w:310,rail:"ceil"},
-  {t:"laser",x:5190,w:60,y0:84,y1:140,on:.7,off:1.1,phase:0},
-  {t:"text",x:5170,y:200,en:"BOOST · WATCH THE BEAM",cn:"加速 · 看准光束",mark:true},
-  {t:"text",x:5290,y:336,en:"SAFE",cn:"稳",mark:true},
-  {t:"laser",x:5406,w:297,y0:84,y1:140,on:0,off:0,phase:0},
-  {t:"laser",x:5406,w:297,y0:396,y1:452,on:0,off:0,phase:0},
   {t:"shield",x:5637,y:298},
   {t:"wall",x:6297,from:"floor",n:1},
   {t:"star",x:6759,y:410},
   {t:"wall",x:6759,from:"ceil",n:1},
   {t:"plat",x:7155,y:268,w:1584,dy:24,period:2.2},
-  {t:"laser",x:7403,w:478,y0:84,y1:140,on:0,off:0,phase:0},
-  {t:"laser",x:7403,w:478,y0:396,y1:452,on:0,off:0,phase:0},
   {t:"boost",x:7907,w:310},
-  {t:"laser",x:8244,w:363,y0:84,y1:140,on:0,off:0,phase:0},
-  {t:"laser",x:8244,w:363,y0:396,y1:452,on:0,off:0,phase:0},
   {t:"star",x:8343,y:298},
   {t:"block",x:9201,y:100},
   {t:"block",x:9201,y:436},
   {t:"plat",x:9663,y:268,w:990,dy:30,period:2},
-  {t:"laser",x:9911,w:83,y0:84,y1:140,on:0,off:0,phase:0},
-  {t:"laser",x:9911,w:83,y0:396,y1:452,on:0,off:0,phase:0},
   {t:"boost",x:10019,w:277},
   {t:"star",x:10125,y:298},
-  {t:"laser",x:10323,w:198,y0:84,y1:140,on:0,off:0,phase:0},
-  {t:"laser",x:10323,w:198,y0:396,y1:452,on:0,off:0,phase:0},
   {t:"wall",x:10785,from:"floor",n:1},
   {t:"wall",x:11247,from:"ceil",n:1},
   {t:"star",x:11709,y:268},
   {t:"block",x:11709,y:100},
   {t:"block",x:11709,y:436},
-  {t:"text",x:11850,y:250,en:"STARS UP TOP · BOOST BELOW",cn:"上面拿星 · 下面加速"},
+  {t:"text",x:11850,y:250,en:"GOLD UP TOP · BOOST BELOW",cn:"上面拿金星 · 下面加速"},
   {t:"boost",x:11900,w:800,rail:"floor"},
   {t:"star",x:12000,y:126},
   {t:"star",x:12130,y:126},
   {t:"star",x:12260,y:126},
   {t:"star",x:12390,y:126}
  ]},
- {id:"L05",story:{nar:{en:"Warden: \"Go back, Qing.\" How does it know my name?",cn:"守门者：『小青，回去。』它怎么知道我的名字？"},letter:{late:1,en:"The light turns gold. The Warden was Ajin, the carrier before me.",cn:"光散成了金色。守门者是阿金，上一个送信的光。"},hook:{en:"Ajin: \"Stay away from the core. It takes sparks back.\"",cn:"阿金：『别去核心。它会把火花收回去。』"}},name:{en:"Laser Boss: Warden",cn:"激光首领：守门者"},intro:{en:"THE WARDEN GUARDS THE FIRST GATES · READ ITS BLINK",cn:"守门者把守第一道关 · 看懂它的闪烁"},defeat:{en:"THE WARDEN FALLS · TWIN EYES WATCH FROM LEVEL 10",cn:"守门者倒下了 · 第 10 关的双眼在盯着你"},speed:340,timeLimit:45,length:16320,boss:true,objects:[
+ {id:"L05",story:{nar:{en:"Warden: \"Go back, Qing.\" How does it know my name?",cn:"守门者：『小青，回去。』它怎么知道我的名字？"},letter:{late:1,en:"The light turns gold. The Warden was Ajin, the carrier before me.",cn:"光散成了金色。守门者是阿金，上一个传话的光。"},hook:{en:"Ajin: \"Stay away from the core. It takes sparks back.\"",cn:"阿金：『别去核心。它会把火花收回去。』"}},name:{en:"Laser Boss: Warden",cn:"激光首领：守门者"},intro:{en:"THE WARDEN GUARDS THE FIRST GATES · READ ITS BLINK",cn:"守门者把守第一道关 · 看懂它的闪烁"},defeat:{en:"THE WARDEN FALLS · TWIN EYES WATCH FROM LEVEL 10",cn:"守门者倒下了 · 第 10 关的双眼在盯着你"},speed:340,timeLimit:45,length:16320,boss:true,objects:[
   {t:"text",x:565,y:250,en:"LASER BOSS · GET THROUGH EVERY GATE",cn:"激光首领 · 冲过每一道门"},
   {t:"wall",x:1517,from:"floor",n:1},
   {t:"star",x:1993,y:410},
@@ -204,6 +187,7 @@ window.FD_LEVELS=[
   {t:"laser",x:4985,w:34,y0:406,y1:452,on:0,off:0,phase:0},
   {t:"laser",x:5529,w:408,y0:84,y1:236,on:0.3,off:0.9,phase:0},
   {t:"laser",x:5529,w:408,y0:300,y1:452,on:0.3,off:0.9,phase:0.6},
+  {t:"text",x:6017,y:250,en:"LIT RAILS: STAY ON THE BRIDGE",cn:"发光轨道：待在桥上"},
   {t:"shield",x:6141,y:126},
   {t:"plat",x:6413,y:268,w:1224,dy:0,period:0},
   {t:"laser",x:6668,w:221,y0:84,y1:140,on:0,off:0,phase:0},
@@ -295,7 +279,7 @@ window.FD_LEVELS=[
   {t:"boost",x:12750,w:300}
  ]},
  {id:"L07",name:{en:"Underpass",cn:"桥下通道"},forkSave:1.4,speed:360,timeLimit:35.5,length:15120,boss:false,objects:[
-  {t:"text",x:585,y:250,en:"RIDE UNDER THE RAIL FOR THE STARS",cn:"贴着滑轨下方拿星"},
+  {t:"text",x:585,y:250,en:"RIDE UNDER THE RAIL FOR THE GOLD",cn:"贴着滑轨下方拿金星"},
   {t:"plat",x:1593,y:268,w:1584,dy:0,period:0},
   {t:"laser",x:1863,w:450,y0:396,y1:452,on:0,off:0,phase:0},
   {t:"star",x:2025,y:308},
@@ -339,7 +323,7 @@ window.FD_LEVELS=[
   {t:"block",x:12321,y:86},
   {t:"block",x:12321,y:392},
   {t:"wall",x:12825,from:"ceil",n:1},
-  {t:"text",x:13100,y:250,en:"STARS BELOW · BOOST UP TOP",cn:"下面拿星 · 上面加速"},
+  {t:"text",x:13100,y:250,en:"GOLD BELOW · BOOST UP TOP",cn:"下面拿金星 · 上面加速"},
   {t:"boost",x:13200,w:750,rail:"ceil"},
   {t:"star",x:13250,y:410},
   {t:"star",x:13380,y:410},

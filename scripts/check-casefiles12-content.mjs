@@ -13,8 +13,11 @@
 //   form        the correct option is the only one carrying a negation (不/没/未/非), or
 //               the only one whose lead-in (first 2 characters; 是… and 不是… count as one
 //               form each) is not shared by another option
-//   length      the correct option is the only shortest or the only longest of the four
-//               (characters, punctuation included, whitespace ignored)
+//   length      per case, over all its questions: L = questions whose correct option is the
+//               only longest of the four, S = the only shortest (characters, punctuation
+//               included, whitespace ignored). Required: 1 <= L <= 3, 1 <= S <= 3, L+S <= 5.
+//               A case whose keys are never the extreme teaches players to drop the extremes;
+//               one whose keys are often the extreme teaches them to pick them.
 //   docs        docs/casefiles12/<slug>/<slug>.json missing or not equal to the decoded shard
 //   inline-quote a spoken line (opening a paragraph or after "：") followed by more
 //               narration in the same paragraph (cards, scenes, ending)
@@ -62,6 +65,25 @@ export function lengthTell(options){
   if(mine===Math.max(...lens)&&alone(mine))return 'only the longest option ('+mine+' vs '+lens.join('/')+')';
   return null;
 }
+// Per-case option-length balance (see the header): counts and the rule's verdict.
+export const LENGTH_RULE={minL:1,maxL:3,minS:1,maxS:3,maxLS:5};
+export function lengthCounts(d){
+  let L=0,S=0,n=0;
+  for(const a of d.acts)for(const r of ['A','B'])for(const q of a[r].questions){
+    n++;const t=lengthTell(q.options)||'';
+    if(t.startsWith('only the longest'))L++;else if(t.startsWith('only the shortest'))S++;
+  }
+  return {L,S,n};
+}
+export function lengthRuleBreak({L,S}){
+  const R=LENGTH_RULE,why=[];
+  if(L<R.minL)why.push('key is never the only longest option');
+  if(S<R.minS)why.push('key is never the only shortest option');
+  if(L>R.maxL)why.push('key is the only longest option '+L+' times (max '+R.maxL+')');
+  if(S>R.maxS)why.push('key is the only shortest option '+S+' times (max '+R.maxS+')');
+  if(L+S>R.maxLS)why.push('key is an extreme '+(L+S)+' times (max '+R.maxLS+')');
+  return why.length?why.join('; '):null;
+}
 const lead=t=>{const i=t.indexOf('，');return i>=2?t.slice(0,i):null;};
 
 // Spoken lines that are followed by narration in the same paragraph.
@@ -90,7 +112,6 @@ export function checkCase(slug,d,docs){
       const id=act+'.'+r+'.q'+(k+1),ok=q.options.find(o=>o.correct)?.text||'';
       if(q.options.length!==4)flag(id,'options',q.options.length+' options');
       const tell=formTell(q.options);if(tell)flag(id,'form',tell+': "'+ok+'"');
-      const size=lengthTell(q.options);if(size)flag(id,'length',size+': "'+ok+'"');
       const run=cards.map(c=>longestRun(squeeze(ok),c)).sort((x,y)=>y.length-x.length)[0];
       if(run.length>=RUN)flag(id,'card-run','"'+ok+'" shares "'+run+'" with a card',run);
       answers.push({id,ok});
@@ -103,6 +124,8 @@ export function checkCase(slug,d,docs){
     for(const [id,t] of texts)for(const q of inlineQuotes(t))flag(id,'inline-quote',q);
   });
   for(const q of inlineQuotes(d.reveal.ending))flag('ending','inline-quote',q);
+  const counts=lengthCounts(d),broken=lengthRuleBreak(counts);
+  if(broken)flag('case','length',broken+' (L='+counts.L+', S='+counts.S+' of '+counts.n+' questions; need 1-3 each, L+S<=5)');
   return flags;
 }
 
@@ -117,7 +140,15 @@ function selfTest(){
   if(!lengthTell([{text:'没出大门，一直待在楼里',correct:true},{text:'出过大门，后半夜才回来了'},{text:'出过大门，天亮前溜回来了'},{text:'出过大门，从后门翻进来了'}]))throw Error('self-test: length (shortest) did not fire');
   if(!lengthTell([{text:'他一个人从后门走的',correct:true},{text:'他从前门走的'},{text:'她从前门走的'},{text:'他们一起走的'}]))throw Error('self-test: length (longest) did not fire');
   if(lengthTell([{text:'二铃那根',correct:true},{text:'三铃那根'},{text:'西沟的标杆'},{text:'头铃'}]))throw Error('self-test: length fired on a tied length');
-  for(const k of ['docs docs','act1.A.q1 card-run','act3.A.q1 options','act2.B.q1+B.q2 same-answer','act1.A.card inline-quote','ending inline-quote'])if(!got.has(k))throw Error('self-test: '+k+' did not fire');
+  // Per-case rule: a case whose keys are never the extreme fails; one with L=2, S=1 passes;
+  // one with L=4 fails.
+  const lq=(kind)=>({prompt:'问',explain:'',needs:[],options:kind==='L'?[{text:'甲乙丙丁戊',correct:true},{text:'甲乙丙'},{text:'甲乙丁'},{text:'乙丙丁'}]:kind==='S'?[{text:'甲乙',correct:true},{text:'甲乙丙'},{text:'甲乙丁'},{text:'乙丙丁'}]:[{text:'甲乙丙',correct:true},{text:'甲乙丁'},{text:'乙丙丁'},{text:'丙丁戊'}]});
+  const lc=kinds=>({acts:[0,1,2].map(i=>({A:{questions:[lq(kinds[i*4]),lq(kinds[i*4+1])]},B:{questions:[lq(kinds[i*4+2]),lq(kinds[i*4+3])]}}))});
+  if(!lengthRuleBreak(lengthCounts(lc('NNNNNNNNNNNN'))))throw Error('self-test: length rule passed a case whose keys are never the extreme');
+  if(lengthRuleBreak(lengthCounts(lc('LNNNSNNNLNNN'))))throw Error('self-test: length rule failed a balanced case (L=2, S=1)');
+  if(!lengthRuleBreak(lengthCounts(lc('LLLLSNNNNNNN'))))throw Error('self-test: length rule passed L=4');
+  if(!lengthRuleBreak(lengthCounts(lc('LLLSSSNNNNNN'))))throw Error('self-test: length rule passed L+S=6');
+  for(const k of ['docs docs','act1.A.q1 card-run','act3.A.q1 options','act2.B.q1+B.q2 same-answer','act1.A.card inline-quote','ending inline-quote','case length'])if(!got.has(k))throw Error('self-test: '+k+' did not fire');
 }
 export function runContentCheck(){
   selfTest();
@@ -133,6 +164,6 @@ export function runContentCheck(){
   for(const x of fails)console.error('FAIL '+x.key+': '+x.detail);
   for(const m of bad)console.error(m);
   if(fails.length||bad.length){console.error('casefiles12 content: '+fails.length+' flags, '+bad.length+' bad waivers');process.exit(1);}
-  console.log('casefiles12 content: all 12 shards pass options, form, length, card-run, same-answer, docs and inline-quote checks ('+WAIVERS.length+' card-run waivers)');
+  console.log('casefiles12 content: all 12 shards pass options, form, per-case length, card-run, same-answer, docs and inline-quote checks ('+WAIVERS.length+' card-run waivers)');
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))runContentCheck();
