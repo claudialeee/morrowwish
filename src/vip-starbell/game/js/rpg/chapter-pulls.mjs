@@ -62,8 +62,11 @@ export function echoLine(heard,next,isZh,ready=false,ended=false){const n=Math.m
  const tail=isZh?" · 听齐了，结局会不一样":" · hear them all and the ending changes";
  const where=ready?(isZh?"现在就能在铃谱里听":"ready in the Bell Score"):null;
  return base+(next?(isZh?" · 下一段：「"+next.title[0]+"」（"+(where||next.hint[0])+"）":" · next: \""+next.title[1]+"\" ("+(where||next.hint[1])+")"):"")+tail+daily;}
-// The next Echo to aim for: the first one not heard yet, in story order.
-export function nextEcho(vignettes,memories){return (vignettes||[]).find(v=>!(memories||[]).includes(v.id))||null;}
+// The next Echo to aim for (director 06:00Z, F1): a story Echo whose scene is done comes first (it can be heard now),
+// then the next story Echo in order. A gift Echo (won in an optional fight) is named only when nothing else is left,
+// so a skipped Tide Cave fight never hides the Echoes the player can already hear.
+export function nextEcho(vignettes,memories,reached){const mem=memories||[],left=(vignettes||[]).filter(v=>!mem.includes(v.id));if(!left.length)return null;
+ const story=left.filter(v=>!v.gift);return (typeof reached==="function"&&story.find(v=>reached(v)))||story[0]||left[0];}
 // The chapter-1 choice (Skye: redraw the map together, or trust her alone) is answered at the ending.
 export const SKYE_END=Object.freeze({draw:["栖蓝：那张一起画的地图，我还贴在床头。左转三次，看见风铃就到家。","Skye: The map we drew together is still by my bed. Three left turns, then the wind chime, and you're home."],
  go:["栖蓝：我自己画的那条路，阿婆一次都没走错。那天你信我，我一直记着。","Skye: The way I drew alone, Gran never once got lost. You trusted me that day. I haven't forgotten."]});
@@ -76,4 +79,16 @@ export function echoShort(heard,next,isZh,ready=false){const n=Math.max(0,Math.m
  return isZh?"旧事 "+n+"/8 · "+(ready?"下一段在铃谱里":"听齐了，结局会变"):"Old days "+n+"/8 · "+(ready?"next one is in the Bell Score":"hear them all, the ending changes");}
 export function secretShort(name,found,isZh,later=false){const n=isZh?name[0]:name[1];
  return found?(isZh?n+"的秘密已找到":n+": secret found"):later?(isZh?n+"：修好星铃再找":n+": secret opens after the Star Bell"):(isZh?n+"还有一处闪光":n+": a glint still waits");}
+// director 06:00Z N1: a card page never replays a line the player just heard. A page is dropped when at least
+// REPLAY_MIN of its three-character runs appear in one scene of the chapter's own land (zh text, punctuation ignored);
+// when both pages go, the card opens on its face. Measured on the shipped lines: replays score 0.56-1.00, kept pages 0.45 or less.
+export const REPLAY_MIN=0.5;
+const runs3=t=>{const s=String(t||"").replace(/[^\u4e00-\u9fffA-Za-z0-9]/g,""),o=[];for(let i=0;i<s.length-2;i++)o.push(s.slice(i,i+3));return o;};
+export function replayShare(line,sceneText){const a=runs3(line),b=new Set(runs3(sceneText));return a.length?a.filter(x=>b.has(x)).length/a.length:0;}
+export function freshPages(card,scenes){if(!card)return card;const land=String(card.end||"").split(":")[0];
+ const texts=(scenes||[]).filter(s=>String(s?.id||"").split(":")[0]===land).map(s=>(s.lines||[]).map(l=>l?.text?.zh||"").join(""));
+ const heard=p=>!!p&&texts.some(t=>replayShare(p.line[0],t)>=REPLAY_MIN);
+ return Object.freeze({...card,answer:heard(card.answer)?null:card.answer,reveal:heard(card.reveal)?null:card.reveal});}
+// director 06:00Z N3: a guardian won before its land's bell is done speaks about this land; the next-bell hook is for the chapter end.
+export const LOCAL_CLIFF=Object.freeze(["这里的古铃还差一点就醒了。","This land's bell is almost awake."]);
 export const hanCount=t=>(String(t).match(/[\u4e00-\u9fff]/g)||[]).length;
