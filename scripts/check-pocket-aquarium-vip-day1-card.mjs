@@ -13,7 +13,7 @@ for(const lang of ["zh","en"])for(const vp of [{width:390,height:844},{width:128
  const tag=lang+" "+vp.width,ctx=await browser.newContext({viewport:vp}),page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(String(e)));
  try{
   await ctx.addInitScript(([k,s])=>{if(sessionStorage.getItem("seeded"))return;sessionStorage.setItem("seeded","1");localStorage.setItem(k,JSON.stringify(s));},[SAVEKEY,FRESH]);
-  await page.goto(origin+"/pocket-aquarium/?lang="+lang+"&pa_debug=1&pa_tut=1&pa_tale=1&pa_fresh=0&pa_idle=0&pa_freetap=0",{waitUntil:"load"});await page.waitForTimeout(500);
+  await page.goto(origin+"/pocket-aquarium/?lang="+lang+"&pa_debug=1&pa_pace=0&pa_tut=1&pa_tale=1&pa_fresh=0&pa_idle=0&pa_freetap=0",{waitUntil:"load"});await page.waitForTimeout(500);
   page.setDefaultTimeout(5000);await page.click("#growStart");await page.waitForTimeout(300);
   const feedTo=async(i,stage)=>{for(let k=0;k<12;k++){const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());if((p.fish[i].stage|0)>=stage)break;await page.evaluate(i=>{const g=window.__PA_FEAT__.growCore;g.hungry(i);g.feedFish(i);},i);await page.waitForTimeout(150);}};
   await feedTo(0,2);await page.waitForTimeout(500);await feedTo(1,2);await page.waitForTimeout(1200);if(await page.locator("#showBtn").isVisible())await page.click("#showBtn");
@@ -37,7 +37,7 @@ for(const lang of ["zh","en"])for(const vp of [{width:390,height:844},{width:128
 for(const lang of ["zh","en"]){const ctx=await browser.newContext({viewport:{width:390,height:844}}),page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(String(e)));
  try{const sv={...FRESH,x:{grow:{days:[1],album:[]}}};
   await ctx.addInitScript(([k,s])=>{if(sessionStorage.getItem("seeded"))return;sessionStorage.setItem("seeded","1");localStorage.setItem(k,JSON.stringify(s));},[SAVEKEY,sv]);
-  await page.goto(origin+"/pocket-aquarium/?lang="+lang+"&pa_debug=1&pa_tut=0&pa_tale=0&pa_fresh=0&pa_idle=0&pa_freetap=0",{waitUntil:"load"});await page.waitForTimeout(500);page.setDefaultTimeout(5000);
+  await page.goto(origin+"/pocket-aquarium/?lang="+lang+"&pa_debug=1&pa_pace=0&pa_tut=0&pa_tale=0&pa_fresh=0&pa_idle=0&pa_freetap=0",{waitUntil:"load"});await page.waitForTimeout(500);page.setDefaultTimeout(5000);
   await page.click("#overlay .g-card[data-card='0']");await page.click("#growStart");await page.waitForTimeout(400);
   const GD=(fn,...a)=>page.evaluate(([fn,a])=>window.__PA_FEAT__.growDays[fn](...a),[fn,a]);
   const roles=await GD("roles");for(const [i,r] of roles.entries())if(r.kind==="need")await GD("setStage",i,r.target);await page.waitForTimeout(400);

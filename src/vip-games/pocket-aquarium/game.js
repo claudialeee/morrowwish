@@ -153,7 +153,7 @@ const stageOf=g=>g>=GROW_AT[3]?3:g>=GROW_AT[2]?2:g>=GROW_AT[1]?1:0;
 // Drawn size: the stage's size plus up to 60% of the step to the next one, so every bite visibly grows the fish.
 const growSize=f=>{const s=f.stage||0;if(s>=3)return GROW_SIZE[3];const a=GROW_AT[s],b=GROW_AT[s+1];return GROW_SIZE[s]+(GROW_SIZE[s+1]-GROW_SIZE[s])*.6*Math.min(1,Math.max(0,((f.growth||0)-a)/(b-a)));};
 // growRoles(run) returns, per fish (same order as run.fish), its part in the visitor's order: {kind:'need'|'ready'|'spare',target}.
-let gSpareDay=null,gJ3Open=null,gLevel=null,growDay=null,growEnd=null,growHome=null,growRoles=null,growFixture=null,growQuiet=null,growPop=null,gMud=null,growSnap=null;// growFixture: debug-only test tank (?pa_grow=fixture)
+let gSpareDay=null,gJ3Open=null,gLevel=null,growDay=null,growEnd=null,growHome=null,growRoles=null,growFixture=null,growQuiet=null,growPopFish=null,growPopAt=null,gMud=null,growSnap=null;// growFixture: debug-only test tank (?pa_grow=fixture)
 const homeFor=mode=>mode==='grow'&&growHome?growHome():menuScreen;
 
 // ---------- language ----------
@@ -232,21 +232,31 @@ const wants=(f,type)=>f.sulk<=0&&f.hunger>=0&&f.type===type;
 // Daily Tide keeps 1: the tide is the same for everyone. Full-size desktop tanks are roomy enough and get 1 anyway.
 const patienceFor=()=>cap(12000/(Math.max(1,(W-84)*(bottom()-top()))/Math.max(1,run.fish.length)),1,1.6);
 const sense=f=>f.sp.sense*Math.max(.95,Math.min(1,scale))*(run.rules.shy?.5:1);
-// Grow & Show: tank-wide pops ("Hungry rush!", a twist, "Swam off!") come at least 1 s apart, so two never print over each other.
-let gWideAt=-1e9,gWideLive=-1e9,gPlacedNow=[];/* gPlacedNow: the fish tags drawn this frame (the teach labels keep off them) */// gWideAt: when the last queued wide pop shows; gWideLive: when one last went up
-/* aquarium-12: a cause pop (why a scoop was wasted or a fish sulked) stays 2.2 s, long enough to read; calls to action keep 0.9 s */
+// Human pace (SPEC-human-pace A3/A5/A6): every pop is one callout on one channel. It stays readS(text) at full strength, then fades
+// in POP_FADE; the next one waits for it (at most 2 wait: a danger or cause pop goes ahead of praise, a repeat replaces its own), and
+// nothing pops in the 0.6 s after a card closes (gQuietUntil, set by hide()). A fish's pop (Grow & Show) is drawn with the tags.
+// pa_pace=0 (debug only) turns the holds off, for the older logic suites that tap faster than a person reads.
+const PACE=!(DEBUG&&q.get('pa_pace')==='0');
+const readS=t=>{t=String(t??'').trim();if(!t||!PACE)return t?.9:0;return lang==='zh'?Math.max(2.5,1+[...t.replace(/\s/g,'')].length/6):Math.max(2.5,1+t.split(/\s+/).filter(Boolean).length/3);};
+const POP_FADE=400;
+let gPlacedNow=[];/* gPlacedNow: the fish tags and pop drawn this frame (the teach labels keep off them) */
+let gCallEnd=0,gCallQ=[],gCallTm=0,gQuietUntil=0;
+/* aquarium-12: a cause pop says why a scoop was wasted or a fish sulked (danger and cause pops go ahead of praise in the queue) */
 function causePop(t){const l=L();return [l.gWasteFull,l.gWasteSpare,l.gStrayFed,l.gSulkCause,l.overfed].includes(t)||!!l.gMissPop&&String(t).startsWith(l.gMissPop.split('{')[0]);}
-let gLongPop=null;
-function addPop(x,y,text,bad,wide,queued){if(!wide&&run&&run.noRefill&&growPop&&growPop(x,y,text,bad))return;
- if(wide&&!queued&&run&&run.noRefill){const now=performance.now(),at=Math.max(now,gWideAt+1000),r0=run;gWideAt=at;
-  if(at>now){const go=()=>{if(run!==r0||r0.ended)return;if(state==='paused'){setTimeout(go,250);return;}addPop(x,y,text,bad,wide,true);};setTimeout(go,at-now);return;}}
- if(wide)gWideLive=performance.now();// wide: a tank-wide pop, not a fish's// Grow & Show: a fish's pop is drawn with the tags
- const long=!!bad&&!!wide&&!!run&&run.mode==='grow'&&!!run.noRefill&&causePop(text);
- const e=document.createElement('span');e.className='pop'+(bad?' bad':'')+(long?' long':'');e.style.top=y+'px';e.textContent=text;
- if(wide){if(gLongPop?.isConnected&&gLongPop.style.top===e.style.top)gLongPop.remove();gLongPop=long?e:null;}/* a newer wide pop on the same row replaces a long one */
+function addPop(x,y,text,bad,wide){text=String(text??'');if(!text)return;
+ const f=!wide&&run&&run.noRefill&&growPopFish?growPopFish(x,y):null,it={x,y,text,bad:!!bad,wide:!!wide,f,r0:run},now=performance.now();
+ if(!gCallQ.length&&now>=gCallEnd&&now>=gQuietUntil){popShow(it);return;}
+ gCallQ=gCallQ.filter(o=>o.text!==text);const at=it.bad?gCallQ.findIndex(o=>!o.bad):-1;if(at>=0)gCallQ.splice(at,0,it);else gCallQ.push(it);
+ if(gCallQ.length>2)gCallQ.length=2;popDrain();}
+function popDrain(){clearTimeout(gCallTm);gCallTm=0;if(!gCallQ.length)return;const now=performance.now(),at=Math.max(gCallEnd,gQuietUntil);
+ if(now<at||state==='paused'){gCallTm=setTimeout(popDrain,Math.max(at-now,250)+5);return;}
+ const it=gCallQ.shift();if(it.r0===run&&!(run&&run.ended))popShow(it);popDrain();}
+function popShow(it){const now=performance.now(),life=readS(it.text)*1000;gCallEnd=now+life+(PACE?POP_FADE:0);
+ if(it.f&&growPopAt&&growPopAt(it.f,it.text,it.bad,life))return;
+ const e=document.createElement('span');e.className='pop hold'+(it.bad?' bad':'');e.style.top=it.y+'px';e.textContent=it.text;
  tank.appendChild(e);
  // Keep the whole label inside the tank, whatever its length in either language.
- const hw=e.offsetWidth/2+8;e.style.left=cap(x,Math.min(W/2,hw),Math.max(W/2,W-hw))+'px';setTimeout(()=>e.remove(),long?2200:900);}
+ const hw=e.offsetWidth/2+8;e.style.left=cap(it.x,Math.min(W/2,hw),Math.max(W/2,W-hw))+'px';setTimeout(()=>e.classList.add('out'),life);setTimeout(()=>e.remove(),life+(PACE?POP_FADE:0));}
 const mult=()=>Math.min(5,1+Math.floor(run.streak/3));
 function breakCombo(){run.streak=0;run.combo=0;}
 let dropTold=false;
@@ -429,7 +439,7 @@ function guardTick(){const left=guardUntil-performance.now();if(left>0){guardTim
 new MutationObserver(()=>{if(screen?.guard&&performance.now()<guardUntil)guardCard();}).observe(overlay,{childList:true,subtree:true});
 function show(s){screen=s;overlay.hidden=false;growUi(!!s.grow||(!!run&&run.mode==='grow'&&!run.ended));if(s.guard&&!s.noGuard?.()){guardUntil=performance.now()+GUARD_MS;clearTimeout(guardTimer);guardTimer=setTimeout(guardTick,GUARD_MS+5);}
  s.render();guardCard();overlay.scrollTop=0;overlay.querySelector(s.guard||s===resultScreen?'h2':'.play,button:not([disabled])')?.focus({preventScroll:true});}
-function hide(){overlay.hidden=true;screen=null;growUi(!!run&&run.mode==='grow');}
+function hide(){if(screen&&PACE)gQuietUntil=Math.max(gQuietUntil,performance.now()+600);/* human pace A5 */overlay.hidden=true;screen=null;growUi(!!run&&run.mode==='grow');}
 // Grow & Show screens and runs hide the classic-only HUD bits (mood, score/best) and relabel the rest (see the days hud hook).
 function growUi(on){if(document.body.classList.contains('grow-ui')===on)return;document.body.classList.toggle('grow-ui',on);hud();}
 const starText=n=>tr(L().starsOf,{n});
@@ -646,6 +656,16 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   const bub=fs.map(f=>f.wait===0?{x:f.x+8,y:f.y-f.size-10,hw:28}:null).filter(Boolean);
   const free=(x,y,hw,k)=>!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13)&&!bub.some(b=>Math.abs(b.x-x)<b.hw+hw&&Math.abs(b.y-y)<20)&&(k==null||!onBody(x,y,hw,k));
   const gCd=gOneCd(run,fs,roles),gTk=gTeachK(run);
+  // A fish's pop ("Hungry! Algae!", "Young!", "Sulking") follows its fish: full strength for readS(text), then a POP_FADE fade (human pace).
+  // It is placed before the tags, so it always shows: the first spot clear of hunger bubbles and other fish (above the fish, higher, then
+  // beside), else the first one inside the tank; the tags then keep off it.
+  const now=performance.now();gPops=gPops.filter(q=>now-q.t0<q.life+(PACE?POP_FADE:0)&&fs.includes(q.f));lastPops=[];c.font='900 14px ui-rounded,system-ui,sans-serif';
+  for(const q of gPops){const f=q.f,k=fs.indexOf(f),el=now-q.t0,hw=c.measureText(q.text).width/2+4,cx=cap(f.x,hw,W-hw),up=Math.min(1,el/(q.life+POP_FADE))*12;
+   const spots=[[cx,f.y-f.size*.75-28-up],[cx,f.y-f.size*.75-44-up],[cx,f.y+f.size*.6+28],[cap(f.x+f.size+hw,hw,W-hw),f.y-14],[cap(f.x-f.size-hw,hw,W-hw),f.y-14]].map(([x,y])=>[x,cap(y,10,H-9)]);
+   const [x,y]=spots.find(([x,y])=>free(x,y,hw,k))||spots[0];
+   placed.push({x,y,hw,k,pop:true});c.globalAlpha=el<q.life?1:Math.max(0,1-(el-q.life)/POP_FADE);c.strokeText(q.text,x,y);c.fillStyle=q.bad?'#ffc4af':'#ffdfa1';c.fillText(q.text,x,y);c.globalAlpha=1;
+   lastPops.push({t:q.text,k,x:Math.round(x),y:Math.round(y),hw:Math.round(hw)});}
+  c.font='800 12px ui-rounded,system-ui,sans-serif';
   for(const k of fs.map((_,k)=>k).sort((a,b)=>(roles?pri[roles[a].kind]:1)-(roles?pri[roles[b].kind]:1))){if(k===gTk)continue;/* the taught fish's label sits on it */const f=fs[k],ro=roles&&roles[k];
    const role=ro?tr(l.growRole[ro.kind],{t:l.growTags[ro.target]}):'',s0=f.stage||0,nm=tr(l.growTagFmt,{s:'',n:f.growth||0,m:GROW_AT[ro&&ro.target>0?ro.target:Math.min(3,s0+1)]}).trim();
    // r4 #3: short tags on the fish that matter (order, ★, ♥, ready); a spare has none unless it is rare
@@ -663,21 +683,13 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
    // Stacked a line (14 px) at a time off its fish until it clears every tag already placed (and a hunger bubble if it can).
    if(!done&&ro&&(ro.kind==='need'||ro.kind==='promise'||ro.kind==='bonus'||f.stray)&&short){const t=short,hw=c.measureText(t).width/2+4,x=cap(f.x,hw,W-hw),ys=[0,-14,14,-28,28,-42,42,-56,56].map(d=>cap(f.y+d,10,H-9));
     const clear=y=>!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13);const y=ys.find(y=>free(x,y,hw))??ys.find(clear)??f.y;placed.push({x,y,hw,k});c.strokeText(t,x,y);c.fillStyle=rc[ro.kind];c.fillText(t,x,y);}}
-  lastPlaced=placed.map(q=>({k:q.k,x:Math.round(q.x),y:Math.round(q.y),hw:Math.round(q.hw)}));gPlacedNow=lastPlaced;lastBub=bub.map(b=>({x:Math.round(b.x),y:Math.round(b.y),hw:b.hw}));
-  // A fish's pop ("Hungry! Algae!", "Young!", "Sulking") follows its fish for 0.9 s and takes the first spot clear of every tag
-  // and earlier pop (above the fish, higher, then beside); with no clear spot it waits a frame rather than print over a tag.
-  const now=performance.now();gPops=gPops.filter(q=>now-q.t0<(q.life||900)&&fs[q.k]);lastPops=[];c.font='900 14px ui-rounded,system-ui,sans-serif';
-  for(const q of gPops){const f=fs[q.k],a=(now-q.t0)/(q.life||900),hw=c.measureText(q.text).width/2+4,cx=cap(f.x,hw,W-hw),up=a*12;
-   for(const [x,y] of [[cx,f.y-f.size*.75-28-up],[cx,f.y-f.size*.75-44-up],[cx,f.y+f.size*.6+28],[cap(f.x+f.size+hw,hw,W-hw),f.y-14],[cap(f.x-f.size-hw,hw,W-hw),f.y-14]]){
-    if(y<10||y>H-9||!free(x,y,hw,q.k))continue;if(now-gWideLive<900&&y<top()+4)continue;// keep out of a rising tank-wide pop's band
-    placed.push({x,y,hw,k:q.k});c.globalAlpha=a<.6?1:Math.max(0,(1-a)/.4);c.strokeText(q.text,x,y);c.fillStyle=q.bad?'#ffc4af':'#ffdfa1';c.fillText(q.text,x,y);c.globalAlpha=1;
-    lastPops.push({t:q.text,k:q.k,x:Math.round(x),y:Math.round(y),hw:Math.round(hw)});break;}}
+  lastPlaced=placed.filter(q=>!q.pop).map(q=>({k:q.k,x:Math.round(q.x),y:Math.round(q.y),hw:Math.round(q.hw)}));gPlacedNow=placed.map(q=>({k:q.k,x:Math.round(q.x),y:Math.round(q.y),hw:Math.round(q.hw)}));lastBub=bub.map(b=>({x:Math.round(b.x),y:Math.round(b.y),hw:b.hw}));
   c.restore();});
  // addPop's fish pops in a grow run: tie the pop to the fish it was raised over (within 70 px), else leave it to the tank.
  let gPops=[],lastPops=[],lastBub=[];
- growPop=(x,y,text,bad)=>{const fs=run.fish;let k=-1,d=70;fs.forEach((f,i)=>{const e=Math.hypot(f.x-x,f.y-f.size-y);if(e<d){d=e;k=i;}});
-  if(k<0)return false;gPops=gPops.filter(q=>q.k!==k);const cause=bad&&causePop(text);gPops.push({k,text,bad,t0:performance.now(),life:cause?2200:900});return true;};/* aquarium-12: a cause pop (why a scoop was wasted or a fish sulked) stays long enough to read */
- hook('newRun',()=>{gPops=[];});// scorer C 06a9cb01: the Day 2 'Adult!' pop was still up on Day 3's first frame
+ growPopFish=(x,y)=>{const fs=run.fish;let k=-1,d=70;fs.forEach((f,i)=>{const e=Math.hypot(f.x-x,f.y-f.size-y);if(e<d){d=e;k=i;}});return k<0?null:fs[k];};
+ growPopAt=(f,text,bad,life)=>{if(!run||!run.fish.includes(f))return false;gPops=gPops.filter(q=>q.f!==f);gPops.push({f,text,bad,t0:performance.now(),life});return true;};
+ hook('newRun',()=>{gPops=[];gCallQ=[];gCallEnd=0;});// scorer C 06a9cb01: the Day 2 'Adult!' pop was still up on Day 3's first frame; a new day drops queued pops
  if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{growCore:{
   start:i=>{startGrow(i||0);return true;},
   hungry:i=>{const f=run?.fish[i];if(!f)return false;f.content=0;f.hunger=0;f.sulk=0;f.warned=false;return true;},
@@ -1408,7 +1420,7 @@ function gCountdownPick(r,fs,roles){if(r&&r.ext&&r.ext.growDays&&r.ext.growDays.
 function gOneCd(r,fs,roles){if(!(r&&r.mode==='grow'&&r.ext.growDays&&roles))return null;const cd=gCountdownPick(r,fs,roles);/* on the ★3 days (1-3) only the urgent 要闹脾气了 shows, so the ★3 line is not pushed off for a mere bubble */if(cd&&cd.kind!=='pre'&&r.index<=2)return null;return cd&&fs.some((g,j)=>j!==cd.k&&gPairTag(r,g,roles))?null:cd;}
 const gTeachK=r=>{const e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coachTeach;return T&&!T.go&&!e.coaxTaught&&state==='playing'?T.k:-1;};
 // aquarium-8 #2: every hungry pair of order fish is labelled: the one that sulks sooner first (the Who-first round keeps its own labels)
-function gPairTag(r,f,roles){const e=r&&r.ext.growDays;if(!e||!roles||r.cfg.tut||f.hunger<0||f.sulk>0||(e.who&&!e.who.done)||performance.now()-gWideLive<900)return '';
+function gPairTag(r,f,roles){const e=r&&r.ext.growDays;if(!e||!roles||r.cfg.tut||f.hunger<0||f.sulk>0||(e.who&&!e.who.done))return '';/* v2 C1: need text stays while a pop shows */
  const h=r.fish.filter((x,i)=>roles[i]&&roles[i].kind==='need'&&x.hunger>=0&&x.sulk<=0);if(h.length<2||!h.includes(f))return '';
  const left=x=>x.sp.peck+x.sp.starve*r.patience-x.hunger,first=h.reduce((a,b)=>left(b)<left(a)?b:a);return f===first?L().gPairFirst:'';}/* bar B: one tag (先喂) on the fish to feed; 再喂 is implied, so the tag is one text */
 hook('update',(dt,r)=>{if(r.mode!=='grow'||!(dt>0))return;for(const f of r.fish){if(f.hunger>=0||f.sulk>0){f._pc=null;f._br=null;continue;}
@@ -1444,12 +1456,13 @@ hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.cfg.tut&&!r.ended&&r.ext.grow
 const gFoodScale=DEBUG?Math.min(2,Math.max(.5,Number(q.get('pa_food'))||1)):1;// debug only: the choice bot's ±30% food check
 hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow')return;if(gFoodScale!==1&&r.noRefill&&!r.cfg.tut){r.stock=r.stockMax=Math.max(1,Math.round(r.stockMax*gFoodScale));}e.coaxN=0;e.coaxSaved=0;e.coaxArm=null;e.coaxChances=0;e.lastStock=null;
  if(r.index===G_COAX_FROM&&!r.cfg.tut&&r.noRefill&&!e.twistMsg){e.twistMsg=L().gCoaxRule;e.twistUntil=6;}});
+let gMinusEl=null,gMinusN=0,gMinusTm=0;/* the food line's one scoop marker */
 hook('hud',r=>{const ch=r&&!r.ended&&(state==='playing'||state==='paused')?gChips(r):null,st=$('stock'),l=L();if(!ch){if(st.classList.contains('g-scoops'))st.textContent='';st.classList.remove('g-scoops','one-order');st.style.removeProperty('--scoop');return;}const e=r.ext.growDays;
  const open=ch.filter(c=>c.left>0),need=open.reduce((a,c)=>a+c.left,0),short=need-r.stock;
  const t=tr(l.gScoop,{n:Math.max(0,r.stock)})+' · '+ch.map(c=>{if(c.left<=0)return tr(l.gChipDone,{c:c.name});const sc=c.k!=null&&G_BOARD[r.index]?.cards[c.k]?.secs,n=sc?Math.ceil(sc-(r.cfg.time-r.time)):0;/* addendum: the card's full-pay clock on its chip */return tr(l.gChipOf,{c:c.name,d:c.tot-c.left,t:c.tot})+(sc&&n<=0?' · '+l.gChipHalf:'');/* bar B: seconds only in the top bar */}).join(' · ')+(short>0?' · '+tr(l.gChipShort,{n:short}):'');
  if(st.textContent!==t)st.textContent=t;st.classList.add('g-scoops');st.classList.toggle('one-order',!!e.oneOrder);st.style.setProperty('--scoop',Math.round(cap(r.stock/Math.max(1,r.stockMax),0,1)*100)+'%');
  // the −1 by the count, once per scoop spent (a feed tap or a coax)
- if(e.lastStock!=null&&r.stock<e.lastStock&&state==='playing'){const m=document.createElement('span');m.className='scoop-minus';m.textContent=tr(l.gMinus,{n:e.lastStock-r.stock});st.parentElement.appendChild(m);setTimeout(()=>m.remove(),800);}
+ if(e.lastStock!=null&&r.stock<e.lastStock&&state==='playing'){const live=gMinusEl?.isConnected,n=(live?gMinusN:0)+e.lastStock-r.stock,m=live?gMinusEl:document.createElement('span');gMinusN=n;gMinusEl=m;m.className='scoop-minus';m.textContent=tr(l.gMinus,{n});if(!live)st.parentElement.appendChild(m);m.style.animation='none';void m.offsetWidth;m.style.animation='';clearTimeout(gMinusTm);gMinusTm=setTimeout(()=>m.remove(),PACE?2500:800);}/* human pace A3/A6: one marker, held 2.5 s; a quick second scoop adds to it */
  e.lastStock=r.stock;
  if(e.coaxArm&&r.t-e.coaxArm.t<=G_COAX_ARM&&state==='playing'&&!e.swapOffer){const c=$('coach'),m=tr(l.gCoaxHow,{n:Math.max(1,gBubN(r,e.coaxArm.f)),m:gSpare(r)});if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');}
  // 19:02Z change 2: the first coax is taught as a verb: the fish rings, the day pauses until a tap, and the line stays until the first coax or a waited bubble is fed
@@ -1498,7 +1511,7 @@ const growTaleScreen={grow:true,step:0,then:null,render(){const l=L(),st=this.st
  overlay.replaceChildren(h('div',{class:'card g-tale-card'},h('div',{class:'kicker'},l.gTitle+' · '+tr(l.day,{d:1})),
   st===0?gSilUi('g-sil'):h('p',{class:'g-door'},h('span',{class:'small g-notice-kick'},l.gNoticeKick),h('span',{class:'g-notice'},l.gNotice)),
   h('div',{class:'actions'},h('button',{class:'play guarded',type:'button',id:'growNext',disabled:true,on:()=>{if(this.step<1){this.step++;this.render();}else this.then?.();}},l.gTaleGo))));
- const b=overlay.querySelector('#growNext');setTimeout(()=>{if(!b?.isConnected)return;b.disabled=false;b.classList.remove('guarded');b.focus?.({preventScroll:true});},250);}};
+ const b=overlay.querySelector('#growNext');setTimeout(()=>{if(!b?.isConnected)return;b.disabled=false;b.classList.remove('guarded');b.focus?.({preventScroll:true});},500);}};/* human pace A2: no tap in a card's first 0.5 s */
 const gWallUi=(n,teach)=>h('p',{class:'small g-wall-line'},tr(teach?L().gWallTeach:L().gWall,{n}),h('span',{class:'g-wall','aria-hidden':'true'},...Array.from({length:12},(_,i)=>h('i',{class:i<n?'on':null}))));
 gJ3Open=r=>{const e=r.ext.growDays;if(!e||e.j3)return;const line={n:1,type:1,stage:2};r.cfg.order.fish.push(line);e.j3Line=line;r.cfg.goal+=1;r.stock+=G_J3_FOOD;r.stockMax+=G_J3_FOOD;e.filledLeft=-1;
  e.j3=true;e.j3At=r.t;const l=L();if(!r.cfg.tut){e.twistMsg=l.gMoreOrder;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);}sfx('aq_join');hud();};/* bar B: said in the coach line only, no pop */
@@ -1962,5 +1975,20 @@ hook('hud',()=>{const u=document.querySelector('.under');if(showBtn.hidden||inne
    hides (Days 1-3), so with the coach line at most 2 show. A tank-wide pop (900 ms) holds the tag (gPairTag). Registered last, so it runs after every other hud hook */
 hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playing'||!r.cfg.order?.fish?.length)return;const ro=growRoles(r);if(!r.fish.some(f=>gPairTag(r,f,ro))&&!gOneCd(r,r.fish,ro))return;
  const s3=$('gStar3Hud');if(s3&&!s3.dataset.cd)s3.classList.add('aside');});
+/* human pace (SPEC A3, v2 C1): a coach line, once shown, stays readS(text) before another line replaces it (a number ticking in the same
+   line updates at once). A rule line (a twist, e.twistMsg) also stays until the player has tapped or pressed a key since it showed, unless
+   a newer rule line or the out-of-food offer takes its place. Every write to #coach passes here; off play (cards, menus) writes go straight. */
+{const el=$('coach'),d=Object.getOwnPropertyDescriptor(Node.prototype,'textContent'),norm=t=>String(t).replace(/\d+/g,'#');let at=0,rule=false,want=null,tm=0,act=0;
+ const acted=()=>{act=performance.now();};addEventListener('pointerdown',acted,true);addEventListener('keydown',acted,true);
+ const put=v=>{d.set.call(el,v);at=performance.now();const e=run&&run.mode==='grow'&&run.ext.growDays;rule=!!(v&&e&&v===e.twistMsg);want=null;};
+ const retry=()=>{tm=0;if(want!==null)el.textContent=want;};
+ if(PACE)Object.defineProperty(el,'textContent',{configurable:true,get(){return d.get.call(el);},set(v){v=String(v??'');const cur=d.get.call(el);
+  if(v===cur){want=null;return;}
+  if(!cur||state!=='playing'){put(v);return;}
+  if(norm(v)===norm(cur)){d.set.call(el,v);want=null;return;}
+  const e=run&&run.mode==='grow'&&run.ext.growDays,left=at+readS(cur)*1000-performance.now();
+  if(left<=0&&!(rule&&act<at&&!(e&&(v===e.twistMsg||e.swapOffer)))){put(v);return;}
+  want=v;if(!tm)tm=setTimeout(retry,Math.max(left,250)+5);}});
+ if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{pace:{readS,pace:PACE,coach:()=>({shown:d.get.call(el),want,rule,at,act}),calls:()=>({q:gCallQ.map(o=>o.text),end:gCallEnd,quiet:gQuietUntil})}});}
 size();setLang(lang,true);choose(0);show(homeFor('grow'));hud();previous=performance.now();requestAnimationFrame(animate);
 })();
