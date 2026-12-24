@@ -136,6 +136,12 @@ if (API) {
   ok(API.due('c2_end') && API.cluesFirst('c2_end') && v3.hint.c2_0 && !v3.seen.c2_end, 'befriending 樱桃 right after the reveal: the first unseen clue card comes before c2_end');
   ok(API.cluesFirst('c2_end') && v3.hint.c2_1 && API.cluesFirst('c2_end') && v3.hint.c2_2 && !API.cluesFirst('c2_end'), 'then the next clue cards one at a time, then the end may play');
   ok((src.match(/if\(!cluesFirst\(id\)\)playBeat\(id\)/g) || []).length === 2, 'the beat loop and the flush both play unseen clue cards before an end');
+  // A reveal whose key cat is already home never keeps the base go-find button (keyFound falls back to the base cta).
+  for (const [id, key] of [['c2_reveal', 'yinghua'], ['c3_reveal', 'lanbao'], ['c4_reveal', 'jinwu'], ['c5_reveal', 'youling']]) {
+    const ch = id.slice(0, 2); Object.assign(v3.seen, { [ch + '_open']: 1 }); v3.baseKey = { [ch]: 0 }; v3.baseDex = { [ch]: 0 }; store.cats = [{ species: 'tangyuan' }, { species: key }];
+    const b = API.beatFor(id); for (const L of ['zh', 'en']) ok(!/去找|Find |Go find/.test(b[L].cta || '') && !/去找樱桃|Find Blossom/.test(b[L].next || ''), id + ' with its key cat home: button "' + b[L].cta + '" and next line have no go-find (' + L + ')');
+    store.cats = [{ species: 'tangyuan' }];
+  }
   // Clue cards that play after the key cat is home read that way (no "go find" / "get there first").
   const goFind = /去樱花开得最密|得赶在她前面|它会去哪|还守在门口|它正往|Look where the blossoms|Get there first|Where did it go|still guards|heading up/;
   for (const ch of ['c2', 'c4', 'c5']) {

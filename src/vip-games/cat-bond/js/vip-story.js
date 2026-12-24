@@ -1580,13 +1580,15 @@ const TEXT={
     "lines": {
      "3": "樱桃叼着一张签呢。还好，它已经跟你回家了。"
     },
-    "next": "樱桃叼着签回来了。签上写了什么？"
+    "next": "樱桃叼着签回来了。签上写了什么？",
+    "cta": "继续"
    },
    "en": {
     "lines": {
      "3": "Blossom has a slip in her mouth. Good thing she already came home with you."
     },
-    "next": "Blossom came back with the slip in her mouth. What does it say?"
+    "next": "Blossom came back with the slip in her mouth. What does it say?",
+    "cta": "Continue"
    }
   },
   "c4_reveal": {
