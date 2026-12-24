@@ -295,7 +295,8 @@ const PLAY={
 async function playStarbellFirst(page,touch){
   const S=()=>page.evaluate(()=>{const s=window.State?.S||{},me=(s.cats||[]).find(c=>c.protagonist);
     return {firstWin:s.vipRpg?.firstWin||0,won:me?.battlesWon||0,tutorialDone:!!s.tutorialDone,completed:(s.resonance?.completed||[]).length}});
-  const press=async(sel,key)=>{if(!touch)return page.keyboard.press(key);const b=await page.locator(sel).first().boundingBox();if(b)await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2)};
+  // The fight reads held keys once per frame (game.js keydown/keyup set this.keys), so a key is held 90 ms, as a finger would.
+  const press=async(sel,key)=>{if(!touch){await page.keyboard.down(key);await page.waitForTimeout(90);return page.keyboard.up(key)}const b=await page.locator(sel).first().boundingBox();if(b)await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2)};
   await page.waitForFunction(()=>!!window.__game&&!!window.State,null,{timeout:30000});
   await tap(page,page.locator("#intro-start"),touch);
   const slot=page.locator("#intro-slot-panel.is-open #intro-slot-list [data-slot]:not([disabled])").first();
@@ -311,9 +312,10 @@ async function playStarbellFirst(page,touch){
   if(!await page.evaluate(()=>__game.scene==="battle"))throw new Error("starbell: fight 1 never started");
   const end=Date.now()+150000;let lastDodge=0;
   while(Date.now()<end&&await page.evaluate(()=>__game.scene==="battle"&&!__game.battle?.done)){
-    const st=await page.evaluate(()=>{const b=__game.battle,c=b.coach,L=b.regionalCombat?.lunge,me=b.me?.();
+    const st=await page.evaluate(()=>{const b=__game.battle;if(!b)return {gone:true};const c=b.coach,L=b.regionalCombat?.lunge,me=b.me?.();
       const on=id=>{const el=document.getElementById(id);if(!el||el.hidden||el.disabled)return false;const r=el.getBoundingClientRect(),cs=getComputedStyle(el);return r.width>0&&r.height>0&&cs.visibility!=="hidden"&&cs.display!=="none"};
       return {coach:c?.steps?.[c.i]?.key||null,open:!!b._vipLungeOpen,L:L&&{ph:L.phase,t:L.t||0},cd:me?.dodgeCd||0,dodge:on("mv-dodge"),basic:on("mv-basic")}});
+    if(st.gone){await page.waitForTimeout(200);continue} // the fight is closing
     let did=false;
     if(st.dodge&&st.coach==="dodge"&&Date.now()-lastDodge>900)did=true; // the practice ring: a second try always counts
     else if(st.dodge&&st.open&&st.L&&(st.L.ph==="dash"||st.L.ph==="glow"&&st.L.t<=.3)&&st.cd<=0)did=true; // the ring has closed in
