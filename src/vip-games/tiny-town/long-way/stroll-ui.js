@@ -1422,7 +1422,7 @@ function stripName(txt,name){if(name&&txt.indexOf(name)===0)return txt.slice(nam
 function storyCall(fn,...xs){const Y=G.LongWayStory;if(!Y||typeof Y[fn]!=='function')return null;try{return Y[fn](...xs)}catch(_){return null}}
 function storyOf(kind,a,b){const Y=G.LongWayStory;if(!Y)return null;try{const r=kind==='morning'?Y.morning(a):Y.evening(a,b);
   /* story rev 2: the arc's reveal joins the morning after its first line; on an arc evening its reveal and cliffhanger come first (a tap can close the card early), then at most 3 of the day's lines */
-  if(r&&Array.isArray(r.lines)&&Y.arcLines){const d=kind==='morning'?((a&&a.dayIndex)||0):(a&&(a.dayIndex!=null?a.dayIndex:a.day))||0,x=Y.arcLines(d,kind==='morning'?a:b);
+  if(r&&Array.isArray(r.lines)&&Y.arcLines){const d=kind==='morning'?((a&&a.dayIndex)||0):(a&&(a.dayIndex!=null?a.dayIndex:a.day))||0,x=kind==='morning'?Y.arcLines(d,a):Y.arcLines(d,b,a);
     if(kind==='morning'&&x.am.length)r.lines.splice(1,0,...x.am);else if(kind!=='morning'&&x.pm.length){const base=r.lines.slice();while(base.length>3)base.splice(1,1);r.lines=x.pm.concat(base)}}
   return r}catch(_){return null}}
 function storyHTML(sy){if(!sy||!arr(sy.lines).length)return '';
