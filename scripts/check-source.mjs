@@ -393,6 +393,7 @@ await import('./check-elsewhere-vip-maldives.mjs');
 await import('./check-elsewhere-vip-paris.mjs');
 await import('./check-elsewhere-vip-tokyo.mjs');
 await import('./check-elsewhere-vip-picker.mjs');
+await import('./test-elsewhere-vip-thread.mjs');
 await import('./check-skill-registry-drift.mjs');
 await import('./check-pawsibly.mjs');
 await import('./test-pawsibly-vip-pounce.mjs');
