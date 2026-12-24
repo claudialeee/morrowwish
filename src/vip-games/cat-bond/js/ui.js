@@ -3341,8 +3341,11 @@ const UI = {
     const english=window.MorrowwishI18n?.get?.()!=='zh';
     const firstAdventure=(State.S.catchCount||0)===1;
     const name=GameData.speciesName(wildSp);
+    // A 2nd cat of a breed you already had is a new individual but not a new 图鉴 kind: say so (VIP live run 12-24).
+    const repeat=!reunion&&(State.S.cats||[]).filter(cat=>cat.species===wildSp.id).length>=2;
     const headline=reunion
       ?(english?'A familiar friend returns!':'老朋友又来啦！')
+      :repeat?(english?'Another '+name+' joined!':'又一只'+name+'加入啦！')
       :wildSp.rarity==='SSR'?(english?'Legendary companion captured!':'传说伙伴收服成功！'):(english?'A new friend joined!':'新伙伴加入啦！');
     const goalText=status.next===null
       ?(english?'Every breed discovered!':'全部品种已收集！')

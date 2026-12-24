@@ -1593,6 +1593,40 @@ const TEXT={
     "text": "The slip you took back is pinned to the gate: \"The one you wait for will come back.\""
    }
   }
+ },
+ "keyFound": {
+  "c2_reveal": {
+   "zh": {
+    "lines": {
+     "3": "樱桃叼着一张签呢。还好，它已经跟你回家了。"
+    },
+    "next": "樱桃把那张祈愿签带回来了。",
+    "cta": "看看那张签"
+   },
+   "en": {
+    "lines": {
+     "3": "Blossom has a slip in her mouth. Good thing she already came home with you."
+    },
+    "next": "Blossom brought the wish slip home.",
+    "cta": "Look at the slip"
+   }
+  },
+  "c4_reveal": {
+   "zh": {
+    "next": "幽幽在等柯琳，那月月在等谁？焰焰已经在你身边了。"
+   },
+   "en": {
+    "next": "Wisp waits for Corinne. Then who is Luna waiting for? Ember is already by your side."
+   }
+  },
+  "c5_reveal": {
+   "zh": {
+    "next": "幽幽已经和你交上朋友，旧门就要打开了。"
+   },
+   "en": {
+    "next": "Wisp is already your friend. The old door is about to open."
+   }
+  }
  }
 };
 // Before i18n.js loads, follow the page language so the title never flashes the other language.
@@ -1697,6 +1731,9 @@ function playBeat(id){
  if(id.endsWith('_open')){v.base[ch]=kinds();v.baseKey=v.baseKey||{};if(KEY[ch]){v.baseKey[ch]=countOf(KEY[ch]);v.baseDex=v.baseDex||{};v.baseDex[ch]=dexOf(KEY[ch]);}}
  let beat=TEXT.beats[id];
  // Chapter 2's choice (the wish slip) pays off in chapter 4: 柯琳 remembers what you did.
+ // A reveal that lands after its key cat is already befriended (e.g. 樱桃 as the 2nd new kind) drops its "go find" lines.
+ if(id.endsWith('_reveal')&&keyNew(ch)&&TEXT.keyFound?.[id]){const k=TEXT.keyFound[id],swap=(b,kk)=>({...b,...(kk.next?{next:kk.next}:{}),...(kk.cta?{cta:kk.cta}:{}),lines:b.lines.map((l,i)=>kk.lines&&kk.lines[i]?{...l,text:kk.lines[i],ifLore:undefined}:l)});
+  beat={zh:swap(beat.zh,k.zh),en:swap(beat.en,k.en)};}
  if(id==='c4_reveal'&&v.slip&&TEXT.echo[v.slip])beat={zh:{...beat.zh,lines:[...beat.zh.lines,TEXT.echo[v.slip].zh]},en:{...beat.en,lines:[...beat.en.lines,TEXT.echo[v.slip].en]}};
  const isLast=id==='c5_end',isSlip=id==='c2_end';
  showCard(beat,{id,chapter:chapterName(ch),choice:isLast?TEXT.choice:isSlip?TEXT.choice2:null,done:pick=>{
@@ -1753,6 +1790,8 @@ function letterLine(){
 // ---------- the title block and the yard pill ----------
 function titleBlock(){
  const intro=document.getElementById('intro');if(!intro||!S())return;
+ // The one-step start tip is for a first visit only; once the first friend is made it is noise (VIP live run 12-24).
+ const tip=intro.querySelector('.intro-guide');if(tip)tip.hidden=!!V()?.seen?.c1_note;
  let el=document.getElementById('cbs-title');
  if(!el){el=document.createElement('div');el.id='cbs-title';const g=intro.querySelector('.intro-guide');(g?.parentNode||intro).insertBefore(el,g||null);}
  const E=en(),v=V(),k=kinds(),ch=curChapter();
