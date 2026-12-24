@@ -105,8 +105,49 @@ check('supervisor r1 + director 02:08Z: endings agree with canon, secrets are ho
  assert.doesNotMatch(JSON.stringify(P.ENDINGS),/想起了一半|雾蒙蒙/,'B-04: you already remember everything');
  assert.match(P.secretLine(['月镜书库','Moonmirror'],['三叶书签','x'],false,true,true),/等星铃修好，再回来找/);
  const W0=read('../game/js/rpg/win-card.mjs');assert.match(W0,/RANK\[k\]>RANK\[R\.ending\]/);assert.match(W0,/later=\(c\.id==="library"\|\|c\.id==="starfall"\)/);
- const fin=P.chapterById('finale');assert.equal(fin.after.length,4);assert.match(fin.after[0][0],/噬忆兽/);assert.match(fin.after[1][0],/也回到了你身上/,'the title promise (remember who you are) is paid off');assert.match(fin.after[2][0],/谁的记忆都没少/);assert.match(fin.question[0],/我还能来这里吗/);
+ const fin=P.chapterById('finale');assert.equal(fin.after.length,5);assert.match(fin.after[0][0],/噬忆兽/);assert.match(fin.after[1][0],/也回到了你身上/,'the title promise (remember who you are) is paid off');assert.match(fin.after[2][0],/谁的记忆都没少/);assert.match(fin.question[0],/我还能来这里吗/);
  assert.match(read('../game/js/main.js'),/cb-intro-want/);assert.match(read('../game/index.html'),/id="cb-intro-want">爪子里的小铃还在响。修好星铃/);
  const rc=read('../game/js/resonance/regional-combat.mjs');for(const n of ['古根巨兽','裂风幻兽','星蚀幻灵'])assert.ok(rc.includes('凝成了'+n),n+' first-sight line');
 });
+// Runtime (supervisor r5 #3/#5): the real install() listener, a fake window and localStorage.
+{
+ const byId=new Map();const mk=tag=>{const e={tag,children:[],className:'',textContent:'',style:{},attrs:{},parent:null,append(...k){for(const c of k){c.parent=e;e.children.push(c);if(c.id)byId.set(c.id,c);}},replaceChildren(...k){e.children=[];e.append(...k);},remove(){if(e.parent)e.parent.children=e.parent.children.filter(x=>x!==e);if(byId.get(e.id)===e)byId.delete(e.id);},setAttribute(k,v){e.attrs[k]=v;},focus(){},prepend(x){x.parent=e;e.children.unshift(x);},after(){},onclick:null};let id='';Object.defineProperty(e,'id',{get:()=>id,set:v=>{id=v;byId.set(v,e);}});return e;};
+ const doc={head:mk('head'),body:mk('body'),createElement:mk,getElementById:k=>byId.get(k)||null,querySelector:()=>null,addEventListener(){}};
+ const H={},timers=[],store=new Map();
+ const S={resonance:{completed:['harbor:H-05','finale:B-04','epilogue:E-03']},vipRpg:{v:1,firstWin:1,skye:'go',ending:'true'},vipChimes:{memories:['first-bell']},cats:[{protagonist:true,level:5}]};
+ const win={document:doc,State:{S,save(){return {ok:true};}},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},addEventListener:(k,f)=>{(H[k]??=[]).push(f);},setInterval:()=>1,setTimeout:(f)=>{timers.push(f);return timers.length;},clearTimeout(){},Battle:{CaptureBattle:function(){}},CustomEvent:function(){},dispatchEvent(){},__game:{scene:'map',battle:null}};
+ globalThis.MorrowwishI18n={get:()=>'zh'};W.install(win);const fire=()=>H['cat-bond-resonance-changed'].forEach(f=>f());
+ const drain=async()=>{for(let k=0;k<20;k++){const t=timers.splice(0);for(const f of t)f();await new Promise(r=>setTimeout(r,20));}};
+ // Real delivery (supervisor r6 #1): at boot one resonance event arrives on the empty default state; Continue runs State.load,
+ // which replaces S and sends ONLY cat-bond-active-save-changed. No resonance event follows.
+ const load=x=>{win.State.S=x;(H['cat-bond-active-save-changed']||[]).forEach(f=>f());};
+ const hook=JSON.stringify(P.chapterById('finale').question);
+ win.State.S={resonance:{completed:[]},cats:[]};fire();
+ store.set(W.RECAP_KEY,hook);load(S);await drain();
+ assert.deepEqual(JSON.parse(store.get(W.RECAP_KEY)),[...P.ENDINGS.true.recap],'loaded ended save: 上次 = ending line, with no resonance event');n++;
+ // a save that finished before endings existed (no vipRpg.ending): its Echoes decide the ending; only the line, no card
+ const old={resonance:{completed:['harbor:H-05','finale:B-04','epilogue:E-03']},vipRpg:{v:1,firstWin:1},vipChimes:{memories:['first-bell','tide-promise','root-nap','lantern-night']},cats:[{protagonist:true,level:9}]};
+ store.set(W.RECAP_KEY,hook);load(old);await drain();
+ assert.equal(old.vipRpg.ending,'home');assert.deepEqual(JSON.parse(store.get(W.RECAP_KEY)),[...P.ENDINGS.home.recap],'pre-ending save: 上次 = its ending line');assert.equal(doc.getElementById('sb-rpg-card'),null,'no card on load');
+ n++;
+ // a save that has not reached the ending keeps its chapter hook
+ const mid={resonance:{completed:['harbor:H-05','forest:R-04']},vipRpg:{v:1,firstWin:1},vipChimes:{memories:[]},cats:[{protagonist:true,level:5}]};
+ store.set(W.RECAP_KEY,hook);load(mid);await drain();assert.equal(store.get(W.RECAP_KEY),hook,'unfinished save keeps its line');assert.equal(mid.vipRpg.ending,undefined);n++;
+ // a save reaching E-03 now: the ending card plays and 上次 becomes that ending's line
+ const S2={resonance:{completed:['harbor:H-05']},vipRpg:{v:1,firstWin:1,skye:'draw'},vipChimes:{memories:['first-bell','tide-promise','root-nap','lantern-night','two-cans']},cats:[{protagonist:true,level:5}]};
+ const t=[];const walk=e=>{if(e.textContent)t.push(e.textContent);e.children.forEach(walk);};const card=()=>{t.length=0;const r=doc.getElementById('sb-rpg-card');if(r)walk(r);return r;};const tap=async r=>{(function f(e){return e.className==='rc-go'?e:e.children.map(f).find(Boolean);})(r).onclick();await drain();};
+ load(S2);fire();
+ // B-04 in play: the finale card plays one beat per tap (7), then its face, then closes
+ S2.resonance.completed=[...S2.resonance.completed,'finale:B-04'];fire();await drain();
+ const fin=P.chapterById('finale'),beats=[fin.answer.line,fin.reveal.line,...fin.after];
+ for(let k=0;k<beats.length;k++){const r=card();assert.ok(r,'beat '+(k+1)+' on screen');assert.ok(t.includes(beats[k][0]),'beat '+(k+1)+' is its own tap');assert.ok(t.includes((k+1)+'/'+beats.length));await tap(r);}
+ {const r=card();assert.ok(t.includes(fin.question[0])&&t.includes(fin.title[0]),'finale face: title + hook');assert.deepEqual(JSON.parse(store.get(W.RECAP_KEY)),[...fin.question]);await tap(r);assert.equal(card(),null);}n++;
+ // E-01..E-03 later: the ending card plays and 上次 becomes that ending's line
+ S2.resonance.completed=[...S2.resonance.completed,'epilogue:E-01','epilogue:E-02','epilogue:E-03'];fire();await drain();
+ assert.equal(S2.vipRpg.ending,'home');assert.deepEqual(JSON.parse(store.get(W.RECAP_KEY)),[...P.ENDINGS.home.recap],'fresh ending: 上次 = ending line');
+ card();assert.ok(t.includes(P.ENDINGS.home.title[0]),'ending card shown');assert.ok(t.includes(P.SKYE_END.draw[0]),'Skye answers the draw pick');n++;
+ for(const c of P.CHAPTERS)for(const l of [c.answer.line,c.reveal.line,...(c.after||[])]){assert.ok(((l[0].match(/[：:]「/g)||[]).length)<=1,c.id+': one speaker per beat: '+l[0]);assert.ok(((l[1].match(/\w: "/g)||[]).length)<=1,c.id+': one speaker per beat (en): '+l[1]);}n++;
+ {const en=[];for(const L of P.LANDS)for(const f of [false,true])for(const l of [false,true])en.push(P.secretShort(L,f,false,l));for(const h of [0,3,8])for(const r of [false,true])en.push(P.echoShort(h,null,false,r));
+  for(const t of en)assert.ok(t.split(/\s+/).filter(w=>/\w/.test(w)).length<=10&&!/[\u4e00-\u9fff]/.test(t),'en short line stays short and English: '+t);}n++;
+}
 console.log('story-14: '+n+' checks passed');
