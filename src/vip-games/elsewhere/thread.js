@@ -37,11 +37,17 @@ const LETTERS=[
  {id:"amalfi-gino",life:"amalfi",from:L("吉诺","Gino"),about:L("今年的晚宴，他又多搬了一把椅子。","at this year's dinner he carried up one chair too many again."),
   lines:[L("今年的晚宴，我还是多搬了一把小椅子。","For this year's dinner I still carried up one extra little chair."),L("习惯了，改不掉。","Old habit. I can't break it."),L("露琪亚说，这样挺好。","Lucia says that's fine.")]},
  {id:"maldives-aisha",life:"maldives",from:L("艾莎","Aisha"),about:L("她又潜到了岛底。","she dived under the island again."),
-  lines:[L("今天我又潜到了岛底。","Today I dived under the island again."),L("绳子上的东西，长得比去年快。","What grows on the ropes is growing faster than last year."),L("舅公要是看见，会笑的。","Your great-uncle would have smiled.")]},
- {id:"paris-thomas",life:"paris",from:L("托马","Thomas"),about:L("咖啡馆靠窗的位子，今天坐着别人。","someone else sat in the café's window seat today."),
+  lines:[L("今天我又潜到了岛底。","Today I dived under the island again."),L("绳子上的东西，长得比去年快。","What grows on the ropes is growing faster than last year."),L("舅公要是看见，会笑的。","Your great-uncle would have smiled.")],
+  // The warm letter needs kept ropes (home, moonlit). After only cut-rope or wrong-clue nights she writes plainly.
+  alt:{when:v=>!v.found.some(e=>e==="home"||e==="moonlit"),
+   lines:[L("今天我又潜到了岛底。","Today I dived under the island again."),L("留下的绳子上，东西还在长。","On the ropes that stayed, things are still growing."),L("下次来，我带你下去看。","Next time you come, I'll take you down to see.")]}},
+ {id:"paris-thomas",life:"paris",from:L("托马","Thomas"),about:L("咖啡馆靠窗的位子，坐了别人。","someone else took the café's window seat."),
   lines:[L("咖啡馆那个靠窗的位子，今天坐着别人。","Someone else sat in the café's window seat today."),L("我还是给他留了一杯。","I still kept a cup for him."),L("习惯这种东西，比咖啡还难戒。","Habits are harder to quit than coffee.")]},
  {id:"moon-bell",life:"moon",from:L("贝尔太太","Mrs. Bell"),about:L("她想问问你录音的事。","she wants to ask about the recording."),
-  lines:[L("那段录音，你听完了吗？","Did you listen to the whole tape?"),L("后半句，才是她真正想说的。","The second half was what she really meant."),L("这是我活到这把年纪才明白的。","It took me this long to learn that.")]},
+  lines:[L("那段录音，你听完了吗？","Did you listen to the whole tape?"),L("后半句，才是她真正想说的。","The second half was what she really meant."),L("这是我活到这把年纪才明白的。","It took me this long to learn that.")],
+  // After the Moon secret (who she is), the tape is already explained: she writes about the photo instead.
+  alt:{when:v=>!!v.secret,about:L("她想跟你说说那张旧照片。","she wants to tell you about the old photo."),
+   lines:[L("办公室墙上那张旧照片里，另一个宇航员是我。","In the old photo on the office wall, the other astronaut is me."),L("第一次登月，是我们两个。","The first landing was the two of us."),L("这一次，换你替她照看客人。","This time it's you who looks after her guests.")]}},
  {id:"tokyo-riko",life:"tokyo",from:L("莉子","Riko"),about:L("她要开自己的第一场演出了。","she is about to play her first show of her own."),
   lines:[L("下周，我要开自己的第一场演出了。","Next week I play my first show of my own."),L("只有三百个座位。","Only three hundred seats."),L("我答应自己，一个音都不对口型。","I promised myself not to lip-sync a single note.")]},
  {id:"amalfi-lucia",life:"amalfi",from:L("露琪亚","Lucia"),about:L("她终于写下了一份配方。","she finally wrote a recipe down."),
@@ -85,6 +91,8 @@ const UI={
  left:L("还差 %n 行。","%n lines to go."),
  left1:L("还差最后 1 行。","One line to go."),
  go:L("去%p","Go to %p"),
+ begin:L("从%p开始","Start in %p"),
+ nextUp:L("下一段人生：%p","Next life: %p"),
  again:L("这一行，早已在信上（%n / 5）","This line is already on the letter (%n / 5)"),
  writes:L("今天的信已经读过了。明天早上，还会有一封。","Today's letter is read. Another comes tomorrow morning."),
  first:L("回到大厅，今天的信已经在等你。","Back in the lobby, today's letter is waiting.")};
@@ -100,6 +108,10 @@ function save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch{}}
 const done=id=>!!window.ElsewhereLife?.album(id,"en")?.found;
 function dayIndex(now){const d=now||new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)}
 const byId=id=>LETTERS.find(x=>x.id===id);
+// A letter can vary with what the player found in its life (alt.when reads that life's save).
+function lifeSave(id){try{const v=JSON.parse(localStorage.getItem("elsewhere_life_"+id+"_v1")||"null");if(v&&Array.isArray(v.found))return v}catch{}return {found:[],secret:false}}
+// The variant is fixed the first time a letter is shown (its P.S. or the letter), so the P.S. and the letter agree.
+function pick(x,d){const a=x.alt;let on=false;if(a){d.alts=d.alts||{};if(!(x.id in d.alts)){d.alts[x.id]=!!a.when(lifeSave(x.life));save(d)}on=d.alts[x.id]}return on?{about:a.about||x.about,lines:a.lines}:{about:x.about,lines:x.lines}}
 // The next letter not yet delivered from a life the player has finished.
 const nextLetter=d=>LETTERS.find(x=>!d.read.includes(x.id)&&shown().includes(x.life)&&done(x.life))||null;
 // One letter a day: on the first look of a calendar day with a finished life, the next letter arrives.
@@ -112,13 +124,15 @@ function state(now){const ids=shown(),got=ids.filter(done),d=sync(now);if(!d.nex
 function hook(id,lg){return HOOK[id]?T(HOOK[id],lg):""}
 // The first life not yet lived, in lobby order.
 function nextLife(){return shown().find(x=>!done(x))||null}
-function psLine(d,lg){const n=due(d);if(n)return U("ps",lg,{w:T(n.from,lg),p:T(NAME[n.life],lg),a:T(n.about,lg)});
+// The lobby's main button follows the thread: the first unlived life (null once all five are lived).
+function startButton(lg){const id=nextLife();if(!id)return null;return {id,label:U(shown().some(done)?"nextUp":"begin",lg,{p:nm(id,lg)})}}
+function psLine(d,lg){const n=due(d);if(n)return U("ps",lg,{w:T(n.from,lg),p:T(NAME[n.life],lg),a:T(pick(n,d).about,lg)});
  const l=nextLife();return l?U("psLife",lg,{p:nm(l,lg)}):U("psDone",lg)}
 // With no letter today: the promise of one, or (once letters have come) what brings the next.
 const quiet=(d,lg)=>!d.read.length?U("mailNone",lg):nextLife()?U("waitLife",lg,{p:nm(nextLife(),lg)}):U("allIn",lg);
 function letterHtml(st,lg){const x=st.today;if(!x)return st.d.read.length?'<div class="ew-mail"><p><b>'+esc(U("mailCount",lg,{n:st.d.read.length}))+'</b></p><p class="ew-thread-how">'+esc(quiet(st.d,lg))+'</p></div>':'';
  return '<details class="ew-mail" open><summary><b>'+esc(U("mail",lg,{w:T(x.from,lg),p:T(NAME[x.life],lg)}))+'</b><span>'+esc(U("mailCount",lg,{n:st.d.read.length}))+'</span></summary>'+
-  x.lines.map(l=>'<p>'+esc(T(l,lg))+'</p>').join("")+'<p class="ew-mail-ps">'+esc(psLine(st.d,lg))+'</p>'+
+  pick(x,st.d).lines.map(l=>'<p>'+esc(T(l,lg))+'</p>').join("")+'<p class="ew-mail-ps">'+esc(psLine(st.d,lg))+'</p>'+
   '<p class="ew-mail-note"><small>'+esc(U("note",lg))+'</small><br>'+esc(T(NOTES[Math.min(st.d.read.length,NOTES.length)-1],lg))+'</p><p class="ew-thread-how">'+esc(U("notesHow",lg))+'</p></details>'}
 // The lobby panel: today's letter, then the unsigned letter so far.
 function lobbyHtml(lg,now){
@@ -143,5 +157,5 @@ function endHtml(id,lg,now,o={}){
  return '<div class="ew-thread-end"><p class="lf-meta">'+esc(U(o.first===false?"again":"gained",lg,{n:got.length}))+'</p><p class="ew-thread-line">'+(lg==="zh"?"「":"“")+esc(T(LINE[id],lg))+(lg==="zh"?"」":"”")+'</p>'+
   '<p class="lf-meta">'+esc(waiting?U("first",lg):after)+'</p>'+
   (all?'<p class="ew-thread-sign">'+SIGN.map(x=>esc(T(x,lg))).join('<br>')+'</p>':'<p class="ew-thread-next">'+esc(U(left.length===1?"left1":"left",lg,{n:left.length}))+'</p><button type="button" class="big-btn ew-go" data-world="'+nx+'">'+esc(U("go",lg,{p:nm(nx,lg)}))+'</button>')+'</div>'}
-window.ElsewhereThread={ORDER,HOOK,LINE,SIGN,LETTERS,NOTES,UI,hook,lobbyHtml,todayLine,endHtml,nextLife,state,sync,KEY};
+window.ElsewhereThread={ORDER,HOOK,LINE,SIGN,LETTERS,NOTES,UI,hook,lobbyHtml,todayLine,endHtml,nextLife,startButton,state,sync,KEY};
 })();
