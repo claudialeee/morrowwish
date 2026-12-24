@@ -106,12 +106,12 @@ const T={
   title:{en:'Gone to the Sea',zh:'辞职去海边'},
   sub:{en:'Nobody needs you anywhere, ever again.',zh:'再也没人需要你去哪儿了。'},
   classic:{en:'Classic town',zh:'经典小镇'},sunday:{en:'Forever Sunday',zh:'永远的星期天'},
-  heroTitle:{en:'Step outside and follow your nose',zh:'出门走走，跟着鼻子走'},
+  heroTitle:{en:'Sick of work? Quit. Move to the sea.',zh:'不想上班？辞职，去海边。'},
   heroH:{en:'How a day goes',zh:'一天怎么过'},heroS1:{en:'Follow a smell, a sound or a glint to a moment in town.',zh:'跟着一股香味、一阵声音或一点闪光，走到镇上的某个时刻。'},heroS2:{en:'Hold the big button to savour it. Switch senses to keep the streak going.',zh:'按住大按钮慢慢品。换一种感觉，连击就不断。'},heroS3:{en:'Be home while the lanterns are lit. Each day brings new moments, people and ways.',zh:'灯笼亮着的时候回到家。每天都有新的时刻、新的人和新的路。'},heroFound:{en:'Moments found so far: {n} of {m}',zh:'目前发现的时刻：{n} / {m}'},
   heroText:{en:'You quit. You took the slow train to the sea, to a little town where nobody works any more. Smell the bread, hear the gulls, follow whatever pulls you, stay as long as you like, and walk home under the lanterns.',zh:'你辞职了，坐慢车来到海边。这个小镇已经没人上班了。闻着面包香，听着海鸥叫，被什么吸引就往哪儿走，想待多久就待多久，再踩着灯笼的光回家。'},
   heroBack:{en:'The town kept your step warm.',zh:'小镇给你留着台阶上那块暖和的地方。'},
   // game-craft F4: one short line before the first move; the rest is taught in play
-  heroOne:{en:'You quit. Wander the seaside town; be home by lantern light.',zh:'辞职了。跟着鼻子逛海边小镇，灯笼亮着时回家。'},
+  heroOne:{en:'Throw your phone in the sea. Live by your own clock.',zh:'把手机扔进海里，去海边小镇过自己的日子。'},
   tInviteDay1:{en:'{p}: {x}',zh:'{p}：{x}'},
   start:{en:'Step outside',zh:'出门走走'},cont:{en:'Continue · day {d}',zh:'继续 · 第 {d} 天'},
   studioHome:{en:'← Morrow Wish',zh:'← Morrow Wish 首页'},chainShort:{en:'Chain ×{n} · {w}',zh:'连击 ×{n} · {w}'},
@@ -1520,7 +1520,7 @@ function renderModal(){
 function renderTitle(){
   return '<section class="lw-panel lw-hero nz-hero"><img class="lw-backdrop" src="'+SCENE+'" alt="" aria-hidden="true"><div class="lw-hero-in">'+
     (P&&G.LongWayStory?'<p class="lw-eyebrow">'+esc(tr(G.LongWayStory.title(P)))+'</p>':'')+
-    '<h2>'+esc(t('heroTitle'))+'</h2><p>'+esc(t(P?'heroBack':'heroOne'))+'</p>'+
+    '<h2>'+esc(t('heroTitle'))+'</h2><p>'+esc((()=>{/* story rev 2: a returning player sees tomorrow\'s open question (the last evening\'s cliffhanger) */const q=P&&G.LongWayStory&&G.LongWayStory.tease?G.LongWayStory.tease(P):null;return q?tr(q):t(P?'heroBack':'heroOne')})())+'</p>'+
     ''+
     '<div class="lw-actions">'+btn('start',P?fmt('cont',{d:P.dayIndex+1}):t('start'),'primary')+(P?btn('journal',t('journalBtn')):'')+'</div></div></section>'+
     /* tt-10 fix round (bar B, screen 001): the start page keeps one line; the how-a-day box and the sense goal are gone */
