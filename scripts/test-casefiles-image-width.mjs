@@ -41,7 +41,8 @@ const dir=screenshots;if(dir)await mkdir(dir,{recursive:true});
 // A window W device px wide at zoom z lays out W/z CSS px at devicePixelRatio z (what Chrome's zoom does).
 const fails=[],served=new Set();let checks=0;
 // The cover, its image, the content box of the column it sits in, every text block that reads with it
-// (the overview, acts, clue and roles; the recap below the desk is runRevealWidthCheck's), and every
+// (the overview, acts, clue and roles; on desktop the recap below the desk is runRevealWidthCheck's,
+// on phones, where the column is the whole page, it stays in this flow too), and every
 // full line of Chinese text in those blocks.
 const measure=reading=>{
   const out=[],px=v=>parseFloat(v)||0,box=e=>{const b=e.getBoundingClientRect();return {s:(e.id?'#'+e.id:'')+(e.className?'.'+String(e.className).split(' ')[0]:'')||e.tagName.toLowerCase(),l:b.left,r:b.right};};
@@ -157,15 +158,17 @@ return checks;
 
 // The end-of-case recap (#reveal) spans the page's full text width, not the cover's column:
 // its edges sit on the .wrap content box's edges and on the whole two-column desk's edges (clues and questions together), centred in the window, at least 85% of a
-// window up to 1280 px wide; every recap section spans it and has text reaching its right
-// edge (no narrow column hugging the left), and every full line of Chinese recap text ends on
+// window up to 1280 px wide; every recap section spans it and its rendered text (line boxes,
+// not element boxes) reaches its right edge (no narrow column hugging the left), and every full line of Chinese recap text ends on
 // its own block's right edge. zh and en (a translated page) alike; no horizontal scroll.
 // By hand: CASEFILES_CHECK=reveal node scripts/test-casefiles-image-width.mjs
 // (CASEFILES_IMAGE_CASES, CASEFILES_REVEAL_WIDTHS narrow it; CASEFILES_SCREENSHOTS=<dir> saves each recap).
-export async function runRevealWidthCheck({cases=all(),windows='1280,390,320',screenshots}={}){
+export const REVEAL_WINDOWS='320,390,959,960,1024,1280,1440,1920';
+export async function runRevealWidthCheck({cases=all(),windows=REVEAL_WINDOWS,screenshots}={}){
 const login=await c('/casefiles12/unlock',{method:'POST',headers:{Origin:host,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code:key})});
 const auth={headers:{Cookie:login.headers.get('Set-Cookie').split(';')[0]}};
 const pick=list(cases);
+if(!pick.length)throw Error('no twelve-case pages packed');
 for(const slug of pick)if(!Object.hasOwn(CASEFILES_CONTENT.selected,slug))throw Error('not a packed twelve-case case: '+slug);
 const {chromium}=createRequire(import.meta.url)('playwright');
 const channel=process.env.CASEFILES_BROWSER_CHANNEL;
@@ -178,8 +181,11 @@ const measure=reading=>{
   const d=R(document.getElementById('desk'));
   const out={desk:{l:d.left,r:d.right},vw:document.documentElement.clientWidth,wrap:{l:w.left+px(ws.paddingLeft),r:w.right-px(ws.paddingRight)},rev:{l:r.left,r:r.right},scroll:document.documentElement.scrollWidth-document.documentElement.clientWidth,parts:[],lines:[]};
   for(const s of rev.querySelectorAll(':scope>.rv')){
-    const b=R(s),reach=Math.max(...[...s.querySelectorAll('p,li,h4,.review,b,span')].filter(e=>e.getClientRects().length).map(e=>R(e).right));
-    out.parts.push({s:name(s),l:b.left,r:b.right,reach});
+    // How far its text actually runs: the right edge of every rendered line box of text in the section.
+    let reach=-Infinity;const tw=document.createTreeWalker(s,NodeFilter.SHOW_TEXT),rg=document.createRange();
+    for(let n=tw.nextNode();n;n=tw.nextNode()){if(!n.data.trim()||n.parentElement.closest('h3'))continue;rg.selectNodeContents(n);for(const b of rg.getClientRects())if(b.width)reach=Math.max(reach,b.right);}
+    const b=R(s);
+    out.parts.push({s:name(s),l:b.left,r:b.right,reach:Number.isFinite(reach)?reach:null});
   }
   for(const p of rev.querySelectorAll(reading)){
     if(!p.getClientRects().length||!p.matches(':lang(zh)'))continue;
@@ -227,7 +233,8 @@ try{
       if(m.parts.length<2)bad.push('recap has '+m.parts.length+' sections');
       for(const p of m.parts){
         if(!near(p.l,m.rev.l)||!near(p.r,m.rev.r))bad.push('section '+p.s+' '+f(p.l)+'..'+f(p.r)+' vs recap '+f(m.rev.l)+'..'+f(m.rev.r));
-        if(m.rev.r-p.reach>2)bad.push('section '+p.s+' text stops '+f(m.rev.r-p.reach)+'px short of the right edge');
+        if(p.reach===null)bad.push('section '+p.s+' has no text below its heading');
+        else if(m.rev.r-p.reach>2)bad.push('section '+p.s+' text stops '+f(m.rev.r-p.reach)+'px short of the right edge');
       }
       const short=m.lines.filter(x=>x.short>2||x.short<-0.5);
       if(lang==='zh'&&!m.lines.length)bad.push('no full Chinese recap lines measured');
@@ -252,7 +259,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]).href){
     console.log('Twelve-case cover width: '+checks+' checks: cover and its text blocks share one column at 3:2, Chinese lines meet its edge, English left-aligned, no horizontal scroll.');
   }
   if(e.CASEFILES_CHECK!=='cover'){
-    const checks=await runRevealWidthCheck({cases:e.CASEFILES_IMAGE_CASES||all(),windows:e.CASEFILES_REVEAL_WIDTHS||'1280,390,320',screenshots:e.CASEFILES_SCREENSHOTS});
+    const checks=await runRevealWidthCheck({cases:e.CASEFILES_IMAGE_CASES||all(),windows:e.CASEFILES_REVEAL_WIDTHS||REVEAL_WINDOWS,screenshots:e.CASEFILES_SCREENSHOTS});
     console.log('Twelve-case recap width: '+checks+' checks: the recap spans the page text width, centred, every section filled to its right edge, Chinese lines justified, no horizontal scroll.');
   }
 }

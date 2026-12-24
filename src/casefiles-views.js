@@ -236,10 +236,10 @@ const ROLE_CSS=BASE_CSS+flat(`
 .foot>*{grid-column:1;min-width:0}
 .reveal h2{font-size:2rem}
 .rv-ending p{font-size:18px;line-height:1.9}
-.reveal :is(.rel,.fore){display:grid;grid-template-columns:repeat(auto-fit,minmax(20rem,1fr));gap:0 40px}
-.rv-review{display:grid;grid-template-columns:repeat(auto-fit,minmax(24rem,1fr));gap:0 40px;align-items:start}
+.reveal .fore{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:0 40px}
+/* Two cards a row: each act's 第一题 and 第二题 sit side by side, at any font size. */
+.rv-review{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;align-items:start}
 .rv-review>h3{grid-column:1/-1}
-.timeline li{display:grid;grid-template-columns:minmax(7rem,12rem) minmax(0,1fr);gap:0 24px}
 .foot>*{justify-self:start}
 .desk{display:grid;grid-template-columns:minmax(0,3fr) minmax(19rem,2fr);gap:0 48px;align-items:start}
 .col-ev,#task{display:block}
