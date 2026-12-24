@@ -143,11 +143,16 @@ if (API) {
     Object.assign(v3.seen, { [ch + '_open']: 1, [ch + '_reveal']: 1 }); v3.baseKey = { [ch]: 0 }; v3.baseDex = { [ch]: 0 };
     store.cats = [{ species: 'tangyuan' }, { species: key }];
     T.hints[ch].forEach((_, i) => { const h = API.hintFor(ch, i); for (const L of ['zh', 'en']) ok(!goFind.test(JSON.stringify(h[L])), 'clue ' + ch + '_' + i + ' ' + L + ' after the key cat is home has no go-find line: ' + h[L].next); });
+    if (ch === 'c4') ok(!/在你身边|by your side/.test(JSON.stringify([0, 1, 2].map(i => API.hintFor('c4', i)))), 'no c4 clue repeats c4_reveal\'s 「焰焰已经在你身边了」');
     store.cats = [{ species: 'tangyuan' }];
     ok(goFind.test(JSON.stringify(T.hints[ch].map(h => h.zh))) , 'the normal ' + ch + ' clue text keeps its go-find lines');
   }
   Object.assign(v3.seen, { c5_open: 1, c5_reveal: 1 }); v3.baseKey = { c5: 0 }; store.cats = [{ species: 'tangyuan' }, { species: 'youling' }];
-  ok(!API.hintFor('c5', 2).zh.lines[0].text.startsWith('中秋的月亮升起来了') && T.beats.c5_end.zh.lines[3].text.startsWith('中秋的月亮升起来了'), 'the last c5 clue right before c5_end does not repeat its 「中秋的月亮升起来了」 line');
+  { const h = API.hintFor('c5', 2), moon = /升起|月亮升|moon rises|moon is rising|climbs/i;
+    ok(!moon.test(h.zh.title + h.zh.lines.map(l => l.text).join() + h.en.title + h.en.lines.map(l => l.text).join()) && moon.test(T.beats.c5_end.zh.lines[3].text),
+      'the last c5 clue right before c5_end (title and line, zh and en) does not tell the moon rising that c5_end tells: ' + h.zh.title + ' / ' + h.en.title); }
+  // The c5 door opens in c5_end, not in a clue before it; the c4 clue does not repeat c4_reveal's "already by your side".
+  ok(!/让开|不再拦|steps aside|no longer guards/.test(JSON.stringify([0, 1, 2].map(i => API.hintFor('c5', i)))), 'no c5 clue gives away c5_end\'s door opening');
   store.cats = [{ species: 'tangyuan' }];
   store.cats = [{ species: 'tangyuan' }];
   for (const k of Object.keys(v3.seen)) delete v3.seen[k];

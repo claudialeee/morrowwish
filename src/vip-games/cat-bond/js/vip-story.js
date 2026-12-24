@@ -1580,15 +1580,13 @@ const TEXT={
     "lines": {
      "3": "樱桃叼着一张签呢。还好，它已经跟你回家了。"
     },
-    "next": "樱桃把那张祈愿签带回来了。",
-    "cta": "看看那张签"
+    "next": "樱桃叼着签回来了。签上写了什么？"
    },
    "en": {
     "lines": {
      "3": "Blossom has a slip in her mouth. Good thing she already came home with you."
     },
-    "next": "Blossom brought the wish slip home.",
-    "cta": "Look at the slip"
+    "next": "Blossom came back with the slip in her mouth. What does it say?"
    }
   },
   "c4_reveal": {
@@ -1612,10 +1610,10 @@ const TEXT={
   "c2": {
    "0": {
     "zh": {
-     "next": "原来樱桃总待在高处，难怪那么难找。"
+     "next": "原来樱桃平时就待在最高的枝头。"
     },
     "en": {
-     "next": "So Blossom keeps to high places. No wonder she was hard to find."
+     "next": "So that is where Blossom likes to sit: the very top branch."
     }
    },
    "1": {
@@ -1630,53 +1628,55 @@ const TEXT={
   "c4": {
    "0": {
     "zh": {
-     "next": "焰焰刚刚就睡在这里。现在它在你身边。"
+     "next": "原来焰焰平时睡在这里，石头才这么暖。"
     },
     "en": {
-     "next": "Ember slept right here. Now it is by your side."
+     "next": "So this is where Ember sleeps; that is why the stones are warm."
     }
    },
    "2": {
     "zh": {
      "lines": [
-      "岩缝里闪过一缕火光，和焰焰背上的太阳纹一模一样。"
+      "岩缝里还留着一缕火光，是焰焰走过时留下的。"
      ],
-     "next": "焰焰来过这条山道，汤圆小时候就是在这里迷路的。"
+     "next": "这条山道，就是汤圆小时候迷路的地方。"
     },
     "en": {
      "lines": [
-      "A thread of fire flashes in a crack, the same sun pattern as on Ember's back."
+      "A thread of fire still glows in a crack, left where Ember walked."
      ],
-     "next": "Ember has walked this path, where Mochi once got lost."
+     "next": "This mountain path is where Mochi once got lost."
     }
    }
   },
   "c5": {
    "0": {
     "zh": {
-     "next": "月月真的在门后。幽幽已经不再拦着门了。"
+     "next": "月月真的在门后。幽幽还蹲在门口，却回头看着你。"
     },
     "en": {
-     "next": "Luna really is behind the door. Wisp no longer guards it."
+     "next": "Luna really is behind the door. Wisp still sits by it, but she looks back at you."
     }
    },
    "1": {
     "zh": {
-     "next": "幽幽闻了闻糖，回头看了看你。"
+     "next": "幽幽闻了闻糖，尾巴轻轻摇了一下。"
     },
     "en": {
-     "next": "Wisp sniffs it and looks back at you."
+     "next": "Wisp sniffs it, and her tail gives a small swish."
     }
    },
    "2": {
     "zh": {
+     "title": "发亮的石盘",
      "lines": [
-      "月亮越升越高，石盘上的字被照得发亮。"
+      "月光照在石盘上，上面的字一点点亮起来。"
      ]
     },
     "en": {
+     "title": "The glowing dial",
      "lines": [
-      "The moon climbs higher, and the words on the stone dial begin to glow."
+      "Moonlight falls on the stone dial, and its words light up one by one."
      ]
     }
    }
@@ -1931,7 +1931,7 @@ function hintCheck(){
 }
 // A clue card that plays after its key cat is already home (cluesFirst) reads that way, like a reveal's keyFound text.
 function hintFor(ch,i){let h=TEXT.hints[ch][i];const k=keyNew(ch)&&TEXT.hintFound?.[ch]?.[i];if(!k)return h;
- const swap=(b,kk)=>({...b,...(kk.next?{next:kk.next}:{}),lines:b.lines.map((l,j)=>kk.lines&&kk.lines[j]?{...l,text:kk.lines[j]}:l)});
+ const swap=(b,kk)=>({...b,...(kk.title?{title:kk.title}:{}),...(kk.next?{next:kk.next}:{}),lines:b.lines.map((l,j)=>kk.lines&&kk.lines[j]?{...l,text:kk.lines[j]}:l)});
  return {...h,zh:swap(h.zh,k.zh),en:swap(h.en,k.en)};}
 function showHint(ch,i,chain){const v=V(),k=ch+'_'+i;v.hint=v.hint||{};v.hint[k]=Date.now();
  showCard(hintFor(ch,i),{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();if(chain)flush();}});save();}
