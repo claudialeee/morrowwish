@@ -39,6 +39,7 @@ ok(T.choice && T.choice.zh.a && T.choice.zh.b && T.choice.en.a && T.choice.en.b,
 ok(T.letters.length === 7, '7 daily letters');
 for (const r of ['home', 'sakura', 'creek', 'volcano', 'ruins']) { card(T.lore && T.lore[r], 'secret ' + r); ok(T.lore?.[r]?.zh?.next && T.lore?.[r]?.en?.next, 'secret ' + r + ' ends on a question'); }
 for (const k of ['c1', 'c2', 'c3', 'c3b', 'c4', 'c5', 'end', 'gave', 'kept']) ok(T.chen?.[k]?.zh && T.chen[k].en && T.chen[k].zh.length <= 40, '陈叔 line ' + k + ' in zh and en');
+for (const ch of ['c2', 'c3', 'c4', 'c5']) { ok((T.hints?.[ch] || []).length === 3, ch + ' has 3 between-fight beats'); (T.hints?.[ch] || []).forEach((h, i) => card(h, ch + ' hint ' + i)); }
 ok(T.choice2?.zh?.a && T.choice2.en.b && T.echo?.gave?.zh?.text && T.echo?.kept?.en?.text, 'the wish-slip choice and its chapter-4 payoff');
 ok(/isSlip\?TEXT\.choice2/.test(src) && /id==='c4_reveal'&&v\.slip/.test(src), 'the chapter-2 choice is asked and echoed in chapter 4');
 
@@ -84,6 +85,10 @@ if (API) {
   ok(API.chenStage() === 'c1', '陈叔 starts on his chapter-1 line');
   v.seen.c3_open = 1; v.seen.c3_reveal = 1; v.slip = 'gave'; v.ending = null;
   const cl = API.chenLines(); ok(cl.length === 2 && cl[1] === T.chen.gave.zh, '陈叔 remembers the slip you gave after chapter 3 opens');
+  // Between fights: 2 befriends after a chapter's reveal bring its first small beat, 4 the second.
+  const v2 = API.state(); v2.seen.c2_reveal = 1; delete v2.seen.c2_end; v2.revealAt = { c2: 10 }; v2.hint = {};
+  store.catchCount = 11; ok(!API.hintCheck(), 'no beat after 1 befriend'); store.catchCount = 12; ok(API.hintCheck() && v2.hint.c2_0, 'a beat after 2 befriends');
+  ok(!API.hintCheck(), 'no second beat yet'); store.catchCount = 14; ok(API.hintCheck() && v2.hint.c2_1, 'the next beat after 4');
   store.cats = [{ species: 'tangyuan' }]; store.catchCount = 0;
   ok(API.due('c1_open') && !API.due('c1_note'), 'c1_open first, the note waits for the first befriend');
 }

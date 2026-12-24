@@ -1259,6 +1259,280 @@ const TEXT={
    "zh": "柯琳问起那张签，我说在你那儿。她没说话，买了两颗糖。",
    "en": "Corinne asked about the slip. I said you had it. She said nothing and bought two sweets."
   }
+ },
+ "hints": {
+  "c2": [
+   {
+    "zh": {
+     "title": "樱花下的脚印",
+     "lines": [
+      {
+       "who": "",
+       "text": "花瓣上有一串小脚印，一直通到樱花树最高的枝头。"
+      }
+     ],
+     "next": "樱桃总在高处？去樱花开得最密的地方找找。"
+    },
+    "en": {
+     "title": "Paw prints under the blossoms",
+     "lines": [
+      {
+       "who": "",
+       "text": "A trail of tiny paw prints on the petals leads to the top of the cherry tree."
+      }
+     ],
+     "next": "Does Blossom always sit up high? Look where the blossoms are thickest."
+    }
+   },
+   {
+    "zh": {
+     "title": "柯琳的猫笼",
+     "lines": [
+      {
+       "who": "",
+       "text": "柯琳的猫笼又多了一只猫。她一边走一边看树梢。"
+      }
+     ],
+     "next": "她也在找樱桃。得赶在她前面！"
+    },
+    "en": {
+     "title": "Corinne's cage",
+     "lines": [
+      {
+       "who": "",
+       "text": "Corinne's cage holds one more cat. She keeps glancing at the treetops."
+      }
+     ],
+     "next": "She is after Blossom too. Get there first!"
+    }
+   },
+   {
+    "zh": {
+     "title": "汤圆不肯走",
+     "lines": [
+      {
+       "who": "汤圆",
+       "text": "汤圆蹲在许愿树下不肯走，冲着树洞小声叫。"
+      }
+     ],
+     "next": "树洞里还藏着什么？多和这里的猫交朋友吧。"
+    },
+    "en": {
+     "title": "Mochi won't leave",
+     "lines": [
+      {
+       "who": "Mochi",
+       "text": "Mochi sits under the wishing tree and mews softly at the hollow."
+      }
+     ],
+     "next": "What else is in that hollow? Make more friends here."
+    }
+   }
+  ],
+  "c3": [
+   {
+    "zh": {
+     "title": "溪水里的火光",
+     "lines": [
+      {
+       "who": "",
+       "text": "夜里，溪水上映出一点点火光，又灭了。"
+      }
+     ],
+     "next": "火光从山那边来。蓝莓常在溪边喝水，它也许见过。"
+    },
+    "en": {
+     "title": "Firelight on the water",
+     "lines": [
+      {
+       "who": "",
+       "text": "At night a little firelight flickers on the creek, then goes out."
+      }
+     ],
+     "next": "The light comes from the mountain. Blueberry drinks here often; maybe she saw it."
+    }
+   },
+   {
+    "zh": {
+     "title": "陈叔的手电筒",
+     "lines": [
+      {
+       "who": "",
+       "text": "溪边又出现了一个新鞋印，旁边是一节用完的电池。"
+      }
+     ],
+     "next": "陈叔真的半夜来过。他在找什么？"
+    },
+    "en": {
+     "title": "Mr. Chen's torch",
+     "lines": [
+      {
+       "who": "",
+       "text": "A new shoe print by the creek, and a spent battery beside it."
+      }
+     ],
+     "next": "Mr. Chen really was here at night. What is he looking for?"
+    }
+   },
+   {
+    "zh": {
+     "title": "汤圆的耳朵",
+     "lines": [
+      {
+       "who": "",
+       "text": "汤圆的耳朵一直朝着火山的方向。"
+      }
+     ],
+     "next": "它认得那边的路。再交几个朋友，就快有答案了。"
+    },
+    "en": {
+     "title": "Mochi's ears",
+     "lines": [
+      {
+       "who": "",
+       "text": "Mochi's ears keep turning toward the volcano."
+      }
+     ],
+     "next": "He knows the way there. A few more friends and you'll have your answer."
+    }
+   }
+  ],
+  "c4": [
+   {
+    "zh": {
+     "title": "热乎乎的石头",
+     "lines": [
+      {
+       "who": "",
+       "text": "火山口的石头摸上去暖暖的，像刚有猫睡过。"
+      }
+     ],
+     "next": "焰焰刚刚还在这里。它会去哪？"
+    },
+    "en": {
+     "title": "Warm stones",
+     "lines": [
+      {
+       "who": "",
+       "text": "The stones by the crater are warm, as if a cat just slept on them."
+      }
+     ],
+     "next": "Ember was here a moment ago. Where did it go?"
+    }
+   },
+   {
+    "zh": {
+     "title": "柯琳的背影",
+     "lines": [
+      {
+       "who": "",
+       "text": "柯琳一个人坐在岩石上，看着手里的旧项圈。"
+      }
+     ],
+     "next": "她今天没有抓猫。她在想谁？"
+    },
+    "en": {
+     "title": "Corinne alone",
+     "lines": [
+      {
+       "who": "",
+       "text": "Corinne sits alone on a rock, turning the old collar in her hands."
+      }
+     ],
+     "next": "She caught no cats today. Who is she thinking of?"
+    }
+   },
+   {
+    "zh": {
+     "title": "一缕火光",
+     "lines": [
+      {
+       "who": "",
+       "text": "岩缝里闪过一缕火光，汤圆立刻追了过去。"
+      }
+     ],
+     "next": "焰焰就在附近。继续找！"
+    },
+    "en": {
+     "title": "A thread of fire",
+     "lines": [
+      {
+       "who": "",
+       "text": "A thread of fire flashes in a crack. Mochi races after it."
+      }
+     ],
+     "next": "Ember is close. Keep looking!"
+    }
+   }
+  ],
+  "c5": [
+   {
+    "zh": {
+     "title": "门后的声音",
+     "lines": [
+      {
+       "who": "",
+       "text": "旧门后传来轻轻的「喵」，像在回答汤圆。"
+      }
+     ],
+     "next": "月月真的在门后。可幽幽还守在门口。"
+    },
+    "en": {
+     "title": "A voice behind the door",
+     "lines": [
+      {
+       "who": "",
+       "text": "A soft mew comes from behind the old door, as if answering Mochi."
+      }
+     ],
+     "next": "Luna really is behind the door. But Wisp still guards it."
+    }
+   },
+   {
+    "zh": {
+     "title": "柯琳的糖",
+     "lines": [
+      {
+       "who": "",
+       "text": "柯琳把一颗陈叔小卖部的糖放在门口，退开了。"
+      }
+     ],
+     "next": "幽幽闻了闻糖，没有走。它在等谁开口？"
+    },
+    "en": {
+     "title": "Corinne's sweet",
+     "lines": [
+      {
+       "who": "",
+       "text": "Corinne sets one of Mr. Chen's sweets by the door and steps back."
+      }
+     ],
+     "next": "Wisp sniffs it but stays. Who is she waiting to hear from?"
+    }
+   },
+   {
+    "zh": {
+     "title": "月亮升起来了",
+     "lines": [
+      {
+       "who": "",
+       "text": "月亮升起来了，石盘上的字被照得发亮。"
+      }
+     ],
+     "next": "今晚就是中秋。和幽幽交上朋友，门就会开。"
+    },
+    "en": {
+     "title": "The moon rises",
+     "lines": [
+      {
+       "who": "",
+       "text": "The moon rises, and the words on the stone dial begin to glow."
+      }
+     ],
+     "next": "Tonight is mid-autumn. Befriend Wisp and the door will open."
+    }
+   }
+  ]
  }
 };
 // Before i18n.js loads, follow the page language so the title never flashes the other language.
@@ -1348,6 +1622,7 @@ function chapterName(ch){const c=TEXT.chapters.find(x=>x.id===ch);return c?L(c).
 function playBeat(id){
  const v=V();v.seen[id]=Date.now();
  const ch=chapterOf(id);
+ if(id.endsWith('_reveal')){v.revealAt=v.revealAt||{};v.revealAt[ch]=S().catchCount|0;}
  if(id.endsWith('_open')){v.base[ch]=kinds();v.baseKey=v.baseKey||{};if(KEY[ch])v.baseKey[ch]=countOf(KEY[ch]);}
  let beat=TEXT.beats[id];
  // Chapter 2's choice (the wish slip) pays off in chapter 4: 柯琳 remembers what you did.
@@ -1439,6 +1714,18 @@ function openStory(){
 }
 function save(){if(!window.__CAT_BOND_STARTED__)return;try{window.State?.save?.();}catch(e){}}
 function refreshAll(){try{titleBlock();pill();}catch(e){}}
+// ---------- between fights: while you look for a chapter's key cat, every 2 friends bring a small story beat ----------
+function hintCheck(){
+ const v=V(),s=S();if(!v||!s)return false;v.hint=v.hint||{};v.revealAt=v.revealAt||{};
+ for(const ch of ['c2','c3','c4','c5']){
+  if(!v.seen[ch+'_reveal']||v.seen[ch+'_end'])continue;
+  if(v.revealAt[ch]==null){v.revealAt[ch]=s.catchCount|0;continue;}
+  const since=(s.catchCount|0)-v.revealAt[ch],list=TEXT.hints[ch]||[];
+  for(let i=0;i<list.length;i++){const k=ch+'_'+i;if(v.hint[k]||since<2*(i+1))continue;
+   v.hint[k]=Date.now();showCard(list[i],{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();}});save();return true;}
+ }
+ return false;
+}
 // ---------- secrets: the first find in each place tells a piece of the backstory ----------
 const PLACES=['home','sakura','creek','volcano','ruins'];
 function loreCheck(){
@@ -1474,7 +1761,8 @@ function tick(){
  calmFor+=dt;if(calmFor<1.2)return;
  if(endingCheck(false))return;
  const id=nextBeat();if(id&&due(id)){calmFor=0;playBeat(id);return;}
- if(loreCheck())calmFor=0;
+ if(loreCheck()){calmFor=0;return;}
+ if(hintCheck())calmFor=0;
 }
 const style=document.createElement('style');
 style.textContent=
@@ -1495,5 +1783,5 @@ document.head.appendChild(style);
 window.addEventListener('morrowwish-language-change',()=>setTimeout(()=>{refreshAll();if(document.querySelector('#panel.open .cbs-chapters'))openStory();},0));
 setInterval(tick,1000);
 setTimeout(refreshAll,0);
-window.CBStory={TEXT,open:openStory,chenLines,chenStage,loreCheck,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
+window.CBStory={TEXT,open:openStory,hintCheck,chenLines,chenStage,loreCheck,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
 })();
