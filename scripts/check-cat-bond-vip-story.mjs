@@ -207,7 +207,7 @@ if (API) {
     'the wipe/time-cap toast follows the game language (train-22 residual: an EN player saw Chinese)');
   ok(/and \(max-width:1100px\)\{\n html:not\(\.cb-cg\) #stage #battle-ui \.move-bar\{grid-template-rows:repeat\(2,92px\)!important\}/.test(css) && (css.match(/\.mv-icon\{display:flex!important;align-items:center;justify-content:center;width:40px!important;height:40px!important;font-size:34px!important/g)||[]).length===2,
     'tablet widths (701-1100 px, touch and mouse) give every skill icon a 40x40 box (release-23 leftover: ~23 px icons)');
-  ok(/@media \(pointer:coarse\)\{\n html:not\(\.cb-cg\) #battle-help-toggle,html:not\(\.cb-cg\) #btn-auto,html:not\(\.cb-cg\) #btn-flee\{min-height:40px!important;min-width:40px!important\}/.test(css),
+  ok(/@media \(pointer:coarse\)\{\n html:not\(\.cb-cg\) #stage #battle-ui #battle-help-toggle,html:not\(\.cb-cg\) #stage #battle-ui #btn-auto,html:not\(\.cb-cg\) #stage #battle-ui #btn-flee\{min-height:40px!important;min-width:40px!important/.test(css),
     'on a touch screen the battle header controls (Controls, Manual/Auto, Retreat) are at least 40x40');
   ok(/UI\.openBattleRecoveryResult\?\.\(recovery,b\);[\s\S]{0,400}?const cardSays=[\s\S]{0,400}?if\(!cardSays\)this\.toast\(window/.test(gameJs) && (gameJs.match(/UI\.openBattleRecoveryResult\?\.\(recovery,b\)/g)||[]).length===1,
     'a lost fight opens its result card before the runaway/give-up/wipe toast, so the notice sits in the card slot, not over the card (story-6e, 390 live check)');

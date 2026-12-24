@@ -5355,5 +5355,5 @@ html.cb-no-dodge #battle-ui .move-bar>#mv-dodge,html.cb-no-dodge #mv-dodge{visib
 /* Touch battle header (PA 12-24 acceptance: every battle control tappable): Controls, Manual/Auto and Retreat measured
    30-76 x 31 px at 320-1280 touch. On a touch screen each is at least 40x40; text and icons unchanged. */
 @media (pointer:coarse){
- html:not(.cb-cg) #battle-help-toggle,html:not(.cb-cg) #btn-auto,html:not(.cb-cg) #btn-flee{min-height:40px!important;min-width:40px!important}
+ html:not(.cb-cg) #stage #battle-ui #battle-help-toggle,html:not(.cb-cg) #stage #battle-ui #btn-auto,html:not(.cb-cg) #stage #battle-ui #btn-flee{min-height:40px!important;min-width:40px!important;max-height:none!important;height:auto!important}
 }
