@@ -38,7 +38,7 @@ async function loadRecorded(id){const premium=await loadPremium(id);if(premium)r
  if(id==='forest'&&!forestOriginal){try{const b=await decodeQuality('enchanted-valley');smoothLoop(b);recordedIds.add(id);return b;}catch{}}
  const manifest=await assetManifest(),entry=manifest?.tracks?.[id==='title'?'garden':id];if(!entry)return null;try{const response=await fetch(new URL(entry.file,assetRoot));if(!response.ok)throw Error('Audio HTTP '+response.status);const bytes=await response.arrayBuffer();const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;const decoder=new O(2,1,24000);const decoded=await decoder.decodeAudioData(bytes);const samples=Math.min(decoded.length,Math.round(entry.seconds*decoded.sampleRate));const trim=decoder.createBuffer(decoded.numberOfChannels,samples,decoded.sampleRate);for(let c=0;c<decoded.numberOfChannels;c++)trim.copyToChannel(decoded.getChannelData(c).subarray(0,samples),c);if(!id.startsWith('song-'))smoothLoop(trim);recordedIds.add(id);return trim;}catch{return null;}}
 
-const key='starbell-web-rpg-audio-v1',clamp=n=>Math.max(0,Math.min(1,Number(n)||0));
+const key='starbell-vip-rpg-audio-v1',/* the VIP name the Worker already served this under (vip-access.js), so existing choices stay */clamp=n=>Math.max(0,Math.min(1,Number(n)||0));
 let prefs={enabled:true,music:.65,fx:.8};
 try{const old=JSON.parse(localStorage.getItem(key)||'null');if(old)prefs={enabled:old.enabled!==false,music:typeof old.music==='number'?clamp(old.music):.65,fx:typeof old.fx==='number'?clamp(old.fx):.8};else prefs.enabled=localStorage.getItem('morrowwish-music-enabled')!=='0';}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(prefs));}catch{}}

@@ -102,7 +102,9 @@ html[data-mw-settings-game="pawsibly-innocent"] .in-game-controls .hud-icon,html
 let dock,btnLang,btnMusic,btnSfx,btnShare;
 const hiddenMenuControls=()=>route==='pawsibly-innocent';
 let fallbackMusic=null,fallbackEnabled=false,fallbackFxEnabled=true,fallbackFxCtx=null;
-try{fallbackFxEnabled=localStorage.getItem('morrowwish-universal-fx')!=='0';fallbackEnabled=localStorage.getItem('morrowwish-universal-music')==='1'}catch(_){}
+// VIP-only sound keys (same origin as the public site); the first run carries over the site-wide choice once, read only.
+const VIP_FX='starbell-vip-universal-fx',VIP_MUSIC='starbell-vip-universal-music';
+try{const fx=localStorage.getItem(VIP_FX),mu=localStorage.getItem(VIP_MUSIC);fallbackFxEnabled=(fx??localStorage.getItem('morrowwish-universal-fx'))!=='0';fallbackEnabled=(mu??localStorage.getItem('morrowwish-universal-music'))==='1';if(fx===null)localStorage.setItem(VIP_FX,fallbackFxEnabled?'1':'0');if(mu===null)localStorage.setItem(VIP_MUSIC,fallbackEnabled?'1':'0')}catch(_){}
 function recordedFallback(){
  if(!fallbackMusic){
   fallbackMusic=new Audio('/starbell/_shared/audio/cat-happy-clappy.ogg');
@@ -140,7 +142,7 @@ function toggleMusic(){
  }else{
   const a=recordedFallback();
   fallbackEnabled=!fallbackEnabled;
-  try{localStorage.setItem('morrowwish-universal-music',fallbackEnabled?'1':'0')}catch(_){}
+  try{localStorage.setItem(VIP_MUSIC,fallbackEnabled?'1':'0')}catch(_){}
   if(fallbackEnabled)a.play().catch(()=>{});else a.pause();
  }
  sync();
@@ -153,7 +155,7 @@ function toggleEffects(){
  else if(route==='pawsibly-innocent')document.getElementById('sound')?.click();
  else{
   fallbackFxEnabled=!fallbackFxEnabled;
-  try{localStorage.setItem('morrowwish-universal-fx',fallbackFxEnabled?'1':'0')}catch(_){}
+  try{localStorage.setItem(VIP_FX,fallbackFxEnabled?'1':'0')}catch(_){}
  }
  sync();
 }

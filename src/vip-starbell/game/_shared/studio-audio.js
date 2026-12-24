@@ -4,9 +4,11 @@
 const route='cat-bond';
 const games=new Set(['pawsibly-innocent','elsewhere','tiny-town','flip-dash','parcel-panic','pocket-aquarium','cat-bond']);
 if(!games.has(route))return;
-const KEY='morrowwish-audio-enabled';
+// VIP Starbell shares the site's origin: its sound choice lives under its own key. The first run carries over the
+// player's earlier site-wide choice once (read only); after that VIP and the public site never change each other.
+const KEY='starbell-vip-audio-enabled';
 let enabled=true;
-try{const stored=localStorage.getItem(KEY);enabled=stored===null?localStorage.getItem('lab-muted')!=='1':stored==='1'}catch{}
+try{const stored=localStorage.getItem(KEY);if(stored===null){const site=localStorage.getItem('morrowwish-audio-enabled');enabled=site===null?localStorage.getItem('lab-muted')!=='1':site==='1';localStorage.setItem(KEY,enabled?'1':'0')}else enabled=stored==='1'}catch{}
 let ctx=null,master=null,unlocked=false,voices=0,effects=0,control=null,fxVolume=1;
 function setVolume(v){if(route!=='cat-bond')return 1;fxVolume=Math.max(0,Math.min(1,Number(v)||0));if(ctx&&master&&enabled&&!document.hidden)master.gain.setTargetAtTime(.20*fxVolume,ctx.currentTime,.015);return fxVolume;}
 const lang=()=>route==='pocket-aquarium'?(document.querySelector('.languages button.active')?.id==='zh'?'zh':'en'):(window.MorrowwishI18n?.get?.()==='zh'||document.documentElement.lang.startsWith('zh')?'zh':'en');
@@ -32,7 +34,7 @@ function start(){if(window.StarbellGamePix?.paused||!enabled||!ensure())return f
 function stop(){if(ctx&&master)master.gain.setTargetAtTime(.00001,ctx.currentTime,.006)}
 function toggle(){
  enabled=!enabled;
- try{localStorage.setItem(KEY,enabled?'1':'0');localStorage.setItem('lab-muted',enabled?'0':'1')}catch{}
+ try{localStorage.setItem(KEY,enabled?'1':'0')}catch{}
  if(enabled){start();for(const kind of Object.keys(combatAt))delete combatAt[kind];}
  else stop();
  sync();return enabled;
