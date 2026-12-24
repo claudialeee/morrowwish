@@ -1607,6 +1607,80 @@ const TEXT={
     "next": "Wisp is already your friend. The old door is about to open."
    }
   }
+ },
+ "hintFound": {
+  "c2": {
+   "0": {
+    "zh": {
+     "next": "原来樱桃总待在高处，难怪那么难找。"
+    },
+    "en": {
+     "next": "So Blossom keeps to high places. No wonder she was hard to find."
+    }
+   },
+   "1": {
+    "zh": {
+     "next": "她也在找樱桃。可樱桃已经跟你回家了。"
+    },
+    "en": {
+     "next": "She is after Blossom too. But Blossom already came home with you."
+    }
+   }
+  },
+  "c4": {
+   "0": {
+    "zh": {
+     "next": "焰焰刚刚就睡在这里。现在它在你身边。"
+    },
+    "en": {
+     "next": "Ember slept right here. Now it is by your side."
+    }
+   },
+   "2": {
+    "zh": {
+     "lines": [
+      "岩缝里闪过一缕火光，和焰焰背上的太阳纹一模一样。"
+     ],
+     "next": "焰焰来过这条山道，汤圆小时候就是在这里迷路的。"
+    },
+    "en": {
+     "lines": [
+      "A thread of fire flashes in a crack, the same sun pattern as on Ember's back."
+     ],
+     "next": "Ember has walked this path, where Mochi once got lost."
+    }
+   }
+  },
+  "c5": {
+   "0": {
+    "zh": {
+     "next": "月月真的在门后。幽幽已经不再拦着门了。"
+    },
+    "en": {
+     "next": "Luna really is behind the door. Wisp no longer guards it."
+    }
+   },
+   "1": {
+    "zh": {
+     "next": "幽幽闻了闻糖，回头看了看你。"
+    },
+    "en": {
+     "next": "Wisp sniffs it and looks back at you."
+    }
+   },
+   "2": {
+    "zh": {
+     "lines": [
+      "月亮越升越高，石盘上的字被照得发亮。"
+     ]
+    },
+    "en": {
+     "lines": [
+      "The moon climbs higher, and the words on the stone dial begin to glow."
+     ]
+    }
+   }
+  }
  }
 };
 // Before i18n.js loads, follow the page language so the title never flashes the other language.
@@ -1855,8 +1929,12 @@ function hintCheck(){
  }
  return false;
 }
+// A clue card that plays after its key cat is already home (cluesFirst) reads that way, like a reveal's keyFound text.
+function hintFor(ch,i){let h=TEXT.hints[ch][i];const k=keyNew(ch)&&TEXT.hintFound?.[ch]?.[i];if(!k)return h;
+ const swap=(b,kk)=>({...b,...(kk.next?{next:kk.next}:{}),lines:b.lines.map((l,j)=>kk.lines&&kk.lines[j]?{...l,text:kk.lines[j]}:l)});
+ return {...h,zh:swap(h.zh,k.zh),en:swap(h.en,k.en)};}
 function showHint(ch,i,chain){const v=V(),k=ch+'_'+i;v.hint=v.hint||{};v.hint[k]=Date.now();
- showCard(TEXT.hints[ch][i],{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();if(chain)flush();}});save();}
+ showCard(hintFor(ch,i),{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();if(chain)flush();}});save();}
 // A chapter that ends before its clue cards were seen (the key cat befriended right after the reveal) plays the unseen
 // clue cards first, one per card, then the end card. The key cat is never held back, so no chapter can stall.
 function cluesFirst(id){
@@ -1943,5 +2021,5 @@ window.addEventListener('morrowwish-language-change',()=>setTimeout(()=>{refresh
 setInterval(tick,1000);
 setTimeout(refreshAll,0);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchResult);else watchResult();
-window.CBStory={TEXT,wantCat,holdCat,gateEase,beatFor,endingCard,flush,cluesFirst,cueLore,open:openStory,hintCheck,chenLines,chenStage,loreCheck,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
+window.CBStory={TEXT,wantCat,holdCat,gateEase,beatFor,endingCard,hintFor,flush,cluesFirst,cueLore,open:openStory,hintCheck,chenLines,chenStage,loreCheck,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
 })();

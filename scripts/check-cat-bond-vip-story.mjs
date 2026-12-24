@@ -135,7 +135,20 @@ if (API) {
   store.cats = [{ species: 'tangyuan' }, { species: 'yinghua' }];
   ok(API.due('c2_end') && API.cluesFirst('c2_end') && v3.hint.c2_0 && !v3.seen.c2_end, 'befriending 樱桃 right after the reveal: the first unseen clue card comes before c2_end');
   ok(API.cluesFirst('c2_end') && v3.hint.c2_1 && API.cluesFirst('c2_end') && v3.hint.c2_2 && !API.cluesFirst('c2_end'), 'then the next clue cards one at a time, then the end may play');
-  ok(/if\(!cluesFirst\(id\)\)playBeat\(id\)/.test(src), 'the beat loop and the flush both play unseen clue cards before an end');
+  ok((src.match(/if\(!cluesFirst\(id\)\)playBeat\(id\)/g) || []).length === 2, 'the beat loop and the flush both play unseen clue cards before an end');
+  // Clue cards that play after the key cat is home read that way (no "go find" / "get there first").
+  const goFind = /去樱花开得最密|得赶在她前面|它会去哪|还守在门口|它正往|Look where the blossoms|Get there first|Where did it go|still guards|heading up/;
+  for (const ch of ['c2', 'c4', 'c5']) {
+    const key = { c2: 'yinghua', c4: 'jinwu', c5: 'youling' }[ch];
+    Object.assign(v3.seen, { [ch + '_open']: 1, [ch + '_reveal']: 1 }); v3.baseKey = { [ch]: 0 }; v3.baseDex = { [ch]: 0 };
+    store.cats = [{ species: 'tangyuan' }, { species: key }];
+    T.hints[ch].forEach((_, i) => { const h = API.hintFor(ch, i); for (const L of ['zh', 'en']) ok(!goFind.test(JSON.stringify(h[L])), 'clue ' + ch + '_' + i + ' ' + L + ' after the key cat is home has no go-find line: ' + h[L].next); });
+    store.cats = [{ species: 'tangyuan' }];
+    ok(goFind.test(JSON.stringify(T.hints[ch].map(h => h.zh))) , 'the normal ' + ch + ' clue text keeps its go-find lines');
+  }
+  Object.assign(v3.seen, { c5_open: 1, c5_reveal: 1 }); v3.baseKey = { c5: 0 }; store.cats = [{ species: 'tangyuan' }, { species: 'youling' }];
+  ok(!API.hintFor('c5', 2).zh.lines[0].text.startsWith('中秋的月亮升起来了') && T.beats.c5_end.zh.lines[3].text.startsWith('中秋的月亮升起来了'), 'the last c5 clue right before c5_end does not repeat its 「中秋的月亮升起来了」 line');
+  store.cats = [{ species: 'tangyuan' }];
   store.cats = [{ species: 'tangyuan' }];
   for (const k of Object.keys(v3.seen)) delete v3.seen[k];
 }
