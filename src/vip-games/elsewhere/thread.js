@@ -41,7 +41,7 @@ const LETTERS=[
  {id:"paris-thomas",life:"paris",from:L("托马","Thomas"),about:L("咖啡馆靠窗的位子，今天坐着别人。","someone else sat in the café's window seat today."),
   lines:[L("咖啡馆那个靠窗的位子，今天坐着别人。","Someone else sat in the café's window seat today."),L("我还是给他留了一杯。","I still kept a cup for him."),L("习惯这种东西，比咖啡还难戒。","Habits are harder to quit than coffee.")]},
  {id:"moon-bell",life:"moon",from:L("贝尔太太","Mrs. Bell"),about:L("她想问问你录音的事。","she wants to ask about the recording."),
-  lines:[L("那段录音，你听完了吗？","Did you listen to the whole tape?"),L("后半句，才是她真正想说的。","The second half was what she really meant."),L("这是我活到这把年纪才明白的。","Forty years on the Moon taught me that.")]},
+  lines:[L("那段录音，你听完了吗？","Did you listen to the whole tape?"),L("后半句，才是她真正想说的。","The second half was what she really meant."),L("这是我活到这把年纪才明白的。","It took me this long to learn that.")]},
  {id:"tokyo-riko",life:"tokyo",from:L("莉子","Riko"),about:L("她要开自己的第一场演出了。","she is about to play her first show of her own."),
   lines:[L("下周，我要开自己的第一场演出了。","Next week I play my first show of my own."),L("只有三百个座位。","Only three hundred seats."),L("我答应自己，一个音都不对口型。","I promised myself not to lip-sync a single note.")]},
  {id:"amalfi-lucia",life:"amalfi",from:L("露琪亚","Lucia"),about:L("她终于写下了一份配方。","she finally wrote a recipe down."),
@@ -83,6 +83,7 @@ const UI={
  allIn:L("十封信都到了。","All ten letters are in."),
  gained:L("信多了一行（%n / 5）","The letter gains a line (%n / 5)"),
  left:L("还差 %n 行。","%n lines to go."),
+ left1:L("还差最后 1 行。","One line to go."),
  go:L("去%p","Go to %p"),
  again:L("这一行，早已在信上（%n / 5）","This line is already on the letter (%n / 5)"),
  writes:L("今天的信已经读过了。明天早上，还会有一封。","Today's letter is read. Another comes tomorrow morning."),
@@ -141,6 +142,6 @@ function endHtml(id,lg,now,o={}){
  const after=due(d)?U("writes",lg):nx?U("waitLife",lg,{p:nm(nx,lg)}):U("allIn",lg);
  return '<div class="ew-thread-end"><p class="lf-meta">'+esc(U(o.first===false?"again":"gained",lg,{n:got.length}))+'</p><p class="ew-thread-line">'+(lg==="zh"?"「":"“")+esc(T(LINE[id],lg))+(lg==="zh"?"」":"”")+'</p>'+
   '<p class="lf-meta">'+esc(waiting?U("first",lg):after)+'</p>'+
-  (all?'<p class="ew-thread-sign">'+SIGN.map(x=>esc(T(x,lg))).join('<br>')+'</p>':'<p class="ew-thread-next">'+esc(U("left",lg,{n:left.length}))+'</p><button type="button" class="big-btn ew-go" data-world="'+nx+'">'+esc(U("go",lg,{p:nm(nx,lg)}))+'</button>')+'</div>'}
+  (all?'<p class="ew-thread-sign">'+SIGN.map(x=>esc(T(x,lg))).join('<br>')+'</p>':'<p class="ew-thread-next">'+esc(U(left.length===1?"left1":"left",lg,{n:left.length}))+'</p><button type="button" class="big-btn ew-go" data-world="'+nx+'">'+esc(U("go",lg,{p:nm(nx,lg)}))+'</button>')+'</div>'}
 window.ElsewhereThread={ORDER,HOOK,LINE,SIGN,LETTERS,NOTES,UI,hook,lobbyHtml,todayLine,endHtml,nextLife,state,sync,KEY};
 })();

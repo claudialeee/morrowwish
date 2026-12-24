@@ -62,6 +62,7 @@ if(TH.NOTES.length!==10)fail('ten notes, one per letter');h=TH.lobbyHtml('en',da
 // The signed letter's P.S. points at the tenth note, which is where the other you sets out.
 if(!/第十张字条/.test(TH.SIGN[2][0])||!/tenth note/.test(TH.SIGN[2][1])||!/出发/.test(TH.NOTES[9][0]))fail('the signature promises what the tenth note keeps');
 // Supervisor cases, each on a fresh store.
+if(/Forty years|四十年/.test(JSON.stringify(TH.LETTERS.find(x=>x.id==='moon-bell'))))fail('no invented backstory for Mrs. Bell');
 const reset=()=>{for(const k of [...store.keys()])store.delete(k)};
 // Replay on a day with nothing left to send: no "gained", no false "tomorrow".
 reset();finish('paris');TH.lobbyHtml('en',day(0));TH.lobbyHtml('en',day(1));h=TH.lobbyHtml('en',day(1));
