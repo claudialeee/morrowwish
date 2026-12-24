@@ -231,7 +231,7 @@ const TEXT={
       "text": "又见面啦。这片林子的猫，我也要带走几只。"
      }
     ],
-    "next": "赶在柯琳前面，和樱花林的猫交朋友！",
+    "next": "那双眼睛来过这里吗？赶在柯琳前面，和樱花林的猫交朋友！",
     "cta": "出发"
    },
    "en": {
@@ -254,7 +254,7 @@ const TEXT={
       "text": "Hello again. I'm taking a few of these woods' cats home too."
      }
     ],
-    "next": "Befriend the cats of Sakura Woods before Corinne does!",
+    "next": "Did those eyes come this way? Befriend the Sakura cats before Corinne does!",
     "cta": "Let's go"
    }
   },
@@ -563,8 +563,8 @@ const TEXT={
       "text": "那晚关院门的是幽幽。我抓稀有的猫，就是想引它出来。"
      },
      {
-      "who": "",
-      "text": "汤圆那晚认错了：幽幽和月月，是外婆院里的一对姐妹。"
+      "who": "柯琳",
+      "text": "汤圆那晚认错了。幽幽和月月是姐妹，毛线盒上磨掉的就是幽幽。"
      }
     ],
     "next": "幽幽在等柯琳，那月月在等谁？先找到焰焰！",
@@ -586,8 +586,8 @@ const TEXT={
       "text": "The eyes at the gate were Wisp's. I chase rare cats hoping to draw her out."
      },
      {
-      "who": "",
-      "text": "Mochi got it wrong that night: Wisp and Luna are sisters from Grandma's yard."
+      "who": "Corinne",
+      "text": "Mochi got it wrong that night. Wisp and Luna are sisters; the worn name on the yarn box is Wisp."
      }
     ],
     "next": "Wisp waits for Corinne. Then who is Luna waiting for? First, find Ember!",
@@ -700,7 +700,7 @@ const TEXT={
      },
      {
       "who": "柯琳",
-      "text": "外婆跟它说过「中秋我来接你」。所以它一直没走。"
+      "text": "小时候我听外婆跟它说过：「中秋我来接你」。"
      },
      {
       "who": "",
@@ -723,7 +723,7 @@ const TEXT={
      },
      {
       "who": "Corinne",
-      "text": "Grandma told her, \"I'll come for you at mid-autumn.\" So she never left."
+      "text": "When I was little, I heard Grandma tell her: \"I'll come for you at mid-autumn.\""
      },
      {
       "who": "",
@@ -862,10 +862,10 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "第二天你带猫去看外婆。她一只只摸过去，却没叫出名字。"
+      "text": "陈叔陪你带猫去看外婆。她一只只摸过去，却没叫出名字。"
      }
     ],
-    "next": "结局 A · 月月还在旧门后，等外婆来接。",
+    "next": "结局 A · 月月和幽幽，还守在那扇旧门后。",
     "cta": "回到院子"
    },
    "en": {
@@ -881,16 +881,16 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "Next day you take the cats to Grandma. She strokes each one but calls none by name."
+      "text": "Mr. Chen takes you and the cats to see Grandma. She strokes each one but calls none by name."
      }
     ],
-    "next": "Ending A · Luna still waits behind the old door for Grandma.",
+    "next": "Ending A · Luna and Wisp still keep watch behind the old door.",
     "cta": "Back to the yard"
    },
    "cause": {
     "yard": {
-     "zh": "幽幽留在了院子里，柯琳一个人走了。没有她的车，中秋夜你赶不到疗养院。",
-     "en": "Wisp stayed in the yard and Corinne left alone. Without her car, you couldn't reach the care home on mid-autumn night."
+     "zh": "幽幽留了下来，可它等的人走了。它又回去守旧门，月月也陪着姐姐不肯走。",
+     "en": "Wisp stayed, but the one she waited for left. She went back to guard the old door, and Luna stays with her sister."
     },
     "luna": {
      "zh": "你没能和月月交上朋友。它还守在旧门后，等外婆来接。",
@@ -1551,6 +1551,28 @@ const TEXT={
     }
    }
   ]
+ },
+ "slipEnd": {
+  "gave": {
+   "zh": {
+    "who": "柯琳",
+    "text": "那天你让给我的签，我一直带着：「等的人会回来」。"
+   },
+   "en": {
+    "who": "Corinne",
+    "text": "I still carry the slip you let me keep: \"The one you wait for will come back.\""
+   }
+  },
+  "kept": {
+   "zh": {
+    "who": "",
+    "text": "院门上贴着你要回来的那张签：「等的人会回来」。"
+   },
+   "en": {
+    "who": "",
+    "text": "The slip you took back is pinned to the gate: \"The one you wait for will come back.\""
+   }
+  }
  }
 };
 // Before i18n.js loads, follow the page language so the title never flashes the other language.
@@ -1663,6 +1685,8 @@ function endingCheck(force){
  if(!force&&v.ending&&e==='C')return false;
  v.ending=e;v.endings=v.endings||{};v.endings[e]=Date.now();
  let card_=TEXT.endings[e];
+ // Every ending remembers the chapter-2 wish slip.
+ if(v.slip&&TEXT.slipEnd?.[v.slip]){const x=TEXT.slipEnd[v.slip];card_={...card_,zh:{...card_.zh,lines:[...card_.zh.lines,x.zh]},en:{...card_.en,lines:[...card_.en.lines,x.en]}};}
  if(e==='A'&&card_.cause){const c=card_.cause[v.choice==='yard'?'yard':'luna'];const sub=(b,t)=>({...b,lines:b.lines.map(l=>l.text==='@cause'?{who:'',text:t}:l)});card_={...card_,zh:sub(card_.zh,c.zh),en:sub(card_.en,c.en)};}if(e==='C'&&v.choice==='corinne'&&card_.zh.keyLine){card_={zh:{...card_.zh,lines:[...card_.zh.lines,card_.zh.keyLine]},en:{...card_.en,lines:[...card_.en.lines,card_.en.keyLine]}};}
  showCard(card_,{id:'end_'+e,chapter:en()?'Ending':'结局',done:()=>{save();refreshAll();}});
  save();return true;
