@@ -28,10 +28,10 @@ await check('item 3: an exit-sign tap gives a pressed state at once and changes 
  assert.match(sg,/exitMarker\.onclick=tapGardenExit;/);assert.match(sg,/function tapGardenExit\(e\)\{[\s\S]*?m\.classList\.add\('sg-exit-tapped'\);\}game\._yardArrival=null;/);assert.match(sg,/const gate=gardenExit\(\);if\(gate&&Math\.hypot\(x-gate\.x,y-gate\.y\)<30\)return tapGardenExit\(\);/);assert.doesNotMatch(sg.match(/function tapGardenExit[\s\S]*?return true;\}/)[0],/yardWalkTo/);
  assert.match(css,/\.sg-chapter-exit\.sg-exit-tapped\{animation:sbExitTap/);});
 const bj=src('js/battle.js'),wl=src('js/rpg/wild-loop.mjs');
-// story-1 (dd734b2d5): a far tap in fight 1 still dashes in only outside the move lesson; once the coach is gone the cat also walks in on auto-fire.
-const FAR_TAP=/if \(f === this\.me\(\)\) \{ const far = this\.rangeCue\(f, !!auto\); if \(far && this\._guidedGuardian && this\._firstSafe\) \{ if \(\(!auto\|\|!this\.coach\)(?:\/\*[^*]*\*\/)? && this\.coach\?\.steps\[this\.coach\.i\]\?\.key !== 'move'\) this\.dashIn\(f\); return; \} \}/;
-await check('item 4: a press on the stick ring walks the cat in the move lesson, and one hold never finishes two lessons',()=>{
- assert.match(bj,/else if \(joy && joy\.active && f === this\.me\(\) && this\._guidedGuardian && this\.coach\?\.steps\[this\.coach\.i\]\?\.key === 'move'\)/);
+// story-1 (dd734b2d5): a far tap in fight 1 dashes in; once the coach is gone the cat also walks in on auto-fire. starbell-13: fight 1 has no move lesson, so its clause is gone.
+const FAR_TAP=/if \(f === this\.me\(\)\) \{ const far = this\.rangeCue\(f, !!auto\); if \(far && this\._guidedGuardian && this\._firstSafe\) \{ if \(!auto\|\|!this\.coach\) this\.dashIn\(f\);(?:\/\*[^*]*\*\/)? return; \} \}/;
+await check('item 4: one hold never finishes two lessons (the stick-ring walk left with the fight-1 move lesson, starbell-13)',()=>{
+ assert.doesNotMatch(bj,/this\._guidedGuardian && this\.coach\?\.steps\[this\.coach\.i\]\?\.key === 'move'/);
  assert.match(bj,/if\(step\.key==='move'\)\{this\._coachAttacked=0;this\._coachNeedRelease=!!this\.game\.mouse\?\.down;\}/);
  assert.match(bj,/if \(f === this\.me\(\) && !this\._coachNeedRelease\) this\._coachAttacked =/);
  assert.match(bj,/if \(this\._coachNeedRelease && !this\.game\.mouse\?\.down\) this\._coachNeedRelease = false;/);});
@@ -80,9 +80,9 @@ await check('starbell-9 lane 18:30Z: a far tap in fight 1 dashes in (glide only,
 await check('review s9 r2: fight-1-only refusal, no dash overshoot, own-cat lunge stake in loop fights and fight 1, dash-in is not a dodge, floor refusal',()=>{
  assert.match(bj,/if \(f\.dashT > 0 && !mx && !my && !f\._dashIn\)/);assert.match(bj,/this\._guidedGuardian && this\._firstSafe && this\.atGuidedFloor\(\)/);
  /* review 9c r3 #3 (7b340a4c3): fight 1 also counts only the player's own cat */assert.match(rc,/const meHit=!L\.safe\.has\(me\)&&Math\.hypot\(me\.x-L\.tx,me\.y-L\.ty\)<=LUNGE\.radius;if\(b\._vipWild\|\|guidedFirst\(b\)\)hit=meHit;/);assert.match(rc,/\(f\.dashT>0&&!f\._dashIn\)\)L\.safe\.add\(f\)/);});
-await check('review s9 r3: the cue runs in every fight; the attack lesson hit is never floor-refused',()=>{assert.match(bj,/atGuidedFloor\(\)\{if\(this\.coach\?\.steps\[this\.coach\.i\]\?\.key==='attack'\)return false;/);});
-await check('review s9 r4: floor named before range, attack-lesson hit drops one floor, lunge pinned to its lunger',()=>{
+await check('review s9 r3: the guided floor check has no attack-lesson exception (starbell-13: fight 1 has no attack lesson)',()=>{assert.match(bj,/atGuidedFloor\(\)\{const e=this\.liveEnemies\?\.\(\)\[0\];const fl=this\.guidedFloor\(e\);return fl>0&&e\.hp<=fl\+e\.maxhp\*\.05;\}/);});
+await check('review s9 r4: floor named before range, the coach floor has no attack-lesson discount (starbell-13), lunge pinned to its lunger',()=>{
  assert.match(bj,/this\.atGuidedFloor\(\)\) \{ if \(!auto\) this\.floorCue\(f\); return; \}\n    if \(f === this\.me\(\)\) \{ const far = this\.rangeCue/);
- assert.match(bj,/this\.coach\.steps\[this\.coach\.i\]\?\.key==='attack'&&!\(this\._coachAttacked>=1\)\?1:0/);
+ assert.match(bj,/\(this\._guidedGuardian&&this\.coach\)\?e\.maxhp\*\.15\*\(this\.coach\.steps\.length-this\.coach\.i(?:\/\*[^*]*\*\/)?\)/);assert.doesNotMatch(bj,/key==='attack'&&!\(this\._coachAttacked>=1\)/);/* starbell-13: the attack lesson is gone from fight 1 */
  assert.match(rc,/L\.phase="glow";L\.e=e;/);assert.match(rc,/\(r\.lunge\.e&&!r\.lunge\.e\.alive\)/);});
 if(failed){console.log(failed+' failed');process.exit(1);}console.log('starbell8: '+n+' passed');
