@@ -526,9 +526,16 @@ for (const style of ['range', 'mash', 'read']) for (let r = 0; r < 3; r++) {
     for (let k = 0; k < 180; k++) { if (stag) me._clawStagger = 0.5; me.x = e.x - 330; me.y = e.y; pt.x = e.x - 70; pt.y = e.y; e._idleT = 0; e.swipeCd = 1.5; b.update(1 / 60); }
     return h0 - e.hp;
   };
-  const a = partnerDmg(true), c = partnerDmg(false);
+  let a = 0, c = 0; for (let r = 0; r < 3; r++) { a += partnerDmg(true); c += partnerDmg(false); }   // supervisor day14 #7: three runs each
   const b2 = fight(0); const m2 = b2.me(); m2._clawStagger = 0.5; const t1 = !!b2.teamStaggered?.({});
   check(a === 0 && c > 0 && !t1, `day14 #3: the partner deals no damage while my cat is staggered (${a.toFixed(1)} vs ${c.toFixed(1)} without); not in fight 1 (${t1})`);
+}
+// Supervisor day14 #3: a frozen (chilled/dizzy) wild cat in fight 3 neither closes in nor times its strike (a bound one may: see battle.js).
+for (const fx of ['frozen']) {
+  const b = F3(); toStep(b, 'finish'); const me = b.me(), e = b.liveEnemies()[0]; b._f1LessonDone = true; b._read2Done = true; e._f1FirstDone = true; e._f1LessonRead = true;
+  me.x = Math.max(40, e.x - 400); me.y = e.y; e.swipeCd = 1.2; e._idleT = 2; const x0 = e.x, c0 = e.swipeCd;
+  for (let k = 0; k < 30; k++) { e[fx] = true; me.x = Math.max(40, x0 - 400); b.update(1 / 60); }
+  check(Math.abs(e.x - x0) < 60 && (fx === 'rooted' || e.swipeCd === c0), `fight 3: a ${fx} wild cat does not slide in (moved ${Math.round(e.x - x0)} px in 0.5 s; the close-in is 160)${fx === 'frozen' ? ' or count down its strike (' + c0 + ' -> ' + e.swipeCd + ')' : ''}`);
 }
 // #3b rule H: in fight 3 a Dodge is a read only from the 「！」 on. A dodge 0.3 s before the 「！」 opens no ring; one after it does.
 for (const when of ['before', 'after']) {

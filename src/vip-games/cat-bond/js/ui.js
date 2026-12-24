@@ -1903,7 +1903,9 @@ const UI = {
     { const gb = document.getElementById('cd-trainnext'); gb?.classList.add('cb-guide-target');
       // Director day14 #2 (C 033-035/062: a stranger could not scroll the cat card to 「一键升级」): the guide brings the
       // button it names into view, so it is reachable without scrolling.
-      if (gb) requestAnimationFrame(() => gb.scrollIntoView?.({ block: 'center', behavior: 'auto' })); }
+      // Supervisor day14 #9: scroll only the cat card (never the host page), once per opened cat.
+      const card = gb?.closest('#panel>.card');
+      if (gb && card && this._guideScrolled !== cat.uid) { this._guideScrolled = cat.uid; requestAnimationFrame(() => { const r = gb.getBoundingClientRect(), c = card.getBoundingClientRect(); card.scrollTop += (r.top + r.height / 2) - (c.top + c.height / 2); }); } }
     document.getElementById('cd-stat-ten').onclick=()=>this.quickStatCat(cat,10);
     const renameBtn = document.getElementById('cd-rename');
     if (renameBtn) renameBtn.onclick = () => {

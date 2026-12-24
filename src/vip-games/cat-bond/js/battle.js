@@ -5251,8 +5251,13 @@ class CaptureBattle {
         const teach = !!this.readFight;
         const me1 = this.me?.(), near1 = !!me1 && me1.alive && Math.hypot(me1.x - e.x, me1.y - e.y) < (teach ? 260 : 200);   // = warnCue's band (day14: 260 in fight 3)
         const armed = e.swipeCd > 0;
+        // Supervisor day14 #3: a chilled/dizzy (frozen) wild cat neither closes in nor times a strike (its 「！」 would be hidden);
+        // a bound (rooted) one still closes in and claws: with binds blocking the close-in a ranged binder never met a 2nd 「！」
+        // (day14 check, range style), which is the deciding item.
+        const pinned = teach && !!e.frozen;
         const reach1 = !!me1 && Math.hypot(me1.x - e.x, me1.y - e.y) < (e.r || 20) + (me1.r || 20) + 8;
-        if (armed) { e.swipeCd -= dt; if (reach1) e._f1Touched = true; }      // was my cat in claw reach during the wind-up?
+        if (armed && !pinned) { e.swipeCd -= dt; if (reach1) e._f1Touched = true; }      // was my cat in claw reach during the wind-up?
+        if (armed && e.swipeCd >= 0.7) { e._cueT = null; e._cueNear = false; }   // supervisor day14 #4: no stale cue across wind-ups
         if (armed && e.swipeCd < 0.7 && e._cueT == null) { e._cueT = this.t; e._cueNear = near1; }   // rule H: when this 「！」 began; day14: a cue begun in the band commits (it shows and resolves even if I back off)
         const near1r = near1 || (teach && !!e._cueNear);                           // day14: 'near' for the strike that resolves
         // Plan rev 10 (fight 3): a telegraphed strike commits. The wild cat holds its spot through the 0.7 s wind-up (knockback
@@ -5272,9 +5277,9 @@ class CaptureBattle {
         // Director day14 #1 (C NOT SHIP ee30443c4: a skills-and-duo stranger kept its range and fight 3 ended with no 2nd 「！」):
         // in fight 3 an idle (or quiet-time) wild cat that my cat stays 200+ px from closes in (fast, to 120 px) after 1.5 s
         // (0.5 s once the lesson is done), so the next wind-up comes within about 3 s of the lesson for every play style.
-        if (teach && (!armed || e.swipeCd > 0.7) && me1 && me1.alive && Math.hypot(me1.x - e.x, me1.y - e.y) > 200) {
+        if (teach && !pinned && (!armed || e.swipeCd > 0.7) && me1 && me1.alive && Math.hypot(me1.x - e.x, me1.y - e.y) > 200) {
           e._idleT = (e._idleT || 0) + dt;
-          if (e._idleT > (this._f1LessonDone ? 0.5 : 1.5)) { const d = Math.hypot(me1.x - e.x, me1.y - e.y) || 1, go = Math.min(d - 120, 420 * dt); if (go > 0) { e.x += (me1.x - e.x) / d * go; e.y += (me1.y - e.y) / d * go; } }
+          if (e._idleT > (this._f1LessonDone ? 0.5 : 1.5)) { const d = Math.hypot(me1.x - e.x, me1.y - e.y) || 1, go = Math.min(d - 120, 320 * dt); if (go > 0) { e.x += (me1.x - e.x) / d * go; e.y += (me1.y - e.y) / d * go; } }
         } else e._idleT = 0;
         if (!armed && e.swipeCd <= 0) { if (near1) e.swipeCd = 0.7; }          // idle: wind up once my cat comes near
         else if (armed && e.swipeCd <= 0) {                                      // the strike resolves this frame
@@ -5329,6 +5334,7 @@ class CaptureBattle {
           e.swipeCd = near1r ? 1.6 : 0;                                            // 0.9 s quiet, then the next 0.7 s wind-up
         }
       } else {
+      e._cueT = null; e._cueNear = false;   // supervisor day14 #4: the fight-3 cue state never outlives its block
       if (e.swipeCd > 0) e.swipeCd -= dt;
       if (!coachHold && !(e._beamRoot>0) && e.swipeCd <= 0) {
         for (const tf of this.team) {
@@ -6727,7 +6733,7 @@ class CaptureBattle {
     // Director day14 #1: in fight 3 the wild cat keeps its last sliver until its first uncoached strike after the lesson
     // (it closes in within about 3 s, so the 2nd 「！」 always comes); a 6 s failsafe ends the hold. No HP is added.
     const readHold = !!this.readFight && !!this._f1LessonDone && !this._read2Done && this._f1LessonEndT != null && this.t - this._f1LessonEndT < 6;
-    e.hp = Math.max(lessonPending || f1Hold || readHold ? 1 : 0, Math.min(e.hp, Math.max(duoFloor, e.hp - scaled)));
+    e.hp = Math.max(lessonPending || f1Hold || (readHold && !!e._f1FirstDone) ? 1 : 0, Math.min(e.hp, Math.max(duoFloor, e.hp - scaled)));
     // CAST-INTERRUPT accumulator: damage dealt while an enemy is winding up a heavy
     // counts toward cancelling it (checked in the AI telegraph tick).
     if (e.castInterruptible && e.telegraph > 0) e.castDmgTaken = (e.castDmgTaken || 0) + scaled;
@@ -8215,7 +8221,8 @@ class CaptureBattle {
       // Director day14 #4 (C S035: at 320 the 「！」 sat under the 必杀 card corner): the DOM HUD is drawn over the canvas, so
       // the 「！」 moves below any HUD box it would touch, and stays fully on screen.
       {const W0=ctx.canvas.clientWidth||this.W||390;cx=Math.max(r+4,Math.min(W0-r-4,cx));
-        const boxes=this._tagHud?.boxes||[];for(let k=0,b;k<6&&(b=boxes.find(([l,t,rr2,bb])=>cx+r+3>l&&cx-r-3<rr2&&cy+r+3>t&&cy-r-3<bb));k++)cy=b[3]+r+5;}
+        const H0=ctx.canvas.clientHeight||this.H||844,boxes=this._tagHud?.boxes||[];for(let k=0,b;k<6&&(b=boxes.find(([l,t,rr2,bb])=>cx+r+3>l&&cx-r-3<rr2&&cy+r+3>t&&cy-r-3<bb));k++)cy=b[3]+r+5;
+        cy=Math.min(H0-r-4,cy);}
       this._bangLast={x:cx,y:cy,r,t:this.t};   // probe hook: where the last 「！」 was drawn (canvas CSS px)
       ctx.save();ctx.globalAlpha=1;ctx.shadowColor='rgba(60,10,20,.45)';ctx.shadowBlur=6;
       ctx.fillStyle='#e8173f';ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
