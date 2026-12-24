@@ -236,8 +236,13 @@ function titleHtml(){
  return '<div class="lf lf-title">'+top({time:""})+'<div class="lf-art is-title" aria-hidden="true">'+coverSvg()+'</div><div class="lf-body"><span class="kicker">'+esc(T(life.kicker))+'</span><h1>'+esc(T(life.title))+'</h1>'+
   (saveData.found.length?'<p class="lf-meta">'+esc(U("found",{f:saveData.found.length,t:life.endings.length}))+'</p>':'')+'</div><div class="lf-actions">'+
   (run?btn("resume",U("resume"),"big-btn")+btn("start",U("restart"),"lf-quiet"):btn("start",U("start"),"big-btn"))+'</div></div>'}
-let artGrow={},readFor={},view="title",painted={key:"",n:0},newEls=[],fadeEnd=0,choiceGuard=0,choiceKey="";
+let artGrow={},readFor={},view="title",painted={key:"",n:0},newEls=[],fadeEnd=0,beatGuard=0,choiceGuard=0,choiceKey="";
 const FADE=300;
+// Human pace (SPEC-human-pace A2-A5): a tap in the first 0.5 s after new lines never advances, fresh choices wait 0.6 s,
+// and a decision clock waits for the A3 reading time of what is on screen: max(2.5 s, 1 s + chars/6 s) in zh,
+// max(2.5 s, 1 s + words/3 s) in en, at most 20 s.
+const PACE={beatGuard:500,choiceGuard:600,
+ readPause:t=>{const zh=/[一-鿿]/.test(t),n=zh?(t.match(/[一-鿿]/g)||[]).length:t.split(/\s+/).filter(Boolean).length;return Math.min(20000,Math.ceil(Math.max(2500,1000+(zh?n/6:n/3)*1000)))}};
 // Short screens (320 px): when choices continue below the fold, a pinned cue says so; a tap scrolls to them, and it goes
 // away once the last choice is on screen.
 const lastChoice=()=>{const ch=root?[...root.querySelectorAll(".lf-actions .lf-choice")]:[];return ch.length>1?ch[ch.length-1]:null};
@@ -260,10 +265,10 @@ function render(){
  if(ring&&view==="play")root.querySelector(ring)?.classList.add("is-ring");
  newEls=kids.slice(same?Math.min(painted.n,kids.length):0);painted={key:pkey,n:kids.length};
  newEls.forEach(el=>el.classList.add("is-pre"));if(newEls.length)requestAnimationFrame(()=>requestAnimationFrame(()=>newEls.forEach(el=>el.classList.remove("is-pre"))));
- const settled=Date.now()+(newEls.length?FADE+80:0);fadeEnd=newEls.length?Date.now()+FADE:0;
- // Freshly drawn choices do not take a tap in their first 350 ms (see hold() below); any later tap commits.
+ const settled=Date.now()+(newEls.length?FADE+80:0);fadeEnd=newEls.length?Date.now()+FADE:0;beatGuard=newEls.length?Date.now()+PACE.beatGuard:0;
+ // Freshly drawn choices do not take a tap in their first 600 ms (see hold() below); any later tap commits.
  const ck=view==="play"&&root.querySelector(".lf-actions .lf-choice")?(s.at+"|"+(s.beat||0)+"|"+(s.picks?.length||0)+"|"+(s.looked?.length||0)):"";
- if(ck&&ck!==choiceKey)choiceGuard=Date.now()+350;choiceKey=ck;
+ if(ck&&ck!==choiceKey)choiceGuard=Date.now()+PACE.choiceGuard;choiceKey=ck;
  const sc=view==="play"&&scene();
  if(sc&&val(sc.timer,s)&&sc.choices&&!s.res&&!beatPending){const secs=val(sc.timer,s);
   // The clock starts only once the last choice is fully on screen, so small phones get the same time to decide as desktops.
@@ -271,10 +276,10 @@ function render(){
   // A re-render (language switch, notes) keeps the clock already running instead of restarting it.
   // ...and only after the new lines have finished fading in; a short cue and a tick say the clock has started.
   // The clock counts deciding time, not reading time: it waits first for a reading pause sized to the text on screen
-  // (the same pace as the line-reading pause: 1 s plus 140 ms per zh character or 300 ms per en word).
-  // Counted: the story text, the claim and the option labels (not the cue or the sheet's heading); at most 12 s; kept across re-renders.
+  // (PACE.readPause, the A3 reading time: at least 2.5 s, 1 s plus 1/6 s per zh character or 1/3 s per en word, at most 20 s).
+  // Counted: the story text, the claim and the option labels (not the cue or the sheet's heading); kept across re-renders.
   const seen=[".lf-body",".lf-claim",".lf-actions [data-lf]"].map(q=>[...root.querySelectorAll(q)].map(e=>e.textContent).join(" ")).join(" "),zhR=/[一-鿿]/.test(seen);
-  const rk=choiceKey+"|"+(s.runs||0);if(readFor.at!==at||readFor.key!==rk)readFor={at,key:rk,until:settled+Math.min(12000,1000+(zhR?140*(seen.match(/[一-鿿]/g)||[]).length:300*seen.split(/\s+/).filter(Boolean).length))};
+  const rk=choiceKey+"|"+(s.runs||0);if(readFor.at!==at||readFor.key!==rk)readFor={at,key:rk,until:settled+PACE.readPause(seen)};
   const readUntil=readFor.until;
   const go=()=>{if(!s||s.at!==at||s.res)return;const wait=readUntil-Date.now();if(wait>0&&!(clock&&clock.at===at)){clearTimeout(timer);timer=setTimeout(go,wait);return}
    if(!clock||clock.at!==at){clock={at,end:Date.now()+secs*1000};fx("tick")}
@@ -355,13 +360,15 @@ const hold=e=>{if(Date.now()>=choiceGuard)return false;const b=e.target.closest?
  if(b){b.dataset.again=U("again1");b.classList.add("is-again","is-pulse");setTimeout(()=>b.classList.remove("is-pulse"),160)}return true};
 function onClick(e){
  let b=e.target.closest?.("[data-lf]");
- // A tap on the story text continues, the same as the Continue button in the bar below it.
- if(!b&&view==="play"&&root?.contains(e.target)&&e.target.closest?.(".lf-body"))b=root.querySelector('.lf-bar [data-lf="beat"],.lf-bar [data-lf="next"]');
+ // A tap anywhere on the dialogue (the story text, its picture or the hint under it) continues, the same as the Continue
+ // button in the bar below it: no extra confirm, no long-press (SPEC-human-pace C4).
+ if(!b&&view==="play"&&root?.contains(e.target)&&e.target.closest?.(".lf-body,.lf-art,.lf-coach"))b=root.querySelector('.lf-bar [data-lf="beat"],.lf-bar [data-lf="next"]');
  if(!b||!root?.contains(b))return;
  const k=b.dataset.lf,v=b.dataset.v;
- // A tap while new lines are still fading in only finishes the fade.
+ // A tap while new lines are still fading in, or in their first 0.5 s, only finishes the fade: the tap that closed one line
+ // never skips the next (A2).
  // (Choices, looks and places are exempt: their own guard below already ignores a tap that comes too soon.)
- if(view==="play"&&!["pick","look","visit","hop"].includes(k)&&Date.now()<fadeEnd&&newEls.some(el=>el.isConnected)){fadeEnd=0;newEls.forEach(el=>{el.style.transition="none";el.classList.remove("is-pre");void el.offsetWidth;el.style.transition=""});return}
+ if(view==="play"&&!["pick","look","visit","hop"].includes(k)&&Date.now()<Math.max(fadeEnd,beatGuard)&&newEls.some(el=>el.isConnected)){fadeEnd=0;newEls.forEach(el=>{el.style.transition="none";el.classList.remove("is-pre");void el.offsetWidth;el.style.transition=""});return}
  if(k==="start"){s=fresh();saveData.run=null;view="play";enter(s.at);render();settle();return}
  if(k==="resume"){s=saveData.run;view="play";render();return}
  if(k==="skip"){skip();render();settle();return}
@@ -393,6 +400,6 @@ function album(id,lg){const lf=LIVES()[id];if(!lf)return null;const d=load(id),p
 // After a finished night, the opening (16:40-16:50) can be skipped; Margot's note still goes into the notebook.
 function skip(){const sc=scene();if(!sc.skip||!sc.skip.if(s))return;s.jumped=true;s.f.skipped=true;if(sc.skip.clue&&!s.clues.includes(sc.skip.clue))s.clues.push(sc.skip.clue);fx("tap");enter(sc.skip.to)}
 window.ElsewhereLife={has:id=>!!LIVES()[id],open,close,render,album,
- _:{use(id,d,o){life=LIVES()[id];saveData=d||{v:1,found:[],secret:false,runs:0,run:null};opts=o||{};s=fresh();enter(s.at);return s},
+ _:{pace:PACE,use(id,d,o){life=LIVES()[id];saveData=d||{v:1,found:[],secret:false,runs:0,run:null};opts=o||{};s=fresh();enter(s.at);return s},
   get s(){return s},playView:()=>{view="play"},scene,beats:()=>beatOn()?beatsOf(allLines(scene())):[],choicesOf:()=>choicesOf(scene()),pick,look,next,visit,hop,hops,jump,skip,lookLeft,get save(){return saveData},html:()=>scene().kind==="end"?endHtml():sceneHtml()}};
 })();
