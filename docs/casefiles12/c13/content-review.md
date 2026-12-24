@@ -1,0 +1,21 @@
+# c13 刻了一半的名字: content review
+
+## Difficulty pass (cf-case-difficulty, 2026-12-24)
+
+Why: in the split-reader play-test all four players settled on 秋云 in act 2 (the "也" slip, "忙到半夜才上楼", her steering) and dropped 邬先生 there ("跟周顺八竿子打不着", 小翠 in his room). 一-乙本-2 was a judgment call, and the twist key nearly quoted 甲本's 法场 line word for word.
+
+What changed:
+- Act 1 乙本: 周顺 now laughs out loud, "专给你这个梦游的看", and 邬先生 is named as the next-door neighbour. 一-乙本-2 is now a deduction: when was the stab made? The key is midnight, after 阿菱 fell asleep, and it needs 甲本's "总有四个钟头了".
+- Act 2 甲本: cut "跟周顺八竿子打不着", "靠给人缝衣裳过活", "忙到半夜才上楼" and the "也". Added: 邬先生 glances at 顾大嫂 when asked about that night, he runs foreign goods (a 洋折刀 nobody local knew), and 陈立's wall test ("一字一句都听得清"). 秋云's 小翠 line is now a plain lie ("她是今年才从乡下出来的") that sets up a second wrong theory: 小翠 is the girl, and 邬先生 helped her.
+- Act 2 乙本: added 阿菱's memory that 邬先生 came out fully dressed at three ("不像是从被窝里爬起来的").
+- Act 2 questions: 二-甲本-2 asks whether 邬先生 could know about the sleepwalking (yes, through the wall). 二-乙本-1 asks whether "一宿没出门" clears him (no, he was up and won't say what he did). 二-乙本-2 asks why the knife was left (it was stuck in the rib; a planted knife carrying "赠周顺" would point away from 阿菱). 二-甲本-1 (the jilted girl bought it) stays. 邬先生 is still a live suspect at the end of act 2.
+- Act 3 甲本: 秋云's needle prick became a knocked tea bowl, so the 针眼 clue no longer matches a sewing 秋云 on the same card. Her sewing now sits on 乙本 (顾大嫂: "在镇上给人缝衣裳"). 三-甲本-2 needs 乙本's 荐书, family details and sewing.
+- Act 3 乙本: 三-乙本-1 now needs 甲本's stair layout and "十点就睡下了". The last question's key is the twist in new words ("嫁给查案的人，赌他查到了也不肯送媳妇去偿命"), not the 法场 line itself.
+- Ending: 邬先生's dressed state, his silence (fear of 顾大嫂) and the thin wall are explained, along with 秋云's "没敢进那屋" and the 小翠 lie. Foreshadow: "不像是从被窝里爬起来的" added; "还是那小媳妇梦里捅的" dropped (cap of 6); the 小翠 clue text updated.
+- Round 2: 秋云 going up around midnight is planted again, on act 3 甲本 ("灶下的活儿拖到半夜才完，上楼倒头就睡"). It is her own word only. 三-乙本-1 needs it, together with 乙本's 小翠 timeline, to place her at the door. The 饷钱 option on 三-乙本-2 is now as long as the key (21 characters), so the twist key is no longer the unique longest. Case length is now L=2, S=1.
+- Round 3: 秋云's act-3 line on 甲本 now ends "后半夜才迷迷糊糊听见小翠摸回来" instead of "什么动静也没听见". It now agrees with her act-2 claim about when 小翠 came back.
+- Round 5 (烧脑 grade fit): second false lead, 小翠. In act 2 it rests on 秋云's empty-bunk line on 甲本 and a new 周老汉 detail on 乙本 ("那姑娘才十八九，在何家帮过粗活"). Act 3 refutes it with 乙本 (顾大嫂: a local who has worked here three years; 小翠 was in 邬先生's room from nine to two) and 甲本 (孙师傅's 柳湾 girl with needle-pricked fingers). 秋云's lie "小翠是今年才从乡下出来的" moved from act 2 to act 3 on 甲本. 三-甲本-2 (who stabbed him) now has the key "秋云，半夜前后一个人上楼的厨娘": it names the hand, not who she is. The final question, 三-乙本-2, now asks who 秋云 really is and why she agreed to marry. Its key needs 5 甲本 lines plus 乙本's 荐书 and family details.
+- Round 6: three act-2 tells are gone. 周老汉's "十八九、帮过粗活" line is cut; act 3's letter already carries the girl's details. 陈立's "乡下熟人" remark, which made 秋云 change her story, is cut. The proposal, the "查到哪一步都跟秋云说" line and "拿什么成亲" moved from act 2 to the top of the act-3 甲本 card; 三-乙本-2's needs were updated. To keep 邬先生 in the frame after the empty bunk, act-2 乙本 gains a line: at the yamen gate he slips 小翠 a roll of notes. The ending explains it as hush money for their affair.
+
+- Round 7 (PA 18:58Z): 二幕甲 adds 顾老板's line that 周顺 meant to report the 烟土 in 邬先生's trunk, a motive that keeps 邬先生 in frame with his paid alibi (二幕乙 bribe) until 小翠's account and the 柳湾 knife clear him in act 3; the 结案 says why he kept quiet.
+- 第七轮复审三条措辞：Q3A2 解析点明烟土嫌疑与买刀人；结案补“报官的事他压根不知道”；二幕甲改为周顺替他扛箱子时瞧见烟土。

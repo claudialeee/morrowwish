@@ -1,0 +1,32 @@
+# c02 柳树底下 content review
+
+## Difficulty pass (cf-case-difficulty, 2026-12-24)
+
+The split-reader play-test (two pairs) found that 王三 was the suspect by act 1 and close to certain in act 2. 孙五 had dropped out as a suspect by act 2. One reader was left holding a "someone cut the 渠埂 to frame 孙五" theory that nothing ever closed.
+
+- Act 1 甲本: 王三's threat is milder now ("我天天上你家门口堵着"), and 孙五's is sharper ("早晚叫你横着回来"). 阿秀 also takes 王三's line about selling his last laying hen as poor-mouthing. That keeps the 宰鸡 question open until the house search in act 3.
+- Act 1 乙本: the flies settling on the wounds are gone. That image now opens act 2 甲本 (阿秀 fanning flies off the body), so the method is planted later and in the other book.
+- Act 2 甲本: 王三's noon visit to the door ("二十文不要了…别跟人提") is gone, and so is the never-cleaned blue-cloth blade. Both now sit in act 3 甲本: 王三 catches up with 阿秀 on the way to the 晒场. Added a line of village gossip that 孙五 swore "这口气早晚要出".
+- Act 2 乙本: about half the sickles handed in were scrubbed the night before, so 王三's polished blade no longer stands out. 李家's man says that at nightfall his channel held only a fraction of its water, so the cut had already been made when 陈二 died. 孙五 now claims "渠口准是哪个缺德的扒开了，往我身上栽". His blade has a fresh notch.
+- Act 2 questions now all bear on 孙五, and every key is true:
+  - 甲1: when 陈二 died, 孙五 was already on that stretch of the channel.
+  - 甲2: his scrubbed blade alone settles nothing.
+  - 乙1: both of his claims are false. He cut the channel himself, which closes the frame theory with evidence from both books.
+  - 乙2: 老葛 waits for the flies, which needs 甲本's flies on the body.
+  - So the false lead, 孙五 as the killer, survives into act 3.
+- Act 3 乙本: 孙五's sickle lies beside the blue-cloth one, and no fly lands on it. In his confession he admits cutting the channel ("才说有人栽我") and says the notch came from hitting a stone.
+- Act 3 questions: the last one asks what 孙五 really was. He was the water thief, an ear-witness in the ditch, not the killer or a hidden onlooker. That is the twist. It needs 甲本's "问陈二上哪儿去了" and "缓几天再说". 王三's borrowed-sickle lie moved to 乙1 and is still broken by the grass-stalk habit.
+- The ending and the foreshadow list are rewritten to match: the 李家 timing, the stone notch, the frame lie, and 王三 now washing his blade between the two houses instead of "自家门前".
+
+Round 2 of the same pass (review and verify follow-up):
+
+- The channel timing now agrees across the cards, the explains and the ending. 李家's man (act 2 乙本) says that at sunset the channel water by his field was still full, and by nightfall only a fraction was left. So the 渠埂 was cut at dusk, while the attack happened. 孙五 says he hid in the ditch from the afternoon and only started cutting at dusk.
+- Q2A1's key is now "孙五正在那段渠上". The sunset line refutes the wrong option "孙五早扒完渠口走了".
+- One-book picks in the verify runs, all on the 乙本 side:
+  - Q1B2: the stranger option is now a reaper resting under the willow, which fits the sickle and the crouch. 甲本 act 1 now says no reapers came this year.
+  - Q2B2: 老仵作's "洗不掉腥气" saying is gone from 乙本. 乙本 keeps only a vague "笨法子". The deciding line is now 阿秀 washing 陈二's shirt: the colour came out, the smell stayed, and the flies still land on it (甲本 act 2).
+  - Q3B2: 王三 now shouts back that 孙五 could have heard those words while doing the killing himself. 孙五's own story no longer settles it. The key now needs 甲本's route question, the grass-stalk habit and "缓几天".
+- Act-2 tell on the culprit: 王三's "也刷得锃亮" is gone from act 2 乙本. The shine now shows on the fly-covered blade in act 3 乙本.
+- 孙五 is kept hot: 阿秀 saw him head west with a sickle in the afternoon (act 2 甲本). The village-gossip line is gone.
+
+- Round 3: the bloody shirt in act 2 甲本 is now 阿秀's own, soaked when she held 陈二 at the roadside, so washing it is natural. Sight lines are consistent: 孙五 went west along the 渠埂, not the road, and the ditch is half a person below the road with waist-high weeds on the bank. That hid him from the willow the whole afternoon (act 2 甲本, act 3 乙本 confession, 结案).
