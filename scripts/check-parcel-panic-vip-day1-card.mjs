@@ -49,4 +49,8 @@ for(const lang of ["zh","en"])for(const vp of [{width:390,height:844,touch:true}
  }catch(e){check(`run (${tag})`,false,String(e).slice(0,200));}finally{await ctx.close();}
 }
 await browser.close();
+// One word per thing (review F2/F3): the zh copy names the medal 冲刺奖章 only, and a forgiven box 不算退货 (no 奖章线 / 已转回).
+{const fs=await import("node:fs"),dir=new URL("../src/vip-games/parcel-panic/_shared/",import.meta.url);
+ const hits=fs.readdirSync(dir).filter(f=>/\.js$/.test(f)).filter(f=>/奖章线|已转回/.test(fs.readFileSync(new URL(f,dir),"utf8")));
+ check("zh copy: no 奖章线 or 已转回 in the Parcel VIP scripts",!hits.length,hits.join(","));}
 console.log(fails?fails+" FAILED":"all passed");process.exit(fails?1:0);

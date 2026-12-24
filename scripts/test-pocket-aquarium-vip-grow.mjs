@@ -183,7 +183,8 @@ try{
    check("grow days: with the order fish grown, the HUD says the order is ready",/ready/i.test(g1),g1);
    await ringBell(page);const card=await ovl(page),s=await page.evaluate(()=>window.__PA_DEBUG__.save());
    check("grow days: the bell with the order filled gives 3 stars (water 100%, no sulks) and saves them",/3 \/ 3 stars/.test(card)&&s.x?.grow?.days?.[0]===3,`card=${card.slice(0,140)} saved=${JSON.stringify(s.x?.grow)}`);
-   check("grow days: the result card shows the visitor's reaction, order lines with Done, the water line and Next day / Try again / Map (Day 1 has no bonus)",/Mina/.test(card)&&/Done/.test(card)&&/Water 70%/.test(card)&&!/Bonus/.test(card)&&await page.locator("#growNext").count()===1&&await page.locator("#growRetry").count()===1&&await page.locator("#growToMap").count()===1,card.slice(0,200));
+   /* first-play fix 2: until Day 2 is cleared the Day 1 card is the title, the stars and one line (what tomorrow adds) */
+   check("grow days: the first Day 1 result card is the stars and one line (Tomorrow…), no reaction, order rows or water line, with Next day / Try again / Map",/Tomorrow: pick 1 of 2 orders, with a clock/.test(card)&&!/Mina|Done|Water 70%/.test(card)&&!/Bonus/.test(card)&&await page.locator("#growNext").count()===1&&await page.locator("#growRetry").count()===1&&await page.locator("#growToMap").count()===1,card.slice(0,200));
    check("grow days: the grow result card is a guarded screen object",await GD(page,"guard")===true);
    check("grow days: the album records the two adult oranges at the Tide Pool",s.x.grow.album.includes("0-2-0"),JSON.stringify(s.x.grow.album));
    await page.click("#growNext");await page.waitForTimeout(250);const bn=await page.locator("#overlay .g-board:not(.grey) .g-card").count();
@@ -264,9 +265,9 @@ try{
   await sec("320x460 grow result keeps the stars in view",async keep=>{const {ctx,page}=await newPage({viewport:{width:320,height:460}});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#growStart");await page.waitForTimeout(250);await fillDay1(page);await page.waitForTimeout(200);await page.click("#showBtn");
    await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await page.waitForTimeout(900);
-   const m=await page.evaluate(()=>{const R=e=>e.getBoundingClientRect(),st=R(document.querySelector("#overlay .stars")),li=R(document.querySelector("#overlay .checks li")),ac=R(document.querySelector("#overlay .card>.actions")),ov=R(document.querySelector("#overlay"));
+   const m=await page.evaluate(()=>{const R=e=>e.getBoundingClientRect(),st=R(document.querySelector("#overlay .stars")),li=R(document.querySelector("#overlay .g-tomorrow")),ac=R(document.querySelector("#overlay .card>.actions")),ov=R(document.querySelector("#overlay"));
     return {stars:[Math.round(st.top),Math.round(st.bottom)],line:[Math.round(li.top),Math.round(li.bottom)],actTop:Math.round(ac.top),ovBottom:Math.round(ov.bottom),rows:new Set([...document.querySelectorAll("#overlay .card>.actions button")].map(b=>Math.round(b.getBoundingClientRect().top))).size};});
-   check("grow days: at 320x460 the result stars and first order line sit above the buttons, which fit one row",m.stars[1]<=m.actTop&&m.line[1]<=m.actTop&&m.rows===1&&m.actTop<m.ovBottom,JSON.stringify(m));});
+   check("grow days: at 320x460 the result stars and the Day 1 line (fix 2: Tomorrow…) sit above the buttons, which fit one row",m.stars[1]<=m.actTop&&m.line[1]<=m.actTop&&m.rows===1&&m.actTop<m.ovBottom,JSON.stringify(m));});
   // The tallest result card (Day 12: three order lines, water order, water star, bonus, a why-line) fits above its buttons
   // at 320x568 and 390x844 in both languages, with nothing hidden under them and no scrolling needed.
   for(const [vw,vh] of [[320,568],[390,844]])for(const lg of ["en","zh"])await sec(`${vw}x${vh} ${lg} day 12 result fits`,async keep=>{
@@ -1229,7 +1230,8 @@ try{
    check("grow days: a fish's Adult!/Rare! pop raised while Hungry rush! rises keeps below the rush pop's band",up.length>0&&up.every(q=>q.y>=70),JSON.stringify(up.slice(0,4)));
    await page.waitForTimeout(1300);const w=await page.evaluate(()=>window.__wide),wides=w.filter(q=>/Hungry rush|Swam off/.test(q.x));let gap=Infinity;for(let k=1;k<wides.length;k++)gap=Math.min(gap,wides[k].t-wides[k-1].t);
    check("grow days: tank-wide pops due in the same frame come at least 1 s apart (Hungry rush!, then Swam off!)",wides.length===2&&gap>=950&&!errors.length,JSON.stringify({w,gap,errors}));});
-  await sec("unfilled, failed and water/bonus stars",async keep=>{const {ctx,page,errors}=await newPage({save:GS([2]),query:"&pa_speed=8"});keep(ctx);page.setDefaultTimeout(4000);
+  /* fix 2: Day 2 cleared, so a Day 1 replay shows the full card (star rows, why line) */
+  await sec("unfilled, failed and water/bonus stars",async keep=>{const {ctx,page,errors}=await newPage({save:GS([2,1]),query:"&pa_speed=8"});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await GD(page,"setRun",{bell:true});await page.waitForSelector("#growRetry",{timeout:5000}).catch(()=>{});const st=await page.evaluate(()=>window.__PA_DEBUG__.state());const card=await ovl(page),s=await page.evaluate(()=>window.__PA_DEBUG__.save());
    check("grow days: Day 1 ending at the bell with the order unfilled gives 0 stars and says Not yet",st==="result"&&/0 \/ 3 stars/.test(card)&&/Not yet/.test(card),`state=${st} ${card.slice(0,120)}`);
    const why=await page.locator("#overlay .g-why").textContent().catch(()=>"");
