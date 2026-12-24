@@ -106,12 +106,13 @@ const T={
   title:{en:'Gone to the Sea',zh:'辞职去海边'},
   sub:{en:'Nobody needs you anywhere, ever again.',zh:'再也没人需要你去哪儿了。'},
   classic:{en:'Classic town',zh:'经典小镇'},sunday:{en:'Forever Sunday',zh:'永远的星期天'},
-  heroTitle:{en:'Step outside and follow your nose',zh:'出门走走，跟着鼻子走'},
+  stakeGo:{en:'Go to the sea',zh:'去海边'},
+  heroTitle:{en:'Sick of work? Quit. Move to the sea.',zh:'不想上班？辞职，去海边。'},
   heroH:{en:'How a day goes',zh:'一天怎么过'},heroS1:{en:'Follow a smell, a sound or a glint to a moment in town.',zh:'跟着一股香味、一阵声音或一点闪光，走到镇上的某个时刻。'},heroS2:{en:'Hold the big button to savour it. Switch senses to keep the streak going.',zh:'按住大按钮慢慢品。换一种感觉，连击就不断。'},heroS3:{en:'Be home while the lanterns are lit. Each day brings new moments, people and ways.',zh:'灯笼亮着的时候回到家。每天都有新的时刻、新的人和新的路。'},heroFound:{en:'Moments found so far: {n} of {m}',zh:'目前发现的时刻：{n} / {m}'},
   heroText:{en:'You quit. You took the slow train to the sea, to a little town where nobody works any more. Smell the bread, hear the gulls, follow whatever pulls you, stay as long as you like, and walk home under the lanterns.',zh:'你辞职了，坐慢车来到海边。这个小镇已经没人上班了。闻着面包香，听着海鸥叫，被什么吸引就往哪儿走，想待多久就待多久，再踩着灯笼的光回家。'},
   heroBack:{en:'The town kept your step warm.',zh:'小镇给你留着台阶上那块暖和的地方。'},
   // game-craft F4: one short line before the first move; the rest is taught in play
-  heroOne:{en:'You quit. Wander the seaside town; be home by lantern light.',zh:'辞职了。跟着鼻子逛海边小镇，灯笼亮着时回家。'},
+  heroOne:{en:'Throw your phone in the sea. Live by your own clock.',zh:'把手机扔进海里，去海边小镇过自己的日子。'},
   tInviteDay1:{en:'{p}: {x}',zh:'{p}：{x}'},
   start:{en:'Step outside',zh:'出门走走'},cont:{en:'Continue · day {d}',zh:'继续 · 第 {d} 天'},
   studioHome:{en:'← Morrow Wish',zh:'← Morrow Wish 首页'},chainShort:{en:'Chain ×{n} · {w}',zh:'连击 ×{n} · {w}'},
@@ -290,9 +291,10 @@ function boot(){loadSlots();
   else if(P&&U.eve&&U.eve.day===P.dayIndex-1){eve=U.eve;modal={type:'evening'}}
 }
 function startGame(){
+  const fresh=!P; // tt-story F1 (scorer A): a fresh day 1 opens on the stake card
   if(!P)P=ST.newGame(seedOf());
   if(!S)S=ST.newDay(P);
-  view='game';modal=null;eve=null;U.eve=null;persist();render();
+  view='game';modal=fresh&&G.LongWayStory&&G.LongWayStory.arcLines?{type:'stake'}:null;eve=null;U.eve=null;persist();render();
 }
 function wipe(){store.remove(PKEY);store.remove(SKEY);U={hints:{},eve:null};store.write(UKEY,U);P=null;S=null;modal=null;eve=null;view='title';render()}
 
@@ -1420,12 +1422,16 @@ function stripName(txt,name){if(name&&txt.indexOf(name)===0)return txt.slice(nam
 /* story (story.js): a short chapter tag and one to four short lines; text only */
 // appeal: story helpers that may or may not be there yet (story.js); every call is guarded
 function storyCall(fn,...xs){const Y=G.LongWayStory;if(!Y||typeof Y[fn]!=='function')return null;try{return Y[fn](...xs)}catch(_){return null}}
-function storyOf(kind,a,b){const Y=G.LongWayStory;if(!Y)return null;try{return kind==='morning'?Y.morning(a):Y.evening(a,b)}catch(_){return null}}
+function storyOf(kind,a,b){const Y=G.LongWayStory;if(!Y)return null;try{const r=kind==='morning'?Y.morning(a):Y.evening(a,b);
+  /* story rev 2: the arc's reveal joins the morning after its first line; on an arc evening its reveal and cliffhanger come first (a tap can close the card early), then at most 3 of the day's lines */
+  if(r&&Array.isArray(r.lines)&&Y.arcLines){const d=kind==='morning'?((a&&a.dayIndex)||0):(a&&(a.dayIndex!=null?a.dayIndex:a.day))||0,x=kind==='morning'?Y.arcLines(d,a):Y.arcLines(d,b,a);
+    if(kind==='morning'&&x.am.length)r.lines.splice(1,0,...x.am);else if(kind!=='morning'&&x.pm.length){const base=r.lines.slice();while(base.length>3)base.splice(1,1);r.lines=x.pm.concat(base)}}
+  return r}catch(_){return null}}
 function storyHTML(sy){if(!sy||!arr(sy.lines).length)return '';
   return '<div class="nz-story" style="margin:0 0 10px">'+(sy.chapter?'<p class="lw-muted" style="margin:0 0 4px;font-weight:700">'+esc(fmt('storyCh',{n:sy.chapter.n,c:tr(sy.chapter.name)}))+'</p>':'')+
     storySteps(arr(sy.lines).map(l=>tr(l)))+'</div>'}
 // tt-10 bar B: story text one sentence at a time; a tap on the card shows the next one (the card's buttons work at any point)
-function storySteps(ls){const ss=[];for(const l of ls){const m=String(l||'').match(/.*?(?:[。！？]+[”"’」]?|[.!?]+[”"’]?(?=\s+["“‘A-Z(]|\s*$))\s*|.+$/g)||[l];for(const q of m){const x=q.trim();if(x)ss.push(x)}}
+function storySteps(ls){const ss=[];for(const l of ls){const m=String(l||'').match(/.*?(?:[。！？]+[”"’」]?|(?<!\b(?:Mr|Mrs|Ms|Dr))[.!?]+[”"’]?(?=\s+["“‘A-Z(]|\s*$))\s*|.+$/g)||[l];for(const q of m){const x=q.trim();if(x)ss.push(x)}}
   if(!ss.length)return '';return '<div class="nz-steps" data-act="storyNext" aria-live="polite">'+ss.map((x,i)=>'<p class="nz-step" style="margin:0 0 4px;line-height:1.4;font-size:16px"'+(i?' hidden':'')+'>'+esc(x)+'</p>').join('')+(ss.length>1?'<button type="button" class="nz-step-more" data-act="storyNext" aria-label="'+esc(t('storyNext'))+'">▸</button>':'')+'</div>'}
 function inviteHTML(){
   const inv=S&&S.invite;if(!inv)return '';
@@ -1507,6 +1513,7 @@ function renderModal(){
     else if(modal.type==='endConfirm')h=S?dialog('<h2>'+esc(t(modal.away?'endQAway':'endQ'))+'</h2><p>'+esc(modal.away?fmt('endQAwayText',{t:hm(((S.ctx&&S.ctx.sunset)||1170)+(ST.LANTERN_MIN||90))}):fmt('endQText',{t:hm((S.ctx&&S.ctx.sunset)||1170)}))+'</p><div class="lw-row end">'+btn('closeModal',t('endKeep'))+(modal.away?btn('endHome',t('endHome'),'primary'):isHome()?btn('endRest',t('endRest'),'primary'):'')+btn('endAnyway',t('endAnyway'),'warn')+'</div>',t(modal.away?'endQAway':'endQ'),'endq'):'';
     else if(modal.type==='invite')h=S&&S.invite?dialog(inviteHTML(),t('inviteTitle'),'invite'):'';
     else if(modal.type==='dusk')h=S?dialog(duskHTML(),t('duskQ'),'invite'):'';
+    else if(modal.type==='stake')h=S&&G.LongWayStory?dialog(storyHTML({chapter:storyCall('chapter',0),lines:G.LongWayStory.arcLines(0,P).am})+'<div class="lw-row end">'+btn('closeModal',t('stakeGo'),'primary')+'</div>',t('title'),'invite'):'';
     else if(modal.type==='bake')h=S?dialog(bakeHTML(),t('bakeEye'),'invite'):'';
     else if(modal.type==='evening')h=dialog(eveningHTML(),fmt('eveTitle',{d:((eve&&eve.day)||0)+1}),'evening');
     if(!h)modal=null;
@@ -1520,7 +1527,7 @@ function renderModal(){
 function renderTitle(){
   return '<section class="lw-panel lw-hero nz-hero"><img class="lw-backdrop" src="'+SCENE+'" alt="" aria-hidden="true"><div class="lw-hero-in">'+
     (P&&G.LongWayStory?'<p class="lw-eyebrow">'+esc(tr(G.LongWayStory.title(P)))+'</p>':'')+
-    '<h2>'+esc(t('heroTitle'))+'</h2><p>'+esc(t(P?'heroBack':'heroOne'))+'</p>'+
+    '<h2>'+esc(t('heroTitle'))+'</h2><p>'+esc((()=>{/* story rev 2: a returning player sees tomorrow\'s open question (the last evening\'s cliffhanger) */const q=P&&G.LongWayStory&&G.LongWayStory.tease?G.LongWayStory.tease(P):null;return q?tr(q):t(P?'heroBack':'heroOne')})())+'</p>'+
     ''+
     '<div class="lw-actions">'+btn('start',P?fmt('cont',{d:P.dayIndex+1}):t('start'),'primary')+(P?btn('journal',t('journalBtn')):'')+'</div></div></section>'+
     /* tt-10 fix round (bar B, screen 001): the start page keeps one line; the how-a-day box and the sense goal are gone */
