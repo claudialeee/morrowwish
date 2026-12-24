@@ -59,6 +59,9 @@ var LongWayStoryApi = (function () {
     L('Two weeks. Somewhere a desk is gathering dust. You hope it is comfortable.',
       '两个星期了。某个地方有张办公桌在落灰。希望它也歇得舒服。')
   ];
+  // tt-story-3 (director live #38): Day 2 after the phone went into the sea on day 1
+  var MORNING_NOPHONE = L('Your hand went looking for your phone. Then you remembered: it is at the bottom of the sea.',
+    '手先去摸手机，摸了个空。这才想起它在海底。');
   var MORNING_BOAT = L('Bo\'s old rowboat is tied at the pier with your name chalked on the bow. The Outer Isles are a short row away.',
     '阿波那条旧划艇拴在栈桥边，船头用粉笔写着你的名字。外海小岛，划一会儿就到。');
   var MORNING_MORE = [
@@ -206,8 +209,8 @@ var LongWayStoryApi = (function () {
         '阿波唱歌，是因为没人叫他别唱。他说秘诀就这么简单。')
     ],
     keeper: [
-      L('Grandma Hale retired from the lighthouse years ago and kept lighting it anyway. No ship needs it. She likes it lit.',
-        '海奶奶好多年前就退休了，可灯塔她照点不误。早没船需要了，她就是喜欢它亮着。'),
+      L('Grandma Hale retired years ago. No ship needs her lamp, but she says without it the town forgets the way home.',
+        '海奶奶好多年前就退休了，可灯塔她照点不误。早没船需要了，可她说，灯一灭，镇子就不认得回家的路了。'),
       L('"Forty years I answered other people\'s bells," Grandma Hale says. "This lamp answers to me."',
         '“四十年，我都在听别人的铃，”海奶奶说，“这盏灯，听我的。”'),
       L('"Bring nothing, want nothing," Grandma Hale says, pouring you tea. "That is the only rule out here."',
@@ -379,8 +382,8 @@ var LongWayStoryApi = (function () {
       '海奶奶守着岛上的灯塔。阿波说，她的茶已经倒好了。'),
     4: L('Bo says Grandma Hale lit the lamp an hour late last night. She has never been late.',
       '阿波说，海奶奶昨晚的灯晚亮了一个钟头。她从来没晚过。'),
-    5: L('From the hilltop you look back: a small light flickers on the farthest isle.',
-      '你在后山顶上回头看，最远那座岛上，有一点光一闪一闪。'),
+    5: L('From the town you look out to sea: a small light flickers on the farthest isle.',
+      '你从镇上往海那边看，最远那座岛上，有一点光一闪一闪。'),
     6: L('Your old boss is on the pier, holding a contract at double pay. "Come back."',
       '周总站在栈桥上，手里是双倍工资的合同：“回来吧。”'),
     9: L('Bo tells you: the rowboat is Grandma Hale\u2019s. Her eyes are going, and she needs someone for the lamp.',
@@ -388,6 +391,9 @@ var LongWayStoryApi = (function () {
     11: L('The farthest isle has nothing on it but a rock, and from the rock you can see the whole town.',
       '最远的那座岛上什么都没有，只有一块石头。站上去，整个小镇都看得见。')
   };
+  // tt-story-3 (director live 12-24 #7/#8): the isle meeting needs the boat and a real visit; until then Bo keeps the offer open
+  var ISLE_WAIT_AM = L('Bo says Grandma Hale, who keeps the lamp on the isle, is waiting for you. Whenever you are ready.', '阿波说，守岛上灯塔的海奶奶在等你，等你想去了再说。');
+  var ISLE_WAIT_PM = L('Bo waves from the pier: "The isle isn\u2019t going anywhere. Nor is she."', '阿波在栈桥边招手：“小岛跑不了，岛上的人也会等你。”');
   var ARC_PM = {
     0: [L('Mr. Lu hands you an envelope with the company logo on it. You do not open it.',
       '老陆塞给你一个信封，上面印着公司的标志。你没拆。')],
@@ -460,7 +466,7 @@ var LongWayStoryApi = (function () {
     ferry: { 3: L('Bo: "Her lamp was late, so I rowed over. She says it\u2019s nothing."', '阿波说：“她的灯晚了，我划过去看了一眼。她说没事。”'),
       4: L('Bo, watching your old boss on the pier: "He looks at the sea the way you did when you came."', '阿波看着栈桥上的周总：“他看海的样子，跟你刚来时一样。”'),
       5: L('Bo: "I kept the boat from you. Sorry. I wanted you to choose for yourself."', '阿波说：“船的事瞒着你，对不住。我是真想让你自己选。”') },
-    keeper: { 3: L('Grandma Hale: "Someone on the hill was looking at my isle. That was you. I can\u2019t see, but I know."', '海奶奶说：“后山上有人往岛上看？是你吧。我看不清，可我知道。”'),
+    keeper: { 3: L('Grandma Hale: "Someone was looking out at my isle. That was you. I can\u2019t see, but I know."', '海奶奶说：“有人往我岛上看？是你吧。我看不清，可我知道。”'),
       4: L('Grandma Hale: "That boss of yours sat on the dock for hours today, watching my lamp."', '海奶奶说：“你那个老板，今天在码头坐了好久，一直看我的灯。”'),
       5: L('Grandma Hale: "Don\u2019t say yes to the lamp because you feel sorry for me."', '海奶奶说：“灯的事，别因为可怜我才答应。”') },
     baker: { 4: L('Ada: "Your old boss bought a loaf. He ate it without once looking at his phone."', '阿朵说：“周总来买过面包，吃的时候一眼都没看手机。”') }
@@ -473,19 +479,66 @@ var LongWayStoryApi = (function () {
     '“你的手机第一天就没信号了，”他说，“我问遍了整条海岸才找到你。”');
   function MOM() { try { return typeof LongWayMoments !== 'undefined' ? LongWayMoments : null; } catch (_) { return null; } }
   function placeOf(id) { var M = MOM(), m = M && M.byId ? M.byId(id) : null; return m && m.place; }
-  function lorePlacesBefore(P, d) {
-    var out = {};
-    arr(P && P.journal).forEach(function (j) { if (j && j.day < d) arr(j.caught).forEach(function (id) { var pl = placeOf(id); if (pl && LORE[pl]) out[pl] = 1; }); });
-    return out;
+  /* tt-story-3 (director live #27-31): the told secrets persist in P.loreTold {place: dayIndex told}, written once per evening by
+     arcMark (the UI calls it at the end of the day). Tonight's secret: the one already marked for tonight, else the first untold
+     place savoured today, else the first untold place savoured on an earlier day. The isle secret needs the boat (or the isles). */
+  function zoneOfId(id) { var M = MOM(); return M && M.zoneOf ? M.zoneOf(id) : null; }
+  var LEGACY_D = null;
+  function loreTold(P) { return P && P.loreTold && typeof P.loreTold === 'object' ? P.loreTold : LEGACY_D != null ? legacyTold(P, LEGACY_D) : {}; }
+  function loreOk(P, pl) { return !!LORE[pl]; } // a savour on the isle is the visit (Bo's boat or Grandma Hale's ride)
+  // review 3: a save from before tt-story-3 has no P.loreTold; rebuild what the old rule showed (one per evening, first place not
+  // savoured on an earlier day), so its count does not restart and its secrets are not told twice
+  function legacyTold(P, d) {
+    var told = {}, seen = {};
+    arr(P && P.journal).slice().sort(function (a, b) { return (a && a.day) - (b && b.day); }).forEach(function (j) {
+      if (!j || !(j.day < d)) return; var hit = null;
+      arr(j.caught).forEach(function (id) { var pl = placeOf(id); if (!hit && pl && LORE[pl] && !seen[pl] && told[pl] == null) hit = pl; });
+      if (hit) told[hit] = j.day;
+      arr(j.caught).forEach(function (id) { var pl = placeOf(id); if (pl && LORE[pl]) seen[pl] = 1; });
+    });
+    return told;
+  }
+  function lorePick(d, P, sum) {
+    LEGACY_D = d; var told = loreTold(P), hit = null;
+    Object.keys(told).forEach(function (k) { if (!hit && told[k] === d && LORE[k]) hit = k; });
+    if (hit || !sum) return hit;
+    var tryId = function (id) { var pl = placeOf(id); if (!hit && pl && told[pl] == null && loreOk(P, pl)) hit = pl; };
+    arr(sum.savoured).forEach(tryId);
+    if (!hit) arr(P && P.journal).forEach(function (j) { if (j && j.day < d) arr(j.caught).forEach(tryId); });
+    return hit;
   }
   function loreLine(d, P, sum) {
     if (!sum) return null;
-    var told = lorePlacesBefore(P, d), hit = null;
-    arr(sum.savoured).forEach(function (id) { var pl = placeOf(id); if (!hit && pl && LORE[pl] && !told[pl]) hit = pl; });
+    var hit = lorePick(d, P, sum);
     if (!hit) return null;
-    var n = Object.keys(told).length + 1, t = Object.keys(LORE).length, c = sub(LORE_N, 'n', { en: String(n), zh: String(n) });
+    LEGACY_D = d; var told = loreTold(P), n = 1;
+    Object.keys(told).forEach(function (k) { if (k !== hit && LORE[k] && told[k] <= d) n++; });
+    var t = Object.keys(LORE).length, c = sub(LORE_N, 'n', { en: String(n), zh: String(n) });
     c = sub(c, 't', { en: String(t), zh: String(t) });
-    return { en: LORE[hit].en + ' (' + c.en + ')', zh: LORE[hit].zh + '（' + c.zh + '）' };
+    // the count rides inside the sentence, before its full stop, so it is never a tap of its own
+    return { en: LORE[hit].en.replace(/\.(["\u201d\u2019]?)$/, '$1') + ' (' + c.en + ').', zh: LORE[hit].zh.replace(/。([”」]?)$/, '$1') + '（' + c.zh + '）。' };
+  }
+  // the isle meeting (director live #7/#8): told on the first evening from day 4 on that you savoured something on the isles
+  function isleDay(sum) { return arr(sum && sum.savoured).some(function (id) { return zoneOfId(id) === 'islands'; }); }
+  function isleMetDay(P, d) {
+    if (P && P.isleMet != null) return P.isleMet;
+    if (P && !(P.loreTold && typeof P.loreTold === 'object') && arr(P.journal).some(function (j) { return j && j.day === 3 && (d == null || d > 3); })) return 3;
+    var m = null; arr(P && P.journal).forEach(function (j) { if (m == null && j && j.day >= 3 && arr(j.caught).some(function (id) { return zoneOfId(id) === 'islands'; })) m = j.day; });
+    return m;
+  }
+  function isleMeet(d, P, sum) {
+    if (d < 3 || d >= ENDING_DAY) return false;
+    var m = isleMetDay(P, d);
+    return m != null ? m === d : isleDay(sum);
+  }
+  function arcMark(d, P, sum) {
+    if (!P || !sum) return;
+    d = nn(d);
+    var hit = lorePick(d, P, sum);
+    var legacy = !(P.loreTold && typeof P.loreTold === 'object');
+    if (P.isleMet == null && (isleMeet(d, P, sum) || legacy && isleMetDay(P, d) != null)) P.isleMet = isleMeet(d, P, sum) ? d : isleMetDay(P, d);
+    if (legacy) P.loreTold = legacyTold(P, d);
+    if (hit && P.loreTold[hit] == null) P.loreTold[hit] = d;
   }
   function afterLine(d, P, sum) {
     if (!sum) return null;
@@ -533,14 +586,17 @@ var LongWayStoryApi = (function () {
     if (all < 3) return 'city';
     return 'nobody';
   }
-  function arcEvening(d, P) {
+  function arcEvening(d, P, sum) {
     if (d === ENDING_DAY) { var e = ENDINGS[ending(P)]; return [e.line, EPILOGUE]; }
-    return arr(ARC_PM[d]);
+    var meet = isleMeet(d, P, sum);
+    if (d === 3) return meet ? arr(ARC_PM[3]) : [ISLE_WAIT_PM];
+    return meet ? arr(ARC_PM[3]).concat(arr(ARC_PM[d])) : arr(ARC_PM[d]);
   }
   function tease(P) {
     if (!P || P.dayIndex == null) return null;
     var d = nn(P.dayIndex);
     if (d > ENDING_DAY) return ENDINGS[ending(P)].after;
+    if (d === 4 && isleMetDay(P, d) == null) return TEASE[3];
     return TEASE[d] || null;
   }
 
@@ -731,7 +787,7 @@ var LongWayStoryApi = (function () {
 
   function morning(P) {
     P = P || {};
-    var d = nn(P.dayIndex), lines = [d === 3 && hasBoat(P) ? MORNING_BOAT : dayLine(MORNING, MORNING_MORE, d)];
+    var d = nn(P.dayIndex), lines = [d === 3 && hasBoat(P) ? MORNING_BOAT : d === 1 && P.phone && P.phone.gone && !P.phone.drawer ? MORNING_NOPHONE : dayLine(MORNING, MORNING_MORE, d)];
     var j = arr(P.journal), y = j.length ? j[j.length - 1] : null;
     if (y && y.day === d - 1) {
       var c = arr(y.caught).length, key = !c ? 'quiet' : c >= 5 ? 'full' : !y.lanternHome ? 'nolantern' : null;
@@ -840,7 +896,7 @@ var LongWayStoryApi = (function () {
     var out = [];
     var add = function (x) { out.push(x); };
     CHAPTERS.forEach(function (c) { add(c.name); });
-    MORNING.concat([MORNING_BOAT], MORNING_MORE, EVENING, EVENING_MORE, SKIPPED, MISSED, UNANSWERED, [TITLE]).forEach(add);
+    MORNING.concat([MORNING_BOAT, MORNING_NOPHONE, ISLE_WAIT_AM, ISLE_WAIT_PM], MORNING_MORE, EVENING, EVENING_MORE, SKIPPED, MISSED, UNANSWERED, [TITLE]).forEach(add);
     Object.keys(ARC_AM).forEach(function (k) { add(ARC_AM[k]); });
     Object.keys(ARC_PM).forEach(function (k) { ARC_PM[k].forEach(add); });
     Object.keys(ENDINGS).forEach(function (k) { add(ENDINGS[k].name); add(ENDINGS[k].line); });
@@ -863,9 +919,9 @@ var LongWayStoryApi = (function () {
     return out;
   }
 
-  return { chapter: chapter, morning: morning, evening: evening, title: title, outcome: outcome, all: all, tease: tease, ending: ending, ENDING_DAY: ENDING_DAY, arcLines: function (d, P, sum) { d = nn(d); var am = ARC_AM[d] ? [ARC_AM[d]] : []; if (d === 6) am = am.concat([keptPhone(P) ? BOSS_KEPT : BOSS_THROWN]); if (d === ENDING_DAY - 1) am = am.concat([ENDING_RULE, LEAN[ending(P)]]);
-      var pm = arcEvening(d, P), extra = [afterLine(d, P, sum), loreLine(d, P, sum)].filter(Boolean); return { am: am, pm: pm.concat(extra) }; },
-    keptPhone: keptPhone, LORE_PLACES: Object.keys(LORE),
+  return { chapter: chapter, morning: morning, evening: evening, title: title, outcome: outcome, all: all, tease: tease, ending: ending, ENDING_DAY: ENDING_DAY, arcLines: function (d, P, sum) { d = nn(d); var am = d === 3 && !hasBoat(P || {}) ? [ISLE_WAIT_AM] : ARC_AM[d] ? [ARC_AM[d]] : []; if (d === 6) am = am.concat([keptPhone(P) ? BOSS_KEPT : BOSS_THROWN]); if (d === ENDING_DAY - 1) am = am.concat([ENDING_RULE, LEAN[ending(P)]]);
+      var pm = arcEvening(d, P, sum), extra = [afterLine(d, P, sum), loreLine(d, P, sum)].filter(Boolean); return { am: am, pm: pm.concat(extra) }; },
+    keptPhone: keptPhone, LORE_PLACES: Object.keys(LORE), arcMark: arcMark,
     questTitle: function (q) { var x = q && QTEXT[q.id]; return x && x.title ? { en: x.title.en, zh: x.title.zh } : null; }, // tt-4: evening countdown
     questLine: questLine, goal: goal, residentProgress: residentProgress,
     quests: function () { return questDefs().map(function (q) { return { id: q.id, person: q.person, from: q.from, due: q.due, places: q.places.slice() }; }); },
