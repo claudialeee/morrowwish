@@ -759,7 +759,7 @@ const TEXT={
       "text": "中秋的月亮升起来了。门后，月月正望着你。"
      }
     ],
-    "next": "你来决定：幽幽跟谁走？然后，就是中秋。",
+    "next": "你来决定：幽幽跟谁走？中秋的月亮正圆。",
     "cta": "做决定"
    },
    "en": {
@@ -782,7 +782,7 @@ const TEXT={
       "text": "The mid-autumn moon is rising. Behind the door, Luna is looking at you."
      }
     ],
-    "next": "Your call: who does Wisp go with? Then, mid-autumn.",
+    "next": "You decide: who does Wisp go with? The mid-autumn moon is full.",
     "cta": "Decide"
    }
   }
@@ -890,11 +890,19 @@ const TEXT={
    "cause": {
     "yard": {
      "zh": "幽幽留了下来，可它等的人走了。它又回去守旧门，月月也陪着姐姐不肯走。",
-     "en": "Wisp stayed, but the one she waited for left. She went back to guard the old door, and Luna stays with her sister."
+     "en": "Wisp stayed, but the one she waited for left. She went back to guard the old door, and Luna stays with her sister.",
+     "next": {
+      "zh": "结局 A · 月月和幽幽，还守在那扇旧门后。",
+      "en": "Ending A · Luna and Wisp still keep watch behind the old door."
+     }
     },
     "luna": {
      "zh": "你没能和月月交上朋友。它还守在旧门后，等外婆来接。",
-     "en": "You never befriended Luna. She still guards the old door, waiting for Grandma."
+     "en": "You never befriended Luna. She still guards the old door, waiting for Grandma.",
+     "next": {
+      "zh": "结局 A · 月月还在旧门后，等外婆来接。",
+      "en": "Ending A · Luna still waits behind the old door for Grandma."
+     }
     }
    }
   },
@@ -1262,8 +1270,8 @@ const TEXT={
    "en": "Corinne bought sweets here as a kid too. She was always carrying a purple cat."
   },
   "c5": {
-   "zh": "中秋就是这几天了。不管成不成，叔都陪你去疗养院。",
-   "en": "Mid-autumn is any day now. Whatever happens, I'll go to the care home with you."
+   "zh": "今晚就是中秋。不管成不成，叔都陪你去疗养院。",
+   "en": "Tonight is mid-autumn. Whatever happens, I'll go to the care home with you."
   },
   "end": {
    "zh": "中秋过了，院子还是猫的家。外婆的信，你都收好了吧？",
@@ -1555,12 +1563,12 @@ const TEXT={
  "slipEnd": {
   "gave": {
    "zh": {
-    "who": "柯琳",
-    "text": "那天你让给我的签，我一直带着：「等的人会回来」。"
+    "who": "",
+    "text": "柯琳一直带着你让给她的那张签：「等的人会回来」。"
    },
    "en": {
-    "who": "Corinne",
-    "text": "I still carry the slip you let me keep: \"The one you wait for will come back.\""
+    "who": "",
+    "text": "Corinne still carries the slip you let her keep: \"The one you wait for will come back.\""
    }
   },
   "kept": {
@@ -1633,7 +1641,10 @@ function calm(){
  if(g.scene!=='yard'&&g.scene!=='map')return false;
  if(g.battle)return false;
  // On the region map, wait until the cat stands still: a walk can end in a wild-cat encounter.
- if(g.scene==='map'&&window.WorldMap?.view?.target)return false;
+ if(g.scene==='map'){const w=window.WorldMap?.view;if(!w||w.target)return false;
+  // A held stick or keys move the cat with no target: wait until it has stood still since the last tick.
+  const moved=lastPos&&Math.hypot(w.px-lastPos.x,w.py-lastPos.y)>0.5;lastPos={x:w.px,y:w.py};if(moved)return false;}
+ else lastPos=null;
  if(document.querySelector('#panel.open,#cb-befriend'))return false;
  return true;
 }
@@ -1687,7 +1698,7 @@ function endingCheck(force){
  let card_=TEXT.endings[e];
  // Every ending remembers the chapter-2 wish slip.
  if(v.slip&&TEXT.slipEnd?.[v.slip]){const x=TEXT.slipEnd[v.slip];card_={...card_,zh:{...card_.zh,lines:[...card_.zh.lines,x.zh]},en:{...card_.en,lines:[...card_.en.lines,x.en]}};}
- if(e==='A'&&card_.cause){const c=card_.cause[v.choice==='yard'?'yard':'luna'];const sub=(b,t)=>({...b,lines:b.lines.map(l=>l.text==='@cause'?{who:'',text:t}:l)});card_={...card_,zh:sub(card_.zh,c.zh),en:sub(card_.en,c.en)};}if(e==='C'&&v.choice==='corinne'&&card_.zh.keyLine){card_={zh:{...card_.zh,lines:[...card_.zh.lines,card_.zh.keyLine]},en:{...card_.en,lines:[...card_.en.lines,card_.en.keyLine]}};}
+ if(e==='A'&&card_.cause){const c=card_.cause[v.choice==='yard'?'yard':'luna'];const sub=(b,t,n)=>({...b,next:n||b.next,lines:b.lines.map(l=>l.text==='@cause'?{who:'',text:t}:l)});card_={...card_,zh:sub(card_.zh,c.zh,c.next?.zh),en:sub(card_.en,c.en,c.next?.en)};}if(e==='C'&&v.choice==='corinne'&&card_.zh.keyLine){card_={zh:{...card_.zh,lines:[...card_.zh.lines,card_.zh.keyLine]},en:{...card_.en,lines:[...card_.en.lines,card_.en.keyLine]}};}
  showCard(card_,{id:'end_'+e,chapter:en()?'Ending':'结局',done:()=>{save();refreshAll();}});
  save();return true;
 }
@@ -1794,7 +1805,7 @@ if(window.UI?.openShop){const os=window.UI.openShop;window.UI.openShop=function(
   p.innerHTML=chenLines().map(t=>'<p class="cbs-line"><span class="cbs-face" aria-hidden="true">'+(en()?'C':'陈')+'</span><b>'+(en()?'Mr. Chen':'陈叔')+'</b><span>'+esc(t)+'</span></p>').join('');h.after(p);}}catch(e){}
  return r;};}
 // ---------- the tick: one beat at a time, only at a calm moment ----------
-let calmFor=0,last=Date.now();
+let calmFor=0,last=Date.now(),lastPos=null;
 function tick(){
  const now=Date.now(),dt=Math.max(0,Math.min(5,(now-last)/1000));last=now;
  const v=V();if(!v)return;
