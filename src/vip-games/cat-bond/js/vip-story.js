@@ -184,7 +184,7 @@ const TEXT={
      }
     ],
     "next": "汤圆为什么喊「月月」？明天去樱花林找那双眼睛。",
-    "cta": "明天见"
+    "cta": "继续冒险"
    },
    "en": {
     "title": "The Gate at Dusk",
@@ -207,7 +207,7 @@ const TEXT={
      }
     ],
     "next": "Why did Mochi call out \"Luna\"? Tomorrow, find those eyes in Sakura Woods.",
-    "cta": "See you tomorrow"
+    "cta": "Keep exploring"
    }
   },
   "c2_open": {
@@ -328,7 +328,7 @@ const TEXT={
      }
     ],
     "next": "柯琳在等谁？明天跟着汤圆去溪谷。",
-    "cta": "明天见"
+    "cta": "继续冒险"
    },
    "en": {
     "title": "The Slip She Took",
@@ -351,7 +351,7 @@ const TEXT={
      }
     ],
     "next": "Who is Corinne waiting for? Tomorrow, follow Mochi to Creek Valley.",
-    "cta": "See you tomorrow"
+    "cta": "Keep exploring"
    }
   },
   "c3_open": {
@@ -472,7 +472,7 @@ const TEXT={
      }
     ],
     "next": "幽幽是谁？明天去火山口找答案。",
-    "cta": "明天见"
+    "cta": "继续冒险"
    },
    "en": {
     "title": "The Collar in the Cage",
@@ -495,7 +495,7 @@ const TEXT={
      }
     ],
     "next": "Who is Wisp? Tomorrow, find out at the Volcano.",
-    "cta": "See you tomorrow"
+    "cta": "Keep exploring"
    }
   },
   "c4_open": {
@@ -608,7 +608,7 @@ const TEXT={
      }
     ],
     "next": "明天就是中秋：月月还记得外婆吗？去月影遗迹！",
-    "cta": "明天见"
+    "cta": "继续冒险"
    },
    "en": {
     "title": "Firelight Shows the Way",
@@ -631,7 +631,7 @@ const TEXT={
      }
     ],
     "next": "Mid-autumn is tomorrow: does Luna still remember Grandma? To the Moonshadow Ruins!",
-    "cta": "See you tomorrow"
+    "cta": "Keep exploring"
    }
   },
   "c5_open": {
@@ -1037,7 +1037,8 @@ const TEXT={
   }
  ]
 };
-const en=()=>window.MorrowwishI18n?.get?.()!=='zh';
+// Before i18n.js loads, follow the page language so the title never flashes the other language.
+const en=()=>{const l=window.MorrowwishI18n?.get?.();return l?l!=='zh':!/^zh/i.test(document.documentElement.lang||navigator.language||'');};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const L=o=>o?(en()?o.en:o.zh):null;
 const GOAL=20,LETTER_FISH=3;
@@ -1063,6 +1064,9 @@ function V(){
 }
 function kinds(){return new Set((S()?.cats||[]).map(c=>c.species)).size;}
 function owns(id){return (S()?.cats||[]).some(c=>c.species===id);}
+function countOf(id){return (S()?.cats||[]).filter(c=>c.species===id).length;}
+// The key cat must be befriended in this chapter: a 幽幽 already met in the creek does not open the ruins door.
+function keyNew(ch){const v=V();return !!KEY[ch]&&countOf(KEY[ch])>(v.baseKey?.[ch]??countOf(KEY[ch]));}
 function battles(){return (S()?.aiProfile?.battles)|0;}
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function chapterOf(id){return id.slice(0,2);}
@@ -1079,9 +1083,9 @@ function due(id){
  if(id==='c1_note')return (s.catchCount|0)>=1;
  if(id==='c1_end')return kinds()>=3||v.play>=150;
  if(id.endsWith('_open'))return inRegion(REGION[ch]);
- if(id.endsWith('_reveal'))return gained>=2||owns(KEY[ch]);
+ if(id.endsWith('_reveal'))return gained>=2||keyNew(ch);
  // A chapter ends on its key cat (the text needs it); chapter 3's close needs no cat, so 4 new kinds also close it.
- if(id.endsWith('_end'))return owns(KEY[ch])||(ch==='c3'&&gained>=4);
+ if(id.endsWith('_end'))return keyNew(ch)||(ch==='c3'&&gained>=4);
  return false;
 }
 // Safe moment: the game has started, no battle, no panel, no befriend card, the page is visible.
@@ -1105,20 +1109,22 @@ function showCard(b,opts={}){
  const el=document.createElement('section');el.className='cbs-card';el.setAttribute('role','dialog');el.setAttribute('aria-label',t.title);
  el.dataset.beat=opts.id||'';
  el.innerHTML='<div class="cbs-head"><span class="cbs-ch">'+esc(opts.chapter||'')+'</span><h3>'+esc(t.title)+'</h3></div>'+
-  (t.lines||[]).map(lineHtml).join('')+(t.next?'<p class="cbs-next">'+esc(t.next)+'</p>':'')+
+  (t.lines||[]).map(lineHtml).join('')+(t.next?'<p class="cbs-next">'+esc(String(t.next).replace(/\b1\/20\b/,kinds()+'/'+GOAL))+'</p>':'')+
   (opts.choice?'<div class="cbs-choice"><p>'+esc(L(opts.choice).q)+'</p><button type="button" data-pick="a">'+esc(L(opts.choice).a)+'</button><button type="button" data-pick="b">'+esc(L(opts.choice).b)+'</button></div>'
    :'<button type="button" class="cbs-ok">'+esc(t.cta||(en()?'Continue':'继续'))+'</button>');
- (document.getElementById('stage')||document.body).appendChild(el);
+ // A backdrop holds the yard and the map still while the card is up, so no tap under it starts a fight.
+ const bd=document.createElement('div');bd.className='cbs-backdrop';bd.appendChild(el);
+ (document.getElementById('stage')||document.body).appendChild(bd);
  el.querySelector('.cbs-ok')?.addEventListener('click',()=>{closeCard();opts.done?.();});
  el.querySelectorAll('[data-pick]').forEach(btn=>btn.addEventListener('click',()=>{closeCard();opts.done?.(btn.dataset.pick);}));
- card=el;
+ card=bd;
 }
 function closeCard(){card?.remove();card=null;}
 function chapterName(ch){const c=TEXT.chapters.find(x=>x.id===ch);return c?L(c).name:'';}
 function playBeat(id){
  const v=V();v.seen[id]=Date.now();
  const ch=chapterOf(id);
- if(id.endsWith('_open'))v.base[ch]=kinds();
+ if(id.endsWith('_open')){v.base[ch]=kinds();v.baseKey=v.baseKey||{};if(KEY[ch])v.baseKey[ch]=countOf(KEY[ch]);}
  const beat=TEXT.beats[id];
  const isLast=id==='c5_end';
  showCard(beat,{id,chapter:chapterName(ch),choice:isLast?TEXT.choice:null,done:pick=>{
@@ -1164,6 +1170,7 @@ function letterLine(){
  const st=letterState();if(!st)return '';const E=en(),n=TEXT.letters.length;
  if(st.all)return E?'All '+n+' letters read · mid-autumn is coming':'7 封信都读完了 · 中秋快到了';
  const t=L(st.def);
+ if(st.claimed&&st.idx+1>=n)return E?'All '+n+' letters read · mid-autumn is coming':'7 封信都读完了 · 中秋快到了';
  if(st.claimed){const nx=TEXT.letters[st.idx+1];return (E?'📮 Tomorrow: letter '+(st.idx+2)+'/'+n:'📮 明天：第 '+(st.idx+2)+'/'+n+' 封信')+(nx?' · '+L(st.def).tomorrow:'');}
  return (E?'📮 Today: letter '+(st.idx+1)+'/'+n+' · ':'📮 今天：第 '+(st.idx+1)+'/'+n+' 封信 · ')+(st.done?(E?'ready to open':'可以拆开了'):t.task);
 }
@@ -1205,12 +1212,12 @@ function refreshAll(){try{titleBlock();pill();}catch(e){}}
 // ---------- the tick: one beat at a time, only at a calm moment ----------
 let calmFor=0,last=Date.now();
 function tick(){
- const now=Date.now(),dt=Math.min(5,(now-last)/1000);last=now;
+ const now=Date.now(),dt=Math.max(0,Math.min(5,(now-last)/1000));last=now;
  const v=V();if(!v)return;
  const g=game();
  if(g&&!document.hidden&&v.seen.c1_note&&(g.scene==='yard'||g.scene==='map'||g.scene==='battle'))v.play+=dt;
  refreshAll();
- if(card)return;
+ if(card){card.hidden=!!(g&&(g.scene==='battle'||g.battle));return;}
  if(!calm()){calmFor=0;return;}
  calmFor+=dt;if(calmFor<1.2)return;
  if(endingCheck(false))return;
@@ -1218,6 +1225,7 @@ function tick(){
 }
 const style=document.createElement('style');
 style.textContent=
+'.cbs-backdrop{position:absolute;inset:0;z-index:70;background:rgba(30,18,44,.28)}.cbs-backdrop[hidden]{display:none}'+
 '.cbs-card{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);width:min(92%,420px);z-index:70;'+
 'background:#fffaf2;color:#3c2f45;border-radius:16px;box-shadow:0 8px 28px rgba(40,20,60,.35);padding:12px 14px 10px;font-size:14px;line-height:1.45;max-height:62%;overflow:auto}'+
 '.cbs-head{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}.cbs-ch{font-size:11px;color:#8a6fa8;letter-spacing:.05em}.cbs-head h3{margin:0;font-size:16px}'+

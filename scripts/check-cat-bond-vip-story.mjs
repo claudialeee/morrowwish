@@ -43,6 +43,7 @@ ok(!/柯琳|陈叔/.test('') && !/幽幽|焰焰|樱桃|蓝莓|星星/.test(JSON.
 // Story only: the module never touches the fight.
 ok(!/Battle\.|\.battle\s*=|swipeCd|_cueT|playerDmg/.test(src.replace(/g\.battle\)/g, '')), 'vip-story.js does not change the battle');
 ok(!/arcadeMetric/.test(src), 'vip-story.js adds no telemetry');
+ok(/st\.claimed&&st\.idx\+1>=n/.test(src), 'after letter 7 the title never promises a letter 8');
 // Run the module's pure parts in a sandbox: letters advance one per day, endings follow the rules.
 const store = { cats: [{ species: 'tangyuan' }], catchCount: 0, aiProfile: { battles: 0 }, fish: 0 };
 let now = new Date(2026, 11, 24, 10).getTime();
@@ -71,6 +72,10 @@ if (API) {
   ok(API.endingFor() === 'A', '20 kinds without 月月: ending A');
   store.cats.push({ species: 'yuelian' }); ok(API.endingFor() === 'B', '20 kinds + 月月 + 幽幽 goes with 柯琳: ending B');
   v.choice = 'yard'; ok(API.endingFor() === 'A', '幽幽 stays: ending A');
+  // A 幽幽 met before chapter 5 does not close chapter 5: the key cat must be befriended after the chapter opens.
+  store.cats = [{ species: 'tangyuan' }, { species: 'youling' }];
+  v.baseKey = { c5: 1 }; ok(!API.due('c5_end'), 'an old 幽幽 does not end chapter 5');
+  store.cats.push({ species: 'youling' }); ok(API.due('c5_end'), 'a 幽幽 befriended in chapter 5 ends it');
   store.cats = [{ species: 'tangyuan' }]; store.catchCount = 0;
   ok(API.due('c1_open') && !API.due('c1_note'), 'c1_open first, the note waits for the first befriend');
 }
