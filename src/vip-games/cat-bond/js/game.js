@@ -1637,7 +1637,7 @@ class Game {
       // Day14 (own stranger on 281d7adc0: five uncoached 「！」 in fight 3, no reaction to any): after the lesson, each fight-3
       // 「！」 repeats the lesson's two visual cues, no text: the stick nub pulses away (only while the stick is not held) and
       // Dodge pulses. Set once per frame here; also read by the highlight below.
-      b._readCueE=(b.readFight&&b._f1LessonDone&&me&&!b._f1Freeze)?((b.enemies||[]).find(x=>x.alive&&b.warnCue?.(x,me))||null):null;
+      b._readCueE=(b.readFight&&b._f1LessonDone&&me&&!b._f1Freeze&&!b.autoMode)?((b.enemies||[]).find(x=>x.alive&&b.warnCue?.(x,me))||null):null;
       const e=b._f1Freeze||(!this.joystick?.active?b._readCueE:null);   // the stick cue: the freeze-frame lesson's, and fight 3's later 「！」
       const cue=!!(e&&me);
       if(cue){const d=Math.hypot(me.x-e.x,me.y-e.y)||1,k=.55+.45*Math.sin(((b.t||0)+(b._f1FreezeT||0))*14);b._f1StickBack={x:(me.x-e.x)/d*k,y:(me.y-e.y)/d*k};}

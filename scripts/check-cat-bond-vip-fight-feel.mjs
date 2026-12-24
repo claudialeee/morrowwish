@@ -551,7 +551,13 @@ for (const style of ['range', 'mash', 'read']) for (let r = 0; r < 3; r++) {
   const f1 = fight(0); const m1 = f1.me(), e1 = f1.liveEnemies()[0]; m1.x = e1.x - 90; m1.y = e1.y; e1.swipeCd = 0.5; game.updateBattleUI();
   const f1d = document.getElementById('mv-dodge')?.classList.contains('coach-pulse');
   const texts = ['battle-coach-card', 'battle-hint', 'battle-steer'].map(id => document.getElementById(id)).filter(x => x && !x.hidden && (x.textContent || '').trim()).length;
-  check(dz && st && !off && !f1d, `day14: a later fight-3 「！」 pulses Dodge (${dz}) and the stick (${st}); none without a cue (${off}) or in fight 1 (${f1d})`);
+  check(dz && st && !off && !f1d && texts <= 2, `day14: a later fight-3 「！」 pulses Dodge (${dz}) and the stick (${st}); none without a cue (${off}) or in fight 1 (${f1d}); instruction texts ${texts}`);
+}
+// Supervisor day14 r2 #1: a frozen lesson cat at its sliver is not held (it cannot wind up, so a held hit would be dead).
+{
+  const b = F3(); toStep(b, 'finish'); const e = b.liveEnemies()[0]; b._f1LessonDone = true; b._f1LessonEndT = b.t; e._f1FirstDone = true; e._f1LessonRead = true;
+  e.frozen = true; e.hp = 2; P.hurtEnemy.call(b, e, 999, b.me());
+  check(!(e.hp >= 1), `day14 hold: a frozen sliver cat takes the hit (hp ${e.hp}), no dead held hit`);
 }
 // #3a: while my cat is staggered by a tanked claw in fight 3, the partner cat's attacks pause too. Behaviour, not a flag:
 // over 3 s with my cat held staggered (and no input from me) the partner deals no damage; without the stagger it does.

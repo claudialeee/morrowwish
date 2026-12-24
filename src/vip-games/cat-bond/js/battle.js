@@ -5253,7 +5253,7 @@ class CaptureBattle {
         const armed = e.swipeCd > 0;
         // Supervisor day14 #3: a chilled/dizzy (frozen) wild cat neither closes in nor times a strike (its 「！」 would be hidden);
         // a bound (rooted) one still closes in and claws: with binds blocking the close-in a ranged binder never met a 2nd 「！」
-        // (day14 check, range style), which is the deciding item.
+        // (day14 check, range style; re-tested on the hold-trigger build: gaps 6.9-7.1 s or none), which is the deciding item.
         const pinned = teach && !!e.frozen;
         const reach1 = !!me1 && Math.hypot(me1.x - e.x, me1.y - e.y) < (e.r || 20) + (me1.r || 20) + 8;
         if (armed && !pinned) { e.swipeCd -= dt; if (reach1) e._f1Touched = true; }      // was my cat in claw reach during the wind-up?
@@ -6736,7 +6736,8 @@ class CaptureBattle {
     // Director day14 (rule H, no dead-hit frame): a hit that the hold absorbs starts this cat's wind-up at once (a committed
     // 「！」 at any distance), so the hit triggers the 2nd 「！」 instead of doing nothing. The hit itself plays as normal.
     if (readHold && e._f1FirstDone && e.hp - scaled < 1 && !(e.swipeCd > 0 && e.swipeCd < 0.7) && !e.frozen) { e.swipeCd = 0.69; e._cueT = this.t; e._cueNear = true; e._idleT = 0; this._holdCues = (this._holdCues || 0) + 1; }
-    e.hp = Math.max(lessonPending || f1Hold || (readHold && !!e._f1FirstDone) ? 1 : 0, Math.min(e.hp, Math.max(duoFloor, e.hp - scaled)));
+    // Supervisor day14 r2 #1: a frozen (chilled/dizzy) lesson cat cannot wind up, so the hold lets go of it (no dead hit).
+    e.hp = Math.max(lessonPending || f1Hold || (readHold && !!e._f1FirstDone && !e.frozen) ? 1 : 0, Math.min(e.hp, Math.max(duoFloor, e.hp - scaled)));
     // CAST-INTERRUPT accumulator: damage dealt while an enemy is winding up a heavy
     // counts toward cancelling it (checked in the AI telegraph tick).
     if (e.castInterruptible && e.telegraph > 0) e.castDmgTaken = (e.castDmgTaken || 0) + scaled;
