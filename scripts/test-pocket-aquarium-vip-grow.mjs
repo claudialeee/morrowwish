@@ -413,6 +413,16 @@ try{
    const before=await page.evaluate(()=>({line:document.querySelector("#overlay .g-up .g-up-line")?.textContent||"",sh:window.__PA_DEBUG__.save().shells,sell:document.querySelectorAll("#overlay .g-sell").length}));
    let after=null;if(before.sell){await page.click("#overlay .g-sell");await page.waitForTimeout(200);after=await page.evaluate(()=>({line:document.querySelector("#overlay .g-up .g-up-line")?.textContent||"",btns:[...document.querySelectorAll("#overlay .g-up .g-upb")].map(b=>b.disabled),sh:window.__PA_DEBUG__.save().shells}));}
    check("grow days: selling a fish on the finale card redraws the upgrade sheet with the new shells (line or buttons, never the old count)",before.sell>0&&before.sh<30&&before.line===`Upgrade: 30 shells · you have ${before.sh}`&&!!after&&after.sh>before.sh&&(after.sh<30?after.line===`Upgrade: 30 shells · you have ${after.sh}`:after.btns.length===2&&after.btns.every(d=>!d))&&!errors.length,JSON.stringify({before,after,errors}));});
+  // Review round 4: with Day 2 cleared a Day 1 replay gets the full card again, and its best line says the scoop is not counted.
+  await sec("full Day 1 card best line",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3,1])});keep(ctx);page.setDefaultTimeout(5000);
+   // A day tile on the map starts that day at once (no helper offer on a replay), so this run has no scoop; the scoop rule
+   // is proved by the saved best in the next section.
+   await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);const box=await page.locator("#sea").boundingBox();await page.mouse.click(box.x+5,box.y+5);await page.waitForTimeout(300);
+   await fillDay1(page);await GD(page,"setRun",{stock:5});await ringBell(page);const b1=await page.locator("#overlay .g-best").textContent().catch(()=>"");
+   await page.click("#growRetry");await page.waitForTimeout(300);
+   await fillDay1(page);await GD(page,"setRun",{stock:7});await ringBell(page);const b2=await page.locator("#overlay .g-best").textContent().catch(()=>"");
+   check("grow days: with Day 2 cleared a 3-star Day 1 replay shows the full card's best line: Best: 5 scoops left, then New best! Best: 7 scoops left",
+    /^Best: 5 scoops left/.test(b1)&&b2==="New best! Best: 7 scoops left"&&!errors.length,JSON.stringify({b1,b2,errors}));});
   // Shell helpers and per-day best (APPEAL item 5): shells buy one-day helpers on the map; a 3-star day records its food left.
   await sec("shell helpers and best",async keep=>{const {ctx,page,errors}=await newPage({save:{...GS([0]),shells:42}});keep(ctx);page.setDefaultTimeout(5000);
    const btn=id=>page.evaluate(id=>{const b=document.getElementById(id);return b?{dis:b.disabled,on:b.getAttribute("aria-pressed"),h:Math.round(b.getBoundingClientRect().height),t:b.textContent}:null;},id);
@@ -425,13 +435,16 @@ try{
    const p=await page.evaluate(()=>window.__PA_DEBUG__.peek()),sv=await page.evaluate(()=>window.__PA_DEBUG__.save());
    check("grow days: a picked helper costs its shells only when the day starts: Scoop takes 40 shells and gives Day 1 +2 food",
     s1.on==="true"&&sh1===42&&sv.shells===2&&Number.isFinite(c.food)&&p.stock===c.food+2&&p.stockMax===c.food+2,JSON.stringify({s1,sh1,after:sv.shells,food:c.food,stock:p.stock,max:p.stockMax}));
-   await fillDay1(page);await GD(page,"setRun",{stock:5});await ringBell(page);const b1=await page.locator("#overlay .g-best").textContent().catch(()=>"");
+   await fillDay1(page);await GD(page,"setRun",{stock:5});await ringBell(page);const b1=await page.locator("#overlay .g-best").textContent().catch(()=>""),bA=(await page.evaluate(()=>window.__PA_DEBUG__.save())).x.grow.best?.[0];
    await page.click("#growRetry");await page.waitForTimeout(300);const p2=await page.evaluate(()=>window.__PA_DEBUG__.peek());
    await fillDay1(page);await GD(page,"setRun",{stock:7});await ringBell(page);const b2=await page.locator("#overlay .g-best").textContent().catch(()=>"");
    await page.click("#growToMap");await page.waitForTimeout(300);const mb=await page.locator("#overlay .g-best").textContent().catch(()=>""),s2=await all(),best=(await page.evaluate(()=>window.__PA_DEBUG__.save())).x.grow.best;
-   // VIP first-play fix 2: until Day 2 is cleared the Day 1 card is the short card (no best line); the map still records it.
-   check("grow days: helpers last one day (the retry has its own food), and a 3-star day records the food left, the scoop's 2 not counted: no best line on the short Day 1 card, Best 7 on the map",
-    p2.stockMax===c.food&&b1===""&&b2===""&&/Day 1 · 7/.test(mb)&&best?.[0]===7&&(s2.scoop==null||s2.scoop.on==="false")&&!errors.length,JSON.stringify({max2:p2.stockMax,b1,b2,mb,best,s2:s2.scoop,errors}));
+   // VIP first-play fix 2: this re-pin is valid only because the short Day 1 card (shown until Day 2 is cleared) drops the
+   // best line by design (at most 2 lines, PA 14:3xZ). What moved where (review round 4): the scoop's 2 not counted is now
+   // proved by the saved best after run 1 (3, not 5); the card's best line ("Best: 3 scoops left (the helper...", "New
+   // best!") is checked on a full Day 1 card with Day 2 cleared, in the section above (without the scoop: a replay has no helper offer).
+   check("grow days: helpers last one day (the retry has its own food), and a 3-star day records the food left, the scoop's 2 not counted (saved best 3 after run 1): no best line on the short Day 1 card, Best 7 on the map",
+    p2.stockMax===c.food&&bA===3&&b1===""&&b2===""&&/Day 1 · 7/.test(mb)&&best?.[0]===7&&(s2.scoop==null||s2.scoop.on==="false")&&!errors.length,JSON.stringify({max2:p2.stockMax,bA,b1,b2,mb,best,s2:s2.scoop,errors}));
    const z=await newPage({save:{...GS([0]),shells:150},lang:"zh"});try{const zp=z.page;zp.setDefaultTimeout(5000);
     const zt=await zp.evaluate(()=>["scoop","trade","calm"].map(k=>document.getElementById("gHelp-"+k)?.textContent||""));
     await zp.click("#gHelp-trade");await zp.click("#gHelp-calm");const zon=await zp.evaluate(()=>["scoop","trade","calm"].map(k=>document.getElementById("gHelp-"+k)?.getAttribute("aria-pressed")));await zp.click("#growStart");await zp.waitForTimeout(300);const q=await zp.evaluate(()=>window.__PA_DEBUG__.peek()),zs=await zp.evaluate(()=>window.__PA_DEBUG__.save());
