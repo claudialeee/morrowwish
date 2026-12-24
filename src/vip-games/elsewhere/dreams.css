@@ -482,3 +482,5 @@ body.is-playing .top{background:#fffdfa}
 .ew-mail .ew-mail-note{margin-top:10px;font-style:italic}.ew-mail .ew-mail-note small{font-style:normal;color:#727a85;font-size:12px}
 /* Phones keep the intro paragraph hidden (guided first minute), but today's letter line stays: it is the reason to come back. */
 @media (max-width:600px){#home .intro>p.ew-today{display:block;margin:0 0 10px}}
+/* The story intro (who you are and why the letter matters) also shows on phones, in a smaller size. */
+@media (max-width:600px){#home .intro>p:first-of-type{display:block;font-size:15px;line-height:1.5;margin:0 0 4px}}
