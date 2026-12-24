@@ -14,3 +14,16 @@ Source: 改编自《奥斯卡·布罗茨基案》 (R. Austin Freeman, 1912). It 
 Option length (per-case rule, LENGTH_RULE in scripts/check-casefiles12-content.mjs, from commit 6d439f95): the key is the unique longest in 1 question (Act 1 甲2) and the unique shortest in 2 (Act 2 乙1, Act 3 甲1), so L=1, S=2, within the cap. This branch is based on cf-casefiles-length-check (45b7ef6da: the rule commit plus the 12 per-case balance commits), and the content check passes all 12 cases. That set's c03 commit, a422339d2, balanced the old c03; this branch replaces all of it.
 
 Cover: c03 has its own twelve-case slot, docs/casefiles12/c03/cover-placeholder.webp (twelveArt["03"]), a flat placeholder with no text, figures or footprints; the prompt is in PROMPTS.md. A fresh reader found no spoiler and no clash with the case (the snow had stopped).
+
+## Difficulty pass (cf-case-difficulty, 2026-12-24)
+
+Split-reader play-test (2 pairs): all 24 answers right, most picked solo; every player suspected 祁 in act 1 from "九点摇铃，道口那边黑着", and dropped 小赵 at the start of act 2 (new boots without patches, guarded door). Changes:
+- Act 1 甲: cut "九点摇铃，道口那边黑着" (the 9:00 dark crossing now appears only in act 3); cut the square-patch heel print (moved to act 3 甲, where 周 goes back to the curve); the prints are now "十字花底，道班的人脚上都是这种"; the banging is "像有人在屋里拿拳头砸门"; the two swept yards are named.
+- Act 1 乙: the body lies "脸朝下趴着，脖子枕着铁轨" (plants the face-down placement).
+- Act 2 乙: the two lads are out ("赶八点半那场录像去了"); 小赵 alone, sold his winter's gold to 葛三, wears 十字花底 boots, swollen wrist. The guarded door, "门压根没开", the four patchless boots and the door-punching moved to act 3 乙.
+- Act 2 甲: 祁's 毡垫 "炉边没见着" moved to act 3 甲, so in act 2 his story still explains the sawdust.
+- Act 2 questions (all new or reworked): 甲1 nobody can vouch for 小赵 8:41-9:05; 甲2 the sawdust on his back fits lying by 祁's stove (supports 祁's story); 乙1 小赵's grudge is 压秤 (needs "你压我秤，你等着"); 乙2 the snow forecast (kept, explain no longer names 祁's radio).
+- Act 3: 甲2 is now the 7:30 lie broken by the guarded door (moved from act 2); 乙1 is now "whose prints": the patch (甲) and the patchless dorm boots (乙) clear 小赵 and pin 祁. The weapon question was dropped to make room; the 圆坑 and the iron scale weight stay on the cards and in the ending (毛石/蒜罐子/青石板 removed from the card). 甲1 glasses and 乙2 slow-first-train (the twist, last question) kept.
+- Act 3 乙 adds "倒下以后，有人给他翻过身" with the face cut (炉灰 in it) vs the sawdust on his back, so the ending's face-down fall, face-up turn and face-down rail are planted.
+- Ending: the turn-over line, "八点十分以前" for the guarded door, the patch vs the shared tread, 小赵's wrist from the door. Foreshadow: added 脸朝下趴着 and 十字花底, dropped the act-3 patch and glasses entries (max 6).
+Option length after the pass: L=2 (act1 甲2, act2 甲1), S=1 (act3 甲1). The three checks pass for c03.
