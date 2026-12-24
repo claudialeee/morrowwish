@@ -1633,7 +1633,12 @@ class Game {
     // C HOLD 1dfde586 (day10): during fight 1's FIRST 「！」 the Move stick lights and its nub pulses backwards, away from the
     // wild cat (a visual cue, no text). Set here; syncTouchBattleUI (via syncBattleModeUI below) paints the nub.
     {
-      const me=b.me?.(),e=b._f1Freeze||null;   // the stick cue is the freeze-frame lesson's (the frozen wild cat; fight 3 since rev 10)
+      const me=b.me?.();
+      // Day14 (own stranger on 281d7adc0: five uncoached 「！」 in fight 3, no reaction to any): after the lesson, each fight-3
+      // 「！」 repeats the lesson's two visual cues, no text: the stick nub pulses away (only while the stick is not held) and
+      // Dodge pulses. Set once per frame here; also read by the highlight below.
+      b._readCueE=(b.readFight&&b._f1LessonDone&&me&&!b._f1Freeze)?((b.enemies||[]).find(x=>x.alive&&b.warnCue?.(x,me))||null):null;
+      const e=b._f1Freeze||(!this.joystick?.active?b._readCueE:null);   // the stick cue: the freeze-frame lesson's, and fight 3's later 「！」
       const cue=!!(e&&me);
       if(cue){const d=Math.hypot(me.x-e.x,me.y-e.y)||1,k=.55+.45*Math.sin(((b.t||0)+(b._f1FreezeT||0))*14);b._f1StickBack={x:(me.x-e.x)/d*k,y:(me.y-e.y)/d*k};}
       else b._f1StickBack=null;
@@ -1706,7 +1711,7 @@ class Game {
     if (hint) hint.classList.toggle('coach-hint', !!b.coach);   // highlight the coaching line
     // First-fight coach: pulse the control the tutorial is currently teaching.
     // Rev 10 / director 11:18Z: during the freeze Dodge pulses with the stick nub; 「现在打！」 points at the attack button.
-    const hl = b._f1Freeze ? 'mv-dodge' : (b._f1NowT > 0 && b._f1LessonLine) ? 'mv-basic' : b.coach ? b._coachHighlight : (b._goalHl || null);
+    const hl = b._f1Freeze ? 'mv-dodge' : (b._f1NowT > 0 && b._f1LessonLine) ? 'mv-basic' : b._readCueE ? 'mv-dodge' : b.coach ? b._coachHighlight : (b._goalHl || null);
     for(const id of ['mv-q','mv-e']){
       const el=document.getElementById(id);if(!el)continue;
       const active=!b.autoMode&&!!b._stalled&&!b.ultCinematic&&!b.duoCinematic;

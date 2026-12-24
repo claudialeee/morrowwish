@@ -540,6 +540,19 @@ for (const style of ['range', 'mash', 'read']) for (let r = 0; r < 3; r++) {
   }
   check(held > 0 && dead === 0, `day14 hold: ${held} held hits each started a wind-up within ${worst.toFixed(2)} s; dead hits ${dead}`);
 }
+// Day14 (own stranger 281d7adc0: no reaction to five later 「！」): after the lesson each fight-3 「！」 pulses Dodge and the
+// stick nub away (visual only, no new text); before the lesson and in fight 1 it does not.
+{
+  const b = F3(); toStep(b, 'finish'); const me = b.me(), e = b.liveEnemies()[0];
+  b._f1LessonDone = true; e._f1LessonRead = true; e._f1FirstDone = true; b._read2Done = true; me.x = e.x - 90; me.y = e.y; e.swipeCd = 0.5; e._cueNear = true;
+  game.joystick = { active: false, dx: 0, dy: 0 }; game.updateBattleUI();
+  const dz = document.getElementById('mv-dodge')?.classList.contains('coach-pulse'), st = document.getElementById('battle-touch-joystick')?.classList.contains('cb-stick-back');
+  e.swipeCd = 1.2; e._cueNear = false; game.updateBattleUI(); const off = document.getElementById('mv-dodge')?.classList.contains('coach-pulse');
+  const f1 = fight(0); const m1 = f1.me(), e1 = f1.liveEnemies()[0]; m1.x = e1.x - 90; m1.y = e1.y; e1.swipeCd = 0.5; game.updateBattleUI();
+  const f1d = document.getElementById('mv-dodge')?.classList.contains('coach-pulse');
+  const texts = ['battle-coach-card', 'battle-hint', 'battle-steer'].map(id => document.getElementById(id)).filter(x => x && !x.hidden && (x.textContent || '').trim()).length;
+  check(dz && st && !off && !f1d, `day14: a later fight-3 「！」 pulses Dodge (${dz}) and the stick (${st}); none without a cue (${off}) or in fight 1 (${f1d})`);
+}
 // #3a: while my cat is staggered by a tanked claw in fight 3, the partner cat's attacks pause too. Behaviour, not a flag:
 // over 3 s with my cat held staggered (and no input from me) the partner deals no damage; without the stagger it does.
 {
