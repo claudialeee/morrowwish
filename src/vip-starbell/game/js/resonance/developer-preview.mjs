@@ -1,4 +1,5 @@
 // Developer-only sandbox: replay canonical engine to the selected chapter, never modify a public save.
+import {CHAPTERS} from "../rpg/chapter-pulls.mjs?v=vip-story-14g";
 import {campaign} from "./campaign.mjs?v=vip-story-45";
 import {makeEngine} from './engine.mjs';
 import {storyPartyPatch} from './story-party.mjs';
@@ -33,7 +34,7 @@ if(typeof window!=='undefined'&&window.__STARBELL_DEVELOPER__){
   const a=selected(),root=State.S,{initial,story}=developerCheckpoint(a[3]);const hero=State.makeCat('jinjc',{affinity:35,protagonist:true});
   root.cats=[hero];root.dex={jinjc:1};root.resonance=story;
   const party=storyPartyPatch(root,initial,story,State.makeCat.bind(State),cat=>window.Raising?.decorateNewCat?.(cat,{shinyOdds:0}));if(party)Object.assign(root,party.fields);
-  root.coins=1000;root.fish=100;root.tutorialDone=true;root.resonanceExploration={location:regionOf(a),positions:{},interactions:{},pickups:{},cargo:null};root.developerCheckpoint=a[3];if(!State.save()?.ok)throw Error('Developer save failed');
+  root.coins=1000;root.fish=100;root.tutorialDone=true;root.resonanceExploration={location:regionOf(a),positions:{},interactions:{},pickups:{},cargo:null};root.developerCheckpoint=a[3];/* director live 04:29Z #11: a jump past H-05 carries the chapter-1 pick and the chapter flags a played save would have, so the ending card can show Skye's payoff */const done=story?.completed||[];if(done.includes('harbor:H-05')){const R={v:1,firstWin:1,wild:3,skye:'draw',ch1:1,chq:'harbor'};for(const c of CHAPTERS)if(done.includes(c.end)){R['ch_'+c.id]=1;R.chq=c.id;}root.vipRpg=R;}else delete root.vipRpg;/* supervisor 14g #4: an earlier jump's flags never carry into a pre-H-05 jump */if(!State.save()?.ok)throw Error('Developer save failed');
  }
  function launch(game){
   const a=selected();
