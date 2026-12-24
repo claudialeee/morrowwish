@@ -1326,8 +1326,8 @@
     ctx.font=compact?'700 14px system-ui,sans-serif':'700 18px system-ui,sans-serif';ctx.fillStyle='#fff';
     ctx.fillText(window.MorrowwishI18n?.get?.()==='zh'?w.region.name:w.region.sub,hx+12,hy+6);
     ctx.font=compact?'10px system-ui,sans-serif':'12px system-ui,sans-serif';ctx.fillStyle=w.region.theme.accent;
-    // English already shows the English name as the title; keep only the difficulty stars there.
-    ctx.fillText((window.MorrowwishI18n?.get?.()==='zh'?w.region.sub+' · ':'')+'★'.repeat(w.region.difficulty),hx+12,hy+(compact?28:30),hw-20);
+    // The title is already the place name in the page language; the line under it is only the difficulty stars (no English in zh).
+    ctx.fillText('★'.repeat(w.region.difficulty),hx+12,hy+(compact?28:30),hw-20);
     var bx=hx+12,by=hy+hh+8,bw=hw-24;
     ctx.fillStyle = 'rgba(0,0,0,0.4)'; roundRect(ctx, bx, by, bw, 10, 5); ctx.fill();
     ctx.fillStyle = w.region.theme.accent;
