@@ -265,6 +265,15 @@ for (const lang of ['zh', 'en']) {
     b2.vipMood.mood = 'shy'; env.window.CBBefriend.choose(b2, 'play');
     check(b2.vipRunaway === true && fin2 === false && !b2.befriendResult, lang + ': after the grace a second miss runs off');
   }
+  // Fight 5 only (choice bot: always-read stays >= 5% below mixed): a fresh save that reaches fight 6 is not forgiven.
+  {
+    const env = load(lang, { catchCount: 5, fish: 5, grace: false }); const b = openCard(env, { mood: 'playful' });
+    let finished = null; b.finish = w => { finished = w; };
+    env.window.CBBefriend.choose(b, 'soothe'); b.befriendPick = null; b.startCaptureSeq(); b.befriendPick.openedAt = -1e9;
+    check((zh ? /再错一次它就跑了/ : /Miss again and it runs/).test(cardHtml(env)) && !(zh ? /这次它原谅你/ : /forgives you this once/).test(cardHtml(env)), lang + ': enc 6 stake card on a fresh save says the stake (no forgive after fight 5)');
+    b.vipMood.mood = 'shy'; env.window.CBBefriend.choose(b, 'play');
+    check(b.vipRunaway === true && finished === false && !b.befriendResult && !env.window.State.S.vipRunGrace, lang + ': enc 6 second miss on a fresh save runs off');
+  }
   const e2 = second(1, 5, 'soothe', 'treat');
   check(!!e2.b.befriendResult && !e2.b.vipRunaway && e2.fish === 5, lang + ': enc 2 second try stays free and always befriends (B2)');
 }

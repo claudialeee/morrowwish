@@ -28,9 +28,10 @@ function treatPrice(b){return 1;}
 // From encounter 3 (director, day5 P1) the second card is a real stake: it needs the right read or a sure Treat, and
 // a second miss sends the cat back into the grass. Encounters 1-2 keep the free second try (the B2 guard).
 const stakes=b=>!b?.masteryChallenge&&catches()>=4;   // hard bar A (rev 2): a second miss runs from fight 5
-// First-play steer (PA 12-24, owner: 「难度很高」): the first stake second miss of a save is forgiven once (a Hungry start
-// leaves both free cards wrong, so two misses ran from fight 5); it comes along unsure, and the card says so before the pick.
-const graceLeft=()=>!window.State?.S?.vipRunGrace;
+// First-play steer (PA 12-24, owner: 「难度很高」): fight 5, the first fight where a second miss runs, forgives that miss once
+// per save (a Hungry start leaves both free cards wrong); the cat comes along unsure and the card says so before the pick.
+// Fight 5 only: from fight 6 a player who never reads still loses cats (choice bot: always-read stays ≥ 5% below mixed).
+const graceLeft=()=>!window.State?.S?.vipRunGrace&&catches()===4;
 function treatMode(b){
  if(b?.masteryChallenge)return 'free';
  if(b?.befriendPick?.second&&!stakes(b))return 'free';

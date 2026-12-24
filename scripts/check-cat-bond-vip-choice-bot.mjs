@@ -30,7 +30,8 @@ const SPECIES = [...dataSrc.matchAll(/\{ id: '([a-z_0-9]+)',[^}]*rarity: '(\w+)'
 const pool = SPECIES.filter(s => s.rarity === 'N' || s.rarity === 'R');
 
 function makeDom() {
-  const body = { kids: [], appendChild(el) { this.kids.push(el); el.isConnected = true; }, classList: { add() {}, remove() {} } };
+  // Removed nodes are dropped as new ones come in (the list only grew before, so every lookup got slower run by run).
+  const body = { kids: [], appendChild(el) { if (this.kids.length > 64) this.kids = this.kids.filter(k => k.isConnected); this.kids.push(el); el.isConnected = true; }, classList: { add() {}, remove() {} } };
   const makeEl = () => ({ id: '', innerHTML: '', attrs: {}, style: {}, dataset: {}, isConnected: false, classList: { add() {}, remove() {}, toggle() {} },
     setAttribute(k, v) { this.attrs[k] = v; }, querySelectorAll() { return []; }, querySelector() { return null; }, remove() { this.isConnected = false; } });
   return { body, getElementById: id => body.kids.find(k => k.id === id && k.isConnected) || null, createElement: makeEl,
