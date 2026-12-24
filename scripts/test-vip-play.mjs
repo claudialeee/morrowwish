@@ -74,7 +74,7 @@ const PLAY={
   async "cat-bond"(page,touch,mode){
     // VIP Cat Bond (live since day12, and day14) opens straight in the yard after Start, with no first-cat pick, and its
     // first fight is manual and attack-only (it cannot be lost), with no Auto option offered. So the VIP run taps the glowing
-    // bush, then the prep go button, then really taps the attack button until the fight ends. The public game keeps the
+    // bush, then the prep go button, then holds the real attack input and taps the mood-matching befriend card (see below). The public game keeps the
     // first-cat pick + Auto battle path unchanged.
     const vip=mode==="vip";
     await page.waitForFunction(()=>!!window.__game&&!!window.State,null,{timeout:30000});
