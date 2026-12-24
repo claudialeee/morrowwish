@@ -208,7 +208,7 @@ if(trackOn)document.getElementById("help").onclick=()=>{const was=running;showIn
 function paintTrackChrome(){if(!trackOn)return;const zhL=language()==="zh";
  const sub=document.querySelector(".game-sub"),foot=document.getElementById("status")?.closest("footer")?.lastElementChild;
  if(sub)sub.textContent=zhL?"调度一整天的传送带：切换道岔，把每件包裹送上同色的货车。":"Run the belt for one busy day: flip the switches and send every parcel to the truck of its colour.";
- if(foot&&foot.querySelector("#status")===null)foot.textContent=zhL?"道岔调度 · 八天":"Switch Yard · Eight Days";}
+ if(foot&&foot.querySelector("#status")===null)foot.textContent=zhL?"道岔调度 · 共\u00a08\u00a0天":"Switch Yard · 8\u00a0days";}
 paintTrackChrome();
 window.addEventListener("morrowwish-language-change",paintTrackChrome);
 function showTrackReady(){
@@ -219,9 +219,11 @@ function showTrackReady(){
  document.getElementById("overlay-kicker").textContent=r.kicker;
  overTitle.textContent=lang==="zh"?zhNames[id]:names[id];
  overDesc.textContent=[r.why,r.short||r.desc,r.rule].filter(Boolean).join("\n");document.getElementById("pp-next-yard")?.remove();overPanel.dataset.ppOutcome="";
- TRACK.renderMapList(mapBox,lang,i=>{TRACK.selected=i;window.start();});mapBox.hidden=false;
+ // PP1: a new player (day 1 not cleared, r.fresh) gets the goal and START DAY 1 only; the day list, the daily route,
+ // overtime and classic mode show once day 1 is cleared.
+ TRACK.renderMapList(mapBox,lang,i=>{TRACK.selected=i;window.start();});mapBox.hidden=!!r.fresh;
  goBtn.textContent=r.start;goBtn.style.display="";goBtn.onclick=()=>window.start();
- modeBtn.textContent=r.classic;modeBox.hidden=false;
+ modeBtn.textContent=r.classic;modeBox.hidden=!!r.fresh;
 }
 function showReadyScreen(){
  if(trackOn)return showTrackReady();
