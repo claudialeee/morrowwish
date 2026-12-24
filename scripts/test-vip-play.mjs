@@ -71,17 +71,42 @@ async function actProgress(page,result){
   }};
 }
 const PLAY={
-  async "cat-bond"(page,touch){
+  async "cat-bond"(page,touch,mode){
+    // VIP Cat Bond (live since day12, and day14) opens straight in the yard after Start, with no first-cat pick, and its
+    // first fight is manual and attack-only (it cannot be lost), with no Auto option offered. So the VIP run taps the glowing
+    // bush, then the prep go button, then really taps the attack button until the fight ends. The public game keeps the
+    // first-cat pick + Auto battle path unchanged.
+    const vip=mode==="vip";
     await page.waitForFunction(()=>!!window.__game&&!!window.State,null,{timeout:30000});
-    await tap(page,page.locator("#intro-start"),touch);await tap(page,page.locator("#panel.open .dex-cell:first-of-type"),touch);
+    await tap(page,page.locator("#intro-start"),touch);
+    if(vip){
+      await page.waitForFunction(()=>!!document.querySelector("#panel.open .dex-cell")||!!window.__game.yard?.hide,null,{timeout:20000});
+      if(await page.locator("#panel.open .dex-cell:first-of-type").isVisible())await tap(page,page.locator("#panel.open .dex-cell:first-of-type"),touch);
+    }else await tap(page,page.locator("#panel.open .dex-cell:first-of-type"),touch);
     await page.waitForFunction(()=>!!__game.yard.hide,null,{timeout:20000});
     const pt=await page.evaluate(()=>{const r=document.querySelector("#scene").getBoundingClientRect(),g=__game,p=g.yard.hide.spot;return {x:r.left+p.x*r.width/g.W,y:r.top+p.y*r.height/g.H};});
     if(touch)await page.touchscreen.tap(pt.x,pt.y);else await page.mouse.click(pt.x,pt.y);
-    await tap(page,page.locator('#panel [data-battle-auto="true"]'),touch);await tap(page,page.locator("#cp-go"),touch);
+    if(!vip)await tap(page,page.locator('#panel [data-battle-auto="true"]'),touch);
+    await tap(page,page.locator("#cp-go"),touch);
     await page.waitForFunction(()=>__game.scene==="battle",null,{timeout:20000});
     if(await page.locator("#battle-help").isVisible()){
       if(await page.locator("#battle-tutorial-skip").isVisible())await tap(page,page.locator("#battle-tutorial-skip"),touch);
       else await tap(page,page.locator("#battle-help-start"),touch);
+    }
+    if(vip){
+      // When the spirit is empty the VIP befriend card (#cb-befriend) asks for the approach that matches the cat's mood
+      // (Playful -> Play, Shy -> Soothe, Hungry -> Treat); the run reads the live mood and taps the matching card for real.
+      const end=Date.now()+240000,atk=page.locator("#mv-basic:visible").first(),APPROACH={playful:"play",shy:"soothe",hungry:"treat"};
+      while(Date.now()<end&&await page.evaluate(()=>__game.scene==="battle"||!!__game.battle)){
+        if(await page.locator("#cb-befriend").isVisible()){
+          const mood=await page.evaluate(()=>__game.battle?.vipMood?.mood||"");
+          const card=page.locator(`#cb-befriend [data-approach="${APPROACH[mood]||"play"}"]:not([disabled])`).first();
+          await page.waitForTimeout(500);   // the card ignores taps for its first 450 ms
+          if(await card.count())await (touch?card.tap({timeout:2000}):card.click({timeout:2000})).catch(()=>{});
+          else{const any=page.locator("#cb-befriend [data-approach]:not([disabled])").first();if(await any.count())await (touch?any.tap({timeout:2000}):any.click({timeout:2000})).catch(()=>{});}
+        }else if(await atk.count())await (touch?atk.tap({timeout:2000}):atk.click({timeout:2000})).catch(()=>{});
+        await page.waitForTimeout(350);
+      }
     }
     await page.waitForFunction(()=>__game.scene!=="battle"&&!__game.battle,null,{timeout:240000});
     await tap(page,page.locator("#cr-ok"),touch);
