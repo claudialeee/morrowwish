@@ -62,7 +62,7 @@ await check('starbell-9 line 1: loop fights have no passive Ultimate charge; a c
 await check('starbell-9 item 5: an Ultimate tap before the meter is full says why and how to fill it',()=>{assert.match(bj,/必杀还没充满（'\+pct\+'\/100）：出招和闪避会充能/);assert.match(bj,/Ultimate not full yet \('\+pct\+'\/100\): attack and dodge to fill it/);});
 await check('director 18:03Z lines 1-3: far taps refused in fight 1, one-meaning exit sign, Continue pinned at 320 (fight 1 now teaches one loop, dodge then claw: story-1 dd734b2d5, round 11 f2283b550)',()=>{
  assert.match(bj,FAR_TAP);
- assert.match(bj,/const one=\[\{\.\.\.steps\[3\],zh:touch\?'🌀 圈合上时闪避，再点「毛球出击」反击':'🌀 圈合上时按空格闪避，再按 J 反击',en:touch\?'🌀 Dodge as the ring closes, then tap Fluff Attack':'🌀 Space to dodge as the ring closes, then J to counter'\}\];(?:\/\*[^*]*\*\/)?return \{steps:one,i:0,_finishStamped:false,short:true\};/);assert.doesNotMatch(bj,/走近它才打得到/);
+ assert.match(bj,/const one=\[\{\.\.\.steps\[3\],zh:touch\?'🌀 金圈快碰到小猫时闪避，再点「毛球出击」反击':'🌀 金圈快碰到小猫时按空格闪避，再按 J 反击',en:touch\?'🌀 Dodge as the ring nears your cat, then tap Fluff Attack':'🌀 Space to dodge as the ring nears your cat, then J to counter'\}\];(?:\/\*[^*]*\*\/)?return \{steps:one,i:0,_finishStamped:false,short:true\};/);assert.doesNotMatch(bj,/走近它才打得到/);
  assert.match(sg,/after=won&&!v\?\.ending&&v\?\.current\?\.chapter==='harbor';/);assert.match(sg,/!\(after\|\|\(before&&won\)\)/);
  assert.match(css,/\.sg-chapter-exit\{min-height:44px!important/);assert.match(css,/#sb-rpg-card \.rc-box>\.rc-go\{position:sticky;bottom:0/);});
 await check('director 18:03Z line 7: the Duo-ready line waits for its visible button and never stacks on a new-skill lesson',()=>{const gj=src('js/game.js');

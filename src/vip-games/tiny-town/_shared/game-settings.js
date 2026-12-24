@@ -197,7 +197,7 @@ function openShare(){
   'pawsibly-innocent':['猫猫捣蛋','Pawsibly Innocent'],
   // The share link below opens the free public /tiny-town/ game (No More Mondays · Tiny Town), not this VIP
   // game, which needs an access code; so the share names the game the link opens.
-  'tiny-town':['自由小镇','Tiny Town'],
+  'tiny-town':['辞职去海边','Tiny Town'],
   'elsewhere':['平行人生','Elsewhere'],
   'flip-dash':['反转冲刺','Flip Dash'],
   'parcel-panic':['包裹分拣','Parcel Panic']

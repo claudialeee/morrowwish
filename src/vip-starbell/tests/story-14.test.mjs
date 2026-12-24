@@ -106,7 +106,7 @@ check('supervisor r1 + director 02:08Z: endings agree with canon, secrets are ho
  assert.match(P.secretLine(['月镜书库','Moonmirror'],['三叶书签','x'],false,true,true),/等星铃修好，再回来找/);
  const W0=read('../game/js/rpg/win-card.mjs');assert.match(W0,/RANK\[k\]>RANK\[R\.ending\]/);assert.match(W0,/later=c\.id==="starfall"&&/);/* director 06:00Z N2: only Starfall waits for the ending */
  const fin=P.chapterById('finale');assert.equal(fin.after.length,5);assert.match(fin.after[0][0],/噬忆兽/);assert.match(fin.after[1][0],/也回到了你身上/,'the title promise (remember who you are) is paid off');assert.match(fin.after[2][0],/谁的记忆都没少/);assert.match(fin.question[0],/我还能来这里吗/);
- assert.match(read('../game/js/main.js'),/cb-intro-want/);assert.match(read('../game/index.html'),/id="cb-intro-want">爪子里的小铃还在响。修好星铃/);
+ assert.match(read('../game/js/main.js'),/cb-intro-want/);assert.match(read('../game/index.html'),/id="cb-intro-want">修好碎掉的星铃，找回记忆/);
  const rc=read('../game/js/resonance/regional-combat.mjs');for(const n of ['古根巨兽','裂风幻兽','星蚀幻灵'])assert.ok(rc.includes('凝成了'+n),n+' first-sight line');
 });
 // Runtime (supervisor r5 #3/#5): the real install() listener, a fake window and localStorage.

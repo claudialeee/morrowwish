@@ -42,12 +42,16 @@ function playTutorial(g,{wrong=null,late=0}={}){const seen=[];let guard=0;
   if(late)g.test.step(late);g.tap(t.target.x+.5,t.target.y+.5);for(let i=0;i<60&&g.test.tutorial()?.step===t.step&&!g.test.tutorial()?.wait;i++)g.test.step(.1)}
  return seen}
 
-check('a fresh save opens room 1 as the tutorial: a live board and one short prompt, no start card',()=>{
+check('a fresh save opens room 1 as the tutorial: a live board, the goal then one short prompt, no start card',()=>{
  for(const lang of ['en','zh']){const g=boot({lang});const t=g.test.tutorial();assert.ok(t&&!t.done,lang+': tutorial on');assert.equal(t.step,'walk');
-  assert.ok(t.target,'a glowing target');const [p,...more]=g.coach().split('\n');assert.ok(p.length>0,'a prompt');
-  assert.ok(lang==='en'?words(p)<=8:han(p)<=12,lang+' prompt within 8 words / 12 characters: '+p);
-  // Plan rev 3 K5: the prompt is one line; the room 1 star 3 condition lives on the top bar chip from frame 1.
-  assert.equal(more.length,0,lang+': one line');assert.equal(g.el('hudStar').textContent,'★3 ○',lang+': the star 3 chip before the first tap')}
+  assert.ok(t.target,'a glowing target');const [goal,p,...more]=g.coach().split('\n');assert.ok(p&&p.length>0,'a prompt');
+  // First-play fix: the goal comes first (fish and the flap), then the one prompt; each line short.
+  assert.match(goal,lang==='en'?/3 fish/:/3 条鱼/,lang+': the goal line names the fish: '+goal);if(lang==='zh')assert.match(goal,/猫门/);
+  for(const l of [goal,p])assert.ok(lang==='en'?words(l)<=8:han(l)<=12,lang+' line within 8 words / 12 characters: '+l);
+  assert.equal(more.length,0,lang+': goal + prompt, nothing more');assert.equal(g.el('hudStar').textContent,'★3 ○',lang+': the star 3 chip keeps its text');
+  // No term before it is taught: the star 3 chip waits for the first result card (or a star 3 loss), the suspicion bar for the guide's end.
+  g.test.step(.1);assert.equal(g.el('hudStar').style.visibility,'hidden',lang+': star 3 chip hidden on a fresh save');assert.equal(g.el('susp').style.visibility,'hidden',lang+': suspicion bar hidden in the guide')}
+ {const r=boot({seed:{act:{tut:1,best:{'room-1':{score:2000,stars:2}}}}});r.test.step(.1);assert.equal(r.el('hudStar').style.visibility,'','a returning player sees the star 3 chip');assert.equal(r.el('susp').style.visibility,'','and the suspicion bar')}
 });
 
 check('each verb once on its target, in order; every prompt within 8 words or 12 characters',()=>{
@@ -175,7 +179,7 @@ check('F2: the guarded fish is explained on first approach, before any failed gr
   // one-character tail that wraps alone (「，再拿」)
   assert.doesNotMatch(g.test.strings[lang].guardSee,/\p{Extended_Pictographic}/u,lang+': no emoji glyph in the x6 note');
   if(lang==='zh')assert.doesNotMatch(g.test.strings.zh.guardSee,/[，,][\u4e00-\u9fff]{1,2}$/,'zh: no 1-2 character tail after a comma')}
- const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);assert.equal(s.note?.k,'guardLocked','a tap on the locked fish explains it before the cat gets there');
+ const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);assert.equal(s.note?.k,'guardLocked','a tap on the locked fish explains it before the cat gets there');s.note=null;g.test.step(.5);g.tap(s.guard.x,s.guard.y);assert.equal(s.note?.k,'guardLocked','fresh player: a second tap soon after says why again at once');
 });
 check('F3: the first tutorial walk crosses at least 3 tiles, so the trip reads as a walk, not a nudge',()=>{
  const g=boot(),s=g.s(),t=g.test.tutorial();assert.ok(Math.hypot(t.target.x+.5-s.cat.x,t.target.y+.5-s.cat.y)>=3,'target '+JSON.stringify(t.target));
@@ -197,7 +201,7 @@ check('F7: in rooms 1-3 being seen moving costs star 3 at once (the star line sa
   assert.ok(s.sightings>=1,'stage '+st+': seen');assert.equal(s.star3Lost,true,'stage '+st+': star 3 lost');assert.ok(s.pops.some(p=>p.text===g.test.strings.en.star3Lost),'the pop')}
 });
 check('F8: a hint stays on screen 6 s',()=>{
- const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);g.test.step(5.5);assert.match(g.coach(),/Lure the owner first: crash a pot/);
+ const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);g.test.step(5.5);assert.match(g.coach(),/The owner guards this fish: crash a pot to lure them/);
 });
 
 check('a restart clears the cancelled-trip ring; the lost-star tip names the cause in both languages',()=>{
@@ -293,7 +297,8 @@ check('J1: the guided room 1 needs 3 fish, and the owner is back on the route ri
 check('J2: room 1 star 3 is "not seen moving": an unseen escape is 3 stars, a seen-moving one is 2; the card lists both conditions and room 2',()=>{
  for(const lost of [false,true])for(const lang of ['en','zh']){const g=boot({lang}),s=g.s();playTutorial(g);s.owner.mode='nap';s.owner.t=1e9;s.star3Lost=lost;s.star3Why=lost?'move':'';s.got=g.test.cfg.need;s.score=9000;s.susp=0;
   const c=s.cat;c.x=s.door.x+.5;c.y=s.door.y+.5;for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);assert.equal(s.result?.kind,'escape',lang);assert.equal(s.result.stars,lost?2:3,lang+' lost='+lost);
-  const h=g.nodes.get('resultHint').textContent.split('\n'),X=g.test.strings[lang];assert.equal(h[0],X.sr1+' ✓ · '+X.sr3room1+(lost?' ○':' ✓'),lang+': the star checklist');assert.equal(h[h.length-1],X.nextRoom2,lang+': names room 2');assert.equal(h.length,lost?3:2,lang+': checklist, the one-line tip when lost, next room');if(lost)assert.equal(h[1],X.tipClose1,lang+': the short room 1 tip says how')}
+  const h=g.nodes.get('resultHint').textContent.split('\n'),X=g.test.strings[lang];assert.equal(h[0],X.sr1+' ✓ · '+X.sr3room1+(lost?' ○':' ✓'),lang+': the star checklist');assert.equal(h[h.length-1],X.nextRoom2,lang+': names room 2');assert.equal(h.length,lost?3:2,lang+': checklist, the one-line tip when lost, next room');if(lost)assert.equal(h[1],X.tipClose1,lang+': the short room 1 tip says how');
+  assert.ok(g.nodes.get('resultBadges').textContent.startsWith(X.badgeOne.replace('{b}',X.badge_unseen)),lang+': the first badge says it is a badge (fresh player)');assert.match(h[0],/^★2 .* · ★3 /,lang+': one star notation, as the HUD chip')}
 });
 check('J3: the ↻ turn line comes once by 60 s of a guided run, never during the guide or within 1.5 s of its end, and the flap line waits its turn',()=>{
  for(let seed=1;seed<=6;seed++){const g=boot(),s=g.s(),R=rng(seed);playTutorial(g);const end=s.played;let at=null;

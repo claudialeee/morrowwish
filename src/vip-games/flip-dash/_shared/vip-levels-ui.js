@@ -50,9 +50,10 @@ function prog(){
 const bestOf=id=>prog().best[id]||[false,false,false,false];
 const timeOf=id=>prog().time[id]||0;
 // Best clear time and the time-star target: "best 38.7 s · target 37.7 s"; before a first clear only the target.
-function timeParts(i){const v=levels()[i]||{},bt=timeOf(idOf(i)),lim=+v.timeLimit,out=[];
+// First play round 2: the target only where time earns a star (not on guided L02 or easy L03, where it never counts).
+function timeParts(i){const v=levels()[i]||{},bt=timeOf(idOf(i)),lim=+v.timeLimit,out=[],noT=!v.daily&&!v.rule&&(Array.isArray(v.guide)||v.safe===true||v.easy===true);
  if(bt>0)out.push(L("best "+runSecs(bt)+" s","最佳 "+runSecs(bt)+" 秒"));
- if(isFinite(lim)&&lim>0)out.push(L("target "+secs(lim)+" s","目标 "+secs(lim)+" 秒"));
+ if(!noT&&isFinite(lim)&&lim>0)out.push(L("target "+secs(lim)+" s","目标 "+secs(lim)+" 秒"));
  return out;}
 const timeLine=i=>timeParts(i).join(" · ");
 const countOf=b=>(b[0]?1:0)+(b[1]?1:0)+(b[2]?1:0);
@@ -229,9 +230,15 @@ function endDaily(d,i,id){
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
 function btn(cls,lay){const b=el("button",cls);b.type="button";b.setAttribute("style","min-height:44px;min-width:44px;"+(lay||""));return b;}
 function setText(e,t){if(e.textContent!==t)e.textContent=t;}
+// First play round 2 (320 px): a row breaks only between its " · " parts and its speaker clauses. Each short part
+// (<= 28 units, a CJK character counts 2) stays on one line; text-wrap:pretty keeps a last word from standing alone.
+function segs(t){const out=[];t.split(" · ").forEach((p,i)=>{if(i)out.push(" · ");
+ for(const c of p.replace(/』(?=.)/g,"』\u0001").replace(/" (?=[A-Z])/g,'" \u0001').split("\u0001")){let w=0;for(const ch of c)w+=ch.codePointAt(0)>0x2e7f?2:1;
+  if(w>28)out.push(c);else{const s=el("span",null,c);s.setAttribute("style","white-space:nowrap");out.push(s);}}});return out;}
+function segText(e,t){if(e.dataset.k===t)return;e.dataset.k=t;e.replaceChildren(...segs(t));}
 function rows(host,list){const k=list.join("\n");if(host.dataset.k===k)return;host.dataset.k=k;
- host.replaceChildren(...list.map((t,i)=>{const d=el("div");if(i===0&&t){d.append(el("strong",null,t));}else d.textContent=t;
-  d.setAttribute("style","margin:3px 0;line-height:1.35");return d;}));}
+ host.replaceChildren(...list.map((t,i)=>{const d=el("div");if(i===0&&t){const b=el("strong");segText(b,t);d.append(b);}else segText(d,t);
+  d.setAttribute("style","margin:3px 0;line-height:1.35;text-wrap:pretty");return d;}));}
 const GRID="display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));gap:6px;margin:8px 0";
 const WRAP="flex-wrap:wrap;gap:8px;margin:8px 0";
 function makeSwitch(host){
@@ -266,18 +273,24 @@ function paintGrid(o){
 }
 function goals(i){const v=levels()[i]||{};
  // fd-8 levels (rule): the clear, gold >= G, time <= T.
- if(!v.daily&&v.rule)return[L("CLEAR","过关"),L("GOLD "+v.rule.gold+"+","金星 ≥"+v.rule.gold),v.rule.air?L("★3: UNDER "+secs(v.timeLimit)+"s + MID-AIR STAR","★3："+secs(v.timeLimit)+" 秒内 + 空中接星"):L("TIME "+secs(v.timeLimit)+"s","用时 ≤"+secs(v.timeLimit)+" 秒")];
+ if(!v.daily&&v.rule)return[L("CLEAR","过关"),L("GOLD "+v.rule.gold+"+","金星 ≥"+v.rule.gold),v.rule.air?L("★3: UNDER "+secs(v.timeLimit)+"s + MID-AIR GOLD","★3："+secs(v.timeLimit)+" 秒内 + 空中接金星"):L("TIME "+secs(v.timeLimit)+"s","用时 ≤"+secs(v.timeLimit)+" 秒")];
  // Guided levels (1-2): the clear, every pickup, and a run with no crash (a crash rewinds and auto-flips).
- if(!v.daily&&(Array.isArray(v.guide)||v.safe===true))return[L("REACH THE FINISH","到达终点"),L("PICK UP ALL "+starsIn(v)+" ★","拾取全部 "+starsIn(v)+" 颗 ★"),
+ if(!v.daily&&(Array.isArray(v.guide)||v.safe===true))return[L("REACH THE FINISH","到达终点"),L("GET ALL "+starsIn(v)+" GOLD","拿到全部 "+starsIn(v)+" 颗金星"),
   L("NO CRASH (NO AUTO FLIP)","不撞（不用自动翻转）")];
  // Early levels (easy): any clear earns all three stars, so the three lines say so.
  if(v.easy===true){const g=L("REACH THE FINISH","到达终点");return[g,g,g];}
- return[L("COLLECT ALL "+starsIn(v)+" STARS","收集全部 "+starsIn(v)+" 颗星星"),L("NEVER TOUCH A SHIELD","不碰护盾"),
+ return[L("GET ALL "+starsIn(v)+" GOLD","拿到全部 "+starsIn(v)+" 颗金星"),L("NEVER TOUCH A SHIELD","不碰护盾"),
   L("FINISH WITHIN "+secs(v.timeLimit)+" S","在 "+secs(v.timeLimit)+" 秒内到达终点")];}
+// One short goal line for a level (the start card, above PLAY LEVEL n): the same goals as goals(i), shortened.
+function goalLine(i){const v=levels()[i]||{};
+ if(!v.daily&&v.rule)return L("GOALS: GOLD "+v.rule.gold+"+ · UNDER "+secs(v.timeLimit)+"s","目标：金星 ≥"+v.rule.gold+" · "+secs(v.timeLimit)+" 秒内");
+ if(!v.daily&&(Array.isArray(v.guide)||v.safe===true))return L("GOALS: GET ALL "+starsIn(v)+" GOLD · NO CRASH","目标：拿到全部 "+starsIn(v)+" 颗金星 · 不撞");
+ if(v.easy===true)return L("GOAL: REACH THE FINISH","目标：到达终点");
+ return L("GOALS: GET ALL GOLD · NO SHIELD · "+secs(v.timeLimit)+"s","目标：拿到全部金星 · 不碰护盾 · "+secs(v.timeLimit)+" 秒内");}
 // DAILY LEVEL entry at the top of a level map: one button (with today's daily star and the streak) and one info line.
 function makeDaily(host){const w=el("div"),bw=el("div","lab-buttons");bw.setAttribute("style",WRAP);
  const b=btn("lab-secondary","flex:1 1 100%;line-height:1.25");b.dataset.daily="1";b.onclick=playDaily;
- const info=el("div");info.setAttribute("style","margin:3px 0;line-height:1.35");bw.append(b);w.append(bw,info);host.append(w);return{w,b,info};}
+ const info=el("div");info.setAttribute("style","margin:3px 0;line-height:1.35;text-wrap:pretty");bw.append(b);w.append(bw,info);host.append(w);return{w,b,info};}
 function playDaily(){if(F.running()||!ready())return;const x=daily();if(!x)return;
  want=x.index;dailyWant=true;replayView="";window.start&&window.start();}
 function paintDaily(o){const x=ready()?daily():null;o.w.hidden=!x;if(!x)return;
@@ -285,7 +298,7 @@ function paintDaily(o){const x=ready()?daily():null;o.w.hidden=!x;if(!x)return;
  o.b.disabled=F.running();
  o.b.setAttribute("aria-label",L("Daily level: level "+(x.index+1)+" "+nameOf(x.index)+" at speed x1.1","每日关卡：第 "+(x.index+1)+" 关 "+nameOf(x.index)+"，速度 x1.1")
   +(x.done?L(", daily star earned today","，今日之星已获得"):"")+(x.streak?L(", streak "+x.streak,"，连续 "+x.streak+" 天"):""));
- setText(o.info,L("LEVEL "+(x.index+1)+" · ","第 "+(x.index+1)+" 关 · ")+nameOf(x.index)+" · "+L("SPEED x1.1","速度 x1.1")+" · "
+ segText(o.info,L("LEVEL "+(x.index+1)+" · ","第 "+(x.index+1)+" 关 · ")+nameOf(x.index)+" · "+L("SPEED x1.1","速度 x1.1")+" · "
   +(x.done?L("cleared today, a new one tomorrow","今日已通过，明天换新关卡"):L("clear it for today's ★","通过即得今日 ★")));}
 function makeSkins(host){const w=el("div","lab-buttons");w.setAttribute("role","group");w.setAttribute("style",WRAP);host.append(w);return{w,btns:[],ids:""};}
 function paintSkins(o){
@@ -312,7 +325,9 @@ function build(){
   // start card's own START GAME sits below the grid, goals and colours). It starts the selected level, as START GAME.
   u.goRow=el("div");const gw=el("div","lab-buttons");gw.setAttribute("style",WRAP);u.goBtn=btn("lab-primary","flex:1 1 100%");
   u.goBtn.onclick=()=>{if(F.running()||!ready())return;want=pick();replayView="";window.start&&window.start();};
-  gw.append(u.goBtn);u.goRow.append(gw);u.vs.append(u.goRow);
+  // First play: the level's goals in one short line right above PLAY LEVEL n (no run starts without them said once).
+  u.goal=el("div");u.goal.setAttribute("style","margin:2px 0 4px;line-height:1.35");
+  gw.append(u.goBtn);u.goRow.append(u.goal,gw);u.vs.append(u.goRow);
   // The daily level sits right under PLAY LEVEL, so it is one tap from the first screen.
   u.dl=makeDaily(u.goRow);
   u.note=el("div");u.vs.append(u.note);
@@ -372,27 +387,27 @@ function resultRows(){
   // Director 19:01Z item 2 / 21:01Z line 1: each row is ✓ when its goal is met, also on a helped run; the cap is said
   // beside the gold row (金星 5/4 ✓ · 有帮助：最多 1 星).
   const gMet=r.starsGot>=G,tMet=isFinite(tm)&&tm<=T+1e-9;
-  H(L("CLEAR","过关")+ok(r.cleared)+" · "+L("GOLD "+r.starsGot+"/"+G,"金星 "+r.starsGot+"/"+G)+ok(gMet)+(r.helped?L(" · helped: 1 star max"," · 有帮助：最多 1 星"):"")+" · "+
-   L("TIME "+runSecs(tm)+"/"+secs(T)+"s","用时 "+runSecs(tm)+"/"+secs(T)+" 秒")+ok(tMet)+(lvF.rule.air?" · "+L("MID-AIR ★","空中星")+ok(r.air!==false):""));
+  H(L("CLEAR","过关")+ok(r.cleared)+" · "+(r.starsGot>G?L("GOLD "+r.starsGot+" (need "+G+")","金星 "+r.starsGot+"（要 "+G+"）"):L("GOLD "+r.starsGot+"/"+G,"金星 "+r.starsGot+"/"+G))+ok(gMet)+(r.helped?L(" · helped: 1 star max"," · 有帮助：最多 1 星"):"")+" · "+
+   L("TIME "+runSecs(tm)+"/"+secs(T)+"s","用时 "+runSecs(tm)+"/"+secs(T)+" 秒")+ok(tMet)+(lvF.rule.air?" · "+L("MID-AIR GOLD","空中金星")+ok(r.air!==false):""));
   // Director 17:35Z: a teaching fork passed with no tap is named on the fix line.
   const ms=(r.missed||[]).length&&(!r.got[1]||!r.got[2])?L(" · fork "+r.missed.join(", ")+": neither side taken"," · 岔口 "+r.missed.join("、")+"：两边都没走"):"";
   if(r.helped){if(ms)out.push(ms.slice(3));}
-  else if(!r.got[1]&&!r.got[2]&&!tMet)out.push(L((G-r.starsGot)+" gold short and "+runSecs(tm-T)+"s slow: pick a side at each fork","还差 "+(G-r.starsGot)+" 颗金星、慢 "+runSecs(tm-T)+" 秒：每个岔口选一边")+(r.air===false?L(" · missed the mid-air star"," · 没接到空中星"):"")+ms);
-  else if(!r.got[1])out.push(L((G-r.starsGot)+" gold short: take the gold side at a fork","还差 "+(G-r.starsGot)+" 颗金星：岔口走金星那边")+(!r.got[2]&&r.air===false?L(" · missed the mid-air star"," · 没接到空中星"):"")+ms);
-  else if(!r.got[2]&&tMet&&r.air===false)out.push(L("Missed the mid-air star: tap, then tap again at NOW","没接到空中星：点一下，等「就是现在」再点")+ms);
-  else if(!r.got[2]){const n2=Math.max(1,Math.ceil((tm-T)/1.2-1e-9));out.push(L(runSecs(tm-T)+"s short: take "+n2+" more boost"+(n2>1?"s":""),"差 "+runSecs(tm-T)+" 秒：再走 "+n2+" 次加速道")+(r.air===false?L(" · missed the mid-air star"," · 没接到空中星"):"")+ms);}
+  else if(!r.got[1]&&!r.got[2]&&!tMet)out.push(L((G-r.starsGot)+" gold short and "+runSecs(tm-T)+"s slow: pick a side at each fork","还差 "+(G-r.starsGot)+" 颗金星、慢 "+runSecs(tm-T)+" 秒：每个岔口选一边")+(r.air===false?L(" · missed the mid-air gold"," · 没接到空中金星"):"")+ms);
+  else if(!r.got[1])out.push(L((G-r.starsGot)+" gold short: take the gold side at a fork","还差 "+(G-r.starsGot)+" 颗金星：岔口走金星那边")+(!r.got[2]&&r.air===false?L(" · missed the mid-air gold"," · 没接到空中金星"):"")+ms);
+  else if(!r.got[2]&&tMet&&r.air===false)out.push(L("Missed the mid-air gold: tap, then tap again at NOW","没接到空中金星：点一下，等「就是现在」再点")+ms);
+  else if(!r.got[2]){const n2=Math.max(1,Math.ceil((tm-T)/1.2-1e-9));out.push(L(runSecs(tm-T)+"s short: take "+n2+" more boost"+(n2>1?"s":""),"差 "+runSecs(tm-T)+" 秒：再走 "+n2+" 次加速道")+(r.air===false?L(" · missed the mid-air gold"," · 没接到空中金星"):"")+ms);}
   // Rule J4: the first result card says what gets harder next (L02's speed step is in its data).
-  if(r.index===0&&r.cleared){const nx=levels()[1];if(nx&&nx.step)out.push(L("Next: level 2 speeds up 15% mid-way","下一关：中途加速 15%"));}
+  if(r.index===0&&r.cleared){const nx=levels()[1];if(nx&&nx.step)out.push(L("Level 2 speeds up 15% mid-way","第 2 关跑到一半会加速 15%"));}
   return lead(out,hint);}
  const lvR=levels()[r.index]||{},gdR=!lvR.daily&&(Array.isArray(lvR.guide)||lvR.safe===true),easy=lvR.easy===true&&!gdR,
-  cnt=" ("+r.starsGot+"/"+r.starsTotal+L(" ★ PICKED UP"," 颗 ★ 已拾取")+")";
+  cnt=" ("+L("GOLD ","金星 ")+r.starsGot+"/"+r.starsTotal+")";
  // The pickup count sits on the star row it earns: star 1 (collect all) on normal levels, star 2 on guided levels.
  out.push((r.got[0]?"✓ ":"✗ ")+g[0]+(easy||gdR?"":cnt));
  out.push((r.got[1]?"✓ ":"✗ ")+g[1]+(gdR?cnt:"")+(!gdR&&r.shieldTouched&&!r.got[1]?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
  out.push((r.got[2]?"✓ ":"✗ ")+g[2]+(isFinite(r.time)&&r.cleared?" ("+runSecs(r.time)+L(" S)"," 秒)"):""));
  // The pickup count: on the "collect all" star row where pickups earn that star; on easy levels (any clear earns all
  // three) a line of its own that says the pickups are a bonus, so "5/7" never reads as the level's three stars.
- if(easy&&r.starsTotal>0)out.push(L("★ PICKED UP ","已拾取 ★ ")+r.starsGot+"/"+r.starsTotal+L(" · A BONUS, NOT THE LEVEL ★★★"," · 加分，不算关卡星"));
+ if(easy&&r.starsTotal>0)out.push(L("GOLD ","金星 ")+r.starsGot+"/"+r.starsTotal+L(" · A BONUS, NOT THE LEVEL ★★★"," · 加分，不算关卡星"));
  // Stars the help cost, said on the card (first, as its one hint): the assist shield costs no star; a checkpoint run
  // never earns the time star, except on easy levels, where any clear earns all three (so the hint shows only when the
  // time star really is missing).
@@ -449,6 +464,11 @@ function render(){
   :F.running()?[L("THE VIEW IS LOCKED DURING A RUN","比赛中不能切换玩法")]:[]);
  u.goRow.hidden=shownView()!=="levels";
  if(ok){const i=pick();setText(u.goBtn,L("▶ PLAY LEVEL "+(i+1),"▶ 开始第 "+(i+1)+" 关"));}u.goBtn.disabled=F.running();
+ rows(u.goal,ok?[goalLine(pick())]:[]);
+ // First play F3: the help and restart buttons say what they do (they were bare "?" and "↻"); round 2: the wide
+ // toolbar's SHARE takes the same casing (Share, Help, Restart, Fullscreen game).
+ for(const [id,en,cn] of [["help","Help","帮助"],["restart","Restart","重来"]]){const b=document.getElementById(id);if(b)setText(b,L(en,cn));}
+ {const b=document.querySelector(".lab-top-share");if(b)setText(b,L("Share","分享"));}
  // The how-to line is the card's own text above (F4): the map head is the star total only.
  rows(u.stHead,[L("LEVELS · ★ ","关卡 · ★ ")+total()+"/"+maxStars()].concat(nextColour()?[nextColour()]:[]));
  paintDaily(u.dl);paintDaily(u.dlR);
@@ -526,9 +546,16 @@ function paintLeftovers(){
  const sub=[...document.querySelectorAll(".game-sub")].find(e=>e!==subEl);
  if(!lv||!sub){if(subEl.parentNode)subEl.remove();return;}
  if(sub.nextElementSibling!==subEl)sub.after(subEl);
- const n=levels().length;setText(subEl,L("Flip gravity. Clear "+n+" levels. Earn 3 stars on each.","翻转重力，闯过 "+n+" 关，每关争取 3 颗星。"));
+ const n=levels().length;setText(subEl,L("Flip gravity. Clear "+n+" levels. Aim for ★★★ on each.","翻转重力，闯过 "+n+" 关，每关争取 ★★★。"));
 }
 
+// First play (? on a result card): game.js showInfo() put the how-to over the stale result and took over PLAY's
+// handler, which the card's NEXT LEVEL button calls, so NEXT LEVEL replayed the level. Here the result is hidden, and
+// the how-to's button says and does what the card's button did (its handler is put back first).
+{const hb=document.getElementById("help"),pb=document.getElementById("play-btn"),ag=document.getElementById("lab-again");let keep=null,wrap=null,wrapT="";
+ if(hb&&pb&&ag){window.addEventListener("click",e=>{if(e.target===hb)keep=!F.running()&&(resultShown()||(wrap&&pb.onclick===wrap))?pb.onclick:null;},true);
+  hb.addEventListener("click",()=>{if(!keep)return;const k=keep;keep=null;if(k!==wrap){const ex=ag.closest(".lab-extra");if(ex)ex.hidden=true;wrapT=ag.textContent;
+   wrap=()=>{pb.onclick=k;wrap=null;ag.click();};}pb.textContent=wrapT;pb.removeAttribute("style");pb.onclick=wrap;});}}
 F.levelsUI={view,setView,select,selectSkin,pick,total,best:bestOf,time:timeOf,unlocked,skins:skinList,daily,playDaily,last:()=>last,render};
 F.on("panels",()=>{if(!building)render();});
 F.on("language",()=>{render();setTimeout(render,0);});

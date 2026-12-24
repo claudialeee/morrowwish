@@ -243,7 +243,7 @@ body.grow-ui .food .shortcut{display:none}
 .overlay .card.g-map.board .g-card .g-card-meta{font-size:12.5px;line-height:1.2}
 .overlay .card.g-map.board .g-card .g-card-prize{grid-row:2;grid-column:2;font-size:12.5px;padding:1px 8px}
 .overlay .card.g-map.board .g-board-stake{margin:0;font-size:12px;line-height:1.25}
-@media (max-height:640px){.overlay .card.g-map.board>.g-next,.overlay .card.g-map.board .g-board-stake{display:none}}
+@media (max-height:640px){.overlay .card.g-map.board>.g-next,.overlay .card.g-map.board .g-board-stake,.overlay .card.g-map.board .g-newrule{display:none}}
 /* aquarium-8 #5: the food row is hidden in Grow & Show (a bubble tap picks the food) except where it is taught (Day 1 lesson step 3) */
 body.grow-ui:not(.tut-food) .foods.tray{visibility:hidden}
 /* aquarium-8 #4 at 320: two lines a card (the need and its prize, then the meta across), the card name left to the line, a smaller pinned bar */
@@ -272,7 +272,7 @@ body.grow-ui:not(.tut-food) .foods.tray{visibility:hidden}
    it keeps its row, and at 320x460 the goal label stays folded, so the tank never jumps under a finger */
 .g-star3-hud[hidden]{display:none}
 .g-star3-hud.aside{visibility:hidden}
-.g-star3,.g-tomorrow{font-weight:700}
+.g-star3,.g-tomorrow,.g-newrule{font-weight:700}
 /* aquarium-8d: at 320x568 the third Day 4 card clears the pinned bar after the picks (cards 38 px, tighter gaps); the J2 line stays one small line */
 @media (max-height:600px){.overlay .card.g-map.board .g-board{gap:3px;margin:2px 0}
  .overlay .card.g-map.board .g-card{min-height:36px;padding:2px 8px}
@@ -298,3 +298,11 @@ body.grow-ui:not(.tut-food) .foods.tray{visibility:hidden}
 .g-door{display:flex;flex-direction:column;align-items:center;gap:6px;margin:8px 0}
 .g-notice{display:block;padding:6px 12px;max-width:22em;background:#f4ead2;color:#5a3b22;border-radius:3px;font-weight:800;transform:rotate(-1.2deg);box-shadow:0 2px 4px #0005}
 .g-tale-card{text-align:center}
+/* first-play R2: the first card's order stays on one line; the Day 2-4 bet line wraps evenly (no lone 「★3）」) */
+.g-nw{white-space:nowrap}
+.g-board-bet{text-wrap:balance}
+/* first-play R2: the longer name (Pocket Aquarium · Day 12 · Spring Tide) keeps the result kicker on one line at 320 */
+@media(max-width:360px){.overlay .card.g-result>.kicker{letter-spacing:.04em}}
+/* first-play R2: on tall screens (over 640 px; shorter ones fit the tank in JS) the hidden food row takes no room in Grow play,
+   so the Show button and Restart sit on screen at 390x844 and 1280x860 (the row shows again where it is taught, Day 1 step 3) */
+@media(min-height:641px){body.grow-ui:not(.tut-food) .foods.tray{display:none}}

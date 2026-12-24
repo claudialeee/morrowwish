@@ -26,9 +26,9 @@ if(P){
   assert.equal(armourAfter({perfects:0,since:29.9}),true);assert.equal(armourAfter({perfects:0,since:30}),false);});
  check('failsafe 1: after 3 lunges with no perfect dodge the ring closes at 40% speed',()=>{assert.equal(ringScale(0),1);assert.equal(ringScale(2),1);assert.equal(ringScale(3),.4);assert.equal(ringScale(5),.4);});
  check('the lines are short and match the plan (zh and en)',()=>{
-  assert.deepEqual(T.perfect,['准！','Perfect!']);assert.deepEqual(T.early,['早了','Early']);assert.deepEqual(T.earlyLine,['早了：擦伤！金圈缩到猫身上再闪','Early: grazed! Wait for the ring']);/* starbell-10c: early grazes in fight 1 */
+  assert.deepEqual(T.perfect,['准！','Perfect!']);assert.deepEqual(T.early,['早了','Early']);assert.deepEqual(T.earlyLine,['早了：擦伤！金圈快碰到小猫时再闪','Early: grazed! Dodge as the ring nears your cat']);/* starbell-10c: early grazes in fight 1 */
   assert.deepEqual(T.counter,['反击！','Counter!']);assert.deepEqual(T.armour,['有护甲：闪开它的猛扑再反击','Armoured: dodge, then counter']);
-  assert.deepEqual(T.broke,['护甲裂开了！','Armour cracked!']);assert.deepEqual(T.slow,['慢一点：圈合上就闪','Slower now: dodge as it closes']);
+  assert.deepEqual(T.broke,['护甲裂开了！','Armour cracked!']);assert.deepEqual(T.slow,['慢一点：金圈快碰到小猫时再闪','Slower: dodge as the ring nears your cat']);
   assert.deepEqual(T.mark0,['准 2 次：+1 铃音（长椅上疗伤用）','2 Perfects: +1 Chime (heals at the bench)']);/* starbell-10c zh clarity (scorer B 10): what a Chime is for */assert.ok(words(T.mark0[1])<=8&&words(T.armour[1])<=8);
   assert.equal(T.hud(1)[0],'准 1/2');assert.equal(T.hud(2)[1],'Perfect 2/2');});
 }
@@ -57,7 +57,7 @@ check('item 6 / row 38 (story-1 bar B): the first-run H-04/H-05 talks are one se
  assert.match(du,/if\(SHORT\[s\.id\]&&!v\.cursor\)return s\.id==="harbor:H-05"&&window\.State\?\.S\?\.vipRpg\?\.skye==="draw"\?\[\[\{speaker:"qilan"[^;]*:SHORT\[s\.id\];/);});}
 {const te=fs.readFileSync(new URL('../game/js/resonance/title-entry.mjs',import.meta.url),'utf8');
 check('item 13: the faint answer ring gets a tappable hand and 点它, removed when the cards go',()=>{assert.match(te,/h\.className="sb-ring-hint";h\.textContent="👆 "\+tr\("点它","Tap it"\);/);assert.match(te,/left:72%;top:46%/);assert.match(te,/min-width:44px;min-height:44px/);assert.match(te,/h\.onclick=\(\)=>\{h\.remove\(\);finish\(\);\};/);assert.match(te,/function finish\(\)\{const duel=window\.StarbellOpeningDuel;hintEl\?\.remove\(\);/);assert.match(te,/render\(\);play\.focus\(\);ringHint\(\);\},1100\);/);});}
-check('row 13: the practice dodge names the ring cue, and its float fits 11 characters',()=>{assert.match(bj,/zh:touch\?'🌀 圈合上时闪避，再点「毛球出击」反击'/);assert.match(bj,/en:touch\?'🌀 Dodge as the ring closes, then tap Fluff Attack'/);assert.ok(P.T.practice.every(x=>x.length<=11));});
+check('row 13: the practice dodge names the ring cue, and its float fits 11 characters',()=>{assert.match(bj,/zh:touch\?'🌀 金圈快碰到小猫时闪避，再点「毛球出击」反击'/);assert.match(bj,/en:touch\?'🌀 Dodge as the ring nears your cat, then tap Fluff Attack'/);assert.ok(P.T.practice.every(x=>x.length<=11));});
 check('item 10 (H3): both finishes name their price on their own control during the pick',()=>{assert.match(lc,/const handTag=n=>\{const btn=doc\.getElementById\("mv-basic"\)/);assert.match(lc,/priceTag\(b\);handTag\(n\);/);assert.match(lc,/f\.n=keepOf\(b\.ult\);handTag\(f\.n\);/);assert.match(lc,/querySelector\("\.sb-fp-keep"\)\?\.remove\(\)/);});
 check('item 9: the attack button has an opaque plate with a dark edge in touch battles',()=>{assert.match(css,/#stage #battle-ui\.on\.touch-battle \.move#mv-basic\{background:#fff8ea!important;border:2px solid #8a6a3a!important/);});}
 check('10b supervisor #2: the fight-1 lunge banner promises the stun only for a dodge as the ring closes',()=>{assert.match(rc,/c\.hidden=guidedFirst\(b\)\|\|b\._vipWild===2;/);/* story-1 supervisor #2: fight 1 shows the headline only */assert.doesNotMatch(rc,/Dodge it: it is stunned for 3 s/);});

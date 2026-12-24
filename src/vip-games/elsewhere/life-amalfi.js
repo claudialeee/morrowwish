@@ -26,7 +26,7 @@ const CLUES={
  list:{t:L("宾客名单","The guest list"),d:L("罗莎的字：吉诺带鱼，露琪亚带蛋糕，广场咖啡馆带酒。","Rosa's hand: Gino brings fish, Lucia the cake, the square's café the wine."),
   say:L("你把罗莎的宾客名单给了我。","You gave me Rosa's guest list."),
   r1:L("名单是我给的，这不说明你不卖。","I gave you that; it doesn't mean you won't sell."),r2:L("名单上没有你的名字。","Your name isn't on that list.")},
- chair:{t:L("吉诺的小椅子","Gino's little chair"),d:L("罗莎每年让吉诺多搬一把儿童椅上山，说是给一个会回来的孩子。","Every year Rosa had Gino carry up one extra child's chair, for a child who would come back."),
+ chair:{t:L("罗莎的小椅子","Rosa's little chair"),d:L("罗莎每年让吉诺多搬一把儿童椅上山，说是给一个会回来的孩子。","Every year Rosa had Gino carry up one extra child's chair, for a child who would come back."),
   say:L("罗莎每年都多摆一把小椅子。","Every year Rosa set out one extra little chair."),
   r1:L("那把椅子，不是给卖房子的人的。","That chair was never meant for a seller."),r2:L("那是给小柠檬的，不是给你的。","That chair was for Little Lemon, not for you.")},
  card:{t:L("墙上的明信片","The postcard on the wall"),d:L("露琪亚墙上的旧明信片，画着一只歪柠檬，署名「小柠檬」。","An old postcard on Lucia's wall: a wonky lemon, signed “Little Lemon”."),
@@ -76,7 +76,7 @@ const SCENES={
  // Level 1 (15:00-15:15): one line per tap, one reply to choose; every reply goes on.
  gate:{place:"gate",time:"15:00",act:1,kind:"jump",skip:{to:"marta",clue:"rosa",if:s=>s.runs>0},
   lines:[[N,L("姨婆罗莎把海边的柠檬别墅留给了你。","Great-aunt Rosa has left you her lemon villa by the sea.")]],
-  jump:L("推开铁门","Push the iron gate"),coach:L("点一下，推开铁门","Tap to push the gate"),ring:'[data-lf="jump"]',
+  jump:L("推开铁门","Push the iron gate"),coach:L("点下面的按钮","Tap the button below"),ring:'[data-lf="jump"]',
   jumpedLines:[[N,L("门牌上画着一只歪歪扭扭的柠檬。","The house tile shows a wonky, lopsided lemon.")]],next:"terrace"},
  terrace:{place:"terrace",time:"15:02",act:1,clue:"rosa",
   lines:[[N,L("露台上一张长桌，中间夹着一把儿童椅。","A long table on the terrace, with one tiny child's chair among the rest.")],
@@ -215,6 +215,6 @@ window.ELSEWHERE_LIVES.amalfi={id:"amalfi",start:"gate",perTap:1,title:L("继承
  places:{harbor:s=>has(s,"list")?L("渔港（吉诺：鱼）","the harbour (Gino: fish)"):L("渔港","the harbour"),bakery:s=>has(s,"list")?L("面包房（露琪亚：蛋糕）","the bakery (Lucia: cake)"):L("面包房","the bakery"),square:s=>has(s,"list")?L("广场（咖啡馆：酒）","the square (café: wine)"):L("广场","the square")},
  card:{tease:L("姨婆把海边的柠檬别墅留给了你。管家却以为你来卖房，取消了今晚全村的晚宴。日落前，你能把灯点亮吗？","Your great-aunt left you her lemon villa by the sea. The housekeeper thinks you came to sell and has cancelled tonight's village dinner. Can you light the lamp by sunset?"),
   tag:L("阿马尔菲 · 温情","AMALFI · HEARTWARMING")},
- // No Amalfi scene art exists yet (the free life has none): scenes run without a picture; the title uses the card art.
- art:{}};
+ // No Amalfi scene art exists yet (the free life has none): every scene shows the home-card picture (coverArt), as the title does.
+ coverArt:true,art:{}};
 })();

@@ -183,7 +183,7 @@ check('A4b H2: the turn tell is drawn as a turn arrow, never as the sighting "!"
  g.fonts.length=0;g.test.draw(1000);assert.ok(g.fonts.some(([t])=>t==='↻'),'turn arrow drawn');assert.ok(!g.fonts.some(([t])=>t==='!'),'no sighting ! for a turn');
 });
 check('A5 zh2: the Freeze button says Stopped when the cat is already still',()=>{
- for(const [lang,on,off] of [['en','Freeze','Stopped ✓'],['zh','定住','已停下 ✓']]){const g=boot({lang});pin(g,9.5,6.5,0);place(g,1.5,2.5);g.test.step(.1);
+ for(const [lang,on,off] of [['en','Freeze','Stopped'],['zh','定住','已停下']]){const g=boot({lang});pin(g,9.5,6.5,0);place(g,1.5,2.5);g.test.step(.1);
   assert.equal(g.el('freezeLabel').textContent,off,lang+' idle');g.tap(1.5,5.5);g.test.step(.3);assert.equal(g.el('freezeLabel').textContent,on,lang+' walking')}
 });
 check('A6 zh3/zh4: the box is taught on first sight, and a hidden cat is told when it is safe to come out',()=>{
@@ -194,7 +194,7 @@ check('A6 zh3/zh4: the box is taught on first sight, and a hidden cat is told wh
  const g2=boot({seed:{act:{tut:1,unlocked:8,boxSeen:1}}});g2.test.goStage(1);const s2=g2.s(),b2=s2.boxes[0];place(g2,b2.x+.5,b2.y+.5+(b2.y>0?-1:1));s2.started=true;g2.test.step(.1);assert.doesNotMatch(g2.test.coach(),/Box: step in/,'once per save');
 });
 check('A7 zh6/en5: the suspicion bar is labelled with its fill, and its rule shows the moment it starts to fill',()=>{
- for(const [lang,re,note] of [['en',/^Suspicion \d+%$/,/Suspicion full: lose a star, flap shut till it drops/],['zh',/^怀疑 \d+%$/,/怀疑值满了：丢一星，猫门关到它降下来/]]){
+ for(const [lang,re,note] of [['en',/^Suspicion \d+%$/,/^Suspicion: if it fills, you lose a star$/],['zh',/^怀疑 \d+%$/,/^怀疑值：涨满就丢一颗星$/]]){
   const g=boot({lang}),s=g.s();s.started=true;g.test.step(.1);assert.match(g.el('suspLabel').textContent,re);
   s.susp=40;g.test.step(1/60);assert.match(g.el('suspLabel').textContent,/\b(39|40)%$/,'the label shows the fill');assert.match(g.test.coach(),note)}
  const css=fs.readFileSync(FILE.replace(/act\.js$/,'act.css'),'utf8');assert.doesNotMatch(css,/\.act-susp span\s*\{[^}]*display:\s*none/,'the label is never hidden on phones');
@@ -242,9 +242,9 @@ check('R7-6: a held walk goes by itself once the owner looks away, and the risky
  pin(g,8.5,6.5,0);s.owner.x=9.5;s.owner.y=0.5;g.test.step(.1);assert.equal(g.test.hold(),false,'no longer risky: the hold ends');g.test.step(2);assert.ok(s.cat.x>3,'and the cat walks');
 });
 check('R7-4: the Freeze label follows the cat moving, arrow keys included; still during a hold reads Stopped',()=>{
- const g=boot(),s=g.s();pin(g,9.5,0.5,0);place(g,1.5,6.5);g.test.step(.1);assert.equal(g.el('freezeLabel').textContent,'Stopped ✓');
- g.test.input.key('ArrowRight',true);g.test.step(.3);assert.equal(g.el('freezeLabel').textContent,'Freeze','keys moving');g.test.input.key('ArrowRight',false);g.test.step(.1);assert.equal(g.el('freezeLabel').textContent,'Stopped ✓');
- pin(g,8.5,6.5,180);place(g,1.5,6.5);g.tap(5.5,6.5);g.test.step(.2);assert.equal(g.test.hold(),true);assert.equal(g.el('freezeLabel').textContent,'Stopped ✓','held, still');
+ const g=boot(),s=g.s();pin(g,9.5,0.5,0);place(g,1.5,6.5);g.test.step(.1);assert.equal(g.el('freezeLabel').textContent,'Stopped');
+ g.test.input.key('ArrowRight',true);g.test.step(.3);assert.equal(g.el('freezeLabel').textContent,'Freeze','keys moving');g.test.input.key('ArrowRight',false);g.test.step(.1);assert.equal(g.el('freezeLabel').textContent,'Stopped');
+ pin(g,8.5,6.5,180);place(g,1.5,6.5);g.tap(5.5,6.5);g.test.step(.2);assert.equal(g.test.hold(),true);assert.equal(g.el('freezeLabel').textContent,'Stopped','held, still');
 });
 check('R7-3 (director 06:37Z): room 1 teaches sneaking only: the guide is walk, stop, fish; no pot is ever labelled, no x6 fish, no lure hint, the flap opens on fish alone',()=>{
  const g=boot({seed:{act:{}},lessons:false}),s=g.s();g.test.step(.5);const seen=[];let guard=0,labels=0;
@@ -273,12 +273,12 @@ check('R8-1: a held walk never lets go by itself while the cat is seen, winding 
 check('R9-1: a one-time rule note that fires during a hold is still shown (above the risky line)',()=>{
  const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(3);const s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);s.started=true;g.tap(5.5,6.5);
  if(!g.test.hold()){pin(g,4.5,6.5,180);g.tap(3.5,6.5)}assert.equal(g.test.hold(),true,'held');s.susp=1;s.suspSaid=false;g.test.step(1/60);
- assert.match(g.test.coach(),/Suspicion bar: full = caught/);assert.match(g.test.coach(),/tap again to go/);
+ assert.match(g.test.coach(),/Suspicion: if it fills, you're caught/);assert.match(g.test.coach(),/tap again to go/);
 });
 check('R8-3: tapping the guarded fish on a risky path still says it is guarded',()=>{
  const g=boot({seed:{act:{tut:1,unlocked:8}}});let st=0;for(;st<g.test.stages.length;st++){g.test.goStage(st);if(g.s().guard)break}const s=g.s(),gd=s.guard;s.started=true;
  const o=s.owner;o.mode='dwell';o.t=1e9;o.path=[];o.x=gd.x;o.y=Math.max(.5,gd.y-1);o.base=o.ang=Math.PI/2;
- place(g,gd.x<5?9.5:0.5,gd.y);g.tap(gd.x,gd.y);assert.equal(g.test.hold(),true,'risky');assert.match(g.test.coach(),/Lure the owner first: crash a pot/);assert.match(g.test.coach(),/tap again to go/);
+ place(g,gd.x<5?9.5:0.5,gd.y);g.tap(gd.x,gd.y);assert.equal(g.test.hold(),true,'risky');assert.match(g.test.coach(),/The owner guards this fish: crash a pot to lure them/);assert.match(g.test.coach(),/tap again to go/);
 });
 check('P11-1: the one pot label follows the path: a pot beside the tapped route is the one named',()=>{
  const g=boot(),s=g.s();pin(g,9.5,0.5,0);place(g,0.5,6.5);g.tap(4.5,5.5);g.test.step(.05);const P=g.test.walk().path;g.fonts.length=0;g.test.draw(1000);
@@ -320,10 +320,14 @@ check('F2 failsafe: a held walk always goes on the second tap, and an owner who 
  const n=s.events.filter(e=>e.type==='riskyReHold').length;for(let i=0;i<60*4&&g.test.walk();i++){g.test.step(1/60);assert.equal(g.test.hold(),false,'no re-hold after the player chose to go')}assert.equal(s.events.filter(e=>e.type==='riskyReHold').length,n);
 });
 
-check('F1b: the points lift is for the clockless rooms only; a lifted room 2 escape keeps a star, room 4 keeps its points gate',()=>{
- for(const st of [1,3]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();s.started=true;const o=s.owner;o.mode='nap';o.t=1e9;o.path=[];for(const it of s.items)it.state='broken';s.score=0;s.got=g.test.cfg.need;
-  place(g,s.door.x+.5,s.door.y+.5);g.test.step(.5);if(st===1){assert.equal(s.result?.kind,'escape','room 2 lifts');assert.ok(s.result.stars>=1,'room 2 lifted escape keeps a star');assert.ok(s.result.score<g.test.cfg.stars[0],'scenario: under the 1-star points');assert.match(g.el('resultHint').textContent,/^★ \d+ pts ○/,'the checklist does not tick points not reached')}else{assert.ok(g.test.shortBy()>0,'room 4 keeps the gate');assert.notEqual(s.result?.kind,'escape','room 3: no 0-point escape')}}
+check('F1b: the points lift is for the clockless rooms only (rooms 1-4); a lifted room 2 or room 4 escape keeps a star, room 5 keeps its points gate',()=>{
+ for(const st of [1,3,4]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();s.started=true;const o=s.owner;o.mode='nap';o.t=1e9;o.path=[];for(const it of s.items)it.state='broken';s.score=0;s.got=g.test.cfg.need;
+  place(g,s.door.x+.5,s.door.y+.5);g.test.step(.5);if(st<4){const r='room '+(st+1);assert.equal(s.result?.kind,'escape',r+' lifts');assert.ok(s.result.stars>=1,r+' lifted escape keeps a star');assert.ok(s.result.score<g.test.cfg.stars[0],'scenario: under the 1-star points');assert.match(g.el('resultHint').textContent,/^★1 \d+ pts ○/,'the checklist does not tick points not reached')}else{assert.ok(g.test.shortBy()>0,'room 5 (a clock) keeps the gate');assert.notEqual(s.result?.kind,'escape','room 5: no 0-point escape')}}
  const g=boot(),s=g.s();for(const it of s.items)it.state='broken';s.items[0].state='fall';assert.ok(g.test.shortBy()>0,'a falling pot still counts');
+});
+check('review N5: a first tap of the room on the guarded fish keeps its reason line; the room intro does not overwrite it',()=>{
+ for(const st of [1,3]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();assert.equal(s.started,false,'scenario: the first tap of the room');assert.ok(s.guard,'room '+(st+1)+' has a guarded fish');
+  g.tap(s.guard.x,s.guard.y);g.test.step(1/60);assert.equal(s.started,true);assert.equal(s.note?.k,'guardLocked','room '+(st+1)+': the reason wins over intro_'+g.test.stages[st].intro)}
 });
 check('R11-3: the turn line waits while a walk is held, so it never sits beside the risky line',()=>{
  let fired=0,inHold=0;for(let run=0;run<60;run++){const g=boot({seed:{act:{tut:1}}}),s=g.s();g.test.cfg.windup=.6;let r=(run*7919+1)%233280;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
@@ -370,7 +374,7 @@ check('F1 (plan rev 3): the x6 fish says "Lure the owner first" on the fish and 
   assert.ok(g.fonts.some(([x])=>x===X.guardLure),lang+': the fish says lure first: '+JSON.stringify(g.fonts.map(f=>f[0])));
   assert.equal(X.guardLure,lang==='en'?'Lure the owner first':'先引开主人');
   place(g,gd.x,gd.y);t.step(.1);assert.equal(gd.taken,false,'not lured: the fish stays');const c=t.coach();
-  assert.ok(!/Guarded|有人看着/.test(c),lang+': no "guarded" while the owner faces away: '+c);assert.ok(c.includes(X.guardLure),lang+': the cat is told to lure first: '+c);
+  assert.ok(!/Guarded|有人看着/.test(c),lang+': no "guarded" while the owner faces away: '+c);assert.ok(c.includes(X.guardLocked)&&/引开|lure/.test(c),lang+': the cat is told why, and to lure first: '+c);
   const asked=()=>t.audio.asked().lured||0,b=asked();const vase=s.items.find(i=>!i.shelf);place(g,vase.x-1,vase.y);t.input.drag(vase.x,vase.y);
   for(let i=0;i<180&&vase.state!=='broken';i++){t.step(1/60);if(vase.state==='fall')t.input.release()}assert.equal(vase.state,'broken','scenario: a crash');t.step(.05);
   assert.equal(s.owner.mode,'investigate');assert.ok(s.pops.some(p=>p.text===X.lured),lang+': "Lured!" pops');assert.equal(asked(),b+1,lang+': with its sound');
@@ -380,7 +384,7 @@ check('F1 (plan rev 3): the x6 fish says "Lure the owner first" on the fish and 
 check('F3 (plan rev 3): the first time ever a route shows stripes, one line says what they mean; never again after',()=>{
  for(const lang of ['en','zh']){const g=boot({lang}),s=g.s(),X=g.test.strings[lang];assert.equal(X.hatchSee,lang==='en'?'Stripes: the owner looks here soon':'斜纹 = 主人马上会看这里');
   place(g,1.5,6.5);pin(g,8.5,6.5,180);g.tap(5.5,6.5);assert.equal(g.test.hold(),true,'scenario: a risky route');assert.ok(g.test.walk().risky.some(Boolean),'it has stripes');g.test.step(.05);
-  assert.equal(g.test.coach(),X.hatchSee,lang+': the stripe line alone first (one line at a time)');g.test.step(2.6);assert.equal(g.test.coach(),X.riskyTap,lang+': then the risky line');
+  assert.equal(g.test.coach(),X.hatchSee+'\n'+X.riskyTap,lang+': the stripe line, with the risky line at once (fresh player: no wait)');g.test.step(2.6);assert.equal(g.test.coach(),X.riskyTap,lang+': then the risky line');
   assert.ok(lang==='en'?X.hatchSee.split(/\s+/).length<=8:[...X.hatchSee].filter(ch=>/\p{Script=Han}/u.test(ch)).length<=12,'short');
   const g2=boot({lang,seed:JSON.parse(g.saved?.[SAVE]||'null')||{act:{tut:1,hatchSeen:1}}}),s2=g2.s();place(g2,1.5,6.5);pin(g2,8.5,6.5,180);g2.tap(5.5,6.5);g2.test.step(.05);
   assert.equal(g2.test.coach(),X.riskyTap,lang+': once only')}
@@ -475,9 +479,9 @@ check('BAR-B2 (review 18 must-fix): a warning pop joins the 2-text budget; "Stop
   t2.pop(s2.cat.x,s2.cat.y-.6,T.star3Lost,'#ae3e60');t2.step(1/60);const b=shownTexts(g2,lang);assert.ok(b.filter(x=>x.includes(T.star3Lost)).length<=1,lang+': the cause line shows twice: '+JSON.stringify(b));assert.ok(b.length<=2)}
 });
 
-check('S14-4 (supervisor 14): rooms 1-3 have no time limit, so the HUD shows no clock there; from room 4 it counts down',()=>{
- for(const st of [0,1,2,3]){const g=boot({seed:{act:{tut:1,unlocked:8}}}),t=g.test;if(st)t.goStage(st);const s=g.s();s.started=true;t.step(.5);t.step(1/60);
-  const v=g.el('hudTime').textContent;if(st<3)assert.equal(v,'','room '+(st+1)+': no clock, got '+v);else assert.match(v,/^1:2\d$/,'room 4 counts down')}
+check('S14-4 (supervisor 14): rooms 1-4 have no time limit, so the HUD shows no clock there (room 4 adds only being caught); from room 5 it counts down',()=>{
+ for(const st of [0,1,2,3,4]){const g=boot({seed:{act:{tut:1,unlocked:8}}}),t=g.test;if(st)t.goStage(st);const s=g.s();s.started=true;t.step(.5);t.step(1/60);
+  const v=g.el('hudTime').textContent;if(st<4)assert.equal(v,'','room '+(st+1)+': no clock, got '+v);else assert.match(v,/^1:2\d$/,'room 5 counts down')}
 });
 
 check('S15-1 (supervisor 15): a walk retargeted mid-step never knocks a vase it brushes (room 1 has no lure lesson; in room 3 it would wake the owner); a tap on the pot still knocks it',()=>{
@@ -498,8 +502,8 @@ check('R19 (review 19): room 1 teaches no crash anywhere (no "Lured!", no x2, no
  // Priority: in play (coach row hidden) the cat tag and a red warning beat a pot label.
  {const g=boot({seed:{act:{tut:1,unlocked:8}},lang:'en'}),t=g.test,X=t.strings.en;t.goStage(1);const s=g.s();s.started=true;s.played=2;g.tap(s.cat.x+1,s.cat.y);t.step(.2);s.seen=true;s.note=null;
   t.pop(s.cat.x,s.cat.y-.6,'Caught in the act!','#ae3e60');const a=shownTexts(g,'en');assert.ok(a.includes('Caught in the act!'),'the red warning shows: '+JSON.stringify(a));assert.ok(!a.includes(X.potSee),'over the pot label')}
- // The clock's box hides too (not just its digits), rooms 1-3.
- {const g=boot({seed:{act:{tut:1,unlocked:8}}}),box={hidden:false};g.el('hudTime').parentElement=box;g.s().started=true;g.test.step(.1);assert.equal(box.hidden,true,'the Time label hides with the clock');g.test.goStage(3);g.el('hudTime').parentElement=box;g.s().started=true;g.test.step(.1);assert.equal(box.hidden,false,'room 4 shows it')}
+ // The clock's box hides too (not just its digits), rooms 1-4.
+ {const g=boot({seed:{act:{tut:1,unlocked:8}}}),box={hidden:false};g.el('hudTime').parentElement=box;g.s().started=true;g.test.step(.1);assert.equal(box.hidden,true,'the Time label hides with the clock');g.test.goStage(3);g.el('hudTime').parentElement=box;g.s().started=true;g.test.step(.1);assert.equal(box.hidden,true,'room 4 has none either');g.test.goStage(4);g.el('hudTime').parentElement=box;g.s().started=true;g.test.step(.1);assert.equal(box.hidden,false,'room 5 shows it')}
  // The evidence intro is Day 2 Kitchen's, never the daily room's; Day 2 Laundry names its returning vacuum at the first move.
  {const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(8);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.1);assert.notEqual(s.note?.k,'intro_evidence','no evidence intro in the daily room')}
  {const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(5);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.1);assert.equal(s.note?.k,'intro_vacuum','room 6: the vacuum line at the first move')}

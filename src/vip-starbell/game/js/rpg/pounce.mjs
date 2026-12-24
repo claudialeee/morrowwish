@@ -24,10 +24,10 @@ export const hitTone=s=>s?.counter?'gold':s?.armour?'grey':'white';
 export const TONE=Object.freeze({gold:'#ffd36b',grey:'#a9a9b4',white:'#ffffff'});
 export const armourAfter=({perfects=0,since=0}={})=>!((perfects|0)>=POUNCE.need||since>=POUNCE.armourBreak);
 export const T=Object.freeze({
- perfect:['准！','Perfect!'],early:['早了','Early'],earlyLine:['早了：擦伤！金圈缩到猫身上再闪','Early: grazed! Wait for the ring'],
+ perfect:['准！','Perfect!'],early:['早了','Early'],earlyLine:['早了：擦伤！金圈快碰到小猫时再闪','Early: grazed! Dodge as the ring nears your cat'],
  counter:['反击！','Counter!'],armour:['有护甲：闪开它的猛扑再反击','Armoured: dodge, then counter'],
- broke:['护甲裂开了！','Armour cracked!'],slow:['慢一点：圈合上就闪','Slower now: dodge as it closes'],
+ broke:['护甲裂开了！','Armour cracked!'],slow:['慢一点：金圈快碰到小猫时再闪','Slower: dodge as the ring nears your cat'],
  mark0:['准 2 次：+1 铃音（长椅上疗伤用）','2 Perfects: +1 Chime (heals at the bench)'],got:['准 2 次！+1 铃音','2 Perfects! +1 Chime'],
- practice:['圈合上时闪','Wait for it'],/* floats keep 11 characters; the coach line says the whole cue */
+ practice:['金圈快碰到时闪','Wait for it'],/* floats keep 11 characters; the coach line says the whole cue */
  hud:d=>['准 '+Math.min(POUNCE.need,d|0)+'/'+POUNCE.need,'Perfect '+Math.min(POUNCE.need,d|0)+'/'+POUNCE.need]
 });

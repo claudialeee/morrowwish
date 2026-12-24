@@ -1148,8 +1148,8 @@ class Game {
     // director 18:03Z line 7 (one prompt at a time): the Duo-ready line shows only with its button on screen and never stacked
     // with a new-skill lesson such as 守护; otherwise it waits for a quiet moment in the same fight.
     if(this.battle._firstDuoShowcase&&!this.battle._guidedGuardian){const b0=this.battle,say=()=>{if(this.battle!==b0||b0.done)return;const btn=document.getElementById('duo-burst'),shown=btn&&!btn.hidden&&btn.getClientRects().length>0&&getComputedStyle(btn).visibility!=='hidden';if(b0.duoUses>0)return;/* review s9 r1 #4: never 'ready' once spent; wait out the 950 ms combat-notice gap so the line is not dropped */if(!b0.duoReady?.()||!shown||document.getElementById('sb-new-skill')||performance.now()-(this._lastCombatNoticeAt||0)<950){if((b0._duoSayTries=(b0._duoSayTries|0)+1)<40)setTimeout(say,500);return;}   // scorer B: the guided first fight keeps Duo for later (its toast was cut off over the controls)
-      this.toast(this.keyless?{zh:'💞 双猫合击已就绪！点击双猫合击，释放首次搭档绝招！',en:'💞 Duo is ready! Tap Duo for your first team move!'}:{zh:'💞 双猫合击已就绪！按 F 或点击双猫合击，释放首次搭档绝招！',
-        en:'💞 Duo is ready! Press F or tap Duo for your first team move!'});
+      this.toast(this.keyless?{zh:'💞 双猫合击就绪：你和搭档一起出的大招，点它试试！',en:'💞 Duo is ready: a big move you and your partner do together. Tap Duo!'}:{zh:'💞 双猫合击就绪：你和搭档一起出的大招，按 F 或点它！',
+        en:'💞 Duo is ready: a big move you and your partner do together. Press F or tap Duo!'});
     };setTimeout(say,600);}
     this._battleHoveredSkill=null;
     this.hideBattleSkillTooltip();
@@ -1662,7 +1662,7 @@ class Game {
         :enemy&&current<=0?(en?'Guard Broken':'破防')
         :enemy?.poiseRecovering?(en?'Recovering':'恢复中')
         :(en?'POISE':'韧性');
-      const label=(enemyName?enemyName+' · ':'')+status;
+      const label=(enemyName?(status===(en?'POISE':'韧性')&&(window.innerWidth||999)<=360/* round 2: at 320 the gloss left the track short, so the name (already in the boss bar title) drops while the gloss shows */?'':enemyName+' · '):'')+status+(status===(en?'POISE':'韧性')?(en?' · empty it to stagger':' · 打空它会虚弱'):'');/* first-play fix S3: 韧性 says what it is for, in the words 虚弱 / Staggered that show when it empties */
       poiseFill.style.width=percentage.toFixed(1)+'%';
       poiseTrack.setAttribute('aria-label',(en?'Poise: ':'韧性：')+enemyName);
       poiseTrack.setAttribute('aria-valuenow',String(Math.round(percentage)));
@@ -1674,7 +1674,7 @@ class Game {
     const ultLabel=document.querySelector('#ult-wrap .ult-label');
     if(ultLabel){
       const en=window.MorrowwishI18n?.get?.()!=='zh';
-      const label=b.ultCd>0?(en?'Cooldown '+Math.ceil(b.ultCd)+'s':'冷却 '+Math.ceil(b.ultCd)+'秒'):(en?'Ultimate':'必杀');
+      const label=b.ultCd>0?(en?'Cooldown '+Math.ceil(b.ultCd)+'s':'冷却 '+Math.ceil(b.ultCd)+'秒'):b._vipWild===3?(b.ult>=100?(en?'Ultimate · full: big move!':'必杀 · 满了，放大招！'):(en?'Ultimate · attack, dodge to fill':'必杀 · 出招闪避来攒')):(en?'Ultimate':'必杀');/* first-play fix S3: the fight that first shows 必杀 (wild fight 3) says what fills it and what it does */
       if(ultLabel.textContent!==label)ultLabel.textContent=label;
     }
     const hint = document.getElementById('battle-hint');

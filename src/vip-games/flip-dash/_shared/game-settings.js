@@ -197,7 +197,7 @@ function openShare(){
   'pawsibly-innocent':['猫猫捣蛋','Pawsibly Innocent'],
   'tiny-town':['自由小镇','Tiny Town'],
   'elsewhere':['平行人生','Elsewhere'],
-  'flip-dash':['反转冲刺','Flip Dash'],
+  'flip-dash':['翻转冲刺','Flip Dash'],
   'parcel-panic':['包裹分拣','Parcel Panic']
  };
  const title=niceNames[route]?.[chinese?0:1]||document.title.split(/[|—]/)[0].trim();
