@@ -1,18 +1,20 @@
-# c22 content review (2026-12 rewrite, fresh-reader paper test)
+# c22 content review (2026-12 case replacement: 《醉话里的枯井》, from 《聊斋志异·折狱》)
 
-Every round: three fresh readers who had never seen the case (甲 only, 乙 only, the pair), options shuffled, answers written before each act's explanation. Raw answers are kept with the group A evidence (PAPER-TEST-c22.md).
+The old c22 (《三王墓》, 汤镬里的三颗头) was replaced, not revised (jxianhua: "推理第一案你直接换掉吧"). Its review record is in git history (this file before the replacement commit).
 
-**Freeze status: FROZEN at r8.** Last round r8: 3 fresh readers (甲, 乙, pair), all on the current text, last edited 01:45Z (17:45 PST); no edit since. Under the 01:42Z R3 rule: no question named exam-like by two or more readers, no R6 gap.
+Method. Each round used three new readers who had never seen the case. Each one read only the checklist (CASE-LOGIC-CHECKLIST.md L1-L16, including the final section "ALL earlier jxianhua case feedback"), the outline or built text, and the source text. They graded every check PASS/FAIL with quotes and gave an appeal score of 1-5 as the first case. The author never grades the case. The outline gate and the final gate (the built text, played as 甲 and then 乙 before reading the explanations) ran side by side from r7. The full reports are in the task evidence (READER-outline-r*-*.md, READER-final-r*-*.md).
 
-| Round | 甲 | 乙 | pair | Main reader points (group lead's fix list sent after the round) |
-|---|---|---|---|---|
-| r1 | all right | all right | all right | gate rule unstated; pot-matching question was a lookup; prompt spoiler; 柳生 passive in the ending |
-| r2 | all right | all right | all right | suspect lineup on 甲2; act-3 choice options were not tempting; keys taken from one card |
-| r3 | 6/6 | 6/6 | 12/12 | the 皮 on a clay head unexplained (lacquer-class gap); "泥头" vs "假头"; hunter matched by 3 identical clues; rain line read as an answer key |
-| r4 | 6/6 | 6/6 | 12/12 | branded 羊皮袄 left unresolved; "一天" timing; 3甲Q2 solved by ticking a search list; "当着他的面" vs the 廷理 outside the gate |
-| r5 | 6/6 | 6/6 | 12/12 | no story holes; small: keys copying "一整天了", most-complete key in 3甲Q2, one explain step not on a card (按着胸口), time words |
-| r6 | 6/6 | 6/6 | 12/12 | bones "still there" (乙1) vs "骨头都没剩" (3乙Q2 key); rain-day wording; one speaker misattributed in an explain |
-| r7 | 6/6 | 6/6 | 12/12 | 3甲Q1 wrong option "凑够三颗头" also fit (S6); ending "一座只埋了一锅汤" vs the three-way split; 3乙Q2 key close to card wording (kept) |
-| r8 | 6/6 | 6/6 | 12/12 | after the 01:45Z R3 fix (2甲Q2 now asks which side 张头儿 is on; 3甲Q2 now four stances, not four disposal methods; 2乙Q2 key reworded): no question named by two readers; single mild mentions 1甲Q1, 2甲Q2 (铜壶 on both cards), 2甲Q1, 1乙Q2, 3乙Q2; no R6 gap; the coat thread is closed only in the ending |
+| Round | Source | FAILs (readers) | Main points fixed after the round |
+|---|---|---|---|
+| r1-r2 | 十五贯 | L15 and others | The source has no investigation, so it was dropped for 折狱 第二则 |
+| r3 | 折狱 | L2 L3 L5 L6 L15 L16 | The uncle revealed the affair and then kept silent; the 全尸 rule appeared in the lead; 「没冤打一个好人」 against the slaps; no proof she knew of the boast |
+| r4 | 折狱 | L5 L6 L11 L15 | Mechanics of the refilled kiln hole; the beheading reason against immediate identification; 即结 against 一年半载; a mis-keyed 夹棍 question |
+| r5 | 折狱 | L6 (三幕甲2); 21:33 telegraphing | All readers passed L11 L12 L14 L15 |
+| r6 | 折狱 | L6 L12 (一幕甲2, the blood-age question); 21:33 | Ash asymmetry at the kiln door; secrecy order moved to the well |
+| r7 | 折狱 | Outline: L6 (二幕乙1), L16 (一幕乙2), 21:33 telegraphing. Final: 2 of 3 had 0 FAIL; one had L16/L10 | 王五 no longer flagged; 二幕乙1 keyed to the person hiding the head; recall questions replaced; timeline 「昨天夜里」; the 28-case cover kept |
+| r8 | 折狱 | Outline: L2 (the 「三五天」 reason), 15:24 (一幕乙2 recall); one reader 0 FAIL. Final: 0 FAIL from all 3 (appeal 4, 4, 3) | 一幕乙2 became the secrecy test; narrator giveaway 「头在冷灰里埋着」 removed; uncle's source for the ten days; dawn summons given a reason |
+| r9 | 折狱 | L12 (the jail test of 胡成 proves nothing; 4 of 6 readers) | Jail test cut; new 一幕乙2 on why the body is in the very well 胡成 named; 二幕甲2 key no longer a tautology |
+| final (takeover) | 折狱 | Built text, 3 fresh readers: 2, 3 and 4 small FAILs (appeal 4, 4, 4); no L11/L14/L15/L16 FAIL; all three list the departures as needed for two players | Head face kept by the dry ash; 疑着胡成 to 不信是胡成干的; reveal semicolon; motive key; silly 一幕甲2 distractor replaced. No further rounds (round cap) |
 
-Verdict: every reader in every round scored full marks and called the case fun (R1 pull, R2 retell matched the ending). R6 gaps found in r3-r5 were each fixed on a card. R3 (no question named as exam-like) was never fully met; each round named fewer and milder questions. FINAL (01:52Z): r8 passes the release R3 rule (Project Agent, 01:42Z: no question named exam-like by two or more readers in the last round, no R6 gap). The r7 questions named by two readers (2甲Q2 time-table, 3甲Q2 elimination) were rewritten before r8. PAPER-c22.md/.json is the r8 text.
+
+Automated checks on the shipped text: `casefiles12-pack` reports 0 warnings, and `check-casefiles12-content` passes for all 12 shards (options, form, length, card-run, same-answer, docs and inline-quote).
