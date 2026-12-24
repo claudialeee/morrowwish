@@ -1,0 +1,6 @@
+# c09 cover art prompt (not yet made; a placeholder stands in)
+
+The 28-case c09 painting shows a night river boat carrying coffins, which belongs to the earlier story. The rewrite (改编自大阪圭吉《とむらい機関車》) is set at a 1934 Japanese railway depot and needs a new cover. Until it exists, the twelve-case pages show a flat placeholder (docs/casefiles12/c09/cover-placeholder.webp, embedded as twelveArt["09"] in src/casefiles-views.js, the same way c22 does it). The 28-case library painting (public/art/casefiles/c09.webp and readyArt["09"]) is unchanged. To ship the real cover, replace the twelveArt["09"] data URI with the new painting.
+
+Prompt:
+Frosty pre-dawn in early-Showa Japan. A big black D50 steam freight locomotive, number plate 444, stands half out of a brick roundhouse, steam drifting low over the rails. A small round funeral wreath of paper flowers hangs inside the open cab window. Beyond it, a curving double track runs off toward a dark iron overpass and a few low wooden houses. Two men in depot overcoats and caps stand by the front wheels with a lantern, looking down at the rails. Cold blue and ash palette with one warm lantern glow, painterly, no text, no gore, no faces in close-up, 3:2.
