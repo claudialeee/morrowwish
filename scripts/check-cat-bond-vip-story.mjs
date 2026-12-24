@@ -1,0 +1,96 @@
+// VIP Cat Bond story line: every chapter has an open, a reveal and a cliffhanger in zh and en,
+// three endings, seven daily letters, and the title shows the come-back goal.
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const dir = process.env.CB_VIP_DIR || path.join(root, 'src/vip-games/cat-bond/');
+const src = fs.readFileSync(path.join(dir, 'js/vip-story.js'), 'utf8');
+const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+let fail = 0;
+const ok = (c, m) => { if (!c) { fail++; console.error('FAIL ' + m); } };
+ok(/<script src="js\/vip-story\.js\?v=[^"]+"><\/script>/.test(html), 'index.html loads js/vip-story.js');
+const m = src.match(/const TEXT=(\{.*?\});\n/s);
+ok(!!m, 'vip-story.js carries its TEXT');
+const T = m ? JSON.parse(m[1]) : { beats: {}, chapters: [], letters: [], endings: {} };
+const ORDER = ['c1_open', 'c1_note', 'c1_end'];
+for (let i = 2; i <= 5; i++) ORDER.push('c' + i + '_open', 'c' + i + '_reveal', 'c' + i + '_end');
+const banned = /\b(N|R|SR|SSR)\b|金爪|S 评|S评|斗志|必杀/;
+const card = (b, id) => {
+  for (const L of ['zh', 'en']) {
+    const t = b && b[L];
+    ok(t && t.title && Array.isArray(t.lines) && t.lines.length >= 1 && t.lines.length <= 5, id + '.' + L + ' has a title and 1-5 lines');
+    if (!t) continue;
+    for (const l of t.lines) {
+      ok(typeof l.text === 'string' && l.text.length > 0, id + '.' + L + ' line text');
+      if (L === 'zh') { ok(l.text.length <= 40, id + ' zh line <= 40 chars: ' + l.text); ok(!banned.test(l.text), id + ' zh line has no designer terms: ' + l.text); }
+      else ok(l.text.length <= 100, id + ' en line <= 100 chars: ' + l.text);
+    }
+  }
+};
+for (const id of ORDER) card(T.beats[id], id);
+for (let i = 1; i <= 5; i++) {
+  const e = T.beats['c' + i + '_end'];
+  ok(e && e.zh && e.zh.next && e.en && e.en.next, 'chapter ' + i + ' ends on a pull line (next) in zh and en');
+}
+ok(T.chapters.length === 5 && T.chapters.every(c => c.zh.name && c.zh.want && c.en.name && c.en.want), '5 chapters with a name and a want');
+for (const e of ['A', 'B', 'C']) card(T.endings[e], 'ending ' + e);
+ok(T.choice && T.choice.zh.a && T.choice.zh.b && T.choice.en.a && T.choice.en.b, 'the 幽幽 choice in zh and en');
+ok(T.letters.length === 7, '7 daily letters');
+for (const r of ['home', 'sakura', 'creek', 'volcano', 'ruins']) { card(T.lore && T.lore[r], 'secret ' + r); ok(T.lore?.[r]?.zh?.next && T.lore?.[r]?.en?.next, 'secret ' + r + ' ends on a question'); }
+for (const k of ['c1', 'c2', 'c3', 'c3b', 'c4', 'c5', 'end', 'gave', 'kept']) ok(T.chen?.[k]?.zh && T.chen[k].en && T.chen[k].zh.length <= 40, '陈叔 line ' + k + ' in zh and en');
+for (const ch of ['c2', 'c3', 'c4', 'c5']) { ok((T.hints?.[ch] || []).length === 3, ch + ' has 3 between-fight beats'); (T.hints?.[ch] || []).forEach((h, i) => card(h, ch + ' hint ' + i)); }
+ok(T.choice2?.zh?.a && T.choice2.en.b && T.echo?.gave?.zh?.text && T.echo?.kept?.en?.text, 'the wish-slip choice and its chapter-4 payoff');
+ok(/isSlip\?TEXT\.choice2/.test(src) && /id==='c4_reveal'&&v\.slip/.test(src), 'the chapter-2 choice is asked and echoed in chapter 4');
+
+T.letters.forEach((l, i) => ok(['befriend', 'fight'].includes(l.kind) && l.zh.body && l.zh.task && l.en.body && l.en.task, 'letter ' + (i + 1) + ' has a body, a task and a kind'));
+ok(T.beats.c1_open && JSON.stringify(T.beats.c1_open.zh).includes('20'), 'c1_open states the 20-kind goal');
+ok(!/柯琳|陈叔/.test('') && !/幽幽|焰焰|樱桃|蓝莓|星星/.test(JSON.stringify([T.beats.c1_open?.zh, T.beats.c1_note?.zh, T.beats.c1_end?.zh])), 'chapter 1 names no later cats');
+// Story only: the module never touches the fight.
+ok(!/Battle\.|\.battle\s*=|swipeCd|_cueT|playerDmg/.test(src.replace(/g\.battle\)/g, '')), 'vip-story.js does not change the battle');
+ok(!/arcadeMetric/.test(src), 'vip-story.js adds no telemetry');
+ok(/st\.claimed&&st\.idx\+1>=n/.test(src), 'after letter 7 the title never promises a letter 8');
+// Run the module's pure parts in a sandbox: letters advance one per day, endings follow the rules.
+const store = { cats: [{ species: 'tangyuan' }], catchCount: 0, aiProfile: { battles: 0 }, fish: 0 };
+let now = new Date(2026, 11, 24, 10).getTime();
+class FakeDate extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } }
+const el = () => ({ classList: { contains: () => true, add() {}, remove() {}, toggle() {} }, appendChild() {}, insertBefore() {}, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, setAttribute() {}, remove() {}, dataset: {}, style: {} });
+const doc = { hidden: false, head: el(), body: el(), createElement: el, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
+const win = { __CAT_BOND_STARTED__: true, State: { S: store, save() {} }, MorrowwishI18n: { get: () => 'zh' }, addEventListener() {} };
+const ctx = { window: win, document: doc, Date: FakeDate, setInterval() {}, setTimeout() {}, console };
+vm.createContext(ctx); vm.runInContext(src, ctx);
+const API = win.CBStory;
+ok(API && API.letterState, 'CBStory exposes letterState');
+if (API) {
+  let s = API.letterState();
+  ok(s.idx === 0 && !s.done, 'day 1: letter 1 open, not done yet');
+  store.catchCount = 1; s = API.letterState();
+  ok(s.done, 'letter 1 is done after the first befriend');
+  API.claimLetter(); ok(store.fish === 3 && API.letterState().claimed, 'claiming letter 1 gives 🐠3');
+  ok(API.letterState().idx === 0, 'no second letter on the same day');
+  now += 24 * 3600e3; s = API.letterState();
+  ok(s.idx === 1 && !s.claimed && !s.done, 'next day: letter 2 opens with a fresh goal');
+  now += 24 * 3600e3; s = API.letterState();
+  ok(s.idx === 1, 'an unread letter waits a day, no penalty');
+  const v = API.state(); v.seen.c5_end = 1; v.choice = 'corinne';
+  ok(API.endingFor() === 'C', 'under 20 kinds: ending C');
+  store.cats = Array.from({ length: 20 }, (_, i) => ({ species: 'k' + i }));
+  ok(API.endingFor() === 'A', '20 kinds without 月月: ending A');
+  store.cats.push({ species: 'yuelian' }); ok(API.endingFor() === 'B', '20 kinds + 月月 + 幽幽 goes with 柯琳: ending B');
+  v.choice = 'yard'; ok(API.endingFor() === 'A', '幽幽 stays: ending A');
+  // A 幽幽 met before chapter 5 does not close chapter 5: the key cat must be befriended after the chapter opens.
+  store.cats = [{ species: 'tangyuan' }, { species: 'youling' }];
+  v.baseKey = { c5: 1 }; ok(!API.due('c5_end'), 'an old 幽幽 does not end chapter 5');
+  store.cats.push({ species: 'youling' }); ok(API.due('c5_end'), 'a 幽幽 befriended in chapter 5 ends it');
+  ok(API.chenStage() === 'c1', '陈叔 starts on his chapter-1 line');
+  v.seen.c3_open = 1; v.seen.c3_reveal = 1; v.slip = 'gave'; v.ending = null;
+  const cl = API.chenLines(); ok(cl.length === 2 && cl[1] === T.chen.gave.zh, '陈叔 remembers the slip you gave after chapter 3 opens');
+  // Between fights: 2 befriends after a chapter's reveal bring its first small beat, 4 the second.
+  const v2 = API.state(); v2.seen.c2_reveal = 1; delete v2.seen.c2_end; v2.revealAt = { c2: 10 }; v2.hint = {};
+  store.catchCount = 11; ok(!API.hintCheck(), 'no beat after 1 befriend'); store.catchCount = 12; ok(API.hintCheck() && v2.hint.c2_0, 'a beat after 2 befriends');
+  ok(!API.hintCheck(), 'no second beat yet'); store.catchCount = 14; ok(API.hintCheck() && v2.hint.c2_1, 'the next beat after 4');
+  store.cats = [{ species: 'tangyuan' }]; store.catchCount = 0;
+  ok(API.due('c1_open') && !API.due('c1_note'), 'c1_open first, the note waits for the first befriend');
+}
+if (fail) { console.error(fail + ' story check(s) failed'); process.exit(1); }
+console.log('cat-bond vip story: ok');
