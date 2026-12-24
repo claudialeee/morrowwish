@@ -46,3 +46,4 @@
 
 - Round 8 (PA 19:20Z): the two ledger dates left act 2 (乙) for act 3; Q2A1/Q2B2 now rest on the muddy pickup-day nights; the 马尔尚 "谁没在贝特朗那儿买过" pointer is cut; 甲 sees a fresh cut on 吕西安's hand (act 2), explained by the door-frame hooks on 乙's act-3 card and in Q3B2.
 - 第八轮复审：删去一幕乙“身上一处伤也没有”，与新加的虎口伤口对齐；钩尖补“干了的血”；二幕甲伤口改“像是叫刀刃割的”；Q2A1、Q2B2 解析与 needs 按复审改。
+- 复核（Q2A1 单本）：马尔尚一句原是"安在金匠家里的眼线……在里头递消息"，甲本单看就点到"有人从家里递日子"。改成"那伙夜贼的同伙，七桩夜案少不了他一份"，不再提里头的消息；取货日子只在乙本（"都是有人来取货的日子""亲手交到买主手里的"），甲本只给"七个人都揣着新首饰"，两本合起来才答得出。
