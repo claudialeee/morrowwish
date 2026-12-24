@@ -432,6 +432,8 @@ function epilogue(s,id){const out=[];
  if(id==="mine")out.push(L("第七条生效。三个月后，穹顶下传来钻机的声音。","Clause 7 stands. Three months later, drills hum under the dome."),
   L("你现在是矿区礼品店的经理。生意……还行。","You now manage the mine's gift shop. Business is… fine."));
  if(s.f.override&&!s.f.released&&id!=="mine")out.push(L("从那以后，你再也没用金钥匙去解除安全锁。","You never used the golden key on a safety lock again."));
+ // The secret (Mrs. Bell is Margot's crewmate and the critic) pays off last, on every ending.
+ if(s.secret)out.push(L("第二天，前台多了一张字条，署名 B：「今晚的事，我会原原本本讲给玛戈听。」","Next day there's a note at the front desk, signed B.: “I'll tell Margot about tonight, every bit of it.”"));
  return out}
 // The free version's nine Moon endings live on as the morning-after postcard of the route you played.
 function postcard(s,id){const P=(zh,en,lz,le)=>({t:L(zh,en),d:L(lz,le)});

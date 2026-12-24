@@ -4,10 +4,10 @@
 // "六地记得你" page collects them. Claims and read letters live per save in State.S.vipRequests.
 import {campaign} from "./campaign.mjs?v=vip-story-45";
 import {bonusChimes,chimeState} from "./vip-chimes.mjs?v=vip-story-45";
-import {progress as discoveryProgress,discoveries} from "./regional-discoveries.mjs?v=vip-story-45";
-import {VIGNETTES,reached as echoReached} from "./bell-score.mjs?v=vip-story-45";
+import {progress as discoveryProgress,discoveries} from "./regional-discoveries.mjs?v=vip-story-14g";
+import {VIGNETTES,reached as echoReached} from "./bell-score.mjs?v=vip-story-14g";
 import {slotImage} from "./vip-art-slots.mjs?v=vip-story-45";
-import {beaten,trialsFinished} from "./guardian-trials.mjs?v=vip-story-45";
+import {beaten,trialsFinished} from "./guardian-trials.mjs?v=vip-story-14g";
 import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=vip-story-45";
 
 const order=campaign.scenes.map(s=>s.id);

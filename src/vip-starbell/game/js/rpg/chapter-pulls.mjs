@@ -10,7 +10,7 @@ const WHO={yahe:["芽禾 · 眠根林的小园丁","Fern · Rootsleep's little g
 export const CHAPTERS=Object.freeze([
  Object.freeze({id:"forest",end:"forest:R-04",lit:2,title:["第二章 眠根林 · 第二座古铃醒了","Chapter 2 · Rootsleep · the second bell wakes"],
   answer:P(WHO.yahe,"摇一下，回一声。以前，你的小铃和暮铃的铃坠，就是这样说话的。","One ring, one answer. That is how your little bell and Luna's pendant used to talk."),
-  reveal:P(WHO.muling,"六座古铃以前一呼一应，直到七年前那晚——……没什么。","The six bells used to answer each other, until that night seven years ago… Never mind."),
+  reveal:P(WHO.muling,"……我的铃坠？它就爱跟着响。别问了，走吧。","…My pendant? It just likes to ring along. Don't ask. Let's go."),/* director live 04:29Z #8: R-04 already speaks the seven-years line */
   question:["说到七年前，暮铃就停住了。她的铃坠，为什么总跟你的小铃一起响？","Luna stops whenever seven years ago comes up. Why does her pendant always ring with your little bell?"]}),
  Object.freeze({id:"forge",end:"forge:E-04",lit:3,title:["第三章 千灯城 · 第三座古铃醒了","Chapter 3 · Lantern City · the third bell wakes"],
   answer:P(WHO.jinpo,"当年有只猫提着一盏灯，灯一晃就叮当响，把影子全叫了回来。我记得那声音，记不得那张脸。","Years ago a cat carried a lantern that chimed when it swung, and it called every shadow home. I remember the sound, not the face."),
@@ -34,8 +34,16 @@ export const CHAPTERS=Object.freeze([
   after:Object.freeze([["两半铃舌一起响的那一刻，噬忆兽像雾一样散开，再也没聚起来。","The moment both halves of the tongue rang, the Memory Devourer scattered like mist and never gathered again."],["被它吃掉的记忆，全都回到了六地的猫身上，也回到了你身上。","Every memory it had eaten went back to the cats of the six lands, and back to you."],["暮铃收回了铃坠。交换停在了最后一刻，谁的记忆都没少。","Luna took her pendant back. The trade stopped at the last moment, and nobody lost a single memory."],["暮铃：「对不起。这七年，我一个人守着这个秘密。」","Luna: \"I'm sorry. For seven years I kept this secret alone.\""],["你：「以后，两个人守。」","You: \"From now on, we keep it together.\""]]),
   question:["回到花园，暮铃停在门外，不敢进来：「以后……我还能来这里吗？」","Back at the garden, Luna stops outside the gate, afraid to come in. \"Can I… still come here?\""]})
 ]);
+// Chapter 1 (director live 04:29Z #1): Windchime ends at H-05 on its own card. Alder's twist and Luna's "the wind" are spoken in H-04,
+// so the card plays Skye's question, then her answer to the player's pick, then the strip and the hook.
+const SKYE_ECHO=Object.freeze({draw:P(["栖蓝","Skye"],"你陪我画的那一遍，我记住了：左转三次，看见风铃就到。","The time you drew it with me, I remembered: three lefts, then the chimes."),
+ go:P(["栖蓝","Skye"],"你信我，我就一步都没绕——下回也一样！","You trusted me, and I didn't take one wrong turn. Next time too!")});
+export const CH1=Object.freeze({id:"harbor",end:"harbor:H-05",lit:1,title:["第一章 风铃镇 · 第一座古铃醒了","Chapter 1 · Windchime · the first bell wakes"],
+ answer:P(["栖蓝","Skye"],"暮铃姐姐，你的铃坠刚才也响了？","Luna, did your pendant just ring too?"),
+ question:["下一座古铃在眠根林。暮铃的铃坠，为什么会回答你的铃？","The next bell is in Rootsleep. Why does Luna's pendant answer your bell?"]});
+export const ch1Card=pick=>Object.freeze({...CH1,reveal:SKYE_ECHO[pick]||null});
 export const chapterFor=end=>CHAPTERS.find(c=>c.end===end)||null;
-export const chapterById=id=>CHAPTERS.find(c=>c.id===id)||null;
+export const chapterById=id=>id==="harbor"?CH1:CHAPTERS.find(c=>c.id===id)||null;
 export const ENDING_SCENE="epilogue:E-03";
 // The 3 endings, decided by how many of the 8 Echoes of Before the player heard.
 export const ENDINGS=Object.freeze({

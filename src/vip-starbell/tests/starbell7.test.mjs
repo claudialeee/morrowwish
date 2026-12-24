@@ -23,8 +23,8 @@ check('B1 and crit 2 #6: before the first win the garden shows no skip chip, no 
  assert.match(ge,/\|\|!window\.State\?\.S\?\.vipRpg\?\.firstWin;/);});
 check('item 6: a cooling skill\'s name is not covered by its cooldown badge (badge on the top-right corner since starbell-7b; no name shift)',()=>{assert.match(css,/\.move \.cd\{top:-7px!important;bottom:auto!important;left:auto!important;right:-5px!important/);assert.doesNotMatch(css,/\.cooling \.mv-name\{transform:translateY\(-9px\)/);});
 const bt=src('js/battle.js'),gm=src('js/game.js'),wr=src('js/resonance/world-runtime.mjs');
-check('director fix 2: one beat after the first win, with no chapter-1 recap card (Skye\'s echo rides a toast)',()=>{
- assert.doesNotMatch(wc,/showChapterCard\(doc,1,/);assert.match(wc,/if\(fresh\("harbor:H-05"\)&&!rpg\(S\)\.ch1\)\{rpg\(S\)\.ch1=1;save\(\);const pk=rpg\(S\)\.skye,echo=CHAPTER\.echo\[pk\];/);});
+check('director live 04:29Z #1 (replaces fix 2): chapter 1 ends on its card after H-05, waiting like chapters 2-6; Skye\'s answer rides the card, not a toast',()=>{
+ assert.match(wc,/if\(fresh\("harbor:H-05"\)&&!rpg\(S\)\.ch1\)\{[^}]*const R=rpg\(S\);R\.ch1=1;if\(!R\.chq\)R\.chq="harbor";save\(\);storyPull\(win,S,ch1Card\(R\.skye\),busy\);\}/);assert.doesNotMatch(wc,/toast\?\.\(\{zh:"栖蓝："\+echo/);});
 check('director fix 3: the attack button never reads a bare 已暂停 / OFF',()=>{assert.doesNotMatch(gm,/'攻击中':'已暂停'/);assert.doesNotMatch(gm,/\?'ON':'OFF'/);});
 check('director fix 7: lesson text names 铃舌兽, NPC buttons read 与X交谈, the Skye bar is short',()=>{
  assert.doesNotMatch(bt,/朝守卫攻击一次/);assert.doesNotMatch(bt,/to hit the guardian/);assert.doesNotMatch(wr,/tr\("交谈 ","Talk to "\)/);assert.match(wr,/\+\(reunion\|\|invite\|\|invited\?"":tr\("交谈",""\)\)/);

@@ -8,11 +8,11 @@ import {puzzleRating,compassPaint,hintKey,hintStep,lunaHint,mirrorHint,climbRung
 import {chaseArt,drawPortraitChase,portraitChaseTap} from "./portrait-chase.mjs";
 import {portraitAsset,projectPortrait,unprojectPortrait,projectFarwindLandscape,unprojectFarwindLandscape,projectWideGround,unprojectWideGround} from "./portrait-map.mjs?v=library-stairs-20261128";
 import {paintArt} from "./canon22-art.mjs";
-import {hasPendingDialogue,hasDialogueChoice} from "./dialogue-ui.mjs?v=vip-story-45";
+import {hasPendingDialogue,hasDialogueChoice} from "./dialogue-ui.mjs?v=vip-story-14g";
 import {mirrorInputAt} from "./canon22-mirror.mjs?v=direct-mirror-20261128";
 import { openFinaleLatch } from "./finale-latch.mjs";
-import { createWorldBridge } from "./world-bridge.mjs?v=vip-story-45";
-import {availableDiscoveries,layoutDiscoveries,paintDiscovery} from "./regional-discoveries.mjs?v=vip-story-45";
+import { createWorldBridge } from "./world-bridge.mjs?v=vip-story-14g";
+import {availableDiscoveries,layoutDiscoveries,paintDiscovery} from "./regional-discoveries.mjs?v=vip-story-14g";
 import {markerMetrics,layoutMarkerLabels,layoutVisibleMarkerLabels,pickMarker,discoveryNames} from "./map-affordances.mjs?v=vip-story-45";
 import { createExplorer,layouts,distance } from "./world-exploration.mjs?v=vip-story-45";
 import {paintHarborEnvironment,paintHarborPuzzle,harborObjective,harborPuzzleHint,paintHarborCeremony,paintHarborPortraitCeremony} from "./harbor-presentation.mjs";
@@ -685,12 +685,12 @@ function install(){
   if(region==="finale")return [];
   if(!explorer||explorer.puzzle||ceremony)return [];
   const items=availableDiscoveries(region,w,v);if(!items.length)return [];
-  const reserved=[...Object.entries(explorer.layout.features).filter(([op])=>v.objective.includes(op)).map(([,p])=>p),...explorer.rewardPoints().filter(p=>!w.pickups[region+":"+p.id]).map(p=>p.point),...storyNpcs().flatMap(n=>{const p=npcPosition(n);return [p,[p[0],Math.max(.035,p[1]-.1)],[p[0],p[1]-.045]]}),...availableMemories(region).map(m=>m.point),wild?.point];
+  const reserved=[...Object.entries(explorer.layout.features).filter(([op])=>v.objective.includes(op)).map(([,p])=>p),...explorer.rewardPoints().filter(p=>!w.pickups[region+":"+p.id]).map(p=>p.point),...storyNpcs().flatMap(n=>{const p=npcPosition(n);return [p,[p[0],Math.max(.035,p[1]-.1)],[p[0],p[1]-.045]]}),...availableMemories(region).map(m=>m.point),wild?.point,/* director live 04:29Z #2: glints keep clear of the gates (Skyspine feather 1 sat on 返回千灯城) */...chapterExits(v,w).map(r=>r.point)];
   for(const q of [explorer.scentStep(),explorer.tideStep(),explorer.forgeStep(),explorer.homeQuest()])if(q?.point)reserved.push(q.point);
   const survey=explorer.survey();if(survey?.from)reserved.push(survey.from);
   return layoutDiscoveries(items,reserved,W,H);
  }
- function visitDiscovery(s){const owner=State.S,source=explorer,region=current().world().location;go(s.at,()=>{if(owner!==State.S||explorer!==source||game.scene!=="map"||explorer.puzzle||ceremony||explorer.cargo||explorer.survey()?.remote)return;const result=current().discover(region,s.id);if(result.ok){const msg=result.message;if(!result.decoy)window.MorrowwishAudio?.effect?.("discover");notice="";fitNotice="";if(result.perk){game.refreshHUD?.();showRewardPopup(["获得地区专长","Regional perk unlocked"],tr(...msg)+" · "+rewardAmounts(result.reward));}else showRewardPopup(result.souvenir?["获得纪念物","Keepsake received"]:["探索发现","Discovery"],result.souvenir||msg);}else report(result);render();});}
+ function visitDiscovery(s){const owner=State.S,source=explorer,region=current().world().location;go(s.at,()=>{if(owner!==State.S||explorer!==source||game.scene!=="map"||explorer.puzzle||ceremony||explorer.cargo||explorer.survey()?.remote)return;const result=current().discover(region,s.id);if(result.ok){const msg=result.message;if(!result.decoy)window.MorrowwishAudio?.effect?.("discover");notice="";fitNotice="";if(result.perk){game.refreshHUD?.();showRewardPopup(result.souvenir?["获得「"+result.souvenir[0]+"」 · 地区专长","Got “"+result.souvenir[1]+"” · Regional perk"]:["获得地区专长","Regional perk unlocked"]/* director live 04:29Z #4: name the keepsake */,tr(...msg)+" · "+rewardAmounts(result.reward));}else showRewardPopup(result.souvenir?["获得纪念物","Keepsake received"]:["探索发现","Discovery"],result.souvenir||msg);}else report(result);render();});}
  function visitCache(cache){if(!cache)return;go(cache.point,()=>{reportPickup(explorer.pickup(cache.id),["发现信使补给","Courier cache discovered"]);render()});}
  function visitSurvey(s){go(s.from,()=>{report(explorer.startSurvey());render()});}
  function pendingInvites(v=current().view()){const region=current().world().location;return explorer&&v.objective.includes("melody:"+region)&&!v.objective.includes("repair:"+region)?explorer.localNpcs().filter(n=>!explorer.invited.includes(n.id)):[];}
@@ -757,7 +757,7 @@ function install(){
  function regSkyLaunch(op,region){return region==="sky"?skyLaunch[op]:null;}
  function mark(x,y,k,t,col="#e9ca8e",labelDy=0,activate=null,discovery=null,optional=false){
   const target=[x,y];
-  if(mode==="region"&&!explorer?.puzzle&&!ceremony&&(optional||k==="chest"||k==="discovery")&&!nearbyExploration(target,k==="npc"?.30:.22))return;
+  if(mode==="region"&&!explorer?.puzzle&&!ceremony&&(optional||k==="chest"||k==="discovery")&&!nearbyExploration(target,k==="npc"||k==="discovery"?.30:.22))return/* director live 04:29Z #3: a land's glint shows from its arrival point */;
   [x,y]=project(target);
   if(k==="npc"||k==="wild")y=Math.max(.045,y-(portraitMap()?.052:.075));if(k==="wild")k="star";
   if(mapMarks.some(m=>m.k===k&&distance(m.target,target)<.025&&(m.t===t||k!=="npc"&&!m.optional&&!optional)))return;

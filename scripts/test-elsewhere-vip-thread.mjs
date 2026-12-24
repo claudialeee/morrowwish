@@ -21,7 +21,7 @@ const TH=ctx.ElsewhereThread,E=ctx.ElsewhereLife;
 if(!TH||!E)fail('thread.js and the engine must register');
 if(TH.ORDER.join()!==WANT.join())fail('the thread runs through exactly the five shown lives');
 // Every text is bilingual, short (one tap: at most 24 Han characters, 14 English words) and names no cut life.
-const texts=[...WANT.flatMap(id=>[TH.HOOK[id],TH.LINE[id]]),...TH.SIGN,...TH.NOTES,...Object.values(TH.UI),...TH.LETTERS.flatMap(x=>[x.from,x.about,...x.lines])];
+const texts=[...WANT.flatMap(id=>[TH.HOOK[id],TH.LINE[id]]),...TH.SIGN,...TH.NOTES,...Object.values(TH.UI),...TH.LETTERS.flatMap(x=>[x.from,x.about,...x.lines,...(x.alt?[x.alt.about,...x.alt.lines].filter(Boolean):[])])];
 for(const t of texts){if(!Array.isArray(t)||!t[0]||!t[1]||!/[\u4e00-\u9fff]/.test(t[0])||/[\u4e00-\u9fff]/.test(t[1]))fail('zh then en: '+JSON.stringify(t));
  const zh=(t[0].match(/[\u4e00-\u9fff]/g)||[]).length,en=t[1].split(/\s+/).filter(Boolean).length;if(zh>28||en>16)fail('too long for one line: '+JSON.stringify(t))}
 for(const id of WANT){const h=TH.HOOK[id];if((h[0].match(/[\u4e00-\u9fff]/g)||[]).length>20||h[1].split(/\s+/).length>12)fail('the card hook is one short line (bar B sizes): '+id)}
@@ -77,10 +77,34 @@ finish('moon');h=TH.lobbyHtml('en',day(1));if(!h.includes('Tomorrow Aisha (the M
 h=TH.lobbyHtml('en',day(2));if(!h.includes('TODAY&#39;S LETTER · Aisha'))fail('the named writer comes: '+h.slice(0,300));
 // With no save for a life (no storage), the end card says nothing about the thread.
 reset();if(TH.endHtml('amalfi','en',day(0))!=='')fail('no thread text for a life with no save');
+// Live-playthrough nits (director 12-24): the P.S. is read the day before, so Thomas's "about" has no "today".
+if(/今天|today/.test(JSON.stringify(TH.LETTERS.find(x=>x.id==='paris-thomas').about)))fail('a P.S. about tomorrow\'s letter must not say today');
+// Letters that vary with what was found: Aisha is warm only after kept ropes; Mrs. Bell writes about the photo after the Moon secret.
+const lifeSet=(id,v)=>store.set('elsewhere_life_'+id+'_v1',JSON.stringify({v:1,found:[],secret:false,runs:1,run:null,...v}));
+const letterAt=(ids,n,lg)=>{reset();for(const [id,v] of ids)lifeSet(id,v);let h='';for(let k=0;k<=n;k++)h=TH.lobbyHtml(lg,day(k));return h};
+let lh=letterAt([['maldives',{found:['empty']}]],0,'en');
+if(!lh.includes('Aisha')||lh.includes('Your great-uncle would have smiled')||!lh.includes(TH.LETTERS.find(x=>x.id==='maldives-aisha').alt.lines[1][1]))fail('after only cut ropes, Aisha writes the plain letter: '+lh.slice(0,400));
+lh=letterAt([['maldives',{found:['home']}]],0,'en');if(!lh.includes('Your great-uncle would have smiled'))fail('after kept ropes, Aisha writes the warm letter');
+lh=letterAt([['moon',{found:['saved'],secret:true}]],0,'en');if(!lh.includes('Tomorrow Mrs. Bell (the Moon) writes: she wants to tell you about the old photo'))fail('after the Moon secret, the P.S. names the photo: '+lh.slice(0,500));
+lh=letterAt([['moon',{found:['saved'],secret:true}]],1,'zh');if(!lh.includes('办公室墙上那张旧照片里，另一个宇航员是我。')||lh.includes('那段录音，你听完了吗？'))fail('after the Moon secret, Mrs. Bell writes about the photo');
+lh=letterAt([['moon',{found:['saved']}]],1,'zh');if(!lh.includes('那段录音，你听完了吗？'))fail('without the secret, Mrs. Bell asks about the tape');
+if(/玛戈|Margot/.test(JSON.stringify(TH.LETTERS)))fail('no cut-life name in any letter variant');
+// The variant is fixed once shown: a P.S. promising the tape is followed by the tape letter, even if the secret is found that day.
+reset();lifeSet('moon',{found:['saved']});TH.lobbyHtml('en',day(0));lifeSet('moon',{found:['saved'],secret:true});lh=TH.lobbyHtml('zh',day(1));if(!lh.includes('那段录音，你听完了吗？'))fail('the letter keeps the variant its P.S. promised');
+// The lobby's main button follows the thread.
+reset();let sb=TH.startButton('zh');if(!sb||sb.id!=='amalfi'||sb.label!=='从【阿马尔菲】开始')fail('a fresh lobby starts the thread at Amalfi: '+JSON.stringify(sb));
+const real=id=>({found:[ctx.ELSEWHERE_LIVES[id].endings[0].id]});lifeSet('amalfi',real('amalfi'));sb=TH.startButton('en');if(sb.id!=='paris'||sb.label!=='Next life: Paris')fail('after Amalfi the main button is the next life: '+JSON.stringify(sb));
+for(const id of WANT)lifeSet(id,real(id));if(TH.startButton('en')!==null)fail('with all five lived the main button falls back');
+// Found secrets pay off in the ending (Moon on every ending; Paris on the 9:05 date).
+const moonEp=ctx.ELSEWHERE_LIVES.moon.epilogue,parisEp=ctx.ELSEWHERE_LIVES.paris.epilogue;
+for(const id of ['saved','five','quiet','mine','reopen'])if(!JSON.stringify(moonEp({f:{},clues:[],visited:[],picks:[],secret:true,runs:1,exposed:id!=='saved'},id)).includes('署名 B'))fail('the Moon secret pays off on '+id);
+if(JSON.stringify(moonEp({f:{},clues:[],visited:[],picks:[],secret:false,runs:1},'saved')).includes('署名 B'))fail('no B note without the secret');
+if(!JSON.stringify(parisEp({f:{kept:true},clues:[],visited:[],picks:[],secret:true},'six')).includes('狐狸形状的面包'))fail('the Paris secret pays off with the fox loaf');
 // Mrs. Bell\'s letter from the other Moon night was rewritten: it names no cut-life character.
 if(TH.LETTERS.some(x=>/玛戈|Margot/.test(JSON.stringify(x))))fail('no cut-life name in a letter');
 // Wiring: the card shows the hook, the lobby the letter and today's line, the engine calls ended() at the end.
 const dreams=fs.readFileSync(dir+'dreams.js','utf8'),eng=fs.readFileSync(dir+'life-engine.js','utf8');
+if(!/ElsewhereThread\?\.startButton\?\.\(lang\)/.test(dreams))fail('the lobby main button must follow the thread');
 if(!/class="hook">'\+esc\(window\.ElsewhereThread\.hook\(m\.id,lang\)\)/.test(dreams)||!/ElsewhereThread\?\.lobbyHtml\(lang\)/.test(dreams)||!/ElsewhereThread\.todayLine\(lang\)/.test(dreams))fail('dreams.js must show the hook, the letter and today\'s line');
 if(!/ElsewhereThread\?\.endHtml\?\.\(life\.id,lang\(\),undefined,\{first:saveData\.runs<=1\}\)/.test(eng))fail('the engine end card must call the thread, saying whether this is the first finish');
 // No new art slot (PA 17:4x PST: only when the story cannot work without it).
