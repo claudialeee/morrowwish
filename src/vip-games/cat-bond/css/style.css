@@ -5308,3 +5308,10 @@ html.cb-no-dodge #battle-ui .move-bar>#mv-dodge,html.cb-no-dodge #mv-dodge{visib
 #battle-ui #battle-spirit-label[data-gloss],#battle-ui #battle-poise-label[data-gloss]{max-width:calc(100% - 44px);overflow:hidden;text-overflow:ellipsis}
 /* Supervisor (story-6 r2): at 320 the en gloss must be read whole; a touch smaller type in fights 1-2 only. */
 @media (max-width:359px){#battle-ui #battle-spirit-label[data-gloss],#battle-ui #battle-poise-label[data-gloss]{letter-spacing:-.2px}#battle-ui #battle-poise-label[data-gloss]::after{font-size:9.5px}}
+/* Story-6b (scorer C, 12-24): at desktop sizes a skill name was cut to "Emb…" in its fixed 62px button. With a mouse the
+   buttons sit in one row, so a button grows to its whole name (never below 62px). Phones and landscape phones keep their
+   own two-line rules above; touch tablets keep their fixed grid as before (follow-up: their cells are too small). */
+@media (min-width:701px) and (min-height:531px) and (pointer:fine){
+ html:not(.cb-cg) #battle-ui .move-bar .move{width:auto;min-width:62px}
+ html:not(.cb-cg) #battle-ui .move-bar .move .mv-name{width:auto!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;padding:0 7px!important}
+}
