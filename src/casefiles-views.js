@@ -349,14 +349,18 @@ function load(){
 // Entries for questions this page does not show (an edited question, a page from another packed version)
 // stay, so an older open tab or a reverted edit never wipes them; reset passes fresh to drop them.
 function save(fresh){
-  const q={},mine=QK.flat(),prev=fresh?null:obj(get(KEY)),set=Object.assign({},prev&&prev.q&&typeof prev.q==='object'?prev.q:{},fresh?{}:extra);
+  const q={},mine=QK.flat(),prev=fresh?null:obj(get(KEY)),pq=prev&&prev.q&&typeof prev.q==='object'?prev.q:{},set=Object.assign({},pq,fresh?{}:extra);
   // At most 60, the most recently set aside, so a just-edited question's old answer is the last to go.
-  for(const k of Object.keys(set).filter(k=>/^[0-9a-f]{8}$/.test(k)&&!mine.includes(k)).slice(-60))q[k]=set[k];
+  // Oldest first: the saved order o, then the questions the page showed last time, then old saves' leftovers.
+  // Object.keys alone would not do: it lists all-digit keys such as "51487985" first.
+  const was=prev&&typeof prev.o==='string'?prev.o.split(' '):[];
+  const aside=[...new Set([...was,...Object.keys(pq),...Object.keys(set)])].filter(k=>/^[0-9a-f]{8}$/.test(k)&&!mine.includes(k)&&Object.prototype.hasOwnProperty.call(set,k)).slice(-60);
+  for(const k of aside)q[k]=set[k];
   for(let i=0;i<3;i++){
     if(V2)for(let k=0;k<2;k++)q[QK[i][k]]={s:st.parts[i][k],m:st.misses[i][k]};
     else q[QK[i][0]]={s:st.solved[i],h:st.hints[i],w:st.wrong[i]};
   }
-  put(KEY,JSON.stringify({v:2,unlocked:st.unlocked,reveal:st.reveal,q}));put(NOTES,st.notes);extra={};
+  put(KEY,JSON.stringify({v:2,unlocked:st.unlocked,reveal:st.reveal,q,o:aside.join(' ')}));put(NOTES,st.notes);extra={};
 }
 const drop=ks=>{for(const k of ks)try{localStorage.removeItem(k);}catch(e){}};
 let st=load(),view=st.unlocked,flash='';
