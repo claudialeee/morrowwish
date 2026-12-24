@@ -1088,8 +1088,9 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
       await context.close();
     }
   }finally{await browser.close();}
-  // Covers, their text column and the recap share one width, Chinese lines meet the cover's edge (full matrix: run the script by hand).
-  const {runCoverWidthCheck}=await import('./test-casefiles-image-width.mjs');
+  // Covers and their text column share one width, Chinese lines meet the cover's edge; the recap spans both desk columns (full matrix: run the script by hand).
+  const {runCoverWidthCheck,runRevealWidthCheck}=await import('./test-casefiles-image-width.mjs');
   const coverCases=(only.length?only:TOP12).filter(slug=>Object.hasOwn(CASEFILES_CONTENT.selected,slug));
   if(coverCases.length)console.log('Twelve-case cover width: '+await runCoverWidthCheck({cases:coverCases,windows:'320,390,1440',zooms:'1,1.5'})+' checks passed.');
+  if(coverCases.length)console.log('Twelve-case recap width: '+await runRevealWidthCheck({cases:coverCases,windows:'1280,390,320'})+' checks passed.');
 }
