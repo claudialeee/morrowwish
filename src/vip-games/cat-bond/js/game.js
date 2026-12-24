@@ -2135,17 +2135,22 @@ class Game {
         region:b._analyticsRegion });
       // A runaway is a misread, not a combat loss: the next fight is not a retry (supervisor at b081f4322).
       if(!b.vipRunaway)this._lastBattleLost = true;   // a subsequent battle counts as a retry
+      // Story-6e (PA 12-24, live 390 check): open the result card before the notice, so toast() puts it in the card's own
+      // slot above the title instead of a floating pill over the card's top edge (2-3 lines at 390/320).
+      UI.openBattleRecoveryResult?.(recovery,b);
+      // The runaway and give-up cards already say their line in the title, so their notice is skipped while a card is open
+      // (6e code review: the same sentence twice). The wipe toast adds "try again next time" and stays.
+      const cardSays=!!document.getElementById('panel')?.classList.contains('open');
       if(b.vipRunaway){
         // Day5 P1: it hid in the grass and comes back on the next visit (world.js startHideAndSeek).
         State.S.vipRunaway={id:b.wild.id,spot:this.yard?.hide?.spot||this._lastBushSpot||null};
-        this.toast(window.MorrowwishI18n?.get?.()==='zh'?'🌿 它躲回草丛了 · 下次再来，还是它':'🌿 It hid in the grass · come back and it will be there');
+        if(!cardSays)this.toast(window.MorrowwishI18n?.get?.()==='zh'?'🌿 它躲回草丛了 · 下次再来，还是它':'🌿 It hid in the grass · come back and it will be there');
       }else if(b.vipGaveUp){const zh=window.MorrowwishI18n?.get?.()==='zh';   // director run 4 #3c; a yard bush cat is gone once found
-        this.toast(backToMap?(zh?'🏳️ 你先撤了，它还在原地看着你。':"🏳️ You stepped back. It's still watching you.")
+        if(!cardSays)this.toast(backToMap?(zh?'🏳️ 你先撤了，它还在原地看着你。':"🏳️ You stepped back. It's still watching you.")
           :(zh?'🏳️ 你先撤了。它溜回草丛深处了，点 🌿 再找一只吧。':'🏳️ You stepped back. It slipped away. Tap 🌿 to look for another cat.'));}
       else this.toast({zh:'💨 野生猫猫跑掉了…下次再来！',en:'💨 The wild cat ran away… try again next time!'});   // follows the game language (train-22 residual)
       if (!backToMap) document.getElementById('yard-actions').classList.remove('hidden');
       State.save();   // persist the adaptive-AI profile folded in above, even on a loss
-      UI.openBattleRecoveryResult?.(recovery,b);
     }
     this.battle = null;
   }
