@@ -42,6 +42,11 @@ for (const k of ['c1', 'c2', 'c3', 'c3b', 'c4', 'c5', 'end', 'gave', 'kept']) ok
 for (const ch of ['c2', 'c3', 'c4', 'c5']) { ok((T.hints?.[ch] || []).length === 3, ch + ' has 3 between-fight beats'); (T.hints?.[ch] || []).forEach((h, i) => card(h, ch + ' hint ' + i)); }
 ok(T.choice2?.zh?.a && T.choice2.en.b && T.echo?.gave?.zh?.text && T.echo?.kept?.en?.text, 'the wish-slip choice and its chapter-4 payoff');
 ok(/#cr-ok,#battle-recovery-ok/.test(src), 'a due beat shows when a win, loss or runaway card closes');
+// Director run 3 point 10 (scorer C nit): a narration line carries no speaker tag (汤圆不肯走 had 汤圆 over one).
+{ const bad = []; const walk = (o, at) => { if (Array.isArray(o)) o.forEach((x, i) => walk(x, at + '[' + i + ']')); else if (o && typeof o === 'object') { if (typeof o.who === 'string' && o.who && typeof o.text === 'string' && o.text.startsWith(o.who)) bad.push(at); for (const k of Object.keys(o)) walk(o[k], at + '.' + k); } };
+  walk(T, 'T'); ok(bad.length === 0 && T.hints.c2[2].zh.lines[0].who === '' && T.hints.c2[2].en.lines[0].who === '', 'no narration line wears a speaker tag: ' + bad.join(', ')); }
+// Director run 3 #8: the watch stays armed past a blocked flush (the new-friend chain) and retries on later closes.
+ok(/const tryFlush=last=>\{if\(!result\|\|panel\.classList\.contains\('open'\)\)return;const r=flush\(\);if\(r===true\|\|\(last&&r===false\)\)result=false;\};/.test(src) && /setTimeout\(\(\)=>tryFlush\(false\),400\);setTimeout\(\(\)=>tryFlush\(false\),1200\);setTimeout\(\(\)=>tryFlush\(true\),2500\)/.test(src) && /if\(document\.querySelector\('#panel\.open,#cb-befriend'\)\)return null;/.test(src), 'a blocked flush keeps the result watch armed and retries');
 ok(/isSlip\?TEXT\.choice2/.test(src) && /id==='c4_reveal'&&v\.slip/.test(src), 'the chapter-2 choice is asked and echoed in chapter 4');
 
 T.letters.forEach((l, i) => ok(['befriend', 'fight'].includes(l.kind) && l.zh.body && l.zh.task && l.en.body && l.en.task, 'letter ' + (i + 1) + ' has a body, a task and a kind'));
@@ -108,15 +113,20 @@ if (API) {
   for (const k of Object.keys(v3.seen)) delete v3.seen[k];
   ok(API.holdCat('yinghua') && API.holdCat('youling') && API.holdCat('lanbao') && API.holdCat('jinwu') && !API.holdCat('doudou'), 'before their reveals the 4 key cats are held, other cats are not');
   v3.seen.c2_reveal = 1; ok(!API.holdCat('yinghua') && API.holdCat('youling'), 'after c2_reveal 樱桃 can spawn, 幽幽 still waits');
-  v3.seen.c5_reveal = 1; ok(!API.holdCat('youling'), 'after c5_reveal 幽幽 can spawn');
+  // Director run 3 #21: 月月 (the true-ending cat) is held until c5_reveal too, and every chapter's key cat is on the hold list.
+  ok(API.holdCat('yuelian'), 'before c5_reveal 月月 is held');
+  ok(['yinghua', 'lanbao', 'jinwu', 'youling', 'yuelian'].every(id => Object.values(API.HOLD).includes(id)) && Object.keys(API.HOLD).every(k => /^c[2-5]/.test(k)), 'the hold list has the 4 chapter key cats and 月月, each tied to a chapter reveal');
+  v3.seen.c5_reveal = 1; ok(!API.holdCat('youling') && !API.holdCat('yuelian'), 'after c5_reveal 幽幽 and 月月 can spawn');
   for (const k of Object.keys(v3.seen)) delete v3.seen[k];
   Object.assign(v3.seen, { c1_open: 1, c1_note: 1, c1_end: 1, c2_open: 1, c2_reveal: 1, c2_end: 1, c3_open: 1, c3_reveal: 1, c3_end: 1 });
-  ok(API.gateEase('volcano') && !API.gateEase('ruins') && !API.gateEase('creek'), 'after c3_end only 火山口 (the next place) has an eased gate');
+  ok(API.gateEase('volcano') === 1 && !API.gateEase('ruins') && !API.gateEase('creek'), 'after c3_end only 火山口 (the next place) has an eased (half) gate');
   v3.seen.c4_open = 1; ok(!API.gateEase('volcano'), 'once c4 opens the gate is back to normal');
   for (const k of Object.keys(v3.seen)) delete v3.seen[k];
   Object.assign(v3.seen, { c1_open: 1, c1_note: 1, c1_end: 1 }); ok(!API.gateEase('sakura'), '樱花林 keeps its gate after c1_end');
   Object.assign(v3.seen, { c2_open: 1, c2_reveal: 1, c2_end: 1 }); ok(!API.gateEase('creek'), '溪谷 keeps its gate after c2_end');
-  Object.assign(v3.seen, { c3_open: 1, c3_reveal: 1, c3_end: 1, c4_open: 1, c4_reveal: 1, c4_end: 1 }); ok(API.gateEase('ruins'), 'after c4_end 月影遗迹 has an eased gate');
+  Object.assign(v3.seen, { c3_open: 1, c3_reveal: 1, c3_end: 1, c4_open: 1, c4_reveal: 1, c4_end: 1 }); ok(API.gateEase('ruins') === 2, 'after c4_end 月影遗迹 is open while c5 waits on it (director run 3 #19)');
+  { const wm = fs.readFileSync(path.join(dir, 'js/worldmap.js'), 'utf8');
+    ok(/function storyEase\(id\) \{ return \(window\.CBStory && window\.CBStory\.gateEase && \+window\.CBStory\.gateEase\(id\)\) \|\| 0; \}/.test(wm) && /if \(e >= 2\) return \{ explore: 0, level: 1 \};/.test(wm), 'worldmap: an ease of 2 opens the gate, 1 halves it'); }
   Object.assign(v3.seen, { c4_reveal: 1, c4_end: 1, c5_open: 1 }); v3.base.c5 = API.kinds(); v3.baseKey = { c5: 0 }; v3.baseDex = { c5: 0 };
   store.dex = {}; v3.openFights = { c5: 4 }; store.aiProfile.battles = 5;
   ok(!API.due('c5_reveal'), 'c5_reveal waits: 1 fight in chapter 5, no new kind, no 幽幽');
@@ -162,6 +172,34 @@ if (API) {
   store.cats = [{ species: 'tangyuan' }];
   store.cats = [{ species: 'tangyuan' }];
   for (const k of Object.keys(v3.seen)) delete v3.seen[k];
+}
+// First-play steer (PA 12-24, FINDINGS vip-firstplay-1225 Cat Bond row): a short opening, a quiet fresh title, the
+// chip names the 20-kind goal, and 斗志 / 韧性 / 柯琳 are said the first time they show.
+{
+  for (const L of ['zh', 'en']) ok(T.beats.c1_open[L].lines.length === 2, 'c1_open ' + L + ' is 2 lines');
+  ok(T.beats.c1_open.zh.lines.some(l => /柯琳/.test(l.text) && /猫咖/.test(l.text)) && T.beats.c1_open.en.lines.some(l => /Corinne/.test(l.text) && /cat café/.test(l.text)), 'c1_open says who 柯琳 is (the cat café) in the line that names her');
+  const tb = src.slice(src.indexOf('function titleBlock(){'), src.indexOf('function pill(){'));
+  ok(/const fresh=!\(S\(\)\.catchCount>0\)/.test(tb) && /hide\(intro\.querySelector\('\.intro-features'\),fresh\)/.test(tb) && /hide\(intro\.querySelector\('\.intro-gallery-caption'\),fresh\)/.test(tb) && /hide\(el,fresh\)/.test(tb) && !/intro-reset/.test(tb) && /tip\.hidden=!!V\(\)\?\.seen\?\.c1_note/.test(tb),
+    'a fresh title (no friend yet) keeps only the start tip: the slogan, the chips and the goal block wait; reset stays main.js\'s call (an unreadable save keeps it)');
+  // The four gameplay lines come right after fight 1 as the c1_play card, each glossed (纽带, 觉醒, 工坊).
+  ok(T.play && T.play.zh.lines.length === 4 && T.play.en.lines.length === 4 && /纽带/.test(T.play.zh.lines[1].text) && /觉醒/.test(T.play.zh.lines[1].text) && /工坊：.*赚金币/.test(T.play.zh.lines[2].text) && /20 种猫/.test(T.play.zh.lines[0].text)
+    && /bond/.test(T.play.en.lines[1].text) && /Workshop: .*coins/.test(T.play.en.lines[2].text) && T.play.zh.lines.concat(T.play.en.lines).every(l => l.who === '' && l.text.length <= 100), 'c1_play: the four title lines, glossed, 4 lines');
+  ok(/function showPlay\(\)\{const v=V\(\);if\(!v\|\|!TEXT\.play\|\|v\.seen\.c1_play\|\|!v\.playDue\)return false;\s*v\.seen\.c1_play=Date\.now\(\);delete v\.playDue;save\(\);\s*showCard\(TEXT\.play,\{id:'c1_play',chapter:en\(\)\?'Tips':'提示'/.test(src)
+    && /if\(id==='c1_note'&&TEXT\.play&&!v\.seen\.c1_play\)v\.playDue=1;/.test(src) && /if\(id==='c1_note'\)showPlay\(\);/.test(src) && /calmFor\+=dt;if\(calmFor<1\.2\)return;\s*if\(showPlay\(\)\)\{calmFor=0;return;\}/.test(src)
+    && !ORDER.includes('c1_play'), 'c1_play shows once, right after the c1_note card (or at the next calm moment after a reload under c1_note), as a 提示/Tips card that is not a story beat');
+  ok(/let flushPos=null;\s*const mapPos=\(\)=>\{const g=game\(\),w=g&&g\.scene==='map'&&window\.WorldMap\?\.view;return w\?\{x:w\.px,y:w\.py\}:null;\};\s*function flush\(\)\{/.test(src) && /function flush\(\)\{[\s\S]{0,700}if\(g\.scene==='map'\)\{const w=window\.WorldMap\?\.view;if\(!w\|\|w\.target\)return null;[\s\S]{0,160}if\(moved\)return null;\}/.test(src)
+    && /else if\(wasOpen\)\{wasOpen=false;if\(!result\)return;flushPos=mapPos\(\);tryFlush\(false\);/.test(src), 'the result-card flush never shows a card while the cat walks (a target, or moved since the close or the last try)');
+  ok(/if\(chain\)\{flushPos=null;flush\(\);\}/.test(src), 'a clue chain shows its next card right after 继续 (no stale walk position from an earlier try)');
+  ok(/yard/.test(T.beats.c1_open.en.lines[0].text) && !/buys it/.test(T.beats.c1_open.en.lines[0].text), 'c1_open en line 1 names the yard');
+  ok(/hide\(intro\.querySelector\(':scope > p:not\(\[id\]\)'\),true\)/.test(tb), 'the title paragraph is gone');
+  const main = fs.readFileSync(path.join(dir, 'js/main.js'), 'utf8');
+  ok(/const yardGoal=Math\.min\(20,/.test(main) && /textContent=`🐾 收集 \$\{yardGoal\} 种猫`/.test(main), 'the title chip names the 20-kind goal');
+  const bf = fs.readFileSync(path.join(dir, 'js/vip-befriend.js'), 'utf8');
+  const css = fs.readFileSync(path.join(dir, 'css/style.css'), 'utf8');
+  ok(/"韧性": "Poise",/.test(fs.readFileSync(path.join(dir, 'js/i18n.js'), 'utf8')), 'the arena word under the cat reads Poise in en, the word the HUD and its gloss use');
+  ok(/function glossLine\(b\)/.test(bf) && /catches\(\)<=1/.test(bf) && /'：打空就能交朋友'/.test(bf) && /'：打破它会虚弱'/.test(bf) && /': 0 = befriend'/.test(bf) && /': 0 = stagger'/.test(bf) && /glossLine\(this\);/.test(bf)
+    && /#battle-spirit-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css) && /#battle-poise-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css), 'fights 1-2 gloss 斗志 and 韧性 on their labels');
+  ok(/css\/style\.css\?v=vip3-story6b-20261224/.test(html) && /vip-befriend\.js\?v=vip3-story6b-20261224/.test(html) && /vip-story\.js\?v=vip3-story6b-20261224/.test(html) && /i18n\.js\?v=vip3-story6b-20261224/.test(html) && /main\.js\?v=vip3-firstplay-20261224/.test(html), "story-6 and first-play cache tags");
 }
 if (fail) { console.error(fail + ' story check(s) failed'); process.exit(1); }
 console.log('cat-bond vip story: ok');
