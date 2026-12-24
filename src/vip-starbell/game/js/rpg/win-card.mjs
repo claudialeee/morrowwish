@@ -275,8 +275,13 @@ export function install(win){
  /* starbell-14 (supervisor r1 #3): the ending is not frozen. Echoes heard after E-03 upgrade it, and the better ending card plays once the screen is clear */
  const RANK={dim:0,home:1,true:2};win.setInterval?.(()=>{const S=win.State?.S,R=S?.vipRpg;if(!VCACHE||!R||!ENDINGS[R.ending]||busy())return;const mem=Array.isArray(S.vipChimes?.memories)?S.vipChimes.memories:[],k=endingFor(VCACHE.filter(v=>mem.includes(v.id)).length);
   if(RANK[k]>RANK[R.ending]){R.ending=k;save();showEnding(win,S,k);}},4000);doc.addEventListener?.("visibilitychange",()=>{if(doc.visibilityState==="hidden")keepNext();});
+ /* starbell-14 (supervisor r6 #1/#2): State.load sends only cat-bond-active-save-changed, so a save that already reached the ending is checked there.
+    Its title line becomes that ending's line; a save that finished before endings existed gets the ending its Echoes decide (no card, only the line). */
+ const endedSave=S=>{if(!S||!(S.resonance?.completed||[]).includes(ENDING_SCENE))return;const R=rpg(S);if(ENDINGS[R.ending]){endingRecap(win,R.ending);return;}
+  echoState(S).then(({heard})=>{if(win.State?.S!==S||ENDINGS[R.ending])return;R.ending=endingFor(heard);save();endingRecap(win,R.ending);echoNext(win,S);});};
+ win.addEventListener("cat-bond-active-save-changed",()=>{const S=win.State?.S;endedSave(S);if((S?.resonance?.completed||[]).includes("harbor:H-05"))echoNext(win,S);});
  win.addEventListener("cat-bond-resonance-changed",()=>{const S=win.State?.S;if(!S)return;const done=S.resonance?.completed||[],prev=last.get(S);last.set(S,new Set(done));
-  if(!prev){if(done.length&&!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* starbell-14: a save loaded from the title also writes its come-back line; a save that already reached an ending shows that ending on the title (supervisor r5 #3) */if(done.includes("harbor:H-05"))echoNext(win,S);if(ENDINGS[rpg(S).ending])endingRecap(win,rpg(S).ending);return;}
+  if(!prev){if(done.length&&!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* starbell-14: a save loaded from the title also writes its come-back line; a save that already reached an ending shows that ending on the title (supervisor r5 #3) */if(done.includes("harbor:H-05"))echoNext(win,S);endedSave(S);return;}
   const fresh=id=>done.includes(id)&&!prev.has(id);
   if(fresh("harbor:H-04")&&!done.includes("harbor:H-05")&&!rpg(S).skye){rpg(S).skye="asked";save();/* starbell-10 item 15: Skye's card opens on its own after this talk, so no quest-bar tap is offered meanwhile */win.__sbSkyeAuto=true;win.setTimeout(askSkye,600);return;}
   /* starbell-7 (director 08423fd4 fix 2): one beat after the first win (talk, Skye's choice, then the wild fight). Chapter 1 shows no recap card; Skye's join is the companion toast. */
