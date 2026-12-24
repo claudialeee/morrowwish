@@ -35,10 +35,10 @@ check('the 3 endings by Echoes heard: under 4 dim, 4-7 home, all 8 true; the 8 E
 });
 check('the come-back line names the count, the next Echo and why it matters; full set says the true ending is open',()=>{
  const nx=P.nextEcho(VIGNETTES,['first-bell']);assert.equal(nx.id,'tide-promise');
- assert.equal(P.echoLine(1,nx,true),'旧日回声 1/8 · 下一段：「潮音洞的约定」（动身去眠根林时） · 听齐 8 段，结局会不一样（铃音在守卫战评星和六地委托里得到）');
- assert.match(P.echoLine(1,nx,false),/^Echoes of Before 1\/8 · next: "The Tide Cave promise" .* hear all 8 and the ending changes \(chimes come from guardian stars and land requests\)$/);
- assert.equal(P.echoLine(1,nx,true,true),'旧日回声 1/8 · 下一段：「潮音洞的约定」（现在就能在铃谱里听） · 听齐 8 段，结局会不一样（铃音在守卫战评星和六地委托里得到）');assert.match(P.echoLine(1,nx,false,true),/\(ready in the Bell Score\)/);
- assert.equal(P.nextEcho(VIGNETTES,VIGNETTES.map(v=>v.id)),null);assert.equal(P.echoLine(8,null,true),'旧日回声 8/8 · 真结局已解锁');assert.match(P.echoLine(5,null,true,false,true),/结局会变.*回花园，暮铃每天会说起一件你们一起经历的事$/,'after an ending: the line says the ending can still change, plus the daily garden memory');
+ assert.equal(P.echoLine(1,nx,true),'暮铃还记得 1/8 段旧事 · 下一段：「潮音洞的约定」（动身去眠根林时） · 听齐了，结局会不一样');
+ assert.match(P.echoLine(1,nx,false),/^Luna remembers 1\/8 old days · next: "The Tide Cave promise" .* hear them all and the ending changes$/);
+ assert.equal(P.echoLine(1,nx,true,true),'暮铃还记得 1/8 段旧事 · 下一段：「潮音洞的约定」（现在就能在铃谱里听） · 听齐了，结局会不一样');assert.match(P.echoLine(1,nx,false,true),/\(ready in the Bell Score\)/);
+ assert.equal(P.nextEcho(VIGNETTES,VIGNETTES.map(v=>v.id)),null);assert.equal(P.echoLine(8,null,true),'暮铃还记得 8/8 段旧事 · 真结局已解锁');assert.match(P.ENDINGS.true.text[0],/这次你来摇，我来答/,'canon B-04/E-03: you ring, Luna answers');assert.match(P.echoLine(5,null,true,false,true),/结局会不一样.*回花园，暮铃每天会说起一件你们一起经历的事$/,'after an ending: the line says the ending can still change, plus the daily garden memory');
 });
 
 // A tiny fake DOM: enough for shell(), el() and the cards.

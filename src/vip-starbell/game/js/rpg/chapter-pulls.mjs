@@ -9,7 +9,7 @@ const WHO={yahe:["芽禾 · 眠根林的小园丁","Fern · Rootsleep's little g
 // The scene that ends each chapter, in story order; lit = bells awake after it.
 export const CHAPTERS=Object.freeze([
  Object.freeze({id:"forest",end:"forest:R-04",lit:2,title:["第二章 眠根林 · 第二座古铃醒了","Chapter 2 · Rootsleep · the second bell wakes"],
-  answer:P(WHO.yahe,"摇一下，回一声。你的小铃和暮铃的铃坠，一直是这样说话的。","One ring, one answer. Your little bell and Luna's pendant have always talked like that."),
+  answer:P(WHO.yahe,"摇一下，回一声。以前，你的小铃和暮铃的铃坠，就是这样说话的。","One ring, one answer. That is how your little bell and Luna's pendant used to talk."),
   reveal:P(WHO.muling,"六座古铃以前一呼一应，直到七年前那晚——……没什么。","The six bells used to answer each other, until that night seven years ago… Never mind."),
   question:["说到七年前，暮铃就停住了。她的铃坠，为什么总跟你的小铃一起响？","Luna stops whenever seven years ago comes up. Why does her pendant always ring with your little bell?"]}),
  Object.freeze({id:"forge",end:"forge:E-04",lit:3,title:["第三章 千灯城 · 第三座古铃醒了","Chapter 3 · Lantern City · the third bell wakes"],
@@ -41,17 +41,17 @@ export const ENDING_SCENE="epilogue:E-03";
 export const ENDINGS=Object.freeze({
  dim:Object.freeze({min:0,title:["结局一 · 门外的一声","Ending 1 · One note at the gate"],text:["六地的猫都回了家。暮铃攥着你给的钥匙，在门口站了好久，才轻轻走进来。你们之间那七年，还有好多回声没听过。她把多带的一罐罐头推给你：「没关系。我们慢慢听。」","Every cat in the six lands is home. Luna holds the key you gave her and stands at the gate a long while before she steps in. So many Echoes of your seven years are still unheard. She pushes her spare can towards you. \"It's all right. We'll listen slowly.\""]}),
  home:Object.freeze({min:4,title:["结局二 · 回家","Ending 2 · Home"],text:["六地的猫都回了家。暮铃用你给的钥匙进了花园，和你在铃架下坐了一下午，说起你们听过的那些从前。还没听的几段，她说：「明天接着听。」","Every cat in the six lands is home. Luna lets herself into the garden with the key you gave her and sits with you under the bell frame all afternoon, talking over the Echoes you have heard. The ones still unheard? \"Tomorrow,\" she says."]}),
- true:Object.freeze({min:8,title:["真结局 · 花园里的两声","True ending · Two notes in the garden"],text:["八段从前，你们一段不落地听完了。第二天一早，暮铃用你给的钥匙推开花园的门，先响的是铃坠。叮。你摇了摇小铃，回了一声。她笑了：「说好的，这回我先摇，你来答。」","You two have heard all eight Echoes, every one. Next morning Luna opens the garden gate with the key you gave her, and the pendant rings first. Ding. You shake your little bell and answer. She smiles. \"Like we promised. This time I ring, and you answer.\""]})
+ true:Object.freeze({min:8,title:["真结局 · 花园里的两声","True ending · Two notes in the garden"],text:["八段从前，你们一段不落地听完了。第二天一早，暮铃用你给的钥匙推开花园的门，你摇了一下小铃——叮。她的铃坠，回了一声。她笑了：「说好的，这次你来摇，我来答。」","You two have heard all eight Echoes, every one. Next morning Luna opens the garden gate with the key you gave her, You shake your little bell. Ding. Her pendant answers. She smiles. \"Like we promised. This time you ring, and I answer.\""]})
 });
 export const ECHO_TOTAL=8;
 export function endingFor(heard){const n=heard|0;return n>=ENDINGS.true.min?"true":n>=ENDINGS.home.min?"home":"dim";}
 // What the player still has to hear, shown on every chapter card, the ending card and the title.
 // ready: the next Echo can be heard now (its scene is done), so the line says where instead of when.
 export function echoLine(heard,next,isZh,ready=false,ended=false){const n=Math.max(0,Math.min(ECHO_TOTAL,heard|0)),left=ECHO_TOTAL-n;
- const base=isZh?"旧日回声 "+n+"/"+ECHO_TOTAL:"Echoes of Before "+n+"/"+ECHO_TOTAL;
+ const base=isZh?"暮铃还记得 "+n+"/"+ECHO_TOTAL+" 段旧事":"Luna remembers "+n+"/"+ECHO_TOTAL+" old days";
  const daily=ended?(isZh?" · 回花园，暮铃每天会说起一件你们一起经历的事":" · back in the garden, Luna brings up one day you shared, each day"):"";
  if(!left)return base+(isZh?" · 真结局已解锁":" · true ending unlocked")+daily;
- const tail=ended?(isZh?" · 听齐 8 段，结局会变（铃音在守卫战评星和六地委托里得到）":" · hear all 8 and the ending changes (chimes come from guardian stars and land requests)"):(isZh?" · 听齐 8 段，结局会不一样（铃音在守卫战评星和六地委托里得到）":" · hear all 8 and the ending changes (chimes come from guardian stars and land requests)");
+ const tail=isZh?" · 听齐了，结局会不一样":" · hear them all and the ending changes";
  const where=ready?(isZh?"现在就能在铃谱里听":"ready in the Bell Score"):null;
  return base+(next?(isZh?" · 下一段：「"+next.title[0]+"」（"+(where||next.hint[0])+"）":" · next: \""+next.title[1]+"\" ("+(where||next.hint[1])+")"):"")+tail+daily;}
 // The next Echo to aim for: the first one not heard yet, in story order.
