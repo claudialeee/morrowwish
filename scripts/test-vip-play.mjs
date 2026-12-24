@@ -1,9 +1,10 @@
-// Real play of the VIP and public versions of the isolated games: each run plays until the game itself saves
-// progress, reloads, and checks the game restored it. VIP runs also prove isolation: every storage call reaching
-// Web Storage is mwvip: (or a shared language key), pre-seeded public saves stay untouched, nothing loads from
-// outside /vip/content/<slug>/, and nothing is posted to /api/.
+// Real play of the VIP and public versions of the isolated games (and VIP Starbell when named): each run plays until the
+// game itself saves progress, reloads, and checks the game restored it. VIP runs also prove isolation: every storage call
+// reaching Web Storage is mwvip: (or a shared language key; VIP Starbell: its VIP-named keys, plus reads of the four studio
+// sound keys, see VIP_OWN), pre-seeded public saves stay untouched, nothing loads from outside /vip/content/<slug>/, and
+// nothing is posted to /api/. A run with no rows (every pick skipped) fails.
 // Env: PLAY_ORIGIN (default http://127.0.0.1:8791), MW_VIP_DEV_CODE or VIP_LOCAL_CODE (VIP login: the code the local harness was started with; never printed),
-// PLAY_MODES=vip,public  PLAY_GAMES=<slugs>  PLAY_VIEWS=desktop,390,320  PLAY_LANGS=en,zh  PLAY_OUT=test-results/vip-play
+// PLAY_MODES=vip,public  PLAY_GAMES=<slugs> (default: the isolated games; starbell runs only when named)  PLAY_VIEWS=desktop,390,320  PLAY_LANGS=en,zh  PLAY_OUT=test-results/vip-play
 import fs from "node:fs";
 import path from "node:path";
 import {chromium} from "playwright";
@@ -19,17 +20,39 @@ const out=process.env.PLAY_OUT||"test-results/vip-play";fs.mkdirSync(out,{recurs
 const SHARED=new Set(["morrowwish.language","mw:lang"]),SENTINEL="PUBLIC-SENTINEL";
 const SAVE_KEYS={"cat-bond":"catbond_save_v1","pawsibly-innocent":"pawsibly-innocent-save-v1","elsewhere":"elsewhere_life_gallery_v5",
   "flip-dash":"arcade-high-flip-dash","parcel-panic":"arcade-high-parcel-panic","pocket-aquarium":"mw:pocket-aquarium:best-v2","tiny-town":"morrowwish-audio-enabled"};
-const PUBLIC_SENTINELS=[...new Set([...Object.values(SAVE_KEYS),"elsewhere.music.enabled","elsewhere.effects.enabled","mw:mini-achievements-v1:flip-dash","mw:mini-achievements-v1:pocket-aquarium","mw:pocket-aquarium:journey-v1","morrowwish-audio-enabled","morrowwish-music-enabled","morrowwish-universal-music","morrowwish-cat-music-enabled","arcade-visitor-v2","arcade-metrics-flip-dash","lab-muted"])];
+// VIP Starbell keeps its own VIP-named keys (the Worker rewrites starbell_web_catbond_ to starbell_vip_catbond_), not mwvip:
+// ones, and its copy of the studio sound code reads the site-wide sound keys (STUDIO): those are reported apart and allowed
+// only as localStorage reads (any other call on one is unprefixed); they are public sentinels too. Public Starbell saves are sentinels.
+// VIP_ONLY games have no public run here.
+const VIP_OWN={starbell:/^(starbell_vip_|starbell-vip-|sb-vip-)/},VIP_ONLY=new Set(["starbell"]);
+const STUDIO=new Set(["morrowwish-audio-enabled","morrowwish-music-enabled","morrowwish-universal-fx","morrowwish-universal-music"]);
+const vipOwned=(slug,k)=>VIP_OWN[slug]?VIP_OWN[slug].test(k):k.startsWith("mwvip:");
+const PUBLIC_SENTINELS=[...new Set([...Object.values(SAVE_KEYS),...STUDIO,"starbell_web_catbond_save_v1","starbell_web_catbond_save_slots_v1","starbell_web_catbond_active_slot_v1","elsewhere.music.enabled","elsewhere.effects.enabled","mw:mini-achievements-v1:flip-dash","mw:mini-achievements-v1:pocket-aquarium","mw:pocket-aquarium:journey-v1","morrowwish-audio-enabled","morrowwish-music-enabled","morrowwish-universal-music","morrowwish-cat-music-enabled","arcade-visitor-v2","arcade-metrics-flip-dash","lab-muted"])];
 const SESSION_SENTINELS=["mw:play-feedback-session:flip-dash","morrowwish-session-campaign","elsewhere_session_v1"];
 
 const tap=async(page,loc,touch)=>{await loc.waitFor({state:"visible",timeout:20000});await (touch?loc.tap():loc.click());};
 // Game-specific play: drive real UI input until the game writes its own save, and a reload check that the
 // game read it back. Read-only page state is used only to locate targets and verify outcomes.
-// VIP Pawsibly is the real-time "Act innocent" game (act.js). Real keyboard play: steer tile by tile to every fish, then every
-// item, then the cat flap; let go of every key while seen (or a sighting is pending) until the owner believes the cat. A caught or
-// timed-out run is retried with the real Retry button (up to 6 runs) until the cat escapes, which saves best stars and unlocks
-// room 2. The reload check opens the real Menu and reads the room list the game built from its save.
-async function playPawsiblyAct(page){
+// VIP Pawsibly is the real-time "Act innocent" game (act.js). A fresh save opens room 1 on the guided first minute (walk, freeze,
+// steal), where only the glowing target reacts and the clock is frozen, so the run first plays it as a new player does: tap (touch)
+// or click (desktop) the glowing tile, and tap the real Freeze button when the guide waits for it. Then real keyboard play: steer
+// tile by tile to every fish, then every item (not in a fish-only room, where walking never knocks one), then the cat flap; let go
+// of every key while seen (or a sighting is pending) until the owner believes the cat. A caught or timed-out run is retried with
+// the real Retry button (up to 6 runs) until the cat escapes, which saves best stars and unlocks room 2; a run still going after
+// 110 s fails with its state, never by clicking a Retry button that is not on screen. The reload check opens the real Menu and
+// reads the room list the game built from its save.
+async function pawsiblyTutorial(page,touch,T,tut,last){
+  if(tut.wait){const fb=page.locator("#freezeBtn");if(await fb.isEnabled())await (touch?fb.tap({timeout:2000}):fb.click({timeout:2000})).catch(()=>{});return last} // the guide may auto-freeze first
+  if(tut.step==="freeze"&&tut.turned)return last; // the owner looks, then turns away on its own
+  const walk=await page.evaluate(t=>eval(t).walk(),T),d=walk?.dest;
+  if(d&&Math.floor(d.x)===tut.target.x&&Math.floor(d.y)===tut.target.y)return last; // already walking there
+  if(Date.now()-last<2500)return last;
+  const pt=await page.evaluate(([x,y])=>{const r=document.getElementById("board").getBoundingClientRect(),tall=document.documentElement.classList.contains("pi-tall");
+    return tall?{x:r.left+y/7*r.width,y:r.top+x/10*r.height}:{x:r.left+x/10*r.width,y:r.top+y/7*r.height}},[tut.target.x+.5,tut.target.y+.5]); // portrait boards are drawn transposed
+  if(touch)await page.touchscreen.tap(pt.x,pt.y);else await page.mouse.click(pt.x,pt.y);
+  return Date.now();
+}
+async function playPawsiblyAct(page,touch){
   const T="window.__PAWSIBLY_TEST__";
   const bfs=(grid,from,goal)=>{const W=grid[0].length,H=grid.length,k=(x,y)=>y*W+x,prev=new Map([[k(from.x,from.y),-1]]),q=[from];let end=null;
     while(q.length){const p=q.shift();if(goal(p)){end=p;break}for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n={x:p.x+dx,y:p.y+dy};
@@ -37,13 +60,14 @@ async function playPawsiblyAct(page){
     if(!end)return null;const path=[];let c=k(end.x,end.y);while(c!==-1){path.unshift({x:c%W,y:Math.floor(c/W)});c=prev.get(c)}return path};
   let held=null;const hold=async key=>{if(held===key)return;if(held)await page.keyboard.up(held);held=key;if(key)await page.keyboard.down(key)};
   for(let run=0;run<6;run++){
-    const t0=Date.now();
+    const t0=Date.now();let s=null,tapped=0;
     while(Date.now()-t0<110000){
-      const s=await page.evaluate(t=>{const g=eval(t).getState(),C=eval(t).cfg,sw=g.fish.every(f=>f.taken)&&g.items.every(i=>i.state==="broken");
+      s=await page.evaluate(t=>{const g=eval(t).getState(),C=eval(t).cfg,sw=g.fish.every(f=>f.taken)&&g.items.every(i=>i.state==="broken");
         return {done:g.done,result:g.result&&{kind:g.result.kind,stars:g.result.stars},seen:g.seen,pending:g.pending,watch:g.owner.watch,time:g.time,got:g.got,cat:{x:g.cat.x,y:g.cat.y},door:g.door,grid:g.grid.map(r=>r.join("")),
-          short:Math.max(0,Math.ceil(C.stars[0]/C.flap)-g.score-(sw?C.timeBonus*Math.max(0,Math.floor(C.time-g.time)):0)),
-          fish:g.fish.filter(f=>!f.taken).map(f=>({x:f.x,y:f.y})),items:g.items.filter(i=>i.state==="shelf").map(i=>({x:i.x,y:i.y,shelf:i.shelf}))}},T);
+          short:Math.max(0,Math.ceil(C.stars[0]/C.flap)-g.score-(sw?C.timeBonus*Math.max(0,Math.floor(C.time-g.time)):0)),tut:eval(t).tutorial(),
+          fish:g.fish.filter(f=>!f.taken).map(f=>({x:f.x,y:f.y})),items:C.fishOnly?[]:g.items.filter(i=>i.state==="shelf").map(i=>({x:i.x,y:i.y,shelf:i.shelf}))}},T);
       if(s.done){await hold(null);if(s.result.kind==="escape")return actProgress(page,s.result);break}
+      if(s.tut&&!s.tut.done){await hold(null);tapped=await pawsiblyTutorial(page,touch,T,s.tut,tapped);await page.waitForTimeout(150);continue}
       if(s.seen||s.pending!==null||s.watch){await hold(null);await page.waitForTimeout(60);continue}
       const ct={x:Math.floor(s.cat.x),y:Math.floor(s.cat.y)};
       let goals=s.fish.length?s.fish.map(f=>({x:f.x,y:f.y,shelf:false})):s.items;
@@ -54,7 +78,9 @@ async function playPawsiblyAct(page){
       const w=best.p.length>1?{x:best.p[1].x+.5,y:best.p[1].y+.5}:{x:best.g.x,y:best.g.y},dx=w.x-s.cat.x,dy=w.y-s.cat.y;
       await hold(Math.abs(dx)>Math.abs(dy)?(dx>0?"ArrowRight":"ArrowLeft"):(dy>0?"ArrowDown":"ArrowUp"));await page.waitForTimeout(40);
     }
-    await hold(null);await page.locator("#retryResult").click();await page.waitForTimeout(400);
+    await hold(null);
+    if(!s?.done)throw new Error("pawsibly act: run "+(run+1)+" not over after 110 s ("+JSON.stringify({tut:s?.tut&&{step:s.tut.step,wait:s.tut.wait,turned:s.tut.turned},time:s?.time,got:s?.got,short:s?.short,cat:s?.cat})+")");
+    await tap(page,page.locator("#retryResult"),touch);await page.waitForTimeout(400);
   }
   throw new Error("pawsibly act: no escape in 6 runs");
 }
@@ -145,7 +171,7 @@ const PLAY={
   },
   async "pawsibly-innocent"(page,touch,mode){
     await page.waitForFunction(()=>!!window.__PAWSIBLY_TEST__,null,{timeout:30000});
-    if(mode==="vip")return playPawsiblyAct(page);
+    if(mode==="vip")return playPawsiblyAct(page,touch);
     const keys=["ArrowRight","ArrowRight","ArrowUp","ArrowLeft","ArrowDown","ArrowDown","ArrowDown","ArrowDown","ArrowRight","ArrowRight","ArrowRight","ArrowRight","ArrowRight","ArrowUp","ArrowDown","ArrowRight","ArrowRight"];
     for(const k of keys){
       if(await page.evaluate(()=>window.__PAWSIBLY_TEST__.getState().done))break;
@@ -234,6 +260,7 @@ const PLAY={
       return worlds>0&&await p.locator("#home .album-world").count()===worlds;
     }};
   },
+  async starbell(page,touch){return playStarbellFirst(page,touch);},
   async "flip-dash"(page,touch){return arcade(page,touch,"flip-dash");},
   async "parcel-panic"(page,touch){return arcade(page,touch,"parcel-panic");},
   async "pocket-aquarium"(page,touch){
@@ -260,6 +287,60 @@ const PLAY={
       return !!save?.days?.[1]&&met>=2&&await p.locator(".codex > div:not(.unknown)").count()===met;}};
   }
 };
+// VIP Starbell (its own copy, src/vip-starbell/game; not an isolated game, so it runs only when PLAY_GAMES names it, VIP mode
+// only) plays its first screens as a new player: New Adventure, the three garden-bell beats (never Skip), "Fight it" and the
+// pre-fight lines, then fight 1 for real: tap Dodge (Space on desktop) at the practice ring and as each lunge closes, and Fluff
+// Attack (J) between lunges, until the result card. Touch taps go to the button's centre, because the coach pulse keeps the
+// Dodge button moving and Playwright's stability wait would never let a locator tap through. It FAILS unless the fight is won
+// (vipRpg.firstWin) within 150 s. The reload check uses the title's Continue Story and the save slot, as a returning player.
+async function playStarbellFirst(page,touch){
+  const S=()=>page.evaluate(()=>{const s=window.State?.S||{},me=(s.cats||[]).find(c=>c.protagonist);
+    return {firstWin:s.vipRpg?.firstWin||0,won:me?.battlesWon||0,tutorialDone:!!s.tutorialDone,completed:(s.resonance?.completed||[]).length}});
+  // The fight reads held keys once per frame (game.js keydown/keyup set this.keys), so a key is held 90 ms, as a finger would.
+  const press=async(sel,key)=>{if(!touch){await page.keyboard.down(key);await page.waitForTimeout(90);return page.keyboard.up(key)}const b=await page.locator(sel).first().boundingBox();if(b)await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2)};
+  await page.waitForFunction(()=>!!window.__game&&!!window.State,null,{timeout:30000});
+  await tap(page,page.locator("#intro-start"),touch);
+  const slot=page.locator("#intro-slot-panel.is-open #intro-slot-list [data-slot]:not([disabled])").first();
+  const shows=(l,ms)=>l.waitFor({state:"visible",timeout:ms}).then(()=>true,()=>false); // isVisible() does not wait
+  if(await shows(slot,2500))await tap(page,slot,touch);
+  const beat=page.locator("#cb-player-first-intro button:visible").filter({hasNotText:/^\s*(Skip|跳过)\s*$/}).first();
+  for(let i=0;i<6&&await shows(beat,i?3000:8000);i++){await tap(page,beat,touch);await page.waitForTimeout(1200)}
+  const end0=Date.now()+40000;
+  while(Date.now()<end0&&await page.evaluate(()=>__game.scene!=="battle")){
+    const next=page.locator("#cb-traveler-encounter .cb-encounter-next:visible").first(),line=page.locator("#panel.open .prebattle-dialog").first();
+    if(await next.isVisible().catch(()=>false))await tap(page,next,touch);else if(await line.isVisible().catch(()=>false))await tap(page,line,touch);
+    await page.waitForTimeout(700);
+  }
+  if(!await page.evaluate(()=>__game.scene==="battle"))throw new Error("starbell: fight 1 never started");
+  const end=Date.now()+150000;let lastDodge=0;
+  while(Date.now()<end&&await page.evaluate(()=>__game.scene==="battle"&&!__game.battle?.done)){
+    const st=await page.evaluate(()=>{const b=__game.battle;if(!b)return {gone:true};const c=b.coach,L=b.regionalCombat?.lunge,me=b.me?.();
+      const on=id=>{const el=document.getElementById(id);if(!el||el.hidden||el.disabled)return false;const r=el.getBoundingClientRect(),cs=getComputedStyle(el);return r.width>0&&r.height>0&&cs.visibility!=="hidden"&&cs.display!=="none"};
+      return {coach:c?.steps?.[c.i]?.key||null,open:!!b._vipLungeOpen,L:L&&{ph:L.phase,t:L.t||0},cd:me?.dodgeCd||0,dodge:on("mv-dodge"),basic:on("mv-basic")}});
+    if(st.gone){await page.waitForTimeout(200);continue} // the fight is closing
+    let did=false;
+    if(st.dodge&&st.coach==="dodge"&&Date.now()-lastDodge>900)did=true; // the practice ring: a second try always counts
+    else if(st.dodge&&st.open&&st.L&&(st.L.ph==="dash"||st.L.ph==="glow"&&st.L.t<=.3)&&st.cd<=0)did=true; // the ring has closed in
+    if(did){await press("#mv-dodge","Space");lastDodge=Date.now()}else if(st.basic&&!st.open)await press("#mv-basic","j");
+    await page.waitForTimeout(did?120:60);
+  }
+  // firstWin is written when the win card shows (win-card.mjs), a moment after the fight object is done.
+  await page.waitForFunction(()=>!!window.State?.S?.vipRpg?.firstWin,null,{timeout:15000}).catch(()=>{});
+  const won=await S();
+  if(!won.firstWin)throw new Error("starbell: fight 1 not won (no firstWin; lost, or still on after 150 s) ("+JSON.stringify(won)+")");
+  await tap(page,page.locator(".rc-go").first(),touch);await page.waitForTimeout(1500);
+  const progress=await S();
+  return {storageKey:"starbell_vip_catbond_save_v1",progress,async restored(p){
+    await tap(p,p.locator("#intro-continue"),touch); // shown only when a readable save slot exists
+    await tap(p,p.locator("#intro-slot-list [data-slot]:not([disabled])").first(),touch);
+    await p.waitForFunction(()=>!document.querySelector("#intro-slot-panel.is-open")&&!!window.State?.S?.gameStarted,null,{timeout:20000});await p.waitForTimeout(1500);
+    const now=await p.evaluate(()=>{const s=window.State.S,me=(s.cats||[]).find(c=>c.protagonist);
+      return {firstWin:s.vipRpg?.firstWin||0,won:me?.battlesWon||0,tutorialDone:!!s.tutorialDone,completed:(s.resonance?.completed||[]).length}});
+    const intro=await p.locator("#cb-player-first-intro:visible").count();
+    progress.reload={...now,intro};
+    return progress.firstWin===1&&progress.won>=1&&progress.tutorialDone&&JSON.stringify(now)===JSON.stringify({firstWin:progress.firstWin,won:progress.won,tutorialDone:progress.tutorialDone,completed:progress.completed})&&intro===0;
+  }};
+}
 // VIP Elsewhere opens on the Moon life: tap the ringed target or the bar's primary button, else a choice, until an ending.
 async function playElsewhereMoon(page,touch){
   // elsewhere-story-3: the lobby's main button follows the story thread (the first unlived life), so the Moon life is
@@ -341,6 +422,7 @@ const results=[],failures=[];
 try{
   for(const mode of modes)for(const slug of games)for(const view of views)for(const lang of langs){
     const label=[mode,slug,view,lang].join("-"),vp=VIEWS[view],touch=!!vp.hasTouch;
+    if(mode!=="vip"&&VIP_ONLY.has(slug)){console.log("SKIP "+label+" (VIP-only player)");continue;}
     const ctx=await browser.newContext({viewport:{width:vp.width,height:vp.height},isMobile:!!vp.isMobile,hasTouch:touch,deviceScaleFactor:1,locale:lang==="zh"?"zh-CN":"en-US"});
     if(mode==="vip")await ctx.addCookies([await vipCookie()]);
     // Installed before page scripts; the VIP guard wraps it, so it sees the key that actually reaches storage.
@@ -362,9 +444,10 @@ try{
       const resp=await page.goto(base+"?lang="+lang,{waitUntil:"domcontentloaded",timeout:45000});res.status=resp?.status();
       await page.waitForTimeout(1500);
       res.htmlLang=await page.evaluate(()=>document.documentElement.lang);
+      if(!PLAY[slug])throw new Error("no player for "+slug);
       const played=await PLAY[slug](page,touch,mode);res.progress=played.progress;
       await page.waitForTimeout(600);
-      const key=(mode==="vip"?"mwvip:":"")+(played.key||played.saveKey||SAVE_KEYS[slug]);
+      const key=played.storageKey||(mode==="vip"?"mwvip:":"")+(played.key||played.saveKey||SAVE_KEYS[slug]);
       const raw=await page.evaluate(k=>window.__mwRaw.get.call(localStorage,k),key);res.savedKey=key;res.savedBytes=raw?.length||0;
       await page.screenshot({path:path.join(out,label+".png")});
       await page.reload({waitUntil:"domcontentloaded",timeout:45000});await page.waitForTimeout(1500);
@@ -373,7 +456,10 @@ try{
       const keyOf=t=>t.split(":").slice(2).join(":");
       res.storageKeys=[...new Set(trace.map(keyOf))].sort();
       if(mode==="vip"){
-        res.unprefixed=res.storageKeys.filter(k=>!k.startsWith("mwvip:")&&!SHARED.has(k));
+        // VIP_OWN games may only READ the studio sound keys from localStorage; any other call on one counts as unprefixed.
+        const readOnly=k=>trace.every(t=>keyOf(t)!==k||t==="local:getItem:"+k);
+        res.unprefixed=res.storageKeys.filter(k=>!vipOwned(slug,k)&&!SHARED.has(k)&&!(VIP_OWN[slug]&&STUDIO.has(k)&&readOnly(k)));
+        if(VIP_OWN[slug])res.studioShared=res.storageKeys.filter(k=>STUDIO.has(k));
         res.publicChanged=await page.evaluate(([l,s,v])=>[...l.filter(k=>window.__mwRaw.get.call(localStorage,k)!==v),...s.filter(k=>window.__mwRaw.get.call(sessionStorage,k)!==v).map(k=>"session:"+k)],[PUBLIC_SENTINELS,SESSION_SENTINELS,SENTINEL]);
       }else res.vipKeys=res.storageKeys.filter(k=>k.startsWith("mwvip:"));
     }catch(e){errors.push("play: "+String(e.message||e).split("\n")[0].slice(0,240));await page.screenshot({path:path.join(out,label+"-fail.png")}).catch(()=>{});}
@@ -384,5 +470,5 @@ try{
   }
 }finally{await browser.close();}
 fs.writeFileSync(path.join(out,"results.json"),JSON.stringify(results,null,1));
-console.log(results.length+" runs, "+failures.length+" failed"+(failures.length?": "+failures.join(", "):""));
-if(failures.length)process.exitCode=1;
+console.log(results.length+" runs, "+failures.length+" failed"+(failures.length?": "+failures.join(", "):"")+(results.length?"":" (no runs: every pick was skipped)"));
+if(failures.length||!results.length)process.exitCode=1;
