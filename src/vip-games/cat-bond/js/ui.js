@@ -3250,7 +3250,9 @@ const UI = {
       return;
     }
     this.panel('<span class="card-close">×</span><h2 class="center">'+
-      (battle?.vipGaveUp?(en?"You stepped back. It's still watching you.":'你先撤了，它还在原地看着你。')
+      // On the map the cat stays where it was (worldmap.js resumes it); a yard bush cat is gone once found, so say so there.
+      (battle?.vipGaveUp?(exploring?(en?"You stepped back. It's still watching you.":'你先撤了，它还在原地看着你。')
+        :(en?'You stepped back. It slipped away. Tap 🌿 to look for another cat.':'你先撤了。它溜回草丛深处了，点 🌿 再找一只吧。'))
         :(en?'The wild cat got away':'野生猫猫跑掉了'))+'</h2>'+
       this.battleRecoveryMarkup(recovery)+
       '<p class="sub retry-tip">'+this.battlePrepEsc(battle?.team?.some(f=>!f.alive)?(en?'A starter went down. Recover in the yard and put a strong counter in the first two slots.':'有首发猫咪倒下。先回庭院恢复，再将属性克制猫调到首发。'):battle? (en?'Try timing Q/E when its guard is weak, and bring a counter-element starter.':'在野猫韧性降低时使用 Q/E 破防，并让属性克制猫首发。'):'')+'</p>'+
