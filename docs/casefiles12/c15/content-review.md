@@ -19,5 +19,13 @@ Task cf-resrc-c15: a backup 第12案 on a richer, rarely adapted suspense story,
 - P-a: 小顺子 (alone), the cloaked woman and 大姑 (hiring help) are live into act 3.
 - P-b: both final questions are the twist (the "body" is the drunk 三爷; he is alive in the 赵家 back yard).
 - P-c: the ending only strings card facts.
-- P-e (new rule): key unique longest 2, unique shortest 2. The old per-question check flags those 4 until cf-casefiles-length-check lands.
-- P-f: tag 民国｜命案疑云, shelf 反常谜面; the cover is still the old one (PROMPTS.md has the new prompt). Readers who know Chekhov name the source from the Swedish match in act 1; none could from the title, tag or hook.
+- P-e (per-case rule, now in the content check via cf-casefiles-length-check): key unique longest 2, unique shortest 2; pass.
+- P-f: tag 民国｜命案疑云, shelf 反常谜面; the case has its own twelve-case placeholder cover (no people, no text, no match); PROMPTS.md has the final-art prompt. Readers who know Chekhov name the source from the Swedish match in act 1; none could from the title, tag or hook.
+
+## Code review fixes (after the reader rounds)
+- act-3 A card retitled 一盒火柴的去向 (old title was in the shared scene: partner leak).
+- 陈承审 identity no longer names suspects before act 1.
+- Dried mud marks on the brick strip from the lilac to the window and on to the fence gap (the visitor stood in mud).
+- 赵太太 往常一滴酒不沾 (wine-shop line), so the daily liquor is for someone else.
+- 二甲2: the second 钉不死 option replaced by 钉得死庞管家 (refuted by 王妈 and the fear on his card).
+- 一乙1: the staging option replaced by 三爷醉糊涂了随手扔出去 (refuted by the trampled mud and the shouting 叶福 heard).
