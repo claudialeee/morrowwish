@@ -368,13 +368,25 @@ try{
     await q.waitForTimeout(1500);const up=await q.$$eval("#tank .pop",els=>els.map(e=>[e.textContent,getComputedStyle(e).opacity]));
     check("aquarium-12 #14: with reduced motion the miss pop fades in place (no float) and is still up at 1.5 s",seen&&an.length>0&&an.every(a=>a!=="floatLong"&&a!=="float")&&up.some(([t,a])=>/^Missed/.test(t)&&+a>.3),JSON.stringify({seen,an,up}));
     await o.ctx.close();}});
-  // aquarium-13 (scorer A aquarium-18105a57 R1): on Day 4 at 320x568 the food line stays fully on screen with the D16 full-pay countdown up
+  // aquarium-13 (scorer A aquarium-18105a57 R1 and its class): at 320x568, on every Grow day in en and zh, the play lines (top bar, food line,
+  // Trade and Show when up) are fully on screen; Day 4's food line with every order chip stays on screen while the full-pay countdown shows
   await sec("aquarium-13",async keep=>{const A4=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+   const offs=q=>q.evaluate(()=>{const R=s=>{const e=document.querySelector(s);if(!e||e.hidden||!e.getClientRects().length||getComputedStyle(e).visibility!=="visible")return null;const r=e.getBoundingClientRect();return {s,t:(e.textContent||"").trim().slice(0,60),top:Math.round(r.top),bot:Math.round(r.bottom)};};
+    const all=[".hud","#stock","#tradeBtn","#showBtn"].map(R).filter(Boolean);return {all,off:all.filter(x=>x.top<0||x.bot>innerHeight),st:window.__PA_DEBUG__.state(),vh:innerHeight};});
    for(const [lang,picks] of [["en",[0,2]],["en",[1,2]],["en",[0,1]],["zh",[0,2]]]){const o=await newPage({save:{...GS([3,3,3],A4),shells:60},lang,viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);
     await q.waitForSelector("#overlay .g-card");for(const k of picks)await q.click(`#overlay .g-card[data-card='${k}']`);await q.click("#growStart");await q.waitForTimeout(1500);
     const m=await q.evaluate(()=>{const e=document.getElementById("stock"),r=e.getBoundingClientRect(),s3=document.getElementById("gStar3Hud");return {t:e.textContent,top:Math.round(r.top),bot:Math.round(r.bottom),h:Math.round(r.height),vh:innerHeight,cd:s3&&!s3.hidden&&getComputedStyle(s3).visibility==="visible"?s3.textContent:""};});
     check(`aquarium-13 R1 (${lang} 320x568, Day 4 picks ${picks}): the food line with every order chip is fully on screen while the full-pay countdown shows`,m.top>=0&&m.bot<=m.vh&&/\d/.test(m.cd)&&(lang==="en"?/^Food 11 scoops · /:/^鱼食 11 勺 · /).test(m.t),JSON.stringify(m));
-    await o.ctx.close();}});
+    await o.ctx.close();}
+   // the class: Days 1-12, en and zh, 320x568, 1.5 s into play (board days pick their first and last card)
+   for(const lang of ["en","zh"]){const bad=[];let n=0;for(let d=0;d<12;d++){const o=await newPage({save:{...GS(Array(d).fill(3),A4),shells:60},lang,viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);
+     if(!(await q.locator("#overlay .g-card").count()))await q.click(`#overlay .gday[data-i='${d}']`);await q.waitForTimeout(400);
+     const nc=await q.locator("#overlay .g-card").count();if(nc){await q.click("#overlay .g-card[data-card='0']");if(nc>2)await q.click(`#overlay .g-card[data-card='${nc-1}']`);await q.click("#growStart");}
+     await q.waitForTimeout(400);if((await q.evaluate(()=>window.__PA_DEBUG__.state()))!=="playing"){const b=await q.locator("#sea").boundingBox();await q.mouse.click(b.x+5,b.y+5);}
+     await q.waitForTimeout(1500);const m=await offs(q);if(m.st==="playing")n++;if(m.st!=="playing"||m.off.length||!m.all.some(x=>x.s==="#stock"))bad.push({day:d+1,...m,all:undefined,stock:m.all.find(x=>x.s==="#stock")});
+     if(d===0){await GD(q,"setRun",{stock:9});await fillDay1(q);await q.waitForTimeout(500);const m2=await offs(q);if(!m2.all.some(x=>x.s==="#showBtn")||m2.off.length)bad.push({day:"1 Show",off:m2.off,all:m2.all});}
+     await o.ctx.close();}
+    check(`aquarium-13 class (${lang} 320x568): on all 12 Grow days the top bar, the food line and Trade/Show (when up) are fully on screen in play`,n===12&&bad.length===0,JSON.stringify({n,bad:bad.slice(0,6)}));}});
   // A sale on the finale card redraws the upgrade line with the new shells (the keep row and the line never disagree).
   await sec("finale sale redraws the upgrade line",async keep=>{const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
    const {ctx,page,errors}=await newPage({save:GS([1,1,1,1,1,1,1,1,1,1,1],alb),viewport:{width:390,height:844}});keep(ctx);page.setDefaultTimeout(5000);
