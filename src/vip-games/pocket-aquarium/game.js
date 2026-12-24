@@ -739,8 +739,8 @@ const gCarry=()=>growData().carry||0,gBoardFood=b=>b.food+(b===G_BOARD[3]?gCarry
  const fish=[],cards=[];for(const k of pick){const c=b.cards[k],from=fish.length;fish.push(...ord(...c.lines));cards.push({k,reward:c.reward,from,to:fish.length});}
  return {...d,order:{fish,water:0},goal:fish.reduce((n,o)=>n+o.n,0),food:gBoardFood(b),bonus:i===3?null:d.bonus,board:cards};};}
 // test tank for the grow core checks
-Object.assign(T.en,{gBoardTitle:'Pick {k} of {n} orders',gBoardFood:'needs {f} scoops',gBoardPrize:'+{s} shells',gBoardSecs:'full pay within {t} s',gBoardRare:'album rare',gBoardStart:'Pick {k} to start',gBoardTomorrow:'Preview: pick here tomorrow (tap {b} first)',gBoardWon:'Orders paid: +{s} shells',gBoardMiss:'Order not filled: {o} (no +{s})',gBoardToday:'Food today: {d} scoops',gBoardLate:'Late: the {c} took over {t} s, paid half (+{s})',gBoardNb:'Neighbour\'s scoops: the {c} paid half (+{s})',gBoardStake:'An order you don\'t fill pays nothing and costs ★ Order.',gBetOk:'picked {s} scoops · food {d} · {n} spare',gBetTight:'Take it: only {n} scoop to spare (run out: {p} and no ★3)',gBetNone:'Take it: no spare scoop (run out: {p} and no ★3)',gPayHalf:'half pay',gPayOnly:'pays {s}',gBetShort:'picked {s} scoops · food {d} · {n} short · the {c} may not fill · −{r} shells',gBetStar:'and ★ Order'});
-Object.assign(T.zh,{gBoardTitle:'选 {k} 张订单（共 {n} 张）',gBoardFood:'要 {f} 勺',gBoardPrize:'+{s} 贝壳',gBoardSecs:'{t} 秒内满额',gBoardRare:'鱼册稀有',gBoardStart:'先选 {k} 张订单',gBoardTomorrow:'预览：明天在这里选（先点「{b}」）',gBoardWon:'订单报酬：+{s} 贝壳',gBoardMiss:'没备齐：{o}（少拿 +{s}）',gBoardToday:'今天鱼食 {d} 勺',gBoardLate:'超时：{c}超过 {t} 秒，只付一半（+{s}）',gBoardNb:'用了邻居的鱼食：{c}只付一半（+{s}）',gBoardStake:'没做完的单：拿不到它的贝壳，也没有 ★订单。',gBetOk:'已选 {s} 勺 · 今天 {d} · 余 {n}',gBetTight:'选它：只剩 {n} 勺余量（用完{p}，也没有\u00a0★3）',gBetNone:'选它：没有余量（用完{p}，也没有\u00a0★3）',gPayHalf:'只付一半',gPayOnly:'只付 {s}',gBetShort:'已选 {s} 勺 · 今天 {d} · 差 {n} · {c}可能做不完 · 少 {r} 贝壳',gBetStar:'还丢 ★订单'});
+Object.assign(T.en,{gBoardTitle:'Pick {k} of {n} orders',gBoardFood:'needs {f} scoops',gBoardPrize:'+{s} shells',gBoardSecs:'full pay within {t} s',gBoardRare:'album rare',gBoardStart:'Pick {k} to start',gBoardTomorrow:'Preview: pick here tomorrow (tap {b} first)',gBoardWon:'Orders paid: +{s} shells',gBoardMiss:'Order not filled: {o} (no +{s})',gBoardToday:'Food today: {d} scoops',gBoardLate:'Late: the {c} took over {t} s, paid half (+{s})',gBoardNb:'Neighbour\'s scoops: the {c} paid half (+{s})',gBoardStake:'An order you don\'t fill pays nothing and costs ★ Order.',gBoardTeach:'Each order pays shells: fill it within its seconds for full pay, late pays half.',gBetOk:'picked {s} scoops · food {d} · {n} spare',gBetTight:'Take it: only {n} scoop to spare (run out: {p} and no ★3)',gBetNone:'Take it: no spare scoop (run out: {p} and no ★3)',gPayHalf:'half pay',gPayOnly:'pays {s}',gBetShort:'picked {s} scoops · food {d} · {n} short · the {c} may not fill · −{r} shells',gBetStar:'and ★ Order'});
+Object.assign(T.zh,{gBoardTitle:'选 {k} 张订单（共 {n} 张）',gBoardFood:'要 {f} 勺',gBoardPrize:'+{s} 贝壳',gBoardSecs:'{t} 秒内满额',gBoardRare:'鱼册稀有',gBoardStart:'先选 {k} 张订单',gBoardTomorrow:'预览：明天在这里选（先点「{b}」）',gBoardWon:'订单报酬：+{s} 贝壳',gBoardMiss:'没备齐：{o}（少拿 +{s}）',gBoardToday:'今天鱼食 {d} 勺',gBoardLate:'超时：{c}超过 {t} 秒，只付一半（+{s}）',gBoardNb:'用了邻居的鱼食：{c}只付一半（+{s}）',gBoardStake:'没做完的单：拿不到它的贝壳，也没有 ★订单。',gBoardTeach:'每张单子付贝壳：在标的秒数内备齐就是满额，超时只付一半。',gBetOk:'已选 {s} 勺 · 今天 {d} · 余 {n}',gBetTight:'选它：只剩 {n} 勺余量（用完{p}，也没有\u00a0★3）',gBetNone:'选它：没有余量（用完{p}，也没有\u00a0★3）',gPayHalf:'只付一半',gPayOnly:'只付 {s}',gBetShort:'已选 {s} 勺 · 今天 {d} · 差 {n} · {c}可能做不完 · 少 {r} 贝壳',gBetStar:'还丢 ★订单'});
 const gCardText=c=>ord(...c.lines).map(o=>gLineText(o)).join(' + ');
 // a8 (director 16:53Z line 4, E fix 1): the day's food is said once above the cards, each card shows only its own need, and a
 // running line under the picks names the bet before Play: which card falls short at today's food and what it costs.
@@ -753,6 +753,7 @@ const gBoardBet=n=>{const b=G_BOARD[n],l=L(),pick=gBoardPick[n]||[];if(!b||!pick
 const gBoardUi=(n,grey)=>{const b=G_BOARD[n];if(!b)return null;const l=L(),pick=gBoardPick[n]||[],picked=k=>pick.includes(k),bet=grey?null:gBoardBet(n);// bet: marks the short card
  return h('div',{class:'g-board'+(grey?' grey':''),'aria-disabled':grey?'true':null},
   h('p',{class:'small g-board-title'},grey?tr(l.gBoardTomorrow,{b:l.btnNext}):tr(l.gBoardTitle,{k:b.take,n:b.cards.length})),
+  !grey&&n===1?h('p',{class:'small g-board-teach'},l.gBoardTeach):null,
   grey?null:h('p',{class:'g-board-food'},n===3&&gCarry()>0?tr(l.gBoardTodayCarry,{d:b.food,k:gCarry()}):tr(l.gBoardToday,{d:gBoardFood(b)})),
   !grey&&n>=2?h('p',{class:'small g-board-stake'},l.gBoardStake):null,
   ...b.cards.map((c,k)=>h(grey?'div':'button',{class:'g-card'+(picked(k)?' on':'')+(bet&&bet.card===k?' short':''),type:grey?null:'button','aria-pressed':grey?null:picked(k)?'true':'false','data-card':String(k),
@@ -1297,33 +1298,35 @@ const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(
  const lines=[['★ '+ord.join(' · '),!!r.c1,1],['★ '+l.gStar2,!!r.c2,1],['★ '+(r.index<=2?l.gStar3W:l.gStar3),!!r.c3,1]]/* first-play R2: Days 1-3 name ★3 by the HUD's rule only (a lost row's mark says why: swap, sulk or ran out) */;let cleanAt=!r.c3&&(r.swapped||r.broke||r.rescued)?2:-1;if(cfg.bonus)lines.push([l.gBonus[cfg.bonus],r.bonusOk]);
  const go=()=>G_BOARD[r.index+1]?show(growMapScreen):startGrow(r.index+1),tale=r.tale&&!(DEBUG&&q.get('pa_tale')==='0');/* pa_tale=0: tests that go straight on */
  const acts=[];if(canNext)acts.push(h('button',{class:'play',type:'button',id:'growNext',on:()=>{if(tale){growTaleScreen.step=0;growTaleScreen.then=go;show(growTaleScreen);}else go();}},l.btnNext));
- const tutR=!!cfg.tut&&canNext;// the guided Day 1 card: stars, Mina's line, the album entry and one button
+ const tutR=!!cfg.tut&&canNext;// the guided Day 1 card: one button
+ // first-play fix 2 (verify HOLD 14:27Z): every Day 1 card is the title, the stars and ONE line (tomorrow, or why it ended).
+ // The wall, the order-card preview, the album entry and the shells first show on Day 2, each taught where it first shows.
+ const d1=r.index===0;
  if(!tutR)acts.push(h('button',{class:canNext?'ghost':'play',type:'button',id:'growRetry',on:()=>startGrow(r.index)},l.btnRetry),h('button',{class:'ghost',type:'button',id:'growToMap',on:()=>show(growMapScreen)},l.btnMap));
  overlay.replaceChildren(h('div',{class:'card g-result'},
   h('div',{class:'kicker'},l.gTitle+' · '+tr(l.day,{d:r.index+1})+' · '+l.places[cfg.place]),h('h2',{tabindex:'-1'},title),
-  h('p',{class:'g-react'},gReact(cfg,r.index,r.stars>0)),
+  d1?null:h('p',{class:'g-react'},gReact(cfg,r.index,r.stars>0)),
   h('div',{class:'stars'},tr(l.gStarsOf,{n:r.stars})),
-  r.trade?h('p',{class:'small g-trade'},r.trade):null,
-  r.carry?h('p',{class:'small g-carry'},tr(L().gCarryLine,{n:r.carry.left,k:r.carry.k})):null,// line 5 (H1): what carries to tomorrow// a8 line 7: the trade made, in one line
-  r.keep?gKeepUi(r):null,r.up?gUpUi(r):null,
-  r.why?h('p',{class:'small g-why'},r.why):null,
-  !tutR&&r.stars===3&&r.bestLeft>=0?h('p',{class:'small g-best'},(r.newBest?l.gNewBest+' ':'')+tr(r.scoop?l.gBestScoop:l.gBest,{n:r.bestLeft,s:G_HELP[0].food})):null,
+  !d1&&r.trade?h('p',{class:'small g-trade'},r.trade):null,
+  !d1&&r.carry?h('p',{class:'small g-carry'},tr(L().gCarryLine,{n:r.carry.left,k:r.carry.k})):null,// line 5 (H1): what carries to tomorrow// a8 line 7: the trade made, in one line
+  !d1&&r.keep?gKeepUi(r):null,!d1&&r.up?gUpUi(r):null,
+  r.why&&!(d1&&canNext)?h('p',{class:'small g-why'},r.why):null,
+  !d1&&!tutR&&r.stars===3&&r.bestLeft>=0?h('p',{class:'small g-best'},(r.newBest?l.gNewBest+' ':'')+tr(r.scoop?l.gBestScoop:l.gBest,{n:r.bestLeft,s:G_HELP[0].food})):null,
   h('div',{class:'actions'},...acts),
   !tutR&&canNext&&gFreeFor(r.index+1)?gHelpUi(r.index+1):null,
-  tutR?null:h('ul',{class:'checks'},...lines.map(([t,met,star],i)=>{const cap=!met&&i===cleanAt,ok=met;// the water and bonus rows after a swap or a broken promise
+  tutR||d1?null:h('ul',{class:'checks'},...lines.map(([t,met,star],i)=>{const cap=!met&&i===cleanAt,ok=met;// the water and bonus rows after a swap or a broken promise
    return h('li',{class:(ok?'done':cap?'capped':'')+(star?' star':'')},h('span',{class:'mark'},ok?l.done:cap?(r.rescued?l.gCappedRescue:r.swapped?l.gCapped:l.gCappedPromise):l.notYet),h('span',{},t));})),
-  r.dailyWon?h('p',{class:'small g-daily'},tr(l.gDailyWon,{n:G_DAILY_SHELLS})):null,
-  r.tipWon?h('p',{class:'small g-tip'},l.gTipWon):null,
-  r.boardPaid?h('p',{class:'small g-board-won'},tr(l.gBoardWon,{s:r.boardPaid})):null,
+  !d1&&r.dailyWon?h('p',{class:'small g-daily'},tr(l.gDailyWon,{n:G_DAILY_SHELLS})):null,
+  !d1&&r.tipWon?h('p',{class:'small g-tip'},l.gTipWon):null,
+  !d1&&r.boardPaid?h('p',{class:'small g-board-won'},tr(l.gBoardWon,{s:r.boardPaid})):null,
   ...(r.boardLate||[]).map(m=>h('p',{class:'small g-board-miss'},m.waste?tr(l.gBoardWaste,{c:m.o,s:m.pay}):tr(m.nb?l.gBoardNb:l.gBoardLate,{c:m.o,t:m.secs,s:m.pay}))),
   ...(r.boardMiss||[]).map(m=>h('p',{class:'small g-board-miss'},tr(l.gBoardMiss,{o:m.o,s:m.reward}))),
-  r.index<=2&&r.stars>0?gWallUi(r.wall):null,
-  r.index===0&&canNext?h('p',{class:'small g-tomorrow'},l.gTomorrow):null,
-  r.index===0&&canNext?gBoardUi(1,true):null,
-  r.fresh.length?h('p',{class:'small g-new'},tr(l.gNew,{e:r.fresh.map(gEntryName).join(l.gComma)})):null,
-  r.stars>0&&lock?h('p',{class:'small'},tr(l.gNextLock,{d:r.index+2,r:lock})):null,
-  r.shRest&&(r.shRest.f>0||r.shRest.s>0)?h('p',{class:'small g-sh-rest'},[r.shRest.f>0?tr(l.gShFeed,{f:r.shRest.f}):null,r.shRest.s>0?tr(r.shRest.n===1?l.gShStar1:l.gShStars,{n:r.shRest.n,s:r.shRest.s}):null].filter(Boolean).join(' · ')):null,
-  h('p',{class:'small shells-won'},tr(l.gShells,{n:r.shells,m:save.shells}))));
+  r.index>=1&&r.index<=2&&r.stars>0?gWallUi(r.wall,r.index===1):null,
+  d1&&canNext?h('p',{class:'small g-tomorrow'},l.gTomorrow):null,
+  !d1&&r.fresh.length?h('p',{class:'small g-new'},tr(l.gNew,{e:r.fresh.map(gEntryName).join(l.gComma)})):null,
+  !d1&&r.stars>0&&lock?h('p',{class:'small'},tr(l.gNextLock,{d:r.index+2,r:lock})):null,
+  !d1&&r.shRest&&(r.shRest.f>0||r.shRest.s>0)?h('p',{class:'small g-sh-rest'},[r.shRest.f>0?tr(l.gShFeed,{f:r.shRest.f}):null,r.shRest.s>0?tr(r.shRest.n===1?l.gShStar1:l.gShStars,{n:r.shRest.n,s:r.shRest.s}):null].filter(Boolean).join(' · ')):null,
+  d1?null:h('p',{class:'small shells-won'},tr(l.gShells,{n:r.shells,m:save.shells}))));
 }};
 Object.assign(T.en,{gShFeed:'Feeding +{f}',gShStars:'{n} stars +{s}',gShStar1:'1 star +{s}'});Object.assign(T.zh,{gShFeed:'喂鱼 +{f}',gShStars:'{n} 颗星 +{s}',gShStar1:'1 颗星 +{s}'});
 const growAlbumScreen={grow:true,render(){
@@ -1477,14 +1480,14 @@ hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coac
 const G_J3_AT=20,G_J3_FOOD=3,G_J3_LIFT=25,G_HOLD_MAX=12,gWaste=r=>(r.wasted|0)+(r.ext.grow?.overfed|0)+(r.ext.growDays?.spareFed|0);
 Object.assign(T.en,{gStar3W:'Only feed fish marked →',gStar3Rule:'★3: only feed → fish',gFullPayIn:'{n} s full pay: {c}',gMixNoun:'mixed',gStar3Lost:'★3 gone: {n} scoops wasted',gMoreOrder:'One more order: 1 adult green (+'+G_J3_FOOD+'\u00a0scoops)',gTomorrow:'Tomorrow: pick 1 of 2 orders, with a clock'});
 /* story chapter 1 (STORY-OUTLINE rev 1, director signed after 05:28Z): text and DOM cards on the existing days, visitors and art */
-Object.assign(T.en,{gMinaAsk:'Feed fish to grow them, then show Mina: {o}',gWall:'Keep-the-shop wall: {n} / 12 shells',gSilKick:'Album · last page',gTaleGo:'CONTINUE',gSil:'??? · a fish you have not met',gNoticeKick:'On the door, as you close up:',gNotice:'After the spring tide this shop comes down · Harbour Board'});
+Object.assign(T.en,{gMinaAsk:'Feed fish to grow them, then show Mina: {o}',gWall:'Keep-the-shop wall: {n} / 12 shells',gWallTeach:'Keep-the-shop wall: each day you pass, a visitor leaves a shell ({n} / 12)',gSilKick:'Album · last page',gTaleGo:'CONTINUE',gSil:'??? · a fish you have not met',gNoticeKick:'On the door, as you close up:',gNotice:'After the spring tide this shop comes down · Harbour Board'});
 Object.assign(T.en,{gJ3Later:'That order left',gAutoWait:'Waiting on (no food spent)'});Object.assign(T.zh,{gJ3Later:'这单走了',gAutoWait:'自动继续等（不花鱼食）'});
 // failsafes (PA 22:44Z): the second order never holds Day 1: in the lesson it is withdrawn 25 s after it opens if still open; at the
 // bell (or Show) an unfilled second order is withdrawn before the stars, so Day 1 stays unlosable (J1)
 const gJ3Drop=(r,pop)=>{const e=r.ext.growDays;if(!e||!e.j3Line)return false;const i=r.cfg.order.fish.indexOf(e.j3Line);if(i<0)return false;
  const s=gOrderState(r);if((s.got?.[i]|0)>=e.j3Line.n)return false;r.cfg.order.fish.splice(i,1);r.cfg.goal-=e.j3Line.n;e.j3Line=null;e.j3Dropped=true;if(pop)addPop(W/2,top()-30,L().gJ3Later,false,true);hud();return true;};
 Object.assign(T.zh,{gStar3W:'只喂标着 → 的鱼',gStar3Rule:'★3：只喂标着 → 的鱼',gFullPayIn:'{c}单满额还剩 {n} 秒',gMixNoun:'混合',gStar3Lost:'★3 没了：浪费了 {n} 勺',gMoreOrder:'又来一单：1 条成年绿鱼（+'+G_J3_FOOD+'\u00a0勺）',gTomorrow:'明天：两张单子选一张，还有时钟'});
-Object.assign(T.zh,{gMinaAsk:'喂鱼让它长大，再给小米看：{o}',gWall:'留店墙：{n} / 12 枚心意贝壳',gSilKick:'鱼册 · 最后一页',gTaleGo:'继续',gSil:'？？？ · 一条还没见过的鱼',gNoticeKick:'关店门时，门上贴着：',gNotice:'大潮后本店拆除 · 港务会'});
+Object.assign(T.zh,{gMinaAsk:'喂鱼让它长大，再给小米看：{o}',gWall:'留店墙：{n} / 12 枚心意贝壳',gWallTeach:'留店墙：每过一天，客人留下一枚心意贝壳（{n} / 12）',gSilKick:'鱼册 · 最后一页',gTaleGo:'继续',gSil:'？？？ · 一条还没见过的鱼',gNoticeKick:'关店门时，门上贴着：',gNotice:'大潮后本店拆除 · 港务会'});
 /* the album's last page: an existing fish drawn by paintFish, blacked out by CSS (.g-sil canvas); the real silhouette fish is a later art slot (PROMPTS.md) */
 const gSilUi=(cls)=>h('div',{class:cls},h('span',{class:'small g-sil-kick'},L().gSilKick),fishPortrait(0,true),h('span',{class:'g-sil-cap'},L().gSil));
 /* bar B (PLAN.md, jxianhua 21:38 PST): story text comes one sentence per tap. After the first Day 1 clear, Next opens two story cards,
@@ -1495,7 +1498,7 @@ const growTaleScreen={grow:true,step:0,then:null,render(){const l=L(),st=this.st
   st===0?gSilUi('g-sil'):h('p',{class:'g-door'},h('span',{class:'small g-notice-kick'},l.gNoticeKick),h('span',{class:'g-notice'},l.gNotice)),
   h('div',{class:'actions'},h('button',{class:'play guarded',type:'button',id:'growNext',disabled:true,on:()=>{if(this.step<1){this.step++;this.render();}else this.then?.();}},l.gTaleGo))));
  const b=overlay.querySelector('#growNext');setTimeout(()=>{if(!b?.isConnected)return;b.disabled=false;b.classList.remove('guarded');b.focus?.({preventScroll:true});},250);}};
-const gWallUi=n=>h('p',{class:'small g-wall-line'},tr(L().gWall,{n}),h('span',{class:'g-wall','aria-hidden':'true'},...Array.from({length:12},(_,i)=>h('i',{class:i<n?'on':null}))));
+const gWallUi=(n,teach)=>h('p',{class:'small g-wall-line'},tr(teach?L().gWallTeach:L().gWall,{n}),h('span',{class:'g-wall','aria-hidden':'true'},...Array.from({length:12},(_,i)=>h('i',{class:i<n?'on':null}))));
 gJ3Open=r=>{const e=r.ext.growDays;if(!e||e.j3)return;const line={n:1,type:1,stage:2};r.cfg.order.fish.push(line);e.j3Line=line;r.cfg.goal+=1;r.stock+=G_J3_FOOD;r.stockMax+=G_J3_FOOD;e.filledLeft=-1;
  e.j3=true;e.j3At=r.t;const l=L();if(!r.cfg.tut){e.twistMsg=l.gMoreOrder;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);}sfx('aq_join');hud();};/* bar B: said in the coach line only, no pop */
 // next round R1 (director 23:53Z): on Days 1-3 a scoop to a full fish or to a fish with no order is waste (the snap is unchanged).

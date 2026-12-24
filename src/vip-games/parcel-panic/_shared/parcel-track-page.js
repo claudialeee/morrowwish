@@ -88,7 +88,7 @@ const T={
   next:"NEXT DAY →",all:"ALL DAYS",kicker:"HOW TO PLAY",
   // The "?" rules, three short lines. Trucks you can tap (day 2), locks (day 5) and the rush are taught by each day's tip.
   desc:kb=>"Tap a switch to turn it: it stays until you tap it again. Send each box to the truck of its colour. Tap a chute to drop boxes early for points. 3 stars: no box at a wrong truck."+(kb?" Keys: 1–9 switches, Space siding, Enter early.":""),
-  intro:"Send each box to the truck of its colour.",ruleNew:n=>"All "+n+" boxes out and you pass.",rule:(cap,medal,n,ex)=>"All "+n+" boxes out"+(cap?", under "+cap+" returns":"")+": pass · ★3: no wrong truck"+(ex?", none late":"")+(medal?" · Medal at "+medal:""),lastWhy:m=>"Last try: the returns pile filled up ("+m+" of "+m+").",
+  intro:"Send each box to the truck of its colour.",ruleNew:n=>"All "+n+" boxes out and you pass.",rule:(cap,medal,n,ex,teach)=>"All "+n+" boxes out"+(cap?", under "+cap+" returns":"")+": pass · ★3: no wrong truck"+(ex?", none late":"")+(medal?teach?" · Score "+medal+" for the Rush medal":" · Medal at "+medal:""),lastWhy:m=>"Last try: the returns pile filled up ("+m+" of "+m+").",
   prevBest:(n,y)=>(y?" · yesterday ":" · last ")+n,
   done:n=>"DAY "+n+" COMPLETE",over:"RETURNS PILE FULL",passed:n=>"DAY "+n+" · PASSED",failed:n=>"DAY "+n+" · FAILED",whyDone:(n,cap,nf)=>n+" out"+(cap?", under "+cap+" returns":"")+": passed"+(nf?" (this day can't be failed)":""),whyCap:"Passed · too many returns: play again for 2★",whyOver:m=>"The returns pile is full ("+m+" of "+m+"): the day ends here.",sameOrder:"Play again: same boxes in the same order.",
   delivered:(a,b)=>a+"/"+b+" delivered",returns:n=>n===1?"1 return":n+" returns",express:(a,b)=>"express on time "+a+"/"+b,
@@ -100,7 +100,7 @@ const T={
  zh:{day:n=>"第 "+n+" 天",stars:n=>n+"/3\u00a0星",locked:"未解锁",start:n=>"开始第 "+n+" 天",startDaily:"开始每日线路",daily:"每日线路",dailyDone:"每日线路完成",classic:"经典模式",track:"道岔调度",
   next:"下一天 →",all:"全部关卡",kicker:"玩法说明",
   desc:kb=>"点道岔改方向，它会一直停在那边。把包裹送进同色货车。点入口提前放包裹能加分。三星：一件也不送错。"+(kb?"键盘：1–9 道岔，空格放行，回车提前放。":""),
-  intro:"把每个包裹送进同色的货车。",ruleNew:n=>n+" 件全部放出就过关。",rule:(cap,medal,n,ex)=>n+" 件全部放出"+(cap?"，退货少于 "+cap:"")+"：过关 · ★3：不装错车"+(ex?"、不超时":"")+(medal?" · 奖章线 "+medal+" 分":""),lastWhy:m=>"上次：退货堆满了（"+m+"/"+m+" 件）。",
+  intro:"把每个包裹送进同色的货车。",ruleNew:n=>n+" 件全部放出就过关。",rule:(cap,medal,n,ex,teach)=>n+" 件全部放出"+(cap?"，退货少于 "+cap:"")+"：过关 · ★3：不装错车"+(ex?"、不超时":"")+(medal?teach?" · 得分到 "+medal+" 分拿冲刺奖章（奖章线）":" · 奖章线 "+medal+" 分":""),lastWhy:m=>"上次：退货堆满了（"+m+"/"+m+" 件）。",
   prevBest:(n,y)=>(y?" · 昨天 ":" · 上次 ")+n,
   done:n=>"第 "+n+" 天完成",over:"退货堆满了",passed:n=>"第 "+n+" 天 · 通过",failed:n=>"第 "+n+" 天 · 未通过",whyDone:(n,cap,nf)=>n+" 件全部放出"+(cap?"，退货少于 "+cap:"")+"：过关"+(nf?"（这一天不会失败）":""),whyCap:"过关 · 退货太多：再来一次拿 2★",whyOver:m=>"退货堆满了（"+m+"/"+m+" 件）：今天到此结束。",sameOrder:"再玩一次：包裹和顺序都不变。",
   delivered:(a,b)=>"送达 "+a+"/"+b+" 件",returns:n=>"退货 "+n+" 件",express:(a,b)=>"加急准时 "+a+"/"+b,
@@ -123,16 +123,18 @@ TRACK.ready=lang=>{const t=L(lang),kb=!matchMedia?.("(pointer:coarse)")?.matches
  // Rule J2 (director 22:03Z): the card before the day names what the third star needs (a perfect day: no wrong truck,
  // and on an express day no late box), the same rule the sim scores.
  // PP4: a day that cannot fail (day 1 noFail, day 2 passAtCap) names no returns cap.
- const n=(m&&m.parcels&&m.parcels.count)||0,rule=m?fresh&&sel===0?t.ruleNew(n):t.rule(m.noFail||m.passAtCap?0:m.maxReturns||5,m.target||0,n,!!(m.parcels&&m.parcels.express)):"",why=m&&r&&r.mapId===m.id&&!r.done?t.lastWhy(m.maxReturns||5):"";
+ const n=(m&&m.parcels&&m.parcels.count)||0,rule=m?fresh&&sel===0?t.ruleNew(n):t.rule(m.noFail||m.passAtCap?0:m.maxReturns||5,sel===0?0:m.target||0,n,!!(m.parcels&&m.parcels.express),sel===1&&store.stars(idOf(1))<1):"",why=m&&r&&r.mapId===m.id&&!r.done?t.lastWhy(m.maxReturns||5):"";
  return {kicker:t.kicker,desc:t.desc(kb),short:t.intro,rule,why,fresh,start:(TRACK.selected||0)>maps().length?t.startOT:(TRACK.selected||0)===maps().length?t.startDaily:t.start((TRACK.selected||0)+1),classic:t.classic,track:t.track};};
 TRACK.goalText=lang=>TRACK.fresh()?L(lang).goalNew(maps().length):L(lang).goal(store.total(),maps().length*3); // no stars named before day 1 (PP2)
 TRACK.labels=lang=>{const t=L(lang);return {next:t.next,all:t.all};};
 
 // ---- Map list: one entry per map, for the ready card ----
+// fix 2: the medal is taught on day 2 (its ready card and its HUD); the day list names it once day 2 is cleared.
+const medalTaught=()=>store.stars(idOf(1))>=1;
 TRACK.mapList=lang=>{const t=L(lang),sel=TRACK.selected||0;
  return maps().map((m,i)=>{const open=store.unlocked(i),s=store.stars(m.id);
   return {index:i,id:m.id,unlocked:open,stars:s,selected:i===sel,day:t.day(i+1),name:mapName(m,lang),mark:open?starGlyphs(s):t.locked,
-   score:open&&m.target?t.listBest(store.bestScore(m.id),m.target):"",
+   score:open&&m.target?i>0&&medalTaught()?t.listBest(store.bestScore(m.id),m.target):(store.bestScore(m.id)?t.bestScore(store.bestScore(m.id)):""):"", // fix 2: no medal in the list before it is taught
    label:t.day(i+1)+" · "+mapName(m,lang)+" "+(open?starGlyphs(s):"· "+t.locked)};}).concat(dailyItem(t,lang,sel),otItem(t,lang,sel));};
 // The overtime entry, after the daily route; it opens with a star on the last day.
 function otItem(t,lang,sel){if(typeof TRACK.overtimeMap!=="function")return [];const i=maps().length+1,open=otOpen(),m=TRACK.overtimeMap(),s=store.stars(m.id);
@@ -175,6 +177,7 @@ TRACK.renderMapList=(box,lang,pick)=>{
 
 // The result card's meta line in switch-track mode: the day's score target (the Rush medal, not a star) and whether this run met it.
 TRACK.metaText=lang=>{const r=window.mwTrackResult,m=r&&mapById(r.mapId),z=zh(lang);
+ if(r&&r.done&&m&&maps()[0]===m)return ""; // day 1: no meta line (fix 2: the card keeps one body line)
  if(m&&m.endless)return L(lang).otMeta;
  if(!m||!m.target)return z?"道岔调度":"SWITCH YARD";const sc=Math.floor(+r.score||0);
  return r.done&&sc>=m.target?(z?"达成目标 "+m.target+" 分":"TARGET "+m.target+" BEATEN"):(z?"奖章线 "+m.target+" 分":"MEDAL AT "+m.target);};
@@ -202,6 +205,11 @@ TRACK.drawYard=(cv,m,lang)=>{const N=m.nodes,[C,R]=m.grid,dpr=Math.min(2,window.
 TRACK.resultText=lang=>{
  const r=window.mwTrackResult;if(!r)return null;const t=L(lang),m=mapById(r.mapId),i=Math.max(0,maps().indexOf(m)),last=store.last&&store.last.mapId===r.mapId?store.last:null;
  const stars=r.done?clampStars(r.stars):0,ot=!!(m&&m.endless);
+ // VIP first-play fix 2 (verify HOLD 14:20Z): the day-1 result card is the kicker, the title with its stars and ONE
+ // line that teaches what the stars need (the next star, or a perfect day). The medal is first taught on the day-2
+ // ready card, so day 1 names no 奖章线/冲刺奖章, and 已转回 (a second word for a wrong box) never shows on day 1.
+ if(r.done&&i===0&&m&&!m.daily&&!ot&&maps()[0]===m){const a2=m.allow2!=null?m.allow2:1;
+  return {kicker:t.passed(1),title:mapName(m,lang)+" · "+starGlyphs(stars)+"\u00a0"+t.stars(stars),desc:stars===3?t.perfect:stars===2?t.need3:t.need2(a2),outcome:"passed",dayOne:true};}
  const parts=[ot?t.otDelivered(r.delivered||0):t.delivered(r.delivered||0,r.total||0),t.returns(r.returns||0)];
  // parcel-8 (director 18:01Z and 18:10Z B4): beside the returns, a wrong truck is named with the star it cost; on a
  // forgiving day the boxes sent round are counted too, so 「退货 0 件」 never stands alone after a miss.

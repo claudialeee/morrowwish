@@ -465,9 +465,10 @@ try{
    check("grow days: the map card says why the day's visitor wants the fish, in en and zh, a different line per day",/Mina.s class is starting a fish corner/.test(en1)&&/小米班上要办个鱼角/.test(zh1)&&/every desk wants a fish/.test(en7),JSON.stringify({en1,zh1,en7}));
    const react=async(save,i)=>{const q=await newPage({save});try{const pg=q.page;pg.setDefaultTimeout(5000);await pg.click(`#overlay .gday[data-i='${i}']`);await pg.waitForTimeout(300);
      await pg.evaluate(()=>window.__PA_FEAT__.growDays.bell());await pg.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await pg.waitForTimeout(400);
-     return await pg.textContent("#overlay .g-react");}finally{await q.ctx.close();}};
+     return await pg.locator("#overlay .g-react").textContent({timeout:1500}).catch(()=>null);}finally{await q.ctx.close();}};
    const r1=await react(GS([]),0),r7=await react(GS([1,1,1,1,1,1,0,0,0,0,0,0],alb),6);
-   check("grow days: Mina's second visit (Day 7) has its own reaction on the result card, not Day 1's line",/^Mina/.test(r1)&&/^Mina/.test(r7)&&r1!==r7&&/bravely/.test(r7),JSON.stringify({r1,r7}));
+   /* first-play fix 2: the Day 1 card is the title, the stars and one line, so Mina's first reaction is not on it */
+   check("grow days: Mina's second visit (Day 7) has its own reaction on the result card; the Day 1 card has none (fix 2: one line)",r1===null&&/^Mina/.test(r7)&&/bravely/.test(r7),JSON.stringify({r1,r7}));
    // Food 0 with the order already filled (so the day keeps running): the coach says Out of food, not nearly gone.
    await page.click("#growStart");await page.waitForTimeout(300);await GD(page,"setStage",0,2);await GD(page,"setStage",1,2);
    // Keep every fish full and wait (game time runs slow on a loaded host) until the intro lines are over and the food line shows.
@@ -765,7 +766,7 @@ try{
    const {ctx:c3,page:q3}=await newPage({save:GS([])});keep(c3);q3.setDefaultTimeout(4000);await q3.click("#growStart");await q3.waitForTimeout(300);
    for(let k=0;k<30&&!(await q3.locator("#showBtn").isVisible());k++){await q3.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();const ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex((x,j)=>x.kind==='need'&&p.fish[j].sulk<=0);if(i>=0){g.hungry(i);g.feedFish(i);}});await q3.waitForTimeout(250);}
    await q3.click("#showBtn").catch(()=>{});await q3.waitForTimeout(1500);const t3=await q3.evaluate(()=>({t:document.getElementById("overlay").textContent,n:document.querySelectorAll("#overlay .g-board.grey .g-card").length}));
-   check("grow days: Day 1's result card shows tomorrow's board greyed",/Preview: pick here tomorrow/.test(t3.t)&&t3.n===2&&!errors.length,JSON.stringify({n:t3.n,t:t3.t.slice(0,200)}));;
+   check("grow days: Day 1's result card says what tomorrow adds and shows no board (fix 2)",/Tomorrow: pick 1 of 2 orders, with a clock/.test(t3.t)&&!/Preview: pick here tomorrow/.test(t3.t)&&t3.n===0&&!errors.length,JSON.stringify({n:t3.n,t:t3.t.slice(0,200)}));;
    // scorer F r2 #2: the Day 4 current is said with its direction
    const {ctx:c5,page:q5}=await newPage({save:GS([3,3,3],["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"])});keep(c5);q5.setDefaultTimeout(4000);await q5.click("#overlay .gday[data-i='3']");await q5.waitForTimeout(500);
    const cur=await q5.textContent("#coach");check("grow days: Day 4 opens by saying which way the current carries bubbles (with an arrow)",/The current [→←] carries bubbles (right|left)/.test(cur),cur);});
@@ -894,8 +895,8 @@ try{
      const card=()=>q.evaluate(()=>{const o=document.getElementById("overlay"),c=o.querySelector(".g-sil canvas");return {wall:o.querySelector(".g-wall-line")?.textContent,cells:o.querySelectorAll(".g-wall i").length,on:o.querySelectorAll(".g-wall i.on").length,
       sil:o.querySelector(".g-sil-cap")?.textContent||null,filt:c?getComputedStyle(c).filter:"",note:o.querySelector(".g-notice")?.textContent||null,btns:[...o.querySelectorAll("button")].map(b=>b.id+":"+b.textContent),board:!!o.querySelector(".g-map")};});
      const c0=await card();/* a double tap (two clicks in one task) must not skip the silhouette card */await q.evaluate(()=>{document.getElementById("growNext").click();document.getElementById("growNext").click();});await q.waitForTimeout(500);const c1=await card();await q.click("#growNext");await q.waitForTimeout(500);const c2=await card();await q.click("#growNext");await q.waitForTimeout(400);const c3=await card();
-     check(`story ch1 (${lang}): the first Day 1 clear shows shell 1/12 on the wall; Next then shows the silhouette page alone (an existing fish blacked out by CSS), then the door notice alone, then the map; one button each; a double tap does not skip a card`,
-      c0.wall===w.wall&&c0.cells===12&&c0.on===1&&!c0.sil&&!c0.note&&c0.btns.length===1&&c1.sil===w.sil&&/brightness\(0\)/.test(c1.filt)&&!c1.note&&c1.btns.join()==="growNext:"+w.go&&c2.note===w.note&&!c2.sil&&c2.btns.join()==="growNext:"+w.go&&c3.board&&!errors.length,
+     check(`story ch1 (${lang}): the first Day 1 clear shows no wall line (fix 2: it is taught on Day 2); Next then shows the silhouette page alone (an existing fish blacked out by CSS), then the door notice alone, then the map; one button each; a double tap does not skip a card`,
+      c0.wall==null&&c0.cells===0&&!c0.sil&&!c0.note&&c0.btns.length===1&&c1.sil===w.sil&&/brightness\(0\)/.test(c1.filt)&&!c1.note&&c1.btns.join()==="growNext:"+w.go&&c2.note===w.note&&!c2.sil&&c2.btns.join()==="growNext:"+w.go&&c3.board&&!errors.length,
       JSON.stringify({c0,c1,c2,c3,errors}));}finally{await c.close().catch(()=>{});}}}
    // a Day 1 replay after the first clear: the wall stays, the story cards are not shown again; the album keeps the silhouette page
    {const {ctx:c,page:q,errors}=await newPage({save:GS([1]),query:"&pa_tale=1"});try{q.setDefaultTimeout(4000);await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);
@@ -903,7 +904,7 @@ try{
     if(await q.locator("#showBtn").isVisible())await q.click("#showBtn");await q.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:20000}).catch(()=>{});await q.waitForTimeout(400);
     const r=await q.evaluate(()=>({st:window.__PA_DEBUG__.state(),wall:!!document.querySelector("#overlay .g-wall-line")}));await q.click("#growNext").catch(()=>{});await q.waitForTimeout(300);
     const after=await q.evaluate(()=>({sil:!!document.querySelector("#overlay .g-sil"),map:!!document.querySelector("#overlay .g-map")}));
-    check("story ch1: a Day 1 replay keeps the wall line and Next goes straight to the map (no story cards again)",r.st==="result"&&r.wall&&!after.sil&&after.map&&!errors.length,JSON.stringify({r,after,errors}));}finally{await c.close().catch(()=>{});}}
+    check("story ch1: a Day 1 replay shows no wall line (fix 2) and Next goes straight to the map (no story cards again)",r.st==="result"&&!r.wall&&!after.sil&&after.map&&!errors.length,JSON.stringify({r,after,errors}));}finally{await c.close().catch(()=>{});}}
    {const {ctx:c,page:q,errors}=await newPage({save:GS([1])});try{q.setDefaultTimeout(4000);await q.click("#growAlbumBtn");await q.waitForTimeout(300);
     const a=await q.evaluate(()=>({cap:document.querySelector("#overlay .g-sil-page .g-sil-cap")?.textContent,filt:(()=>{const c=document.querySelector("#overlay .g-sil-page canvas");return c?getComputedStyle(c).filter:"";})()}));
     const {ctx:c0,page:q0}=await newPage({save:GS([])});let a0=true;try{await q0.click("#growAlbumBtn");await q0.waitForTimeout(300);a0=await q0.locator("#overlay .g-sil-page").count()>0;}finally{await c0.close().catch(()=>{});}
@@ -1186,7 +1187,8 @@ try{
    {const {ctx:c,page:q}=await newPage({save:GS([])});keep(c);q.setDefaultTimeout(4000);await q.click("#growStart");await q.waitForTimeout(300);
     for(let k=0;k<30&&!(await q.locator("#showBtn").isVisible());k++){await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();const ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex((x,j)=>x.kind==='need'&&p.fish[j].sulk<=0);if(i>=0){g.hungry(i);g.feedFish(i);}});await q.waitForTimeout(200);}
     await q.click("#showBtn").catch(()=>{});await q.waitForTimeout(1500);const t=await q.evaluate(()=>{const b=document.querySelector("#overlay .g-board.grey"),c=b&&b.querySelector(".g-card");return {t:b?.textContent||"",pe:c?getComputedStyle(c).pointerEvents:"",btn:b?b.querySelectorAll("button").length:-1};});
-    check("a8: Day 1's preview board says 'Preview: pick here tomorrow (tap Next first)', has no buttons and ignores taps",/Preview: pick here tomorrow \(tap .+ first\)/.test(t.t)&&t.pe==="none"&&t.btn===0,JSON.stringify(t));}
+    /* first-play fix 2 (verify HOLD 14:27Z): the Day 1 card has no preview board; the board first shows on Day 2, where the pick is made */
+    check("a8: Day 1's result card shows no preview board (fix 2: the board first shows on Day 2's map)",!t.t&&t.btn===-1,JSON.stringify(t));}
    // E fix 5: a helper pick says bought, the shells it comes to, and the panel does not jump
    {const sv=GS([3,3,3,3],A4);sv.shells=200;/* first-play A4: the shop opens on Day 5 */const {ctx:c,page:q}=await newPage({save:sv,viewport:{width:390,height:844}});keep(c);q.setDefaultTimeout(4000);await q.waitForSelector("#gHelp-scoop");
     await q.evaluate(()=>{const o=document.getElementById("overlay");o.scrollTop=Math.min(o.scrollHeight,200);});const y0=await q.evaluate(()=>document.getElementById("overlay").scrollTop);
