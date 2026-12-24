@@ -6733,6 +6733,9 @@ class CaptureBattle {
     // Director day14 #1: in fight 3 the wild cat keeps its last sliver until its first uncoached strike after the lesson
     // (it closes in within about 3 s, so the 2nd 「！」 always comes); a 6 s failsafe ends the hold. No HP is added.
     const readHold = !!this.readFight && !!this._f1LessonDone && !this._read2Done && this._f1LessonEndT != null && this.t - this._f1LessonEndT < 6;
+    // Director day14 (rule H, no dead-hit frame): a hit that the hold absorbs starts this cat's wind-up at once (a committed
+    // 「！」 at any distance), so the hit triggers the 2nd 「！」 instead of doing nothing. The hit itself plays as normal.
+    if (readHold && e._f1FirstDone && e.hp - scaled < 1 && !(e.swipeCd > 0 && e.swipeCd < 0.7) && !e.frozen) { e.swipeCd = 0.69; e._cueT = this.t; e._cueNear = true; e._idleT = 0; this._holdCues = (this._holdCues || 0) + 1; }
     e.hp = Math.max(lessonPending || f1Hold || (readHold && !!e._f1FirstDone) ? 1 : 0, Math.min(e.hp, Math.max(duoFloor, e.hp - scaled)));
     // CAST-INTERRUPT accumulator: damage dealt while an enemy is winding up a heavy
     // counts toward cancelling it (checked in the AI telegraph tick).

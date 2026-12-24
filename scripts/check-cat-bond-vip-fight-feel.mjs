@@ -515,6 +515,31 @@ for (const style of ['range', 'mash', 'read']) for (let r = 0; r < 3; r++) {
   b._read2Done = true; P.hurtEnemy.call(b, e, 999, b.me());
   check(held && e.maxhp === b.liveEnemies().concat([e])[0].maxhp, `day14 #1: before the 2nd strike the wild cat keeps a sliver (${held}); after it, it can be finished (hp ${e.hp})`);
 }
+// Director day14 (hold condition, rule H): every player hit that the hold absorbs starts the wild cat's wind-up within 0.3 s
+// (no dead-hit frame). Real fight 3, all three styles; the bar is put at its sliver right after the lesson.
+{
+  let held = 0, dead = 0, worst = 0;
+  for (const style of ['range', 'mash', 'read']) {
+    const b = fight(2, { species: 'xuewa', team: ['tangyuan', 'doudou'] }); const K = game.keys = game.keys || {}; for (const k in K) K[k] = false;
+    const pend = [];
+    const oh = b.hurtEnemy; b.hurtEnemy = function (e, d, ...a) { const h = e.hp; const r = oh.call(this, e, d, ...a);
+      if (this._f1LessonEndT != null && !this._read2Done && e._f1FirstDone && h - d < 1 && e.hp >= 1 && d > 0) pend.push({ e, t: this.t, sc0: e.swipeCd, fz: !!e.frozen, br: e._beamRoot || 0 }); return r; };
+    let sliver = false;
+    for (let k = 0; k < 60 * 30 && !b.done && !b.befriendPick; k++) {
+      const me = b.me(), e = b.liveEnemies()[0]; if (!e || !me) break;
+      if (b._f1LessonEndT != null && !sliver) { e.hp = Math.min(e.hp, 1.5); sliver = true; }
+      const d = Math.hypot(e.x - me.x, e.y - me.y), bang = P.warnCue.call(b, e, me), want = style === 'range' ? 280 : style === 'read' && bang ? d + 80 : 0;
+      for (const kk of ['w', 'a', 's', 'd']) K[kk] = false; const ux = (e.x - me.x) / (d || 1), uy = (e.y - me.y) / (d || 1);
+      if (d > want + 10) { if (ux > .3) K.d = true; else if (ux < -.3) K.a = true; if (uy > .3) K.s = true; else if (uy < -.3) K.w = true; }
+      else if (d < want - 10) { if (ux > .3) K.a = true; else if (ux < -.3) K.d = true; if (uy > .3) K.w = true; else if (uy < -.3) K.s = true; }
+      game.mouse = { x: e.x, y: e.y, down: true }; if (style !== 'read') { const a = Math.atan2(e.y - me.y, e.x - me.x); b.skillQ(me, a); b.skillE(me, a); b.castDuo?.(); }
+      tick(b);
+      for (let i = pend.length - 1; i >= 0; i--) { const p = pend[i]; if ((p.sc0 > 0 && p.sc0 < 0.7) || P.warnCue.call(b, p.e, b.me()) || (p.e.swipeCd > 0 && p.e.swipeCd < 0.7)) {   /* a hit during a showing 「！」 is already answered */ worst = Math.max(worst, b.t - p.t); pend.splice(i, 1); held++; } else if (b.t - p.t > 0.3) { dead++; if (process.env.DH) console.log("DEAD", style, JSON.stringify({ t: +p.t.toFixed(2), sc0: p.sc0, fz: p.fz, br: p.br, sc: p.e.swipeCd, fzNow: !!p.e.frozen, hp: p.e.hp, alive: p.e.alive, read2: !!b._read2Done, coach: b.coach?.steps?.[b.coach.i]?.key })); pend.splice(i, 1); } }
+    }
+    game.mouse = { x: 0, y: 0, down: false }; for (const k in K) K[k] = false;
+  }
+  check(held > 0 && dead === 0, `day14 hold: ${held} held hits each started a wind-up within ${worst.toFixed(2)} s; dead hits ${dead}`);
+}
 // #3a: while my cat is staggered by a tanked claw in fight 3, the partner cat's attacks pause too. Behaviour, not a flag:
 // over 3 s with my cat held staggered (and no input from me) the partner deals no damage; without the stagger it does.
 {
