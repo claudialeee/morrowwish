@@ -12,3 +12,9 @@ Changes:
 - Timing: 甲一幕 "每天午时刚一开头" plus 乙三幕 "午时是一个时辰，日头要走到午时正当中才到正南"; the ending and 三-乙本-1 explain use the same wording.
 - The last question (三-乙本-2) still asks the method (sun through the bottle, onto the fuse, into the pan). The ending now also says the mud had no footprints and the stick never went through the gap.
 - Option lengths rebalanced for the per-case rule: L=2, S=2.
+
+Round 2 (after the fresh split-reader verify: 24/24 right, one-book-sure 6 -> 2, but players named the source at the cover and the method in act 1; the stick lead died in act 2):
+- Cover, lead and roles: the lead no longer says needle, prayed-for fire or bolted room; it says only that both confessed. 白传道's identity and 乙一幕 say he asked the Lord to "收了" 窦三. The "降火，烧死窦三" half of the prayer moved to 乙二幕, where he holds it back from 郑巡官 because it would sound as if he knew a fire was coming. The ending says "求来的天火".
+- Act 1 now has no glass bottle and no bright sun. 甲一幕 says only that 窦三 showed off the new wine. The scene drops "晴天". "日头还没到正南" moved from 乙一幕 to 乙三幕 (foreshadow label updated). The bottle first shows on the sill in 乙二幕. "一早就出了大日头" and "一只灌满新酒的洋瓶" are in 甲三幕.
+- Stick lead: "从墙根到小路两丈宽" and "早上站在路边浇透" moved from 甲二幕 to 甲三幕, so in act 2 the stick can reach and nothing rules it out. 二-甲本-1 got new wrong options (stick too short, bottle blocks the window, gap fits only a finger) that the act-1/2 cards refute. 三-甲本-2 swaps its "too short" option for "bottle blocks the gap".
+- Lengths: L=3, S=2.
