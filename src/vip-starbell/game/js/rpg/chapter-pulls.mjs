@@ -39,9 +39,9 @@ export const chapterById=id=>CHAPTERS.find(c=>c.id===id)||null;
 export const ENDING_SCENE="epilogue:E-03";
 // The 3 endings, decided by how many of the 8 Echoes of Before the player heard.
 export const ENDINGS=Object.freeze({
- dim:Object.freeze({min:0,title:["结局一 · 门外的一声","Ending 1 · One note at the gate"],text:["六地的猫都回了家。暮铃攥着你给的钥匙，在门口站了好久，才轻轻走进来。你们之间那七年，还有好多回声没听过。她把多带的一罐罐头推给你：「没关系。我们慢慢听。」","Every cat in the six lands is home. Luna holds the key you gave her and stands at the gate a long while before she steps in. So many Echoes of your seven years are still unheard. She pushes her spare can towards you. \"It's all right. We'll listen slowly.\""]}),
- home:Object.freeze({min:4,title:["结局二 · 回家","Ending 2 · Home"],text:["六地的猫都回了家。暮铃用你给的钥匙进了花园，和你在铃架下坐了一下午，说起你们听过的那些从前。还没听的几段，她说：「明天接着听。」","Every cat in the six lands is home. Luna lets herself into the garden with the key you gave her and sits with you under the bell frame all afternoon, talking over the Echoes you have heard. The ones still unheard? \"Tomorrow,\" she says."]}),
- true:Object.freeze({min:8,title:["真结局 · 花园里的两声","True ending · Two notes in the garden"],text:["八段从前，你们一段不落地听完了。第二天一早，暮铃用你给的钥匙推开花园的门，你摇了一下小铃——叮。她的铃坠，回了一声。她笑了：「说好的，这次你来摇，我来答。」","You two have heard all eight Echoes, every one. Next morning Luna opens the garden gate with the key you gave her. You shake your little bell. Ding. Her pendant answers. She smiles. \"Like we promised. This time you ring, and I answer.\""]})
+ dim:Object.freeze({min:0,recap:["暮铃在花园里等你，把旧事慢慢听完。","Luna waits in the garden to hear the old days with you, slowly."],title:["结局一 · 门外的一声","Ending 1 · One note at the gate"],text:["六地的猫都回了家。暮铃攥着你给的钥匙，在门口站了好久，才轻轻走进来。你们之间那七年，还有好多回声没听过。她把多带的一罐罐头推给你：「没关系。我们慢慢听。」","Every cat in the six lands is home. Luna holds the key you gave her and stands at the gate a long while before she steps in. So many Echoes of your seven years are still unheard. She pushes her spare can towards you. \"It's all right. We'll listen slowly.\""]}),
+ home:Object.freeze({min:4,recap:["暮铃说：「还没听的旧事，明天接着听。」","Luna says: \"The old days we haven't heard yet: tomorrow.\""],title:["结局二 · 回家","Ending 2 · Home"],text:["六地的猫都回了家。暮铃用你给的钥匙进了花园，和你在铃架下坐了一下午，说起你们听过的那些从前。还没听的几段，她说：「明天接着听。」","Every cat in the six lands is home. Luna lets herself into the garden with the key you gave her and sits with you under the bell frame all afternoon, talking over the Echoes you have heard. The ones still unheard? \"Tomorrow,\" she says."]}),
+ true:Object.freeze({min:8,recap:["花园里，你摇小铃，暮铃的铃坠回一声。","In the garden you ring your little bell, and Luna's pendant answers."],title:["真结局 · 花园里的两声","True ending · Two notes in the garden"],text:["八段从前，你们一段不落地听完了。第二天一早，暮铃用你给的钥匙推开花园的门，你摇了一下小铃——叮。她的铃坠，回了一声。她笑了：「说好的，这次你来摇，我来答。」","You two have heard all eight Echoes, every one. Next morning Luna opens the garden gate with the key you gave her. You shake your little bell. Ding. Her pendant answers. She smiles. \"Like we promised. This time you ring, and I answer.\""]})
 });
 export const ECHO_TOTAL=8;
 export function endingFor(heard){const n=heard|0;return n>=ENDINGS.true.min?"true":n>=ENDINGS.home.min?"home":"dim";}
@@ -62,3 +62,10 @@ export const SKYE_END=Object.freeze({draw:["栖蓝：那张一起画的地图，
 // Each land's secret (regional-discoveries.mjs) opens when its chapter ends; the card says what is still hidden there.
 export function secretLine(name,souvenir,found,isZh,later=false){if(!souvenir)return "";const t=isZh?souvenir[0]:souvenir[1],n=isZh?name[0]:name[1];
  return found?(isZh?n+"的秘密：已找到「"+t+"」":n+"'s secret: \""+t+"\" found"):later?(isZh?n+"还藏着一样东西：「"+t+"」——等星铃修好，再回来找":n+" still hides something: \""+t+"\". Come back once the Star Bell is whole"):(isZh?n+"还藏着一样东西：「"+t+"」——回地图上找闪光的地方":n+" still hides something: \""+t+"\". Look for the glints on the map");}
+// Card face lines (scorer B 03:01Z, bar B: at most 2 instruction lines, each 10-12 Han); the full Echoes line folds under 详情.
+export function echoShort(heard,next,isZh,ready=false){const n=Math.max(0,Math.min(ECHO_TOTAL,heard|0));
+ if(n>=ECHO_TOTAL)return isZh?"旧事 8/8 · 真结局已解锁":"Old days 8/8 · true ending open";
+ return isZh?"旧事 "+n+"/8 · "+(ready?"下一段在铃谱里":"听齐了，结局会变"):"Old days "+n+"/8 · "+(ready?"next one is in the Bell Score":"hear them all, the ending changes");}
+export function secretShort(name,found,isZh,later=false){const n=isZh?name[0]:name[1];
+ return found?(isZh?n+"的秘密已找到":n+": secret found"):later?(isZh?n+"：修好星铃再找":n+": secret opens after the Star Bell"):(isZh?n+"还有一处闪光":n+": a glint still waits");}
+export const hanCount=t=>(String(t).match(/[\u4e00-\u9fff]/g)||[]).length;

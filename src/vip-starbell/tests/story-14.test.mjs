@@ -44,16 +44,31 @@ check('the come-back line names the count, the next Echo and why it matters; ful
 // A tiny fake DOM: enough for shell(), el() and the cards.
 const fakeDoc=()=>{const byId=new Map();const mk=tag=>{const e={tag,children:[],className:'',textContent:'',attrs:{},style:{},parent:null,
  append(...k){for(const c of k){c.parent=e;e.children.push(c);if(c.id)byId.set(c.id,c);}},remove(){if(e.parent)e.parent.children=e.parent.children.filter(x=>x!==e);if(e.id)byId.delete(e.id);},
- setAttribute(k,v){e.attrs[k]=v;},focus(){},onclick:null,after(x){const P=e.parent;if(!P)return;x.parent=P;P.children.splice(P.children.indexOf(e)+1,0,x);if(x.id)byId.set(x.id,x);},get parentElement(){return e.parent;},prepend(x){x.parent=e;e.children.unshift(x);if(x.id)byId.set(x.id,x);}};let id='';Object.defineProperty(e,'id',{get:()=>id,set:v=>{id=v;byId.set(v,e);}});return e;};
+ setAttribute(k,v){e.attrs[k]=v;},focus(){},onclick:null,after(x){const P=e.parent;if(!P)return;x.parent=P;P.children.splice(P.children.indexOf(e)+1,0,x);if(x.id)byId.set(x.id,x);},get parentElement(){return e.parent;},replaceChildren(...k){e.children=[];e.append(...k);},prepend(x){x.parent=e;e.children.unshift(x);if(x.id)byId.set(x.id,x);}};let id='';Object.defineProperty(e,'id',{get:()=>id,set:v=>{id=v;byId.set(v,e);}});return e;};
  const doc={head:mk('head'),body:mk('body'),createElement:mk,getElementById:k=>byId.get(k)||null};return doc;};
 const texts=e=>[e.textContent,...e.children.flatMap(texts)].filter(Boolean);
 const find=(e,cls)=>e.className.split(' ').includes(cls)?e:e.children.map(c=>find(c,cls)).find(Boolean)||null;
-check('the chapter card shows answer, reveal, six bells (later lands hidden), the question, the Echoes line and one Continue',()=>{
- globalThis.MorrowwishI18n={get:()=>'zh'};const doc=fakeDoc();let closed=0;const c=P.chapterById('sky');
- W.showLandCard(doc,c,'旧日回声 3/8',()=>closed++);const root=doc.getElementById('sb-rpg-card');assert.ok(root);const t=texts(root);
- for(const s of [c.title[0],c.answer.line[0],c.reveal.line[0],c.question[0],'旧日回声 3/8','继续'])assert.ok(t.includes(s),s);
- const lands=find(root,'rc-lands');assert.equal(lands.children.length,6);assert.deepEqual(lands.children.map(d=>d.children[1].textContent),['风铃镇','眠根林','千灯城','云脊群岛','月镜书库','？']);
- find(root,'rc-go').onclick();assert.equal(closed,1);assert.equal(doc.getElementById('sb-rpg-card'),null);
+check('scorer B 03:01Z #1/#2: speaker lines one per tap, then a face with title, six bells, the hook and two short lines (<=12 Han); full Echoes under 详情',()=>{
+ globalThis.MorrowwishI18n={get:()=>'zh'};
+ for(const c of P.CHAPTERS){const doc=fakeDoc();let closed=0;const sec=c.id==='finale'?'':P.secretShort(P.LANDS[c.lit-1],false,true,c.id==='library'||c.id==='starfall'),sh=P.echoShort(3,{},true,true);
+  const r=W.showLandCard(doc,c,'旧日回声 3/8 long line',()=>closed++,sec,sh);const root=doc.getElementById('sb-rpg-card');const beats=2+(c.after?.length||0);assert.equal(r.beats,beats,c.id);
+  const lines=[c.answer.line[0],c.reveal.line[0],...(c.after||[]).map(l=>l[0])];
+  for(let k=0;k<beats;k++){const t=texts(root);assert.ok(t.includes(lines[k]),c.id+' beat '+k);for(const o of lines)if(o!==lines[k])assert.ok(!t.includes(o),c.id+': one line per tap');assert.ok(!t.includes(c.question[0]));find(root,'rc-go').onclick();}
+  const t=texts(root);assert.ok(t.includes(c.question[0])&&t.includes(c.title[0]));for(const o of lines)assert.ok(!t.includes(o),c.id+': the face holds no speaker line');
+  const lands=find(root,'rc-lands');assert.equal(lands.children.length,6);
+  for(const cls of ['rc-secret','rc-echoes']){const n=find(root,cls);if(n)assert.ok(P.hanCount(n.textContent)<=12,c.id+' '+cls+' '+n.textContent);}
+  assert.ok(find(root,'rc-more'),'the long Echoes line folds under 详情');
+  find(root,'rc-go').onclick();assert.equal(closed,1);assert.equal(doc.getElementById('sb-rpg-card'),null);}
+ assert.deepEqual((()=>{const doc=fakeDoc();W.showLandCard(doc,P.chapterById('sky'),'e',null,'s','x');const root=doc.getElementById('sb-rpg-card');root&&find(root,'rc-go').onclick();find(root,'rc-go').onclick();return find(root,'rc-lands').children.map(d=>d.children[1].textContent);})(),['风铃镇','眠根林','千灯城','云脊群岛','月镜书库','？']);
+ for(const [h,r] of [[1,true],[1,false],[8,false]])assert.ok(P.hanCount(P.echoShort(h,{},true,r))<=12);
+ for(const [f,l] of [[false,false],[true,false],[false,true]])assert.ok(P.hanCount(P.secretShort(['云脊群岛','Skyspine'],f,true,l))<=12);
+});
+check('scorer B 03:01Z #4: after an ending the title 上次 shows the ending, not the finale hook; postgame win cards keep it',()=>{
+ const W0=read('../game/js/rpg/win-card.mjs');assert.match(W0,/function endingRecap\(win,k\)\{try\{win\.localStorage\?\.setItem\(RECAP_KEY,JSON\.stringify\(ENDINGS\[k\]\.recap\)\)/);
+ assert.match(W0,/function showEnding\(win,S,k\)\{endingRecap\(win,k\);/);assert.match(W0,/const rc=ENDINGS\[rpg\(S\)\.ending\]\?\.recap\|\|chapterById/);
+ for(const k of ['dim','home','true']){const r=P.ENDINGS[k].recap;assert.ok(r[0]&&r[1]);assert.ok(!r[0].includes('我还能来这里吗'));assert.equal(W.recapLine(JSON.stringify(r),true),'上次：'+r[0]);}
+ const dp=read('../game/js/resonance/developer-preview.mjs');for(const id of ['forest-after','forge-after','sky-after','library-after','starfall-after'])assert.ok(dp.includes("'"+id+"'"),id+' scorer map jump');
+ assert.match(read('../game/js/state.js'),/localhost\|127\\\.0\\\.0\\\.1\)\$\/\.test\(globalThis\.location\?\.hostname\|\|''\)&&new URLSearchParams\(globalThis\.location\?\.search\|\|''\)\.get\('developer'\)==='1'/,'the jump stays behind the existing developer gate');
 });
 check('the ending card (en) shows the ending reached and the Echoes line',()=>{
  globalThis.MorrowwishI18n={get:()=>'en'};const doc=fakeDoc();W.showEndingCard(doc,P.ENDINGS.home,'Echoes of Before 5/8');
@@ -78,11 +93,11 @@ const store=new Map([[W.RECAP_KEY,JSON.stringify(P.chapterById('forest').questio
 });
 check('skill rpg-story-and-exploration: the chapter-1 Skye choice is answered at the ending; each land card names its secret',()=>{
  const W0=read('../game/js/rpg/win-card.mjs');assert.deepEqual(Object.keys(P.SKYE_END).sort(),W.SKYE.picks.map(p=>p.id).sort());for(const v of Object.values(P.SKYE_END))assert.ok(v[0]&&v[1]);
- assert.match(W0,/showEndingCard\(doc,ENDINGS\[k\],echo,null,SKYE_END\[R\.skye\]\|\|null\)/);
+ assert.match(W0,/showEndingCard\(win\.document,ENDINGS\[k\],echo,null,SKYE_END\[S\?\.vipRpg\?\.skye\]\|\|null,short\)/);
  assert.equal(P.secretLine(['眠根林','Rootsleep'],['香草种子','Herb seed'],false,true),'眠根林还藏着一样东西：「香草种子」——回地图上找闪光的地方');
  assert.equal(P.secretLine(['眠根林','Rootsleep'],['香草种子','Herb seed'],true,false),'Rootsleep\'s secret: "Herb seed" found');
  globalThis.MorrowwishI18n={get:()=>'zh'};const doc=fakeDoc();W.showEndingCard(doc,P.ENDINGS.true,'x',null,P.SKYE_END.go);assert.ok(texts(doc.getElementById('sb-rpg-card')).includes(P.SKYE_END.go[0]));
- const d2=fakeDoc();W.showLandCard(d2,P.chapterById('forest'),'e',null,'眠根林还藏着一样东西');assert.ok(find(d2.getElementById('sb-rpg-card'),'rc-secret'));
+ const d2=fakeDoc();W.showLandCard(d2,P.chapterById('forest'),'e',null,'眠根林还有一处闪光');const r2=d2.getElementById('sb-rpg-card');find(r2,'rc-go').onclick();find(r2,'rc-go').onclick();assert.ok(find(r2,'rc-secret'));
  for(const c of P.CHAPTERS.slice(0,5))assert.ok(W0.includes('regional-discoveries.mjs')&&c.id,'land secret source');
 });
 check('supervisor r1 + director 02:08Z: endings agree with canon, secrets are honest, the ending upgrades, the title says the want',()=>{
