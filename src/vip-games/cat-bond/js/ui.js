@@ -1317,8 +1317,9 @@ const UI = {
     p.classList.add('open');
     document.getElementById('map-menu')?.setAttribute('aria-expanded','false');
     // The × remains accessible regardless of card scroll position.
-    p.querySelector('.panel-dismiss').onclick = e => {e.stopPropagation();this.closeAll();};
-    p.onclick = e => { if (e.target === p) this.closeAll(); };
+    // The visible × and a backdrop tap dismiss like Esc does (a map fight prompt runs 暂不出战, see dismissPanel).
+    p.querySelector('.panel-dismiss').onclick = e => {e.stopPropagation();this.dismissPanel();};
+    p.onclick = e => { if (e.target === p) this.dismissPanel(); };
   },
   closeAll() {
     this._localePanelRoute=null;
