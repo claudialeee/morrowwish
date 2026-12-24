@@ -18,3 +18,4 @@ What changed:
 - Round 6: three act-2 tells are gone. 周老汉's "十八九、帮过粗活" line is cut; act 3's letter already carries the girl's details. 陈立's "乡下熟人" remark, which made 秋云 change her story, is cut. The proposal, the "查到哪一步都跟秋云说" line and "拿什么成亲" moved from act 2 to the top of the act-3 甲本 card; 三-乙本-2's needs were updated. To keep 邬先生 in the frame after the empty bunk, act-2 乙本 gains a line: at the yamen gate he slips 小翠 a roll of notes. The ending explains it as hush money for their affair.
 
 - Round 7 (PA 18:58Z): 二幕甲 adds 顾老板's line that 周顺 meant to report the 烟土 in 邬先生's trunk, a motive that keeps 邬先生 in frame with his paid alibi (二幕乙 bribe) until 小翠's account and the 柳湾 knife clear him in act 3; the 结案 says why he kept quiet.
+- 第七轮复审三条措辞：Q3A2 解析点明烟土嫌疑与买刀人；结案补“报官的事他压根不知道”；二幕甲改为周顺替他扛箱子时瞧见烟土。

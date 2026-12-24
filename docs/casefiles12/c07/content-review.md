@@ -45,3 +45,4 @@
 - 第五轮（烧脑结构）：二幕乙账本改从八月记起，只给九月八日、十一月三日两笔，前五桩的日子留到三幕小屋纸条；二幕甲马尔尚加一句"那伙人说不定就他一个，刀在他脚边，一身是师傅的血"，立第二条假线"吕西安自己就是凶手"（三幕乙2 的错选项），两条假线都只靠三幕甲的伤宽、"只是跟在后头"、伯爵的信加乙的小屋纸条才破。L=2、S=1，三项检查通过。
 
 - Round 8 (PA 19:20Z): the two ledger dates left act 2 (乙) for act 3; Q2A1/Q2B2 now rest on the muddy pickup-day nights; the 马尔尚 "谁没在贝特朗那儿买过" pointer is cut; 甲 sees a fresh cut on 吕西安's hand (act 2), explained by the door-frame hooks on 乙's act-3 card and in Q3B2.
+- 第八轮复审：删去一幕乙“身上一处伤也没有”，与新加的虎口伤口对齐；钩尖补“干了的血”；二幕甲伤口改“像是叫刀刃割的”；Q2A1、Q2B2 解析与 needs 按复审改。
