@@ -1086,21 +1086,25 @@ const TEXT={
   "gave": {
    "zh": {
     "who": "柯琳",
-    "text": "那张签我一直带着。谢谢你那天让给我。"
+    "text": "那张签我一直带着。谢谢你那天让给我。",
+    "merged": "那张签我一直带着，谢谢你。小时候是这院子收留了我和幽幽。"
    },
    "en": {
     "who": "Corinne",
-    "text": "I've carried that slip ever since. Thank you for letting me keep it."
+    "text": "I've carried that slip ever since. Thank you for letting me keep it.",
+    "merged": "I have carried that slip ever since. Thank you. As a kid, this yard took me in, and Wisp too."
    }
   },
   "kept": {
    "zh": {
     "who": "柯琳",
-    "text": "那天你把签要回去了……也好，签上的话我早背下来了。"
+    "text": "那天你把签要回去了……也好，签上的话我早背下来了。",
+    "merged": "签你要回去也好，上面的话我早背熟了。小时候是这院子收留了我和幽幽。"
    },
    "en": {
     "who": "Corinne",
-    "text": "You took the slip back that day... fine. I knew the words by heart anyway."
+    "text": "You took the slip back that day... fine. I knew the words by heart anyway.",
+    "merged": "You took the slip back... fine, I knew its words by heart. As a kid, this yard took me in, and Wisp too."
    }
   }
  },
@@ -1664,6 +1668,9 @@ function keyNew(ch){const v=V();if(!KEY[ch])return false;if(countOf(KEY[ch])>(v.
  v.baseDex=v.baseDex||{};if(v.seen[ch+'_open']&&v.baseDex[ch]==null)v.baseDex[ch]=dexOf(KEY[ch]);
  return v.baseDex[ch]!=null&&dexOf(KEY[ch])>v.baseDex[ch];}
 function battles(){return (S()?.aiProfile?.battles)|0;}
+// Fights since a chapter opened (win or lose). Saves from before this rule start counting when first asked.
+const REVEAL_FIGHTS={c2:3,c3:3,c4:3,c5:2};
+function fightsSince(ch){const v=V();v.openFights=v.openFights||{};if(!v.seen[ch+'_open'])return 0;if(v.openFights[ch]==null)v.openFights[ch]=battles();return battles()-v.openFights[ch];}
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function chapterOf(id){return id.slice(0,2);}
 function nextBeat(){const v=V();if(!v)return null;return ORDER.find(id=>!v.seen[id])||null;}
@@ -1679,7 +1686,7 @@ function due(id){
  if(id==='c1_note')return (s.catchCount|0)>=1;
  if(id==='c1_end')return kinds()>=3||v.play>=150;
  if(id.endsWith('_open'))return inRegion(REGION[ch]);
- if(id.endsWith('_reveal'))return gained>=2||keyNew(ch);
+ if(id.endsWith('_reveal'))return gained>=2||keyNew(ch)||fightsSince(ch)>=(REVEAL_FIGHTS[ch]||3);
  // A chapter ends on its key cat (the text needs it); chapter 3's close needs no cat, so 4 new kinds also close it.
  if(id.endsWith('_end'))return keyNew(ch)||(ch==='c3'&&gained>=4);
  return false;
@@ -1724,17 +1731,24 @@ function showCard(b,opts={}){
 }
 function closeCard(){card?.remove();card=null;}
 function chapterName(ch){const c=TEXT.chapters.find(x=>x.id===ch);return c?L(c).name:'';}
-function playBeat(id){
- const v=V();v.seen[id]=Date.now();
- const ch=chapterOf(id);
- if(id.endsWith('_reveal')){v.revealAt=v.revealAt||{};v.revealAt[ch]=S().catchCount|0;}
- if(id.endsWith('_open')){v.base[ch]=kinds();v.baseKey=v.baseKey||{};if(KEY[ch]){v.baseKey[ch]=countOf(KEY[ch]);v.baseDex=v.baseDex||{};v.baseDex[ch]=dexOf(KEY[ch]);}}
+// The card for a beat after the save's own variants (key cat already home, the chapter-2 slip in chapter 4).
+function beatFor(id){
+ const v=V(),ch=chapterOf(id);
  let beat=TEXT.beats[id];
  // Chapter 2's choice (the wish slip) pays off in chapter 4: 柯琳 remembers what you did.
  // A reveal that lands after its key cat is already befriended (e.g. 樱桃 as the 2nd new kind) drops its "go find" lines.
  if(id.endsWith('_reveal')&&keyNew(ch)&&TEXT.keyFound?.[id]){const k=TEXT.keyFound[id],swap=(b,kk)=>({...b,...(kk.next?{next:kk.next}:{}),...(kk.cta?{cta:kk.cta}:{}),lines:b.lines.map((l,i)=>kk.lines&&kk.lines[i]?{...l,text:kk.lines[i],ifLore:undefined}:l)});
   beat={zh:swap(beat.zh,k.zh),en:swap(beat.en,k.en)};}
- if(id==='c4_reveal'&&v.slip&&TEXT.echo[v.slip])beat={zh:{...beat.zh,lines:[...beat.zh.lines,TEXT.echo[v.slip].zh]},en:{...beat.en,lines:[...beat.en.lines,TEXT.echo[v.slip].en]}};
+ // The slip echo takes over 柯琳's first line (keeping that line's backstory), so the card stays at 4 lines.
+ if(id==='c4_reveal'&&v.slip&&TEXT.echo[v.slip]){const e=TEXT.echo[v.slip],put=(b,x)=>({...b,lines:b.lines.map((l,i)=>i===1?{...l,text:x.merged,ifLore:undefined}:l)});beat={zh:put(beat.zh,e.zh),en:put(beat.en,e.en)};}
+ return beat;
+}
+function playBeat(id){
+ const v=V();v.seen[id]=Date.now();
+ const ch=chapterOf(id);
+ if(id.endsWith('_reveal')){v.revealAt=v.revealAt||{};v.revealAt[ch]=S().catchCount|0;}
+ if(id.endsWith('_open')){v.base[ch]=kinds();v.baseKey=v.baseKey||{};if(KEY[ch]){v.baseKey[ch]=countOf(KEY[ch]);v.baseDex=v.baseDex||{};v.baseDex[ch]=dexOf(KEY[ch]);}v.openFights=v.openFights||{};v.openFights[ch]=battles();}
+ const beat=beatFor(id);
  const isLast=id==='c5_end',isSlip=id==='c2_end';
  showCard(beat,{id,chapter:chapterName(ch),choice:isLast?TEXT.choice:isSlip?TEXT.choice2:null,done:pick=>{
   if(isSlip)v.slip=pick==='a'?'gave':'kept';
@@ -1814,6 +1828,16 @@ function unlockHint(reg){const h=window.WorldMap?.unlockHint?.(reg)||'';return h
 function wantCat(rid){const v=V();if(!v||!window.__CAT_BOND_STARTED__)return null;
  for(const ch of ['c2','c3','c4','c5'])if(REGION[ch]===rid&&v.seen[ch+'_reveal']&&!v.seen[ch+'_end']&&!keyNew(ch))return KEY[ch];
  return null;}
+// A chapter's key cat stays out of the normal spawns until its reveal has played, so the reveal, the clue cards and the
+// end come one at a time (樱桃 as the 2nd new kind, or 幽幽 met in the creek in chapter 3, fired them back to back).
+function holdCat(id){const v=V();if(!v||!window.__CAT_BOND_STARTED__)return false;
+ for(const ch of ['c2','c3','c4','c5'])if(KEY[ch]===id)return !v.seen[ch+'_reveal'];
+ return false;}
+// The next chapter's place opens sooner once the chapter before it has ended (the 火山口 and 月影遗迹 gates took 5-6 fights
+// with no story): half the explore target and 1 team level less, only while the story waits on that place.
+function gateEase(rid){const v=V();if(!v||!window.__CAT_BOND_STARTED__)return false;
+ for(let i=2;i<=5;i++)if(REGION['c'+i]===rid)return !!v.seen['c'+(i-1)+'_end']&&!v.seen['c'+i+'_open'];
+ return false;}
 // A place whose secret is not found yet shows a glow on its secret relic (drawn by the map) and says so once per visit.
 function cueLore(rid){const v=V();return !!(v&&window.__CAT_BOND_STARTED__&&PLACES.includes(rid)&&!v.lore?.[rid]);}
 let cuedAt=null;
@@ -1894,6 +1918,23 @@ function tick(){
  if(loreCheck()){calmFor=0;return;}
  if(hintCheck())calmFor=0;
 }
+// A beat that came due during a fight shows as the result card closes, before the next walk can start an encounter
+// (the calm timer alone let a player who went straight on miss c2_reveal by 2 befriends).
+function flush(){
+ const g=game(),v=V();if(!g||!v||card||document.hidden||g.battle||(g.scene!=='yard'&&g.scene!=='map'))return false;
+ const intro=document.getElementById('intro');if(intro&&!intro.classList.contains('hide'))return false;
+ if(document.querySelector('#panel.open,#cb-befriend'))return false;
+ calmFor=0;
+ if(endingCheck(false))return true;
+ const id=nextBeat();if(id&&due(id)){playBeat(id);return true;}
+ return hintCheck();
+}
+function watchResult(){
+ const panel=document.getElementById('panel');if(!panel||typeof MutationObserver!=='function')return;
+ let result=false;
+ new MutationObserver(()=>{if(panel.classList.contains('open')){if(panel.querySelector('#cr-ok'))result=true;}else if(result){result=false;flush();}})
+  .observe(panel,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
+}
 const style=document.createElement('style');
 style.textContent=
 '.cbs-backdrop{position:absolute;inset:0;z-index:70;background:rgba(30,18,44,.28)}.cbs-backdrop[hidden]{display:none}'+
@@ -1914,5 +1955,6 @@ document.head.appendChild(style);
 window.addEventListener('morrowwish-language-change',()=>setTimeout(()=>{refreshAll();if(document.querySelector('#panel.open .cbs-chapters'))openStory();},0));
 setInterval(tick,1000);
 setTimeout(refreshAll,0);
-window.CBStory={TEXT,wantCat,cueLore,open:openStory,hintCheck,chenLines,chenStage,loreCheck,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchResult);else watchResult();
+window.CBStory={TEXT,wantCat,holdCat,gateEase,beatFor,flush,cueLore,open:openStory,hintCheck,chenLines,chenStage,loreCheck,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
 })();

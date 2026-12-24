@@ -91,6 +91,33 @@ if (API) {
   ok(!API.hintCheck(), 'no second beat yet'); store.catchCount = 14; ok(API.hintCheck() && v2.hint.c2_1, 'the next beat after 4');
   store.cats = [{ species: 'tangyuan' }]; store.catchCount = 0;
   ok(API.due('c1_open') && !API.due('c1_note'), 'c1_open first, the note waits for the first befriend');
+  // Live run 2 (12-24): the chapter-4 slip echo keeps the card at 4 lines; key cats wait for their reveal;
+  // a reveal also comes after a few fights in the chapter; the next place's gate eases once a chapter ends.
+  const v3 = API.state();
+  for (const slip of ['gave', 'kept']) {
+    v3.slip = slip;
+    for (const L of ['zh', 'en']) {
+      const b = API.beatFor('c4_reveal')[L];
+      ok(b.lines.length <= 4, 'c4_reveal with the ' + slip + ' echo has <= 4 lines in ' + L + ' (' + b.lines.length + ')');
+      ok(b.lines.some(l => l.text === T.echo[slip][L].merged), 'c4_reveal carries the ' + slip + ' echo in ' + L);
+      if (L === 'zh') b.lines.forEach(l => ok(l.text.length <= 40, 'c4_reveal ' + slip + ' zh line <= 40 chars: ' + l.text));
+    }
+  }
+  v3.slip = null; ok(API.beatFor('c4_reveal').zh.lines.length === T.beats.c4_reveal.zh.lines.length, 'no slip: c4_reveal is the base card');
+  for (const k of Object.keys(v3.seen)) delete v3.seen[k];
+  ok(API.holdCat('yinghua') && API.holdCat('youling') && API.holdCat('lanbao') && API.holdCat('jinwu') && !API.holdCat('doudou'), 'before their reveals the 4 key cats are held, other cats are not');
+  v3.seen.c2_reveal = 1; ok(!API.holdCat('yinghua') && API.holdCat('youling'), 'after c2_reveal 樱桃 can spawn, 幽幽 still waits');
+  v3.seen.c5_reveal = 1; ok(!API.holdCat('youling'), 'after c5_reveal 幽幽 can spawn');
+  for (const k of Object.keys(v3.seen)) delete v3.seen[k];
+  Object.assign(v3.seen, { c1_open: 1, c1_note: 1, c1_end: 1, c2_open: 1, c2_reveal: 1, c2_end: 1, c3_open: 1, c3_reveal: 1, c3_end: 1 });
+  ok(API.gateEase('volcano') && !API.gateEase('ruins') && !API.gateEase('creek'), 'after c3_end only 火山口 (the next place) has an eased gate');
+  v3.seen.c4_open = 1; ok(!API.gateEase('volcano'), 'once c4 opens the gate is back to normal');
+  Object.assign(v3.seen, { c4_reveal: 1, c4_end: 1, c5_open: 1 }); v3.base.c5 = API.kinds(); v3.baseKey = { c5: 0 }; v3.baseDex = { c5: 0 };
+  store.dex = {}; v3.openFights = { c5: 4 }; store.aiProfile.battles = 5;
+  ok(!API.due('c5_reveal'), 'c5_reveal waits: 1 fight in chapter 5, no new kind, no 幽幽');
+  store.aiProfile.battles = 6; ok(API.due('c5_reveal'), 'c5_reveal comes after 2 fights in chapter 5 (the ruins hold only rare cats while 幽幽 waits)');
+  store.aiProfile.battles = 0; store.cats = [{ species: 'tangyuan' }];
+  for (const k of Object.keys(v3.seen)) delete v3.seen[k];
 }
 if (fail) { console.error(fail + ' story check(s) failed'); process.exit(1); }
 console.log('cat-bond vip story: ok');

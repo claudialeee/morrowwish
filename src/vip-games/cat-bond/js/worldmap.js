@@ -215,14 +215,18 @@
     for (var i = 0; i < cats.length; i++) { sum += (cats[i].level || 1); n++; }
     return n ? sum / n : 1;
   }
+  // The VIP story may ease the gate of the place it waits on, and hold a chapter's key cat until its reveal.
+  function storyEase(id) { return !!(window.CBStory && window.CBStory.gateEase && window.CBStory.gateEase(id)); }
+  function storyHold(sp) { return !!(window.CBStory && window.CBStory.holdCat && window.CBStory.holdCat(sp)); }
+  function gateOf(r) { var e = storyEase(r.id); return { explore: e ? r.unlock.explore / 2 : r.unlock.explore, level: e ? r.unlock.level - 1 : r.unlock.level }; }
   function isUnlocked(id) {
     var wm = ensureSave();
     if (wm.unlocked[id]) return true;
     var r = regionById(id);
     if (!r || !r.unlock) return !!(r && !r.unlock);
     if (!isUnlocked(r.unlock.after)) return false;
-    var prev = wm.regions[r.unlock.after];
-    return !!((prev && prev.explored >= r.unlock.explore) || teamAvgLevel() >= r.unlock.level);
+    var prev = wm.regions[r.unlock.after], gate = gateOf(r);
+    return !!((prev && prev.explored >= gate.explore) || teamAvgLevel() >= gate.level);
   }
 
   // Promote newly-satisfied unlocks into the save and toast once.
@@ -247,8 +251,9 @@
     var name = en ? prev.sub : prev.name;
     if (!isUnlocked(prev.id)) return en ? 'Unlock '+name+' first' : '先解锁「'+name+'」';
     var pct = Math.floor((wm.regions[prev.id].explored || 0)*100);
-    var target = Math.round(r.unlock.explore*100);
-    var lv = r.unlock.level;
+    var gate = gateOf(r);
+    var target = Math.round(gate.explore*100);
+    var lv = gate.level;
     var avg = teamAvgLevel().toFixed(1);
     return en
       ? name+' '+pct+'/'+target+'% explored OR '+(compact?'Lv. ':'team avg Lv. ')+avg+'/'+lv
@@ -298,7 +303,7 @@
   function ensureTrackedEmber(){
     if(!world||world.region.id!=='volcano')return;
     const trail=legendaryTrail();
-    if(!trail.active||trail.done||!trail.clues.every(Boolean)||world.spawns.some(s=>s.tracked))return;
+    if(!trail.active||trail.done||!trail.clues.every(Boolean)||world.spawns.some(s=>s.tracked)||storyHold('jinwu'))return;
     // A VIP story 焰焰 already roaming here is adopted wherever it is, so a completed trail never adds a second one.
     let s=world.spawns.find(s=>s.sp==='jinwu'&&s.cd<9999&&(s._storySeed||Math.hypot(s.x-world.px,s.y-world.py)<280));
     if(!s){const x=Math.min(WORLD_W-150,world.px+190),y=Math.max(120,Math.min(WORLD_H-120,world.py+35));
@@ -380,6 +385,8 @@
       var species = window.GameData.speciesById(id);
       return { id: id, weight: species ? (window.GameData.RARITY[species.rarity].weight || 1) : 1 };
     });
+    var unheld = candidates.filter(function (c) { return !storyHold(c.id); });
+    if (unheld.length) candidates = unheld;
     var ticket = r.nextTicket;
     if (ticket && pool.length > 1) {
       var tIdx = -1, othersW = 0;
@@ -492,7 +499,7 @@
           // then id — so a 露露 player is handed the breed that most decisively answers it (R1 MINOR-1),
           // deterministically. Search the region pool first, then the global N/R roster.
           var pickCounter = function(list){
-            return list.filter(function(sp){ return (sp.rarity==='N'||sp.rarity==='R') && S.effectiveness(S.elementOf(sp.id), bEl) > 1; })
+            return list.filter(function(sp){ return (sp.rarity==='N'||sp.rarity==='R') && !storyHold(sp.id) && S.effectiveness(S.elementOf(sp.id), bEl) > 1; })
               .sort(function(a,b){
                 var o={N:0,R:1};
                 return (S.effectiveness(S.elementOf(b.id),bEl) - S.effectiveness(S.elementOf(a.id),bEl))  // 2× before 1.5×
