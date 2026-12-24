@@ -399,7 +399,7 @@ var LongWayStoryApi = (function () {
         '阿波在栈桥那头喊你：“明天我划你去小岛，岛上有人想见你。”')],
     3: [L('Grandma Hale wanted to meet you. On her isle she spills half the tea: "These eyes aren\u2019t what they were."',
       '上了小岛，想见你的是守灯塔的海奶奶。她倒茶洒了一半，笑笑：“眼睛不中用了。”'),
-      L('Rowing back, you point at the farthest isle. Bo shakes his head: "That one, Grandma Hale must tell you."',
+      L('Rowing back, you point at the farthest isle. Bo shakes his head: "That one is Grandma Hale\u2019s to tell."',
         '回程你指着更远的那座岛问阿波。他摇头：“最远那座，得海奶奶自己告诉你。”')],
     4: [L('Old Tam talks about his daughter. "Big firm in the city. Always busy."',
       '老谭说起女儿：“在城里大公司，忙得很，难得回来。”')],
