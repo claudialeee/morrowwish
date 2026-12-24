@@ -80,14 +80,17 @@ function paintResult(){
   ?lastSeconds+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):trackOn?TRACK.metaText("zh"):"今日班表")
   :lastSeconds+"s  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):trackOn?TRACK.metaText("en"):"TODAY'S ROSTER");
  if(r){document.getElementById("overlay-kicker").textContent=r.kicker;overTitle.textContent=r.title;overDesc.textContent=r.desc;}
- extras.querySelector("#lab-meta").hidden=!!(r&&r.dayOne); // fix 2: the day-1 card keeps one body line (no time/score/medal line)
+ // fix 2: the day-1 card keeps one body line (no time/score/medal line); a friend challenge (?beat=) keeps only its result
+ // there, in place of the next-yard caption, so it still shows in 2 lines (review round 2 N2).
+ const d1Beat=!!(r&&r.dayOne&&beat);if(d1Beat)extras.querySelector("#lab-meta").textContent=zh?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):(score>=beat?"FRIEND BEATEN!":"TARGET "+beat);
+ extras.querySelector("#lab-meta").hidden=!!(r&&r.dayOne&&!beat);
  // Passed or failed colours the kicker (85dc56f6 stranger fix 1); the share buttons fold under their heading (fix 8).
  overPanel.dataset.ppOutcome=r&&r.outcome||"";
  // The next yard, drawn small under the card text, its new piece pulsing (the reason to play the next day).
  document.getElementById("pp-next-yard")?.remove();const ny=trackOn&&TRACK.nextYard?.();
  if(ny&&TRACK.drawYard){const fig=document.createElement("figure"),cv2=document.createElement("canvas"),cap=document.createElement("figcaption");fig.id="pp-next-yard";fig.className="pp-next-yard";
   cv2.setAttribute("role","img");const nz=zh?"zh":"en";cap.textContent=r&&r.dayOne&&ny.id==="m2"?(zh?"明天：第二个道岔":"Tomorrow: a second switch"):(zh?"下一天更难：":"Harder next: ")+ny.teach[nz]; /* fix 2: one line at 320 on the day-1 card */cv2.setAttribute("aria-label",cap.textContent);
-  fig.append(cv2,cap);overDesc.after(fig);try{TRACK.drawYard(cv2,ny,nz);}catch(e){fig.remove();}}
+  if(d1Beat)cap.hidden=true;fig.append(cv2,cap);overDesc.after(fig);try{TRACK.drawYard(cv2,ny,nz);}catch(e){fig.remove();}}
 }
 window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";lastRunSeconds=seconds;lastWin=w;overAt=performance.now();
  // A tap meant for a dock as the run ends must not land on a result-card button: see the click guard below (no

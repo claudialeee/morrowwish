@@ -387,7 +387,10 @@ function createMode(api){
     l2b=l2a.split(" · ").join("·"),l2c=t().hud2Done+" "+count(s)+(map.endless?"":"·"+t().hud2Left(Math.max(0,(s.total|0)-(s.delivered|0))))+tail.split(" · ").join("·"),
     // Round 2 (the score now has its label): last, without "N to go", as parcel-8b did, when even that does not fit.
     l2d=t().hud2Done+" "+count(s)+tail.split(" · ").join("·"),
-    l2=fitSize(l2a,mn,456)>=mn?l2a:fitSize(l2b,mn,456)>=mn?l2b:fitSize(l2c,mn,456)>=mn?l2c:l2d,
+    // fix 2 (review round 2 N3): the day-2 line that teaches the medal ("Rush medal: score N") is long, so at 320 it drops
+    // "Sent" too and keeps the score next to the medal at full size.
+    l2e=medalTeach()?tail.slice(3):"",
+    l2=fitSize(l2a,mn,456)>=mn?l2a:fitSize(l2b,mn,456)>=mn?l2b:fitSize(l2c,mn,456)>=mn?l2c:fitSize(l2d,mn,456)>=mn||!l2e?l2d:l2e,
     s2=fitSize(l2,mn,456);hud2={text:l2,size:s2,css:s2*(g.scale||1)};
    box(30,16,480,96,pl.head,15,pl.headEdge);fit(270,44,l1,22,starFx>0||(s.returns|0)>=(s.maxReturns||5)-1&&!noCap()?BAD:pl.text,456);txt(270,82,l2,s2,pl.text,"center");goalBar(g,30,116,480);
    const gl=goalText();if(gl){instr.push(gl);c.font=font(20);const gw=c.measureText(gl).width+28;box(270-gw/2,128,gw,30,INK,10,COL[1]);fit(270,143,gl,20,COL[1],500);}
