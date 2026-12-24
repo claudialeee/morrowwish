@@ -7,7 +7,7 @@
 // Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
 import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-45";
 import {GRAN,SLOT2,SKILL1} from "./wild-loop.mjs?v=vip-rpg-17";
-import {LANDS as PULL_LANDS,chapterFor,chapterById,ENDING_SCENE,ENDINGS,endingFor,echoLine,nextEcho,ECHO_TOTAL,SKYE_END,secretLine,echoShort,secretShort} from "./chapter-pulls.mjs?v=vip-story-14";
+import {LANDS as PULL_LANDS,chapterFor,chapterById,ENDING_SCENE,ENDINGS,endingFor,echoLine,nextEcho,ECHO_TOTAL,SKYE_END,secretLine,echoShort,secretShort} from "./chapter-pulls.mjs?v=vip-story-14c";
 
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
 const tr=p=>zh()?p[0]:p[1];
@@ -276,7 +276,7 @@ export function install(win){
  const RANK={dim:0,home:1,true:2};win.setInterval?.(()=>{const S=win.State?.S,R=S?.vipRpg;if(!VCACHE||!R||!ENDINGS[R.ending]||busy())return;const mem=Array.isArray(S.vipChimes?.memories)?S.vipChimes.memories:[],k=endingFor(VCACHE.filter(v=>mem.includes(v.id)).length);
   if(RANK[k]>RANK[R.ending]){R.ending=k;save();showEnding(win,S,k);}},4000);doc.addEventListener?.("visibilitychange",()=>{if(doc.visibilityState==="hidden")keepNext();});
  win.addEventListener("cat-bond-resonance-changed",()=>{const S=win.State?.S;if(!S)return;const done=S.resonance?.completed||[],prev=last.get(S);last.set(S,new Set(done));
-  if(!prev){if(done.length&&!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* starbell-14: a save loaded from the title also writes its come-back line */if(done.includes("harbor:H-05"))echoNext(win,S);return;}
+  if(!prev){if(done.length&&!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* starbell-14: a save loaded from the title also writes its come-back line; a save that already reached an ending shows that ending on the title (supervisor r5 #3) */if(done.includes("harbor:H-05"))echoNext(win,S);if(ENDINGS[rpg(S).ending])endingRecap(win,rpg(S).ending);return;}
   const fresh=id=>done.includes(id)&&!prev.has(id);
   if(fresh("harbor:H-04")&&!done.includes("harbor:H-05")&&!rpg(S).skye){rpg(S).skye="asked";save();/* starbell-10 item 15: Skye's card opens on its own after this talk, so no quest-bar tap is offered meanwhile */win.__sbSkyeAuto=true;win.setTimeout(askSkye,600);return;}
   /* starbell-7 (director 08423fd4 fix 2): one beat after the first win (talk, Skye's choice, then the wild fight). Chapter 1 shows no recap card; Skye's join is the companion toast. */

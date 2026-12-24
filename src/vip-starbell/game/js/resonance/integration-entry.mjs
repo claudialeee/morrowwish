@@ -16,6 +16,6 @@ window.__CAT_BOND_CANONICAL_RELEASE__ = true;
 window.__CAT_BOND_INTEGRATION_ART__ = false;
 window.WorldMap = window.CatBondCanonicalWorld;
 
-import "./developer-preview.mjs?v=vip-story-14";
+import "./developer-preview.mjs?v=vip-story-14c";
 
 import "./story-gallery.mjs?v=vip-story-45";
