@@ -16,21 +16,21 @@ const HOOK={
  amalfi:L("门牌上那只歪柠檬，藏着你忘了的事。","The wonky lemon on the house sign holds something you forgot."),
  paris:L("他每天烤一个不卖的面包。给谁的？","Every day he bakes one loaf he won't sell. For whom?"),
  tokyo:L("嗓子一点都不疼，那破音是哪来的？","Your throat doesn't hurt. So where did that crack come from?"),
- moon:L("天像要塌下来了，客人们却会鼓掌。","The sky seems to fall, and the guests will applaud."),
- maldives:L("岛走得这么慢，是因为它拖着一样东西。","The island is slow because it's towing something.")};
+ moon:L("天像要塌下来了，客人们却鼓起了掌。","When the sky falls, the guests will cheer."),
+ maldives:L("岛为什么只剩一半的速度？","Why is the island sailing at half speed?")};
 // The letter: one line per life, each true from that life's story.
 const LINE={
  amalfi:L("我六岁也画过那只歪柠檬，后来再没回去。","I drew that wonky lemon at six, too, and never went back."),
  paris:L("巴黎的最后一天，我一句话也没说。","On my last day in Paris, I never said a word."),
  tokyo:L("巨蛋开场前，我把麦克风还了回去。","Before the Dome show, I handed back the mic."),
  moon:L("月球酒店的钥匙也曾寄到我手上，我没敢去。","The key to the Moon hotel came to me once. I didn't dare go."),
- maldives:L("舅公的信，我锁进了抽屉，一直没拆。","Great-uncle's letter went in a drawer, unopened.")};
-const SIGN=[L("这五种人生，我都只差一步。所以，我把它们都寄给了你。","I stopped one step short of all five lives. So I sent them to you."),
- L("——另一个你，那个总在最后一步停下的人","— The other you, who always stopped at the last step")];
+ maldives:L("舅公的信，我锁进了抽屉，一直没拆。","My great-uncle's letter went into a drawer, unopened.")};
+const SIGN=[L("这五种人生，我都转身走开了。所以，我把它们都寄给了你。","I turned away from all five of these lives. So I sent them to you."),
+ L("——另一个你，那个每次都转身回去的人","— The other you, the one who always turned back")];
 // Morning letters: three lines from someone you met, read in half a minute. Never the life's hidden truth.
 const LETTERS=[
  {id:"moon-ella",life:"moon",from:L("艾拉","Ella"),about:L("她看见地球上亮了一盏灯。","she saw a light come on down on Earth."),
-  lines:[L("酒店的望远镜，我还每天在看。","I still look through the hotel telescope every day."),L("昨晚地球上，你住的那座城亮了一下。","Last night the city where you live lit up for a moment."),L("我猜，是你开了灯。","I guess that was you turning on a light.")]},
+  lines:[L("酒店的望远镜，我还每天在看。","I still look through the hotel telescope every day."),L("有一晚，地球上你住的那座城亮了一下。","One night, the city where you live lit up for a moment."),L("我猜，是你开了灯。","I guess that was you turning on a light.")]},
  {id:"tokyo-yuki",life:"tokyo",from:L("小雪","Yuki"),about:L("她又路过了涩谷那个路口。","she walked past that Shibuya corner again."),
   lines:[L("昨晚收工后，我在涩谷那个路口站了一会儿。","After work last night I stood at that Shibuya corner for a while."),L("有个小姑娘在那儿唱歌，跑调了。","A girl was singing there, off key."),L("我还是停下来，听完了。","I stopped and listened to the end anyway.")]},
  {id:"amalfi-gino",life:"amalfi",from:L("吉诺","Gino"),about:L("今年的晚宴，他又多搬了一把椅子。","at this year's dinner he carried up one chair too many again."),
@@ -39,8 +39,8 @@ const LETTERS=[
   lines:[L("今天我又潜到了岛底。","Today I dived under the island again."),L("绳子上的东西，长得比去年快。","What grows on the ropes is growing faster than last year."),L("舅公要是看见，会笑的。","Your great-uncle would have smiled.")]},
  {id:"paris-thomas",life:"paris",from:L("托马","Thomas"),about:L("咖啡馆靠窗的位子，今天坐着别人。","someone else sat in the café's window seat today."),
   lines:[L("咖啡馆那个靠窗的位子，今天坐着别人。","Someone else sat in the café's window seat today."),L("我还是给他留了一杯。","I still kept a cup for him."),L("习惯这种东西，比咖啡还难戒。","Habits are harder to quit than coffee.")]},
- {id:"moon-bell",life:"moon",from:L("贝尔太太","Mrs. Bell"),about:L("她想问你一句录音的事。","she has a question about the recording."),
-  lines:[L("那台录音机，你还留着吗？","Do you still have that recorder?"),L("录音的人，从来不只录一半。","Whoever made that tape never recorded only half."),L("这是我在月球住了四十年学到的。","Forty years on the Moon taught me that.")]},
+ {id:"moon-bell",life:"moon",from:L("贝尔太太","Mrs. Bell"),about:L("她想问问你录音的事。","she wants to ask about the recording."),
+  lines:[L("那段录音，你听完了吗？","Did you listen to the whole tape?"),L("录下的话，从来不止半句。","There is always more than half a sentence on it."),L("我在月球住了四十年，这点我知道。","Forty years on the Moon taught me that.")]},
  {id:"tokyo-riko",life:"tokyo",from:L("莉子","Riko"),about:L("她要开自己的第一场演出了。","she is about to play her first show of her own."),
   lines:[L("下周，我要开自己的第一场演出了。","Next week I play my first show of my own."),L("只有三百个座位。","Only three hundred seats."),L("我答应自己，一个音都不对口型。","I promised myself not to lip-sync a single note.")]},
  {id:"amalfi-lucia",life:"amalfi",from:L("露琪亚","Lucia"),about:L("她终于写下了一份配方。","she finally wrote a recipe down."),
@@ -49,26 +49,41 @@ const LETTERS=[
   lines:[L("我把那张旧海图收起来了。","I've put the old chart away."),L("上面那个「礁」字，我用铅笔划掉了。","I pencilled out the word “reef” on it."),L("四十年前，我也想这么划一次。","Forty years ago I wanted to do the same.")]},
  {id:"paris-jacques",life:"paris",from:L("老雅克","Old Jacques"),about:L("他要寄一本书给你。","he is sending you a book."),
   lines:[L("我的账本，又翻回了第一页。","My ledger is back on its first page."),L("你买走的那第一本书，我又进了一本。","I've got in another copy of the first book you bought."),L("包好了，今天寄给你。","It's wrapped, and goes to you today.")]}];
+// Folded into every morning letter, in the unsigned letter's handwriting: the other you, one step a day, stops turning
+// back. They go by how many letters have come, so they always read in order; the tenth ends the arc.
+const NOTES=[
+ L("你过过的那一种，我也想试试。","The life you lived: I want to try it too."),
+ L("我把那封没拆的信，拆开了。","I opened the letter I never opened."),
+ L("今天在橱窗前，我跟一个陌生人说了声早。","At a shop window today, I said good morning to a stranger."),
+ L("我买了一张去海边的车票，还没上车。","I bought a ticket to the sea. I haven't boarded yet."),
+ L("我上车了。","I boarded."),
+ L("车开得很慢，我没有下去。","The train was slow. I didn't get off."),
+ L("我在一个路口唱了一句，有人停下来听。","I sang one line at a corner, and someone stopped to listen."),
+ L("我画了一只歪柠檬，寄给一个很久没联系的人。","I drew a wonky lemon and mailed it to someone I'd lost touch with."),
+ L("明天，我要做一件一直没做成的事。","Tomorrow I'll do the one thing I never got done."),
+ L("我出发了。这一次，我没有转身。","I set out. This time I didn't turn back.")];
 const UI={
+ note:L("信里夹着一张字条，和那封没署名的信是同一个笔迹：","A note is folded inside, in the same hand as the unsigned letter:"),
  letter:L("一封没署名的信","An unsigned letter"),
  letterSigned:L("另一个你的信","A letter from the other you"),
- lines:L("信上已显出 %n / 5 行","Letter: %n / 5 lines"),
- how:L("每活完一种人生，信就多出一行。","Finish a life, and the letter gains a line."),
- blank:L("活完%p后揭晓","Revealed after %p"),
+ lines:L("信上浮现 %n / 5 行","Letter: %n / 5 lines"),
+ how:L("每过完一段人生，信上就浮现一行。","Finish a life, and a line appears on the letter."),
+ blank:L("过完%p后浮现","Appears after %p"),
  who:L("谁把这五种人生寄给了你？","Who mailed you these five lives?"),
  signed:L("信写完了。","The letter is complete."),
  mail:L("今日来信 · %w（%p）","TODAY'S LETTER · %w (%p)"),
- mailNone:L("活完一种人生，那里认识的人会每天给你写信。","Finish a life, and the people you met there write to you, one letter a day."),
+ mailNone:L("过完一段人生，那里认识的人就会给你写信，每天一封。","Finish a life, and the people you met there write to you: one letter a day."),
  mailCount:L("来信 %n / 10","Letters %n / 10"),
- ps:L("附言：明天，%w（%p）会给你写信：%a","P.S. Tomorrow %w (%p) will write: %a"),
- psLife:L("附言：活完%p，那里的人也会给你写信。","P.S. Finish %p, and someone there will write to you too."),
+ notesHow:L("每封信里，都夹着另一个你的一张字条。第十张写完，故事才算结束。","Each letter holds a note from the other you. The tenth note ends the story."),
+ ps:L("附言：明天%w（%p）会来信——%a","P.S. Tomorrow %w (%p) writes: %a"),
+ psLife:L("附言：过完%p，那里的人也会给你写信。","P.S. Finish %p, and someone there will write to you too."),
  psDone:L("附言：十封信都到了。","P.S. All ten letters are in."),
- waitLife:L("活完%p，那里的人也会给你写信。","Finish %p, and someone there will write to you too."),
+ waitLife:L("过完%p，那里的人也会给你写信。","Finish %p, and someone there will write to you too."),
  allIn:L("十封信都到了。","All ten letters are in."),
  gained:L("信多了一行（%n / 5）","The letter gains a line (%n / 5)"),
  left:L("还差 %n 行。","%n lines to go."),
  go:L("去%p","Go to %p"),
- writes:L("从明天起，你在这里认识的人会给你写信。","From tomorrow, the people you met here will write to you."),
+ writes:L("今天的信已经读过了。明天早上，还会有一封。","Today's letter is read. Another comes tomorrow morning."),
  first:L("回到大厅，今天的信已经在等你。","Back in the lobby, today's letter is waiting.")};
 const KEY="elsewhere_thread_v1";
 const T=(v,lg)=>Array.isArray(v)?v[lg==="zh"?0:1]:v;
@@ -97,9 +112,10 @@ function psLine(d,lg){const n=due(d);if(n)return U("ps",lg,{w:T(n.from,lg),p:T(N
  const l=nextLife();return l?U("psLife",lg,{p:nm(l,lg)}):U("psDone",lg)}
 // With no letter today: the promise of one, or (once letters have come) what brings the next.
 const quiet=(d,lg)=>!d.read.length?U("mailNone",lg):nextLife()?U("waitLife",lg,{p:nm(nextLife(),lg)}):U("allIn",lg);
-function letterHtml(st,lg){const x=st.today;if(!x)return '<div class="ew-mail">'+(st.d.read.length?'<p><b>'+esc(U("mailCount",lg,{n:st.d.read.length}))+'</b></p>':'')+'<p class="ew-thread-how">'+esc(quiet(st.d,lg))+'</p></div>';
+function letterHtml(st,lg){const x=st.today;if(!x)return st.d.read.length?'<div class="ew-mail"><p><b>'+esc(U("mailCount",lg,{n:st.d.read.length}))+'</b></p><p class="ew-thread-how">'+esc(quiet(st.d,lg))+'</p></div>':'';
  return '<details class="ew-mail" open><summary><b>'+esc(U("mail",lg,{w:T(x.from,lg),p:T(NAME[x.life],lg)}))+'</b><span>'+esc(U("mailCount",lg,{n:st.d.read.length}))+'</span></summary>'+
-  x.lines.map(l=>'<p>'+esc(T(l,lg))+'</p>').join("")+'<p class="ew-mail-ps">'+esc(psLine(st.d,lg))+'</p></details>'}
+  x.lines.map(l=>'<p>'+esc(T(l,lg))+'</p>').join("")+'<p class="ew-mail-ps">'+esc(psLine(st.d,lg))+'</p>'+
+  '<p class="ew-mail-note"><small>'+esc(U("note",lg))+'</small><br>'+esc(T(NOTES[Math.min(st.d.read.length,NOTES.length)-1],lg))+'</p><p class="ew-thread-how">'+esc(U("notesHow",lg))+'</p></details>'}
 // The lobby panel: today's letter, then the unsigned letter so far.
 function lobbyHtml(lg,now){
  const st=state(now),{ids,got}=st;if(!ids.length)return "";const all=got.length===ids.length;
@@ -117,8 +133,8 @@ function endHtml(id,lg,now){
  if(!LINE[id])return "";const ids=shown(),got=ids.filter(done),d=load();const left=ids.filter(x=>!got.includes(x)),all=!left.length,nx=nextLife();
  // A letter waits in the lobby when none has come today yet and a finished life has one to send.
  const waiting=d.day!==dayIndex(now)&&!!due(d);
- return '<div class="ew-thread-end"><p class="lf-meta">'+esc(U("gained",lg,{n:got.length}))+'</p><p class="ew-thread-line">「'+esc(T(LINE[id],lg))+'」</p>'+
+ return '<div class="ew-thread-end"><p class="lf-meta">'+esc(U("gained",lg,{n:got.length}))+'</p><p class="ew-thread-line">'+(lg==="zh"?"「":"“")+esc(T(LINE[id],lg))+(lg==="zh"?"」":"”")+'</p>'+
   '<p class="lf-meta">'+esc(waiting?U("first",lg):U("writes",lg))+'</p>'+
   (all?'<p class="ew-thread-sign">'+SIGN.map(x=>esc(T(x,lg))).join('<br>')+'</p>':'<p class="ew-thread-next">'+esc(U("left",lg,{n:left.length}))+'</p><button type="button" class="big-btn ew-go" data-world="'+nx+'">'+esc(U("go",lg,{p:nm(nx,lg)}))+'</button>')+'</div>'}
-window.ElsewhereThread={ORDER,HOOK,LINE,SIGN,LETTERS,UI,hook,lobbyHtml,todayLine,endHtml,nextLife,state,sync,KEY};
+window.ElsewhereThread={ORDER,HOOK,LINE,SIGN,LETTERS,NOTES,UI,hook,lobbyHtml,todayLine,endHtml,nextLife,state,sync,KEY};
 })();
