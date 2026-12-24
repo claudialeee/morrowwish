@@ -5308,3 +5308,23 @@ html.cb-no-dodge #battle-ui .move-bar>#mv-dodge,html.cb-no-dodge #mv-dodge{visib
 #battle-ui #battle-spirit-label[data-gloss],#battle-ui #battle-poise-label[data-gloss]{max-width:calc(100% - 44px);overflow:hidden;text-overflow:ellipsis}
 /* Supervisor (story-6 r2): at 320 the en gloss must be read whole; a touch smaller type in fights 1-2 only. */
 @media (max-width:359px){#battle-ui #battle-spirit-label[data-gloss],#battle-ui #battle-poise-label[data-gloss]{letter-spacing:-.2px}#battle-ui #battle-poise-label[data-gloss]::after{font-size:9.5px}}
+/* Story-6b (scorer C, 12-24): at desktop sizes a skill name was cut to "Emb…" in its fixed 62px button. With a mouse the
+   buttons sit in one row, so a button grows to its whole name (never below 62px). Phones and landscape phones keep their
+   own two-line rules above; touch tablets keep their fixed grid as before (follow-up: their cells are too small). */
+@media (min-width:701px) and (min-height:531px) and (pointer:fine){
+ html:not(.cb-cg) #battle-ui .move-bar .move{width:auto;min-width:62px}
+ html:not(.cb-cg) #battle-ui .move-bar .move .mv-name{width:auto!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;padding:0 7px!important}
+}
+/* Story-6c (scorer C at 6b, PA 12-24): a touch tablet (1280x800 landscape, 800x1280 or 768x1024 portrait) still cut
+   names to "Emb…" / "Ulti…" in its fixed 52px grid: the phones' two-line rules above stop at 700px wide (portrait) and
+   530px tall (landscape). Touch screens past those sizes get the same two-line names in the same grid. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:701px),(pointer:coarse) and (orientation:landscape) and (min-height:531px){
+ #stage #battle-ui .move-bar .move:not(#mv-lock) .mv-k{display:none!important}
+ #stage #battle-ui .move-bar .move .mv-name{
+  white-space:normal!important;text-overflow:clip!important;max-width:100%!important;width:100%;
+  word-break:normal;overflow-wrap:normal;line-height:1.05!important;font-size:9.5px!important;
+  letter-spacing:-.01em;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  overflow:hidden!important;padding:0 1px!important;
+ }
+ #stage #battle-ui .move-bar .move .mv-icon{font-size:17px!important;line-height:1.05!important}
+}
