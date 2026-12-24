@@ -85,9 +85,9 @@ function glossLine(b){try{
  const sp=document.getElementById?.('battle-spirit-label'),po=document.getElementById?.('battle-poise-label');
  const on=!b.masteryChallenge&&catches()<=1&&!b.done,E=en();
  const set=(n,t)=>{if(!n)return;if(t){if(n.getAttribute?.('data-gloss')!==t)n.setAttribute?.('data-gloss',t);}else if(n.hasAttribute?.('data-gloss'))n.removeAttribute?.('data-gloss');};
- set(sp,on?(E?': empty to befriend':'：打空就能交朋友'):'');
+ set(sp,on?(E?': 0 = befriend':'：打空就能交朋友'):'');
  // Only while the label reads 韧性 / POISE; a 虚弱 / 破防 status says itself.
- set(po,on&&/(韧性|POISE)$/.test(po?.textContent||'')?(E?' (break to stagger)':'（打破它会虚弱）'):'');
+ set(po,on&&/(韧性|POISE)$/.test(po?.textContent||'')?(E?': 0 = stagger':'（打破它会虚弱）'):'');
 }catch(e){}}
 P.update=function(dt){
  this.vipInitMood();

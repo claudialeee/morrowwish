@@ -1825,8 +1825,13 @@ function beatFor(id){
  if(id==='c4_reveal'&&v.slip&&TEXT.echo[v.slip]){const e=TEXT.echo[v.slip],put=(b,x)=>({...b,lines:b.lines.map((l,i)=>i===1?{...l,text:x.merged,ifLore:undefined}:l)});beat={zh:put(beat.zh,e.zh),en:put(beat.en,e.en)};}
  return beat;
 }
+function showPlay(){const v=V();if(!v||!TEXT.play||v.seen.c1_play||!v.playDue)return false;
+ v.seen.c1_play=Date.now();delete v.playDue;save();
+ showCard(TEXT.play,{id:'c1_play',chapter:en()?'Tips':'提示',done:()=>{save();refreshAll();}});return true;}
 function playBeat(id){
  const v=V();v.seen[id]=Date.now();
+ // Supervisor (story-6 r2): c1_note is marked seen as it opens, so a reload under it must not lose the 提示 card.
+ if(id==='c1_note'&&TEXT.play&&!v.seen.c1_play)v.playDue=1;
  const ch=chapterOf(id);
  if(id.endsWith('_reveal')){v.revealAt=v.revealAt||{};v.revealAt[ch]=S().catchCount|0;}
  if(id.endsWith('_open')){v.base[ch]=kinds();v.baseKey=v.baseKey||{};if(KEY[ch]){v.baseKey[ch]=countOf(KEY[ch]);v.baseDex=v.baseDex||{};v.baseDex[ch]=dexOf(KEY[ch]);}v.openFights=v.openFights||{};v.openFights[ch]=battles();}
@@ -1837,8 +1842,7 @@ function playBeat(id){
   if(isLast){v.choice=pick==='a'?'corinne':'yard';endingCheck(true);}
   save();refreshAll();
   // First-play steer (PA 12-24): the title's four gameplay lines move to right after fight 1, each glossed (纽带, 觉醒, 工坊).
-  if(id==='c1_note'&&TEXT.play&&!v.seen.c1_play){v.seen.c1_play=Date.now();save();
-   showCard(TEXT.play,{id:'c1_play',chapter:en()?'Tips':'提示',done:()=>{save();refreshAll();}});}
+  if(id==='c1_note')showPlay();
  }});
  save();
 }
@@ -2025,6 +2029,7 @@ function tick(){
  if(card){card.hidden=!!(g&&(g.scene==='battle'||g.battle))||!!document.querySelector('#panel.open,#cb-befriend');return;}
  if(!calm()){calmFor=0;return;}
  calmFor+=dt;if(calmFor<1.2)return;
+ if(showPlay()){calmFor=0;return;}
  if(endingCheck(false))return;
  const id=nextBeat();if(id&&due(id)){calmFor=0;if(!cluesFirst(id))playBeat(id);return;}
  if(loreCheck()){calmFor=0;return;}
@@ -2033,10 +2038,14 @@ function tick(){
 // A beat that came due during a fight shows as the result card (a win, or a loss / runaway card) closes, before the next walk can start an encounter
 // (the calm timer alone let a player who went straight on miss c2_reveal by 2 befriends).
 // null = something is still up (try again later); true/false = it ran (a card showed or nothing was due).
+let flushPos=null;
 function flush(){
  const g=game(),v=V();if(!g||!v||card||document.hidden||g.battle||(g.scene!=='yard'&&g.scene!=='map'))return null;
  const intro=document.getElementById('intro');if(intro&&!intro.classList.contains('hide'))return null;
  if(document.querySelector('#panel.open,#cb-befriend'))return null;
+ // Supervisor (story-6 r2): never show a card mid-walk, the walk can end in an encounter under the card (calm()'s rule).
+ if(g.scene==='map'){const w=window.WorldMap?.view;if(!w||w.target)return null;
+  const moved=flushPos&&Math.hypot(w.px-flushPos.x,w.py-flushPos.y)>0.5;flushPos={x:w.px,y:w.py};if(moved)return null;}
  calmFor=0;
  if(endingCheck(false))return true;
  const id=nextBeat();if(id&&due(id)){if(!cluesFirst(id))playBeat(id);return true;}
@@ -2050,7 +2059,7 @@ function watchResult(){
  const panel=document.getElementById('panel');if(!panel||typeof MutationObserver!=='function')return;
  let result=false;
  const tryFlush=last=>{if(!result||panel.classList.contains('open'))return;const r=flush();if(r===true||(last&&r===false))result=false;};
- new MutationObserver(()=>{if(panel.classList.contains('open')){if(panel.querySelector('#cr-ok,#battle-recovery-ok'))result=true;}
+ new MutationObserver(()=>{if(panel.classList.contains('open')){if(panel.querySelector('#cr-ok,#battle-recovery-ok')){result=true;flushPos=null;}}
   else if(result){tryFlush(false);if(result){setTimeout(()=>tryFlush(false),400);setTimeout(()=>tryFlush(false),1200);setTimeout(()=>tryFlush(true),2500);}}})
   .observe(panel,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
 }

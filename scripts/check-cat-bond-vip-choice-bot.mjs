@@ -83,7 +83,7 @@ const WANTS_S = new Set(['mixed', 'always-read', 'hoard-and-train']);
 const POLICIES = ['always-sure', 'always-read', 'steer-and-read', 'hoard-and-train', 'always-ult-then-soothe', 'mixed'];
 function run(policy, seed, scale) {
   const r = rng(seed * 7919 + 17);
-  S.fish = 5; S.catchCount = 0;
+  S.fish = 5; S.catchCount = 0; delete S.vipRunGrace; // each run is a fresh save: its one forgive (first-play steer) is unspent
   const team = [{ level: 1, xp: 0 }, { level: 1, xp: 0 }];
   let sCount = 0, seconds = 0, dryBy7 = false, caught = 0, returning = null, runaways = 0;
   const picks = { read: 0, sure: 0, train: 0, stake: 0, stakeSure: 0 }, moods = new Set(); let fights = 0, ultFinish = 0, skippedUlts = 0;

@@ -5306,3 +5306,5 @@ html.cb-no-dodge #battle-ui .move-bar>#mv-dodge,html.cb-no-dodge #mv-dodge{visib
 #battle-ui #battle-poise-label[data-gloss]::after{content:attr(data-gloss);color:#5a4a63;font-size:10px;font-weight:800}
 /* A long name at 320 cuts the gloss, never the bars (supervisor: en 320 overflow). */
 #battle-ui #battle-spirit-label[data-gloss],#battle-ui #battle-poise-label[data-gloss]{max-width:calc(100% - 44px);overflow:hidden;text-overflow:ellipsis}
+/* Supervisor (story-6 r2): at 320 the en gloss must be read whole; a touch smaller type in fights 1-2 only. */
+@media (max-width:359px){#battle-ui #battle-spirit-label[data-gloss],#battle-ui #battle-poise-label[data-gloss]{letter-spacing:-.2px}#battle-ui #battle-poise-label[data-gloss]::after{font-size:9.5px}}

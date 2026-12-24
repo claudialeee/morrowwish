@@ -184,16 +184,21 @@ if (API) {
   // The four gameplay lines come right after fight 1 as the c1_play card, each glossed (纽带, 觉醒, 工坊).
   ok(T.play && T.play.zh.lines.length === 4 && T.play.en.lines.length === 4 && /纽带/.test(T.play.zh.lines[1].text) && /觉醒/.test(T.play.zh.lines[1].text) && /工坊：.*赚金币/.test(T.play.zh.lines[2].text) && /20 种猫/.test(T.play.zh.lines[0].text)
     && /bond/.test(T.play.en.lines[1].text) && /Workshop: .*coins/.test(T.play.en.lines[2].text) && T.play.zh.lines.concat(T.play.en.lines).every(l => l.who === '' && l.text.length <= 100), 'c1_play: the four title lines, glossed, 4 lines');
-  ok(/if\(id==='c1_note'&&TEXT\.play&&!v\.seen\.c1_play\)\{v\.seen\.c1_play=Date\.now\(\);save\(\);\s*showCard\(TEXT\.play,\{id:'c1_play',chapter:en\(\)\?'Tips':'提示'/.test(src) && !ORDER.includes('c1_play'), 'c1_play shows once, right after the c1_note card, as a 提示/Tips card that is not a story beat');
+  ok(/function showPlay\(\)\{const v=V\(\);if\(!v\|\|!TEXT\.play\|\|v\.seen\.c1_play\|\|!v\.playDue\)return false;\s*v\.seen\.c1_play=Date\.now\(\);delete v\.playDue;save\(\);\s*showCard\(TEXT\.play,\{id:'c1_play',chapter:en\(\)\?'Tips':'提示'/.test(src)
+    && /if\(id==='c1_note'&&TEXT\.play&&!v\.seen\.c1_play\)v\.playDue=1;/.test(src) && /if\(id==='c1_note'\)showPlay\(\);/.test(src) && /calmFor\+=dt;if\(calmFor<1\.2\)return;\s*if\(showPlay\(\)\)\{calmFor=0;return;\}/.test(src)
+    && !ORDER.includes('c1_play'), 'c1_play shows once, right after the c1_note card (or at the next calm moment after a reload under c1_note), as a 提示/Tips card that is not a story beat');
+  ok(/let flushPos=null;\s*function flush\(\)\{/.test(src) && /function flush\(\)\{[\s\S]{0,700}if\(g\.scene==='map'\)\{const w=window\.WorldMap\?\.view;if\(!w\|\|w\.target\)return null;[\s\S]{0,160}if\(moved\)return null;\}/.test(src)
+    && /result=true;flushPos=null;/.test(src), 'the result-card flush never shows a card while the cat walks (a target or a moved stick)');
   ok(/yard/.test(T.beats.c1_open.en.lines[0].text) && !/buys it/.test(T.beats.c1_open.en.lines[0].text), 'c1_open en line 1 names the yard');
   ok(/hide\(intro\.querySelector\(':scope > p:not\(\[id\]\)'\),true\)/.test(tb), 'the title paragraph is gone');
   const main = fs.readFileSync(path.join(dir, 'js/main.js'), 'utf8');
   ok(/const yardGoal=Math\.min\(20,/.test(main) && /textContent=`🐾 收集 \$\{yardGoal\} 种猫`/.test(main), 'the title chip names the 20-kind goal');
   const bf = fs.readFileSync(path.join(dir, 'js/vip-befriend.js'), 'utf8');
   const css = fs.readFileSync(path.join(dir, 'css/style.css'), 'utf8');
-  ok(/function glossLine\(b\)/.test(bf) && /catches\(\)<=1/.test(bf) && /'：打空就能交朋友'/.test(bf) && /'（打破它会虚弱）'/.test(bf) && /': empty to befriend'/.test(bf) && /' \(break to stagger\)'/.test(bf) && /glossLine\(this\);/.test(bf)
+  ok(/"韧性": "Poise",/.test(fs.readFileSync(path.join(dir, 'js/i18n.js'), 'utf8')), 'the arena word under the cat reads Poise in en, the word the HUD and its gloss use');
+  ok(/function glossLine\(b\)/.test(bf) && /catches\(\)<=1/.test(bf) && /'：打空就能交朋友'/.test(bf) && /'（打破它会虚弱）'/.test(bf) && /': 0 = befriend'/.test(bf) && /': 0 = stagger'/.test(bf) && /glossLine\(this\);/.test(bf)
     && /#battle-spirit-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css) && /#battle-poise-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css), 'fights 1-2 gloss 斗志 and 韧性 on their labels');
-  ok(/vip3-story6-20261224/.test(html) && /main\.js\?v=vip3-firstplay-20261224/.test(html), "story-6 and first-play cache tags");
+  ok(/css\/style\.css\?v=vip3-story6b-20261224/.test(html) && /vip-befriend\.js\?v=vip3-story6b-20261224/.test(html) && /vip-story\.js\?v=vip3-story6b-20261224/.test(html) && /i18n\.js\?v=vip3-story6b-20261224/.test(html) && /main\.js\?v=vip3-firstplay-20261224/.test(html), "story-6 and first-play cache tags");
 }
 if (fail) { console.error(fail + ' story check(s) failed'); process.exit(1); }
 console.log('cat-bond vip story: ok');
