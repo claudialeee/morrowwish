@@ -25,8 +25,8 @@ const LINE={
  tokyo:L("巨蛋开场前，我把麦克风还了回去。","Before the Dome show, I handed back the mic."),
  moon:L("月球酒店的钥匙也曾寄到我手上，我没敢去。","The key to the Moon hotel came to me once. I didn't dare go."),
  maldives:L("舅公的信，我锁进了抽屉，一直没拆。","My great-uncle's letter went into a drawer, unopened.")};
-const SIGN=[L("这五种人生，我都转身走开了。所以，我把它们都寄给了你。","I turned away from all five of these lives. So I sent them to you."),
- L("——另一个你，那个每次都转身回去的人","— The other you, the one who always turned back"),
+const SIGN=[L("五种人生，我都走到了门口，又转身走了。所以，我把它们寄给了你。","I walked away at the door of all five lives. So I sent them to you."),
+ L("——另一个你，那个每次都在门口转身的人","— The other you, the one who always turned away at the door"),
  L("附：我的第十张字条会告诉你，这一次我有没有出发。","P.S. My tenth note will tell you whether, this time, I set out.")];
 // Morning letters: three lines from someone you met, read in half a minute. Never the life's hidden truth.
 const LETTERS=[
@@ -41,7 +41,7 @@ const LETTERS=[
  {id:"paris-thomas",life:"paris",from:L("托马","Thomas"),about:L("咖啡馆靠窗的位子，今天坐着别人。","someone else sat in the café's window seat today."),
   lines:[L("咖啡馆那个靠窗的位子，今天坐着别人。","Someone else sat in the café's window seat today."),L("我还是给他留了一杯。","I still kept a cup for him."),L("习惯这种东西，比咖啡还难戒。","Habits are harder to quit than coffee.")]},
  {id:"moon-bell",life:"moon",from:L("贝尔太太","Mrs. Bell"),about:L("她想问问你录音的事。","she wants to ask about the recording."),
-  lines:[L("那段录音，你听完了吗？","Did you listen to the whole tape?"),L("录下的话，从来不止半句。","There is always more than half a sentence on it."),L("这是我活到这把年纪才明白的。","Forty years on the Moon taught me that.")]},
+  lines:[L("那段录音，你听完了吗？","Did you listen to the whole tape?"),L("后半句，才是她真正想说的。","The second half was what she really meant."),L("这是我活到这把年纪才明白的。","Forty years on the Moon taught me that.")]},
  {id:"tokyo-riko",life:"tokyo",from:L("莉子","Riko"),about:L("她要开自己的第一场演出了。","she is about to play her first show of her own."),
   lines:[L("下周，我要开自己的第一场演出了。","Next week I play my first show of my own."),L("只有三百个座位。","Only three hundred seats."),L("我答应自己，一个音都不对口型。","I promised myself not to lip-sync a single note.")]},
  {id:"amalfi-lucia",life:"amalfi",from:L("露琪亚","Lucia"),about:L("她终于写下了一份配方。","she finally wrote a recipe down."),
@@ -53,8 +53,8 @@ const LETTERS=[
 // Folded into every morning letter, in the unsigned letter's handwriting: the other you, one step a day, stops turning
 // back. They go by how many letters have come, so they always read in order; the tenth ends the arc.
 const NOTES=[
- L("你过过的那一种，我也想试试。","The life you lived: I want to try it too."),
- L("我把那封没拆的信，拆开了。","I opened the letter I never opened."),
+ L("你过的那种日子，我也想试一次。","The life you just lived: I'd like to try it once."),
+ L("那封一直没拆的信，我拆开了。","That letter I kept sealed: I opened it."),
  L("今天在橱窗前，我跟一个陌生人说了声早。","At a shop window today, I said good morning to a stranger."),
  L("我买了一张去海边的车票，还没上车。","I bought a ticket to the sea. I haven't boarded yet."),
  L("我上车了。","I boarded."),
@@ -75,7 +75,7 @@ const UI={
  mail:L("今日来信 · %w（%p）","TODAY'S LETTER · %w (%p)"),
  mailNone:L("过完一段人生，那里认识的人就会给你写信，每天一封。","Finish a life, and the people you met there write to you: one letter a day."),
  mailCount:L("来信 %n / 10","Letters %n / 10"),
- notesHow:L("每封信里，都夹着另一个你的一张字条。第十张写完，故事才算结束。","Each letter holds a note from the other you. The tenth note ends the story."),
+ notesHow:L("每封信里，都夹着另一个你的一张字条。第十张，是另一个你的结局。","Each letter holds a note from the other you. The tenth tells how their story ends."),
  ps:L("附言：明天%w（%p）会来信——%a","P.S. Tomorrow %w (%p) writes: %a"),
  psLife:L("附言：过完%p，那里的人也会给你写信。","P.S. Finish %p, and someone there will write to you too."),
  psDone:L("附言：十封信都到了。","P.S. All ten letters are in."),
