@@ -1824,12 +1824,13 @@ const style=document.createElement('style');
 style.textContent=
 '.cbs-backdrop{position:absolute;inset:0;z-index:70;background:rgba(30,18,44,.28)}.cbs-backdrop[hidden]{display:none}'+
 '.cbs-card{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);width:min(92%,420px);z-index:70;'+
-'background:#fffaf2;color:#3c2f45;border-radius:16px;box-shadow:0 8px 28px rgba(40,20,60,.35);padding:12px 14px 10px;font-size:14px;line-height:1.45;max-height:62%;overflow:auto}'+
+'background:#fffaf2;color:#3c2f45;border-radius:16px;box-shadow:0 8px 28px rgba(40,20,60,.35);padding:12px 14px 10px;font-size:14px;line-height:1.45;overflow:auto}'+
 '.cbs-head{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}.cbs-ch{font-size:11px;color:#8a6fa8;letter-spacing:.05em}.cbs-head h3{margin:0;font-size:16px}'+
 '.cbs-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:5px 0}.cbs-line b{font-size:12px;color:#7b5ea7}.cbs-line>span:last-child{flex-basis:100%}'+
 '.cbs-narr{font-style:italic;color:#5a4a66}.cbs-face{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e9dcf7;color:#6b4f93;font-size:12px;font-weight:700}'+
 '.cbs-next{font-weight:700;color:#b0436e;margin:8px 0 6px}.cbs-ok,.cbs-choice button{display:block;width:100%;min-height:44px;border:0;border-radius:12px;background:#7b5ea7;color:#fff;font-size:15px;font-weight:700;margin-top:6px}'+
-'.cbs-choice p{margin:6px 0 2px;font-weight:700}.cbs-choice button+button{background:#c98a3a}'+
+'.cbs-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cbs-choice p{grid-column:1/-1;margin:6px 0 0;font-weight:700}.cbs-choice button{margin-top:0;font-size:14px;padding:4px 6px}.cbs-choice button+button{background:#c98a3a}'+
+'.cbs-card{max-height:calc(100% - 84px)}@media (max-height:700px){.cbs-card{top:calc(env(safe-area-inset-top,0px) + 58px);font-size:13px;line-height:1.38;padding:10px 12px 8px}.cbs-line{margin:3px 0}.cbs-head{margin-bottom:3px}.cbs-next{margin:5px 0 4px}.cbs-ok,.cbs-choice button{min-height:40px}}'+
 '#cbs-title{margin:8px auto 4px;max-width:340px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.72);color:#4a3a5c;font-size:13px;line-height:1.5;text-align:center}'+
 '#cbs-pill{position:relative;border:0;font:inherit;color:inherit;cursor:pointer}.cbs-dot{position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:#e8536b}'+
 '.cbs-chen{margin:4px 0 8px;padding:8px 10px;border-radius:12px;background:#fff6e8}.cbs-secrets ul{list-style:none;padding:0;margin:0}.cbs-secrets li{padding:4px 0;font-size:13px}.cbs-secrets li.locked{opacity:.6}'+
