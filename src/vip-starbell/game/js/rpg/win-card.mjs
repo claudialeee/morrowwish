@@ -7,7 +7,7 @@
 // Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
 import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-45";
 import {GRAN,SLOT2,SKILL1} from "./wild-loop.mjs?v=vip-rpg-17";
-import {LANDS as PULL_LANDS,chapterFor,chapterById,ENDING_SCENE,ENDINGS,endingFor,echoLine,nextEcho,ECHO_TOTAL} from "./chapter-pulls.mjs?v=vip-story-14";
+import {LANDS as PULL_LANDS,chapterFor,chapterById,ENDING_SCENE,ENDINGS,endingFor,echoLine,nextEcho,ECHO_TOTAL,SKYE_END,secretLine} from "./chapter-pulls.mjs?v=vip-story-14";
 
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
 const tr=p=>zh()?p[0]:p[1];
@@ -183,17 +183,17 @@ export function showChapterCard(doc,lit=1,onDone,pick=null){
 }
 
 // starbell-14 story: the card at the end of chapters 2-6 and the finale (answer, reveal, six-bell strip, next question, Echoes count).
-export function showLandCard(doc,c,echo,onDone){
+export function showLandCard(doc,c,echo,onDone,secret=""){
  const {box,close}=shell(doc,onDone);
  box.append(el(doc,"h2",null,tr(c.title)),el(doc,"div","rc-who",tr(c.answer.who)),el(doc,"div","rc-line",tr(c.answer.line)),el(doc,"div","rc-who",tr(c.reveal.who)),el(doc,"div","rc-line",tr(c.reveal.line)));
  const lands=el(doc,"div","rc-lands");PULL_LANDS.forEach((n,k)=>{const d=el(doc,"div","rc-land"+(k<c.lit?"":k===c.lit?" next":" dim"));const img=doc.createElement("img");img.src=BELL;img.alt="";d.append(img,el(doc,"span",null,k<=c.lit?tr(n):"？"));lands.append(d);});
- box.append(lands,el(doc,"div","rc-line rc-question",tr(c.question)));if(echo)box.append(el(doc,"div","rc-small rc-echoes",echo));
+ box.append(lands,el(doc,"div","rc-line rc-question",tr(c.question)));if(secret)box.append(el(doc,"div","rc-small rc-secret",secret));if(echo)box.append(el(doc,"div","rc-small rc-echoes",echo));
  const go=el(doc,"button","rc-go",tr(["继续","Continue"]));go.type="button";go.onclick=close;box.append(go);go.focus({preventScroll:true});return {close};
 }
 // starbell-14 story: the ending reached (decided by Echoes heard) and what the other endings need.
-export function showEndingCard(doc,e,echo,onDone){
+export function showEndingCard(doc,e,echo,onDone,skye=null){
  const {box,close}=shell(doc,onDone);
- box.append(el(doc,"h2",null,tr(e.title)),el(doc,"div","rc-line",tr(e.text)));if(echo)box.append(el(doc,"div","rc-small rc-echoes",echo));
+ box.append(el(doc,"h2",null,tr(e.title)),el(doc,"div","rc-line",tr(e.text)));/* the chapter-1 choice, answered */if(skye)box.append(el(doc,"div","rc-line rc-skye",tr(skye)));if(echo)box.append(el(doc,"div","rc-small rc-echoes",echo));
  const go=el(doc,"button","rc-go",tr(["继续","Continue"]));go.type="button";go.onclick=close;box.append(go);go.focus({preventScroll:true});return {close};
 }
 export const NEXT_KEY="sb-vip-next";
@@ -211,7 +211,9 @@ async function echoNext(win,S){const {V,mem,heard}=await echoState(S),nx=nextEch
 // One story card at a time: wait while a talk, a cinematic, a fight or another card is on screen (same test as Skye's card).
 function whenClear(win,busy,fn,tries=0){win.setTimeout(()=>{if(busy())return whenClear(win,busy,fn,tries+1);fn();},tries?(tries<240?500:2000):700);}/* never over a fight or a talk: it keeps waiting, slower after 2 min */
 function storyPull(win,S,c,busy){try{win.localStorage?.setItem(RECAP_KEY,JSON.stringify(c.question));}catch{}
- whenClear(win,busy,()=>{echoNext(win,S).then(echo=>showLandCard(win.document,c,echo));});}
+ whenClear(win,busy,()=>{Promise.all([echoNext(win,S),landSecret(S,c)]).then(([echo,secret])=>showLandCard(win.document,c,echo,null,secret));});}
+// What the land still hides (its optional discoveries, open once its chapter ends); the finale has none.
+async function landSecret(S,c){try{const m=await import("../resonance/regional-discoveries.mjs?v=vip-story-45"),d=m.discoveries[c.id];if(!d)return "";const k=PULL_LANDS[c.lit-1];return secretLine(k,d.souvenir,m.progress(c.id,S?.resonanceExploration?.interactions||{}).complete,zh());}catch{return "";}}
 export function install(win){
  titleRecap(win);
  const doc=win.document,BP=win.Battle?.CaptureBattle?.prototype;if(!BP||BP.__rpgCard)return;BP.__rpgCard=true;
@@ -266,7 +268,7 @@ export function install(win){
   /* starbell-7 (director 08423fd4 fix 2): one beat after the first win (talk, Skye's choice, then the wild fight). Chapter 1 shows no recap card; Skye's join is the companion toast. */
   /* starbell-14 story: chapters 2-6 and the finale end on their card; the epilogue ends on the ending your Echoes decided */
   for(const id of done){if(prev.has(id))continue;const c=chapterFor(id);if(!c||rpg(S)["ch_"+c.id])continue;rpg(S)["ch_"+c.id]=1;rpg(S).chq=c.id;save();storyPull(win,S,c,busy);}
-  if(fresh(ENDING_SCENE)&&!ENDINGS[rpg(S).ending]&&!endingShown){endingShown=true;const R=rpg(S);whenClear(win,busy,()=>{echoState(S).then(({heard})=>{const k=endingFor(heard);R.ending=k;save();return echoNext(win,S).then(echo=>showEndingCard(doc,ENDINGS[k],echo));});});}
+  if(fresh(ENDING_SCENE)&&!ENDINGS[rpg(S).ending]&&!endingShown){endingShown=true;const R=rpg(S);whenClear(win,busy,()=>{echoState(S).then(({heard})=>{const k=endingFor(heard);R.ending=k;save();return echoNext(win,S).then(echo=>showEndingCard(doc,ENDINGS[k],echo,null,SKYE_END[R.skye]||null));});});}
   /* starbell-14 story: the title's come-back line follows every story step (chapter 1 included), not only the chapter cards */else if(done.includes("harbor:H-05"))echoNext(win,S);
   if(fresh("harbor:H-05")&&!rpg(S).ch1){rpg(S).ch1=1;save();const pk=rpg(S).skye,echo=CHAPTER.echo[pk];if(echo)win.setTimeout(()=>win.__game?.toast?.({zh:"栖蓝："+echo[0],en:"Skye: "+echo[1]}),600);}});
 }

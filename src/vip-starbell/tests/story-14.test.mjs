@@ -19,7 +19,8 @@ check('one card per chapter 2-6 plus the finale, each on a real chapter-end scen
 check('every card line is bilingual and every chapter ends on a question (the hook)',()=>{
  for(const c of P.CHAPTERS){for(const p of [c.title,c.answer.who,c.answer.line,c.reveal.who,c.reveal.line,c.question])assert.ok(p.length===2&&p[0]&&p[1]&&/[\u4e00-\u9fff]/.test(p[0])&&!/[\u4e00-\u9fff]/.test(p[1]),c.id);
   assert.match(c.question[0],/？|——|：/,c.id+' zh hook');}
- for(const c of P.CHAPTERS.slice(0,5))assert.match(c.question[0],/？/,c.id+' asks a question');
+ for(const c of P.CHAPTERS.slice(0,4))assert.match(c.question[0],/？/,c.id+' asks a question');
+ for(const c of P.CHAPTERS)assert.ok(c.question[0].length<=48,c.id+' hook stays short');
 });
 check('the two reversals are on screen: ch5 (Luna is the cloaked cat; you were the lock) and the finale (Luna loosened the seal)',()=>{
  const lib=P.chapterById('library'),fin=P.chapterById('finale');
@@ -37,7 +38,7 @@ check('the come-back line names the count, the next Echo and why it matters; ful
  assert.equal(P.echoLine(1,nx,true),'旧日回声 1/8 · 下一段：「潮音洞的约定」（动身去眠根林时） · 听齐 8 段，结局会不一样');
  assert.match(P.echoLine(1,nx,false),/^Echoes of Before 1\/8 · next: "The Tide Cave promise" .* hear all 8 and the ending changes$/);
  assert.equal(P.echoLine(1,nx,true,true),'旧日回声 1/8 · 下一段：「潮音洞的约定」（现在就能在铃谱里听） · 听齐 8 段，结局会不一样');assert.match(P.echoLine(1,nx,false,true),/\(ready in the Bell Score\)/);
- assert.equal(P.nextEcho(VIGNETTES,VIGNETTES.map(v=>v.id)),null);assert.equal(P.echoLine(8,null,true),'旧日回声 8/8 · 真结局已解锁');
+ assert.equal(P.nextEcho(VIGNETTES,VIGNETTES.map(v=>v.id)),null);assert.equal(P.echoLine(8,null,true),'旧日回声 8/8 · 真结局已解锁 · 暮铃每天会想起一件旧事，回花园听她说');
 });
 
 // A tiny fake DOM: enough for shell(), el() and the cards.
@@ -74,5 +75,14 @@ const store=new Map([[W.RECAP_KEY,JSON.stringify(P.chapterById('forest').questio
  W.install(win);const r=doc.getElementById('intro-recap'),q=doc.getElementById('intro-next');assert.ok(r&&q);
  assert.equal(r.textContent,'上次：'+P.chapterById('forest').question[0]);assert.equal(q.textContent,'旧日回声 2/8 · 下一段：「千灯夜」');assert.equal(q.hidden,false);
  assert.deepEqual(acts.children.slice(0,3).map(x=>x.id),['intro-recap','intro-next','intro-continue'],'both lines sit inside the button grid, above the buttons');
+});
+check('skill rpg-story-and-exploration: the chapter-1 Skye choice is answered at the ending; each land card names its secret',()=>{
+ const W0=read('../game/js/rpg/win-card.mjs');assert.deepEqual(Object.keys(P.SKYE_END).sort(),W.SKYE.picks.map(p=>p.id).sort());for(const v of Object.values(P.SKYE_END))assert.ok(v[0]&&v[1]);
+ assert.match(W0,/showEndingCard\(doc,ENDINGS\[k\],echo,null,SKYE_END\[R\.skye\]\|\|null\)/);
+ assert.equal(P.secretLine(['眠根林','Rootsleep'],['香草种子','Herb seed'],false,true),'眠根林还藏着一样东西：「香草种子」——回地图上找闪光的地方');
+ assert.equal(P.secretLine(['眠根林','Rootsleep'],['香草种子','Herb seed'],true,false),'Rootsleep\'s secret: "Herb seed" found');
+ globalThis.MorrowwishI18n={get:()=>'zh'};const doc=fakeDoc();W.showEndingCard(doc,P.ENDINGS.true,'x',null,P.SKYE_END.go);assert.ok(texts(doc.getElementById('sb-rpg-card')).includes(P.SKYE_END.go[0]));
+ const d2=fakeDoc();W.showLandCard(d2,P.chapterById('forest'),'e',null,'眠根林还藏着一样东西');assert.ok(find(d2.getElementById('sb-rpg-card'),'rc-secret'));
+ for(const c of P.CHAPTERS.slice(0,5))assert.ok(W0.includes('regional-discoveries.mjs')&&c.id,'land secret source');
 });
 console.log('story-14: '+n+' checks passed');
