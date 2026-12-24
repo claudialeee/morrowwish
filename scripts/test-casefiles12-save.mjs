@@ -265,10 +265,28 @@ check('migrated notes: this case first within the box, and a failed notes write 
 check('a reverted edit after 60 set-aside answers still restores the newest one',()=>{
   const ls=play(v2case),k='mw12:'+probe.id+':A',s=JSON.parse(ls.get(k));
   const older={};for(let i=0;i<70;i++)older['f'+i.toString(16).padStart(7,'0')]={s:true,m:0}; // set aside earlier, so stored first
-  ls.set(k,JSON.stringify({...s,q:{...older,...s.q}}));
+  ls.set(k,JSON.stringify({...s,q:{...older,...s.q},o:Object.keys(older).join(' ')}));
   let p=load(edit(v2case,q(1,0)),'A',ls);assert.ok(!p.answered(0));
   p=load(v2case,'A',ls);assert.ok(p.answered(0),'newest set-aside answer kept under the cap');
   assert.ok(Object.keys(JSON.parse(ls.get(k)).q).length<=66,'set-aside entries capped');
+});
+check('an all-digit key set aside last is still the newest under the cap',()=>{
+  // Object.keys lists integer-like keys such as "12345678" first, whatever order they were added in.
+  const ls=play(v2case),k='mw12:'+probe.id+':A',s=JSON.parse(ls.get(k)),older={},o=[];
+  for(let i=0;i<70;i++){const h='f'+i.toString(16).padStart(7,'0');older[h]={s:true,m:0};o.push(h);}
+  older['12345678']={s:true,m:2};o.push('12345678');
+  ls.set(k,JSON.stringify({...s,q:{...older,...s.q},o:o.join(' ')}));
+  load(v2case,'A',ls);const got=JSON.parse(ls.get(k));
+  assert.deepEqual(got.q['12345678'],{s:true,m:2},'newest set-aside entry kept');assert.ok(!got.q.f0000000,'oldest dropped');
+  assert.equal(got.o.split(' ').at(-1),'12345678','still listed newest');
+});
+check('a save from before the order field keeps its newest set-aside answer',()=>{
+  const ls=play(v2case),k='mw12:'+probe.id+':A',s=JSON.parse(ls.get(k)),older={};delete s.o;
+  for(let i=0;i<70;i++)older['f'+i.toString(16).padStart(7,'0')]={s:true,m:0};
+  older.abcdef12={s:true,m:1}; // stored last, no o: Object.keys order is all there is
+  ls.set(k,JSON.stringify({...s,q:{...older,...s.q}}));
+  load(v2case,'A',ls);const got=JSON.parse(ls.get(k));
+  assert.deepEqual(got.q.abcdef12,{s:true,m:1},'newest kept');assert.ok(!got.q.f0000000,'oldest dropped');
 });
 check('storage that throws, or is missing, never breaks the page',()=>{
   for(const broken of ['calls','access']){
@@ -277,7 +295,7 @@ check('storage that throws, or is missing, never breaks the page',()=>{
   }
 });
 check('migration: malformed old or new saves never break the page',()=>{
-  const bad=['{bad','null','[]','"text"','7',JSON.stringify({v:1,unlocked:'9',parts:'x',misses:5,solved:{},hints:null,notes:7,reveal:'yes'}),JSON.stringify({v:2,q:[1,2],unlocked:-3}),JSON.stringify({v:2,q:{zz:null},notes:{}})];
+  const bad=['{bad','null','[]','"text"','7',JSON.stringify({v:1,unlocked:'9',parts:'x',misses:5,solved:{},hints:null,notes:7,reveal:'yes'}),JSON.stringify({v:2,q:[1,2],unlocked:-3}),JSON.stringify({v:2,q:{zz:null},notes:{}}),JSON.stringify({v:2,q:{},o:7}),JSON.stringify({v:2,q:{},o:'__proto__ constructor'})];
   for(const s of bad){
     for(const k of [oldKey(probe.v),oldKey('99'),'mw12:'+probe.id+':A','mw12:'+probe.id+':A:notes']){
       const p=load(v2case,'A',new Map([[k,s]]));
