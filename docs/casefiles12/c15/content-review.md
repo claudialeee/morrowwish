@@ -29,3 +29,14 @@ Task cf-resrc-c15: a backup 第12案 on a richer, rarely adapted suspense story,
 - 赵太太 往常一滴酒不沾 (wine-shop line), so the daily liquor is for someone else.
 - 二甲2: the second 钉不死 option replaced by 钉得死庞管家 (refuted by 王妈 and the fear on his card).
 - 一乙1: the staging option replaced by 三爷醉糊涂了随手扔出去 (refuted by the trampled mud and the shouting 叶福 heard).
+
+## Difficulty pass (cf-case-difficulty, 2026-12-24)
+Split-reader re-measure: 4 of 4 players named Chekhov in act 1 from the signature props and wrote "alive, at the 所长's wife's" in act 1; no false lead held through act 2; bite marks, the lamp and the 大氅 were ending-only.
+- Cover and act 1 carry no source props: 小周 no longer reads Holmes; no Swedish match, no boots, no yellow feathers in act 1; 赵所长's act-1 sigh is "栽在这酒上" (the "荒唐事" tell is gone). The thrown boot became a thrown empty bottle (三爷 throws bottles at scolders), same deduction.
+- The match comes in at act 3: 小周 finds the stem under the lamp base ("那盏灯，就是划这根火柴的人点的"), then traces the one box to 赵太太 (who smokes behind her husband's back).
+- Who lit the lamp is on cards: 叶福 saw the window dark, heard shouting, then saw it lit (act 1 B); 二愣 saw it still lit when he shouted (act 2 A); the match stem under the lamp (act 3 A). New q 一甲1 (when was the lamp lit) and 二甲2 (二愣's shout is not 叶福's shouting).
+- False lead (murder by 小顺子 / 庞管家) now holds through act 2: "人家等着呢" and 王妈's all-night alibi moved to act 3 B; 庞管家's 单裤 became a 藏青哔叽褂子 (matches the 藏青 thread); 小顺子 admits he used a knife under the window that dusk (new q 二甲1) and nobody saw the hen; 大姑 sees only "有人" at the back gate. 大姑 is cleared in act 2 (二乙2). Break in act 3: 马老汉 caught the cut-throat yellow hen (blood), the bugle humming (alive), 王妈 (庞管家), the cloak and the match (赵太太).
+- Bite marks planted: 陈承审 knows 三爷 bites the pillow corner when he horses around drunk (act 3 B); new q 三甲2 breaks 小周's smothering theory with it plus the humming.
+- Act-1 B questions now: what the shouting was (bottle thrown at the person by the lilac) and whose the burr wad is (another person in a padded 藏青 garment). 二乙1: the limp one on the bank is 三爷 in his black coat, dead or alive still open.
+- Last question 三乙2 asks where he is and who took him: alive, 赵太太 walked him home and hid him in the back-yard 厢房.
+- Ending and foreshadow updated to the moved clues (6 entries, pack limit). Checks: pack, content (all 12 shards pass), option length (c15 pass, L=1, S=1).
