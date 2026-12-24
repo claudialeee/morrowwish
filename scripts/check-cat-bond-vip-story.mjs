@@ -41,6 +41,7 @@ for (const r of ['home', 'sakura', 'creek', 'volcano', 'ruins']) { card(T.lore &
 for (const k of ['c1', 'c2', 'c3', 'c3b', 'c4', 'c5', 'end', 'gave', 'kept']) ok(T.chen?.[k]?.zh && T.chen[k].en && T.chen[k].zh.length <= 40, '陈叔 line ' + k + ' in zh and en');
 for (const ch of ['c2', 'c3', 'c4', 'c5']) { ok((T.hints?.[ch] || []).length === 3, ch + ' has 3 between-fight beats'); (T.hints?.[ch] || []).forEach((h, i) => card(h, ch + ' hint ' + i)); }
 ok(T.choice2?.zh?.a && T.choice2.en.b && T.echo?.gave?.zh?.text && T.echo?.kept?.en?.text, 'the wish-slip choice and its chapter-4 payoff');
+ok(/#cr-ok,#battle-recovery-ok/.test(src), 'a due beat shows when a win, loss or runaway card closes');
 ok(/isSlip\?TEXT\.choice2/.test(src) && /id==='c4_reveal'&&v\.slip/.test(src), 'the chapter-2 choice is asked and echoed in chapter 4');
 
 T.letters.forEach((l, i) => ok(['befriend', 'fight'].includes(l.kind) && l.zh.body && l.zh.task && l.en.body && l.en.task, 'letter ' + (i + 1) + ' has a body, a task and a kind'));
@@ -112,6 +113,10 @@ if (API) {
   Object.assign(v3.seen, { c1_open: 1, c1_note: 1, c1_end: 1, c2_open: 1, c2_reveal: 1, c2_end: 1, c3_open: 1, c3_reveal: 1, c3_end: 1 });
   ok(API.gateEase('volcano') && !API.gateEase('ruins') && !API.gateEase('creek'), 'after c3_end only 火山口 (the next place) has an eased gate');
   v3.seen.c4_open = 1; ok(!API.gateEase('volcano'), 'once c4 opens the gate is back to normal');
+  for (const k of Object.keys(v3.seen)) delete v3.seen[k];
+  Object.assign(v3.seen, { c1_open: 1, c1_note: 1, c1_end: 1 }); ok(!API.gateEase('sakura'), '樱花林 keeps its gate after c1_end');
+  Object.assign(v3.seen, { c2_open: 1, c2_reveal: 1, c2_end: 1 }); ok(!API.gateEase('creek'), '溪谷 keeps its gate after c2_end');
+  Object.assign(v3.seen, { c3_open: 1, c3_reveal: 1, c3_end: 1, c4_open: 1, c4_reveal: 1, c4_end: 1 }); ok(API.gateEase('ruins'), 'after c4_end 月影遗迹 has an eased gate');
   Object.assign(v3.seen, { c4_reveal: 1, c4_end: 1, c5_open: 1 }); v3.base.c5 = API.kinds(); v3.baseKey = { c5: 0 }; v3.baseDex = { c5: 0 };
   store.dex = {}; v3.openFights = { c5: 4 }; store.aiProfile.battles = 5;
   ok(!API.due('c5_reveal'), 'c5_reveal waits: 1 fight in chapter 5, no new kind, no 幽幽');

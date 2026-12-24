@@ -1833,10 +1833,10 @@ function wantCat(rid){const v=V();if(!v||!window.__CAT_BOND_STARTED__)return nul
 function holdCat(id){const v=V();if(!v||!window.__CAT_BOND_STARTED__)return false;
  for(const ch of ['c2','c3','c4','c5'])if(KEY[ch]===id)return !v.seen[ch+'_reveal'];
  return false;}
-// The next chapter's place opens sooner once the chapter before it has ended (the 火山口 and 月影遗迹 gates took 5-6 fights
-// with no story): half the explore target and 1 team level less, only while the story waits on that place.
+// 火山口 and 月影遗迹 open sooner once the chapter before them has ended (their gates took 5-6 fights with no story):
+// half the explore target and 1 team level less, only while the story waits on that place. 樱花林 and 溪谷 keep their gates.
 function gateEase(rid){const v=V();if(!v||!window.__CAT_BOND_STARTED__)return false;
- for(let i=2;i<=5;i++)if(REGION['c'+i]===rid)return !!v.seen['c'+(i-1)+'_end']&&!v.seen['c'+i+'_open'];
+ for(const i of [4,5])if(REGION['c'+i]===rid)return !!v.seen['c'+(i-1)+'_end']&&!v.seen['c'+i+'_open'];
  return false;}
 // A place whose secret is not found yet shows a glow on its secret relic (drawn by the map) and says so once per visit.
 function cueLore(rid){const v=V();return !!(v&&window.__CAT_BOND_STARTED__&&PLACES.includes(rid)&&!v.lore?.[rid]);}
@@ -1918,7 +1918,7 @@ function tick(){
  if(loreCheck()){calmFor=0;return;}
  if(hintCheck())calmFor=0;
 }
-// A beat that came due during a fight shows as the result card closes, before the next walk can start an encounter
+// A beat that came due during a fight shows as the result card (a win, or a loss / runaway card) closes, before the next walk can start an encounter
 // (the calm timer alone let a player who went straight on miss c2_reveal by 2 befriends).
 function flush(){
  const g=game(),v=V();if(!g||!v||card||document.hidden||g.battle||(g.scene!=='yard'&&g.scene!=='map'))return false;
@@ -1932,7 +1932,7 @@ function flush(){
 function watchResult(){
  const panel=document.getElementById('panel');if(!panel||typeof MutationObserver!=='function')return;
  let result=false;
- new MutationObserver(()=>{if(panel.classList.contains('open')){if(panel.querySelector('#cr-ok'))result=true;}else if(result){result=false;flush();}})
+ new MutationObserver(()=>{if(panel.classList.contains('open')){if(panel.querySelector('#cr-ok,#battle-recovery-ok'))result=true;}else if(result){result=false;flush();}})
   .observe(panel,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
 }
 const style=document.createElement('style');
