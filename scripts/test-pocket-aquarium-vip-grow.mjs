@@ -429,7 +429,8 @@ try{
    await page.click("#growRetry");await page.waitForTimeout(300);const p2=await page.evaluate(()=>window.__PA_DEBUG__.peek());
    await fillDay1(page);await GD(page,"setRun",{stock:7});await ringBell(page);const b2=await page.locator("#overlay .g-best").textContent().catch(()=>"");
    await page.click("#growToMap");await page.waitForTimeout(300);const mb=await page.locator("#overlay .g-best").textContent().catch(()=>""),s2=await all(),best=(await page.evaluate(()=>window.__PA_DEBUG__.save())).x.grow.best;
-   // VIP first-play fix 2: until Day 2 is cleared the Day 1 card is the short card (no best line); the map still records it.
+   // VIP first-play fix 2: this re-pin is valid only because the short Day 1 card (shown until Day 2 is cleared) drops the
+   // best line by design (at most 2 lines, PA 14:3xZ); the best is still recorded and shown on the map, checked below.
    check("grow days: helpers last one day (the retry has its own food), and a 3-star day records the food left, the scoop's 2 not counted: no best line on the short Day 1 card, Best 7 on the map",
     p2.stockMax===c.food&&b1===""&&b2===""&&/Day 1 · 7/.test(mb)&&best?.[0]===7&&(s2.scoop==null||s2.scoop.on==="false")&&!errors.length,JSON.stringify({max2:p2.stockMax,b1,b2,mb,best,s2:s2.scoop,errors}));
    const z=await newPage({save:{...GS([0]),shells:150},lang:"zh"});try{const zp=z.page;zp.setDefaultTimeout(5000);
