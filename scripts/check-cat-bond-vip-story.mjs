@@ -205,6 +205,10 @@ if (API) {
     'touch tablets get the two-line skill names too (scorer C at 6b: "Emb…" on a 1280 touch screen)');
   ok(/else this\.toast\(\{zh:'💨 野生猫猫跑掉了…下次再来！',en:'💨 The wild cat ran away… try again next time!'\}\)/.test(gameJs) && !/this\.toast\('💨 野生猫猫跑掉了/.test(gameJs),
     'the wipe/time-cap toast follows the game language (train-22 residual: an EN player saw Chinese)');
+  ok(/and \(max-width:1100px\)\{\n html:not\(\.cb-cg\) #stage #battle-ui \.move-bar\{grid-template-rows:repeat\(2,92px\)!important\}/.test(css) && (css.match(/\.mv-icon\{display:flex!important;align-items:center;justify-content:center;width:40px!important;height:40px!important;font-size:34px!important/g)||[]).length===2,
+    'tablet widths (701-1100 px, touch and mouse) give every skill icon a 40x40 box (release-23 leftover: ~23 px icons)');
+  ok(/@media \(pointer:coarse\)\{\n html:not\(\.cb-cg\) #battle-help-toggle,html:not\(\.cb-cg\) #btn-auto,html:not\(\.cb-cg\) #btn-flee\{min-height:40px!important;min-width:40px!important\}/.test(css),
+    'on a touch screen the battle header controls (Controls, Manual/Auto, Retreat) are at least 40x40');
   ok(/UI\.openBattleRecoveryResult\?\.\(recovery,b\);[\s\S]{0,400}?const cardSays=[\s\S]{0,400}?if\(!cardSays\)this\.toast\(window/.test(gameJs) && (gameJs.match(/UI\.openBattleRecoveryResult\?\.\(recovery,b\)/g)||[]).length===1,
     'a lost fight opens its result card before the runaway/give-up/wipe toast, so the notice sits in the card slot, not over the card (story-6e, 390 live check)');
   ok(/html:not\(\.cb-cg\) #stage #battle-ui \.move-bar\{grid-template-columns:repeat\(3,100px\)!important;grid-template-rows:repeat\(2,74px\)!important/.test(css) && /html:not\(\.cb-cg\) #stage #battle-ui \.move-bar \.move \.mv-name\{font-size:11\.5px!important/.test(css),
@@ -212,7 +216,7 @@ if (API) {
   ok(/"韧性": "Poise",/.test(fs.readFileSync(path.join(dir, 'js/i18n.js'), 'utf8')), 'the arena word under the cat reads Poise in en, the word the HUD and its gloss use');
   ok(/function glossLine\(b\)/.test(bf) && /catches\(\)<=1/.test(bf) && /'：打空就能交朋友'/.test(bf) && /'：打破它会虚弱'/.test(bf) && /': 0 = befriend'/.test(bf) && /': 0 = stagger'/.test(bf) && /glossLine\(this\);/.test(bf)
     && /#battle-spirit-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css) && /#battle-poise-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css), 'fights 1-2 gloss 斗志 and 韧性 on their labels');
-  ok(/css\/style\.css\?v=vip3-story6e-20261224/.test(html) && /vip-befriend\.js\?v=vip3-story6b-20261224/.test(html) && /vip-story\.js\?v=vip3-story6b-20261224/.test(html) && /i18n\.js\?v=vip3-story6b-20261224/.test(html) && /main\.js\?v=vip3-firstplay-20261224/.test(html), "story-6 and first-play cache tags");
+  ok(/css\/style\.css\?v=vip3-tablet-icons-20261224/.test(html) && /vip-befriend\.js\?v=vip3-story6b-20261224/.test(html) && /vip-story\.js\?v=vip3-story6b-20261224/.test(html) && /i18n\.js\?v=vip3-story6b-20261224/.test(html) && /main\.js\?v=vip3-firstplay-20261224/.test(html), "story-6 and first-play cache tags");
 }
 if (fail) { console.error(fail + ' story check(s) failed'); process.exit(1); }
 console.log('cat-bond vip story: ok');

@@ -5339,3 +5339,21 @@ html.cb-no-dodge #battle-ui .move-bar>#mv-dodge,html.cb-no-dodge #mv-dodge{visib
  html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-icon{font-size:20px!important}
  html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-k{font-size:10px!important}
 }
+/* Tablet icons (PA 12-24, release-23 leftover): at 768-1024 px wide the skill icons drew at ~23 px, too small to aim a
+   finger at. Every icon gets a 40x40 box (glyph 34 px, the same emoji/glyph art) in a taller cell; names keep 11.5 px.
+   Touch tablets up to 1100 px wide only (the 6d 1280 grid, phones and the cb-cg portal are unchanged); a mouse window of
+   the same width gets the same 40 px icons in its one-row bar. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:701px) and (max-width:1100px),(pointer:coarse) and (orientation:landscape) and (min-height:531px) and (max-width:1100px){
+ html:not(.cb-cg) #stage #battle-ui .move-bar{grid-template-rows:repeat(2,92px)!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move{height:92px!important;min-height:92px!important;padding:3px 3px!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-icon{display:flex!important;align-items:center;justify-content:center;width:40px!important;height:40px!important;font-size:34px!important;line-height:1!important;flex:none;margin-left:auto!important;margin-right:auto!important}
+}
+@media (min-width:701px) and (max-width:1100px) and (min-height:531px) and (pointer:fine){
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move{height:auto!important;min-height:62px}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-icon{display:flex!important;align-items:center;justify-content:center;width:40px!important;height:40px!important;font-size:34px!important;line-height:1!important;flex:none;margin-left:auto!important;margin-right:auto!important}
+}
+/* Touch battle header (PA 12-24 acceptance: every battle control tappable): Controls, Manual/Auto and Retreat measured
+   30-76 x 31 px at 320-1280 touch. On a touch screen each is at least 40x40; text and icons unchanged. */
+@media (pointer:coarse){
+ html:not(.cb-cg) #battle-help-toggle,html:not(.cb-cg) #btn-auto,html:not(.cb-cg) #btn-flee{min-height:40px!important;min-width:40px!important}
+}
