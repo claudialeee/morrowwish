@@ -59,12 +59,29 @@ finish('tokyo');finish('maldives');end=endCard('maldives');h=TH.lobbyHtml('en',d
 if(!end.includes(TH.SIGN[1][1])||!h.includes(TH.SIGN[1][1])||!h.includes(TH.UI.letterSigned[1])||h.includes('Who mailed you')||end.includes('ew-go'))fail('all five lives sign the letter');
 for(let n=5;n<12;n++){TH.lobbyHtml('en',day(n));if(n===9&&!TH.lobbyHtml('en',day(n)).includes(TH.NOTES[9][1].replace(/'/g,'&#39;')))fail('the tenth letter carries the last note')}
 if(TH.NOTES.length!==10)fail('ten notes, one per letter');h=TH.lobbyHtml('en',day(12));if(!h.includes('Letters 10 / 10')||!h.includes(TH.UI.allIn[1])||TH.todayLine('en',day(12))!==TH.UI.allIn[1])fail('ten letters in all: '+h.slice(0,300));
+// The signed letter's P.S. points at the tenth note, which is where the other you sets out.
+if(!/第十张字条/.test(TH.SIGN[2][0])||!/tenth note/.test(TH.SIGN[2][1])||!/出发/.test(TH.NOTES[9][0]))fail('the signature promises what the tenth note keeps');
+// Supervisor cases, each on a fresh store.
+const reset=()=>{for(const k of [...store.keys()])store.delete(k)};
+// Replay on a day with nothing left to send: no "gained", no false "tomorrow".
+reset();finish('paris');TH.lobbyHtml('en',day(0));TH.lobbyHtml('en',day(1));h=TH.lobbyHtml('en',day(1));
+let rp=TH.endHtml('paris','en',day(1),{first:false});
+if(rp.includes(TH.UI.gained[1].replace('%n','1'))||!rp.includes(TH.UI.again[1].replace('%n','1'))||rp.includes(TH.UI.writes[1].replace(/'/g,'&#39;'))||!rp.includes('Finish Amalfi'))fail('a replay with nothing left to send says the line is already there and what brings the next letter: '+rp);
+// The clock set back delivers nothing.
+h=TH.lobbyHtml('en',day(0));if(h.includes('TODAY&#39;S LETTER'))fail('a clock set back brings no letter');
+// The P.S. writer is pinned when first shown.
+reset();finish('paris');TH.lobbyHtml('en',day(0));TH.lobbyHtml('en',day(1));finish('maldives');h=TH.lobbyHtml('en',day(1));
+if(!h.includes('Tomorrow Aisha (the Maldives) writes'))fail('the P.S. names the newly lived life: '+h.slice(0,400));
+finish('moon');h=TH.lobbyHtml('en',day(1));if(!h.includes('Tomorrow Aisha (the Maldives) writes'))fail('the named writer stays named after another life');
+h=TH.lobbyHtml('en',day(2));if(!h.includes('TODAY&#39;S LETTER · Aisha'))fail('the named writer comes: '+h.slice(0,300));
+// With no save for a life (no storage), the end card says nothing about the thread.
+reset();if(TH.endHtml('amalfi','en',day(0))!=='')fail('no thread text for a life with no save');
 // Mrs. Bell\'s letter from the other Moon night was rewritten: it names no cut-life character.
 if(TH.LETTERS.some(x=>/玛戈|Margot/.test(JSON.stringify(x))))fail('no cut-life name in a letter');
 // Wiring: the card shows the hook, the lobby the letter and today's line, the engine calls ended() at the end.
 const dreams=fs.readFileSync(dir+'dreams.js','utf8'),eng=fs.readFileSync(dir+'life-engine.js','utf8');
 if(!/class="hook">'\+esc\(window\.ElsewhereThread\.hook\(m\.id,lang\)\)/.test(dreams)||!/ElsewhereThread\?\.lobbyHtml\(lang\)/.test(dreams)||!/ElsewhereThread\.todayLine\(lang\)/.test(dreams))fail('dreams.js must show the hook, the letter and today\'s line');
-if(!/saveData\.runs\+\+;\n\s*\/\/[^\n]*\n\s*persist\(\);/.test(eng)||!/ElsewhereThread\?\.endHtml\?\.\(life\.id,lang\(\)\)/.test(eng))fail('the engine must save the night before the end card draws the thread');
+if(!/ElsewhereThread\?\.endHtml\?\.\(life\.id,lang\(\),undefined,\{first:saveData\.runs<=1\}\)/.test(eng))fail('the engine end card must call the thread, saying whether this is the first finish');
 // No new art slot (PA 17:4x PST: only when the story cannot work without it).
 if(/\.svg|\.png|\.webp|art:/.test(all))fail('the thread adds no art');
 console.log('Elsewhere VIP thread: 5 hooks; the letter gains a line per life and signs at five; 10 morning letters, one a day, each P.S. names tomorrow; end cards open the next life');

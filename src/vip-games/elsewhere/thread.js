@@ -16,7 +16,7 @@ const HOOK={
  amalfi:L("门牌上那只歪柠檬，藏着你忘了的事。","The wonky lemon on the house sign holds something you forgot."),
  paris:L("他每天烤一个不卖的面包。给谁的？","Every day he bakes one loaf he won't sell. For whom?"),
  tokyo:L("嗓子一点都不疼，那破音是哪来的？","Your throat doesn't hurt. So where did that crack come from?"),
- moon:L("天像要塌下来了，客人们却鼓起了掌。","When the sky falls, the guests will cheer."),
+ moon:L("天像要塌下来了，客人们却鼓起了掌。","The sky seems to fall, yet the guests applaud."),
  maldives:L("岛为什么只剩一半的速度？","Why is the island sailing at half speed?")};
 // The letter: one line per life, each true from that life's story.
 const LINE={
@@ -27,7 +27,7 @@ const LINE={
  maldives:L("舅公的信，我锁进了抽屉，一直没拆。","My great-uncle's letter went into a drawer, unopened.")};
 const SIGN=[L("这五种人生，我都转身走开了。所以，我把它们都寄给了你。","I turned away from all five of these lives. So I sent them to you."),
  L("——另一个你，那个每次都转身回去的人","— The other you, the one who always turned back"),
- L("附：明天早上的来信里，我会告诉你，这一次我有没有出发。","P.S. Tomorrow morning's letter will tell you whether, this time, I set out.")];
+ L("附：我的第十张字条会告诉你，这一次我有没有出发。","P.S. My tenth note will tell you whether, this time, I set out.")];
 // Morning letters: three lines from someone you met, read in half a minute. Never the life's hidden truth.
 const LETTERS=[
  {id:"moon-ella",life:"moon",from:L("艾拉","Ella"),about:L("她看见地球上亮了一盏灯。","she saw a light come on down on Earth."),
@@ -41,7 +41,7 @@ const LETTERS=[
  {id:"paris-thomas",life:"paris",from:L("托马","Thomas"),about:L("咖啡馆靠窗的位子，今天坐着别人。","someone else sat in the café's window seat today."),
   lines:[L("咖啡馆那个靠窗的位子，今天坐着别人。","Someone else sat in the café's window seat today."),L("我还是给他留了一杯。","I still kept a cup for him."),L("习惯这种东西，比咖啡还难戒。","Habits are harder to quit than coffee.")]},
  {id:"moon-bell",life:"moon",from:L("贝尔太太","Mrs. Bell"),about:L("她想问问你录音的事。","she wants to ask about the recording."),
-  lines:[L("那段录音，你听完了吗？","Did you listen to the whole tape?"),L("录下的话，从来不止半句。","There is always more than half a sentence on it."),L("我在月球住了四十年，这点我知道。","Forty years on the Moon taught me that.")]},
+  lines:[L("那段录音，你听完了吗？","Did you listen to the whole tape?"),L("录下的话，从来不止半句。","There is always more than half a sentence on it."),L("这是我活到这把年纪才明白的。","Forty years on the Moon taught me that.")]},
  {id:"tokyo-riko",life:"tokyo",from:L("莉子","Riko"),about:L("她要开自己的第一场演出了。","she is about to play her first show of her own."),
   lines:[L("下周，我要开自己的第一场演出了。","Next week I play my first show of my own."),L("只有三百个座位。","Only three hundred seats."),L("我答应自己，一个音都不对口型。","I promised myself not to lip-sync a single note.")]},
  {id:"amalfi-lucia",life:"amalfi",from:L("露琪亚","Lucia"),about:L("她终于写下了一份配方。","she finally wrote a recipe down."),
@@ -60,7 +60,7 @@ const NOTES=[
  L("我上车了。","I boarded."),
  L("车开得很慢，我没有下去。","The train was slow. I didn't get off."),
  L("我在一个路口唱了一句，有人停下来听。","I sang one line at a corner, and someone stopped to listen."),
- L("我画了一只歪柠檬，寄给一个很久没联系的人。","I drew a wonky lemon and mailed it to someone I'd lost touch with."),
+ L("我给一个很久没联系的人写了信。","I wrote to someone I'd lost touch with."),
  L("明天，我要做一件一直没做成的事。","Tomorrow I'll do the one thing I never got done."),
  L("我出发了。这一次，我没有转身。","I set out. This time I didn't turn back.")];
 const UI={
@@ -84,6 +84,7 @@ const UI={
  gained:L("信多了一行（%n / 5）","The letter gains a line (%n / 5)"),
  left:L("还差 %n 行。","%n lines to go."),
  go:L("去%p","Go to %p"),
+ again:L("这一行，早已在信上（%n / 5）","This line is already on the letter (%n / 5)"),
  writes:L("今天的信已经读过了。明天早上，还会有一封。","Today's letter is read. Another comes tomorrow morning."),
  first:L("回到大厅，今天的信已经在等你。","Back in the lobby, today's letter is waiting.")};
 const KEY="elsewhere_thread_v1";
@@ -104,8 +105,9 @@ const nextLetter=d=>LETTERS.find(x=>!d.read.includes(x.id)&&shown().includes(x.l
 // A day with nothing to deliver stays open, so a first life finished later that day brings its letter at once.
 // The writer a P.S. named comes next, as promised.
 const due=d=>{const p=d.next&&byId(d.next);return p&&!d.read.includes(p.id)&&done(p.life)?p:nextLetter(d)};
-function sync(now){const d=load(),k=dayIndex(now);if(d.day===k)return d;const n=due(d);if(!n)return d;d.day=k;d.today=n.id;d.read.push(n.id);d.next=nextLetter(d)?.id||null;save(d);return d}
-function state(now){const ids=shown(),got=ids.filter(done),d=sync(now);return {ids,got,d,today:d.day===dayIndex(now)?byId(d.today):null}}
+function sync(now){const d=load(),k=dayIndex(now);if(d.day!=null&&k<=d.day)return d;const n=due(d);if(!n)return d;d.day=k;d.today=n.id;d.read.push(n.id);d.next=nextLetter(d)?.id||null;save(d);return d}
+// Once a P.S. has a writer to name, that writer is pinned, so the name shown is the one who comes.
+function state(now){const ids=shown(),got=ids.filter(done),d=sync(now);if(!d.next&&d.read.length){const n=nextLetter(d);if(n){d.next=n.id;save(d)}}return {ids,got,d,today:d.day===dayIndex(now)?byId(d.today):null}}
 function hook(id,lg){return HOOK[id]?T(HOOK[id],lg):""}
 // The first life not yet lived, in lobby order.
 function nextLife(){return shown().find(x=>!done(x))||null}
@@ -130,12 +132,15 @@ function lobbyHtml(lg,now){
 function todayLine(lg,now){const st=state(now);if(!st.ids.length)return "";const x=st.today;
  return x?U("mail",lg,{w:T(x.from,lg),p:T(NAME[x.life],lg)}):quiet(st.d,lg)}
 // The end card: this life's line, who will write, and the way to the next life.
-function endHtml(id,lg,now){
- if(!LINE[id])return "";const ids=shown(),got=ids.filter(done),d=load();const left=ids.filter(x=>!got.includes(x)),all=!left.length,nx=nextLife();
+function endHtml(id,lg,now,o={}){
+ // Without this life's own save (no storage) the thread cannot count it, so it says nothing.
+ if(!LINE[id]||!done(id))return "";const ids=shown(),got=ids.filter(done),d=load();const left=ids.filter(x=>!got.includes(x)),all=!left.length,nx=nextLife();
  // A letter waits in the lobby when none has come today yet and a finished life has one to send.
  const waiting=d.day!==dayIndex(now)&&!!due(d);
- return '<div class="ew-thread-end"><p class="lf-meta">'+esc(U("gained",lg,{n:got.length}))+'</p><p class="ew-thread-line">'+(lg==="zh"?"「":"“")+esc(T(LINE[id],lg))+(lg==="zh"?"」":"”")+'</p>'+
-  '<p class="lf-meta">'+esc(waiting?U("first",lg):U("writes",lg))+'</p>'+
+ // After today's letter: tomorrow's only if a lived life still has one to send; else what brings the next.
+ const after=due(d)?U("writes",lg):nx?U("waitLife",lg,{p:nm(nx,lg)}):U("allIn",lg);
+ return '<div class="ew-thread-end"><p class="lf-meta">'+esc(U(o.first===false?"again":"gained",lg,{n:got.length}))+'</p><p class="ew-thread-line">'+(lg==="zh"?"「":"“")+esc(T(LINE[id],lg))+(lg==="zh"?"」":"”")+'</p>'+
+  '<p class="lf-meta">'+esc(waiting?U("first",lg):after)+'</p>'+
   (all?'<p class="ew-thread-sign">'+SIGN.map(x=>esc(T(x,lg))).join('<br>')+'</p>':'<p class="ew-thread-next">'+esc(U("left",lg,{n:left.length}))+'</p><button type="button" class="big-btn ew-go" data-world="'+nx+'">'+esc(U("go",lg,{p:nm(nx,lg)}))+'</button>')+'</div>'}
 window.ElsewhereThread={ORDER,HOOK,LINE,SIGN,LETTERS,NOTES,UI,hook,lobbyHtml,todayLine,endHtml,nextLife,state,sync,KEY};
 })();

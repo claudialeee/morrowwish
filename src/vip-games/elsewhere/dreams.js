@@ -57,7 +57,7 @@ const Q={
 Object.assign(Q,{
  hero:L("有人把五种人生，寄给了你。","Someone mailed you five lives."),
  // Story build (PA 01:38Z): who you are, what you want and why, before the cards (rpg-story-and-exploration point 1).
- intro:L("信没有署名。每一种人生只有一个晚上，都藏着一个秘密，你的选择会改写结局。过完五种，你就知道寄信的人是谁。","The letter is unsigned. Each life lasts one night and hides a secret, and your choices change how it ends. Live all five, and you'll know who sent them."),
+ intro:L("信没有署名。每一种人生只有一天，都藏着一个秘密，你的选择会改写结局。过完五种，你就知道寄信的人是谁。","The letter is unsigned. Each life lasts one day and hides a secret, and your choices change how it ends. Live all five, and you'll know who sent them."),
  tiny:L("选一种人生就能开始","CHOOSE A LIFE TO BEGIN"),
  choice:L("接下来，你想怎么活？","WHAT HAPPENS NEXT?"),
  stake:L("这一生的心愿","THE LIFE YOU WANT"),
