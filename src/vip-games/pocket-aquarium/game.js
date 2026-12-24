@@ -1933,13 +1933,16 @@ if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,shells:run.she
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:[],current:run.rules.current,ventOn:false}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 
 /* aquarium-13 (scorer A R1): at 640 px or less a taller top bar (two-line goal, the Day 4 full-pay line) or a two-line food line pushed the food
-   line or Trade below the screen; in Grow play the tank gives up just that height (never under 220 px). Re-measured only when the layout key changes. */
-let gFitKey='';
+   line or Trade below the screen; in Grow play the tank gives up just that height. It never goes taller than CSS or under 200 px (CSS's floor),
+   and within a day it only shrinks (the tank never jumps under a finger, 8d); a new day, the end of the day or a resize resets it. Re-measured
+   only when the layout key changes (bar, food line, the row under the tank, the hint). */
+let gFitKey='',gFitSize='';
 hook('hud',()=>{const play=document.body.classList.contains('grow-ui')&&(state==='playing'||state==='paused')&&innerHeight<=640;
- if(!play){if(gFitKey){gFitKey='';tank.style.height='';size();}return;}
- const st=$('stock'),tb=$('tradeBtn'),hb=document.querySelector('.hud'),key=[innerWidth,innerHeight,hb?.offsetHeight,st.offsetHeight,tb.hidden?0:tb.offsetHeight].join();if(key===gFitKey)return;gFitKey=key;
- const was=tank.style.height;tank.style.height='';const h0=tank.getBoundingClientRect().height,bot=Math.max(st.getBoundingClientRect().bottom,tb.hidden?0:tb.getBoundingClientRect().bottom),over=Math.ceil(bot-innerHeight+2);
- const want=over>0?Math.max(220,Math.floor(h0-over))+'px':'';tank.style.height=want;if(want!==was)size();});
+ if(!play){if(gFitKey||tank.style.height){gFitKey='';gFitSize='';tank.style.height='';size();}return;}
+ const sz=innerWidth+'x'+innerHeight;if(sz!==gFitSize){gFitSize=sz;gFitKey='';if(tank.style.height){tank.style.height='';size();}}
+ const st=$('stock'),tb=$('tradeBtn'),hb=document.querySelector('.hud'),un=document.querySelector('.under'),hi=document.querySelector('.hint'),key=[hb?.offsetHeight,st.offsetHeight,un?.offsetHeight,hi?.offsetHeight,tb.hidden?0:1].join();if(key===gFitKey)return;gFitKey=key;
+ const was=tank.style.height,h0=tank.getBoundingClientRect().height,bot=Math.max(st.getBoundingClientRect().bottom,tb.hidden?0:tb.getBoundingClientRect().bottom)+scrollY,over=Math.ceil(bot-innerHeight+2);
+ if(over<=0)return;const want=Math.max(200,Math.min(h0,Math.floor(h0-over)))+'px';if(want!==was){tank.style.height=want;size();}});
 /* aquarium-12: at 640 px or less the pinned Show button sat on the food count; it now sits just above the food line. Registered after every hook that shows or hides it (code review) */
 hook('hud',()=>{const u=document.querySelector('.under');if(showBtn.hidden||innerHeight>640||!u){showBtn.style.bottom='';return;}const b=Math.max(10,Math.round(innerHeight-u.getBoundingClientRect().top+6))+'px';if(showBtn.style.bottom!==b)showBtn.style.bottom=b;});
 /* bar B (PLAN.md): an instruction tag (先喂 on the fish to feed first, or one fish's 快冒泡了 / 要闹脾气了) is one text; while it shows the ★3 line
