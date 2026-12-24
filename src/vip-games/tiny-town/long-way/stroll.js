@@ -217,7 +217,7 @@ var LongWayStrollApi = (function () {
     ferry2: T('"Come down to {p} {w}. I\'ll sing you across."', '“{w}来{p}吧，我唱着歌送你过河。”'),
     ferryboat: T('"My old rowboat is tied at {p}. Come {w} and she is yours. The Outer Isles are a short row away."',
       '“我那条旧划艇拴在{p}。{w}来吧，船就归你了。外海小岛，划一会儿就到。”'),
-    keeper: T('"Meet me at {p} {w}. I\'ll row you out to the isles."', '“{w}到{p}找我，我划船带你去小岛。”'),
+    keeper: T('"Come find me at {p} {w}. The tea\'s on me."', '“{w}来{p}找我，我请你喝茶。”'),
     keeper2: T('"Come to {p} {w}. I have something to show you."', '“{w}来{p}，我有东西给你看。”')
   };
   function timeWord(t) {

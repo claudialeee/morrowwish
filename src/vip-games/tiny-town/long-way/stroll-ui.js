@@ -369,9 +369,9 @@ const ARITH=/[+＋]\s?\d|×\s?\d|\d+\s?秒内|within \d+\s?s|\d+ s,|\bgold arc\b
 function hanN(x){return (String(x).match(/[\u4e00-\u9fff]/g)||[]).length}
 /* tt-14: a part that is only points ("+30") or an empty gated part ("连击" off) never leaves a bare 「新」 or a dangling 「·」;
    the moment name stays and a trailing 「新」/new tag rides along when it fits. */
-const LEAN_PTS=/\s*[+＋]\s?\d+(?!\s?(分|min|小时|h\b|秒|s\b))/g,LEAN_TAG=/^(新|new)$/i,LEAN_SEP=q=>q.replace(/^([·|]\s?)+/,'').replace(/(\s?[·|])+$/,'').trim();
+const LEAN_PTS=/\s*[+＋]\s?\d+(?!\d|\s?(分|min|小时|h\b|秒|s\b))/g,LEAN_TAG=/^(新|new)$/i,LEAN_SEP=q=>q.replace(/^([·|]\s?)+/,'').replace(/(\s?[·|])+$/,'').trim();
 function lean(x){let o=LEAN_SEP(String(x||'').replace(/\s+/g,' ').trim());if(!o)return o;
-  const parts=o.split(/\s[·|]\s/).map(LEAN_SEP).filter(Boolean).map(q=>{const q2=q.replace(LEAN_PTS,'').trim();return /[\u4e00-\u9fffA-Za-z]{2}/.test(q2)?q2:q}),keep=parts.filter(q=>!ARITH.test(q)),tag=keep.length>1&&LEAN_TAG.test(keep[keep.length-1])?keep.pop():'';o=(keep[0]||parts[0]||o).trim();{const o2=o.replace(/\s*[+＋]\s?\d+(?!\s?(分|min|小时|h\b|秒|s\b))/g,'').replace(/^×\s?\d+\s*[:：]\s*/,'').trim();if(/[\u4e00-\u9fffA-Za-z]{2}/.test(o2))o=o2}if(/\d+\s?秒内|within \d+\s?s/.test(o)){const h=o.split(/[：:，,]/)[0].trim();if(h)o=h}
+  const parts=o.split(/\s[·|]\s/).map(LEAN_SEP).filter(Boolean).map(q=>{const q2=q.replace(LEAN_PTS,'').trim();return /[\u4e00-\u9fffA-Za-z]{2}/.test(q2)?q2:q}),keep=parts.filter(q=>!ARITH.test(q)),tag=keep.length>1&&LEAN_TAG.test(keep[keep.length-1])?keep.pop():'';o=(keep[0]||parts[0]||o).trim();{const o2=o.replace(LEAN_PTS,'').replace(/^×\s?\d+\s*[:：]\s*/,'').trim();if(/[\u4e00-\u9fffA-Za-z]{2}/.test(o2))o=o2}if(/\d+\s?秒内|within \d+\s?s/.test(o)){const h=o.split(/[：:，,]/)[0].trim();if(h)o=h}
   if(lang()==='zh'){if(hanN(o)>20){const m=o.match(/^[^。！？]*[。！？]/);if(m&&hanN(m[0])<=20&&hanN(m[0])>=4)o=m[0];else{const c=o.match(/^[^，；：]*[，；：]/);if(c&&hanN(c[0])<=20&&hanN(c[0])>=4)o=c[0].replace(/[，；：]$/,'');else{let n=0,r='';for(const ch of o){if(/[\u4e00-\u9fff]/.test(ch)&&++n>19)break;r+=ch}o=r+'…'}}}}
   else{const wn=x=>x.split(/\s+/).filter(w=>/[A-Za-z]/.test(w)).length;if(wn(o)>12){const m=o.match(/^.*?[.!?](\s|$)/);if(m&&wn(m[0])>=2)o=m[0].trim()}const w=o.split(/\s+/);let n=0,r=[];for(const q of w){if(/[A-Za-z]/.test(q)&&++n>12)break;r.push(q)}if(r.length<w.length)o=r.join(' ')+'…'}
   if(tag&&o!==tag&&!/…$/.test(o)&&(lang()!=='zh'||hanN(o)+hanN(tag)<=20))o+=' · '+tag;
@@ -877,8 +877,8 @@ function leanSlot(){if(view!=='game'||modal)return;const vis=e=>!!e&&!e.hidden&&
 // tt-10 bar B: the in-play cards (a walk that breaks a chain, the bake, dusk, the chain card, end-of-day) say one short line each;
 // the evening result card and the journal keep their full text (scores belong on the result screen)
 function leanCard(){if(!modal||!/^(walkBrk|bake|dusk|chain|endConfirm|invite)$/.test(modal.type))return;const d=modalRoot.querySelector('.lw-dialog');if(!d)return;
-  for(const e of d.querySelectorAll('p,h2')){if(e.closest('.nz-steps')||e.closest('.nz-inv-when')||e.classList.contains('nz-inv-when')||e.classList.contains('lw-eyebrow')||e.querySelector('button,input,a,b'))continue;const x=e.textContent;let y=lean(x);
-    const m=y.match(/^.*?(?:[。！？]+[”"’」]?|[.!?]+[”"’]?(?=\s+["“‘A-Z]))/);if(m&&m[0].length<y.length&&/[\u4e00-\u9fffA-Za-z]{2}/.test(m[0]))y=m[0].replace(/^[“"]/,'').replace(/[”"]$/,'');if(y!==x.trim())e.textContent=y}}
+  for(const e of d.querySelectorAll('p,h2')){if(e.closest('.nz-steps')||e.closest('.nz-inv-when')||e.classList.contains('nz-inv-when')||e.classList.contains('lw-eyebrow')||e.querySelector('button,input,a,b'))continue;if(modal.type==='invite'&&(e.tagName==='H2'||e.classList.contains('nz-inv-text')))continue;const x=e.textContent;let y=lean(x);
+    const m=y.match(/^.*?(?:[。！？]+[”"’」]?|(?<!\b(?:Mr|Mrs|Ms|Dr))[.!?]+[”"’]?(?=\s+["“‘A-Z]))/);if(m&&m[0].length<y.length&&/[\u4e00-\u9fffA-Za-z]{2}/.test(m[0]))y=m[0].replace(/^[“"]/,'').replace(/[”"]$/,'');if(y!==x.trim())e.textContent=y}}
 let ihT=0;
 function d1Auto(){return !!(P&&P.dayIndex===0)}
 function hold(k,on){
@@ -1337,6 +1337,7 @@ function finishDay(){
   if(!S)return;releaseAll();
   const day=S.dayIndex!=null?S.dayIndex:S.ctx.dayIndex;let sum;
   try{sum=ST.endDay(S,P)}catch(e){console.error(e);toast(t('loadError'),'warn');return}
+  try{if(G.LongWayStory&&G.LongWayStory.arcMark)G.LongWayStory.arcMark(day,P,sum)}catch(_){} // tt-story-3: tonight's secret and the isle meeting are remembered
   eve=Object.assign({day,inviteP:S.invite&&S.invite.person,inviteSeen:!!S.inviteSeen,jSet:day===0?arr(S.jSet):null,jsetDay:day===0?(S.jset||JDEF):null},sum||{});U.eve=eve;
   store.remove(SKEY);S=null;store.write(PKEY,P);store.write(UKEY,U);
   clearToasts();modal={type:'evening'};modalAt=performance.now();sfx(sum&&sum.lanternHome?'success':'pop');render();
@@ -1431,7 +1432,7 @@ function storyHTML(sy){if(!sy||!arr(sy.lines).length)return '';
   return '<div class="nz-story" style="margin:0 0 10px">'+(sy.chapter?'<p class="lw-muted" style="margin:0 0 4px;font-weight:700">'+esc(fmt('storyCh',{n:sy.chapter.n,c:tr(sy.chapter.name)}))+'</p>':'')+
     storySteps(arr(sy.lines).map(l=>tr(l)))+'</div>'}
 // tt-10 bar B: story text one sentence at a time; a tap on the card shows the next one (the card's buttons work at any point)
-function storySteps(ls){const ss=[];for(const l of ls){const m=String(l||'').match(/.*?(?:[。！？]+[”"’」]?|(?<!\b(?:Mr|Mrs|Ms|Dr))[.!?]+[”"’]?(?=\s+["“‘A-Z(]|\s*$))\s*|.+$/g)||[l];for(const q of m){const x=q.trim();if(x)ss.push(x)}}
+function storySteps(ls){const ss=[];for(const l of ls){const m=String(l||'').match(/.*?(?:[。！？]+[”"’」]?|(?<!\b(?:Mr|Mrs|Ms|Dr))[.!?]+[”"’]?(?=\s+["“‘A-Z]|\s*$))\s*|.+$/g)||[l];for(const q of m){const x=q.trim();if(x)ss.push(x)}}
   if(!ss.length)return '';return '<div class="nz-steps" data-act="storyNext" aria-live="polite">'+ss.map((x,i)=>'<p class="nz-step" style="margin:0 0 4px;line-height:1.4;font-size:16px"'+(i?' hidden':'')+'>'+esc(x)+'</p>').join('')+(ss.length>1?'<button type="button" class="nz-step-more" data-act="storyNext" aria-label="'+esc(t('storyNext'))+'">▸</button>':'')+'</div>'}
 function inviteHTML(){
   const inv=S&&S.invite;if(!inv)return '';
