@@ -2142,7 +2142,7 @@ class Game {
       }else if(b.vipGaveUp){const zh=window.MorrowwishI18n?.get?.()==='zh';   // director run 4 #3c; a yard bush cat is gone once found
         this.toast(backToMap?(zh?'🏳️ 你先撤了，它还在原地看着你。':"🏳️ You stepped back. It's still watching you.")
           :(zh?'🏳️ 你先撤了。它溜回草丛深处了，点 🌿 再找一只吧。':'🏳️ You stepped back. It slipped away. Tap 🌿 to look for another cat.'));}
-      else this.toast('💨 野生猫猫跑掉了…下次再来！');
+      else this.toast({zh:'💨 野生猫猫跑掉了…下次再来！',en:'💨 The wild cat ran away… try again next time!'});   // follows the game language (train-22 residual)
       if (!backToMap) document.getElementById('yard-actions').classList.remove('hidden');
       State.save();   // persist the adaptive-AI profile folded in above, even on a loss
       UI.openBattleRecoveryResult?.(recovery,b);
