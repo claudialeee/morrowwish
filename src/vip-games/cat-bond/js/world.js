@@ -662,6 +662,8 @@ class YardScene {
       sp = first && beginnerPool.length
         ? beginnerPool[Math.floor(Math.random() * beginnerPool.length)]
         : GameData.rollSpecies(luck);
+      // VIP story: a chapter's key cat waits for its reveal (re-roll, at most a few times; no-op outside the VIP story).
+      for(let i=0;i<6&&window.CBStory?.holdCat?.(sp.id);i++)sp=GameData.rollSpecies(luck);
     }
     // Onboarding: the first three captures should introduce variety.
     // Late game: three repeated sightings unlock an unseen common clue.
