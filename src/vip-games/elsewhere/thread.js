@@ -26,7 +26,8 @@ const LINE={
  moon:L("月球酒店的钥匙也曾寄到我手上，我没敢去。","The key to the Moon hotel came to me once. I didn't dare go."),
  maldives:L("舅公的信，我锁进了抽屉，一直没拆。","My great-uncle's letter went into a drawer, unopened.")};
 const SIGN=[L("这五种人生，我都转身走开了。所以，我把它们都寄给了你。","I turned away from all five of these lives. So I sent them to you."),
- L("——另一个你，那个每次都转身回去的人","— The other you, the one who always turned back")];
+ L("——另一个你，那个每次都转身回去的人","— The other you, the one who always turned back"),
+ L("附：明天早上的来信里，我会告诉你，这一次我有没有出发。","P.S. Tomorrow morning's letter will tell you whether, this time, I set out.")];
 // Morning letters: three lines from someone you met, read in half a minute. Never the life's hidden truth.
 const LETTERS=[
  {id:"moon-ella",life:"moon",from:L("艾拉","Ella"),about:L("她看见地球上亮了一盏灯。","she saw a light come on down on Earth."),

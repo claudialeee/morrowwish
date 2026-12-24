@@ -332,7 +332,7 @@ if(!/#mw-game-settings button\{width:44px!important;min-width:44px!important;hei
 // Polish: dark 21:05 art from the existing ballroom file, a later-night fast-forward through 17:00, a mystery headline.
 if(LIFE.scenes.flicker.place!=='blackout'||LIFE.art.blackout!=='moon-ballroom'||!LIFE.dark?.includes('blackout')||!/is-dark/.test(eng))fail('the 21:05 blackout must use the dimmed ballroom art');
 {const st={f:{skipped:true},runs:1};if(LIFE.scenes.crane.lines(st).length!==2||val(LIFE.scenes.dome.lines,st).length!==val(LIFE.scenes.dome.lines,{f:{}}).length||LIFE.scenes.crane.choices.length!==3)fail('later nights fast-forward 16:50 and 17:00, keeping the choices')}
-if(/too good to end|seaside villa/.test(dreams)||!/A new life\. A new secret\./.test(dreams))fail('lives-list headline must pitch the mystery');
+if(/too good to end|seaside villa/.test(dreams)||!/Someone mailed you five lives\./.test(dreams))fail('lives-list headline must pitch the mystery');
 if(!/kind==="tick"/.test(audio)||!/fx\("tick"\)/.test(eng)||!/function next\(\)\{\n const sc=scene\(\);fx\("tap"\)/.test(eng))fail('timers tick in the last seconds and Continue taps');
 if(!/is-timed/.test(eng)||/class="lf-strip/.test(eng)||!/@media \(max-width:600px\) and \(max-height:700px\)\{\.lf\.is-timed \.lf-art\{display:none\}\}/.test(fs.readFileSync(dir+'life-engine.css','utf8')))fail('timed scenes keep a small picture on phones and drop it only on short screens, with no duplicate strip');
 if(!JSON.stringify(LIFE.scenes.tape.jumpedLines).includes('anonymous critic'))fail('the critic must be set up before Mrs. Bell reveals it');

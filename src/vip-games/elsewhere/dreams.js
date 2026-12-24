@@ -55,8 +55,9 @@ const Q={
  collected:L("收藏了一张结局明信片","ENDING POSTCARD UNLOCKED"),partialDesc:L("这段人生仍有美好瞬间，但你的收获分得太散。试试让同一种收获攒到 3 点，看看结局如何改变。","Your journey had its bright moments, but your strengths were spread thin. Build one of them to 3 to change your ending."),costBecause:L("如果更多选择汇向同一项收获，这一生就能走到它的结局。","If more of your choices gathered the same strength, this life could reach its ending."),notCollected:L("再多一点线索，你就能彻底逆转","Find more evidence to earn a decisive ending"),goal:L("整段人生攒得最多的那一项至少 3 点，才能彻底获胜","Your top strength across the whole life needs at least 3 to succeed decisively")
 };
 Object.assign(Q,{
- hero:L("换一种人生，也换一个秘密。","A new life. A new secret."),
- intro:L("今晚你接手月球上的酒店，有人想把它骗走。也可以换一种，活一种全新的人生。你的选择，会改写结局。","Tonight you take over a hotel on the Moon, and someone means to take it from you. Or try a whole new life. Your choices change how it ends."),
+ hero:L("有人把五种人生，寄给了你。","Someone mailed you five lives."),
+ // Story build (PA 01:38Z): who you are, what you want and why, before the cards (rpg-story-and-exploration point 1).
+ intro:L("信没有署名。每一种人生只有一个晚上，都藏着一个秘密，你的选择会改写结局。过完五种，你就知道寄信的人是谁。","The letter is unsigned. Each life lasts one night and hides a secret, and your choices change how it ends. Live all five, and you'll know who sent them."),
  tiny:L("选一种人生就能开始","CHOOSE A LIFE TO BEGIN"),
  choice:L("接下来，你想怎么活？","WHAT HAPPENS NEXT?"),
  stake:L("这一生的心愿","THE LIFE YOU WANT"),
