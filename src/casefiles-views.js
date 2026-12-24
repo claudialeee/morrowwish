@@ -272,7 +272,7 @@ const START_CSS=BASE_CSS+flat(`
 const ROLE_JS=String.raw`(()=>{
 const KEY='mw12:'+DATA.id+':'+DATA.role,NOTES=KEY+':notes';
 const ACTS=DATA.acts,NUM=['第一幕','第二幕','第三幕'],ORD=['第一题','第二题'],V2=DATA.fmt===2;
-const KIND={record:'记录',letter:'书信',testimony:'证词',note:'字条',object:'物证',ledger:'账页',map:'图',report:'报告'};
+const KIND={record:'记录',letter:'书信',testimony:'亲历',note:'字条',object:'物证',ledger:'账页',map:'图',report:'报告'};
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 const kv=(k,v)=>{const p=el('p','kv');p.append(el('b','',k),document.createTextNode(v));return p;};
