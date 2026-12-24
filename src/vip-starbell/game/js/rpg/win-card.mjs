@@ -204,9 +204,15 @@ export function showEndingCard(doc,e,echo,onDone,skye=null,short=""){
  const go=el(doc,"button","rc-go",tr(["继续","Continue"]));go.type="button";go.onclick=close;box.append(go);go.focus?.({preventScroll:true});return {close};
 }
 export const NEXT_KEY="sb-vip-next";
+/* starbell-14 (supervisor 14e #1, scorer B 652cb2b4): the title reads the last-played slot before any Continue. A save past the ending shows
+   that ending's line on the very first title visit; one that ended before endings existed shows the ending its Echoes decide (line only). */
+let titleDerive=null;
+function titleEnding(win,put){let d=null;try{const st=win.State,g=st?.getSaveSlot?.(st.activeSlot?.());const snap=g?.data;d=snap?.snapshotVersion===1?snap.state:snap;}catch{}
+ if(!d||!(d.resonance?.completed||[]).includes(ENDING_SCENE))return;const k=d.vipRpg?.ending;if(ENDINGS[k]){endingRecap(win,k);return;}
+ if(titleDerive)return;titleDerive=echoState(d).then(({heard})=>{endingRecap(win,endingFor(heard));put();});}
 function titleRecap(win){const doc=win.document;const put=()=>{const cont=doc.getElementById("intro-continue"),acts=cont?.parentElement;if(!cont||!acts)return;
   let p=doc.getElementById("intro-recap");if(!p){/* a div: the title CSS strips every #intro p of its background (rpg-title.css:28) */p=el(doc,"div",null);p.id="intro-recap";/* starbell-14 (real build 390): a full-width row inside the button grid, above the buttons; after the grid it was pulled to the top over the logo */p.style.cssText="grid-column:1/-1;margin:0 auto;max-width:min(92vw,420px);box-sizing:border-box;font-size:13px;line-height:1.4;color:#5b4a35;background:rgba(255,248,234,.92);border-radius:10px;padding:6px 10px;text-align:center;font-weight:600;position:relative;z-index:3";acts.prepend(p);}
-  let raw=null;try{raw=win.localStorage?.getItem(RECAP_KEY);}catch{}const line=recapLine(raw,zh());p.textContent=line;p.hidden=!line||cont.hidden;
+  titleEnding(win,put);  let raw=null;try{raw=win.localStorage?.getItem(RECAP_KEY);}catch{}const line=recapLine(raw,zh());p.textContent=line;p.hidden=!line||cont.hidden;
   /* starbell-14 story: the come-back goal under the cliffhanger: the Echoes count, the next Echo and what it changes */let q=doc.getElementById("intro-next");if(!q){q=el(doc,"div",null);q.id="intro-next";q.style.cssText=p.style.cssText+";font-size:12px;margin-top:-4px";p.after(q);}let nx=null;try{nx=win.localStorage?.getItem(NEXT_KEY);}catch{}const nl=recapLine(nx,zh()).replace(/^(上次：|Last time: )/,"");q.textContent=nl;q.hidden=!nl||cont.hidden;};
  put();win.addEventListener("morrowwish-language-change",()=>win.setTimeout(put,0));win.setTimeout(put,400);}
 // The Echoes list lives in bell-score.mjs (it pulls in the Book); load it only when a card needs it. Only Echo ids count as heard.

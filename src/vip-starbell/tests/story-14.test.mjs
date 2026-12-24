@@ -150,4 +150,18 @@ check('supervisor r1 + director 02:08Z: endings agree with canon, secrets are ho
  {const en=[];for(const L of P.LANDS)for(const f of [false,true])for(const l of [false,true])en.push(P.secretShort(L,f,false,l));for(const h of [0,3,8])for(const r of [false,true])en.push(P.echoShort(h,null,false,r));
   for(const t of en)assert.ok(t.split(/\s+/).filter(w=>/\w/.test(w)).length<=10&&!/[\u4e00-\u9fff]/.test(t),'en short line stays short and English: '+t);}n++;
 }
+// Title before any Continue (supervisor 14e #1, scorer B 652cb2b4): the very first title visit reads the last-played slot.
+{
+ const mkT=()=>{const byId=new Map();const mk=tag=>{const e={tag,children:[],style:{},textContent:'',hidden:false,parentElement:null,append(...k){for(const c of k){c.parentElement=e;e.children.push(c);if(c.id)byId.set(c.id,c);}},prepend(c){c.parentElement=e;e.children.unshift(c);if(c.id)byId.set(c.id,c);},after(c){const a=e.parentElement;c.parentElement=a;a.children.splice(a.children.indexOf(e)+1,0,c);if(c.id)byId.set(c.id,c);},setAttribute(){},remove(){}};let id='';Object.defineProperty(e,'id',{get:()=>id,set:v=>{id=v;byId.set(v,e);}});return e;};
+  const doc={head:mk('head'),body:mk('body'),createElement:mk,getElementById:k=>byId.get(k)||null,querySelector:()=>null,addEventListener(){}};const acts=mk('div');const cont=mk('button');cont.id='intro-continue';acts.append(cont);doc.body.append(acts);return doc;};
+ const title=async(slot)=>{const doc=mkT(),store=new Map([[W.RECAP_KEY,JSON.stringify(P.chapterById('finale').question)]]),loads=[];
+  const win={document:doc,State:{S:{resonance:{completed:[]},cats:[]},save(){return {ok:true};},activeSlot:()=>'slot2',getSaveSlot:id=>id==='slot2'&&slot?{slotId:id,data:{snapshotVersion:1,state:slot}}:null,load(){loads.push(1);}},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},addEventListener(){},setInterval:()=>1,setTimeout:()=>1,clearTimeout(){},Battle:{CaptureBattle:function(){}},CustomEvent:function(){},dispatchEvent(){},__game:{scene:'title',battle:null}};
+  W.install(win);for(let k=0;k<10;k++)await new Promise(r=>setTimeout(r,20));
+  return {line:doc.getElementById('intro-recap')?.textContent,loads:loads.length};};
+ const fin=(ending,mem)=>({resonance:{completed:['harbor:H-05','finale:B-04','epilogue:E-03']},vipRpg:{v:1,...(ending?{ending}:{})},vipChimes:{memories:mem},cats:[{protagonist:true,level:9}]});
+ let r=await title(fin('true',['first-bell']));assert.equal(r.line,'上次：'+P.ENDINGS.true.recap[0],'first title visit, ended save holding the hook: the ending line');assert.equal(r.loads,0,'no save is loaded for it');n++;
+ r=await title(fin(null,['first-bell','tide-promise','root-nap','lantern-night']));assert.equal(r.line,'上次：'+P.ENDINGS.home.recap[0],'first title visit, save that ended before endings: its derived ending line');n++;
+ r=await title({resonance:{completed:['harbor:H-05','forest:R-04']},vipRpg:{v:1},cats:[]});assert.equal(r.line,'上次：'+P.chapterById('finale').question[0],'unfinished save: the stored line stays');
+ r=await title(null);assert.equal(r.line,'上次：'+P.chapterById('finale').question[0],'no slot: the stored line stays');n++;
+}
 console.log('story-14: '+n+' checks passed');
