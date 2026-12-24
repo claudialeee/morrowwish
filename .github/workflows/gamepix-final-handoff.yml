@@ -1,0 +1,59 @@
+name: GamePix final eight-game handoff
+on:
+  pull_request:
+    paths: ['.github/workflows/gamepix-final-handoff.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Exact production URLs and final compact layout
+        run: |
+          set -eu
+          for host in https://morrowwish.pages.dev https://morrowwish.vercel.app; do
+            for slug in tiny-town elsewhere; do
+              good=0
+              url="$host/$slug/?platform=gamepix&delivery=hosted&lang=en"
+              for i in $(seq 1 72); do
+                if curl -fsSL --max-time 12 "$url" -o /tmp/live.html && grep -Fq 'gamepix-hosted.css?v=20261130-2' /tmp/live.html && curl -fsSL --max-time 12 "$host/gamepix-hosted.css?v=20261130-2" -o /tmp/live.css && cmp -s /tmp/live.css public/gamepix-hosted.css; then good=1; break; fi
+                sleep 10
+              done
+              test "$good" = 1
+              echo "FINAL COMPACT URL PASS $url"
+            done
+          done
+      - name: Actual production browser verification
+        env:
+          GAMEPIX_HOSTED_ORIGIN: https://morrowwish.vercel.app
+          STARBELL_HOSTED_ORIGIN: https://morrowwish.vercel.app
+        run: |
+          node scripts/gamepix-five-hosted-smoke.mjs
+          node scripts/test-starbell-gamepix-hosted.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-gamepix-live-screenshots
+          path: test-results/
+          if-no-files-found: ignore
+      - name: Assemble verified eight-game handoff using existing approved media
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .check/final-gamepix
+          gh run download 46525237140 -n gamepix-all-eight-games -D .check/final-gamepix
+          python3 scripts/finalize-gamepix-handoff.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gamepix-all-eight-games-final
+          path: .check/final-gamepix/
+          if-no-files-found: error
+          include-hidden-files: true
