@@ -532,6 +532,15 @@
       }
     } catch(e) { /* floor is best-effort; never block region build */ }
 
+    // VIP story: while a chapter waits for its key cat (樱桃 in 樱花林 after c2_reveal, ...), one roamer
+    // here is that cat, so a random roll never gates the chapter end. Spawn choice only; the fight is untouched.
+    try {
+      var storyCat = window.CBStory && window.CBStory.wantCat && window.CBStory.wantCat(id);
+      if (storyCat && pool.indexOf(storyCat) >= 0 && spawns.length && !spawns.some(function(s0){ return s0.sp === storyCat; })) {
+        var slot = spawns.filter(function(s0){ return !s0._firstBattleSeed && !s0._counterSeed; })[0] || spawns[spawns.length - 1];
+        slot.sp = storyCat; slot._storySeed = true;   // its level is rolled just below, like every roamer
+      }
+    } catch (_) { /* story is best-effort; never block region build */ }
     // One encounter roll per visit, shared by map, preparation and combat.
     for(const s of spawns){s.encounterRoll=Math.random();const species=window.GameData.speciesById(s.sp);s.level=window.Battle?.CaptureBattle?.previewWildLevel({...species,encounterRoll:s.encounterRoll},id,window.UI?.getPreferredBattleTeam?.()||roster.slice(0,5))||1;}
     // Place local finds at recognizable permanent spots; no boxes randomly
@@ -586,6 +595,30 @@
     // seed explored fraction already achieved (so the bar reflects saved progress)
     world.baseExplored = prog.explored || 0;
     ensureTrackedEmber();
+  }
+
+  // VIP story: make sure one roaming cat of species `spId` is in the current region (idempotent).
+  // Re-skins a roamer away from the player, or adds one if the region was cleared. Same level roll as buildRegion.
+  function ensureStoryCat(spId) {
+    if (!world || mode !== 'region' || !spId) return false;
+    if ((world.region.speciesPool || []).indexOf(spId) < 0) return false;
+    if (world.spawns.some(function(s0){ return s0.sp === spId && s0.cd < 9999; })) return false;
+    var species = window.GameData.speciesById(spId); if (!species) return false;
+    var s = world.spawns.filter(function(s0){
+      return s0.cd < 9999 && s0 !== world.selectedEncounter && Math.hypot(s0.x - world.px, s0.y - world.py) > 220;
+    })[0];
+    if (!s) {
+      var x = world.px > WORLD_W / 2 ? 260 + Math.random() * 300 : WORLD_W - 560 + Math.random() * 300;
+      var y = 180 + Math.random() * (WORLD_H - 360);
+      s = { x: x, y: y, homeX: x, homeY: y, cd: 0, bob: Math.random() * 6.28, face: 1, stride: Math.random() * 6, pace: .5 + Math.random() * .5 };
+      world.spawns.push(s);
+    }
+    var roster = (window.State && window.State.S && window.State.S.cats) || [];
+    s.sp = spId; s._storySeed = true; s.encounterRoll = Math.random();
+    s.level = (window.Battle && window.Battle.CaptureBattle && window.Battle.CaptureBattle.previewWildLevel &&
+      window.Battle.CaptureBattle.previewWildLevel(Object.assign({}, species, { encounterRoll: s.encounterRoll }), world.region.id,
+        (window.UI && window.UI.getPreferredBattleTeam && window.UI.getPreferredBattleTeam()) || roster.slice(0, 5))) || 1;
+    return true;
   }
 
   function update(dt) {
@@ -1125,6 +1158,13 @@
     for(var j=0;j<w.nodes.length;j++){
       var n=w.nodes[j];if(n.taken)continue;
       drawWorldRelic(ctx,n,w.region.id,t);
+      if(n.kind==='secret'&&window.CBStory?.cueLore?.(w.region.id)){
+        // VIP story cue: a soft pulsing ring and a sparkle on the place's secret relic (canvas only, no new art).
+        const p=.5+.5*Math.sin(t*4);ctx.save();ctx.strokeStyle='rgba(255,224,130,'+(.45+.45*p).toFixed(2)+')';ctx.lineWidth=3;
+        ctx.beginPath();ctx.arc(n.x,n.y+2,30+6*p,0,Math.PI*2);ctx.stroke();
+        if(n!==trailTarget){ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff3b0';ctx.fillText('✨',n.x,n.y-40-4*p);}
+        ctx.restore();
+      }
       if(n===trailTarget){ctx.save();ctx.fillStyle='#fff0a8';ctx.strokeStyle='#6d461c';ctx.lineWidth=2;ctx.font='bold 24px system-ui';ctx.textAlign='center';ctx.strokeText('★',n.x,n.y-38);ctx.fillText('★',n.x,n.y-38);ctx.restore();}
     }
 
@@ -1340,6 +1380,7 @@
     trackEmber: trackEmber,
     refreshUnlocks: refreshUnlocks,
     getRegionSpawnWeights: getRegionSpawnWeights,
+    ensureStoryCat: ensureStoryCat,
     regionById: regionById,
     REGIONS: REGIONS,
     get currentRegion() { return cur; },

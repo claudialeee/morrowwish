@@ -564,7 +564,9 @@ const TEXT={
      },
      {
       "who": "柯琳",
-      "text": "汤圆那晚认错了。幽幽和月月是姐妹，毛线盒上磨掉的就是幽幽。"
+      "text": "汤圆那晚认错了。幽幽和月月是姐妹，毛线盒上磨掉的就是幽幽。",
+      "ifLore": "home",
+      "alt": "汤圆那晚认错了。幽幽和月月是姐妹，外婆当年也照顾过幽幽。"
      }
     ],
     "next": "幽幽在等柯琳，那月月在等谁？先找到焰焰！",
@@ -587,7 +589,9 @@ const TEXT={
      },
      {
       "who": "Corinne",
-      "text": "Mochi got it wrong that night. Wisp and Luna are sisters; the worn name on the yarn box is Wisp."
+      "text": "Mochi got it wrong that night. Wisp and Luna are sisters; the worn name on the yarn box is Wisp.",
+      "ifLore": "home",
+      "alt": "Mochi got it wrong that night. Wisp and Luna are sisters; Grandma looked after Wisp too."
      }
     ],
     "next": "Wisp waits for Corinne. Then who is Luna waiting for? First, find Ember!",
@@ -1137,7 +1141,9 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "和外婆毛线盒里的线，是同一种颜色。"
+      "text": "和外婆毛线盒里的线，是同一种颜色。",
+      "ifLore": "home",
+      "alt": "像是外婆织毛衣用的那种线。"
      }
     ],
     "next": "外婆当年在这里，给谁系过铃铛？"
@@ -1151,7 +1157,9 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "It is the same yarn as in Grandma's box."
+      "text": "It is the same yarn as in Grandma's box.",
+      "ifLore": "home",
+      "alt": "It looks like the yarn Grandma used to knit with."
      }
     ],
     "next": "Who did Grandma tie a bell on, here, long ago?"
@@ -1652,7 +1660,9 @@ function calm(){
 let card=null;
 function lineHtml(l){
  const who=en()?(l.whoEn??l.who):l.who;
- return '<p class="cbs-line'+(who?'':' cbs-narr')+'">'+(who?'<span class="cbs-face" aria-hidden="true">'+esc(String(who).slice(0,1))+'</span><b>'+esc(who)+'</b>':'')+'<span>'+esc(l.text)+'</span></p>';
+ // A line about another secret only reads that way once it is found (secrets come in any order).
+ const text=l.ifLore&&!V()?.lore?.[l.ifLore]?l.alt:l.text;
+ return '<p class="cbs-line'+(who?'':' cbs-narr')+'">'+(who?'<span class="cbs-face" aria-hidden="true">'+esc(String(who).slice(0,1))+'</span><b>'+esc(who)+'</b>':'')+'<span>'+esc(text)+'</span></p>';
 }
 function showCard(b,opts={}){
  closeCard();
@@ -1729,7 +1739,7 @@ function letterLine(){
  if(st.all)return E?'All '+n+' letters read · mid-autumn is coming':'7 封信都读完了 · 中秋快到了';
  const t=L(st.def);
  if(st.claimed&&st.idx+1>=n)return E?'All '+n+' letters read · mid-autumn is coming':'7 封信都读完了 · 中秋快到了';
- if(st.claimed){const nx=TEXT.letters[st.idx+1];return (E?'📮 Tomorrow: letter '+(st.idx+2)+'/'+n:'📮 明天：第 '+(st.idx+2)+'/'+n+' 封信')+(nx?' · '+L(st.def).tomorrow:'');}
+ if(st.claimed){const nx=TEXT.letters[st.idx+1];return (E?'📮 Tomorrow: letter '+(st.idx+2)+'/'+n:'📮 明天：第 '+(st.idx+2)+'/'+n+' 封信')+(nx?' · '+String(L(st.def).tomorrow||'').replace(E?/^(Tomorrow's letter: |Tomorrow is )/:/^(明天的信：|明天是)/,'').replace(/^./,c=>c.toUpperCase()):'');}
  return (E?'📮 Today: letter '+(st.idx+1)+'/'+n+' · ':'📮 今天：第 '+(st.idx+1)+'/'+n+' 封信 · ')+(st.done?(E?'ready to open':'可以拆开了'):t.task);
 }
 // ---------- the title block and the yard pill ----------
@@ -1750,10 +1760,23 @@ function pill(){
  b.innerHTML='<span class="ico">📖</span><span>'+kinds()+'/'+GOAL+'</span>'+(dot?'<i class="cbs-dot"></i>':'');
  b.setAttribute('aria-label',(en()?'Story and letters · cats in the yard ':'故事和外婆的信 · 院里的猫 ')+kinds()+'/'+GOAL);
 }
+// A locked place says how to open it, in the map's own words (explore the place before it, or the team level).
+function unlockHint(reg){const h=window.WorldMap?.unlockHint?.(reg)||'';return h?(en()?'Not open yet: ':'还没解锁：')+h:'';}
+// While a chapter waits for its key cat, the place it lives keeps one roaming (the end needs that cat; a random roll must not gate it).
+// Chapter 4's 焰焰 too: its natural roll is 1 in 15 per roamer, and the map's legendary trail (clues, then a tracked 焰焰) still adds its own on top.
+function wantCat(rid){const v=V();if(!v||!window.__CAT_BOND_STARTED__)return null;
+ for(const ch of ['c2','c3','c4','c5'])if(REGION[ch]===rid&&v.seen[ch+'_reveal']&&!v.seen[ch+'_end']&&!keyNew(ch))return KEY[ch];
+ return null;}
+// A place whose secret is not found yet shows a glow on its secret relic (drawn by the map) and says so once per visit.
+function cueLore(rid){const v=V();return !!(v&&window.__CAT_BOND_STARTED__&&PLACES.includes(rid)&&!v.lore?.[rid]);}
+let cuedAt=null;
 function openStory(){
  const UI=window.UI;if(!UI?.panel)return;const E=en(),v=V(),k=kinds(),cur=curChapter();
  const rows=TEXT.chapters.map((c,i)=>{const n=i+1,id=c.id,done=!!v.seen[id+'_end'],open=!!v.seen[id+'_open'];
-  const st=done?'✓':open?'▶':'🔒';
+  const ready=!open&&!done&&i>0&&!!v.seen[TEXT.chapters[i-1].id+'_end'];
+  const reg=window.WorldMap?.regionById?.(REGION[id]),place=E?(reg?.sub||REGION[id]):(reg?.name||REGION[id]);
+  const st=done?'✓':open||ready?'▶':'🔒';
+  if(ready)return '<li class="now"><b>'+st+' '+esc(L(c).name)+'</b><span>'+esc(E?'Next: go to '+place+' on the map. ':'下一步：在地图上去'+place+'。')+esc(L(c).want)+(reg?.unlock&&window.WorldMap?.isUnlocked&&!window.WorldMap.isUnlocked(REGION[id])?'<br>'+esc(unlockHint(reg)):'')+'</span></li>';
   return '<li class="'+(done?'done':open?'now':'locked')+'"><b>'+st+' '+esc(L(c).name)+'</b><span>'+(open||n===cur?esc(L(c).want):(E?'Locked: finish the chapter before it':'未解锁：先读完上一章'))+'</span></li>';}).join('');
  const ends=['B','A','C'].map(e=>{const got=v.endings?.[e];return '<li class="'+(got?'done':'locked')+'"><b>'+(got?'✓ '+esc(L(TEXT.endings[e]).title):'🔒 ？？？')+'</b></li>';}).join('');
  const st=letterState();
@@ -1763,7 +1786,7 @@ function openStory(){
   '<section class="cbs-letters"><h3>'+(E?'Grandma\'s letters':'外婆的信')+' <span class="tiny">'+Math.min(TEXT.letters.length,(v.letters.opened|0)+(v.letters.claimed?1:0))+'/'+TEXT.letters.length+'</span></h3>'+letter+'</section>'+
   '<section class="cbs-secrets"><h3>'+(E?'Secrets':'秘密')+' <span class="tiny">'+PLACES.filter(r=>v.lore?.[r]).length+'/'+PLACES.length+'</span></h3><ul>'+
    PLACES.map(r=>{const got=v.lore?.[r];const reg=window.WorldMap?.regionById?.(r);const place=E?(reg?.sub||r):(reg?.name||r);
-    return '<li class="'+(got?'done':'locked')+'"><b>'+(got?'✓ '+esc(L(TEXT.lore[r]).title):'🔒 '+esc(place)+(E?': find something here':'：在这里找找看'))+'</b></li>';}).join('')+'</ul></section>'+
+    return '<li class="'+(got?'done':'locked')+'"><b>'+(got?'✓ '+esc(L(TEXT.lore[r]).title):'🔒 '+esc(place)+(E?': find the glowing ✨ thing on its map':'：去它的地图上找发光的 ✨'))+'</b></li>';}).join('')+'</ul></section>'+
   '<section class="cbs-chapters"><h3>'+(E?'Chapters':'章节')+'</h3><ol>'+rows+'</ol></section>'+
   '<section class="cbs-endings"><h3>'+(E?'Endings':'结局')+'</h3><ul>'+ends+'</ul></section>');
  document.getElementById('cbs-open-letter')?.addEventListener('click',()=>{UI.closeAll?.();claimLetter();});
@@ -1812,6 +1835,10 @@ function tick(){
  const g=game();
  if(g&&!document.hidden&&v.seen.c1_note&&(g.scene==='yard'||g.scene==='map'||g.scene==='battle'))v.play+=dt;
  refreshAll();
+ if(g&&g.scene==='map'&&!g.battle&&window.WorldMap?.mode==='region'){const c=window.WorldMap?.currentRegion,rid=c&&(c.id||c);
+  if(rid){const want=wantCat(rid);if(want)try{window.WorldMap?.ensureStoryCat?.(want);}catch(e){}
+   if(cuedAt!==rid&&!card&&cueLore(rid)&&!document.querySelector('#panel.open,#cb-befriend')){cuedAt=rid;g.toast?.({zh:'✨ 这里有个发光的东西：走过去捡起来，看看外婆藏了什么。',en:'✨ Something here is glowing: walk over and pick it up to find Grandma\'s secret.'});}}
+ }else if(g&&g.scene==='yard')cuedAt=null;
  if(card){card.hidden=!!(g&&(g.scene==='battle'||g.battle))||!!document.querySelector('#panel.open,#cb-befriend');return;}
  if(!calm()){calmFor=0;return;}
  calmFor+=dt;if(calmFor<1.2)return;
@@ -1840,5 +1867,5 @@ document.head.appendChild(style);
 window.addEventListener('morrowwish-language-change',()=>setTimeout(()=>{refreshAll();if(document.querySelector('#panel.open .cbs-chapters'))openStory();},0));
 setInterval(tick,1000);
 setTimeout(refreshAll,0);
-window.CBStory={TEXT,open:openStory,hintCheck,chenLines,chenStage,loreCheck,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
+window.CBStory={TEXT,wantCat,cueLore,open:openStory,hintCheck,chenLines,chenStage,loreCheck,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
 })();
