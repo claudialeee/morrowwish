@@ -223,7 +223,7 @@ function titleRecap(win){const doc=win.document;const put=()=>{const cont=doc.ge
  put();win.addEventListener("morrowwish-language-change",()=>win.setTimeout(put,0));win.setTimeout(put,400);}
 // The Echoes list lives in bell-score.mjs (it pulls in the Book); load it only when a card needs it. Only Echo ids count as heard.
 let VCACHE=null,REACHED=()=>false;
-async function echoState(S){let V=VCACHE||[];if(!VCACHE)try{const m=await import("../resonance/bell-score.mjs?v=vip-story-45");V=VCACHE=m.VIGNETTES||[];if(m.reached)REACHED=m.reached;}catch{}
+async function echoState(S){let V=VCACHE||[];if(!VCACHE)try{const m=await import("../resonance/bell-score.mjs?v=vip-story-14g");V=VCACHE=m.VIGNETTES||[];if(m.reached)REACHED=m.reached;}catch{}
  const mem=Array.isArray(S?.vipChimes?.memories)?S.vipChimes.memories:[],heard=V.filter(v=>mem.includes(v.id)).length;return {V,mem,heard};}
 async function echoNext(win,S){const {V,mem,heard}=await echoState(S),nx=nextEcho(V,mem),rd=!!nx&&!nx.gift&&REACHED(nx,S),ed=!!ENDINGS[S?.vipRpg?.ending],both=[echoLine(heard,nx,true,rd,ed),echoLine(heard,nx,false,rd,ed)];
  try{win.localStorage?.setItem(slotKey(win,NEXT_KEY),JSON.stringify(both));}catch{}return zh()?both[0]:both[1];}
@@ -236,7 +236,7 @@ function showEnding(win,S,k){endingRecap(win,k);return Promise.all([echoNext(win
 function storyPull(win,S,c,busy){try{win.localStorage?.setItem(slotKey(win,RECAP_KEY),JSON.stringify(c.question));}catch{}
  whenClear(win,busy,()=>{Promise.all([echoNext(win,S),landSecret(S,c),echoShortNow(S)]).then(([echo,secret,short])=>showLandCard(win.document,c,echo,null,secret,short));});}
 // What the land still hides: its optional discoveries open once the land's story begins (regional-discoveries.mjs:507, director live 04:29Z #9); the card at chapter end says what is still unfound. The finale has none.
-async function landSecret(S,c){try{const m=await import("../resonance/regional-discoveries.mjs?v=vip-story-45"),d=m.discoveries[c.id];if(!d)return "";const k=PULL_LANDS[c.lit-1],later=(c.id==="library"||c.id==="starfall")&&!(S?.resonance?.completed||[]).includes("epilogue:E-03");/* regional-discoveries.mjs:508 keeps these two until the ending */return secretShort(k,m.progress(c.id,S?.resonanceExploration?.interactions||{}).complete,zh(),later);}catch{return "";}}
+async function landSecret(S,c){try{const m=await import("../resonance/regional-discoveries.mjs?v=vip-story-14g"),d=m.discoveries[c.id];if(!d)return "";const k=PULL_LANDS[c.lit-1],later=(c.id==="library"||c.id==="starfall")&&!(S?.resonance?.completed||[]).includes("epilogue:E-03");/* regional-discoveries.mjs:508 keeps these two until the ending */return secretShort(k,m.progress(c.id,S?.resonanceExploration?.interactions||{}).complete,zh(),later);}catch{return "";}}
 export function install(win){
  titleRecap(win);
  const doc=win.document,BP=win.Battle?.CaptureBattle?.prototype;if(!BP||BP.__rpgCard)return;BP.__rpgCard=true;

@@ -195,4 +195,8 @@ n++;
  assert.match(ap,/dismiss\.onclick=dismiss;/);assert.doesNotMatch(ap,/dismiss\.onclick=close;/);assert.match(ap,/if\(options\.every\(o=>later_\(\)\.has\(o\.id\)\)\)\{/,'#5 no re-pop after 稍后再聊');
  assert.match(du,/vipRpg\?\.skye==="draw"\?\[\[\{speaker:"qilan",text:\{zh:"阿婆到家了！我们一起画的那条路，她一步都没绕。"/,'#7 H-05 follows the draw pick');
  assert.match(dp,/if\(done\.includes\('harbor:H-05'\)\)\{const R=\{v:1,firstWin:1,wild:3,skye:'draw',ch1:1,chq:'harbor'\}/,'#11 jumps carry vipRpg');n++;}
+{const RD=await import('../game/js/resonance/regional-discoveries.mjs');const f=RD.discoveries.sky.steps.find(x=>x.id==='feather1');
+ assert.deepEqual(f.at,[0.16,0.61],'#2 feather 1 is walked to up the path, not at the 返回千灯城 gate');assert.deepEqual(f.point.map(x=>+x.toFixed(3)),[0.22,0.6]);
+ const reserved=[[.10,.80],[.10,.70],[.10,.60],[.10,.655],[.18,.55],[.18,.45],[.18,.505]];const out=RD.layoutDiscoveries([f],reserved,540,960)[0].point.map(x=>+x.toFixed(3));
+ assert.deepEqual(out,[0.22,0.6],'#2/#3 the layout keeps it in place (>=52 px from the gate, Wren and 远帆), so it is drawn from the arrival point (real build: shotsh/probe-s.log)');n++;}
 console.log('story-14: '+n+' checks passed');

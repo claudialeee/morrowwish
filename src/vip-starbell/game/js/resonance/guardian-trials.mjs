@@ -4,7 +4,7 @@
 import {bonusChimes,chimeState} from "./vip-chimes.mjs?v=vip-story-45";
 import {bossKey} from "./regional-bosses.mjs?v=vip-story-45";
 // Used only inside renderTrials (land-requests imports this module too; nothing here runs at load).
-import {trialRequests,readout as requestReadout,isClaimed,canClaim,openRequest,speaker} from "./land-requests.mjs?v=vip-story-45";
+import {trialRequests,readout as requestReadout,isClaimed,canClaim,openRequest,speaker} from "./land-requests.mjs?v=vip-story-14g";
 export const GUARDIANS=Object.freeze(["harbor","tidecave","forest","forge","sky","library","starfall","mastery"]);
 export const GUARDIAN_NAMES=Object.freeze({harbor:["铃舌兽","Belltongue Beast"],tidecave:["仿铃精","Mockingtongue"],forest:["古根巨兽","Ancient Root Beast"],forge:["剪影兽","Shadow Beast"],sky:["裂风幻兽","Riftwind Wyrm"],library:["镜中幻灵","Mirror Wraith"],starfall:["星蚀幻灵","Eclipse Wraith"],mastery:["星轨大师","Orbital Master"]});
 // Story scenes whose completion means the guardian was beaten in an older save without a bell record.

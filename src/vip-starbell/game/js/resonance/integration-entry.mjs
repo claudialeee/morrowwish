@@ -6,9 +6,9 @@ import "./title-entry.mjs?v=vip-story-45";
 // The prologue uses living discoveries instead of a standalone bell prop.
 import "./chapter-cinematics.mjs?v=vip-story-45";
 import "./forge-combat-runtime.mjs?v=vip-story-45";
-import "./regional-combat.mjs?v=vip-story-14d";
-import "./finale-combat.mjs?v=vip-story-14d";
-import "./resonance-book.mjs?v=vip-story-14d";
+import "./regional-combat.mjs?v=vip-story-14g";
+import "./finale-combat.mjs?v=vip-story-14g";
+import "./resonance-book.mjs?v=vip-story-14g";
 
 window.__CAT_BOND_CANONICAL_RELEASE__ = true;
 // Production entry may use approved shots or the explicitly authorized opening
