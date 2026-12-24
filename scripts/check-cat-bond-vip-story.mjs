@@ -184,7 +184,7 @@ if (API) {
   // The four gameplay lines come right after fight 1 as the c1_play card, each glossed (纽带, 觉醒, 工坊).
   ok(T.play && T.play.zh.lines.length === 4 && T.play.en.lines.length === 4 && /纽带/.test(T.play.zh.lines[1].text) && /觉醒/.test(T.play.zh.lines[1].text) && /工坊：.*赚金币/.test(T.play.zh.lines[2].text) && /20 种猫/.test(T.play.zh.lines[0].text)
     && /bond/.test(T.play.en.lines[1].text) && /Workshop: .*coins/.test(T.play.en.lines[2].text) && T.play.zh.lines.concat(T.play.en.lines).every(l => l.who === '' && l.text.length <= 100), 'c1_play: the four title lines, glossed, 4 lines');
-  ok(/if\(id==='c1_note'&&TEXT\.play&&!v\.seen\.c1_play\)\{v\.seen\.c1_play=Date\.now\(\);save\(\);\s*showCard\(TEXT\.play,\{id:'c1_play'/.test(src), 'c1_play shows once, right after the c1_note card');
+  ok(/if\(id==='c1_note'&&TEXT\.play&&!v\.seen\.c1_play\)\{v\.seen\.c1_play=Date\.now\(\);save\(\);\s*showCard\(TEXT\.play,\{id:'c1_play',chapter:en\(\)\?'Tips':'提示'/.test(src) && !ORDER.includes('c1_play'), 'c1_play shows once, right after the c1_note card, as a 提示/Tips card that is not a story beat');
   ok(/yard/.test(T.beats.c1_open.en.lines[0].text) && !/buys it/.test(T.beats.c1_open.en.lines[0].text), 'c1_open en line 1 names the yard');
   ok(/hide\(intro\.querySelector\(':scope > p:not\(\[id\]\)'\),true\)/.test(tb), 'the title paragraph is gone');
   const main = fs.readFileSync(path.join(dir, 'js/main.js'), 'utf8');

@@ -1838,7 +1838,7 @@ function playBeat(id){
   save();refreshAll();
   // First-play steer (PA 12-24): the title's four gameplay lines move to right after fight 1, each glossed (纽带, 觉醒, 工坊).
   if(id==='c1_note'&&TEXT.play&&!v.seen.c1_play){v.seen.c1_play=Date.now();save();
-   showCard(TEXT.play,{id:'c1_play',chapter:chapterName('c1'),done:()=>{save();refreshAll();}});}
+   showCard(TEXT.play,{id:'c1_play',chapter:en()?'Tips':'提示',done:()=>{save();refreshAll();}});}
  }});
  save();
 }
