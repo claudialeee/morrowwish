@@ -187,6 +187,7 @@ export function showLandCard(doc,c,echo,onDone,secret=""){
  const {box,close}=shell(doc,onDone);
  box.append(el(doc,"h2",null,tr(c.title)),el(doc,"div","rc-who",tr(c.answer.who)),el(doc,"div","rc-line",tr(c.answer.line)),el(doc,"div","rc-who",tr(c.reveal.who)),el(doc,"div","rc-line",tr(c.reveal.line)));
  const lands=el(doc,"div","rc-lands");PULL_LANDS.forEach((n,k)=>{const d=el(doc,"div","rc-land"+(k<c.lit?"":k===c.lit?" next":" dim"));const img=doc.createElement("img");img.src=BELL;img.alt="";d.append(img,el(doc,"span",null,k<=c.lit?tr(n):"？"));lands.append(d);});
+ /* the finale ties off its threads before the last pull */if(c.after)for(const l of c.after)box.append(el(doc,"div","rc-small rc-after",tr(l)));
  box.append(lands,el(doc,"div","rc-line rc-question",tr(c.question)));if(secret)box.append(el(doc,"div","rc-small rc-secret",secret));if(echo)box.append(el(doc,"div","rc-small rc-echoes",echo));
  const go=el(doc,"button","rc-go",tr(["继续","Continue"]));go.type="button";go.onclick=close;box.append(go);go.focus({preventScroll:true});return {close};
 }
@@ -206,14 +207,14 @@ function titleRecap(win){const doc=win.document;const put=()=>{const cont=doc.ge
 let VCACHE=null,REACHED=()=>false;
 async function echoState(S){let V=VCACHE||[];if(!VCACHE)try{const m=await import("../resonance/bell-score.mjs?v=vip-story-45");V=VCACHE=m.VIGNETTES||[];if(m.reached)REACHED=m.reached;}catch{}
  const mem=Array.isArray(S?.vipChimes?.memories)?S.vipChimes.memories:[],heard=V.filter(v=>mem.includes(v.id)).length;return {V,mem,heard};}
-async function echoNext(win,S){const {V,mem,heard}=await echoState(S),nx=nextEcho(V,mem),rd=!!nx&&!nx.gift&&REACHED(nx,S),both=[echoLine(heard,nx,true,rd),echoLine(heard,nx,false,rd)];
+async function echoNext(win,S){const {V,mem,heard}=await echoState(S),nx=nextEcho(V,mem),rd=!!nx&&!nx.gift&&REACHED(nx,S),ed=!!ENDINGS[S?.vipRpg?.ending],both=[echoLine(heard,nx,true,rd,ed),echoLine(heard,nx,false,rd,ed)];
  try{win.localStorage?.setItem(NEXT_KEY,JSON.stringify(both));}catch{}return zh()?both[0]:both[1];}
 // One story card at a time: wait while a talk, a cinematic, a fight or another card is on screen (same test as Skye's card).
 function whenClear(win,busy,fn,tries=0){win.setTimeout(()=>{if(busy())return whenClear(win,busy,fn,tries+1);fn();},tries?(tries<240?500:2000):700);}/* never over a fight or a talk: it keeps waiting, slower after 2 min */
 function storyPull(win,S,c,busy){try{win.localStorage?.setItem(RECAP_KEY,JSON.stringify(c.question));}catch{}
  whenClear(win,busy,()=>{Promise.all([echoNext(win,S),landSecret(S,c)]).then(([echo,secret])=>showLandCard(win.document,c,echo,null,secret));});}
 // What the land still hides (its optional discoveries, open once its chapter ends); the finale has none.
-async function landSecret(S,c){try{const m=await import("../resonance/regional-discoveries.mjs?v=vip-story-45"),d=m.discoveries[c.id];if(!d)return "";const k=PULL_LANDS[c.lit-1];return secretLine(k,d.souvenir,m.progress(c.id,S?.resonanceExploration?.interactions||{}).complete,zh());}catch{return "";}}
+async function landSecret(S,c){try{const m=await import("../resonance/regional-discoveries.mjs?v=vip-story-45"),d=m.discoveries[c.id];if(!d)return "";const k=PULL_LANDS[c.lit-1],later=(c.id==="library"||c.id==="starfall")&&!(S?.resonance?.completed||[]).includes("epilogue:E-03");/* regional-discoveries.mjs:508 keeps these two until the ending */return secretLine(k,d.souvenir,m.progress(c.id,S?.resonanceExploration?.interactions||{}).complete,zh(),later);}catch{return "";}}
 export function install(win){
  titleRecap(win);
  const doc=win.document,BP=win.Battle?.CaptureBattle?.prototype;if(!BP||BP.__rpgCard)return;BP.__rpgCard=true;
@@ -259,10 +260,13 @@ export function install(win){
  // Review r2 B3: a scene card shows only when that scene was just completed in play, never at boot, slot load or on an old save.
  const last=new WeakMap();let endingShown=false;const busy=()=>talkOpen()||!!doc.getElementById("sb-rpg-card");
  /* starbell-14 story: an Echo bought in the Book also moves the title line; on leaving the page it is written at once (the list is cached by then) */
- const keepNext=()=>{const S=win.State?.S;if(!VCACHE||!S||!(S.resonance?.completed||[]).includes("harbor:H-05"))return;const mem=Array.isArray(S.vipChimes?.memories)?S.vipChimes.memories:[],heard=VCACHE.filter(v=>mem.includes(v.id)).length,nx=nextEcho(VCACHE,mem),rd=!!nx&&!nx.gift&&REACHED(nx,S);try{win.localStorage?.setItem(NEXT_KEY,JSON.stringify([echoLine(heard,nx,true,rd),echoLine(heard,nx,false,rd)]));}catch{}};
- win.addEventListener("pagehide",keepNext);doc.addEventListener?.("visibilitychange",()=>{if(doc.visibilityState==="hidden")keepNext();});
+ const keepNext=()=>{const S=win.State?.S;if(!VCACHE||!S||!(S.resonance?.completed||[]).includes("harbor:H-05"))return;const mem=Array.isArray(S.vipChimes?.memories)?S.vipChimes.memories:[],heard=VCACHE.filter(v=>mem.includes(v.id)).length,nx=nextEcho(VCACHE,mem),rd=!!nx&&!nx.gift&&REACHED(nx,S),ed=!!ENDINGS[S.vipRpg?.ending];try{win.localStorage?.setItem(NEXT_KEY,JSON.stringify([echoLine(heard,nx,true,rd,ed),echoLine(heard,nx,false,rd,ed)]));}catch{}};
+ win.addEventListener("pagehide",keepNext);
+ /* starbell-14 (supervisor r1 #3): the ending is not frozen. Echoes heard after E-03 upgrade it, and the better ending card plays once the screen is clear */
+ const RANK={dim:0,home:1,true:2};win.setInterval?.(()=>{const S=win.State?.S,R=S?.vipRpg;if(!VCACHE||!R||!ENDINGS[R.ending]||busy())return;const mem=Array.isArray(S.vipChimes?.memories)?S.vipChimes.memories:[],k=endingFor(VCACHE.filter(v=>mem.includes(v.id)).length);
+  if(RANK[k]>RANK[R.ending]){R.ending=k;save();echoNext(win,S).then(echo=>showEndingCard(doc,ENDINGS[k],echo,null,SKYE_END[R.skye]||null));}},4000);doc.addEventListener?.("visibilitychange",()=>{if(doc.visibilityState==="hidden")keepNext();});
  win.addEventListener("cat-bond-resonance-changed",()=>{const S=win.State?.S;if(!S)return;const done=S.resonance?.completed||[],prev=last.get(S);last.set(S,new Set(done));
-  if(!prev){if(done.length&&!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}return;}
+  if(!prev){if(done.length&&!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* starbell-14: a save loaded from the title also writes its come-back line */if(done.includes("harbor:H-05"))echoNext(win,S);return;}
   const fresh=id=>done.includes(id)&&!prev.has(id);
   if(fresh("harbor:H-04")&&!done.includes("harbor:H-05")&&!rpg(S).skye){rpg(S).skye="asked";save();/* starbell-10 item 15: Skye's card opens on its own after this talk, so no quest-bar tap is offered meanwhile */win.__sbSkyeAuto=true;win.setTimeout(askSkye,600);return;}
   /* starbell-7 (director 08423fd4 fix 2): one beat after the first win (talk, Skye's choice, then the wild fight). Chapter 1 shows no recap card; Skye's join is the companion toast. */
