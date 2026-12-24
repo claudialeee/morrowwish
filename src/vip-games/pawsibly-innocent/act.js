@@ -525,6 +525,7 @@ const NOTE_UNTIL={intro_noise:()=>s.broken>0,hint_noise:()=>s.broken>0,guardSee:
 const noteText=n=>tr(n.k,n.v||{}),noteRead=n=>readT(noteText(n));
 function noteLive(n=s.note){if(!n)return false;if(s.time-n.t<Math.max(6,noteRead(n)))return true;const u=NOTE_UNTIL[n.k];if(!u||n.done)return false;if(u()){n.done=true;return false}return true}
 function note(k,v){const n=s.note;/* a note cut short (unread, or its decision still open) comes back after the new one */if(n&&n.k!==k&&noteLive(n)&&(s.time-n.t<noteRead(n)||NOTE_UNTIL[n.k]&&!n.done)&&!(s.noteQ&&s.noteQ.k===n.k))s.noteQ={k:n.k,v:n.v};if(s.noteQ&&s.noteQ.k===k)s.noteQ=null;s.note={k,v,t:s.time}}
+const noteBusy=()=>noteLive()||!!s.noteQ; // one-time tips wait for a note in line too
 function noteFlush(){const n=s.note,q=s.noteQ;if(!q||n&&noteLive(n))return;if(n&&!n.end)n.end=s.time;if(n&&s.time-n.end<.6)return;/* A5: 0.6 s gap */s.noteQ=null;const u=NOTE_UNTIL[q.k];if(u&&u())return;s.note={k:q.k,v:q.v,t:s.time}}
 function action(){if(CFG.fishOnly)return;/* room 1 (table rev 4 row 1): no chain, the score is the fish alone */if(s.clean)s.combo=Math.min(CFG.comboMax,s.combo+1);s.clean=true}
 function landingFor(it,dx,dy){const t=tileOf(it),ok=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&ownerPass(x,y);
@@ -591,14 +592,15 @@ const hum=(x,y)=>!!s.vacuum&&Math.hypot(x-s.vacuum.x,y-s.vacuum.y)<CFG.hum;
 // Creaky floorboards: stepping onto one is heard, every time (CFG.creakCool s apart per board).
 function stepCreaks(){if(!s.creaks.length||CFG.quietCreaks)return;const t=tileOf(s.cat),b=s.creaks.find(k=>k.x===t.x&&k.y===t.y)||null;
  // The boards are named in place, once a run: near one (when no fresh note is up), or at once on the first creak.
- if(!s.creakSaid&&!tutOn()&&!(noteLive())&&s.creaks.some(k=>Math.hypot(k.x+.5-s.cat.x,k.y+.5-s.cat.y)<1.6)){s.creakSaid=true;note("hint_creak")}
+ if(!s.creakSaid&&!tutOn()&&!noteBusy()&&s.creaks.some(k=>Math.hypot(k.x+.5-s.cat.x,k.y+.5-s.cat.y)<1.6)){s.creakSaid=true;note("hint_creak")}
  if(b&&b!==s.onCreak&&s.time-b.t>CFG.creakCool){b.t=s.time;if(!s.creakSaid){s.creakSaid=true;note("hint_creak")}addPop(b.x+.5,b.y,tr("creak"),"#a66f52");audio("creak");noise(b.x+.5,b.y+.5);s.events.push({type:"creak",t:s.time})}s.onCreak=b}
 function stepItems(dt){const g=CFG.gravity;for(const it of s.items){if(it.state!=="fall")continue;it.vz-=g*dt;it.x+=it.vx*dt;it.y+=it.vy*dt;it.z+=it.vz*dt;it.rot+=it.spin*dt;
  if(it.z<=0){it.z=0;if(it.bounces<1&&Math.abs(it.vz)>1.2){it.bounces++;it.vz=-it.vz*.35;it.vx=(it.land.x-it.x)*2;it.vy=(it.land.y-it.y)*2;it.spin*=.5}else shatter(it)}}}
 function stepOwner(dt,o=s.owner,ghost=false){const say=k=>{if(!ghost)audio(k)};
  // Seen moving, the owner stops and stares (the cone follows the cat); acting innocent or slipping out of sight ends it.
  // Seen sitting, they stop and stare for CFG.doubt seconds per sighting (the doubt), then shrug and go back to the chore.
- if(!ghost)o.watch=s.seen&&(!innocent()||s.doubt<CFG.doubt);if(o.watch&&!ghost){if(innocent())s.doubt+=dt;const turn=angDiff(Math.atan2(s.cat.y-o.y,s.cat.x-o.x),o.ang),max=CFG.track*dt;o.ang+=Math.max(-max,Math.min(max,turn));return}
+ // B3: a stare that ends still leaves the 1.2 s turn tell: at a stop the owner stays at least that long, on a walk they stand that long.
+ if(!ghost){const w0=o.watch;o.watch=s.seen&&(!innocent()||s.doubt<CFG.doubt);if(w0&&!o.watch){if(o.mode==="dwell"||o.mode==="look")o.t=Math.max(o.t,WARN);else if(o.mode==="walk"||o.mode==="investigate")o.wait=WARN}}if(o.watch&&!ghost){if(innocent())s.doubt+=dt;const turn=angDiff(Math.atan2(s.cat.y-o.y,s.cat.x-o.x),o.ang),max=CFG.track*dt;o.ang+=Math.max(-max,Math.min(max,turn));return}
  o.phase+=dt;
  if(o.mode==="hold"){const turn=angDiff(o.base,o.ang),max=CFG.turn*dt;o.ang+=Math.max(-max,Math.min(max,turn));return}
  // Napping: no sight; wakes when the nap is over, at a crash (noise), or when the cat brushes past moving.
@@ -606,8 +608,9 @@ function stepOwner(dt,o=s.owner,ghost=false){const say=k=>{if(!ghost)audio(k)};
   if(o.t<=0||near){if(near)wake();else o.stop=(o.stop+1)%CHORES.length;o.mode=near?"look":"walk";o.t=CFG.look;o.base=near?Math.atan2(s.cat.y-o.y,s.cat.x-o.x):o.ang;o.ang=near?o.base:o.ang;o.phase=0;
    if(!near){o.path=bfs(tileOf(o),CHORES[o.stop]);if(o.path.length)o.path[0]={x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5}}say("owner")}return}
  if(o.mode==="walk"||o.mode==="investigate"){
+  if(o.wait>0){o.wait-=dt;return}
   let left=(o.mode==="investigate"?CFG.hurry:CFG.ownerSpeed)*dt;while(left>0&&o.path.length){const n=o.path[0],dx=n.x-o.x,dy=n.y-o.y,d=Math.hypot(dx,dy);
-   if(d<1e-4){o.path.shift();continue}const want=Math.atan2(dy,dx),turn=angDiff(want,o.ang),max=7*dt;o.ang+=Math.max(-max,Math.min(max,turn));
+   if(d<1e-4){o.path.shift();continue}const want=Math.atan2(dy,dx),turn=angDiff(want,o.ang),max=7*PACE*dt;o.ang+=Math.max(-max,Math.min(max,turn));
    const m=Math.min(d,left);o.x+=dx/d*m;o.y+=dy/d*m;left-=m;if(m>=d)o.path.shift()}
   if(!o.path.length){if(o.mode==="walk"){const st=CHORES[o.stop];o.mode=st.nap?"nap":"dwell";o.t=paceT(st.dwell);o.base=st.face*DEG;o.phase=0}
    else{o.mode="look";o.t=tutOn()?CFG.tutLook:CFG.look;o.base=o.ang;o.phase=0}}
@@ -629,7 +632,7 @@ function update(dt){if(!s)return;if(s.todo)s.todo.ck+=dt;if(s.done)return;if(s.s
  stepPath(dt);
  // F3 (plan rev 3): the first route ever drawn with stripes gets one line on what they mean (saved, once); it waits for
  // a fresh note to run out, so no one-time note is overwritten.
- if(!tutOn()&&input.path&&!actSave().hatchSeen&&!(noteLive())&&riskOf(input.path).some(Boolean)){actSave().hatchSeen=1;saveGame();note("hatchSee")}
+ if(!tutOn()&&input.path&&!actSave().hatchSeen&&!noteBusy()&&riskOf(input.path).some(Boolean)){actSave().hatchSeen=1;saveGame();note("hatchSee")}
  if(tutStep(dt))return;
  if(!tutOn())s.time+=dt;
  const sit=innocent();
@@ -648,7 +651,7 @@ function update(dt){if(!s)return;if(s.todo)s.todo.ck+=dt;if(s.done)return;if(s.s
  {const g=s.guard;if(g&&!g.taken&&!tutOn()&&Math.hypot(g.x-s.cat.x,g.y-s.cat.y)<CFG.catR+.3){if(decoyOn()){g.taken=true;if(s.note&&/^guard/.test(s.note.k))s.note=null;const pts=CFG.fish*CFG.guardMul*CFG.decoyMul*s.combo;s.score+=pts;s.got++;s.decoys++;action();
    addPop(g.x,g.y,tr("guardGot"),"#2c7753");addPop(g.x,g.y,"+"+pts);audio("fish");audio("bonus");throwStars({x:g.x-.5,y:g.y-.5},"#ffd89e");metric("cat_fish",{level:LEVEL,score:s.score});s.events.push({type:"guard",t:s.time,points:pts})}
   else if(s.time-s.guardSaid>4){s.guardSaid=s.time;s.guardSeen=true;note("guardLocked");s.arrowT=s.time;s.events.push({type:"guardLocked",t:s.time})}}}
- stepItems(dt);stepVacuum(dt);if(s.vacuum&&!s.vacSaid&&Math.hypot(s.cat.x-s.vacuum.x,s.cat.y-s.vacuum.y)<2.2){s.vacSaid=true;note("hint_vacuum")}if(!tutOn()&&!s.boxSaid&&!input.hold&&s.time-s.flapT>4&&s.played-s.tutEndT>3&&!(s.got>=CFG.need&&!shortBy())&&!(noteLive())&&!actSave().boxSeen&&s.boxes.some(b=>Math.hypot(b.x+.5-s.cat.x,b.y+.5-s.cat.y)<1.6)){s.boxSaid=true;actSave().boxSeen=1;saveGame();note("boxSee")}if(s.guard&&!s.guard.taken&&!s.guardSeen&&!tutOn()&&!decoyOn()&&!input.hold&&s.time-s.flapT>4&&Math.hypot(s.cat.x-s.guard.x,s.cat.y-s.guard.y)<3.2){s.guardSeen=true;note("guardSee");s.arrowT=s.time}stepDog(dt);stepCreaks();stepLamp(dt);stepOwner(dt);if(!actSave().turnSeen&&!tutOn()&&!input.hold&&s.started&&s.played>6&&!hidden(s.cat)&&s.played-s.tutEndT>1.5&&!(noteLive())&&s.time-s.flapT>4&&turnSoon()!==null){actSave().turnSeen=1;saveGame();note("turnSee");s.events.push({type:"turnSee",t:s.played})}if(!s.readySaid&&s.got>=CFG.need&&!shortBy()){s.readySaid=true;audio("ready");if(s.tut&&!actSave().flapSeen){actSave().flapSeen=1;saveGame();s.flapWant=true}}if(s.flapWant&&!(noteLive())){s.flapWant=false;s.flapT=s.time}
+ stepItems(dt);stepVacuum(dt);if(s.vacuum&&!s.vacSaid&&Math.hypot(s.cat.x-s.vacuum.x,s.cat.y-s.vacuum.y)<2.2){s.vacSaid=true;note("hint_vacuum")}if(!tutOn()&&!s.boxSaid&&!input.hold&&s.time-s.flapT>4&&s.played-s.tutEndT>3&&!(s.got>=CFG.need&&!shortBy())&&!noteBusy()&&!actSave().boxSeen&&s.boxes.some(b=>Math.hypot(b.x+.5-s.cat.x,b.y+.5-s.cat.y)<1.6)){s.boxSaid=true;actSave().boxSeen=1;saveGame();note("boxSee")}if(s.guard&&!s.guard.taken&&!s.guardSeen&&!tutOn()&&!decoyOn()&&!input.hold&&s.time-s.flapT>4&&Math.hypot(s.cat.x-s.guard.x,s.cat.y-s.guard.y)<3.2){s.guardSeen=true;note("guardSee");s.arrowT=s.time}stepDog(dt);stepCreaks();stepLamp(dt);stepOwner(dt);if(!actSave().turnSeen&&!tutOn()&&!input.hold&&s.started&&s.played>6&&!hidden(s.cat)&&s.played-s.tutEndT>1.5&&!noteBusy()&&s.time-s.flapT>4&&turnSoon()!==null){actSave().turnSeen=1;saveGame();note("turnSee");s.events.push({type:"turnSee",t:s.played})}if(!s.readySaid&&s.got>=CFG.need&&!shortBy()){s.readySaid=true;audio("ready");if(s.tut&&!actSave().flapSeen){actSave().flapSeen=1;saveGame();s.flapWant=true}}if(s.flapWant&&!noteBusy()){s.flapWant=false;s.flapT=s.time}
  // Suspicion: only while seen. A sighting (seen again after 0.5 s out of view) resets the combo and gives 0.4 s to act
  // innocent; still not innocent then, even if already out of the cone, costs a one-time +30. Seen and innocent rises
  // slowly; seen and moving (after that 0.4 s) rises fast; unseen drains.
