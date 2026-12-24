@@ -1,0 +1,1237 @@
+/* Cat Bond VIP: the story line (chapters 1-5, three endings) and 外婆的信, one letter a day, shown on the title.
+   Story only: it reads the save (cats, catchCount, aiProfile.battles, worldmap) and never touches the fight. */
+(function(){
+'use strict';
+const TEXT={
+ "chapters": [
+  {
+   "id": "c1",
+   "region": "home",
+   "zh": {
+    "name": "第一章 · 阳光花园",
+    "want": "中秋前让院里住满 20 种猫，别让院子被卖掉。"
+   },
+   "en": {
+    "name": "Chapter 1 · Sunlit Garden",
+    "want": "Get 20 kinds of cat living in the yard by mid-autumn, so it isn't sold."
+   }
+  },
+  {
+   "id": "c2",
+   "region": "sakura",
+   "zh": {
+    "name": "第二章 · 樱花林",
+    "want": "找到那双发光的眼睛，读懂外婆留在许愿树上的信。"
+   },
+   "en": {
+    "name": "Chapter 2 · Sakura Woods",
+    "want": "Find the glowing eyes, and read the letter Grandma left on the wishing tree."
+   }
+  },
+  {
+   "id": "c3",
+   "region": "creek",
+   "zh": {
+    "name": "第三章 · 溪谷",
+    "want": "跟着半夜溜出门的汤圆，找到火光的主人。"
+   },
+   "en": {
+    "name": "Chapter 3 · Creek Valley",
+    "want": "Follow Mochi on its midnight walk and find out who makes the firelight."
+   }
+  },
+  {
+   "id": "c4",
+   "region": "volcano",
+   "zh": {
+    "name": "第四章 · 火山口",
+    "want": "找到焰焰，弄清汤圆为什么认得上山的路。"
+   },
+   "en": {
+    "name": "Chapter 4 · Volcano",
+    "want": "Find Ember, and learn why Mochi knows the way up the mountain."
+   }
+  },
+  {
+   "id": "c5",
+   "region": "ruins",
+   "zh": {
+    "name": "第五章 · 月影遗迹",
+    "want": "中秋前打开遗迹的旧门，接月月回家。"
+   },
+   "en": {
+    "name": "Chapter 5 · Moonshadow Ruins",
+    "want": "Open the old door in the ruins before mid-autumn and bring Luna home."
+   }
+  }
+ ],
+ "beats": {
+  "c1_open": {
+   "zh": {
+    "title": "外婆的旧院子",
+    "lines": [
+     {
+      "who": "舅舅（短信）",
+      "text": "外婆说院子是猫的家。中秋前住不满 20 种猫，就卖给柯琳。"
+     },
+     {
+      "who": "",
+      "text": "院门口插着「出售」牌。一个陌生姐姐正拿卷尺量院子。"
+     },
+     {
+      "who": "柯琳",
+      "text": "我叫柯琳。这里开猫咖正合适。中秋见啦。"
+     },
+     {
+      "who": "汤圆",
+      "text": "喵！（汤圆挡在你前面，尾巴竖得直直的。）"
+     }
+    ],
+    "next": "院里的猫 1/20：灌木丛里好像还有一只！",
+    "cta": "去找猫"
+   },
+   "en": {
+    "title": "Grandma's Old Yard",
+    "lines": [
+     {
+      "who": "Uncle (text)",
+      "text": "Grandma says the yard is a home for cats. Not 20 kinds by mid-autumn? It goes to Corinne."
+     },
+     {
+      "who": "",
+      "text": "A FOR SALE sign stands at the gate. A stranger is measuring the yard with a tape."
+     },
+     {
+      "who": "Corinne",
+      "text": "I'm Corinne. This place would make a perfect cat café. See you at mid-autumn!"
+     },
+     {
+      "who": "Mochi",
+      "text": "Mew! (Mochi plants himself in front of you, tail straight up.)"
+     }
+    ],
+    "next": "Cats in the yard 1/20: something is rustling in the bushes!",
+    "cta": "Find cats"
+   }
+  },
+  "c1_note": {
+   "zh": {
+    "title": "长椅下的字条",
+    "lines": [
+     {
+      "who": "",
+      "text": "新朋友住进院子了。长椅底下压着一张旧字条。"
+     },
+     {
+      "who": "外婆的字条",
+      "text": "月月要是回来，给它留门。"
+     },
+     {
+      "who": "",
+      "text": "外婆的猫册上写：野猫先要试试你，陪它闹到没力气，它才肯听你说话。"
+     },
+     {
+      "who": "",
+      "text": "每多一种猫，院子就离留下近一步。暖窝里生的小猫也算。"
+     }
+    ],
+    "next": "月月是谁？它也在找回家的路吗？",
+    "cta": "继续"
+   },
+   "en": {
+    "title": "The Note Under the Bench",
+    "lines": [
+     {
+      "who": "",
+      "text": "A new friend moves into the yard. Under the bench lies an old note."
+     },
+     {
+      "who": "Grandma's note",
+      "text": "If Luna ever comes back, leave the gate open for her."
+     },
+     {
+      "who": "",
+      "text": "Grandma's cat book: a wild cat tests you first. Play till it's tired, then it listens."
+     },
+     {
+      "who": "",
+      "text": "Each new kind helps the yard stay. Kittens born in the warm nest count too."
+     }
+    ],
+    "next": "Who is Luna? Is she trying to find her way home?",
+    "cta": "Keep going"
+   }
+  },
+  "c1_end": {
+   "zh": {
+    "title": "黄昏的院门",
+    "lines": [
+     {
+      "who": "",
+      "text": "天黑了。灌木丛里亮起一双发光的眼睛。"
+     },
+     {
+      "who": "",
+      "text": "吱呀——院门被轻轻关上了。"
+     },
+     {
+      "who": "汤圆",
+      "text": "月月？（汤圆冲到门口，外面已经没有影子了。）"
+     },
+     {
+      "who": "陈叔",
+      "text": "那双眼睛往樱花林去了。明天天一亮，去看看吧。"
+     }
+    ],
+    "next": "汤圆为什么喊「月月」？明天去樱花林找那双眼睛。",
+    "cta": "明天见"
+   },
+   "en": {
+    "title": "The Gate at Dusk",
+    "lines": [
+     {
+      "who": "",
+      "text": "Night falls. A pair of glowing eyes lights up in the bushes."
+     },
+     {
+      "who": "",
+      "text": "Creak... someone softly closes the yard gate."
+     },
+     {
+      "who": "Mochi",
+      "text": "Luna? (Mochi races to the gate, but there's no one outside.)"
+     },
+     {
+      "who": "Mr. Chen",
+      "text": "Those eyes went toward Sakura Woods. Go and look at first light."
+     }
+    ],
+    "next": "Why did Mochi call out \"Luna\"? Tomorrow, find those eyes in Sakura Woods.",
+    "cta": "See you tomorrow"
+   }
+  },
+  "c2_open": {
+   "zh": {
+    "title": "许愿树下",
+    "lines": [
+     {
+      "who": "陈叔",
+      "text": "樱花林里有棵许愿树。你外婆年轻时，每年春天都去。"
+     },
+     {
+      "who": "",
+      "text": "树洞里塞着一封旧许愿信，信封都发黄了。"
+     },
+     {
+      "who": "汤圆",
+      "text": "喵……（汤圆把信闻了又闻，不肯走。）"
+     },
+     {
+      "who": "柯琳",
+      "text": "又见面啦。这片林子的猫，我也要带走几只。"
+     }
+    ],
+    "next": "赶在柯琳前面，和樱花林的猫交朋友！",
+    "cta": "出发"
+   },
+   "en": {
+    "title": "Under the Wishing Tree",
+    "lines": [
+     {
+      "who": "Mr. Chen",
+      "text": "There's a wishing tree in Sakura Woods. Your grandma went every spring."
+     },
+     {
+      "who": "",
+      "text": "An old wish letter is tucked in a hollow of the tree, its envelope gone yellow."
+     },
+     {
+      "who": "Mochi",
+      "text": "Mew... (Mochi sniffs the letter again and again, and won't leave.)"
+     },
+     {
+      "who": "Corinne",
+      "text": "Hello again. I'm taking a few of these woods' cats home too."
+     }
+    ],
+    "next": "Befriend the cats of Sakura Woods before Corinne does!",
+    "cta": "Let's go"
+   }
+  },
+  "c2_reveal": {
+   "zh": {
+    "title": "外婆的许愿信",
+    "lines": [
+     {
+      "who": "",
+      "text": "你拆开许愿信。是外婆多年前亲手写的："
+     },
+     {
+      "who": "外婆的字条",
+      "text": "愿院子里每只猫都有家，愿月月永远找得到回家的路。"
+     },
+     {
+      "who": "陈叔",
+      "text": "是你外婆的字。她写「家」字，那一点总拉得老长。"
+     },
+     {
+      "who": "柯琳",
+      "text": "樱桃呢？我看见它叼着一张签，往树上跑了。"
+     }
+    ],
+    "next": "樱桃叼着一张祈愿签：别让柯琳先拿到！",
+    "cta": "去找樱桃"
+   },
+   "en": {
+    "title": "Grandma's Wish Letter",
+    "lines": [
+     {
+      "who": "",
+      "text": "You open the letter. Grandma wrote it by hand, years and years ago:"
+     },
+     {
+      "who": "Grandma's note",
+      "text": "May every cat in the yard have a home, and may Luna always find her way back."
+     },
+     {
+      "who": "Mr. Chen",
+      "text": "That's her writing, all right. She always drew a long tail on the word 'home'."
+     },
+     {
+      "who": "Corinne",
+      "text": "Where's Blossom? I saw her run up a tree with a wish slip in her mouth."
+     }
+    ],
+    "next": "Blossom has a wish slip. Don't let Corinne get it first!",
+    "cta": "Find Blossom"
+   }
+  },
+  "c2_end": {
+   "zh": {
+    "title": "被拿走的祈愿签",
+    "lines": [
+     {
+      "who": "",
+      "text": "樱桃成了你的朋友，可它叼着的签被柯琳抽走了。"
+     },
+     {
+      "who": "柯琳",
+      "text": "「等的人会回来」……（她盯着签，好久没说话。）"
+     },
+     {
+      "who": "柯琳",
+      "text": "这张我留下了。中秋前，看谁院里的猫多。"
+     },
+     {
+      "who": "陈叔",
+      "text": "溪谷那边夜里有火光。汤圆最近总往那儿跑。"
+     }
+    ],
+    "next": "柯琳在等谁？明天跟着汤圆去溪谷。",
+    "cta": "明天见"
+   },
+   "en": {
+    "title": "The Slip She Took",
+    "lines": [
+     {
+      "who": "",
+      "text": "Blossom is your friend now, but Corinne slips the wish slip from her mouth."
+     },
+     {
+      "who": "Corinne",
+      "text": "\"The one you wait for will come back\"... (She stares at it for a long time.)"
+     },
+     {
+      "who": "Corinne",
+      "text": "I'm keeping this one. Let's see whose yard has more cats by mid-autumn."
+     },
+     {
+      "who": "Mr. Chen",
+      "text": "There's firelight over Creek Valley at night. Mochi keeps running off there."
+     }
+    ],
+    "next": "Who is Corinne waiting for? Tomorrow, follow Mochi to Creek Valley.",
+    "cta": "See you tomorrow"
+   }
+  },
+  "c3_open": {
+   "zh": {
+    "title": "半夜的爪印",
+    "lines": [
+     {
+      "who": "",
+      "text": "半夜，汤圆又偷偷溜出门。你跟着它，来到溪谷。"
+     },
+     {
+      "who": "",
+      "text": "溪边石头上有一道焦黑的爪印，摸上去还是温的。"
+     },
+     {
+      "who": "汤圆",
+      "text": "喵！（汤圆绕着爪印打转，像在等一个老朋友。）"
+     },
+     {
+      "who": "陈叔",
+      "text": "差点忘了，又找到一张外婆的字条：「溪谷的猫怕吵，慢慢来。」"
+     }
+    ],
+    "next": "和溪谷的猫交朋友，找到火光的线索。",
+    "cta": "出发"
+   },
+   "en": {
+    "title": "Pawprints at Midnight",
+    "lines": [
+     {
+      "who": "",
+      "text": "At midnight Mochi sneaks out again. You follow him all the way to Creek Valley."
+     },
+     {
+      "who": "",
+      "text": "On a rock by the water there's a scorched pawprint. It's still warm."
+     },
+     {
+      "who": "Mochi",
+      "text": "Mew! (Mochi circles the print, as if waiting for an old friend.)"
+     },
+     {
+      "who": "Mr. Chen",
+      "text": "Almost forgot: another note from Grandma. \"Creek cats hate noise. Go slow.\""
+     }
+    ],
+    "next": "Befriend the creek cats and find a clue to the firelight.",
+    "cta": "Let's go"
+   }
+  },
+  "c3_reveal": {
+   "zh": {
+    "title": "不一样的「家」字",
+    "lines": [
+     {
+      "who": "",
+      "text": "你把许愿信和新字条放在一起。两个「家」字，不一样。"
+     },
+     {
+      "who": "陈叔",
+      "text": "……字条是我学着写的。你外婆住进了疗养院。"
+     },
+     {
+      "who": "陈叔",
+      "text": "她记性越来越差，可嘴里还念着「月月」。我怕你难过。"
+     },
+     {
+      "who": "",
+      "text": "院子的约定还在。可你更想中秋前找到月月，带它去见外婆。"
+     }
+    ],
+    "next": "新目标：中秋前，带月月去见外婆。",
+    "cta": "一定做到"
+   },
+   "en": {
+    "title": "A Different 'Home'",
+    "lines": [
+     {
+      "who": "",
+      "text": "You lay the wish letter next to the new note. The word 'home' looks different."
+     },
+     {
+      "who": "Mr. Chen",
+      "text": "...I wrote the notes, copying her hand. Your grandma lives in a care home now."
+     },
+     {
+      "who": "Mr. Chen",
+      "text": "She forgets more each day, but she still says 'Luna'. I didn't want you to be sad."
+     },
+     {
+      "who": "",
+      "text": "The deal for the yard still stands. But now you want more: bring Luna to Grandma."
+     }
+    ],
+    "next": "New goal: bring Luna to see Grandma by mid-autumn.",
+    "cta": "I will"
+   }
+  },
+  "c3_end": {
+   "zh": {
+    "title": "笼子里的项圈",
+    "lines": [
+     {
+      "who": "",
+      "text": "柯琳的猫笼放在溪边。笼角挂着一只旧项圈。"
+     },
+     {
+      "who": "",
+      "text": "项圈上刻着两个小字：「幽幽」。"
+     },
+     {
+      "who": "柯琳",
+      "text": "别碰！……那是我的。（她一把收起项圈，转身走了。）"
+     },
+     {
+      "who": "汤圆",
+      "text": "（汤圆望着火山那边，耳朵一直竖着。）"
+     }
+    ],
+    "next": "幽幽是谁？明天去火山口找答案。",
+    "cta": "明天见"
+   },
+   "en": {
+    "title": "The Collar in the Cage",
+    "lines": [
+     {
+      "who": "",
+      "text": "Corinne's cat cage sits by the creek. An old collar hangs in one corner."
+     },
+     {
+      "who": "",
+      "text": "Two small words are carved into it: \"Wisp\"."
+     },
+     {
+      "who": "Corinne",
+      "text": "Don't touch that! ...It's mine. (She snatches the collar and walks off.)"
+     },
+     {
+      "who": "Mochi",
+      "text": "(Mochi stares toward the volcano, ears straight up.)"
+     }
+    ],
+    "next": "Who is Wisp? Tomorrow, find out at the Volcano.",
+    "cta": "See you tomorrow"
+   }
+  },
+  "c4_open": {
+   "zh": {
+    "title": "认路的汤圆",
+    "lines": [
+     {
+      "who": "陈叔",
+      "text": "你外婆说过，火山口住着一只火焰猫，叫焰焰。"
+     },
+     {
+      "who": "",
+      "text": "汤圆一点也不怕热，径直往山上走，像走过很多次。"
+     },
+     {
+      "who": "柯琳",
+      "text": "我也在找焰焰。不过……我真正想找的不是它。"
+     }
+    ],
+    "next": "找齐焰焰的线索，看汤圆为什么认路。",
+    "cta": "出发"
+   },
+   "en": {
+    "title": "Mochi Knows the Way",
+    "lines": [
+     {
+      "who": "Mr. Chen",
+      "text": "Your grandma used to say a fire cat named Ember lives up in the volcano."
+     },
+     {
+      "who": "",
+      "text": "Mochi doesn't mind the heat at all. He walks straight up, like he's been here before."
+     },
+     {
+      "who": "Corinne",
+      "text": "I'm looking for Ember too. But... Ember isn't the one I really want."
+     }
+    ],
+    "next": "Find Ember's clues, and learn how Mochi knows the way.",
+    "cta": "Let's go"
+   }
+  },
+  "c4_reveal": {
+   "zh": {
+    "title": "柯琳的旧照片",
+    "lines": [
+     {
+      "who": "",
+      "text": "柯琳掉了张旧照片：小时候的她，抱着戴旧项圈的猫。"
+     },
+     {
+      "who": "柯琳",
+      "text": "小时候我没地方去，是这院子收留了我，还有幽幽。"
+     },
+     {
+      "who": "柯琳",
+      "text": "那晚关院门的是幽幽。我抓稀有的猫，就是想引它出来。"
+     },
+     {
+      "who": "",
+      "text": "汤圆那晚认错了：幽幽和月月，是外婆院里的一对姐妹。"
+     }
+    ],
+    "next": "幽幽在等柯琳，那月月在等谁？先找到焰焰！",
+    "cta": "继续"
+   },
+   "en": {
+    "title": "Corinne's Old Photo",
+    "lines": [
+     {
+      "who": "",
+      "text": "Corinne drops an old photo: little Corinne, hugging a cat in that old collar."
+     },
+     {
+      "who": "Corinne",
+      "text": "I had nowhere to go as a kid. This yard took me in. So did Wisp."
+     },
+     {
+      "who": "Corinne",
+      "text": "The eyes at the gate were Wisp's. I chase rare cats hoping to draw her out."
+     },
+     {
+      "who": "",
+      "text": "Mochi got it wrong that night: Wisp and Luna are sisters from Grandma's yard."
+     }
+    ],
+    "next": "Wisp waits for Corinne. Then who is Luna waiting for? First, find Ember!",
+    "cta": "Keep going"
+   }
+  },
+  "c4_end": {
+   "zh": {
+    "title": "火光指路",
+    "lines": [
+     {
+      "who": "",
+      "text": "焰焰一见汤圆，就把脑袋蹭了过去。它们早就认识。"
+     },
+     {
+      "who": "陈叔",
+      "text": "汤圆小时候迷过路，是焰焰的火光把它送回家的。"
+     },
+     {
+      "who": "",
+      "text": "焰焰甩甩尾巴，火光一路照向山那边的月影遗迹。"
+     },
+     {
+      "who": "陈叔",
+      "text": "明天就是中秋了。月月……也许就在那里。"
+     }
+    ],
+    "next": "明天就是中秋：月月还记得外婆吗？去月影遗迹！",
+    "cta": "明天见"
+   },
+   "en": {
+    "title": "Firelight Shows the Way",
+    "lines": [
+     {
+      "who": "",
+      "text": "The moment Ember sees Mochi, they bump heads. They're old friends."
+     },
+     {
+      "who": "Mr. Chen",
+      "text": "Mochi got lost as a kitten. Ember's firelight led him home."
+     },
+     {
+      "who": "",
+      "text": "Ember flicks its tail, and the firelight runs all the way to the Moonshadow Ruins."
+     },
+     {
+      "who": "Mr. Chen",
+      "text": "Tomorrow is mid-autumn. Luna... might be out there."
+     }
+    ],
+    "next": "Mid-autumn is tomorrow: does Luna still remember Grandma? To the Moonshadow Ruins!",
+    "cta": "See you tomorrow"
+   }
+  },
+  "c5_open": {
+   "zh": {
+    "title": "月光下的旧门",
+    "lines": [
+     {
+      "who": "",
+      "text": "遗迹里静悄悄的，月光落在一扇旧门上。"
+     },
+     {
+      "who": "",
+      "text": "门前蹲着一只猫，眼睛亮亮的：就是那晚关院门的眼睛。"
+     },
+     {
+      "who": "汤圆",
+      "text": "月月？（门后传来一声很轻很轻的回应。）"
+     },
+     {
+      "who": "柯琳",
+      "text": "幽幽！（柯琳追了上来，声音在发抖。）"
+     }
+    ],
+    "next": "幽幽守着门，门后是月月。先和幽幽交朋友！",
+    "cta": "出发"
+   },
+   "en": {
+    "title": "The Old Door in the Moonlight",
+    "lines": [
+     {
+      "who": "",
+      "text": "The ruins are silent. Moonlight falls on an old door."
+     },
+     {
+      "who": "",
+      "text": "A cat sits in front of it, eyes shining: the same eyes that closed the gate."
+     },
+     {
+      "who": "Mochi",
+      "text": "Luna? (A very soft answer comes from behind the door.)"
+     },
+     {
+      "who": "Corinne",
+      "text": "Wisp! (Corinne has followed you here. Her voice is shaking.)"
+     }
+    ],
+    "next": "Wisp guards the door, and Luna is behind it. Befriend Wisp first!",
+    "cta": "Let's go"
+   }
+  },
+  "c5_reveal": {
+   "zh": {
+    "title": "门后的约定",
+    "lines": [
+     {
+      "who": "",
+      "text": "门缝里透出月光。月月蜷在里面，守着外婆的旧围巾。"
+     },
+     {
+      "who": "柯琳",
+      "text": "外婆跟它说过「中秋我来接你」。所以它一直没走。"
+     },
+     {
+      "who": "",
+      "text": "幽幽还挡在门前，一动不动。它也在等一个人。"
+     },
+     {
+      "who": "柯琳",
+      "text": "……幽幽，你是在等我吗？"
+     }
+    ],
+    "next": "和幽幽交上朋友，旧门才会打开。",
+    "cta": "继续"
+   },
+   "en": {
+    "title": "The Promise Behind the Door",
+    "lines": [
+     {
+      "who": "",
+      "text": "Moonlight leaks through the crack. Luna is curled up inside, guarding Grandma's old scarf."
+     },
+     {
+      "who": "Corinne",
+      "text": "Grandma told her, \"I'll come for you at mid-autumn.\" So she never left."
+     },
+     {
+      "who": "",
+      "text": "Wisp still blocks the door, not moving an inch. She is waiting for someone too."
+     },
+     {
+      "who": "Corinne",
+      "text": "...Wisp, were you waiting for me?"
+     }
+    ],
+    "next": "Befriend Wisp, and the old door will open.",
+    "cta": "Keep going"
+   }
+  },
+  "c5_end": {
+   "zh": {
+    "title": "幽幽跟谁走？",
+    "lines": [
+     {
+      "who": "",
+      "text": "幽幽让开了路。旧门吱呀一声，月光洒满了遗迹。"
+     },
+     {
+      "who": "柯琳",
+      "text": "幽幽等了我这么多年……我能带它回家吗？"
+     },
+     {
+      "who": "汤圆",
+      "text": "喵。（汤圆看着你，等你决定。）"
+     },
+     {
+      "who": "",
+      "text": "今晚就是中秋。门后，月月正望着你。"
+     }
+    ],
+    "next": "你来决定：幽幽跟谁走？然后，就是中秋。",
+    "cta": "做决定"
+   },
+   "en": {
+    "title": "Who Does Wisp Go With?",
+    "lines": [
+     {
+      "who": "",
+      "text": "Wisp steps aside. The old door creaks open, and moonlight floods the ruins."
+     },
+     {
+      "who": "Corinne",
+      "text": "Wisp waited for me all these years... May I take her home?"
+     },
+     {
+      "who": "Mochi",
+      "text": "Mew. (Mochi looks at you, waiting for your call.)"
+     },
+     {
+      "who": "",
+      "text": "Tonight is mid-autumn. Behind the door, Luna is watching you."
+     }
+    ],
+    "next": "Your call: who does Wisp go with? Then, mid-autumn.",
+    "cta": "Decide"
+   }
+  }
+ },
+ "choice": {
+  "zh": {
+   "q": "幽幽跟谁走？",
+   "a": "让它跟柯琳走",
+   "b": "留它在院子里"
+  },
+  "en": {
+   "q": "Who does Wisp go with?",
+   "a": "Let her go with Corinne",
+   "b": "Keep her in the yard"
+  }
+ },
+ "endings": {
+  "B": {
+   "zh": {
+    "title": "中秋的门",
+    "lines": [
+     {
+      "who": "",
+      "text": "院里住满了 20 种猫。「出售」牌被摘下来了。"
+     },
+     {
+      "who": "柯琳",
+      "text": "上车吧，我送你和月月去看外婆。（幽幽趴在她肩上。）"
+     },
+     {
+      "who": "",
+      "text": "外婆抱着猫看了好久，慢慢笑了：「……月月。」"
+     },
+     {
+      "who": "",
+      "text": "后来，柯琳常来院子，和你一起照顾这些猫。"
+     }
+    ],
+    "next": "真结局 · 月月回家了。",
+    "cta": "回到院子"
+   },
+   "en": {
+    "title": "The Mid-Autumn Door",
+    "lines": [
+     {
+      "who": "",
+      "text": "Twenty kinds of cat live in the yard now. The FOR SALE sign comes down."
+     },
+     {
+      "who": "Corinne",
+      "text": "Get in. I'll drive you and Luna to see Grandma. (Wisp is curled on her shoulder.)"
+     },
+     {
+      "who": "",
+      "text": "Grandma holds the cat for a long time, then slowly smiles: \"...Luna.\""
+     },
+     {
+      "who": "",
+      "text": "After that, Corinne comes by often, and the two of you care for the cats together."
+     }
+    ],
+    "next": "True ending · Luna is home.",
+    "cta": "Back to the yard"
+   }
+  },
+  "A": {
+   "zh": {
+    "title": "院子留下了",
+    "lines": [
+     {
+      "who": "",
+      "text": "院里住满了 20 种猫。「出售」牌被摘下来了。"
+     },
+     {
+      "who": "",
+      "text": "你带着院里的猫去看外婆。她一只只摸过去，却没叫出名字。"
+     },
+     {
+      "who": "",
+      "text": "柯琳一个人开车走了。遗迹的旧门，还虚掩着。"
+     }
+    ],
+    "next": "结局 A · 月月和幽幽，还在等它们的人。",
+    "cta": "回到院子"
+   },
+   "en": {
+    "title": "The Yard Stays",
+    "lines": [
+     {
+      "who": "",
+      "text": "Twenty kinds of cat live in the yard now. The FOR SALE sign comes down."
+     },
+     {
+      "who": "",
+      "text": "You bring the yard cats to Grandma. She strokes each one, but says no names."
+     },
+     {
+      "who": "",
+      "text": "Corinne drives away alone. The old door in the ruins still stands ajar."
+     }
+    ],
+    "next": "Ending A · Luna and Wisp are still waiting for their people.",
+    "cta": "Back to the yard"
+   }
+  },
+  "C": {
+   "zh": {
+    "title": "院子卖了",
+    "lines": [
+     {
+      "who": "",
+      "text": "中秋到了，院里的猫还不满 20 种。"
+     },
+     {
+      "who": "",
+      "text": "「出售」牌换成了「柯琳猫咖」。猫还在，院子却不是你的了。"
+     },
+     {
+      "who": "汤圆",
+      "text": "喵……（汤圆趴在门口，不肯走。）"
+     }
+    ],
+    "keyLine": {
+     "who": "柯琳",
+     "text": "你把幽幽交给了我。这把钥匙给你，猫咖的门永远为你开。"
+    },
+    "next": "攒满 20 种猫，就能把院子赎回来。",
+    "cta": "继续交朋友"
+   },
+   "en": {
+    "title": "The Yard Is Sold",
+    "lines": [
+     {
+      "who": "",
+      "text": "Mid-autumn comes, and the yard has fewer than 20 kinds of cat."
+     },
+     {
+      "who": "",
+      "text": "FOR SALE becomes CORINNE'S CAT CAFÉ. The cats are still here, but the yard isn't yours."
+     },
+     {
+      "who": "Mochi",
+      "text": "Mew... (Mochi lies by the gate and won't move.)"
+     }
+    ],
+    "keyLine": {
+     "who": "Corinne",
+     "text": "You gave me Wisp. Here's a key. The café door is always open to you."
+    },
+    "next": "Reach 20 kinds of cat, and you can buy the yard back.",
+    "cta": "Keep befriending"
+   }
+  }
+ },
+ "letters": [
+  {
+   "kind": "befriend",
+   "zh": {
+    "title": "第1封 · 汤圆来的那天",
+    "body": "汤圆来的那天下着小雨，它躲在长椅底下不肯出来。\n我放了一碗温牛奶，第二天它就睡在我脚边了。",
+    "task": "今天和 1 只新的猫交朋友。",
+    "tomorrow": "明天的信：月月小时候怕什么？"
+   },
+   "en": {
+    "title": "Letter 1 · The Day Mochi Came",
+    "body": "It was drizzling the day Mochi came. He hid under the bench and wouldn't come out.\nI left a bowl of warm milk. The next day he slept at my feet.",
+    "task": "Befriend 1 new cat today.",
+    "tomorrow": "Tomorrow's letter: what was Luna afraid of as a kitten?"
+   }
+  },
+  {
+   "kind": "fight",
+   "zh": {
+    "title": "第2封 · 月月的眼睛",
+    "body": "月月小时候怕黑，眼睛却比灯还亮。\n夜里它替我守着院门，谁来都要先看一眼。",
+    "task": "今天陪 1 只野猫闹到它累，完成 1 场。",
+    "tomorrow": "明天的信：陈叔小时候的糖去哪了？"
+   },
+   "en": {
+    "title": "Letter 2 · Luna's Eyes",
+    "body": "Luna was scared of the dark as a kitten, but her eyes shone brighter than a lamp.\nAt night she kept watch over the gate and checked everyone who came by.",
+    "task": "Play with 1 wild cat till it's tired. Finish 1 round today.",
+    "tomorrow": "Tomorrow's letter: where did young Mr. Chen's candy go?"
+   }
+  },
+  {
+   "kind": "befriend",
+   "zh": {
+    "title": "第3封 · 小卖部的糖",
+    "body": "陈家那孩子，小时候天天来院里喂猫，糖全塞给了猫。\n猫哪会吃糖呀。他心实，以后有事你就找他。",
+    "task": "今天和 1 只新的猫交朋友。",
+    "tomorrow": "明天的信：许愿树下，外婆许过什么愿？"
+   },
+   "en": {
+    "title": "Letter 3 · Candy from the Shop",
+    "body": "The Chen boy came every day to feed the cats, and gave them all his candy.\nCats don't eat candy! But he has a good heart. Go to him if you ever need help.",
+    "task": "Befriend 1 new cat today.",
+    "tomorrow": "Tomorrow's letter: what did Grandma wish for under the tree?"
+   }
+  },
+  {
+   "kind": "fight",
+   "zh": {
+    "title": "第4封 · 许愿树",
+    "body": "每年春天，我都去樱花林许一个愿。\n愿望年年一样：让每只猫都有个家。",
+    "task": "今天陪 1 只野猫闹到它累，完成 1 场。",
+    "tomorrow": "明天的信：在院里住过的小姑娘。"
+   },
+   "en": {
+    "title": "Letter 4 · The Wishing Tree",
+    "body": "Every spring I go to Sakura Woods to make a wish.\nIt's the same wish every year: a home for every cat.",
+    "task": "Play with 1 wild cat till it's tired. Finish 1 round today.",
+    "tomorrow": "Tomorrow's letter: the little girl who once lived in the yard."
+   }
+  },
+  {
+   "kind": "befriend",
+   "zh": {
+    "title": "第5封 · 借住的小姑娘",
+    "body": "有年冬天，一个小姑娘在院里住了一阵。\n她最爱抱着幽幽，走那天哭得好凶。\n不知道她现在过得好不好。",
+    "task": "今天和 1 只新的猫交朋友。",
+    "tomorrow": "明天的信：火山上亮起的那团火。"
+   },
+   "en": {
+    "title": "Letter 5 · The Girl Who Stayed",
+    "body": "One winter, a little girl stayed in the yard for a while.\nShe loved holding Wisp, and she cried so hard the day she left.\nI wonder how she is now.",
+    "task": "Befriend 1 new cat today.",
+    "tomorrow": "Tomorrow's letter: the fire that lit up the mountain."
+   }
+  },
+  {
+   "kind": "fight",
+   "zh": {
+    "title": "第6封 · 山上的火",
+    "body": "汤圆小时候走丢过一回，我急得一夜没睡。\n天快亮时，山上亮起一团火，把它送了回来。",
+    "task": "今天陪 1 只野猫闹到它累，完成 1 场。",
+    "tomorrow": "明天是最后一封，写给中秋。"
+   },
+   "en": {
+    "title": "Letter 6 · Fire on the Mountain",
+    "body": "Mochi got lost once as a kitten. I didn't sleep all night.\nJust before dawn, a fire lit up on the mountain and brought him home.",
+    "task": "Play with 1 wild cat till it's tired. Finish 1 round today.",
+    "tomorrow": "Tomorrow is the last letter, written for mid-autumn."
+   }
+  },
+  {
+   "kind": "befriend",
+   "zh": {
+    "title": "第7封 · 中秋我来接你",
+    "body": "要是哪天我记不清了，替我去接月月。\n告诉它：中秋，我来接你。\n院子交给你，猫也交给你。",
+    "task": "今天和 1 只新的猫交朋友。",
+    "tomorrow": "中秋快到了：带月月回家，去见外婆。"
+   },
+   "en": {
+    "title": "Letter 7 · I'll Come for You at Mid-Autumn",
+    "body": "If one day I can't remember, go and bring Luna home for me.\nTell her: I'll come for you at mid-autumn.\nThe yard is yours now, and so are the cats.",
+    "task": "Befriend 1 new cat today.",
+    "tomorrow": "Mid-autumn is coming: bring Luna home to see Grandma."
+   }
+  }
+ ]
+};
+const en=()=>window.MorrowwishI18n?.get?.()!=='zh';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L=o=>o?(en()?o.en:o.zh):null;
+const GOAL=20,LETTER_FISH=3;
+const ORDER=['c1_open','c1_note','c1_end','c2_open','c2_reveal','c2_end','c3_open','c3_reveal','c3_end','c4_open','c4_reveal','c4_end','c5_open','c5_reveal','c5_end'];
+const KEY={c2:'yinghua',c3:'lanbao',c4:'jinwu',c5:'youling'};
+const REGION={c1:'home',c2:'sakura',c3:'creek',c4:'volcano',c5:'ruins'};
+// No new art: a speaker shows as a text badge (first character), cats keep their existing art in the yard.
+// Before the start tap the save is not loaded yet (game.start() loads it), so the title reads a copy of the saved game.
+let titleSnap=null;
+function S(){
+ if(window.__CAT_BOND_STARTED__){titleSnap=null;return window.State?.S||null;}
+ if(!titleSnap){try{const raw=localStorage.getItem('catbond_save_v1');titleSnap=raw?JSON.parse(raw):{cats:[],catchCount:0};}catch(e){titleSnap={cats:[],catchCount:0};}}
+ return titleSnap;
+}
+function V(){
+ const s=S();if(!s)return null;
+ const v=s.vipStory&&typeof s.vipStory==='object'?s.vipStory:(s.vipStory={});
+ if(!v.seen||typeof v.seen!=='object')v.seen={};
+ if(!v.base||typeof v.base!=='object')v.base={};
+ if(!v.letters||typeof v.letters!=='object')v.letters={opened:0};
+ v.play=+v.play||0;
+ return v;
+}
+function kinds(){return new Set((S()?.cats||[]).map(c=>c.species)).size;}
+function owns(id){return (S()?.cats||[]).some(c=>c.species===id);}
+function battles(){return (S()?.aiProfile?.battles)|0;}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function chapterOf(id){return id.slice(0,2);}
+function nextBeat(){const v=V();if(!v)return null;return ORDER.find(id=>!v.seen[id])||null;}
+function curChapter(){const v=V();if(!v)return 1;let c=1;for(let i=1;i<=5;i++)if(v.seen['c'+i+'_open'])c=i;return c;}
+function game(){return window.UI?.game||null;}
+function inRegion(rid){const g=game();if(!g)return false;
+ if(rid==='home')return g.scene==='yard'||(g.scene==='map'&&(window.WorldMap?.currentRegion?.id||window.WorldMap?.currentRegion)==='home');
+ const cur=window.WorldMap?.currentRegion;return g.scene==='map'&&!!cur&&(cur.id||cur)===rid;}
+function due(id){
+ const v=V(),s=S();if(!v||!s)return false;
+ const ch=chapterOf(id),gained=kinds()-(v.base[ch]??kinds());
+ if(id==='c1_open')return true;
+ if(id==='c1_note')return (s.catchCount|0)>=1;
+ if(id==='c1_end')return kinds()>=3||v.play>=150;
+ if(id.endsWith('_open'))return inRegion(REGION[ch]);
+ if(id.endsWith('_reveal'))return gained>=2||owns(KEY[ch]);
+ // A chapter ends on its key cat (the text needs it); chapter 3's close needs no cat, so 4 new kinds also close it.
+ if(id.endsWith('_end'))return owns(KEY[ch])||(ch==='c3'&&gained>=4);
+ return false;
+}
+// Safe moment: the game has started, no battle, no panel, no befriend card, the page is visible.
+function calm(){
+ const g=game();if(!g||document.hidden)return false;
+ const intro=document.getElementById('intro');if(intro&&!intro.classList.contains('hide'))return false;
+ if(g.scene!=='yard'&&g.scene!=='map')return false;
+ if(g.battle)return false;
+ if(document.querySelector('#panel.open,#cb-befriend'))return false;
+ return true;
+}
+// ---------- the story card (one at a time, never over a fight) ----------
+let card=null;
+function lineHtml(l){
+ const who=en()?(l.whoEn??l.who):l.who;
+ return '<p class="cbs-line'+(who?'':' cbs-narr')+'">'+(who?'<span class="cbs-face" aria-hidden="true">'+esc(String(who).slice(0,1))+'</span><b>'+esc(who)+'</b>':'')+'<span>'+esc(l.text)+'</span></p>';
+}
+function showCard(b,opts={}){
+ closeCard();
+ const t=L(b);if(!t)return;
+ const el=document.createElement('section');el.className='cbs-card';el.setAttribute('role','dialog');el.setAttribute('aria-label',t.title);
+ el.dataset.beat=opts.id||'';
+ el.innerHTML='<div class="cbs-head"><span class="cbs-ch">'+esc(opts.chapter||'')+'</span><h3>'+esc(t.title)+'</h3></div>'+
+  (t.lines||[]).map(lineHtml).join('')+(t.next?'<p class="cbs-next">'+esc(t.next)+'</p>':'')+
+  (opts.choice?'<div class="cbs-choice"><p>'+esc(L(opts.choice).q)+'</p><button type="button" data-pick="a">'+esc(L(opts.choice).a)+'</button><button type="button" data-pick="b">'+esc(L(opts.choice).b)+'</button></div>'
+   :'<button type="button" class="cbs-ok">'+esc(t.cta||(en()?'Continue':'继续'))+'</button>');
+ (document.getElementById('stage')||document.body).appendChild(el);
+ el.querySelector('.cbs-ok')?.addEventListener('click',()=>{closeCard();opts.done?.();});
+ el.querySelectorAll('[data-pick]').forEach(btn=>btn.addEventListener('click',()=>{closeCard();opts.done?.(btn.dataset.pick);}));
+ card=el;
+}
+function closeCard(){card?.remove();card=null;}
+function chapterName(ch){const c=TEXT.chapters.find(x=>x.id===ch);return c?L(c).name:'';}
+function playBeat(id){
+ const v=V();v.seen[id]=Date.now();
+ const ch=chapterOf(id);
+ if(id.endsWith('_open'))v.base[ch]=kinds();
+ const beat=TEXT.beats[id];
+ const isLast=id==='c5_end';
+ showCard(beat,{id,chapter:chapterName(ch),choice:isLast?TEXT.choice:null,done:pick=>{
+  if(isLast){v.choice=pick==='a'?'corinne':'yard';endingCheck(true);}
+  save();refreshAll();
+ }});
+ save();
+}
+function endingFor(){const v=V();if(kinds()<GOAL)return 'C';return owns('yuelian')&&v.choice==='corinne'?'B':'A';}
+function endingCheck(force){
+ const v=V();if(!v||!v.seen.c5_end||!v.choice)return false;
+ const e=endingFor();
+ if(!force&&v.ending===e)return false;
+ if(!force&&v.ending&&e==='C')return false;
+ v.ending=e;v.endings=v.endings||{};v.endings[e]=Date.now();
+ let card_=TEXT.endings[e];if(e==='C'&&v.choice==='corinne'&&card_.zh.keyLine){card_={zh:{...card_.zh,lines:[...card_.zh.lines,card_.zh.keyLine]},en:{...card_.en,lines:[...card_.en.lines,card_.en.keyLine]}};}
+ showCard(card_,{id:'end_'+e,chapter:en()?'Ending':'结局',done:()=>{save();refreshAll();}});
+ save();return true;
+}
+// ---------- 外婆的信: one letter a day ----------
+function letterState(){
+ const v=V();if(!v)return null;const l=v.letters;const d=today();
+ if(l.day!==d){
+  // A new day opens the next letter, unless yesterday's is still unread (it waits, no penalty).
+  if(l.day==null||l.claimed){if(l.claimed)l.opened=Math.min(TEXT.letters.length,(l.opened|0)+1);l.claimed=false;l.start={catch:S().catchCount|0,battles:battles()};}
+  l.day=d;
+ }
+ if(!l.start)l.start={catch:S().catchCount|0,battles:battles()};
+ const idx=l.opened|0;const all=idx>=TEXT.letters.length;
+ const def=all?null:TEXT.letters[idx];
+ const done=!!def&&(def.kind==='fight'?battles()>l.start.battles:(S().catchCount|0)>l.start.catch);
+ return {idx,def,done,claimed:!!l.claimed,all};
+}
+function claimLetter(){
+ const st=letterState();if(!st||!st.def||!st.done||st.claimed)return;
+ const v=V();v.letters.claimed=true;const s=S();s.fish=(s.fish|0)+LETTER_FISH;
+ const t=L(st.def);
+ showCard({zh:{title:st.def.zh.title,lines:[{who:'外婆',text:st.def.zh.body}],next:'🐠 +'+LETTER_FISH+' · '+(st.def.zh.tomorrow||''),cta:'收好'},
+           en:{title:st.def.en.title,lines:[{who:'外婆',whoEn:'Grandma',text:st.def.en.body}],next:'🐠 +'+LETTER_FISH+' · '+(st.def.en.tomorrow||''),cta:'Keep it'}},{id:'letter',chapter:en()?'Grandma\'s letters':'外婆的信'});
+ save();refreshAll();window.UI?.game?.refreshHUD?.();
+}
+function letterLine(){
+ const st=letterState();if(!st)return '';const E=en(),n=TEXT.letters.length;
+ if(st.all)return E?'All '+n+' letters read · mid-autumn is coming':'7 封信都读完了 · 中秋快到了';
+ const t=L(st.def);
+ if(st.claimed){const nx=TEXT.letters[st.idx+1];return (E?'📮 Tomorrow: letter '+(st.idx+2)+'/'+n:'📮 明天：第 '+(st.idx+2)+'/'+n+' 封信')+(nx?' · '+L(st.def).tomorrow:'');}
+ return (E?'📮 Today: letter '+(st.idx+1)+'/'+n+' · ':'📮 今天：第 '+(st.idx+1)+'/'+n+' 封信 · ')+(st.done?(E?'ready to open':'可以拆开了'):t.task);
+}
+// ---------- the title block and the yard pill ----------
+function titleBlock(){
+ const intro=document.getElementById('intro');if(!intro||!S())return;
+ let el=document.getElementById('cbs-title');
+ if(!el){el=document.createElement('div');el.id='cbs-title';const g=intro.querySelector('.intro-guide');(g?.parentNode||intro).insertBefore(el,g||null);}
+ const E=en(),v=V(),k=kinds(),ch=curChapter();
+ el.innerHTML='<b>'+(E?'Cats in the yard ':'院里的猫 ')+k+'/'+GOAL+'</b> · '+esc(chapterName('c'+ch))+'<br><span>'+esc(letterLine())+'</span>'+
+  (v.ending?'<br><span>'+(E?'Ending reached: ':'已到达结局：')+esc(L(TEXT.endings[v.ending]).title)+'</span>':'');
+}
+function pill(){
+ const hud=document.getElementById('hud');if(!hud||!S())return;
+ let b=document.getElementById('cbs-pill');
+ if(!b){b=document.createElement('button');b.type='button';b.id='cbs-pill';b.className='hud-pill';b.addEventListener('click',openStory);
+  const sp=hud.querySelector('.hud-spacer');hud.insertBefore(b,sp||null);}
+ const st=letterState(),dot=st&&st.def&&st.done&&!st.claimed;
+ b.innerHTML='<span class="ico">📖</span><span>'+kinds()+'/'+GOAL+'</span>'+(dot?'<i class="cbs-dot"></i>':'');
+ b.setAttribute('aria-label',(en()?'Story and letters · cats in the yard ':'故事和外婆的信 · 院里的猫 ')+kinds()+'/'+GOAL);
+}
+function openStory(){
+ const UI=window.UI;if(!UI?.panel)return;const E=en(),v=V(),k=kinds(),cur=curChapter();
+ const rows=TEXT.chapters.map((c,i)=>{const n=i+1,id=c.id,done=!!v.seen[id+'_end'],open=!!v.seen[id+'_open'];
+  const st=done?'✓':open?'▶':'🔒';
+  return '<li class="'+(done?'done':open?'now':'locked')+'"><b>'+st+' '+esc(L(c).name)+'</b><span>'+(open||n===cur?esc(L(c).want):(E?'Locked: finish the chapter before it':'未解锁：先读完上一章'))+'</span></li>';}).join('');
+ const ends=['B','A','C'].map(e=>{const got=v.endings?.[e];return '<li class="'+(got?'done':'locked')+'"><b>'+(got?'✓ '+esc(L(TEXT.endings[e]).title):'🔒 ？？？')+'</b></li>';}).join('');
+ const st=letterState();
+ const letter=st?.all?'<p>'+esc(letterLine())+'</p>':'<p>'+esc(letterLine())+'</p>'+(st?.done&&!st.claimed?'<button type="button" class="btn gold" id="cbs-open-letter">'+(E?'Open today\'s letter 🐠+'+LETTER_FISH:'拆开今天的信 🐠+'+LETTER_FISH)+'</button>':'');
+ UI.panel('<span class="card-close">×</span><h2>📖 '+(E?'Story':'故事')+' <span class="tiny">VIP</span></h2>'+
+  '<p class="sub">'+(E?'Cats in the yard: <b>'+k+'/'+GOAL+'</b> by mid-autumn, or the yard is sold. Kittens born in the warm nest count too.':'院里的猫：<b>'+k+'/'+GOAL+'</b> 种。中秋前住不满，院子就要卖掉。暖窝里生的小猫也算。')+'</p>'+
+  '<section class="cbs-letters"><h3>'+(E?'Grandma\'s letters':'外婆的信')+' <span class="tiny">'+Math.min(TEXT.letters.length,(v.letters.opened|0)+(v.letters.claimed?1:0))+'/'+TEXT.letters.length+'</span></h3>'+letter+'</section>'+
+  '<section class="cbs-chapters"><h3>'+(E?'Chapters':'章节')+'</h3><ol>'+rows+'</ol></section>'+
+  '<section class="cbs-endings"><h3>'+(E?'Endings':'结局')+'</h3><ul>'+ends+'</ul></section>');
+ document.getElementById('cbs-open-letter')?.addEventListener('click',()=>{UI.closeAll?.();claimLetter();});
+}
+function save(){if(!window.__CAT_BOND_STARTED__)return;try{window.State?.save?.();}catch(e){}}
+function refreshAll(){try{titleBlock();pill();}catch(e){}}
+// ---------- the tick: one beat at a time, only at a calm moment ----------
+let calmFor=0,last=Date.now();
+function tick(){
+ const now=Date.now(),dt=Math.min(5,(now-last)/1000);last=now;
+ const v=V();if(!v)return;
+ const g=game();
+ if(g&&!document.hidden&&v.seen.c1_note&&(g.scene==='yard'||g.scene==='map'||g.scene==='battle'))v.play+=dt;
+ refreshAll();
+ if(card)return;
+ if(!calm()){calmFor=0;return;}
+ calmFor+=dt;if(calmFor<1.2)return;
+ if(endingCheck(false))return;
+ const id=nextBeat();if(id&&due(id)){calmFor=0;playBeat(id);}
+}
+const style=document.createElement('style');
+style.textContent=
+'.cbs-card{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);width:min(92%,420px);z-index:70;'+
+'background:#fffaf2;color:#3c2f45;border-radius:16px;box-shadow:0 8px 28px rgba(40,20,60,.35);padding:12px 14px 10px;font-size:14px;line-height:1.45;max-height:62%;overflow:auto}'+
+'.cbs-head{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}.cbs-ch{font-size:11px;color:#8a6fa8;letter-spacing:.05em}.cbs-head h3{margin:0;font-size:16px}'+
+'.cbs-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:5px 0}.cbs-line b{font-size:12px;color:#7b5ea7}.cbs-line>span:last-child{flex-basis:100%}'+
+'.cbs-narr{font-style:italic;color:#5a4a66}.cbs-face{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e9dcf7;color:#6b4f93;font-size:12px;font-weight:700}'+
+'.cbs-next{font-weight:700;color:#b0436e;margin:8px 0 6px}.cbs-ok,.cbs-choice button{display:block;width:100%;min-height:44px;border:0;border-radius:12px;background:#7b5ea7;color:#fff;font-size:15px;font-weight:700;margin-top:6px}'+
+'.cbs-choice p{margin:6px 0 2px;font-weight:700}.cbs-choice button+button{background:#c98a3a}'+
+'#cbs-title{margin:8px auto 4px;max-width:340px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.72);color:#4a3a5c;font-size:13px;line-height:1.5;text-align:center}'+
+'#cbs-pill{position:relative;border:0;font:inherit;color:inherit;cursor:pointer}.cbs-dot{position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:#e8536b}'+
+'.cbs-chapters ol,.cbs-endings ul{list-style:none;padding:0;margin:0}.cbs-chapters li,.cbs-endings li{display:flex;flex-direction:column;padding:6px 0;border-bottom:1px solid rgba(0,0,0,.06)}'+
+'.cbs-chapters li.locked,.cbs-endings li.locked{opacity:.6}.cbs-chapters li span{font-size:12px}';
+document.head.appendChild(style);
+window.addEventListener('morrowwish-language-change',()=>setTimeout(()=>{refreshAll();if(document.querySelector('#panel.open .cbs-chapters'))openStory();},0));
+setInterval(tick,1000);
+setTimeout(refreshAll,0);
+window.CBStory={TEXT,open:openStory,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
+})();
