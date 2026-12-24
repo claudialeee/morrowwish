@@ -647,7 +647,7 @@ function place(pos){
  selected='';S.advanceAfterOverlay=true;render();if(overlays.length)showOverlay();else advance();
 }
 function button(text,callback,secondary){
- const b=document.createElement('button');b.type='button';b.className='button '+(secondary?'subtle':'primary');b.textContent=text;b.onclick=callback;$('storyChoices').appendChild(b);
+ const b=document.createElement('button');b.type='button';b.className='button '+(secondary?'subtle':'primary');b.textContent=text;b.onclick=()=>{if(performance.now()-ovAt<500)return;callback()};$('storyChoices').appendChild(b);
 }
 // VIP image slots (jxianhua's art, listed in TownFreedom.SLOTS; empty slots render nothing).
 // The band slot sits under the unchanged picture, behind it; the wonder slot sits beside the frame, never over it.
@@ -658,8 +658,10 @@ function slotSrc(key){const v=window.TownFreedom?.SLOTS?.[key];return typeof v==
 function wonderBand(scene){const src=slotSrc('band-'+scene);return src?'<div class="wonder-strip" aria-hidden="true"><img src="'+esc(src)+'" alt="" decoding="async"></div>':'';}
 function wonderSlot(name){const src=name&&slotSrc(name),a=name&&window.TownFreedom?.SLOT_TEXT?.[name];if(!src||!a)return '';
  return '<figure class="wonder-extra"><img class="wonder-extra-art" src="'+esc(src)+'" alt="'+esc(t(a.en,a.zh))+'" decoding="async"><figcaption><b>'+esc(t(a.en,a.zh))+'</b><span>'+esc(t(a.noteEn,a.noteZh))+'</span></figcaption></figure>';}
+// pace (SPEC-human-pace A2/A5): a tap in the first 0.5 s of a card does not close it; the next card waits 0.6 s
+let ovAt=0,ovNext=0;
 function showOverlay(){
- const o=overlays[0];if(!o)return;
+ const o=overlays[0];if(!o)return;ovAt=performance.now();
  $('storyModal').classList.add('show');$('storyChoices').innerHTML='';
  if(o.kind==='journey'){
   $('storyModal').classList.remove('show');
@@ -736,7 +738,7 @@ function chooseEvent(decision){
  else{S.peace=Math.max(0,S.peace-2);S.wonder+=24;news('The celebration filled every street!','热闹的庆典占满了整条街！');}
  send('town_event_decided',{week:S.day});nextOverlay();
 }
-function nextOverlay(){overlays.shift();$('storyModal').classList.remove('show');if(overlays.length)showOverlay();else if(S.advanceAfterOverlay){S.advanceAfterOverlay=false;advance();}else render();}
+function nextOverlay(){overlays.shift();$('storyModal').classList.remove('show');if(overlays.length){clearTimeout(ovNext);render();ovNext=setTimeout(()=>{if(overlays.length&&!$('storyModal').classList.contains('show'))showOverlay()},600)}else if(S.advanceAfterOverlay){S.advanceAfterOverlay=false;advance();}else render();}
 // Legendary builds draw crowds: each one costs harmony every night after it is built (shown on the card).
 const LEGEND_UPKEEP=1;
 const upkeepNote=()=>t('🌙 Then harmony −'+LEGEND_UPKEEP+' every night','🌙 之后每晚 友爱 −'+LEGEND_UPKEEP);
