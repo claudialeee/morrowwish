@@ -299,7 +299,8 @@
     if(!world||world.region.id!=='volcano')return;
     const trail=legendaryTrail();
     if(!trail.active||trail.done||!trail.clues.every(Boolean)||world.spawns.some(s=>s.tracked))return;
-    let s=world.spawns.find(s=>s.sp==='jinwu'&&s.cd<9999&&Math.hypot(s.x-world.px,s.y-world.py)<280);
+    // A VIP story 焰焰 already roaming here is adopted wherever it is, so a completed trail never adds a second one.
+    let s=world.spawns.find(s=>s.sp==='jinwu'&&s.cd<9999&&(s._storySeed||Math.hypot(s.x-world.px,s.y-world.py)<280));
     if(!s){const x=Math.min(WORLD_W-150,world.px+190),y=Math.max(120,Math.min(WORLD_H-120,world.py+35));
       s={sp:'jinwu',x,y,homeX:x,homeY:y,cd:0,bob:0,face:1,stride:0,pace:.5,encounterRoll:Math.random()};world.spawns.push(s);}
     s.tracked=true;s.level=window.Battle?.CaptureBattle?.previewWildLevel({...window.GameData.speciesById('jinwu'),encounterRoll:s.encounterRoll},'volcano',window.UI?.getPreferredBattleTeam?.())||9;
@@ -602,7 +603,8 @@
   // VIP story: a roamer of species `spId`, ~240 px ahead-and-below (px,py): inside the legendary trail's 280 px adoption
   // radius, and clear of the secret relic that sits straight ahead of the entry (WORLD_W*.22, about the entry height).
   function storySpawn(spId, px, py) {
-    var x = Math.min(WORLD_W - 150, px + 190), y = Math.max(120, Math.min(WORLD_H - 120, py + 145));
+    // Mirrored away from an edge instead of clamped, so it always lands ~240 px from the player (never inside the 56 px encounter reach).
+    var x = px + 190 > WORLD_W - 150 ? px - 190 : px + 190, y = py + 145 > WORLD_H - 120 ? py - 145 : py + 145;
     return { sp: spId, x: x, y: y, homeX: x, homeY: y, cd: 0, bob: Math.random() * 6.28, face: 1,
       stride: Math.random() * 6, pace: .5 + Math.random() * .5, _storySeed: true };
   }
@@ -1391,6 +1393,6 @@
     get mode() { return mode; },
     // read-only view of the current region's roaming spawns (species id + encounter level + any
     // counter-seed mark) — for the counter-floor regression test + telemetry. Never mutate via this.
-    get spawns(){ return world && Array.isArray(world.spawns) ? world.spawns.map(function(s){ return {sp:s.sp, level:s.level, x:s.x, y:s.y, tracked:!!s.tracked, counterSeed:s._counterSeed||null}; }) : []; },
+    get spawns(){ return world && Array.isArray(world.spawns) ? world.spawns.map(function(s){ return {sp:s.sp, level:s.level, x:s.x, y:s.y, tracked:!!s.tracked, counterSeed:s._counterSeed||null, storySeed:!!s._storySeed, consumed:s.cd>=9999}; }) : []; },
   };
 })();
