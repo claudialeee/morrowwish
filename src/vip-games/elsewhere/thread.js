@@ -1,7 +1,7 @@
 /* Elsewhere VIP: the thread through all five lives (PA 01:38Z, jxianhua 17:3x PST).
  * 1. The hook: every life card says its surprise in one line.
  * 2. The thread: an unsigned letter. Finishing a life (any ending) reveals that life's line. With all five lines
- *    the letter is signed: the sender is the other you, the one who never set out, who mailed you the five lives.
+ *    the letter is signed: the sender is the other you, who stopped one step short of every life and mailed them to you.
  * 3. Tomorrow: each day one life carries the postmark. Finish that life on that day and the letter gains its P.S.
  *    (a hint to that life's hidden ✦ ending). The lobby always shows today's postmark and tomorrow's.
  * Reads each life's own save (found endings); its own save holds only the P.S. it has collected. No art, no telemetry. */
@@ -12,36 +12,36 @@ const ORDER=["amalfi","paris","tokyo","moon","maldives"];
 const NAME={amalfi:L("阿马尔菲","Amalfi"),paris:L("巴黎","Paris"),tokyo:L("东京","Tokyo"),moon:L("月球","the Moon"),maldives:L("马尔代夫","the Maldives")};
 // One line on the card: the surprise each life promises.
 const HOOK={
- amalfi:L("门牌上那只歪柠檬，藏着你忘了的事。","The wonky lemon on the house tile holds something you forgot."),
- paris:L("三个月，他每天用一个面包回答你。","For three months he answered you with bread."),
- tokyo:L("你的嗓子没坏，是有人让它破了音。","Your voice never broke. Someone cracked it."),
- moon:L("今晚最危险的一刻，也会是最美的一刻。","Tonight's most dangerous moment will be its most beautiful."),
+ amalfi:L("门牌上那只歪柠檬，藏着你忘了的事。","The wonky lemon on the house sign holds something you forgot."),
+ paris:L("他每天烤一个不卖的面包。给谁的？","Every day he bakes one loaf he won't sell. For whom?"),
+ tokyo:L("嗓子一点都不疼，那破音是哪来的？","Your throat doesn't hurt. So where did that crack come from?"),
+ moon:L("天像要塌下来了，客人们却会鼓掌。","The sky seems to fall, and the guests will applaud."),
  maldives:L("岛走得这么慢，是因为它拖着一样东西。","The island is slow because it's towing something.")};
 // The letter: one line per life, each true from that life's story.
 const LINE={
- amalfi:L("我六岁也画过那只歪柠檬，后来再没回去。","I drew that wonky lemon at six too, and never went back."),
+ amalfi:L("我六岁也画过那只歪柠檬，后来再没回去。","I drew that wonky lemon at six, too, and never went back."),
  paris:L("巴黎的最后一天，我一句话也没说。","On my last day in Paris, I never said a word."),
  tokyo:L("巨蛋开场前，我把麦克风还了回去。","Before the Dome show, I handed back the mic."),
- moon:L("月球酒店的钥匙也寄给过我，我没敢去。","The Moon hotel's key reached me once. I didn't dare go."),
- maldives:L("舅公的信，我锁进抽屉，一直没拆。","Great-uncle's letter went in a drawer, unopened.")};
-const SIGN=[L("这五种人生，我一种也没活。所以，我把它们都寄给了你。","I never lived any of these five lives. So I sent them all to you."),
- L("——另一个你，那个一直没出发的人","— The other you, the one who never set out")];
+ moon:L("月球酒店的钥匙也曾寄到我手上，我没敢去。","The key to the Moon hotel came to me once. I didn't dare go."),
+ maldives:L("舅公的信，我锁进了抽屉，一直没拆。","Great-uncle's letter went in a drawer, unopened.")};
+const SIGN=[L("这五种人生，我都只差一步。所以，我把它们都寄给了你。","I stopped one step short of all five lives. So I sent them to you."),
+ L("——另一个你，那个总在最后一步停下的人","— The other you, who always stopped at the last step")];
 // The P.S. a postmark brings: the way to that life's hidden ✦ ending.
 const PS={
  amalfi:L("附言：吉诺和露琪亚，各替罗莎收着一样东西。","P.S. Gino and Lucia each kept something for Rosa."),
- paris:L("附言：去河边问问老雅克，你的第一本书。","P.S. Ask Old Jacques by the river about your first book."),
+ paris:L("附言：河边的老雅克，记得你的第一本书。","P.S. Old Jacques by the river remembers your first book."),
  tokyo:L("附言：摇头吧，再翻翻化妆间的抽屉。","P.S. Shake your head, then check the dressing-room drawer."),
  moon:L("附言：贝尔太太认识每个人，问问她是谁。","P.S. Mrs. Bell knows everyone. Ask her who she is."),
- maldives:L("附言：看看哈桑握舵的那只左手。","P.S. Look at Hassan's left hand on the wheel.")};
+ maldives:L("附言：细看1985年照片里掌舵的男孩，再看哈桑的手。","P.S. Study the boy at the helm in the 1985 photo, then Hassan's hand.")};
 const UI={
  letter:L("一封没署名的信","An unsigned letter"),
- lines:L("信 %n / 5 行","Letter: %n / 5 lines"),
+ lines:L("信上已显出 %n / 5 行","Letter: %n / 5 lines"),
  how:L("每活完一种人生，信就多出一行。","Finish a life, and the letter gains a line."),
- blank:L("活完%p，这一行才会显出来","Finish %p to read this line"),
+ blank:L("活完%p后揭晓","Revealed after %p"),
  who:L("谁把这五种人生寄给了你？","Who mailed you these five lives?"),
  today:L("今日邮戳 · %p","TODAY'S POSTMARK · %p"),
- todayDo:L("今天活完它，信背面多一行附言。","Finish it today for a P.S. on the letter."),
- todayDone:L("今天的附言已经收到。","Today's P.S. has arrived."),
+ todayDo:L("今天走完%p，信背面会多一句附言。","Finish %p today for a P.S. on the letter."),
+ todayDone:L("今天的附言已经收到。","Today's P.S. is in."),
  tomorrow:L("明天：%p","Tomorrow: %p"),
  psHead:L("附言 %n / 5","P.S. %n / 5"),
  psAll:L("附言收齐了：五个你，终于都出发了。","Every P.S. is in. All five of you have set out at last."),
@@ -75,12 +75,12 @@ function lobbyHtml(lg,now){
  return '<section class="ew-thread" id="letter" aria-label="'+esc(U("letter",lg))+'"><div class="ew-thread-head"><h2>'+esc(U("letter",lg))+'</h2><span>'+esc(U("lines",lg,{n:got.length}))+'</span></div>'+
   '<p class="ew-thread-ask">'+esc(all?U("signed",lg):U("who",lg))+'</p>'+(got.length?'':'<p class="ew-thread-how">'+esc(U("how",lg))+'</p>')+'<ol>'+lines+'</ol>'+
   (all?'<p class="ew-thread-sign">'+SIGN.map(x=>esc(T(x,lg))).join('<br>')+'</p>':'')+
-  '<div class="ew-postmark"><b>'+esc(U("today",lg,{p:T(NAME[today],lg)}))+'</b><span>'+esc(ps.includes(today)?U("todayDone",lg):U("todayDo",lg))+' '+esc(U("tomorrow",lg,{p:T(NAME[next],lg)}))+'</span>'+
+  '<div class="ew-postmark"><b>'+esc(U("today",lg,{p:T(NAME[today],lg)}))+'</b><span>'+esc(ps.includes(today)?U("todayDone",lg):U("todayDo",lg,{p:nm(today,lg)}))+'</span><span>'+esc(U("tomorrow",lg,{p:T(NAME[next],lg)}))+'</span>'+
   (ps.includes(today)?'':'<button type="button" class="soft-link" data-world="'+today+'">'+esc(U("go",lg,{p:nm(today,lg)}))+' ↗</button>')+'</div>'+
   (ps.length?'<div class="ew-ps"><strong>'+esc(U("psHead",lg,{n:ps.length}))+'</strong>'+ids.filter(id=>ps.includes(id)).map(id=>'<p>'+esc(T(PS[id],lg))+'</p>').join("")+(ps.length===ids.length?'<p>'+esc(U("psAll",lg))+'</p>':'')+'</div>':'')+'</section>'}
 // Short line under the lobby buttons, so the postmark is seen before any scroll.
 function todayLine(lg,now){const ids=shown();if(!ids.length)return "";const t=postmark(now),n=postmark(now,1),got=load().ps.includes(t);
- return U("today",lg,{p:T(NAME[t],lg)})+(lg==="zh"?"：":": ")+(got?U("todayDone",lg):U("todayDo",lg))}
+ return U("today",lg,{p:T(NAME[t],lg)})+(lg==="zh"?"：":": ")+(got?U("todayDone",lg):U("todayDo",lg,{p:nm(t,lg)}))}
 // The end card: this life's line, the P.S. if today's postmark was earned, and the way to the next line.
 function endHtml(id,lg,stamped){
  if(!LINE[id])return "";const {ids,got}=state();const left=ids.filter(x=>!got.includes(x)),all=!left.length;

@@ -36,8 +36,8 @@ if(seen.size!==5)fail('five days must cover all five lives');
 // A fresh player: 0 / 5, the question, blanks naming each life, today's postmark with its button.
 const d0=day(0),today=TH.postmark(d0),tomorrow=TH.postmark(d0,1);
 let h=TH.lobbyHtml('zh',d0);
-if(!/信 0 \/ 5 行/.test(h)||!h.includes('谁把这五种人生寄给了你？')||(h.match(/is-locked/g)||[]).length!==5)fail('a new lobby shows the empty letter and its question');
-if(!h.includes('data-world="'+today+'"')||!h.includes('今日邮戳')||!h.includes('明天：'))fail('the lobby must show today\'s postmark, its button and tomorrow');
+if(!/信上已显出 0 \/ 5 行/.test(h)||!h.includes('谁把这五种人生寄给了你？')||(h.match(/is-locked/g)||[]).length!==5)fail('a new lobby shows the empty letter and its question');
+if(!h.includes('data-world="'+today+'"')||!h.includes('今日邮戳')||!h.includes('今天走完')||!h.includes('明天：'))fail('the lobby must show today\'s postmark, its button and tomorrow');
 if(!/今日邮戳/.test(TH.todayLine('zh',d0))||!/TODAY'S POSTMARK/.test(TH.todayLine('en',d0)))fail('the line under the lobby buttons names today\'s postmark');
 // Finishing lives: each saved ending reveals that life's line; the end card points to the next unfinished life.
 const finish=id=>{const lf=ctx.ELSEWHERE_LIVES[id];const k='elsewhere_life_'+id+'_v1';const d=JSON.parse(store.get(k)||'{"v":1,"found":[],"secret":false,"runs":0,"run":null}');d.found.push(lf.endings[lf.endings.length-1].id);d.runs++;store.set(k,JSON.stringify(d))};
