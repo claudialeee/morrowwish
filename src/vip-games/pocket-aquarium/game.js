@@ -245,7 +245,7 @@ let gCallEnd=0,gCallQ=[],gCallTm=0,gQuietUntil=0;
 function causePop(t){const l=L();return [l.gWasteFull,l.gWasteSpare,l.gStrayFed,l.gSulkCause,l.overfed].includes(t)||!!l.gMissPop&&String(t).startsWith(l.gMissPop.split('{')[0]);}
 function addPop(x,y,text,bad,wide){text=String(text??'');if(!text)return;
  const f=!wide&&run&&run.noRefill&&growPopFish?growPopFish(x,y):null,it={x,y,text,bad:!!bad,wide:!!wide,f,r0:run},now=performance.now();
- if(!gCallQ.length&&now>=gCallEnd&&now>=gQuietUntil){popShow(it);return;}
+ if(!PACE||!gCallQ.length&&now>=gCallEnd&&now>=gQuietUntil){popShow(it);return;}
  gCallQ=gCallQ.filter(o=>o.text!==text);const at=it.bad?gCallQ.findIndex(o=>!o.bad):-1;if(at>=0)gCallQ.splice(at,0,it);else gCallQ.push(it);
  if(gCallQ.length>2)gCallQ.length=2;popDrain();}
 function popDrain(){clearTimeout(gCallTm);gCallTm=0;if(!gCallQ.length)return;const now=performance.now(),at=Math.max(gCallEnd,gQuietUntil);

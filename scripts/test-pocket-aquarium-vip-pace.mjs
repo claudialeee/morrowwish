@@ -49,6 +49,7 @@ async function newPage({save=null,query="",viewport,lang}){
  await page.goto(page0+"?lang="+lang+"&pa_debug=1&pa_idle=0&pa_freetap=0"+query,{waitUntil:"load"});await page.waitForTimeout(500);
  return {ctx,page,errors};
 }
+const feedTo=async(q,i,stage)=>{for(let k=0;k<12;k++){const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if(!p||(p.fish[i].stage|0)>=stage)break;await q.evaluate(i=>{const g=window.__PA_FEAT__.growCore;g.hungry(i);g.feedFish(i);},i);await q.waitForTimeout(150);}};
 const peek=p=>p.evaluate(()=>window.__PA_DEBUG__.peek());
 const coachNow=p=>p.evaluate(()=>{const c=document.getElementById("coach");return c?Object.getOwnPropertyDescriptor(Node.prototype,"textContent").get.call(c).trim():"";});
 // C3: a person-paced bot. It reads each new coach line (R(text)), then taps just ahead of the hungriest fish it can feed, then waits 600 ms.
@@ -83,9 +84,13 @@ try{
  for(const lang of ["zh","en"]){const viewport=VIEWS[lang],tag=lang+" "+viewport.width;
   // ---- Day 1 first play: the lessons, the result card, the two story cards; then Day 2 from the map ----
   {const {ctx,page,errors}=await newPage({save:GS([]),lang,viewport,query:"&pa_tut=1&pa_tale=1"});try{page.setDefaultTimeout(5000);
-   await page.click("#growStart");const end=await botPlay(page,lang,{ms:110000});
-   if(end==="playing"||end==="timeout"){await page.evaluate(()=>window.__PA_FEAT__.growDays.bell());}
-   await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:20000});await page.waitForTimeout(1300);
+   await page.click("#growStart");const end=await botPlay(page,lang,{ms:70000});
+   // then finish the order the way the story test does (two adults), and Show
+   const pk0=await peek(page);const tut0=pk0&&pk0.ext&&pk0.ext.tut;
+   if(end==="playing"||end==="timeout"){await feedTo(page,0,2);await page.waitForTimeout(700);await feedTo(page,1,2);await page.waitForTimeout(1500);if(await page.locator("#showBtn").isVisible())await page.click("#showBtn");}
+   const ok=await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:25000}).then(()=>true,()=>false);
+   if(!ok){const p=await peek(page);throw new Error("Day 1 did not end: "+JSON.stringify({end,tut0,state:await page.evaluate(()=>window.__PA_DEBUG__.state()),t:p&&p.t,time:p&&p.time,tut:p&&p.ext.tut,coach:await coachNow(page),show:await page.locator("#showBtn").isVisible()}));}
+   await page.waitForTimeout(1300);
    const cardText=()=>page.evaluate(()=>{const o=document.getElementById("overlay");return {sil:!!o.querySelector(".g-sil"),note:!!o.querySelector(".g-notice"),map:!!o.querySelector(".g-map"),btn:o.querySelector("#growNext")?.textContent||null,dis:!!o.querySelector("#growNext")?.disabled};});
    await page.click("#growNext");await page.waitForTimeout(300);const c1=await cardText();
    // a real tap at 0.3 s does nothing (A2); the card is still the silhouette after 6 s untouched (A1)
@@ -98,7 +103,7 @@ try{
    await page.waitForTimeout(200);const d2=await page.evaluate(()=>window.__PA_DEBUG__.state());
    await botPlay(page,lang,{ms:40000});
    judge(`${tag} Day 1-2 first play`,await log(page),lang);check(`${tag}: Day 2 starts from the map after the story cards; no page errors`,d2==="playing"&&!errors.length,JSON.stringify({d2,errors}));
-  }finally{await ctx.close().catch(()=>{});}}
+  }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
   // ---- Day 4: the current rule stays until the player taps (C1), then play with the twist ----
   {const {ctx,page,errors}=await newPage({save:GS([3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
    await page.click("#overlay .gday[data-i='3']");await page.waitForTimeout(400);if(await page.locator("#growStart").isVisible().catch(()=>false))await page.click("#growStart");
@@ -106,17 +111,17 @@ try{
    await page.waitForTimeout(9500);const c1=await coachNow(page);
    check(`${tag}: C1 the Day 4 rule line (${rule.slice(0,30)}) is still up 10 s in with no tap`,!!rule&&c0===rule&&c1===rule,JSON.stringify({rule,c0,c1}));
    await botPlay(page,lang,{ms:45000});judge(`${tag} Day 4`,await log(page),lang);check(`${tag}: Day 4 no page errors`,!errors.length,errors.join("; "));
-  }finally{await ctx.close().catch(()=>{});}}
+  }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
   // ---- Day 9 (trade day) ----
   {const {ctx,page,errors}=await newPage({save:GS([3,3,3,3,3,3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
    await page.click("#overlay .gday[data-i='8']");await page.waitForTimeout(400);if(await page.locator("#growStart").isVisible().catch(()=>false))await page.click("#growStart");
    await page.waitForTimeout(600);await botPlay(page,lang,{ms:40000});judge(`${tag} Day 9`,await log(page),lang);check(`${tag}: Day 9 no page errors`,!errors.length,errors.join("; "));
-  }finally{await ctx.close().catch(()=>{});}}
+  }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
   // ---- classic Day 1: score pops, wave, new fish ----
   {const ctx=await browser.newContext({viewport});const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));await ctx.addInitScript(LOGGER);try{page.setDefaultTimeout(5000);
    await page.goto(page0+"?pa_mode=classic&lang="+lang+"&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(600);await page.click("#start");
    await botPlay(page,lang,{ms:40000,show:false});const L=await log(page);judge(`${tag} classic`,L,lang);check(`${tag}: classic no page errors`,!errors.length,errors.join("; "));
-  }finally{await ctx.close().catch(()=>{});}}
+  }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
  }
 }finally{await browser.close();}
 const fail=results.filter(r=>!r.ok).length;console.log(`\n${results.length-fail} passed, ${fail} failed`);process.exit(fail?1:0);
