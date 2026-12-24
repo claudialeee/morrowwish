@@ -58,7 +58,8 @@ const UI = {
     if (fabMap) fabMap.addEventListener('click', () => { if (this.game.scene === 'yard') this.game.openWorldMap(); });
     // battle buttons
     document.getElementById('btn-flee').addEventListener('click', () => {
-      if (this.game.battle) { this.game.battle.finish(false); }
+      // Director run 4 #3c: 🏳️ is the player stepping back, not the cat running off; the result card and toast say so.
+      if (this.game.battle) { this.game.battle.vipGaveUp = true; this.game.battle.finish(false); }
     });
     const helpButton=document.getElementById('battle-help-toggle');
     if(helpButton)helpButton.addEventListener('click',()=>{
@@ -3249,7 +3250,8 @@ const UI = {
       return;
     }
     this.panel('<span class="card-close">×</span><h2 class="center">'+
-      (en?'The wild cat got away':'野生猫猫跑掉了')+'</h2>'+
+      (battle?.vipGaveUp?(en?"You stepped back. It's still watching you.":'你先撤了，它还在原地看着你。')
+        :(en?'The wild cat got away':'野生猫猫跑掉了'))+'</h2>'+
       this.battleRecoveryMarkup(recovery)+
       '<p class="sub retry-tip">'+this.battlePrepEsc(battle?.team?.some(f=>!f.alive)?(en?'A starter went down. Recover in the yard and put a strong counter in the first two slots.':'有首发猫咪倒下。先回庭院恢复，再将属性克制猫调到首发。'):battle? (en?'Try timing Q/E when its guard is weak, and bring a counter-element starter.':'在野猫韧性降低时使用 Q/E 破防，并让属性克制猫首发。'):'')+'</p>'+
       '<div class="btn-row" style="justify-content:center"><button type="button" class="btn gold" id="battle-recovery-ok">'+

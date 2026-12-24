@@ -2139,7 +2139,8 @@ class Game {
         // Day5 P1: it hid in the grass and comes back on the next visit (world.js startHideAndSeek).
         State.S.vipRunaway={id:b.wild.id,spot:this.yard?.hide?.spot||this._lastBushSpot||null};
         this.toast(window.MorrowwishI18n?.get?.()==='zh'?'🌿 它躲回草丛了 · 下次再来，还是它':'🌿 It hid in the grass · come back and it will be there');
-      }else this.toast('💨 野生猫猫跑掉了…下次再来！');
+      }else if(b.vipGaveUp)this.toast(window.MorrowwishI18n?.get?.()==='zh'?'🏳️ 你先撤了，它还在原地看着你。':"🏳️ You stepped back. It's still watching you.");
+      else this.toast('💨 野生猫猫跑掉了…下次再来！');
       if (!backToMap) document.getElementById('yard-actions').classList.remove('hidden');
       State.save();   // persist the adaptive-AI profile folded in above, even on a loss
       UI.openBattleRecoveryResult?.(recovery,b);

@@ -197,6 +197,10 @@ if (API) {
   const bf = fs.readFileSync(path.join(dir, 'js/vip-befriend.js'), 'utf8');
   const css = fs.readFileSync(path.join(dir, 'css/style.css'), 'utf8');
   ok(/@media \(min-width:701px\) and \(min-height:531px\) and \(pointer:fine\)\{\s*html:not\(\.cb-cg\) #battle-ui \.move-bar \.move\{width:auto;min-width:62px\}\s*html:not\(\.cb-cg\) #battle-ui \.move-bar \.move \.mv-name\{width:auto!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important/.test(css), 'desktop skill buttons grow to their whole name (scorer C: "Emb…" at en 1280)');
+  const uiJs = fs.readFileSync(path.join(dir, 'js/ui.js'), 'utf8'), gameJs = fs.readFileSync(path.join(dir, 'js/game.js'), 'utf8');
+  ok(/this\.game\.battle\.vipGaveUp = true; this\.game\.battle\.finish\(false\);/.test(uiJs) && /battle\?\.vipGaveUp\?\(en\?"You stepped back\. It's still watching you\.":'你先撤了，它还在原地看着你。'\)/.test(uiJs)
+    && /else if\(b\.vipGaveUp\)this\.toast\([^\n]*'🏳️ 你先撤了，它还在原地看着你。'/.test(gameJs) && /js\/ui\.js\?v=vip3-story6c-20261224/.test(html) && /js\/game\.js\?v=vip3-story6c-20261224/.test(html),
+    '🏳️ give-up says the player stepped back, not that the cat ran off (director run 4 #3c); a wipe keeps its line');
   ok(/"韧性": "Poise",/.test(fs.readFileSync(path.join(dir, 'js/i18n.js'), 'utf8')), 'the arena word under the cat reads Poise in en, the word the HUD and its gloss use');
   ok(/function glossLine\(b\)/.test(bf) && /catches\(\)<=1/.test(bf) && /'：打空就能交朋友'/.test(bf) && /'：打破它会虚弱'/.test(bf) && /': 0 = befriend'/.test(bf) && /': 0 = stagger'/.test(bf) && /glossLine\(this\);/.test(bf)
     && /#battle-spirit-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css) && /#battle-poise-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css), 'fights 1-2 gloss 斗志 and 韧性 on their labels');
