@@ -68,7 +68,7 @@ const TEXT={
  "beats": {
   "c1_open": {
    "zh": {
-    "title": "外婆的旧院子",
+    "title": "你搬进了外婆的旧院子",
     "lines": [
      {
       "who": "舅舅（短信）",
@@ -91,7 +91,7 @@ const TEXT={
     "cta": "去找猫"
    },
    "en": {
-    "title": "Grandma's Old Yard",
+    "title": "You move into Grandma's old yard",
     "lines": [
      {
       "who": "Uncle (text)",
@@ -320,14 +320,14 @@ const TEXT={
      },
      {
       "who": "柯琳",
-      "text": "这张我留下了。中秋前，看谁院里的猫多。"
+      "text": "这张签……能给我吗？中秋前，看谁院里的猫多。"
      },
      {
       "who": "陈叔",
       "text": "溪谷那边夜里有火光。汤圆最近总往那儿跑。"
      }
     ],
-    "next": "柯琳在等谁？明天跟着汤圆去溪谷。",
+    "next": "柯琳在等谁？签给不给她，你来定。",
     "cta": "继续冒险"
    },
    "en": {
@@ -343,14 +343,14 @@ const TEXT={
      },
      {
       "who": "Corinne",
-      "text": "I'm keeping this one. Let's see whose yard has more cats by mid-autumn."
+      "text": "Could I... keep this slip? We'll see whose yard has more cats by mid-autumn."
      },
      {
       "who": "Mr. Chen",
       "text": "There's firelight over Creek Valley at night. Mochi keeps running off there."
      }
     ],
-    "next": "Who is Corinne waiting for? Tomorrow, follow Mochi to Creek Valley.",
+    "next": "Who is Corinne waiting for? Whether she keeps the slip is up to you.",
     "cta": "Keep exploring"
    }
   },
@@ -949,13 +949,13 @@ const TEXT={
    "kind": "fight",
    "zh": {
     "title": "第2封 · 月月的眼睛",
-    "body": "月月小时候怕黑，眼睛却比灯还亮。\n夜里它替我守着院门，谁来都要先看一眼。",
+    "body": "月月小时候怕黑，眼睛却比灯还亮。\n夜里它和姐姐幽幽一起守着院门，两双眼睛，像两盏小灯。",
     "task": "今天陪 1 只野猫闹到它累，完成 1 场。",
     "tomorrow": "明天的信：陈叔小时候的糖去哪了？"
    },
    "en": {
     "title": "Letter 2 · Luna's Eyes",
-    "body": "Luna was scared of the dark as a kitten, but her eyes shone brighter than a lamp.\nAt night she kept watch over the gate and checked everyone who came by.",
+    "body": "Luna was scared of the dark as a kitten, but her eyes shone brighter than a lamp.\nAt night she and her sister Wisp watched the gate together: two pairs of eyes, like two little lamps.",
     "task": "Play with 1 wild cat till it's tired. Finish 1 round today.",
     "tomorrow": "Tomorrow's letter: where did young Mr. Chen's candy go?"
    }
@@ -1035,7 +1035,231 @@ const TEXT={
     "tomorrow": "Mid-autumn is coming: bring Luna home to see Grandma."
    }
   }
- ]
+ ],
+ "choice2": {
+  "zh": {
+   "q": "那张祈愿签：",
+   "a": "让给柯琳",
+   "b": "要回来"
+  },
+  "en": {
+   "q": "The wish slip:",
+   "a": "Let Corinne keep it",
+   "b": "Take it back"
+  }
+ },
+ "echo": {
+  "gave": {
+   "zh": {
+    "who": "柯琳",
+    "text": "那张签我一直带着。谢谢你那天让给我。"
+   },
+   "en": {
+    "who": "Corinne",
+    "text": "I've carried that slip ever since. Thank you for letting me keep it."
+   }
+  },
+  "kept": {
+   "zh": {
+    "who": "柯琳",
+    "text": "那天你把签要回去了……也好，签上的话我早背下来了。"
+   },
+   "en": {
+    "who": "Corinne",
+    "text": "You took the slip back that day... fine. I knew the words by heart anyway."
+   }
+  }
+ },
+ "lore": {
+  "home": {
+   "zh": {
+    "title": "秘密 · 旧毛线盒",
+    "lines": [
+     {
+      "who": "",
+      "text": "草丛深处有个外婆的旧毛线盒。"
+     },
+     {
+      "who": "",
+      "text": "盒底刻着两个挨在一起的名字：月月、幽幽。"
+     }
+    ],
+    "next": "两个名字刻在一起……它们是什么关系？"
+   },
+   "en": {
+    "title": "Secret · The old yarn box",
+    "lines": [
+     {
+      "who": "",
+      "text": "Deep in the grass is Grandma's old yarn box."
+     },
+     {
+      "who": "",
+      "text": "Two names are carved side by side on its bottom: Luna, Wisp."
+     }
+    ],
+    "next": "Two names carved together... how are they related?"
+   }
+  },
+  "sakura": {
+   "zh": {
+    "title": "秘密 · 树根下的铃铛",
+    "lines": [
+     {
+      "who": "",
+      "text": "樱花树根下埋着一只小铃铛，铃舌缠着粉毛线。"
+     },
+     {
+      "who": "",
+      "text": "和外婆毛线盒里的线，是同一种颜色。"
+     }
+    ],
+    "next": "外婆当年在这里，给谁系过铃铛？"
+   },
+   "en": {
+    "title": "Secret · The bell under the roots",
+    "lines": [
+     {
+      "who": "",
+      "text": "A little bell is buried under the cherry tree, its clapper wrapped in pink yarn."
+     },
+     {
+      "who": "",
+      "text": "It is the same yarn as in Grandma's box."
+     }
+    ],
+    "next": "Who did Grandma tie a bell on, here, long ago?"
+   }
+  },
+  "creek": {
+   "zh": {
+    "title": "秘密 · 溪边的糖纸",
+    "lines": [
+     {
+      "who": "",
+      "text": "溪边石头上有一串猫脚印，旁边是一个大人的鞋印。"
+     },
+     {
+      "who": "",
+      "text": "鞋印旁掉着一张糖纸，是陈叔小卖部卖的那种。"
+     }
+    ],
+    "next": "陈叔半夜来溪谷做什么？"
+   },
+   "en": {
+    "title": "Secret · A sweet wrapper by the creek",
+    "lines": [
+     {
+      "who": "",
+      "text": "Cat paw prints line a creek stone, beside a grown-up's shoe print."
+     },
+     {
+      "who": "",
+      "text": "Next to it lies a sweet wrapper from Mr. Chen's shop."
+     }
+    ],
+    "next": "What was Mr. Chen doing at the creek at night?"
+   }
+  },
+  "volcano": {
+   "zh": {
+    "title": "秘密 · 烧焦的半张照片",
+    "lines": [
+     {
+      "who": "",
+      "text": "岩缝里夹着半张烧焦的照片。"
+     },
+     {
+      "who": "",
+      "text": "照片上是外婆的手，牵着一个扎辫子的小女孩。"
+     }
+    ],
+    "next": "照片的另一半，在谁手里？"
+   },
+   "en": {
+    "title": "Secret · Half a burnt photo",
+    "lines": [
+     {
+      "who": "",
+      "text": "Half a burnt photo is wedged in a crack in the rock."
+     },
+     {
+      "who": "",
+      "text": "It shows Grandma's hand holding a little girl with pigtails."
+     }
+    ],
+    "next": "Who has the other half of the photo?"
+   }
+  },
+  "ruins": {
+   "zh": {
+    "title": "秘密 · 石盘上的字",
+    "lines": [
+     {
+      "who": "",
+      "text": "遗迹的石盘上，有人用指甲刻了一行字。"
+     },
+     {
+      "who": "外婆",
+      "text": "「中秋我来接你。」——周"
+     }
+    ],
+    "next": "外婆的约定，今年还算数吗？"
+   },
+   "en": {
+    "title": "Secret · Words on the stone dial",
+    "lines": [
+     {
+      "who": "",
+      "text": "Someone scratched a line into the ruins' stone dial with a fingernail."
+     },
+     {
+      "who": "Grandma",
+      "text": "\"I'll come for you at mid-autumn.\" -- Zhou"
+     }
+    ],
+    "next": "Does Grandma's promise still count this year?"
+   }
+  }
+ },
+ "chen": {
+  "c1": {
+   "zh": "你是周奶奶的外孙吧？缺什么就来，叔给你算便宜点。",
+   "en": "You're Granny Zhou's grandchild, right? Need anything, come here. I'll go easy on the price."
+  },
+  "c2": {
+   "zh": "昨晚那双眼睛，我也看见了。外婆以前总说，院门要给它留着。",
+   "en": "I saw those eyes last night too. Your grandma always said to leave the gate open for her."
+  },
+  "c3": {
+   "zh": "溪谷夜里冷，别让汤圆着凉……字条的事，叔以后跟你说。",
+   "en": "The creek is cold at night, keep Mochi warm... About the notes, I'll tell you later."
+  },
+  "c3b": {
+   "zh": "字条是我写的，对不起。外婆在疗养院挺好，就是常常认不出人。",
+   "en": "I wrote those notes. I'm sorry. Grandma is fine at the care home, she just often doesn't know people."
+  },
+  "c4": {
+   "zh": "柯琳小时候也来我这儿买糖。那时候她总抱着一只紫色的猫。",
+   "en": "Corinne bought sweets here as a kid too. She was always carrying a purple cat."
+  },
+  "c5": {
+   "zh": "明天就是中秋了。不管成不成，叔都陪你去疗养院。",
+   "en": "Mid-autumn is tomorrow. Whatever happens, I'll go to the care home with you."
+  },
+  "end": {
+   "zh": "中秋过了，院子还是猫的家。外婆的信，你都收好了吧？",
+   "en": "Mid-autumn has passed, and the yard is still a home for cats. You kept all of Grandma's letters, right?"
+  },
+  "gave": {
+   "zh": "柯琳说你把签让给她了。她那人嘴硬，心软。",
+   "en": "Corinne says you let her keep the slip. She talks tough, but she's soft-hearted."
+  },
+  "kept": {
+   "zh": "柯琳问起那张签，我说在你那儿。她没说话，买了两颗糖。",
+   "en": "Corinne asked about the slip. I said you had it. She said nothing and bought two sweets."
+  }
+ }
 };
 // Before i18n.js loads, follow the page language so the title never flashes the other language.
 const en=()=>{const l=window.MorrowwishI18n?.get?.();return l?l!=='zh':!/^zh/i.test(document.documentElement.lang||navigator.language||'');};
@@ -1125,9 +1349,12 @@ function playBeat(id){
  const v=V();v.seen[id]=Date.now();
  const ch=chapterOf(id);
  if(id.endsWith('_open')){v.base[ch]=kinds();v.baseKey=v.baseKey||{};if(KEY[ch])v.baseKey[ch]=countOf(KEY[ch]);}
- const beat=TEXT.beats[id];
- const isLast=id==='c5_end';
- showCard(beat,{id,chapter:chapterName(ch),choice:isLast?TEXT.choice:null,done:pick=>{
+ let beat=TEXT.beats[id];
+ // Chapter 2's choice (the wish slip) pays off in chapter 4: 柯琳 remembers what you did.
+ if(id==='c4_reveal'&&v.slip&&TEXT.echo[v.slip])beat={zh:{...beat.zh,lines:[...beat.zh.lines,TEXT.echo[v.slip].zh]},en:{...beat.en,lines:[...beat.en.lines,TEXT.echo[v.slip].en]}};
+ const isLast=id==='c5_end',isSlip=id==='c2_end';
+ showCard(beat,{id,chapter:chapterName(ch),choice:isLast?TEXT.choice:isSlip?TEXT.choice2:null,done:pick=>{
+  if(isSlip)v.slip=pick==='a'?'gave':'kept';
   if(isLast){v.choice=pick==='a'?'corinne':'yard';endingCheck(true);}
   save();refreshAll();
  }});
@@ -1203,12 +1430,37 @@ function openStory(){
  UI.panel('<span class="card-close">×</span><h2>📖 '+(E?'Story':'故事')+' <span class="tiny">VIP</span></h2>'+
   '<p class="sub">'+(E?'Cats in the yard: <b>'+k+'/'+GOAL+'</b> by mid-autumn, or the yard is sold. Kittens born in the warm nest count too.':'院里的猫：<b>'+k+'/'+GOAL+'</b> 种。中秋前住不满，院子就要卖掉。暖窝里生的小猫也算。')+'</p>'+
   '<section class="cbs-letters"><h3>'+(E?'Grandma\'s letters':'外婆的信')+' <span class="tiny">'+Math.min(TEXT.letters.length,(v.letters.opened|0)+(v.letters.claimed?1:0))+'/'+TEXT.letters.length+'</span></h3>'+letter+'</section>'+
+  '<section class="cbs-secrets"><h3>'+(E?'Secrets':'秘密')+' <span class="tiny">'+PLACES.filter(r=>v.lore?.[r]).length+'/'+PLACES.length+'</span></h3><ul>'+
+   PLACES.map(r=>{const got=v.lore?.[r];const reg=window.WorldMap?.regionById?.(r);const place=E?(reg?.sub||r):(reg?.name||r);
+    return '<li class="'+(got?'done':'locked')+'"><b>'+(got?'✓ '+esc(L(TEXT.lore[r]).title):'🔒 '+esc(place)+(E?': find something here':'：在这里找找看'))+'</b></li>';}).join('')+'</ul></section>'+
   '<section class="cbs-chapters"><h3>'+(E?'Chapters':'章节')+'</h3><ol>'+rows+'</ol></section>'+
   '<section class="cbs-endings"><h3>'+(E?'Endings':'结局')+'</h3><ul>'+ends+'</ul></section>');
  document.getElementById('cbs-open-letter')?.addEventListener('click',()=>{UI.closeAll?.();claimLetter();});
 }
 function save(){if(!window.__CAT_BOND_STARTED__)return;try{window.State?.save?.();}catch(e){}}
 function refreshAll(){try{titleBlock();pill();}catch(e){}}
+// ---------- secrets: the first find in each place tells a piece of the backstory ----------
+const PLACES=['home','sakura','creek','volcano','ruins'];
+function loreCheck(){
+ const v=V(),s=S();if(!v||!s)return false;v.lore=v.lore||{};
+ for(const rid of PLACES){
+  if(v.lore[rid]||!inRegion(rid)||rid==='home'&&game()?.scene!=='map')continue;
+  const n=(s.worldmap?.regions?.[rid]?.nodes||[]).length;if(n<1)continue;
+  v.lore[rid]=Date.now();
+  const r=window.WorldMap?.regionById?.(rid);
+  showCard(TEXT.lore[rid],{id:'lore_'+rid,chapter:en()?(r?.sub||rid):(r?.name||rid),done:()=>{save();refreshAll();}});save();return true;
+ }
+ return false;
+}
+// ---------- 陈叔 at the 小卖部: his line follows the story ----------
+function chenStage(){const v=V();if(!v)return 'c1';if(v.ending)return 'end';
+ for(const [k,id] of [['c5','c5_open'],['c4','c4_open'],['c3b','c3_reveal'],['c3','c3_open'],['c2','c1_end']])if(v.seen[id])return k;return 'c1';}
+function chenLines(){const v=V(),st=chenStage(),out=[L(TEXT.chen[st])];
+ if(v?.slip&&v.seen.c3_open&&st!=='end')out.push(L(TEXT.chen[v.slip]));return out;}
+if(window.UI?.openShop){const os=window.UI.openShop;window.UI.openShop=function(){const r=os.apply(this,arguments);
+ try{const h=document.querySelector('#panel .card h2');if(h&&!document.querySelector('#panel .cbs-chen')){const p=document.createElement('div');p.className='cbs-chen';
+  p.innerHTML=chenLines().map(t=>'<p class="cbs-line"><span class="cbs-face" aria-hidden="true">'+(en()?'C':'陈')+'</span><b>'+(en()?'Mr. Chen':'陈叔')+'</b><span>'+esc(t)+'</span></p>').join('');h.after(p);}}catch(e){}
+ return r;};}
 // ---------- the tick: one beat at a time, only at a calm moment ----------
 let calmFor=0,last=Date.now();
 function tick(){
@@ -1221,7 +1473,8 @@ function tick(){
  if(!calm()){calmFor=0;return;}
  calmFor+=dt;if(calmFor<1.2)return;
  if(endingCheck(false))return;
- const id=nextBeat();if(id&&due(id)){calmFor=0;playBeat(id);}
+ const id=nextBeat();if(id&&due(id)){calmFor=0;playBeat(id);return;}
+ if(loreCheck())calmFor=0;
 }
 const style=document.createElement('style');
 style.textContent=
@@ -1235,11 +1488,12 @@ style.textContent=
 '.cbs-choice p{margin:6px 0 2px;font-weight:700}.cbs-choice button+button{background:#c98a3a}'+
 '#cbs-title{margin:8px auto 4px;max-width:340px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.72);color:#4a3a5c;font-size:13px;line-height:1.5;text-align:center}'+
 '#cbs-pill{position:relative;border:0;font:inherit;color:inherit;cursor:pointer}.cbs-dot{position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:#e8536b}'+
+'.cbs-chen{margin:4px 0 8px;padding:8px 10px;border-radius:12px;background:#fff6e8}.cbs-secrets ul{list-style:none;padding:0;margin:0}.cbs-secrets li{padding:4px 0;font-size:13px}.cbs-secrets li.locked{opacity:.6}'+
 '.cbs-chapters ol,.cbs-endings ul{list-style:none;padding:0;margin:0}.cbs-chapters li,.cbs-endings li{display:flex;flex-direction:column;padding:6px 0;border-bottom:1px solid rgba(0,0,0,.06)}'+
 '.cbs-chapters li.locked,.cbs-endings li.locked{opacity:.6}.cbs-chapters li span{font-size:12px}';
 document.head.appendChild(style);
 window.addEventListener('morrowwish-language-change',()=>setTimeout(()=>{refreshAll();if(document.querySelector('#panel.open .cbs-chapters'))openStory();},0));
 setInterval(tick,1000);
 setTimeout(refreshAll,0);
-window.CBStory={TEXT,open:openStory,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
+window.CBStory={TEXT,open:openStory,chenLines,chenStage,loreCheck,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
 })();

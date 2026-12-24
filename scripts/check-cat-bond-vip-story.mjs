@@ -37,6 +37,11 @@ ok(T.chapters.length === 5 && T.chapters.every(c => c.zh.name && c.zh.want && c.
 for (const e of ['A', 'B', 'C']) card(T.endings[e], 'ending ' + e);
 ok(T.choice && T.choice.zh.a && T.choice.zh.b && T.choice.en.a && T.choice.en.b, 'the 幽幽 choice in zh and en');
 ok(T.letters.length === 7, '7 daily letters');
+for (const r of ['home', 'sakura', 'creek', 'volcano', 'ruins']) { card(T.lore && T.lore[r], 'secret ' + r); ok(T.lore?.[r]?.zh?.next && T.lore?.[r]?.en?.next, 'secret ' + r + ' ends on a question'); }
+for (const k of ['c1', 'c2', 'c3', 'c3b', 'c4', 'c5', 'end', 'gave', 'kept']) ok(T.chen?.[k]?.zh && T.chen[k].en && T.chen[k].zh.length <= 40, '陈叔 line ' + k + ' in zh and en');
+ok(T.choice2?.zh?.a && T.choice2.en.b && T.echo?.gave?.zh?.text && T.echo?.kept?.en?.text, 'the wish-slip choice and its chapter-4 payoff');
+ok(/isSlip\?TEXT\.choice2/.test(src) && /id==='c4_reveal'&&v\.slip/.test(src), 'the chapter-2 choice is asked and echoed in chapter 4');
+
 T.letters.forEach((l, i) => ok(['befriend', 'fight'].includes(l.kind) && l.zh.body && l.zh.task && l.en.body && l.en.task, 'letter ' + (i + 1) + ' has a body, a task and a kind'));
 ok(T.beats.c1_open && JSON.stringify(T.beats.c1_open.zh).includes('20'), 'c1_open states the 20-kind goal');
 ok(!/柯琳|陈叔/.test('') && !/幽幽|焰焰|樱桃|蓝莓|星星/.test(JSON.stringify([T.beats.c1_open?.zh, T.beats.c1_note?.zh, T.beats.c1_end?.zh])), 'chapter 1 names no later cats');
@@ -76,6 +81,9 @@ if (API) {
   store.cats = [{ species: 'tangyuan' }, { species: 'youling' }];
   v.baseKey = { c5: 1 }; ok(!API.due('c5_end'), 'an old 幽幽 does not end chapter 5');
   store.cats.push({ species: 'youling' }); ok(API.due('c5_end'), 'a 幽幽 befriended in chapter 5 ends it');
+  ok(API.chenStage() === 'c1', '陈叔 starts on his chapter-1 line');
+  v.seen.c3_open = 1; v.seen.c3_reveal = 1; v.slip = 'gave'; v.ending = null;
+  const cl = API.chenLines(); ok(cl.length === 2 && cl[1] === T.chen.gave.zh, '陈叔 remembers the slip you gave after chapter 3 opens');
   store.cats = [{ species: 'tangyuan' }]; store.catchCount = 0;
   ok(API.due('c1_open') && !API.due('c1_note'), 'c1_open first, the note waits for the first befriend');
 }
