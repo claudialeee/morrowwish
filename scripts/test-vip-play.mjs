@@ -21,8 +21,8 @@ const SHARED=new Set(["morrowwish.language","mw:lang"]),SENTINEL="PUBLIC-SENTINE
 const SAVE_KEYS={"cat-bond":"catbond_save_v1","pawsibly-innocent":"pawsibly-innocent-save-v1","elsewhere":"elsewhere_life_gallery_v5",
   "flip-dash":"arcade-high-flip-dash","parcel-panic":"arcade-high-parcel-panic","pocket-aquarium":"mw:pocket-aquarium:best-v2","tiny-town":"morrowwish-audio-enabled"};
 // VIP Starbell keeps its own VIP-named keys (the Worker rewrites starbell_web_catbond_ to starbell_vip_catbond_), not mwvip:
-// ones, and its copy of the studio sound code reads the site-wide sound keys (STUDIO): those are reported apart and allowed,
-// and since every one of them is a public sentinel, a write to one still fails the run. Public Starbell saves are sentinels too.
+// ones, and its copy of the studio sound code reads the site-wide sound keys (STUDIO): those are reported apart and allowed
+// only as localStorage reads (any other call on one is unprefixed); they are public sentinels too. Public Starbell saves are sentinels.
 // VIP_ONLY games have no public run here.
 const VIP_OWN={starbell:/^(starbell_vip_|starbell-vip-|sb-vip-)/},VIP_ONLY=new Set(["starbell"]);
 const STUDIO=new Set(["morrowwish-audio-enabled","morrowwish-music-enabled","morrowwish-universal-fx","morrowwish-universal-music"]);
@@ -327,7 +327,7 @@ async function playStarbellFirst(page,touch){
   // firstWin is written when the win card shows (win-card.mjs), a moment after the fight object is done.
   await page.waitForFunction(()=>!!window.State?.S?.vipRpg?.firstWin,null,{timeout:15000}).catch(()=>{});
   const won=await S();
-  if(!won.firstWin)throw new Error("starbell: fight 1 not won in 150 s ("+JSON.stringify(won)+")");
+  if(!won.firstWin)throw new Error("starbell: fight 1 not won (no firstWin; lost, or still on after 150 s) ("+JSON.stringify(won)+")");
   await tap(page,page.locator(".rc-go").first(),touch);await page.waitForTimeout(1500);
   const progress=await S();
   return {storageKey:"starbell_vip_catbond_save_v1",progress,async restored(p){
@@ -456,7 +456,9 @@ try{
       const keyOf=t=>t.split(":").slice(2).join(":");
       res.storageKeys=[...new Set(trace.map(keyOf))].sort();
       if(mode==="vip"){
-        res.unprefixed=res.storageKeys.filter(k=>!vipOwned(slug,k)&&!SHARED.has(k)&&!(VIP_OWN[slug]&&STUDIO.has(k)));
+        // VIP_OWN games may only READ the studio sound keys from localStorage; any other call on one counts as unprefixed.
+        const readOnly=k=>trace.every(t=>keyOf(t)!==k||t==="local:getItem:"+k);
+        res.unprefixed=res.storageKeys.filter(k=>!vipOwned(slug,k)&&!SHARED.has(k)&&!(VIP_OWN[slug]&&STUDIO.has(k)&&readOnly(k)));
         if(VIP_OWN[slug])res.studioShared=res.storageKeys.filter(k=>STUDIO.has(k));
         res.publicChanged=await page.evaluate(([l,s,v])=>[...l.filter(k=>window.__mwRaw.get.call(localStorage,k)!==v),...s.filter(k=>window.__mwRaw.get.call(sessionStorage,k)!==v).map(k=>"session:"+k)],[PUBLIC_SENTINELS,SESSION_SENTINELS,SENTINEL]);
       }else res.vipKeys=res.storageKeys.filter(k=>k.startsWith("mwvip:"));
