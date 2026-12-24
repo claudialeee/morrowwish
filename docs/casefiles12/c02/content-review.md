@@ -28,3 +28,5 @@ Round 2 of the same pass (review and verify follow-up):
   - Q3B2: 王三 now shouts back that 孙五 could have heard those words while doing the killing himself. 孙五's own story no longer settles it. The key now needs 甲本's route question, the grass-stalk habit and "缓几天".
 - Act-2 tell on the culprit: 王三's "也刷得锃亮" is gone from act 2 乙本. The shine now shows on the fly-covered blade in act 3 乙本.
 - 孙五 is kept hot: 阿秀 saw him head west with a sickle in the afternoon (act 2 甲本). The village-gossip line is gone.
+
+- Round 3: the bloody shirt in act 2 甲本 is now 阿秀's own, soaked when she held 陈二 at the roadside, so washing it is natural. Sight lines are consistent: 孙五 went west along the 渠埂, not the road, and the ditch is half a person below the road with waist-high weeds on the bank. That hid him from the willow the whole afternoon (act 2 甲本, act 3 乙本 confession, 结案).

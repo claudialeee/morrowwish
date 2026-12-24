@@ -18,3 +18,4 @@ Round 2 (after the fresh split-reader verify: 24/24 right, one-book-sure 6 -> 2,
 - Act 1 now has no glass bottle and no bright sun. 甲一幕 says only that 窦三 showed off the new wine. The scene drops "晴天". "日头还没到正南" moved from 乙一幕 to 乙三幕 (foreshadow label updated). The bottle first shows on the sill in 乙二幕. "一早就出了大日头" and "一只灌满新酒的洋瓶" are in 甲三幕.
 - Stick lead: "从墙根到小路两丈宽" and "早上站在路边浇透" moved from 甲二幕 to 甲三幕, so in act 2 the stick can reach and nothing rules it out. 二-甲本-1 got new wrong options (stick too short, bottle blocks the window, gap fits only a finger) that the act-1/2 cards refute. 三-甲本-2 swaps its "too short" option for "bottle blocks the gap".
 - Lengths: L=3, S=2.
+- Round 3: in 乙二幕, the motive line "倒像你早知道这屋里要起火" became "如今窦三那杆枪真叫火点响了，这话说出来，倒像你早知道那杆枪要走火" (the shot was fired by fire, nothing in the room burned; same motive).

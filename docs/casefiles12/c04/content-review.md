@@ -21,3 +21,4 @@ Input: the split-reader re-measure (staging measure/c04-p1, c04-p2). All 4 playe
   - Act 1 甲: 古长青 now says he was sleeping off drink in his room, not working in the back yard. The old wording invited the "back yard, back exit" guess.
   - Act 2 乙 now plants 巡官手下就这俩人 and the 巡官 staying in the station both days (守在所里等信儿). The 二-甲本-2 explain and needs use both.
   - The act 3 乙 card was trimmed to 449 characters to stay under the pack limit (450).
+- Round 3: the 结案 drops "钱庄催得紧", which no card plants; it now says only what act 3 乙 plants (欠钱庄三百大洋，早过了期).

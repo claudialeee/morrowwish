@@ -16,3 +16,4 @@ Play-test: both pairs cleared 邢三 in act 2 (孙嫂's full-night alibi, the lo
   - 第三幕甲本 card: the 差役 say that when he was asked nicely what he saw that night, 秦二 only claimed it was too dark to remember. On 巧儿's own card, soft questioning now fails.
   - 第三幕甲本 card: the last paragraph now says that once the 拶子 is out in court, she cannot hide that she was awake anyway. Saying it no longer costs her anything extra.
   - 第三幕乙本 card: the 井台 story itself now shows the trait: "他一急，扯着嗓子就把你屋里的事嚷了出来". The trait now rides on the story players already pass on aloud. D still depends on that 乙本 line. The explain and needs are updated to match.
+- Round 3: took the 差役's "好声好气问他…只推说天黑记不清" line back off the 第三幕甲本 card, because with it 甲 alone could rule out C. C stays possible from 甲's book. Only 孙嫂's account (秦二 blurts when angry, and begging makes him grip tighter) settles D over C. The explain is updated to match.

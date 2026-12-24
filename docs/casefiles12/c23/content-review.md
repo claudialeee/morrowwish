@@ -27,3 +27,4 @@ The verify run still settled "the body is not 丁三" in act 2. One reader said 
 - Q2B1: the key no longer carries the partner's facts ("认不定，那夜谁也没见着席子里的脸").
 - Q3A1 and Q3B2: both now hang on 阿贵's slippery grip plus 老孟's rule. The final key was cut to "是芦苇荡里那个漂子，丁三还活着", so it no longer spells out the evidence.
 - Ending and foreshadow payoffs were updated to match. Option lengths are now L=1, S=2.
+- Round 3 (review + verify r2): Q1A1 could be answered from 甲本 alone, so it now asks whether the 松树底下 bones are the body buried that night; the key needs 乙's 草席 lines. In act 2 the white, wrinkled hand is gone (阿贵's slippery grip stays), and 韩六 keeps the mat closed by seizing the moment when 何氏 nearly faints ("大嫂子都站不住了"). The smell now fits a stinking floater: a north wind blows from behind 何氏 onto the river, so she only smells river mud. The 结案 was updated to match.
