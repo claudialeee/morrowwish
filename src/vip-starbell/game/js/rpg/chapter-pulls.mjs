@@ -41,14 +41,14 @@ export const ENDING_SCENE="epilogue:E-03";
 export const ENDINGS=Object.freeze({
  dim:Object.freeze({min:0,title:["结局一 · 门外的一声","Ending 1 · One note at the gate"],text:["六地的猫都回了家。暮铃攥着你给的钥匙，在门口站了好久，才轻轻走进来。你们之间那七年，还有好多回声没听过。她把多带的一罐罐头推给你：「没关系。我们慢慢听。」","Every cat in the six lands is home. Luna holds the key you gave her and stands at the gate a long while before she steps in. So many Echoes of your seven years are still unheard. She pushes her spare can towards you. \"It's all right. We'll listen slowly.\""]}),
  home:Object.freeze({min:4,title:["结局二 · 回家","Ending 2 · Home"],text:["六地的猫都回了家。暮铃用你给的钥匙进了花园，和你在铃架下坐了一下午，说起你们听过的那些从前。还没听的几段，她说：「明天接着听。」","Every cat in the six lands is home. Luna lets herself into the garden with the key you gave her and sits with you under the bell frame all afternoon, talking over the Echoes you have heard. The ones still unheard? \"Tomorrow,\" she says."]}),
- true:Object.freeze({min:8,title:["真结局 · 花园里的两声","True ending · Two notes in the garden"],text:["八段从前，你们一段不落地听完了。第二天一早，暮铃用你给的钥匙推开花园的门，你摇了一下小铃——叮。她的铃坠，回了一声。她笑了：「说好的，这次你来摇，我来答。」","You two have heard all eight Echoes, every one. Next morning Luna opens the garden gate with the key you gave her, You shake your little bell. Ding. Her pendant answers. She smiles. \"Like we promised. This time you ring, and I answer.\""]})
+ true:Object.freeze({min:8,title:["真结局 · 花园里的两声","True ending · Two notes in the garden"],text:["八段从前，你们一段不落地听完了。第二天一早，暮铃用你给的钥匙推开花园的门，你摇了一下小铃——叮。她的铃坠，回了一声。她笑了：「说好的，这次你来摇，我来答。」","You two have heard all eight Echoes, every one. Next morning Luna opens the garden gate with the key you gave her. You shake your little bell. Ding. Her pendant answers. She smiles. \"Like we promised. This time you ring, and I answer.\""]})
 });
 export const ECHO_TOTAL=8;
 export function endingFor(heard){const n=heard|0;return n>=ENDINGS.true.min?"true":n>=ENDINGS.home.min?"home":"dim";}
 // What the player still has to hear, shown on every chapter card, the ending card and the title.
 // ready: the next Echo can be heard now (its scene is done), so the line says where instead of when.
 export function echoLine(heard,next,isZh,ready=false,ended=false){const n=Math.max(0,Math.min(ECHO_TOTAL,heard|0)),left=ECHO_TOTAL-n;
- const base=isZh?"暮铃还记得 "+n+"/"+ECHO_TOTAL+" 段旧事":"Luna remembers "+n+"/"+ECHO_TOTAL+" old days";
+ const base=isZh?"你们一起听回了 "+n+"/"+ECHO_TOTAL+" 段旧事":"You two have heard "+n+"/"+ECHO_TOTAL+" old days again";
  const daily=ended?(isZh?" · 回花园，暮铃每天会说起一件你们一起经历的事":" · back in the garden, Luna brings up one day you shared, each day"):"";
  if(!left)return base+(isZh?" · 真结局已解锁":" · true ending unlocked")+daily;
  const tail=isZh?" · 听齐了，结局会不一样":" · hear them all and the ending changes";
