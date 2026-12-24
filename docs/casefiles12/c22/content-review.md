@@ -13,8 +13,8 @@ Method. Each round used three new readers who had never seen the case. Each one 
 | r6 | 折狱 | L6 L12 (一幕甲2, the blood-age question); 21:33 | Ash asymmetry at the kiln door; secrecy order moved to the well |
 | r7 | 折狱 | Outline: L6 (二幕乙1), L16 (一幕乙2), 21:33 telegraphing. Final: 2 of 3 had 0 FAIL; one had L16/L10 | 王五 no longer flagged; 二幕乙1 keyed to the person hiding the head; recall questions replaced; timeline 「昨天夜里」; the 28-case cover kept |
 | r8 | 折狱 | Outline: L2 (the 「三五天」 reason), 15:24 (一幕乙2 recall); one reader 0 FAIL. Final: 0 FAIL from all 3 (appeal 4, 4, 3) | 一幕乙2 became the secrecy test; narrator giveaway 「头在冷灰里埋着」 removed; uncle's source for the ten days; dawn summons given a reason |
-| r9 | 折狱 | see below | |
+| r9 | 折狱 | L12 (the jail test of 胡成 proves nothing; 4 of 6 readers) | Jail test cut; new 一幕乙2 on why the body is in the very well 胡成 named; 二幕甲2 key no longer a tautology |
+| final (takeover) | 折狱 | Built text, 3 fresh readers: 2, 3 and 4 small FAILs (appeal 4, 4, 4); no L11/L14/L15/L16 FAIL; all three list the departures as needed for two players | Head face kept by the dry ash; 疑着胡成 to 不信是胡成干的; reveal semicolon; motive key; silly 一幕甲2 distractor replaced. No further rounds (round cap) |
 
-r9 result: (pending)
 
 Automated checks on the shipped text: `casefiles12-pack` reports 0 warnings, and `check-casefiles12-content` passes for all 12 shards (options, form, length, card-run, same-answer, docs and inline-quote).
