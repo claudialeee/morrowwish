@@ -8,6 +8,6 @@ Source: 改编自《奥斯卡·布罗茨基案》 (R. Austin Freeman, 1912). It 
 - Built round 1: FAIL 5/1/4 (fun 3/4/3). Timeline, the tea quote, stems naming the culprit, no "who" question, ending-only facts, option length. Fixed.
 - Built round 2: FAIL 3/3 (11/12 each, fun 4). The weapon was not forced, and the final key was the unique longest option. Fixed: the big scale's round iron weight is described on the card, the crock stone is flat and edged, and the final options were re-cut.
 - Built round 3: PASS / FAIL 1 / PASS (12/12 each, fun 4/4/4). The FAIL was Act 3 乙1 having two dead distractors. Fixed: four 祁 evidence options, only the wet patched boots proving the path. Shared nits fixed: the door stayed shut, train direction, the glasses case, sawdust in the hair, no snow on the card, who owns the 戥子.
-- Re-check by one fresh reader: see the CASE-STATUS log.
+- Re-check by one fresh reader: PASS 12/12, fun 4. Adversarial review round 1 found the 7-8 minute walk timed from the station, not the crossing: the 甲 card now times crossing to curve, and the final explain compares it with the coal train at the curve about 9:06-9:07.
 
-Option length (per-case cap, /tmp/cf-length-rule-note.txt): the key is the unique longest in 1 question (Act 1 甲2) and the unique shortest in 2 (Act 2 乙1, Act 3 甲1). Total 3, within the cap. The packer and the old content check still flag Act 1 甲2 under the retired per-question ban.
+Option length (per-case cap, /tmp/cf-length-rule-note.txt): the key is the unique longest in 1 question (Act 1 甲2) and the unique shortest in 2 (Act 2 乙1, Act 3 甲1). Total 3, within the cap. The old per-question content check still flags all three, and the packer warns on Act 1 甲2, under the retired per-question ban.
