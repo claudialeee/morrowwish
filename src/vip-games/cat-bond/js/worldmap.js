@@ -299,7 +299,8 @@
     if(!world||world.region.id!=='volcano')return;
     const trail=legendaryTrail();
     if(!trail.active||trail.done||!trail.clues.every(Boolean)||world.spawns.some(s=>s.tracked))return;
-    let s=world.spawns.find(s=>s.sp==='jinwu'&&s.cd<9999&&Math.hypot(s.x-world.px,s.y-world.py)<280);
+    // A VIP story 焰焰 already roaming here is adopted wherever it is, so a completed trail never adds a second one.
+    let s=world.spawns.find(s=>s.sp==='jinwu'&&s.cd<9999&&(s._storySeed||Math.hypot(s.x-world.px,s.y-world.py)<280));
     if(!s){const x=Math.min(WORLD_W-150,world.px+190),y=Math.max(120,Math.min(WORLD_H-120,world.py+35));
       s={sp:'jinwu',x,y,homeX:x,homeY:y,cd:0,bob:0,face:1,stride:0,pace:.5,encounterRoll:Math.random()};world.spawns.push(s);}
     s.tracked=true;s.level=window.Battle?.CaptureBattle?.previewWildLevel({...window.GameData.speciesById('jinwu'),encounterRoll:s.encounterRoll},'volcano',window.UI?.getPreferredBattleTeam?.())||9;
@@ -532,6 +533,16 @@
       }
     } catch(e) { /* floor is best-effort; never block region build */ }
 
+    // VIP story: while a chapter waits for its key cat (樱桃 in 樱花林 after c2_reveal, ...), one more roamer is that
+    // cat, so a random roll never gates the chapter end. It is ADDED (no existing roamer is re-skinned, so the counter
+    // floor, the first-battle seed and every boss copy stay), near the entry like the tracked 焰焰, so the legendary
+    // trail adopts it instead of adding a second 焰焰. Spawn choice only; its level is rolled just below; the fight is untouched.
+    try {
+      var storyCat = window.CBStory && window.CBStory.wantCat && window.CBStory.wantCat(id);
+      if (storyCat && pool.indexOf(storyCat) >= 0 && !spawns.some(function(s0){ return s0.sp === storyCat; })) {
+        spawns.push(storySpawn(storyCat, WORLD_W * 0.12, WORLD_H * 0.5));
+      }
+    } catch (_) { /* story is best-effort; never block region build */ }
     // One encounter roll per visit, shared by map, preparation and combat.
     for(const s of spawns){s.encounterRoll=Math.random();const species=window.GameData.speciesById(s.sp);s.level=window.Battle?.CaptureBattle?.previewWildLevel({...species,encounterRoll:s.encounterRoll},id,window.UI?.getPreferredBattleTeam?.()||roster.slice(0,5))||1;}
     // Place local finds at recognizable permanent spots; no boxes randomly
@@ -546,7 +557,8 @@
         kind:nativeFinds[j][0],find:nativeFinds[j],bob:j*.85});
     }
     const secretId=id+'_secret';
-    nodes.push({id:secretId,x:WORLD_W*.22,y:WORLD_H*.5+(r.difficulty-3)*23,
+    // 阳光花园's secret sits inside the first view (a 320 px phone sees x 56-376 at the start); others keep their spot.
+    nodes.push({id:secretId,x:id==='home'?300:WORLD_W*.22,y:id==='home'?WORLD_H*.5+110:WORLD_H*.5+(r.difficulty-3)*23,
       taken:prog.nodes.includes(secretId),kind:'secret',bob:0});
     // A different duo memory in every region, unlocked by friendship.
     const duoId=id+'_duo';
@@ -586,6 +598,31 @@
     // seed explored fraction already achieved (so the bar reflects saved progress)
     world.baseExplored = prog.explored || 0;
     ensureTrackedEmber();
+  }
+
+  // VIP story: a roamer of species `spId`, ~240 px ahead-and-below (px,py): inside the legendary trail's 280 px adoption
+  // radius, and clear of the secret relic that sits straight ahead of the entry (WORLD_W*.22, about the entry height).
+  function storySpawn(spId, px, py) {
+    // Mirrored away from an edge instead of clamped, so it always lands ~240 px from the player (never inside the 56 px encounter reach).
+    var x = px + 190 > WORLD_W - 150 ? px - 190 : px + 190, y = py + 145 > WORLD_H - 120 ? py - 145 : py + 145;
+    return { sp: spId, x: x, y: y, homeX: x, homeY: y, cd: 0, bob: Math.random() * 6.28, face: 1,
+      stride: Math.random() * 6, pace: .5 + Math.random() * .5, _storySeed: true };
+  }
+  // VIP story: make sure one roaming cat of species `spId` is in the current region (idempotent). Adds one roamer
+  // next to the player when the chapter turns mid-visit (or the region was cleared). Same level roll as buildRegion.
+  function ensureStoryCat(spId) {
+    if (!world || mode !== 'region' || !spId) return false;
+    if ((world.region.speciesPool || []).indexOf(spId) < 0) return false;
+    if (world.spawns.some(function(s0){ return s0.sp === spId && s0.cd < 9999; })) return false;
+    var species = window.GameData.speciesById(spId); if (!species) return false;
+    var s = storySpawn(spId, world.px, world.py);
+    var roster = (window.State && window.State.S && window.State.S.cats) || [];
+    s.encounterRoll = Math.random();
+    s.level = (window.Battle && window.Battle.CaptureBattle && window.Battle.CaptureBattle.previewWildLevel &&
+      window.Battle.CaptureBattle.previewWildLevel(Object.assign({}, species, { encounterRoll: s.encounterRoll }), world.region.id,
+        (window.UI && window.UI.getPreferredBattleTeam && window.UI.getPreferredBattleTeam()) || roster.slice(0, 5))) || 1;
+    world.spawns.push(s);
+    return true;
   }
 
   function update(dt) {
@@ -1125,6 +1162,13 @@
     for(var j=0;j<w.nodes.length;j++){
       var n=w.nodes[j];if(n.taken)continue;
       drawWorldRelic(ctx,n,w.region.id,t);
+      if(n.kind==='secret'&&window.CBStory?.cueLore?.(w.region.id)){
+        // VIP story cue: a dashed white pulsing ring (not the gold wild-cat ring) and a sparkle on the place's secret relic (canvas only, no new art).
+        const p=.5+.5*Math.sin(t*4);ctx.save();ctx.strokeStyle='rgba(255,255,255,'+(.5+.4*p).toFixed(2)+')';ctx.lineWidth=3;ctx.setLineDash([7,6]);
+        ctx.beginPath();ctx.arc(n.x,n.y+2,30+6*p,0,Math.PI*2);ctx.stroke();
+        if(n!==trailTarget){ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff3b0';ctx.fillText('✨',n.x,n.y-40-4*p);}
+        ctx.restore();
+      }
       if(n===trailTarget){ctx.save();ctx.fillStyle='#fff0a8';ctx.strokeStyle='#6d461c';ctx.lineWidth=2;ctx.font='bold 24px system-ui';ctx.textAlign='center';ctx.strokeText('★',n.x,n.y-38);ctx.fillText('★',n.x,n.y-38);ctx.restore();}
     }
 
@@ -1340,6 +1384,7 @@
     trackEmber: trackEmber,
     refreshUnlocks: refreshUnlocks,
     getRegionSpawnWeights: getRegionSpawnWeights,
+    ensureStoryCat: ensureStoryCat,
     regionById: regionById,
     REGIONS: REGIONS,
     get currentRegion() { return cur; },
@@ -1348,6 +1393,6 @@
     get mode() { return mode; },
     // read-only view of the current region's roaming spawns (species id + encounter level + any
     // counter-seed mark) — for the counter-floor regression test + telemetry. Never mutate via this.
-    get spawns(){ return world && Array.isArray(world.spawns) ? world.spawns.map(function(s){ return {sp:s.sp, level:s.level, x:s.x, y:s.y, tracked:!!s.tracked, counterSeed:s._counterSeed||null}; }) : []; },
+    get spawns(){ return world && Array.isArray(world.spawns) ? world.spawns.map(function(s){ return {sp:s.sp, level:s.level, x:s.x, y:s.y, tracked:!!s.tracked, counterSeed:s._counterSeed||null, storySeed:!!s._storySeed, consumed:s.cd>=9999}; }) : []; },
   };
 })();
