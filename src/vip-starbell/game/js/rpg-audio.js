@@ -40,7 +40,7 @@ async function loadRecorded(id){const premium=await loadPremium(id);if(premium)r
 
 const key='starbell-vip-rpg-audio-v1',/* the VIP name the Worker already served this under (vip-access.js), so existing choices stay */clamp=n=>Math.max(0,Math.min(1,Number(n)||0));
 let prefs={enabled:true,music:.65,fx:.8};
-try{const old=JSON.parse(localStorage.getItem(key)||'null');if(old)prefs={enabled:old.enabled!==false,music:typeof old.music==='number'?clamp(old.music):.65,fx:typeof old.fx==='number'?clamp(old.fx):.8};else prefs.enabled=localStorage.getItem('morrowwish-music-enabled')!=='0';}catch{}
+try{const old=JSON.parse(localStorage.getItem(key)||'null');if(old)prefs={enabled:old.enabled!==false,music:typeof old.music==='number'?clamp(old.music):.65,fx:typeof old.fx==='number'?clamp(old.fx):.8};else{prefs.enabled=localStorage.getItem('morrowwish-music-enabled')!=='0';localStorage.setItem(key,JSON.stringify(prefs));/* first run: carry the site choice over once, then VIP keeps its own */}}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(prefs));}catch{}}
 let ctx,bus,ambBus,active=null,pending=null,serial=0,desired='title',unlocked=false,hidden=document.hidden,paused=false,blocked=false,unavailable=false,duckUntil=0,amb=null,ambId='',ceremony=null,root=null,seen=new Set(),lastFx,ambientTick=0,cache=new Map(),started=false,renderQueue=Promise.resolve(),stopped=false,visualCeremony='',supportSeen=new Set(),supportRoot=null,voiceNodes=new Set(),lastErrorAt=0,cinematicVoiceNodes=new Set(),lastSceneKey='',lastNarrativeRevision=-1,lastCompleted=0,lastSanctuaries=new Set(),lastEvidence=new Set(),lastBattle=null,retiring=null,musicSources=new Set(),foleyNodes=new Set(),performedVisual=new Set(),cacheBytes=new Map();
 const regions=score.regions;

@@ -32,4 +32,13 @@ check('no VIP Starbell file writes a public sound key (settings dock fallbacks a
  const rpg=read('js/rpg-audio.js');assert.match(rpg,/const key='starbell-vip-rpg-audio-v1'/,'RPG music prefs under the VIP name the Worker already serves');
  const gs=read('_shared/game-settings.js');assert.match(gs,/starbell-vip-universal-music/);assert.match(gs,/starbell-vip-universal-fx/);
 });
+check('RPG music prefs pin the carried-over site choice on first load, so a later public toggle never reaches VIP',()=>{
+ const lines=read('js/rpg-audio.js').split('\n'),i=lines.findIndex(l=>l.startsWith("const key='starbell-vip-rpg-audio-v1'"));assert.ok(i>=0);
+ const boot=lines.slice(i,i+3).join('\n')+'\n;globalThis.out=prefs;';
+ const run=st=>{const ls={getItem:k=>k in st?st[k]:null,setItem:(k,v)=>{st[k]=String(v)}};const c={localStorage:ls};vm.runInNewContext(boot,c);return c.out;};
+ const st={'morrowwish-music-enabled':'0'};assert.equal(run(st).enabled,false,'site mute carried over');
+ assert.ok(st['starbell-vip-rpg-audio-v1'],'VIP key written on first load');
+ st['morrowwish-music-enabled']='1';assert.equal(run(st).enabled,false,'a later public change does not reach VIP');
+ assert.equal(st['morrowwish-music-enabled'],'1','public key untouched');
+});
 console.log('sound-keys: '+n+' checks passed');
