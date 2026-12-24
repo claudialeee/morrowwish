@@ -665,7 +665,6 @@ var LongWayStoryApi = (function () {
       var c = arr(y.caught).length, key = !c ? 'quiet' : c >= 5 ? 'full' : !y.lanternHome ? 'nolantern' : null;
       if (key) lines.push(pick(ECHO[key], d));
     }
-    if (ARC_AM[d]) lines.splice(1, 0, ARC_AM[d]);
     lines = lines.concat(questMorning(P));
     return { chapter: chapter(d), lines: lines };
   }
@@ -695,7 +694,6 @@ var LongWayStoryApi = (function () {
     lines = lines.concat(ql);
     if (lines.length > 5) lines = lines.slice(lines.length - 5);
     // the arc's reveal and cliffhanger always close the evening; the how-the-day-went and resident lines make room first
-    lines = lines.concat(arcEvening(d, P));
     return { chapter: chapter(d), lines: lines };
   }
 
@@ -774,7 +772,8 @@ var LongWayStoryApi = (function () {
     Object.keys(ARC_AM).forEach(function (k) { add(ARC_AM[k]); });
     Object.keys(ARC_PM).forEach(function (k) { ARC_PM[k].forEach(add); });
     Object.keys(ENDINGS).forEach(function (k) { add(ENDINGS[k].name); add(ENDINGS[k].line); });
-    Object.keys(TEASE).forEach(function (k) { if (out.indexOf(TEASE[k]) < 0) add(TEASE[k]); });
+    var seenT = {};
+    Object.keys(TEASE).forEach(function (k) { if (!seenT[TEASE[k].en]) { seenT[TEASE[k].en] = 1; add(TEASE[k]); } });
     Object.keys(ENDINGS).forEach(function (k) { add(ENDINGS[k].after); });
     add(EPILOGUE);
     Object.keys(ECHO).forEach(function (k) { ECHO[k].forEach(add); });
