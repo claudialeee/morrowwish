@@ -25,11 +25,26 @@ const SESSION_SENTINELS=["mw:play-feedback-session:flip-dash","morrowwish-sessio
 const tap=async(page,loc,touch)=>{await loc.waitFor({state:"visible",timeout:20000});await (touch?loc.tap():loc.click());};
 // Game-specific play: drive real UI input until the game writes its own save, and a reload check that the
 // game read it back. Read-only page state is used only to locate targets and verify outcomes.
-// VIP Pawsibly is the real-time "Act innocent" game (act.js). Real keyboard play: steer tile by tile to every fish, then every
-// item, then the cat flap; let go of every key while seen (or a sighting is pending) until the owner believes the cat. A caught or
-// timed-out run is retried with the real Retry button (up to 6 runs) until the cat escapes, which saves best stars and unlocks
-// room 2. The reload check opens the real Menu and reads the room list the game built from its save.
-async function playPawsiblyAct(page){
+// VIP Pawsibly is the real-time "Act innocent" game (act.js). A fresh save opens room 1 on the guided first minute (walk, freeze,
+// steal), where only the glowing target reacts and the clock is frozen, so the run first plays it as a new player does: tap (touch)
+// or click (desktop) the glowing tile, and tap the real Freeze button when the guide waits for it. Then real keyboard play: steer
+// tile by tile to every fish, then every item (not in a fish-only room, where walking never knocks one), then the cat flap; let go
+// of every key while seen (or a sighting is pending) until the owner believes the cat. A caught or timed-out run is retried with
+// the real Retry button (up to 6 runs) until the cat escapes, which saves best stars and unlocks room 2; a run still going after
+// 110 s fails with its state, never by clicking a Retry button that is not on screen. The reload check opens the real Menu and
+// reads the room list the game built from its save.
+async function pawsiblyTutorial(page,touch,T,tut,last){
+  if(tut.wait){const fb=page.locator("#freezeBtn");if(await fb.isEnabled())await tap(page,fb,touch);return last}
+  if(tut.step==="freeze"&&tut.turned)return last; // the owner looks, then turns away on its own
+  const walk=await page.evaluate(t=>eval(t).walk(),T),d=walk?.dest;
+  if(d&&Math.floor(d.x)===tut.target.x&&Math.floor(d.y)===tut.target.y)return last; // already walking there
+  if(Date.now()-last<2500)return last;
+  const pt=await page.evaluate(([x,y])=>{const r=document.getElementById("board").getBoundingClientRect(),tall=document.documentElement.classList.contains("pi-tall");
+    return tall?{x:r.left+y/7*r.width,y:r.top+x/10*r.height}:{x:r.left+x/10*r.width,y:r.top+y/7*r.height}},[tut.target.x+.5,tut.target.y+.5]); // portrait boards are drawn transposed
+  if(touch)await page.touchscreen.tap(pt.x,pt.y);else await page.mouse.click(pt.x,pt.y);
+  return Date.now();
+}
+async function playPawsiblyAct(page,touch){
   const T="window.__PAWSIBLY_TEST__";
   const bfs=(grid,from,goal)=>{const W=grid[0].length,H=grid.length,k=(x,y)=>y*W+x,prev=new Map([[k(from.x,from.y),-1]]),q=[from];let end=null;
     while(q.length){const p=q.shift();if(goal(p)){end=p;break}for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n={x:p.x+dx,y:p.y+dy};
@@ -37,13 +52,14 @@ async function playPawsiblyAct(page){
     if(!end)return null;const path=[];let c=k(end.x,end.y);while(c!==-1){path.unshift({x:c%W,y:Math.floor(c/W)});c=prev.get(c)}return path};
   let held=null;const hold=async key=>{if(held===key)return;if(held)await page.keyboard.up(held);held=key;if(key)await page.keyboard.down(key)};
   for(let run=0;run<6;run++){
-    const t0=Date.now();
+    const t0=Date.now();let s=null,tapped=0;
     while(Date.now()-t0<110000){
-      const s=await page.evaluate(t=>{const g=eval(t).getState(),C=eval(t).cfg,sw=g.fish.every(f=>f.taken)&&g.items.every(i=>i.state==="broken");
+      s=await page.evaluate(t=>{const g=eval(t).getState(),C=eval(t).cfg,sw=g.fish.every(f=>f.taken)&&g.items.every(i=>i.state==="broken");
         return {done:g.done,result:g.result&&{kind:g.result.kind,stars:g.result.stars},seen:g.seen,pending:g.pending,watch:g.owner.watch,time:g.time,got:g.got,cat:{x:g.cat.x,y:g.cat.y},door:g.door,grid:g.grid.map(r=>r.join("")),
-          short:Math.max(0,Math.ceil(C.stars[0]/C.flap)-g.score-(sw?C.timeBonus*Math.max(0,Math.floor(C.time-g.time)):0)),
-          fish:g.fish.filter(f=>!f.taken).map(f=>({x:f.x,y:f.y})),items:g.items.filter(i=>i.state==="shelf").map(i=>({x:i.x,y:i.y,shelf:i.shelf}))}},T);
+          short:Math.max(0,Math.ceil(C.stars[0]/C.flap)-g.score-(sw?C.timeBonus*Math.max(0,Math.floor(C.time-g.time)):0)),tut:eval(t).tutorial(),
+          fish:g.fish.filter(f=>!f.taken).map(f=>({x:f.x,y:f.y})),items:C.fishOnly?[]:g.items.filter(i=>i.state==="shelf").map(i=>({x:i.x,y:i.y,shelf:i.shelf}))}},T);
       if(s.done){await hold(null);if(s.result.kind==="escape")return actProgress(page,s.result);break}
+      if(s.tut&&!s.tut.done){await hold(null);tapped=await pawsiblyTutorial(page,touch,T,s.tut,tapped);await page.waitForTimeout(150);continue}
       if(s.seen||s.pending!==null||s.watch){await hold(null);await page.waitForTimeout(60);continue}
       const ct={x:Math.floor(s.cat.x),y:Math.floor(s.cat.y)};
       let goals=s.fish.length?s.fish.map(f=>({x:f.x,y:f.y,shelf:false})):s.items;
@@ -54,7 +70,9 @@ async function playPawsiblyAct(page){
       const w=best.p.length>1?{x:best.p[1].x+.5,y:best.p[1].y+.5}:{x:best.g.x,y:best.g.y},dx=w.x-s.cat.x,dy=w.y-s.cat.y;
       await hold(Math.abs(dx)>Math.abs(dy)?(dx>0?"ArrowRight":"ArrowLeft"):(dy>0?"ArrowDown":"ArrowUp"));await page.waitForTimeout(40);
     }
-    await hold(null);await page.locator("#retryResult").click();await page.waitForTimeout(400);
+    await hold(null);
+    if(!s?.done)throw new Error("pawsibly act: run "+(run+1)+" not over after 110 s ("+JSON.stringify({tut:s?.tut&&{step:s.tut.step,wait:s.tut.wait,turned:s.tut.turned},time:s?.time,got:s?.got,short:s?.short,cat:s?.cat})+")");
+    await tap(page,page.locator("#retryResult"),touch);await page.waitForTimeout(400);
   }
   throw new Error("pawsibly act: no escape in 6 runs");
 }
@@ -145,7 +163,7 @@ const PLAY={
   },
   async "pawsibly-innocent"(page,touch,mode){
     await page.waitForFunction(()=>!!window.__PAWSIBLY_TEST__,null,{timeout:30000});
-    if(mode==="vip")return playPawsiblyAct(page);
+    if(mode==="vip")return playPawsiblyAct(page,touch);
     const keys=["ArrowRight","ArrowRight","ArrowUp","ArrowLeft","ArrowDown","ArrowDown","ArrowDown","ArrowDown","ArrowRight","ArrowRight","ArrowRight","ArrowRight","ArrowRight","ArrowUp","ArrowDown","ArrowRight","ArrowRight"];
     for(const k of keys){
       if(await page.evaluate(()=>window.__PAWSIBLY_TEST__.getState().done))break;
