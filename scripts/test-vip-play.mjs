@@ -1,7 +1,8 @@
-// Real play of the VIP and public versions of the isolated games: each run plays until the game itself saves
-// progress, reloads, and checks the game restored it. VIP runs also prove isolation: every storage call reaching
-// Web Storage is mwvip: (or a shared language key), pre-seeded public saves stay untouched, nothing loads from
-// outside /vip/content/<slug>/, and nothing is posted to /api/.
+// Real play of the VIP and public versions of the isolated games (and VIP Starbell when named): each run plays until the
+// game itself saves progress, reloads, and checks the game restored it. VIP runs also prove isolation: every storage call
+// reaching Web Storage is mwvip: (or a shared language key; VIP Starbell: its VIP-named keys, plus reads of the four studio
+// sound keys, see VIP_OWN), pre-seeded public saves stay untouched, nothing loads from outside /vip/content/<slug>/, and
+// nothing is posted to /api/. A run with no rows (every pick skipped) fails.
 // Env: PLAY_ORIGIN (default http://127.0.0.1:8791), MW_VIP_DEV_CODE or VIP_LOCAL_CODE (VIP login: the code the local harness was started with; never printed),
 // PLAY_MODES=vip,public  PLAY_GAMES=<slugs> (default: the isolated games; starbell runs only when named)  PLAY_VIEWS=desktop,390,320  PLAY_LANGS=en,zh  PLAY_OUT=test-results/vip-play
 import fs from "node:fs";
@@ -41,7 +42,7 @@ const tap=async(page,loc,touch)=>{await loc.waitFor({state:"visible",timeout:200
 // 110 s fails with its state, never by clicking a Retry button that is not on screen. The reload check opens the real Menu and
 // reads the room list the game built from its save.
 async function pawsiblyTutorial(page,touch,T,tut,last){
-  if(tut.wait){const fb=page.locator("#freezeBtn");if(await fb.isEnabled())await tap(page,fb,touch);return last}
+  if(tut.wait){const fb=page.locator("#freezeBtn");if(await fb.isEnabled())await (touch?fb.tap({timeout:2000}):fb.click({timeout:2000})).catch(()=>{});return last} // the guide may auto-freeze first
   if(tut.step==="freeze"&&tut.turned)return last; // the owner looks, then turns away on its own
   const walk=await page.evaluate(t=>eval(t).walk(),T),d=walk?.dest;
   if(d&&Math.floor(d.x)===tut.target.x&&Math.floor(d.y)===tut.target.y)return last; // already walking there
@@ -300,9 +301,10 @@ async function playStarbellFirst(page,touch){
   await page.waitForFunction(()=>!!window.__game&&!!window.State,null,{timeout:30000});
   await tap(page,page.locator("#intro-start"),touch);
   const slot=page.locator("#intro-slot-panel.is-open #intro-slot-list [data-slot]:not([disabled])").first();
-  if(await slot.isVisible({timeout:2500}).catch(()=>false))await tap(page,slot,touch);
+  const shows=(l,ms)=>l.waitFor({state:"visible",timeout:ms}).then(()=>true,()=>false); // isVisible() does not wait
+  if(await shows(slot,2500))await tap(page,slot,touch);
   const beat=page.locator("#cb-player-first-intro button:visible").filter({hasNotText:/^\s*(Skip|跳过)\s*$/}).first();
-  for(let i=0;i<6&&await beat.isVisible({timeout:8000}).catch(()=>false);i++){await tap(page,beat,touch);await page.waitForTimeout(1200)}
+  for(let i=0;i<6&&await shows(beat,i?3000:8000);i++){await tap(page,beat,touch);await page.waitForTimeout(1200)}
   const end0=Date.now()+40000;
   while(Date.now()<end0&&await page.evaluate(()=>__game.scene!=="battle")){
     const next=page.locator("#cb-traveler-encounter .cb-encounter-next:visible").first(),line=page.locator("#panel.open .prebattle-dialog").first();
@@ -322,6 +324,8 @@ async function playStarbellFirst(page,touch){
     if(did){await press("#mv-dodge","Space");lastDodge=Date.now()}else if(st.basic&&!st.open)await press("#mv-basic","j");
     await page.waitForTimeout(did?120:60);
   }
+  // firstWin is written when the win card shows (win-card.mjs), a moment after the fight object is done.
+  await page.waitForFunction(()=>!!window.State?.S?.vipRpg?.firstWin,null,{timeout:15000}).catch(()=>{});
   const won=await S();
   if(!won.firstWin)throw new Error("starbell: fight 1 not won in 150 s ("+JSON.stringify(won)+")");
   await tap(page,page.locator(".rc-go").first(),touch);await page.waitForTimeout(1500);
@@ -464,5 +468,5 @@ try{
   }
 }finally{await browser.close();}
 fs.writeFileSync(path.join(out,"results.json"),JSON.stringify(results,null,1));
-console.log(results.length+" runs, "+failures.length+" failed"+(failures.length?": "+failures.join(", "):""));
-if(failures.length)process.exitCode=1;
+console.log(results.length+" runs, "+failures.length+" failed"+(failures.length?": "+failures.join(", "):"")+(results.length?"":" (no runs: every pick was skipped)"));
+if(failures.length||!results.length)process.exitCode=1;
