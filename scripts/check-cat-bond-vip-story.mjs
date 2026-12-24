@@ -19,7 +19,7 @@ const banned = /\b(N|R|SR|SSR)\b|金爪|S 评|S评|斗志|必杀/;
 const card = (b, id) => {
   for (const L of ['zh', 'en']) {
     const t = b && b[L];
-    ok(t && t.title && Array.isArray(t.lines) && t.lines.length >= 1 && t.lines.length <= 5, id + '.' + L + ' has a title and 1-5 lines');
+    ok(t && t.title && Array.isArray(t.lines) && t.lines.length >= 1 && t.lines.length <= 4, id + '.' + L + ' has a title and 1-4 lines');
     if (!t) continue;
     for (const l of t.lines) {
       ok(typeof l.text === 'string' && l.text.length > 0, id + '.' + L + ' line text');
@@ -41,6 +41,7 @@ for (const r of ['home', 'sakura', 'creek', 'volcano', 'ruins']) { card(T.lore &
 for (const k of ['c1', 'c2', 'c3', 'c3b', 'c4', 'c5', 'end', 'gave', 'kept']) ok(T.chen?.[k]?.zh && T.chen[k].en && T.chen[k].zh.length <= 40, '陈叔 line ' + k + ' in zh and en');
 for (const ch of ['c2', 'c3', 'c4', 'c5']) { ok((T.hints?.[ch] || []).length === 3, ch + ' has 3 between-fight beats'); (T.hints?.[ch] || []).forEach((h, i) => card(h, ch + ' hint ' + i)); }
 ok(T.choice2?.zh?.a && T.choice2.en.b && T.echo?.gave?.zh?.text && T.echo?.kept?.en?.text, 'the wish-slip choice and its chapter-4 payoff');
+ok(/#cr-ok,#battle-recovery-ok/.test(src), 'a due beat shows when a win, loss or runaway card closes');
 ok(/isSlip\?TEXT\.choice2/.test(src) && /id==='c4_reveal'&&v\.slip/.test(src), 'the chapter-2 choice is asked and echoed in chapter 4');
 
 T.letters.forEach((l, i) => ok(['befriend', 'fight'].includes(l.kind) && l.zh.body && l.zh.task && l.en.body && l.en.task, 'letter ' + (i + 1) + ' has a body, a task and a kind'));
@@ -91,6 +92,76 @@ if (API) {
   ok(!API.hintCheck(), 'no second beat yet'); store.catchCount = 14; ok(API.hintCheck() && v2.hint.c2_1, 'the next beat after 4');
   store.cats = [{ species: 'tangyuan' }]; store.catchCount = 0;
   ok(API.due('c1_open') && !API.due('c1_note'), 'c1_open first, the note waits for the first befriend');
+  // Live run 2 (12-24): the chapter-4 slip echo keeps the card at 4 lines; key cats wait for their reveal;
+  // a reveal also comes after a few fights in the chapter; the next place's gate eases once a chapter ends.
+  const v3 = API.state();
+  for (const slip of ['gave', 'kept']) {
+    v3.slip = slip;
+    for (const L of ['zh', 'en']) {
+      const b = API.beatFor('c4_reveal')[L];
+      ok(b.lines.length <= 4, 'c4_reveal with the ' + slip + ' echo has <= 4 lines in ' + L + ' (' + b.lines.length + ')');
+      ok(b.lines.some(l => l.text === T.echo[slip][L].merged), 'c4_reveal carries the ' + slip + ' echo in ' + L);
+      if (L === 'zh') b.lines.forEach(l => ok(l.text.length <= 40, 'c4_reveal ' + slip + ' zh line <= 40 chars: ' + l.text));
+    }
+  }
+  v3.slip = null; ok(API.beatFor('c4_reveal').zh.lines.length === T.beats.c4_reveal.zh.lines.length, 'no slip: c4_reveal is the base card');
+  for (const k of Object.keys(v3.seen)) delete v3.seen[k];
+  ok(API.holdCat('yinghua') && API.holdCat('youling') && API.holdCat('lanbao') && API.holdCat('jinwu') && !API.holdCat('doudou'), 'before their reveals the 4 key cats are held, other cats are not');
+  v3.seen.c2_reveal = 1; ok(!API.holdCat('yinghua') && API.holdCat('youling'), 'after c2_reveal 樱桃 can spawn, 幽幽 still waits');
+  v3.seen.c5_reveal = 1; ok(!API.holdCat('youling'), 'after c5_reveal 幽幽 can spawn');
+  for (const k of Object.keys(v3.seen)) delete v3.seen[k];
+  Object.assign(v3.seen, { c1_open: 1, c1_note: 1, c1_end: 1, c2_open: 1, c2_reveal: 1, c2_end: 1, c3_open: 1, c3_reveal: 1, c3_end: 1 });
+  ok(API.gateEase('volcano') && !API.gateEase('ruins') && !API.gateEase('creek'), 'after c3_end only 火山口 (the next place) has an eased gate');
+  v3.seen.c4_open = 1; ok(!API.gateEase('volcano'), 'once c4 opens the gate is back to normal');
+  for (const k of Object.keys(v3.seen)) delete v3.seen[k];
+  Object.assign(v3.seen, { c1_open: 1, c1_note: 1, c1_end: 1 }); ok(!API.gateEase('sakura'), '樱花林 keeps its gate after c1_end');
+  Object.assign(v3.seen, { c2_open: 1, c2_reveal: 1, c2_end: 1 }); ok(!API.gateEase('creek'), '溪谷 keeps its gate after c2_end');
+  Object.assign(v3.seen, { c3_open: 1, c3_reveal: 1, c3_end: 1, c4_open: 1, c4_reveal: 1, c4_end: 1 }); ok(API.gateEase('ruins'), 'after c4_end 月影遗迹 has an eased gate');
+  Object.assign(v3.seen, { c4_reveal: 1, c4_end: 1, c5_open: 1 }); v3.base.c5 = API.kinds(); v3.baseKey = { c5: 0 }; v3.baseDex = { c5: 0 };
+  store.dex = {}; v3.openFights = { c5: 4 }; store.aiProfile.battles = 5;
+  ok(!API.due('c5_reveal'), 'c5_reveal waits: 1 fight in chapter 5, no new kind, no 幽幽');
+  store.aiProfile.battles = 6; ok(API.due('c5_reveal'), 'c5_reveal comes after 2 fights in chapter 5 (the ruins hold only rare cats while 幽幽 waits)');
+  store.aiProfile.battles = 0; store.cats = [{ species: 'tangyuan' }];
+  for (const k of Object.keys(v3.seen)) delete v3.seen[k];
+  // Director rulings (story-5): every ending variant is 4 lines or fewer; a chapter that ends before its clue cards plays them first.
+  for (const slip of [null, 'gave', 'kept']) for (const choice of ['corinne', 'yard']) for (const e of ['A', 'B', 'C']) {
+    v3.slip = slip; v3.choice = choice; const c = API.endingCard(e);
+    for (const L of ['zh', 'en']) ok(c[L].lines.length <= 4, 'ending ' + e + ' (' + slip + ', ' + choice + ') is <= 4 lines in ' + L + ' (' + c[L].lines.length + ')');
+    c.zh.lines.forEach(l => ok(l.text.length <= 40, 'ending ' + e + ' zh line <= 40 chars: ' + l.text));
+  }
+  for (const ch of ['c2', 'c3', 'c4', 'c5']) (T.hints[ch] || []).forEach((h, i) => { for (const L of ['zh', 'en']) ok(h[L].lines.length <= 4, 'clue ' + ch + '_' + i + ' ' + L + ' <= 4 lines'); });
+  v3.slip = null; v3.choice = null;
+  Object.assign(v3.seen, { c1_open: 1, c1_note: 1, c1_end: 1, c2_open: 1, c2_reveal: 1 }); v3.baseKey = { c2: 0 }; v3.baseDex = { c2: 0 }; v3.hint = {}; v3.revealAt = { c2: store.catchCount };
+  store.cats = [{ species: 'tangyuan' }, { species: 'yinghua' }];
+  ok(API.due('c2_end') && API.cluesFirst('c2_end') && v3.hint.c2_0 && !v3.seen.c2_end, 'befriending 樱桃 right after the reveal: the first unseen clue card comes before c2_end');
+  ok(API.cluesFirst('c2_end') && v3.hint.c2_1 && API.cluesFirst('c2_end') && v3.hint.c2_2 && !API.cluesFirst('c2_end'), 'then the next clue cards one at a time, then the end may play');
+  ok((src.match(/if\(!cluesFirst\(id\)\)playBeat\(id\)/g) || []).length === 2, 'the beat loop and the flush both play unseen clue cards before an end');
+  // A reveal whose key cat is already home never keeps the base go-find button (keyFound falls back to the base cta).
+  for (const [id, key] of [['c2_reveal', 'yinghua'], ['c3_reveal', 'lanbao'], ['c4_reveal', 'jinwu'], ['c5_reveal', 'youling']]) {
+    const ch = id.slice(0, 2); Object.assign(v3.seen, { [ch + '_open']: 1 }); v3.baseKey = { [ch]: 0 }; v3.baseDex = { [ch]: 0 }; store.cats = [{ species: 'tangyuan' }, { species: key }];
+    const b = API.beatFor(id); for (const L of ['zh', 'en']) ok(!/去找|Find |Go find/.test(b[L].cta || '') && !/去找樱桃|Find Blossom/.test(b[L].next || ''), id + ' with its key cat home: button "' + b[L].cta + '" and next line have no go-find (' + L + ')');
+    store.cats = [{ species: 'tangyuan' }];
+  }
+  // Clue cards that play after the key cat is home read that way (no "go find" / "get there first").
+  const goFind = /去樱花开得最密|得赶在她前面|它会去哪|还守在门口|它正往|Look where the blossoms|Get there first|Where did it go|still guards|heading up/;
+  for (const ch of ['c2', 'c4', 'c5']) {
+    const key = { c2: 'yinghua', c4: 'jinwu', c5: 'youling' }[ch];
+    Object.assign(v3.seen, { [ch + '_open']: 1, [ch + '_reveal']: 1 }); v3.baseKey = { [ch]: 0 }; v3.baseDex = { [ch]: 0 };
+    store.cats = [{ species: 'tangyuan' }, { species: key }];
+    T.hints[ch].forEach((_, i) => { const h = API.hintFor(ch, i); for (const L of ['zh', 'en']) ok(!goFind.test(JSON.stringify(h[L])), 'clue ' + ch + '_' + i + ' ' + L + ' after the key cat is home has no go-find line: ' + h[L].next); });
+    if (ch === 'c4') ok(!/在你身边|by your side/.test(JSON.stringify([0, 1, 2].map(i => API.hintFor('c4', i)))), 'no c4 clue repeats c4_reveal\'s 「焰焰已经在你身边了」');
+    store.cats = [{ species: 'tangyuan' }];
+    ok(goFind.test(JSON.stringify(T.hints[ch].map(h => h.zh))) , 'the normal ' + ch + ' clue text keeps its go-find lines');
+  }
+  Object.assign(v3.seen, { c5_open: 1, c5_reveal: 1 }); v3.baseKey = { c5: 0 }; store.cats = [{ species: 'tangyuan' }, { species: 'youling' }];
+  { const h = API.hintFor('c5', 2), moon = /升起|月亮升|moon rises|moon is rising|climbs/i;
+    ok(!moon.test(h.zh.title + h.zh.lines.map(l => l.text).join() + h.en.title + h.en.lines.map(l => l.text).join()) && moon.test(T.beats.c5_end.zh.lines[3].text),
+      'the last c5 clue right before c5_end (title and line, zh and en) does not tell the moon rising that c5_end tells: ' + h.zh.title + ' / ' + h.en.title); }
+  // The c5 door opens in c5_end, not in a clue before it; the c4 clue does not repeat c4_reveal's "already by your side".
+  ok(!/让开|不再拦|steps aside|no longer guards/.test(JSON.stringify([0, 1, 2].map(i => API.hintFor('c5', i)))), 'no c5 clue gives away c5_end\'s door opening');
+  store.cats = [{ species: 'tangyuan' }];
+  store.cats = [{ species: 'tangyuan' }];
+  for (const k of Object.keys(v3.seen)) delete v3.seen[k];
 }
 if (fail) { console.error(fail + ' story check(s) failed'); process.exit(1); }
 console.log('cat-bond vip story: ok');

@@ -163,15 +163,21 @@ const UI = {
     // the scrollable card so it never disappears when the player scrolls.
     document.body.addEventListener('click', e => {
       if (e.target.closest?.('.card-close,.panel-bg,.panel-dismiss')) {
-        if(document.getElementById('panel')?.dataset.mandatory!=='true')this.closeAll();
+        if(document.getElementById('panel')?.dataset.mandatory!=='true')this.dismissPanel();
       }
     });
     document.addEventListener('keydown', e => {
       if(e.key==='Escape' && document.getElementById('panel')?.classList.contains('open') &&
         document.getElementById('panel')?.dataset.mandatory!=='true'){
-        this.closeAll();
+        this.dismissPanel();
       }
     });
+  },
+  // ×, a backdrop tap or Esc on the fight prompt means the same as 暂不出战: a map encounter's wild cat must resume
+  // (bp-cancel runs WorldMap.resumeRegion), or it stays frozen and blocks every later encounter that visit.
+  dismissPanel(){
+    const cancel=document.querySelector('#panel.open #bp-cancel');
+    if(cancel)cancel.click();else this.closeAll();
   },
 
   isEnglish(){return window.MorrowwishI18n?.get?.()!=='zh';},
@@ -1311,8 +1317,9 @@ const UI = {
     p.classList.add('open');
     document.getElementById('map-menu')?.setAttribute('aria-expanded','false');
     // The × remains accessible regardless of card scroll position.
-    p.querySelector('.panel-dismiss').onclick = e => {e.stopPropagation();this.closeAll();};
-    p.onclick = e => { if (e.target === p) this.closeAll(); };
+    // The visible × and a backdrop tap dismiss like Esc does (a map fight prompt runs 暂不出战, see dismissPanel).
+    p.querySelector('.panel-dismiss').onclick = e => {e.stopPropagation();this.dismissPanel();};
+    p.onclick = e => { if (e.target === p) this.dismissPanel(); };
   },
   closeAll() {
     this._localePanelRoute=null;
@@ -3334,8 +3341,11 @@ const UI = {
     const english=window.MorrowwishI18n?.get?.()!=='zh';
     const firstAdventure=(State.S.catchCount||0)===1;
     const name=GameData.speciesName(wildSp);
+    // A 2nd cat of a breed you already had is a new individual but not a new 图鉴 kind: say so (VIP live run 12-24).
+    const repeat=!reunion&&(State.S.cats||[]).filter(cat=>cat.species===wildSp.id).length>=2;
     const headline=reunion
       ?(english?'A familiar friend returns!':'老朋友又来啦！')
+      :repeat?(english?'Another '+name+' joined!':'又一只'+name+'加入啦！')
       :wildSp.rarity==='SSR'?(english?'Legendary companion captured!':'传说伙伴收服成功！'):(english?'A new friend joined!':'新伙伴加入啦！');
     const goalText=status.next===null
       ?(english?'Every breed discovered!':'全部品种已收集！')

@@ -412,11 +412,7 @@ const TEXT={
      },
      {
       "who": "陈叔",
-      "text": "……字条是我学着写的。你外婆住进了疗养院。"
-     },
-     {
-      "who": "陈叔",
-      "text": "她记性越来越差，可嘴里还念着「月月」。我怕你难过。"
+      "text": "……字条是我学着写的，怕你难过。你外婆住进了疗养院，还念着「月月」。"
      },
      {
       "who": "",
@@ -439,11 +435,7 @@ const TEXT={
      },
      {
       "who": "Mr. Chen",
-      "text": "...I wrote the notes, copying her hand. Your grandma lives in a care home now."
-     },
-     {
-      "who": "Mr. Chen",
-      "text": "She forgets more each day, but she still says 'Luna'. I didn't want you to be sad."
+      "text": "...I wrote the notes in her hand. Grandma is in a care home now, and she still says 'Luna'."
      },
      {
       "who": "",
@@ -564,7 +556,9 @@ const TEXT={
      },
      {
       "who": "柯琳",
-      "text": "汤圆那晚认错了。幽幽和月月是姐妹，毛线盒上磨掉的就是幽幽。"
+      "text": "汤圆那晚认错了。幽幽和月月是姐妹，毛线盒上磨掉的就是幽幽。",
+      "ifLore": "home",
+      "alt": "汤圆那晚认错了。幽幽和月月是姐妹，外婆当年也照顾过幽幽。"
      }
     ],
     "next": "幽幽在等柯琳，那月月在等谁？先找到焰焰！",
@@ -587,7 +581,9 @@ const TEXT={
      },
      {
       "who": "Corinne",
-      "text": "Mochi got it wrong that night. Wisp and Luna are sisters; the worn name on the yarn box is Wisp."
+      "text": "Mochi got it wrong that night. Wisp and Luna are sisters; the worn name on the yarn box is Wisp.",
+      "ifLore": "home",
+      "alt": "Mochi got it wrong that night. Wisp and Luna are sisters; Grandma looked after Wisp too."
      }
     ],
     "next": "Wisp waits for Corinne. Then who is Luna waiting for? First, find Ember!",
@@ -704,7 +700,9 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "月月的项圈上空着一个小环。樱花树下的铃铛，原来是它的。"
+      "text": "月月的项圈上空着一个小环。樱花树下的铃铛，原来是它的。",
+      "ifLore": "sakura",
+      "alt": "月月的项圈上空着一个小环，像是少了一只铃铛。"
      },
      {
       "who": "柯琳",
@@ -727,7 +725,9 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "Luna's collar has an empty little ring. The bell under the cherry tree was hers."
+      "text": "Luna's collar has an empty little ring. The bell under the cherry tree was hers.",
+      "ifLore": "sakura",
+      "alt": "Luna's collar has one empty little ring, as if a bell is missing."
      },
      {
       "who": "Corinne",
@@ -814,11 +814,7 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "外婆抱着猫看了好久，慢慢笑了：「……月月。」"
-     },
-     {
-      "who": "",
-      "text": "后来，柯琳常来院子，和你一起照顾这些猫。"
+      "text": "外婆抱着猫笑了：「……月月。」后来柯琳常来，和你一起照顾这些猫。"
      }
     ],
     "next": "真结局 · 月月回家了。",
@@ -837,11 +833,7 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "Grandma holds the cat for a long time, then slowly smiles: \"...Luna.\""
-     },
-     {
-      "who": "",
-      "text": "After that, Corinne comes by often, and the two of you care for the cats together."
+      "text": "Grandma holds the cat and smiles: \"...Luna.\" Corinne comes by often to help with the cats."
      }
     ],
     "next": "True ending · Luna is home.",
@@ -912,11 +904,7 @@ const TEXT={
     "lines": [
      {
       "who": "",
-      "text": "中秋到了，院里的猫还不满 20 种。"
-     },
-     {
-      "who": "",
-      "text": "「出售」牌换成了「柯琳猫咖」。猫还在，院子却不是你的了。"
+      "text": "中秋到了，猫不满 20 种。「出售」牌换成了「柯琳猫咖」，院子不是你的了。"
      },
      {
       "who": "汤圆",
@@ -935,11 +923,7 @@ const TEXT={
     "lines": [
      {
       "who": "",
-      "text": "Mid-autumn comes, and the yard has fewer than 20 kinds of cat."
-     },
-     {
-      "who": "",
-      "text": "FOR SALE becomes CORINNE'S CAT CAFÉ. The cats are still here, but the yard isn't yours."
+      "text": "Mid-autumn comes with under 20 kinds. FOR SALE becomes CORINNE'S CAT CAFÉ; the yard is not yours."
      },
      {
       "who": "Mochi",
@@ -1078,21 +1062,25 @@ const TEXT={
   "gave": {
    "zh": {
     "who": "柯琳",
-    "text": "那张签我一直带着。谢谢你那天让给我。"
+    "text": "那张签我一直带着。谢谢你那天让给我。",
+    "merged": "那张签我一直带着，谢谢你。小时候是这院子收留了我和幽幽。"
    },
    "en": {
     "who": "Corinne",
-    "text": "I've carried that slip ever since. Thank you for letting me keep it."
+    "text": "I've carried that slip ever since. Thank you for letting me keep it.",
+    "merged": "I have carried that slip ever since. Thank you. As a kid, this yard took me in, and Wisp too."
    }
   },
   "kept": {
    "zh": {
     "who": "柯琳",
-    "text": "那天你把签要回去了……也好，签上的话我早背下来了。"
+    "text": "那天你把签要回去了……也好，签上的话我早背下来了。",
+    "merged": "签你要回去也好，上面的话我早背熟了。小时候是这院子收留了我和幽幽。"
    },
    "en": {
     "who": "Corinne",
-    "text": "You took the slip back that day... fine. I knew the words by heart anyway."
+    "text": "You took the slip back that day... fine. I knew the words by heart anyway.",
+    "merged": "You took the slip back... fine, I knew its words by heart. As a kid, this yard took me in, and Wisp too."
    }
   }
  },
@@ -1137,7 +1125,9 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "和外婆毛线盒里的线，是同一种颜色。"
+      "text": "和外婆毛线盒里的线，是同一种颜色。",
+      "ifLore": "home",
+      "alt": "像是外婆织毛衣用的那种线。"
      }
     ],
     "next": "外婆当年在这里，给谁系过铃铛？"
@@ -1151,7 +1141,9 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "It is the same yarn as in Grandma's box."
+      "text": "It is the same yarn as in Grandma's box.",
+      "ifLore": "home",
+      "alt": "It looks like the yarn Grandma used to knit with."
      }
     ],
     "next": "Who did Grandma tie a bell on, here, long ago?"
@@ -1581,6 +1573,116 @@ const TEXT={
     "text": "The slip you took back is pinned to the gate: \"The one you wait for will come back.\""
    }
   }
+ },
+ "keyFound": {
+  "c2_reveal": {
+   "zh": {
+    "lines": {
+     "3": "樱桃叼着一张签呢。还好，它已经跟你回家了。"
+    },
+    "next": "樱桃叼着签回来了。签上写了什么？",
+    "cta": "继续"
+   },
+   "en": {
+    "lines": {
+     "3": "Blossom has a slip in her mouth. Good thing she already came home with you."
+    },
+    "next": "Blossom came back with the slip in her mouth. What does it say?",
+    "cta": "Continue"
+   }
+  },
+  "c4_reveal": {
+   "zh": {
+    "next": "幽幽在等柯琳，那月月在等谁？焰焰已经在你身边了。"
+   },
+   "en": {
+    "next": "Wisp waits for Corinne. Then who is Luna waiting for? Ember is already by your side."
+   }
+  },
+  "c5_reveal": {
+   "zh": {
+    "next": "幽幽已经和你交上朋友，旧门就要打开了。"
+   },
+   "en": {
+    "next": "Wisp is already your friend. The old door is about to open."
+   }
+  }
+ },
+ "hintFound": {
+  "c2": {
+   "0": {
+    "zh": {
+     "next": "原来樱桃平时就待在最高的枝头。"
+    },
+    "en": {
+     "next": "So that is where Blossom likes to sit: the very top branch."
+    }
+   },
+   "1": {
+    "zh": {
+     "next": "她也在找樱桃。可樱桃已经跟你回家了。"
+    },
+    "en": {
+     "next": "She is after Blossom too. But Blossom already came home with you."
+    }
+   }
+  },
+  "c4": {
+   "0": {
+    "zh": {
+     "next": "原来焰焰平时睡在这里，石头才这么暖。"
+    },
+    "en": {
+     "next": "So this is where Ember sleeps; that is why the stones are warm."
+    }
+   },
+   "2": {
+    "zh": {
+     "lines": [
+      "岩缝里还留着一缕火光，是焰焰走过时留下的。"
+     ],
+     "next": "这条山道，就是汤圆小时候迷路的地方。"
+    },
+    "en": {
+     "lines": [
+      "A thread of fire still glows in a crack, left where Ember walked."
+     ],
+     "next": "This mountain path is where Mochi once got lost."
+    }
+   }
+  },
+  "c5": {
+   "0": {
+    "zh": {
+     "next": "月月真的在门后。幽幽还蹲在门口，却回头看着你。"
+    },
+    "en": {
+     "next": "Luna really is behind the door. Wisp still sits by it, but she looks back at you."
+    }
+   },
+   "1": {
+    "zh": {
+     "next": "幽幽闻了闻糖，尾巴轻轻摇了一下。"
+    },
+    "en": {
+     "next": "Wisp sniffs it, and her tail gives a small swish."
+    }
+   },
+   "2": {
+    "zh": {
+     "title": "发亮的石盘",
+     "lines": [
+      "月光照在石盘上，上面的字一点点亮起来。"
+     ]
+    },
+    "en": {
+     "title": "The glowing dial",
+     "lines": [
+      "Moonlight falls on the stone dial, and its words light up one by one."
+     ]
+    }
+   }
+  }
  }
 };
 // Before i18n.js loads, follow the page language so the title never flashes the other language.
@@ -1612,8 +1714,15 @@ function kinds(){return new Set((S()?.cats||[]).map(c=>c.species)).size;}
 function owns(id){return (S()?.cats||[]).some(c=>c.species===id);}
 function countOf(id){return (S()?.cats||[]).filter(c=>c.species===id).length;}
 // The key cat must be befriended in this chapter: a 幽幽 already met in the creek does not open the ruins door.
-function keyNew(ch){const v=V();return !!KEY[ch]&&countOf(KEY[ch])>(v.baseKey?.[ch]??countOf(KEY[ch]));}
+// A 3rd befriend of a breed is a reunion (game.js adds no cat, it bumps dex), so the dex count since the chapter opened counts too.
+function dexOf(id){return (S()?.dex?.[id])|0;}
+function keyNew(ch){const v=V();if(!KEY[ch])return false;if(countOf(KEY[ch])>(v.baseKey?.[ch]??countOf(KEY[ch])))return true;
+ v.baseDex=v.baseDex||{};if(v.seen[ch+'_open']&&v.baseDex[ch]==null)v.baseDex[ch]=dexOf(KEY[ch]);
+ return v.baseDex[ch]!=null&&dexOf(KEY[ch])>v.baseDex[ch];}
 function battles(){return (S()?.aiProfile?.battles)|0;}
+// Fights since a chapter opened (win or lose). Saves from before this rule start counting when first asked.
+const REVEAL_FIGHTS={c2:3,c3:3,c4:3,c5:2};
+function fightsSince(ch){const v=V();v.openFights=v.openFights||{};if(!v.seen[ch+'_open'])return 0;if(v.openFights[ch]==null)v.openFights[ch]=battles();return battles()-v.openFights[ch];}
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function chapterOf(id){return id.slice(0,2);}
 function nextBeat(){const v=V();if(!v)return null;return ORDER.find(id=>!v.seen[id])||null;}
@@ -1629,7 +1738,7 @@ function due(id){
  if(id==='c1_note')return (s.catchCount|0)>=1;
  if(id==='c1_end')return kinds()>=3||v.play>=150;
  if(id.endsWith('_open'))return inRegion(REGION[ch]);
- if(id.endsWith('_reveal'))return gained>=2||keyNew(ch);
+ if(id.endsWith('_reveal'))return gained>=2||keyNew(ch)||fightsSince(ch)>=(REVEAL_FIGHTS[ch]||3);
  // A chapter ends on its key cat (the text needs it); chapter 3's close needs no cat, so 4 new kinds also close it.
  if(id.endsWith('_end'))return keyNew(ch)||(ch==='c3'&&gained>=4);
  return false;
@@ -1652,7 +1761,9 @@ function calm(){
 let card=null;
 function lineHtml(l){
  const who=en()?(l.whoEn??l.who):l.who;
- return '<p class="cbs-line'+(who?'':' cbs-narr')+'">'+(who?'<span class="cbs-face" aria-hidden="true">'+esc(String(who).slice(0,1))+'</span><b>'+esc(who)+'</b>':'')+'<span>'+esc(l.text)+'</span></p>';
+ // A line about another secret only reads that way once it is found (secrets come in any order).
+ const text=l.ifLore&&!V()?.lore?.[l.ifLore]?l.alt:l.text;
+ return '<p class="cbs-line'+(who?'':' cbs-narr')+'">'+(who?'<span class="cbs-face" aria-hidden="true">'+esc(String(who).slice(0,1))+'</span><b>'+esc(who)+'</b>':'')+'<span>'+esc(text)+'</span></p>';
 }
 function showCard(b,opts={}){
  closeCard();
@@ -1672,14 +1783,24 @@ function showCard(b,opts={}){
 }
 function closeCard(){card?.remove();card=null;}
 function chapterName(ch){const c=TEXT.chapters.find(x=>x.id===ch);return c?L(c).name:'';}
+// The card for a beat after the save's own variants (key cat already home, the chapter-2 slip in chapter 4).
+function beatFor(id){
+ const v=V(),ch=chapterOf(id);
+ let beat=TEXT.beats[id];
+ // Chapter 2's choice (the wish slip) pays off in chapter 4: 柯琳 remembers what you did.
+ // A reveal that lands after its key cat is already befriended (e.g. 樱桃 as the 2nd new kind) drops its "go find" lines.
+ if(id.endsWith('_reveal')&&keyNew(ch)&&TEXT.keyFound?.[id]){const k=TEXT.keyFound[id],swap=(b,kk)=>({...b,...(kk.next?{next:kk.next}:{}),...(kk.cta?{cta:kk.cta}:{}),lines:b.lines.map((l,i)=>kk.lines&&kk.lines[i]?{...l,text:kk.lines[i],ifLore:undefined}:l)});
+  beat={zh:swap(beat.zh,k.zh),en:swap(beat.en,k.en)};}
+ // The slip echo takes over 柯琳's first line (keeping that line's backstory), so the card stays at 4 lines.
+ if(id==='c4_reveal'&&v.slip&&TEXT.echo[v.slip]){const e=TEXT.echo[v.slip],put=(b,x)=>({...b,lines:b.lines.map((l,i)=>i===1?{...l,text:x.merged,ifLore:undefined}:l)});beat={zh:put(beat.zh,e.zh),en:put(beat.en,e.en)};}
+ return beat;
+}
 function playBeat(id){
  const v=V();v.seen[id]=Date.now();
  const ch=chapterOf(id);
  if(id.endsWith('_reveal')){v.revealAt=v.revealAt||{};v.revealAt[ch]=S().catchCount|0;}
- if(id.endsWith('_open')){v.base[ch]=kinds();v.baseKey=v.baseKey||{};if(KEY[ch])v.baseKey[ch]=countOf(KEY[ch]);}
- let beat=TEXT.beats[id];
- // Chapter 2's choice (the wish slip) pays off in chapter 4: 柯琳 remembers what you did.
- if(id==='c4_reveal'&&v.slip&&TEXT.echo[v.slip])beat={zh:{...beat.zh,lines:[...beat.zh.lines,TEXT.echo[v.slip].zh]},en:{...beat.en,lines:[...beat.en.lines,TEXT.echo[v.slip].en]}};
+ if(id.endsWith('_open')){v.base[ch]=kinds();v.baseKey=v.baseKey||{};if(KEY[ch]){v.baseKey[ch]=countOf(KEY[ch]);v.baseDex=v.baseDex||{};v.baseDex[ch]=dexOf(KEY[ch]);}v.openFights=v.openFights||{};v.openFights[ch]=battles();}
+ const beat=beatFor(id);
  const isLast=id==='c5_end',isSlip=id==='c2_end';
  showCard(beat,{id,chapter:chapterName(ch),choice:isLast?TEXT.choice:isSlip?TEXT.choice2:null,done:pick=>{
   if(isSlip)v.slip=pick==='a'?'gave':'kept';
@@ -1689,16 +1810,20 @@ function playBeat(id){
  save();
 }
 function endingFor(){const v=V();if(kinds()<GOAL)return 'C';return owns('yuelian')&&v.choice==='corinne'?'B':'A';}
+function endingCard(e){
+ const v=V();let card_=TEXT.endings[e];
+ // Every ending remembers the chapter-2 wish slip.
+ if(v.slip&&TEXT.slipEnd?.[v.slip]){const x=TEXT.slipEnd[v.slip];card_={...card_,zh:{...card_.zh,lines:[...card_.zh.lines,x.zh]},en:{...card_.en,lines:[...card_.en.lines,x.en]}};}
+ if(e==='A'&&card_.cause){const c=card_.cause[v.choice==='yard'?'yard':'luna'];const sub=(b,t,n)=>({...b,next:n||b.next,lines:b.lines.map(l=>l.text==='@cause'?{who:'',text:t}:l)});card_={...card_,zh:sub(card_.zh,c.zh,c.next?.zh),en:sub(card_.en,c.en,c.next?.en)};}if(e==='C'&&v.choice==='corinne'&&card_.zh.keyLine){card_={zh:{...card_.zh,lines:[...card_.zh.lines,card_.zh.keyLine]},en:{...card_.en,lines:[...card_.en.lines,card_.en.keyLine]}};}
+ return card_;
+}
 function endingCheck(force){
  const v=V();if(!v||!v.seen.c5_end||!v.choice)return false;
  const e=endingFor();
  if(!force&&v.ending===e)return false;
  if(!force&&v.ending&&e==='C')return false;
  v.ending=e;v.endings=v.endings||{};v.endings[e]=Date.now();
- let card_=TEXT.endings[e];
- // Every ending remembers the chapter-2 wish slip.
- if(v.slip&&TEXT.slipEnd?.[v.slip]){const x=TEXT.slipEnd[v.slip];card_={...card_,zh:{...card_.zh,lines:[...card_.zh.lines,x.zh]},en:{...card_.en,lines:[...card_.en.lines,x.en]}};}
- if(e==='A'&&card_.cause){const c=card_.cause[v.choice==='yard'?'yard':'luna'];const sub=(b,t,n)=>({...b,next:n||b.next,lines:b.lines.map(l=>l.text==='@cause'?{who:'',text:t}:l)});card_={...card_,zh:sub(card_.zh,c.zh,c.next?.zh),en:sub(card_.en,c.en,c.next?.en)};}if(e==='C'&&v.choice==='corinne'&&card_.zh.keyLine){card_={zh:{...card_.zh,lines:[...card_.zh.lines,card_.zh.keyLine]},en:{...card_.en,lines:[...card_.en.lines,card_.en.keyLine]}};}
+ const card_=endingCard(e);
  showCard(card_,{id:'end_'+e,chapter:en()?'Ending':'结局',done:()=>{save();refreshAll();}});
  save();return true;
 }
@@ -1729,12 +1854,14 @@ function letterLine(){
  if(st.all)return E?'All '+n+' letters read · mid-autumn is coming':'7 封信都读完了 · 中秋快到了';
  const t=L(st.def);
  if(st.claimed&&st.idx+1>=n)return E?'All '+n+' letters read · mid-autumn is coming':'7 封信都读完了 · 中秋快到了';
- if(st.claimed){const nx=TEXT.letters[st.idx+1];return (E?'📮 Tomorrow: letter '+(st.idx+2)+'/'+n:'📮 明天：第 '+(st.idx+2)+'/'+n+' 封信')+(nx?' · '+L(st.def).tomorrow:'');}
+ if(st.claimed){const nx=TEXT.letters[st.idx+1];return (E?'📮 Tomorrow: letter '+(st.idx+2)+'/'+n:'📮 明天：第 '+(st.idx+2)+'/'+n+' 封信')+(nx?' · '+String(L(st.def).tomorrow||'').replace(E?/^(Tomorrow's letter: |Tomorrow is )/:/^(明天的信：|明天是)/,'').replace(/^./,c=>c.toUpperCase()):'');}
  return (E?'📮 Today: letter '+(st.idx+1)+'/'+n+' · ':'📮 今天：第 '+(st.idx+1)+'/'+n+' 封信 · ')+(st.done?(E?'ready to open':'可以拆开了'):t.task);
 }
 // ---------- the title block and the yard pill ----------
 function titleBlock(){
  const intro=document.getElementById('intro');if(!intro||!S())return;
+ // The one-step start tip is for a first visit only; once the first friend is made it is noise (VIP live run 12-24).
+ const tip=intro.querySelector('.intro-guide');if(tip)tip.hidden=!!V()?.seen?.c1_note;
  let el=document.getElementById('cbs-title');
  if(!el){el=document.createElement('div');el.id='cbs-title';const g=intro.querySelector('.intro-guide');(g?.parentNode||intro).insertBefore(el,g||null);}
  const E=en(),v=V(),k=kinds(),ch=curChapter();
@@ -1750,10 +1877,33 @@ function pill(){
  b.innerHTML='<span class="ico">📖</span><span>'+kinds()+'/'+GOAL+'</span>'+(dot?'<i class="cbs-dot"></i>':'');
  b.setAttribute('aria-label',(en()?'Story and letters · cats in the yard ':'故事和外婆的信 · 院里的猫 ')+kinds()+'/'+GOAL);
 }
+// A locked place says how to open it, in the map's own words (explore the place before it, or the team level).
+function unlockHint(reg){const h=window.WorldMap?.unlockHint?.(reg)||'';return h?(en()?'Not open yet: ':'还没解锁：')+h:'';}
+// While a chapter waits for its key cat, the place it lives keeps one roaming (the end needs that cat; a random roll must not gate it).
+// Chapter 4's 焰焰 too: its natural roll is 1 in 15 per roamer, and the map's legendary trail (clues, then a tracked 焰焰) still adds its own on top.
+function wantCat(rid){const v=V();if(!v||!window.__CAT_BOND_STARTED__)return null;
+ for(const ch of ['c2','c3','c4','c5'])if(REGION[ch]===rid&&v.seen[ch+'_reveal']&&!v.seen[ch+'_end']&&!keyNew(ch))return KEY[ch];
+ return null;}
+// A chapter's key cat stays out of the normal spawns until its reveal has played, so the reveal, the clue cards and the
+// end come one at a time (樱桃 as the 2nd new kind, or 幽幽 met in the creek in chapter 3, fired them back to back).
+function holdCat(id){const v=V();if(!v||!window.__CAT_BOND_STARTED__)return false;
+ for(const ch of ['c2','c3','c4','c5'])if(KEY[ch]===id)return !v.seen[ch+'_reveal'];
+ return false;}
+// 火山口 and 月影遗迹 open sooner once the chapter before them has ended (their gates took 5-6 fights with no story):
+// half the explore target and 1 team level less, only while the story waits on that place. 樱花林 and 溪谷 keep their gates.
+function gateEase(rid){const v=V();if(!v||!window.__CAT_BOND_STARTED__)return false;
+ for(const i of [4,5])if(REGION['c'+i]===rid)return !!v.seen['c'+(i-1)+'_end']&&!v.seen['c'+i+'_open'];
+ return false;}
+// A place whose secret is not found yet shows a glow on its secret relic (drawn by the map) and says so once per visit.
+function cueLore(rid){const v=V();return !!(v&&window.__CAT_BOND_STARTED__&&PLACES.includes(rid)&&!v.lore?.[rid]);}
+let cuedAt=null;
 function openStory(){
  const UI=window.UI;if(!UI?.panel)return;const E=en(),v=V(),k=kinds(),cur=curChapter();
  const rows=TEXT.chapters.map((c,i)=>{const n=i+1,id=c.id,done=!!v.seen[id+'_end'],open=!!v.seen[id+'_open'];
-  const st=done?'✓':open?'▶':'🔒';
+  const ready=!open&&!done&&i>0&&!!v.seen[TEXT.chapters[i-1].id+'_end'];
+  const reg=window.WorldMap?.regionById?.(REGION[id]),place=E?(reg?.sub||REGION[id]):(reg?.name||REGION[id]);
+  const st=done?'✓':open||ready?'▶':'🔒';
+  if(ready)return '<li class="now"><b>'+st+' '+esc(L(c).name)+'</b><span>'+esc(E?'Next: go to '+place+' on the map. ':'下一步：在地图上去'+place+'。')+esc(L(c).want)+(reg?.unlock&&window.WorldMap?.isUnlocked&&!window.WorldMap.isUnlocked(REGION[id])?'<br>'+esc(unlockHint(reg)):'')+'</span></li>';
   return '<li class="'+(done?'done':open?'now':'locked')+'"><b>'+st+' '+esc(L(c).name)+'</b><span>'+(open||n===cur?esc(L(c).want):(E?'Locked: finish the chapter before it':'未解锁：先读完上一章'))+'</span></li>';}).join('');
  const ends=['B','A','C'].map(e=>{const got=v.endings?.[e];return '<li class="'+(got?'done':'locked')+'"><b>'+(got?'✓ '+esc(L(TEXT.endings[e]).title):'🔒 ？？？')+'</b></li>';}).join('');
  const st=letterState();
@@ -1763,7 +1913,7 @@ function openStory(){
   '<section class="cbs-letters"><h3>'+(E?'Grandma\'s letters':'外婆的信')+' <span class="tiny">'+Math.min(TEXT.letters.length,(v.letters.opened|0)+(v.letters.claimed?1:0))+'/'+TEXT.letters.length+'</span></h3>'+letter+'</section>'+
   '<section class="cbs-secrets"><h3>'+(E?'Secrets':'秘密')+' <span class="tiny">'+PLACES.filter(r=>v.lore?.[r]).length+'/'+PLACES.length+'</span></h3><ul>'+
    PLACES.map(r=>{const got=v.lore?.[r];const reg=window.WorldMap?.regionById?.(r);const place=E?(reg?.sub||r):(reg?.name||r);
-    return '<li class="'+(got?'done':'locked')+'"><b>'+(got?'✓ '+esc(L(TEXT.lore[r]).title):'🔒 '+esc(place)+(E?': find something here':'：在这里找找看'))+'</b></li>';}).join('')+'</ul></section>'+
+    return '<li class="'+(got?'done':'locked')+'"><b>'+(got?'✓ '+esc(L(TEXT.lore[r]).title):'🔒 '+esc(place)+(E?': find the glowing ✨ thing on its map':'：去它的地图上找发光的 ✨'))+'</b></li>';}).join('')+'</ul></section>'+
   '<section class="cbs-chapters"><h3>'+(E?'Chapters':'章节')+'</h3><ol>'+rows+'</ol></section>'+
   '<section class="cbs-endings"><h3>'+(E?'Endings':'结局')+'</h3><ul>'+ends+'</ul></section>');
  document.getElementById('cbs-open-letter')?.addEventListener('click',()=>{UI.closeAll?.();claimLetter();});
@@ -1777,11 +1927,22 @@ function hintCheck(){
   if(!v.seen[ch+'_reveal']||v.seen[ch+'_end'])continue;
   if(v.revealAt[ch]==null){v.revealAt[ch]=s.catchCount|0;continue;}
   const since=(s.catchCount|0)-v.revealAt[ch],list=TEXT.hints[ch]||[];
-  for(let i=0;i<list.length;i++){const k=ch+'_'+i;if(v.hint[k]||since<2*(i+1))continue;
-   v.hint[k]=Date.now();showCard(list[i],{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();}});save();return true;}
+  for(let i=0;i<list.length;i++){const k=ch+'_'+i;if(v.hint[k]||since<2*(i+1))continue;showHint(ch,i,false);return true;}
  }
  return false;
 }
+// A clue card that plays after its key cat is already home (cluesFirst) reads that way, like a reveal's keyFound text.
+function hintFor(ch,i){let h=TEXT.hints[ch][i];const k=keyNew(ch)&&TEXT.hintFound?.[ch]?.[i];if(!k)return h;
+ const swap=(b,kk)=>({...b,...(kk.title?{title:kk.title}:{}),...(kk.next?{next:kk.next}:{}),lines:b.lines.map((l,j)=>kk.lines&&kk.lines[j]?{...l,text:kk.lines[j]}:l)});
+ return {...h,zh:swap(h.zh,k.zh),en:swap(h.en,k.en)};}
+function showHint(ch,i,chain){const v=V(),k=ch+'_'+i;v.hint=v.hint||{};v.hint[k]=Date.now();
+ showCard(hintFor(ch,i),{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();if(chain)flush();}});save();}
+// A chapter that ends before its clue cards were seen (the key cat befriended right after the reveal) plays the unseen
+// clue cards first, one per card, then the end card. The key cat is never held back, so no chapter can stall.
+function cluesFirst(id){
+ if(!id.endsWith('_end'))return false;const v=V(),ch=chapterOf(id),list=TEXT.hints[ch]||[];v.hint=v.hint||{};
+ for(let i=0;i<list.length;i++)if(!v.hint[ch+'_'+i]){showHint(ch,i,true);return true;}
+ return false;}
 // ---------- secrets: the first find in each place tells a piece of the backstory ----------
 const PLACES=['home','sakura','creek','volcano','ruins'];
 function loreCheck(){
@@ -1812,13 +1973,34 @@ function tick(){
  const g=game();
  if(g&&!document.hidden&&v.seen.c1_note&&(g.scene==='yard'||g.scene==='map'||g.scene==='battle'))v.play+=dt;
  refreshAll();
+ if(g&&g.scene==='map'&&!g.battle&&window.WorldMap?.mode==='region'){const c=window.WorldMap?.currentRegion,rid=c&&(c.id||c);
+  if(rid){const want=wantCat(rid);if(want)try{window.WorldMap?.ensureStoryCat?.(want);}catch(e){}
+   if(cuedAt!==rid&&!card&&cueLore(rid)&&!document.querySelector('#panel.open,#cb-befriend')){cuedAt=rid;g.toast?.({zh:'✨ 这里有个发光的东西：走过去捡起来，看看外婆藏了什么。',en:'✨ Something here is glowing: walk over and pick it up to find Grandma\'s secret.'});}}
+ }else if(g&&g.scene==='yard')cuedAt=null;
  if(card){card.hidden=!!(g&&(g.scene==='battle'||g.battle))||!!document.querySelector('#panel.open,#cb-befriend');return;}
  if(!calm()){calmFor=0;return;}
  calmFor+=dt;if(calmFor<1.2)return;
  if(endingCheck(false))return;
- const id=nextBeat();if(id&&due(id)){calmFor=0;playBeat(id);return;}
+ const id=nextBeat();if(id&&due(id)){calmFor=0;if(!cluesFirst(id))playBeat(id);return;}
  if(loreCheck()){calmFor=0;return;}
  if(hintCheck())calmFor=0;
+}
+// A beat that came due during a fight shows as the result card (a win, or a loss / runaway card) closes, before the next walk can start an encounter
+// (the calm timer alone let a player who went straight on miss c2_reveal by 2 befriends).
+function flush(){
+ const g=game(),v=V();if(!g||!v||card||document.hidden||g.battle||(g.scene!=='yard'&&g.scene!=='map'))return false;
+ const intro=document.getElementById('intro');if(intro&&!intro.classList.contains('hide'))return false;
+ if(document.querySelector('#panel.open,#cb-befriend'))return false;
+ calmFor=0;
+ if(endingCheck(false))return true;
+ const id=nextBeat();if(id&&due(id)){if(!cluesFirst(id))playBeat(id);return true;}
+ return hintCheck();
+}
+function watchResult(){
+ const panel=document.getElementById('panel');if(!panel||typeof MutationObserver!=='function')return;
+ let result=false;
+ new MutationObserver(()=>{if(panel.classList.contains('open')){if(panel.querySelector('#cr-ok,#battle-recovery-ok'))result=true;}else if(result){result=false;flush();}})
+  .observe(panel,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
 }
 const style=document.createElement('style');
 style.textContent=
@@ -1840,5 +2022,6 @@ document.head.appendChild(style);
 window.addEventListener('morrowwish-language-change',()=>setTimeout(()=>{refreshAll();if(document.querySelector('#panel.open .cbs-chapters'))openStory();},0));
 setInterval(tick,1000);
 setTimeout(refreshAll,0);
-window.CBStory={TEXT,open:openStory,hintCheck,chenLines,chenStage,loreCheck,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchResult);else watchResult();
+window.CBStory={TEXT,wantCat,holdCat,gateEase,beatFor,endingCard,hintFor,flush,cluesFirst,cueLore,open:openStory,hintCheck,chenLines,chenStage,loreCheck,state:V,kinds,letterState,claimLetter,due,nextBeat,endingFor,_tick:tick};
 })();

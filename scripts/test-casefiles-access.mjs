@@ -748,7 +748,8 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
   const {chromium}=createRequire(import.meta.url)('playwright');
   const fs=await import('node:fs/promises');
   const channel=process.env.CASEFILES_BROWSER_CHANNEL;
-  const browser=await chromium.launch(channel?{headless:true,channel}:{headless:true});
+  // Chromium gets no LD_LIBRARY_PATH (as in test-casefiles-image-width.mjs): a node build that sets one to its own older libstdc++ breaks the browser's GPU libraries.
+  const browser=await chromium.launch({headless:true,...(channel?{channel}:{}),env:Object.fromEntries(Object.entries(process.env).filter(([k])=>k!=='LD_LIBRARY_PATH'))});
   const screenshotDir=process.env.CASEFILES_SCREENSHOTS;
   if(screenshotDir)await fs.mkdir(screenshotDir,{recursive:true});
   const shot=async(page,name)=>{if(screenshotDir)await page.screenshot({path:screenshotDir+'/'+name+'.png',fullPage:true});};
@@ -1030,8 +1031,8 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
           }
           assert.ok(await noOverflow(page),id+' recap horizontal overflow');
           if(w>=960){
-            const g=await page.evaluate(()=>({pad:getComputedStyle(document.querySelector('.col-ev')).paddingBottom,gap:document.querySelector('.reveal').getBoundingClientRect().top-document.querySelector('#desk').getBoundingClientRect().bottom,width:document.querySelector('.reveal').getBoundingClientRect().width}));
-            assert.ok(g.pad==='0px'&&g.gap<120&&g.width<=740,id+' desktop recap follows the acts with no gap, at reading width: '+JSON.stringify(g));
+            const g=await page.evaluate(()=>{const r=document.querySelector('.reveal').getBoundingClientRect(),d=document.querySelector('#desk').getBoundingClientRect();return {pad:getComputedStyle(document.querySelector('.col-ev')).paddingBottom,gap:r.top-d.bottom,left:r.left-d.left,right:d.right-r.right};});
+            assert.ok(g.pad==='0px'&&g.gap<120&&Math.abs(g.left)<=1&&Math.abs(g.right)<=1,id+' desktop recap follows the acts with no gap, across both desk columns: '+JSON.stringify(g));
           }
           await caseNumbersShown(page,slug,id+' recap');
           await shot(page,label+'-'+role+'-'+w+'-recap');
@@ -1088,8 +1089,9 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
       await context.close();
     }
   }finally{await browser.close();}
-  // Covers, their text column and the recap share one width, Chinese lines meet the cover's edge (full matrix: run the script by hand).
-  const {runCoverWidthCheck}=await import('./test-casefiles-image-width.mjs');
+  // Covers and their text column share one width, Chinese lines meet the cover's edge; the recap spans both desk columns (full matrix: run the script by hand).
+  const {runCoverWidthCheck,runRevealWidthCheck}=await import('./test-casefiles-image-width.mjs');
   const coverCases=(only.length?only:TOP12).filter(slug=>Object.hasOwn(CASEFILES_CONTENT.selected,slug));
   if(coverCases.length)console.log('Twelve-case cover width: '+await runCoverWidthCheck({cases:coverCases,windows:'320,390,1440',zooms:'1,1.5'})+' checks passed.');
+  if(coverCases.length)console.log('Twelve-case recap width: '+await runRevealWidthCheck({cases:coverCases,windows:'320,390,960,1280,1920',screenshots:process.env.CASEFILES_SCREENSHOTS})+' checks passed.');
 }
