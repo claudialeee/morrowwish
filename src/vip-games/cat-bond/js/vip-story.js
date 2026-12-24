@@ -76,11 +76,11 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "院门口插着「出售」牌。一个陌生姐姐正拿卷尺量院子。"
+      "text": "外婆搬走了，没说去哪。院门口插着「出售」牌。"
      },
      {
       "who": "柯琳",
-      "text": "我叫柯琳。这里开猫咖正合适。中秋见啦。"
+      "text": "我叫柯琳，想把这里开成猫咖。中秋见啦。"
      },
      {
       "who": "汤圆",
@@ -99,11 +99,11 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "A FOR SALE sign stands at the gate. A stranger is measuring the yard with a tape."
+      "text": "Grandma has moved away without saying where. A FOR SALE sign stands at the gate."
      },
      {
       "who": "Corinne",
-      "text": "I'm Corinne. This place would make a perfect cat café. See you at mid-autumn!"
+      "text": "I'm Corinne. I want to turn this place into a cat café. See you at mid-autumn."
      },
      {
       "who": "Mochi",
@@ -320,7 +320,7 @@ const TEXT={
      },
      {
       "who": "柯琳",
-      "text": "这张签……能给我吗？中秋前，看谁院里的猫多。"
+      "text": "这张签……能给我吗？中秋前，看谁先交到林子里的猫。"
      },
      {
       "who": "陈叔",
@@ -343,7 +343,7 @@ const TEXT={
      },
      {
       "who": "Corinne",
-      "text": "Could I... keep this slip? We'll see whose yard has more cats by mid-autumn."
+      "text": "Could I... keep this slip? Let's see who befriends these woods' cats first."
      },
      {
       "who": "Mr. Chen",
@@ -421,6 +421,10 @@ const TEXT={
      {
       "who": "",
       "text": "院子的约定还在。可你更想中秋前找到月月，带它去见外婆。"
+     },
+     {
+      "who": "陈叔",
+      "text": "每天送来的信是真的，是外婆早年写好、存在信箱里的。"
      }
     ],
     "next": "新目标：中秋前，带月月去见外婆。",
@@ -444,6 +448,10 @@ const TEXT={
      {
       "who": "",
       "text": "The deal for the yard still stands. But now you want more: bring Luna to Grandma."
+     },
+     {
+      "who": "Mr. Chen",
+      "text": "The letters I bring each day are real. Grandma wrote them years ago and kept them in her letter box."
      }
     ],
     "next": "New goal: bring Luna to see Grandma by mid-autumn.",
@@ -544,7 +552,7 @@ const TEXT={
     "lines": [
      {
       "who": "",
-      "text": "柯琳掉了张旧照片：小时候的她，抱着戴旧项圈的猫。"
+      "text": "柯琳掉了半张旧照片：小时候的她，抱着戴旧项圈的猫。"
      },
      {
       "who": "柯琳",
@@ -567,7 +575,7 @@ const TEXT={
     "lines": [
      {
       "who": "",
-      "text": "Corinne drops an old photo: little Corinne, hugging a cat in that old collar."
+      "text": "Corinne drops half an old photo: little Corinne, hugging a cat in that old collar."
      },
      {
       "who": "Corinne",
@@ -596,7 +604,7 @@ const TEXT={
      },
      {
       "who": "陈叔",
-      "text": "汤圆小时候迷过路，是焰焰的火光把它送回家的。"
+      "text": "我半夜总跟着汤圆去溪谷，就是怕它像小时候那样走丢。"
      },
      {
       "who": "",
@@ -604,10 +612,10 @@ const TEXT={
      },
      {
       "who": "陈叔",
-      "text": "明天就是中秋了。月月……也许就在那里。"
+      "text": "中秋快到了。月月……也许就在那里。"
      }
     ],
-    "next": "明天就是中秋：月月还记得外婆吗？去月影遗迹！",
+    "next": "中秋快到了：月月还记得外婆吗？去月影遗迹！",
     "cta": "继续冒险"
    },
    "en": {
@@ -619,7 +627,7 @@ const TEXT={
      },
      {
       "who": "Mr. Chen",
-      "text": "Mochi got lost as a kitten. Ember's firelight led him home."
+      "text": "I followed Mochi to the creek at night. I was afraid he'd get lost again, like when he was little."
      },
      {
       "who": "",
@@ -627,10 +635,10 @@ const TEXT={
      },
      {
       "who": "Mr. Chen",
-      "text": "Tomorrow is mid-autumn. Luna... might be out there."
+      "text": "Mid-autumn is almost here. Luna... might be there."
      }
     ],
-    "next": "Mid-autumn is tomorrow: does Luna still remember Grandma? To the Moonshadow Ruins!",
+    "next": "Mid-autumn is almost here: does Luna still remember Grandma? To the Moonshadow Ruins!",
     "cta": "Keep exploring"
    }
   },
@@ -696,7 +704,7 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "幽幽还挡在门前，一动不动。它也在等一个人。"
+      "text": "月月的项圈上空着一个小环。樱花树下的铃铛，原来是它的。"
      },
      {
       "who": "柯琳",
@@ -719,7 +727,7 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "Wisp still blocks the door, not moving an inch. She is waiting for someone too."
+      "text": "Luna's collar has an empty little ring. The bell under the cherry tree was hers."
      },
      {
       "who": "Corinne",
@@ -748,7 +756,7 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "今晚就是中秋。门后，月月正望着你。"
+      "text": "中秋的月亮升起来了。门后，月月正望着你。"
      }
     ],
     "next": "你来决定：幽幽跟谁走？然后，就是中秋。",
@@ -771,7 +779,7 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "Tonight is mid-autumn. Behind the door, Luna is watching you."
+      "text": "The mid-autumn moon is rising. Behind the door, Luna is looking at you."
      }
     ],
     "next": "Your call: who does Wisp go with? Then, mid-autumn.",
@@ -850,14 +858,14 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "你带着院里的猫去看外婆。她一只只摸过去，却没叫出名字。"
+      "text": "@cause"
      },
      {
       "who": "",
-      "text": "柯琳一个人开车走了。遗迹的旧门，还虚掩着。"
+      "text": "第二天你带猫去看外婆。她一只只摸过去，却没叫出名字。"
      }
     ],
-    "next": "结局 A · 月月和幽幽，还在等它们的人。",
+    "next": "结局 A · 月月还在旧门后，等外婆来接。",
     "cta": "回到院子"
    },
    "en": {
@@ -865,19 +873,29 @@ const TEXT={
     "lines": [
      {
       "who": "",
-      "text": "Twenty kinds of cat live in the yard now. The FOR SALE sign comes down."
+      "text": "Twenty kinds of cat live in the yard. The FOR SALE sign comes down."
      },
      {
       "who": "",
-      "text": "You bring the yard cats to Grandma. She strokes each one, but says no names."
+      "text": "@cause"
      },
      {
       "who": "",
-      "text": "Corinne drives away alone. The old door in the ruins still stands ajar."
+      "text": "Next day you take the cats to Grandma. She strokes each one but calls none by name."
      }
     ],
-    "next": "Ending A · Luna and Wisp are still waiting for their people.",
+    "next": "Ending A · Luna still waits behind the old door for Grandma.",
     "cta": "Back to the yard"
+   },
+   "cause": {
+    "yard": {
+     "zh": "幽幽留在了院子里，柯琳一个人走了。没有她的车，中秋夜你赶不到疗养院。",
+     "en": "Wisp stayed in the yard and Corinne left alone. Without her car, you couldn't reach the care home on mid-autumn night."
+    },
+    "luna": {
+     "zh": "你没能和月月交上朋友。它还守在旧门后，等外婆来接。",
+     "en": "You never befriended Luna. She still guards the old door, waiting for Grandma."
+    }
    }
   },
   "C": {
@@ -949,13 +967,13 @@ const TEXT={
    "kind": "fight",
    "zh": {
     "title": "第2封 · 月月的眼睛",
-    "body": "月月小时候怕黑，眼睛却比灯还亮。\n夜里它和姐姐幽幽一起守着院门，两双眼睛，像两盏小灯。",
+    "body": "月月小时候怕黑，眼睛却比灯还亮。\n夜里它替我守着院门，两只眼睛像两盏小灯。",
     "task": "今天陪 1 只野猫闹到它累，完成 1 场。",
     "tomorrow": "明天的信：陈叔小时候的糖去哪了？"
    },
    "en": {
     "title": "Letter 2 · Luna's Eyes",
-    "body": "Luna was scared of the dark as a kitten, but her eyes shone brighter than a lamp.\nAt night she and her sister Wisp watched the gate together: two pairs of eyes, like two little lamps.",
+    "body": "Luna was scared of the dark as a kitten, but her eyes shone brighter than a lamp.\nAt night she watched the gate for me, her eyes like two little lamps.",
     "task": "Play with 1 wild cat till it's tired. Finish 1 round today.",
     "tomorrow": "Tomorrow's letter: where did young Mr. Chen's candy go?"
    }
@@ -1081,10 +1099,10 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "盒底刻着两个挨在一起的名字：月月、幽幽。"
+      "text": "盒底刻着两个名字：一个是「月月」，另一个被磨掉了。"
      }
     ],
-    "next": "两个名字刻在一起……它们是什么关系？"
+    "next": "被磨掉的那个名字，是谁？"
    },
    "en": {
     "title": "Secret · The old yarn box",
@@ -1095,10 +1113,10 @@ const TEXT={
      },
      {
       "who": "",
-      "text": "Two names are carved side by side on its bottom: Luna, Wisp."
+      "text": "Two names are carved on its bottom: one is \"Luna\", the other has been worn away."
      }
     ],
-    "next": "Two names carved together... how are they related?"
+    "next": "Whose name was worn away?"
    }
   },
   "sakura": {
@@ -1197,7 +1215,7 @@ const TEXT={
     "lines": [
      {
       "who": "",
-      "text": "遗迹的石盘上，有人用指甲刻了一行字。"
+      "text": "遗迹的石盘上，刻着一行歪歪扭扭的字。"
      },
      {
       "who": "外婆",
@@ -1211,7 +1229,7 @@ const TEXT={
     "lines": [
      {
       "who": "",
-      "text": "Someone scratched a line into the ruins' stone dial with a fingernail."
+      "text": "A wobbly line of words is carved into the ruins' stone dial."
      },
      {
       "who": "Grandma",
@@ -1244,8 +1262,8 @@ const TEXT={
    "en": "Corinne bought sweets here as a kid too. She was always carrying a purple cat."
   },
   "c5": {
-   "zh": "明天就是中秋了。不管成不成，叔都陪你去疗养院。",
-   "en": "Mid-autumn is tomorrow. Whatever happens, I'll go to the care home with you."
+   "zh": "中秋就是这几天了。不管成不成，叔都陪你去疗养院。",
+   "en": "Mid-autumn is any day now. Whatever happens, I'll go to the care home with you."
   },
   "end": {
    "zh": "中秋过了，院子还是猫的家。外婆的信，你都收好了吧？",
@@ -1312,20 +1330,20 @@ const TEXT={
      "lines": [
       {
        "who": "汤圆",
-       "text": "汤圆蹲在许愿树下不肯走，冲着树洞小声叫。"
+       "text": "汤圆蹲在许愿树下不肯走。树洞里露出一角旧纸。"
       }
      ],
-     "next": "树洞里还藏着什么？多和这里的猫交朋友吧。"
+     "next": "纸上写着半个「家」字。是外婆的字吗？"
     },
     "en": {
      "title": "Mochi won't leave",
      "lines": [
       {
        "who": "Mochi",
-       "text": "Mochi sits under the wishing tree and mews softly at the hollow."
+       "text": "Mochi won't leave the wishing tree. A corner of old paper peeks out of the hollow."
       }
      ],
-     "next": "What else is in that hollow? Make more friends here."
+     "next": "Half of the character for \"home\" is written on it. Is it Grandma's hand?"
     }
    }
   ],
@@ -1380,20 +1398,20 @@ const TEXT={
      "lines": [
       {
        "who": "",
-       "text": "汤圆的耳朵一直朝着火山的方向。"
+       "text": "汤圆脖子后有一小块烧卷的毛，是很久以前的旧伤。"
       }
      ],
-     "next": "它认得那边的路。再交几个朋友，就快有答案了。"
+     "next": "汤圆去过火山？它在那里遇到过谁？"
     },
     "en": {
      "title": "Mochi's ears",
      "lines": [
       {
        "who": "",
-       "text": "Mochi's ears keep turning toward the volcano."
+       "text": "Mochi has a small singed patch behind his neck, an old mark from long ago."
       }
      ],
-     "next": "He knows the way there. A few more friends and you'll have your answer."
+     "next": "Has Mochi been to the volcano? Who did he meet there?"
     }
    }
   ],
@@ -1448,20 +1466,20 @@ const TEXT={
      "lines": [
       {
        "who": "",
-       "text": "岩缝里闪过一缕火光，汤圆立刻追了过去。"
+       "text": "岩缝里闪过一缕火光。火光里，是一只背上有太阳纹的猫。"
       }
      ],
-     "next": "焰焰就在附近。继续找！"
+     "next": "那就是焰焰。它正往汤圆小时候迷路的山道走。"
     },
     "en": {
      "title": "A thread of fire",
      "lines": [
       {
        "who": "",
-       "text": "A thread of fire flashes in a crack. Mochi races after it."
+       "text": "A thread of fire flashes in a crack. In it is a cat with a sun pattern on its back."
       }
      ],
-     "next": "Ember is close. Keep looking!"
+     "next": "That is Ember, heading up the mountain path where Mochi once got lost."
     }
    }
   ],
@@ -1516,20 +1534,20 @@ const TEXT={
      "lines": [
       {
        "who": "",
-       "text": "月亮升起来了，石盘上的字被照得发亮。"
+       "text": "中秋的月亮升起来了，石盘上的字被照得发亮。"
       }
      ],
-     "next": "今晚就是中秋。和幽幽交上朋友，门就会开。"
+     "next": "月亮最圆的时候，幽幽会抬头看谁？"
     },
     "en": {
      "title": "The moon rises",
      "lines": [
       {
        "who": "",
-       "text": "The moon rises, and the words on the stone dial begin to glow."
+       "text": "The mid-autumn moon rises, and the words on the stone dial begin to glow."
       }
      ],
-     "next": "Tonight is mid-autumn. Befriend Wisp and the door will open."
+     "next": "When the moon is fullest, who will Wisp look up at?"
     }
    }
   ]
@@ -1592,6 +1610,8 @@ function calm(){
  const intro=document.getElementById('intro');if(intro&&!intro.classList.contains('hide'))return false;
  if(g.scene!=='yard'&&g.scene!=='map')return false;
  if(g.battle)return false;
+ // On the region map, wait until the cat stands still: a walk can end in a wild-cat encounter.
+ if(g.scene==='map'&&window.WorldMap?.view?.target)return false;
  if(document.querySelector('#panel.open,#cb-befriend'))return false;
  return true;
 }
@@ -1642,7 +1662,8 @@ function endingCheck(force){
  if(!force&&v.ending===e)return false;
  if(!force&&v.ending&&e==='C')return false;
  v.ending=e;v.endings=v.endings||{};v.endings[e]=Date.now();
- let card_=TEXT.endings[e];if(e==='C'&&v.choice==='corinne'&&card_.zh.keyLine){card_={zh:{...card_.zh,lines:[...card_.zh.lines,card_.zh.keyLine]},en:{...card_.en,lines:[...card_.en.lines,card_.en.keyLine]}};}
+ let card_=TEXT.endings[e];
+ if(e==='A'&&card_.cause){const c=card_.cause[v.choice==='yard'?'yard':'luna'];const sub=(b,t)=>({...b,lines:b.lines.map(l=>l.text==='@cause'?{who:'',text:t}:l)});card_={...card_,zh:sub(card_.zh,c.zh),en:sub(card_.en,c.en)};}if(e==='C'&&v.choice==='corinne'&&card_.zh.keyLine){card_={zh:{...card_.zh,lines:[...card_.zh.lines,card_.zh.keyLine]},en:{...card_.en,lines:[...card_.en.lines,card_.en.keyLine]}};}
  showCard(card_,{id:'end_'+e,chapter:en()?'Ending':'结局',done:()=>{save();refreshAll();}});
  save();return true;
 }
@@ -1756,7 +1777,7 @@ function tick(){
  const g=game();
  if(g&&!document.hidden&&v.seen.c1_note&&(g.scene==='yard'||g.scene==='map'||g.scene==='battle'))v.play+=dt;
  refreshAll();
- if(card){card.hidden=!!(g&&(g.scene==='battle'||g.battle));return;}
+ if(card){card.hidden=!!(g&&(g.scene==='battle'||g.battle))||!!document.querySelector('#panel.open,#cb-befriend');return;}
  if(!calm()){calmFor=0;return;}
  calmFor+=dt;if(calmFor<1.2)return;
  if(endingCheck(false))return;

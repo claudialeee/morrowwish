@@ -19,7 +19,7 @@ const banned = /\b(N|R|SR|SSR)\b|金爪|S 评|S评|斗志|必杀/;
 const card = (b, id) => {
   for (const L of ['zh', 'en']) {
     const t = b && b[L];
-    ok(t && t.title && Array.isArray(t.lines) && t.lines.length >= 1 && t.lines.length <= 4, id + '.' + L + ' has a title and 1-4 lines');
+    ok(t && t.title && Array.isArray(t.lines) && t.lines.length >= 1 && t.lines.length <= 5, id + '.' + L + ' has a title and 1-5 lines');
     if (!t) continue;
     for (const l of t.lines) {
       ok(typeof l.text === 'string' && l.text.length > 0, id + '.' + L + ' line text');
