@@ -38,7 +38,7 @@ TRACK.MAPS=[
    ["S3","T1"],["S3","R3"],["R3","T2"]],
   parcels:{count:26,gap:3.1,colours:[0,1,2],express:0,mystery:0,expressTime:16},spawns:["A"]},
 
- {id:"m4",target:1120,name:{en:"Mystery Boxes",zh:"神秘包裹"},
+ {id:"m4",target:1030,name:{en:"Mystery Boxes",zh:"神秘包裹"},
   tip:{en:"A ? box shows its colour at SCAN. Set the switches after that.",zh:"问号包裹经过扫描点才显示颜色，之后再拨道岔。"},
   grid:[7,11],speed:1.22,
   nodes:{A:{x:3,y:0,type:"spawn"},SC:{x:3,y:2,type:"scan"},
@@ -46,11 +46,11 @@ TRACK.MAPS=[
    S2:{x:3,y:7,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:7},
    T0:truck(1,10,0,4,5),T1:truck(3,10,1,4,5),T2:truck(5,10,2,4,5)},
   edges:[["A","SC"],["SC","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
-  parcels:{count:26,gap:2.6,colours:[0,1,2],express:0,mystery:0.35,expressTime:14},spawns:["A"]},
+  parcels:{count:24,gap:2.6,colours:[0,1,2],express:0,mystery:0.35,expressTime:14},spawns:["A"]},
 
  {id:"m5",target:1320,name:{en:"The Loop",zh:"环形线"},
-  tip:{en:"The loop takes a box back up past SCAN. From today a switch locks 1.5 s after each flip, and two stars allow only 1 return.",zh:"环线把包裹经扫描点送回上游。从今天起，道岔拨动后会锁住 1.5 秒；两星最多退货 1 件。"},
-  lock:1.5,grid:[7,12],speed:1.0,
+  tip:{en:"The loop takes a box back up past SCAN, so a box you sent the wrong way gets a second try.",zh:"环线把包裹经扫描点送回上游，走错的包裹还有一次机会。"},
+  grid:[7,12],speed:1.0,
   nodes:{A:{x:3,y:0,type:"spawn"},M:{x:3,y:2,gap:2},S1:{x:3,y:4,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:4},
    S2:{x:3,y:7,type:"switch",out:["T1","S3"],start:0},S3:{x:5,y:7,type:"switch",out:["T2","U1"],start:0},
    U1:{x:6,y:7},SC:{x:6,y:4,type:"scan"},U2:{x:6,y:2},
@@ -59,9 +59,9 @@ TRACK.MAPS=[
    ["S3","U1"],["U1","SC"],["SC","U2"],["U2","M"]],
   parcels:{count:26,gap:3.9,colours:[0,1,2],express:0,mystery:0.3,expressTime:16},spawns:["A"]},
 
- {id:"m6",target:1330,name:{en:"Express Lane",zh:"快速通道"},
+ {id:"m6",target:1140,name:{en:"Express Lane",zh:"快速通道"},
   tip:{en:"Send express boxes down ». Boxes take turns at the join.",zh:"加急包裹在倒计时，走 » 快速带。两条带汇合处，包裹轮流通过。"},
-  lock:1.5,grid:[7,12],speed:1.25,
+  grid:[7,12],speed:1.25,
   nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:2,type:"switch",out:["P1","F1"],start:0},
    P1:{x:1,y:2},SC:{x:1,y:3,type:"scan"},P2:{x:1,y:4},F1:{x:5,y:2},F2:{x:5,y:4},J:{x:3,y:4,gap:2.6},
    S2:{x:3,y:7,type:"switch",out:["L2","S3"],start:1},L2:{x:1,y:7},
@@ -70,11 +70,11 @@ TRACK.MAPS=[
   edges:[["A","S1"],["S1","P1"],["P1","SC"],["SC","P2"],["P2","J"],
    ["S1","F1",{fast:true}],["F1","F2",{fast:true}],["F2","J",{fast:true}],
    ["J","S2"],["S2","L2"],["L2","T0"],["S2","S3"],["S3","T1"],["S3","R3"],["R3","T2"]],
-  parcels:{count:28,gap:2.5,colours:[0,1,2],express:0.2,mystery:0.04,expressTime:15},spawns:["A"]},
+  parcels:{count:24,gap:2.5,colours:[0,1,2],express:0.2,mystery:0.04,expressTime:15},spawns:["A"]},
 
- {id:"m7",target:1250,name:{en:"Two Chutes",zh:"双入口"},
-  tip:{en:"Two chutes feed one belt. Watch both before you flip. From today any return costs the second star.",zh:"两个入口汇入同一条传送带，两边都看好再拨。从今天起，有一件退货就拿不到第二颗星。"},
-  lock:1.5,grid:[7,12],speed:1.25,
+ {id:"m7",target:1290,name:{en:"Two Chutes",zh:"双入口"},
+  tip:{en:"Two chutes feed one belt. Watch both before you flip.",zh:"两个入口汇入同一条传送带，两边都看好再拨。"},
+  grid:[7,12],speed:1.25,
   nodes:{A:{x:1,y:0,type:"spawn"},B:{x:5,y:0,type:"spawn"},
    S1:{x:1,y:3,type:"switch",out:["N1","J"],start:0},S2:{x:5,y:3,type:"switch",out:["J","N2"],start:1},J:{x:3,y:3},
    S3:{x:3,y:6,type:"switch",out:["S4","N2"],start:0},N2:{x:5,y:6},
@@ -86,8 +86,8 @@ TRACK.MAPS=[
 
  {id:"m8",target:1180,name:{en:"Rush Hour",zh:"高峰时段"},
   tip:{en:"Everything at once. Plan two boxes ahead.",zh:"所有机关一起上。提前想好后面两个包裹。"},
-  lock:1.5,grid:[7,12],speed:0.9,
-  nodes:{A:{x:2,y:0,type:"spawn"},B:{x:4,y:0,type:"spawn"},M:{x:2,y:1},N:{x:4,y:1},U2:{x:6,y:1},
+  grid:[7,12],speed:0.9,
+  nodes:{A:{x:2,y:0,type:"spawn"},B:{x:4,y:0,type:"spawn"},M:{x:2,y:1,gap:1.6},N:{x:4,y:1},U2:{x:6,y:1},
    S1:{x:2,y:3,type:"switch",out:["S2","H"],start:0},H:{x:0,y:3,type:"siding",cap:2,out:"Q"},Q:{x:0,y:5},
    S2:{x:2,y:5,type:"switch",out:["S3","R"],start:0},R:{x:4,y:5},SC:{x:4,y:7,type:"scan"},
    S3:{x:2,y:8,type:"switch",out:["L","T1"],start:1},L:{x:0,y:8},
@@ -99,22 +99,23 @@ TRACK.MAPS=[
   parcels:{count:26,gap:2.85,colours:[0,1,2],express:0.15,mystery:0.1,expressTime:19},spawns:["A","B"]}
 ];
 // The daily route: one of days 3-8 picked by the date seed, with eight more parcels, a tighter gap and more express parcels.
-// The gap is 0.65 x the base day's and the second star allows no returns, so the daily route is harder than day 8 for every player.
+// The gap is 0.65 x the base day's, never under 1.7 s (parcel-11: at 1.63 s the day-6 remix made express boxes late even
+// for the careful bot), and the second star allows no returns, so the daily route is harder than day 8 for every player.
 // The same seed always gives the same route (a shared ?seed= link plays the same daily route).
 // Each day's target (the third star) is set from what early callers score on a clean day (tgt.mjs): a good caller
 // (call while fewer than 6-8 boxes ride the belt) reaches it on most seeds of days 1-3, about 40% on days 4-5, and
 // rarely on days 6-8; a player who never calls early never does. Calling more than that costs clean days. Perfect no-call days: m1 350, m2 900, m3 920, m4 900, m5 870, m6/m7 1050, m8 930.
-// The second star forgives early and gets strict late: days 1-4 allow 2 returns, days 5-6 one, days 7-8 none. So a player
-// who never calls early still meets a rising bar (the third star is the callers' bar).
+// The second star allows 2 returns on every day (parcel-11: one bar for the whole run; the daily route allows none).
+// The rising bar is the days themselves (DIFFICULTY.md); the third star is the callers' bar.
 // Day 1 cannot be lost (a box at the wrong truck rides round again) and days 1-2 never end on returns: the first
 // possible fail is day 3.
-TRACK.MAPS.forEach((m,i)=>{m.allow2=i<4?2:i<6?1:0;m.forgive=i===0;m.noFail=i<1;if(i===1){m.maxReturns=10;m.forgiveFirst=6;m.passAtCap=true;}
+TRACK.MAPS.forEach((m,i)=>{m.allow2=2;m.forgive=i===0;m.noFail=i<1;if(i===1){m.maxReturns=10;m.forgiveFirst=6;m.passAtCap=true;}
  // Day 3 cannot fail before the siding is taught: a wrong box rides round again until the siding has released a box once.
  if(i===2)m.forgiveTillLesson=true;});
 // One new piece per day (GAMEPLAY-PLAN c; express waits for day 4, so days 2-3 add one thing each). The result card
 // shows the next day's yard with this piece lit (kind: which nodes light up) and says what it is.
 const TEACH={m2:["switch","A second switch, a third truck, 16 boxes","第二个道岔，第三辆货车，16 件包裹"],m3:["siding","The siding: park a box while its truck is away","暂存支线：货车不在时，包裹先停一停"],
- m4:["scan","? boxes show their colour at SCAN","问号包裹经过扫描才显出颜色"],m5:["scan","The loop, and switches lock for 1.5 s","环线，道岔每次切换后锁住 1.5 秒"],
+ m4:["scan","? boxes show their colour at SCAN","问号包裹经过扫描才显出颜色"],m5:["scan","The loop: a box rides back past SCAN","环线：包裹绕回扫描点"],
  m6:["spawn","Express boxes: beat the timer","加急包裹：赶在倒计时前送到"],m7:["spawn","Two chutes feed the yard at once","两个入口同时来货"],m8:["switch","Rush hour: every rule at once","高峰时段：所有规则一起来"]};
 TRACK.MAPS.forEach(m=>{const t=TEACH[m.id];if(t)m.teach={kind:t[0],en:t[1],zh:t[2]};});
 // Score of a perfect day without calling any parcel early (the sim's scoring: 10 + 2 x streak up to 10 per parcel, 30 per
@@ -126,7 +127,7 @@ TRACK.perfectScore=m=>{const P=m.parcels,n=P.count,cols=P.colours||[0,1,2];let s
 TRACK.dailyMap=seed=>{const str=String(seed||"");let h=2166136261;for(const ch of str)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
  const base=TRACK.MAPS[2+h%6],P=base.parcels,count=P.count+8;
  const m={...base,id:"daily-"+str,daily:true,base:base.id,baseName:base.name,name:{en:"Daily Route · "+base.name.en,zh:"每日线路 · "+base.name.zh},
-  parcels:{...P,count,gap:+(P.gap*0.65).toFixed(2),express:Math.max(P.express||0,0.12)},allow2:0};
+  parcels:{...P,count,gap:Math.max(1.7,+(P.gap*0.65).toFixed(2)),express:Math.max(P.express||0,0.12)},allow2:0};
  // The target is 0.35 of the base day's margin over a perfect no-call day: the tighter gap leaves less time to save.
  m.target=Math.ceil((TRACK.perfectScore(m)+0.35*Math.max(0,(P.target||base.target||0)-TRACK.perfectScore(base)))/10)*10;return m;};
 // Overtime: an endless shift on day 8's yard, open once day 8 has a star. The gap closes from 3.2 s to 1.6 s over the first

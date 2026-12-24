@@ -22,7 +22,9 @@ if(typeof window!=='undefined'&&window.__STARBELL_DEVELOPER__){
  const areas=[['garden','阳光花园','Sunlit Garden','prologue:P-05'],['harbor','风铃镇','Windchime Town','harbor:H-01'],['forest','眠根林','Rootsleep Forest','forest:R-01'],['forge','千灯城','Lantern City','forge:E-01'],['sky','云海','Skyspine','sky:S-01'],['library','月镜书库','Moonmirror Library','library:M-01'],['starfall','星坠原','Starfall','starfall:F-01'],['finale','终章','Finale','finale:B-01'],
   // Guardian checkpoints (QA for the guardian twists): the chapter whose next step is the guardian fight. [id,zh,en,scene,region]
   ['forest-guardian','眠根林 · 根护卫','Rootsleep · Root Warden','forest:R-04','forest'],['library-guardian','月镜书库 · 镜守','Moonmirror · Mirror Guardian','library:M-02','library'],
-  ['forge-guardian','千灯城 · 守护者','Lantern City · Guardian','forge:E-03','forge'],['starfall-guardian','星坠原 · 守护者','Starfall · Guardian','starfall:F-04','starfall']];
+  ['forge-guardian','千灯城 · 守护者','Lantern City · Guardian','forge:E-03','forge'],['starfall-guardian','星坠原 · 守护者','Starfall · Guardian','starfall:F-04','starfall'],
+  // starbell-14 (scorer B 03:01Z): each land just after its chapter ends, on its map with the tutorial done, so scorers can tap its secret glints and hear the changed NPC lines. [id,zh,en,next scene,region]
+  ['forest-after','眠根林 · 本章之后','Rootsleep · after its chapter','forge:E-01','forest'],['forge-after','千灯城 · 本章之后','Lantern City · after its chapter','sky:S-01','forge'],['sky-after','云海 · 本章之后','Skyspine · after its chapter','library:M-01','sky'],['library-after','月镜书库 · 本章之后','Moonmirror · after its chapter','starfall:F-01','library'],['starfall-after','星坠原 · 本章之后','Starfall · after its chapter','finale:B-01','starfall']];
  const regionOf=a=>a[4]||a[0];
  const params=new URLSearchParams(location.search);
  const selected=()=>areas.find(a=>a[0]===params.get('region'))||areas[1];

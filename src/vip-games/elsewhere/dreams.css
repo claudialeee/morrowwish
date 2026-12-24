@@ -465,3 +465,24 @@ html[data-mw-settings-game="elsewhere"] body.is-playing:not(.menu-open) #mw-game
 /* During play the slim site header stays on screen, so the one menu button and the way back are always in reach. */
 body.is-playing .top{position:sticky;top:0;z-index:20}
 body.is-playing .top{background:#fffdfa}
+/* The thread through the five lives (thread.js): the one-line hook on each card, the unsigned letter, today's postmark. */
+.life-card .hook{padding:6px 18px 0;color:var(--accent);font-size:14px;font-weight:700;line-height:1.4}
+.ew-today{margin:10px 0 0;font-size:13px}.ew-today a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.ew-thread{margin:26px auto 6px;padding:20px 22px;border:1px solid #e7e2df;border-radius:18px;background:var(--paper);color:var(--ink);max-width:720px}
+.ew-thread-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.ew-thread-head h2{margin:0;font-size:20px}.ew-thread-head span{font-size:12px;color:#727a85}
+.ew-thread-ask{margin:8px 0 4px;font-weight:700}.ew-thread-how{margin:0 0 6px;color:#727a85;font-size:13px}
+.ew-thread ol{margin:8px 0 0;padding-left:20px;line-height:1.6}.ew-thread li.is-locked{color:#9aa0a8;font-size:13px}
+.ew-thread-sign{margin:12px 0 0;font-style:italic;line-height:1.6}
+.ew-postmark{margin-top:14px;padding-top:12px;border-top:1px dashed #d8d2ce;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}.ew-postmark b{font-size:12px;letter-spacing:.06em}.ew-postmark span{font-size:13px;color:#727a85}
+.ew-ps{margin-top:10px;font-size:13px}.ew-ps p{margin:4px 0}
+.ew-thread-end{margin-top:16px;padding-top:12px;border-top:1px dashed #d8d2ce}.ew-thread-line{margin:4px 0 8px;font-weight:700}.ew-thread-next{margin:6px 0 10px}
+@media(max-width:600px){.life-card .hook{padding:5px 11px 0;font-size:12px}.ew-thread{padding:16px 15px}.ew-thread-head h2{font-size:17px}}
+.life-card .place .ew-badge{color:var(--ink);font-weight:800}.ew-ps .ew-ps-last{font-weight:700}
+.ew-mail{margin:0 0 16px;padding:0 0 14px;border-bottom:1px dashed #d8d2ce}.ew-mail summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;font-size:14px}.ew-mail summary span{font-size:12px;color:#727a85}.ew-mail p{margin:6px 0;line-height:1.6}.ew-mail .ew-mail-ps{color:#727a85;font-size:13px}
+.ew-mail .ew-mail-note{margin-top:10px;font-style:italic}.ew-mail .ew-mail-note small{font-style:normal;color:#727a85;font-size:12px}
+/* Phones keep the intro paragraph hidden (guided first minute), but today's letter line stays: it is the reason to come back. */
+@media (max-width:600px){#home .intro>p.ew-today{display:block;margin:0 0 10px}}
+/* The story intro (who you are and why the letter matters) also shows on phones, in a smaller size. */
+@media (max-width:600px){#home .intro>p:first-of-type{display:block;font-size:15px;line-height:1.5;margin:0 0 4px}}
+/* The story intro is two sentences long, so it wraps on wide screens instead of running off the edge. */
+@media (min-width:960px){#home .intro>p:first-of-type{white-space:normal;max-width:1000px}}

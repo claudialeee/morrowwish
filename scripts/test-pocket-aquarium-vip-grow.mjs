@@ -284,6 +284,123 @@ try{
    check(`grow days: at ${vw}x${vh} ${lg} the Day 12 result card shows every line (${"stars, why, order and bonus rows, shells"}) above its buttons without scrolling, and its title clear of the settings buttons`,m.rows>=4&&m.why&&m.hidden.length===0&&m.underTop===0&&m.scroll<=1&&m.lang===(lg==="zh"?"zh-CN":"en"),JSON.stringify(m));
    const up=await page.evaluate(()=>({line:document.querySelector("#overlay .g-up.g-up-later .g-up-line")?.textContent||"",btns:document.querySelectorAll("#overlay .g-up .g-upb").length,sh:window.__PA_DEBUG__.save().shells}));
    check(`grow days: at ${vw}x${vh} ${lg} on the finale with too few shells the upgrade sheet is one line, the price and the shells you have (no greyed buttons)`,up.btns===0&&up.sh<30&&(lg==="zh"?up.line===`升级：30 贝壳 · 你有 ${up.sh}`:up.line===`Upgrade: 30 shells · you have ${up.sh}`),JSON.stringify(up));});
+  // aquarium-12 (scorer A aquarium-dc41d981 follow-ups): each check fails on dc41d9811 (red-first) unless marked as a guard.
+  await sec("aquarium-12",async keep=>{const A4=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+   const rect=(q,sel)=>q.evaluate(s=>{const e=document.querySelector(s);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom};},sel);
+   const hit=(a,b)=>!!a&&!!b&&a.l<b.r-.5&&b.l<a.r-.5&&a.t<b.b-.5&&b.t<a.b-.5;
+   const C=(q,fn,...a)=>q.evaluate(([fn,a])=>window.__PA_FEAT__.growCore[fn](...a),[fn,a]);
+   for(const lang of ["en","zh"]){const o=await newPage({save:GS([3]),lang,viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);
+    await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);
+    const w=await q.evaluate(()=>{const e=document.getElementById("gStar3Hud");return e?{s:e.scrollWidth,c:e.clientWidth,t:e.textContent}:null;});
+    check(`aquarium-12 #1 (${lang} 320x568): the ★3 line in the top bar is shown whole (not cut off)`,!!w&&w.c>0&&w.s<=w.c,JSON.stringify(w));
+    await GD(q,"setRun",{stock:1});await q.waitForTimeout(300);const st1=await q.textContent("#stock");
+    if(lang==="en")check("aquarium-12 #3 (en): one scoop reads '1 scoop', not '1 scoops'",/\b1 scoop\b(?!s)/.test(st1)&&!/\b1 scoops\b/.test(st1),st1);
+    await GD(q,"setRun",{stock:9});await fillDay1(q);await q.waitForTimeout(500);const sb=await rect(q,"#showBtn"),sk=await rect(q,"#stock");
+    check(`aquarium-12 #2 (${lang} 320x568): the Show button is on screen and does not cover the food count`,!!sb&&!!sk&&sb.b<=568&&sb.t>=0&&!hit(sb,sk),JSON.stringify({sb,sk}));
+    await o.ctx.close();}
+   // #4 guard: on Days 1-3 a hungry fish with no order never sulks and does not cloud the water, so 'no need to feed it' is true
+   {const o=await newPage({save:GS([3,3]),query:"&pa_speed=4"});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await q.click("#overlay .gday[data-i='2']");await q.waitForTimeout(400);
+    const ro=await GD(q,"roles"),si=ro.findIndex(r=>r.kind==="spare");const hold=()=>q.evaluate(si=>{const g=window.__PA_FEAT__.growCore,ro=window.__PA_FEAT__.growDays.roles();ro.forEach((r,i)=>{if(i!==si)g.full(i);});},si);
+    await hold();await C(q,"hungry",si);const w0=(await o.peek()).water;let worst={sulk:0,water:w0,coach:""};
+    for(let k=0;k<20;k++){await hold();await q.waitForTimeout(500);const p=await o.peek(),co=await q.textContent("#coach");if(p.state!=="playing")break;worst={sulk:Math.max(worst.sulk,p.fish[si].sulk),water:Math.min(worst.water,p.water),coach:co,hunger:p.fish[si].hunger};}
+    check("aquarium-12 #4 guard: on Day 3 a spare left hungry ~40 game s never sulks and the water does not fall, while the coach says it need not be fed",si>=0&&worst.sulk<=0&&worst.water>=w0-.5&&/no need to feed it/.test(worst.coach),JSON.stringify({si,w0,worst}));
+    await o.ctx.close();}
+   // #5-#7: Day 4 (Kelp Current, order board) at 320x568
+   for(const lang of ["en","zh"]){const o=await newPage({save:{...GS([3,3,3],A4),shells:60},lang,viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);
+    await q.waitForSelector("#overlay .g-card");const pb=await rect(q,"#overlay .actions.g-start"),hs=await q.evaluate(()=>[...document.querySelectorAll("#overlay .g-helpers, #overlay .g-helpers > *")].map(e=>{const r=e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom,x:(e.textContent||"").slice(0,16)};}));
+    const under=hs.filter(h=>hit(h,pb));
+    check(`aquarium-12 #7 (${lang} 320x568): on the Day 4 board map the pinned Play bar and its bet line cover no helper line or button`,!!pb&&hs.length>0&&!under.length,JSON.stringify({pb,under}));
+    await q.click("#overlay .g-card[data-card='0']");await q.click("#overlay .g-card[data-card='2']");await q.click("#growStart");await q.waitForTimeout(400);
+    const lines=new Set();let c0=null,c1=null;const bad=[];for(let k=0;k<16;k++){const t=await q.textContent("#coach");if(t.trim())lines.add(t.trim());
+     const s3=await q.evaluate(()=>{const e=document.getElementById("gStar3Hud");if(!e)return {t:"",h:true};const cs=getComputedStyle(e),rg=document.createRange();rg.selectNodeContents(e);const room=e.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);return {t:e.textContent,h:e.hidden,v:cs.visibility,sw:e.scrollWidth,cw:e.clientWidth,tw:Math.round(rg.getBoundingClientRect().width*10)/10,room};});
+     const m=s3.t.match(lang==="en"?/^(\d+) s full pay: (orange|green|pink|mixed)$/:/^(橙鱼|绿鱼|粉鱼|混合)单满额还剩 (\d+) 秒$/),n=m?+(lang==="en"?m[1]:m[2]):null;
+     if(n!=null){if(c0==null)c0={n,s3:s3.t};c1={n,s3:s3.t};}if(n==null||s3.h||s3.v!=="visible"||!(s3.cw>0&&s3.sw<=s3.cw&&s3.tw<=s3.room-2))bad.push({k,...s3});/* at least 2 px spare: a sub-pixel overflow ellipsizes */
+     if(k===4){const ro=await GD(q,"roles");const oi=ro.findIndex(r=>r.kind==="need");if(oi>=0)await C(q,"feedFish",oi);}/* a fed order fish waits for its next bubble (the bubble countdown must not hide the full-pay line) */
+     await q.waitForTimeout(500);}
+    check(`aquarium-12 #5 (${lang} 320x568): on Day 4 the top bar counts down the rare order's 12 s full-pay window (seconds fall with the clock)`,!!c0&&c0.n<=12&&!!c1&&c1.n<c0.n,JSON.stringify({c0,c1}));
+    check(`aquarium-12 #5b (${lang} 320x568): for 8 s of that window the countdown is on screen every sample (not hidden by a bubble countdown or a pair tag) and shown whole with 2 px to spare`,bad.length===0,JSON.stringify(bad.slice(0,4)));
+    const cur=[...lines].filter(t=>/current|水流/i.test(t)),drop=cur.filter(t=>/Drop it upstream|投在鱼的上游/.test(t)),same=cur.every(t=>lang==="en"?/swims upstream/.test(t):/游到上游再点/.test(t));
+    check(`aquarium-12 #6 (${lang}): every Day 4 current line gives the one rule (tap when the fish swims upstream), none says to drop food upstream`,cur.length>=1&&!drop.length&&same,JSON.stringify(cur));
+    await o.ctx.close();}
+   // #8: a cause pop (a scoop fed to a fish with no order) stays up long enough to read (1.5 s after it rose)
+   {const o=await newPage({save:GS([3])});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);
+    const ro=await GD(q,"roles"),si=ro.findIndex(r=>r.kind==="spare");const fed=await C(q,"feedFish",si);const at0=(await C(q,"state")).pops.map(x=>x.t);await q.waitForTimeout(1500);
+    const pops=(await C(q,"state")).pops.map(x=>x.t);
+    check("aquarium-12 #8: the cause pop 'Wasted: it has no order' is still up 1.5 s after the wasted scoop (it was 0.9 s)",si>=0&&fed&&pops.some(t=>/Wasted: it has no order/.test(t||"")),JSON.stringify({si,fed,at0,pops}));
+    await o.ctx.close();}
+   // #9: the en singular fix must not touch a sum: carry 1 reads 'Food today: 11 + 1 scoops' (not '+ 1 scoop')
+   {const o=await newPage({save:GS([3,3,3],A4,{carry:1})});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await q.waitForSelector("#overlay .g-card");const ft=(await q.textContent("#overlay .g-board-food")||"").trim();
+    check("aquarium-12 #9: with carry 1 the Day 4 board says 'Food today: 11 + 1 scoops' (a sum keeps its plural)",/^Food today: 11 \+ 1 scoops$/.test(ft),ft);
+    await o.ctx.close();}
+   // #10 (code review): no regex lookbehind in game.js; iOS Safari before 16.4 rejects it and the whole game fails to parse
+   {const src=fs.readFileSync(new URL("../src/vip-games/pocket-aquarium/game.js",import.meta.url),"utf8"),lb=src.match(/\(\?<[=!]/g)||[];
+    check("aquarium-12 #10: game.js has no regex lookbehind (older iOS Safari cannot parse it)",lb.length===0,String(lb.length));}
+   // #11 (code review): the Show button lift runs after the hook that shows it, so one hud() while paused already lifts it
+   {const o=await newPage({save:GS([3]),viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);
+    await GD(q,"setRun",{stock:9});await fillOranges(q);await j3Open(q);await q.click("#pause");await q.waitForTimeout(300);
+    const ro=await GD(q,"roles");for(const [i,r] of ro.entries())if(r.kind==="need")await GD(q,"setStage",i,r.target);
+    const st=await q.evaluate(()=>window.__PA_DEBUG__.state()),sb=await rect(q,"#showBtn"),sk=await rect(q,"#stock");
+    check("aquarium-12 #11 (en 320x568, paused): the order fills on one hud() and the Show button already sits off the food count",st==="paused"&&!!sb&&!!sk&&!hit(sb,sk),JSON.stringify({st,sb,sk}));
+    await o.ctx.close();}
+   // #12 (code review): only cause pops last 2.2 s; a call-to-action pop such as 'Hungry!' keeps 0.9 s so it frees its spot
+   {const o=await newPage({save:GS([3]),query:"&pa_speed=4"});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);
+    const ro=await GD(q,"roles"),ni=ro.findIndex(r=>r.kind==="need");await C(q,"hungry",ni);
+    const seen=await q.waitForFunction(()=>window.__PA_FEAT__.growCore.state().pops.some(x=>/^Hungry!/.test(x.t||"")),null,{timeout:12000,polling:50}).then(()=>true,()=>false);
+    await q.waitForTimeout(1500);const pops=(await C(q,"state")).pops.map(x=>x.t);
+    check("aquarium-12 #12: a 'Hungry!' pop is gone 1.5 s after it rose (only cause pops stay 2.2 s)",seen&&!pops.some(t=>/^Hungry!/.test(t||"")),JSON.stringify({seen,pops}));
+    await o.ctx.close();}
+   // #13 (supervisor): the miss pop (a tank-wide cause pop) also stays up 1.5 s after it rose
+   {const o=await newPage({save:GS([3])});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await q.waitForSelector("#overlay .g-card");await q.click("#overlay .g-card[data-card='1']");await q.click("#growStart");await q.waitForTimeout(300);
+    const pr=await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex(x=>x.kind==='need');
+     p.fish.forEach((f,j)=>{if(j!==i)g.full(j);});g.hungry(i);const W=p.W,x=W/2-100,y=330;g.moveTo(i,W/2,y+40);p.fish.forEach((f,j)=>{if(j!==i)g.moveTo(j,W/2,560);});return {x,y};});
+    const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+pr.x,box.y+pr.y);
+    const seen=await q.waitForFunction(()=>[...document.querySelectorAll("#tank .pop")].some(e=>/^Missed: no fish caught it/.test(e.textContent)),null,{timeout:10000,polling:50}).then(()=>true,()=>false);
+    await q.waitForTimeout(1500);const up=await q.$$eval("#tank .pop",els=>els.map(e=>[e.textContent,getComputedStyle(e).opacity]));
+    check("aquarium-12 #13: the miss pop 'Missed: no fish caught it …' is still up 1.5 s after it rose (it was 0.9 s)",seen&&up.some(([t,a])=>/^Missed: no fish caught it/.test(t)&&+a>.3),JSON.stringify({seen,up}));
+    await o.ctx.close();}
+   // #14 (supervisor round 2): with reduced motion the long cause pop does not float (it fades in place) and is still up at 1.5 s
+   {const o=await newPage({save:GS([3])});keep(o.ctx);const q=o.page;await q.emulateMedia({reducedMotion:"reduce"});q.setDefaultTimeout(5000);await q.waitForSelector("#overlay .g-card");await q.click("#overlay .g-card[data-card='1']");await q.click("#growStart");await q.waitForTimeout(300);
+    const pr=await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex(x=>x.kind==='need');
+     p.fish.forEach((f,j)=>{if(j!==i)g.full(j);});g.hungry(i);const W=p.W,x=W/2-100,y=330;g.moveTo(i,W/2,y+40);p.fish.forEach((f,j)=>{if(j!==i)g.moveTo(j,W/2,560);});return {x,y};});
+    const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+pr.x,box.y+pr.y);
+    const seen=await q.waitForFunction(()=>[...document.querySelectorAll("#tank .pop")].some(e=>/^Missed: no fish caught it/.test(e.textContent)),null,{timeout:10000,polling:50}).then(()=>true,()=>false);
+    const an=await q.$$eval("#tank .pop",els=>els.filter(e=>/^Missed/.test(e.textContent)).map(e=>getComputedStyle(e).animationName));
+    await q.waitForTimeout(1500);const up=await q.$$eval("#tank .pop",els=>els.map(e=>[e.textContent,getComputedStyle(e).opacity]));
+    check("aquarium-12 #14: with reduced motion the miss pop fades in place (no float) and is still up at 1.5 s",seen&&an.length>0&&an.every(a=>a!=="floatLong"&&a!=="float")&&up.some(([t,a])=>/^Missed/.test(t)&&+a>.3),JSON.stringify({seen,an,up}));
+    await o.ctx.close();}});
+  // aquarium-13 (scorer A aquarium-18105a57 R1 and its class): at 320x568, on every Grow day in en and zh, the play lines (top bar, food line,
+  // Trade and Show when up) are fully on screen; Day 4's food line with every order chip stays on screen while the full-pay countdown shows
+  await sec("aquarium-13",async keep=>{const A4=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+   const offs=q=>q.evaluate(()=>{const R=s=>{const e=document.querySelector(s);if(!e||e.hidden||!e.getClientRects().length||getComputedStyle(e).visibility!=="visible")return null;const r=e.getBoundingClientRect();return {s,t:(e.textContent||"").trim().slice(0,60),top:Math.round(r.top),bot:Math.round(r.bottom)};};
+    const all=[".hud","#stock","#tradeBtn","#showBtn"].map(R).filter(Boolean);return {all,off:all.filter(x=>x.top<0||x.bot>innerHeight),st:window.__PA_DEBUG__.state(),vh:innerHeight};});
+   for(const [lang,picks] of [["en",[0,2]],["en",[1,2]],["en",[0,1]],["zh",[0,2]]]){const o=await newPage({save:{...GS([3,3,3],A4),shells:60},lang,viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);
+    await q.waitForSelector("#overlay .g-card");for(const k of picks)await q.click(`#overlay .g-card[data-card='${k}']`);await q.click("#growStart");await q.waitForTimeout(1500);
+    const m=await q.evaluate(()=>{const e=document.getElementById("stock"),r=e.getBoundingClientRect(),s3=document.getElementById("gStar3Hud");return {t:e.textContent,top:Math.round(r.top),bot:Math.round(r.bottom),h:Math.round(r.height),vh:innerHeight,cd:s3&&!s3.hidden&&getComputedStyle(s3).visibility==="visible"?s3.textContent:""};});
+    check(`aquarium-13 R1 (${lang} 320x568, Day 4 picks ${picks}): the food line with every order chip is fully on screen while the full-pay countdown shows`,m.top>=0&&m.bot<=m.vh&&/\d/.test(m.cd)&&(lang==="en"?/^Food 11 scoops · /:/^鱼食 11 勺 · /).test(m.t),JSON.stringify(m));
+    await o.ctx.close();}
+   // the class: Days 1-12, en and zh, 320x568, 1.5 s into play (board days pick their first and last card)
+   for(const lang of ["en","zh"]){const bad=[];let n=0;for(let d=0;d<12;d++){const o=await newPage({save:{...GS(Array(d).fill(3),A4),shells:60},lang,viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);
+     if(!(await q.locator("#overlay .g-card").count()))await q.click(`#overlay .gday[data-i='${d}']`);await q.waitForTimeout(400);
+     const nc=await q.locator("#overlay .g-card").count();if(nc){await q.click("#overlay .g-card[data-card='0']");if(nc>2)await q.click(`#overlay .g-card[data-card='${nc-1}']`);await q.click("#growStart");}
+     await q.waitForTimeout(400);if((await q.evaluate(()=>window.__PA_DEBUG__.state()))!=="playing"){const b=await q.locator("#sea").boundingBox();await q.mouse.click(b.x+5,b.y+5);}
+     await q.waitForTimeout(1500);const m=await offs(q);if(m.st==="playing")n++;if(m.st!=="playing"||m.off.length||!m.all.some(x=>x.s==="#stock"))bad.push({day:d+1,...m,all:undefined,stock:m.all.find(x=>x.s==="#stock")});
+     if(d===0){await GD(q,"setRun",{stock:9});await fillDay1(q);await q.waitForTimeout(500);const m2=await offs(q);if(!m2.all.some(x=>x.s==="#showBtn")||m2.off.length)bad.push({day:"1 Show",off:m2.off,all:m2.all});}
+     await o.ctx.close();}
+    check(`aquarium-13 class (${lang} 320x568): on all 12 Grow days the top bar, the food line and Trade/Show (when up) are fully on screen in play`,n===12&&bad.length===0,JSON.stringify({n,bad:bad.slice(0,6)}));}});
+  // aquarium-13 review: the tank fit never makes the tank taller than CSS (320x460), never grows back mid-day, and re-fits when Trade changes rows
+  await sec("aquarium-13 fit",async keep=>{const A4=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+   const start=async(q,d)=>{await q.waitForTimeout(300);if(!(await q.locator("#overlay .g-card").count()))await q.click(`#overlay .gday[data-i='${d}']`);await q.waitForTimeout(400);
+    const nc=await q.locator("#overlay .g-card").count();if(nc){await q.click("#overlay .g-card[data-card='0']");if(nc>2)await q.click(`#overlay .g-card[data-card='${nc-1}']`);await q.click("#growStart");}
+    await q.waitForTimeout(400);if((await q.evaluate(()=>window.__PA_DEBUG__.state()))!=="playing"){const b=await q.locator("#sea").boundingBox();await q.mouse.click(b.x+5,b.y+5);}await q.waitForTimeout(1500);};
+   const lay=q=>q.evaluate(()=>{const R=s=>{const e=document.querySelector(s);if(!e||e.hidden||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom)];};return {tank:Math.round(document.getElementById("tank").getBoundingClientRect().height),stock:R("#stock"),trade:R("#tradeBtn"),show:R("#showBtn"),tt:document.getElementById("tradeBtn").textContent,vh:innerHeight,st:window.__PA_DEBUG__.state()};});
+   for(const d of [3,8]){const o=await newPage({save:{...GS(Array(d).fill(3),A4),shells:60},viewport:{width:320,height:460}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await start(q,d);const m=await lay(q);
+    check(`aquarium-13 fit (en 320x460, Day ${d+1}): the fit never makes the tank taller than CSS's 200 px`,m.st==="playing"&&m.tank<=200,JSON.stringify(m));await o.ctx.close();}
+   {const o=await newPage({save:{...GS(Array(8).fill(3),A4),shells:60},viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await start(q,8);const m0=await lay(q);
+    await fillNeeds(q);await q.waitForTimeout(800);const m1=await lay(q);
+    check("aquarium-13 fit (en 320x568, Day 9): when the order fills and Show replaces Trade the tank does not grow back mid-day, and Show is on screen",m0.st==="playing"&&!!m1.show&&m1.show[1]<=m1.vh&&m1.tank<=m0.tank,JSON.stringify({m0,m1}));await o.ctx.close();}
+   {const o=await newPage({save:{...GS(Array(11).fill(3),A4),shells:60},lang:"zh",viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await start(q,11);const m0=await lay(q);
+    await q.click("#tradeBtn");await q.waitForTimeout(600);const m1=await lay(q);
+    check("aquarium-13 fit (zh 320x568, Day 12): arming Trade (its label changes) keeps the food line and the Trade button on screen",m0.st==="playing"&&!!m1.trade&&!!m1.stock&&m1.trade[1]<=m1.vh&&m1.stock[1]<=m1.vh&&m1.tt!==m0.tt,JSON.stringify({m0,m1}));await o.ctx.close();}});
   // A sale on the finale card redraws the upgrade line with the new shells (the keep row and the line never disagree).
   await sec("finale sale redraws the upgrade line",async keep=>{const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
    const {ctx,page,errors}=await newPage({save:GS([1,1,1,1,1,1,1,1,1,1,1],alb),viewport:{width:390,height:844}});keep(ctx);page.setDefaultTimeout(5000);
@@ -731,7 +848,7 @@ try{
    // next round R1 (director 23:53Z) + rule J: on Days 1-3 a scoop that sinks, or feeds a full fish or a fish with no order, is waste.
    // H3: before the tap the fish with no order says so and a full order fish says it is full. H1: each wasted scoop pops its cause and the HUD flips on it.
    const feedTo=async(q,i,stage)=>{for(let k=0;k<12;k++){const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if((p.fish[i].stage|0)>=stage)break;await q.evaluate(i=>{const g=window.__PA_FEAT__.growCore;g.hungry(i);g.feedFish(i);},i);await q.waitForTimeout(150);}};
-   const TX={en:{rule:"★3: every scoop to an order fish",lost:n=>`★3 gone: ${n} scoop wasted`,spare:"Wasted: it has no order",full:"Wasted: it was full",no:"no order",fu:" · full"},
+   const TX={en:{rule:"★3: no wasted scoops",lost:n=>`★3 gone: ${n} scoop${n===1?"":"s"} wasted`,spare:"Wasted: it has no order",full:"Wasted: it was full",no:"no order",fu:" · full"},
     zh:{rule:"★3：每勺都喂给订单鱼",lost:n=>`★3 没了：浪费了 ${n} 勺`,spare:"这勺浪费了：它没点单",full:"这勺浪费了：它吃饱了",no:"没点单",fu:" · 吃饱了"}};
    for(const lang of ["en","zh"]){const X=TX[lang];const {ctx:c,page:q,errors}=await newPage({save:GS([1]),lang,viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);const pre=await q.textContent("#overlay .g-star3").catch(()=>"");
     await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);await popWatch(q);const h0=await q.textContent("#gStar3Hud").catch(()=>""),vis0=await q.locator("#gStar3Hud").isVisible();

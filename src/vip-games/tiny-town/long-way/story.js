@@ -368,6 +368,182 @@ var LongWayStoryApi = (function () {
 
   var TITLE = L('Day {d} · {c}', '第 {d} 天 · {c}');
 
+  /* ---------- the whole arc (story rev 2, PA 01:36Z 12-24): five chapters, each with a reveal and a cliffhanger, one ending ----------
+     ARC_AM[d] joins the morning of dayIndex d, ARC_PM[d] closes its evening (kept when the evening is trimmed).
+     TEASE[d] is the title card's "tomorrow" line for the next day to play: the open question the last evening left.
+     Day 12 (index 11) evening tells one of four endings, picked from what the player did (ending(P)). */
+  var ARC_AM = {
+    0: L('At 2 a.m. your boss texted: "On my desk by nine." You wrote back two words: "I quit."',
+      '凌晨两点，周总发来：“明早九点前给我。”你只回了三个字：我辞职。'),
+    3: L('Grandma Hale keeps the lighthouse on the isle. Bo says she has the tea poured already.',
+      '海奶奶守着岛上的灯塔。阿波说，她的茶已经倒好了。'),
+    4: L('Bo says Grandma Hale lit the lamp an hour late last night. She has never been late.',
+      '阿波说，海奶奶昨晚的灯晚亮了一个钟头。她从来没晚过。'),
+    5: L('From the hilltop you look back: a small light flickers on the farthest isle.',
+      '你在后山顶上回头看，最远那座岛上，有一点光一闪一闪。'),
+    6: L('Your old boss is on the pier, holding a contract at double pay. "Come back."',
+      '周总站在栈桥上，手里是双倍工资的合同：“回来吧。”'),
+    9: L('Bo tells you: the rowboat is Grandma Hale\u2019s. Her eyes are going, and she needs someone for the lamp.',
+      '阿波说了实话：划艇是海奶奶的。她快看不见了，那盏灯需要一个人接。'),
+    11: L('The farthest isle has nothing on it but a rock, and from the rock you can see the whole town.',
+      '最远的那座岛上什么都没有，只有一块石头。站上去，整个小镇都看得见。')
+  };
+  var ARC_PM = {
+    0: [L('Mr. Lu hands you an envelope with the company logo on it. You do not open it.',
+      '老陆塞给你一个信封，上面印着公司的标志。你没拆。')],
+    1: [L('The envelope is still on the table. You walked past it twice today.',
+      '信封还在桌上。今天你从它旁边走过两次。')],
+    2: [L('You open it at last: "Resignation incomplete." Your boss never signed. To him you still work there.',
+      '你终于拆了信：“离职手续未办完。”周总没签字，在他那儿你还没走。'),
+      L('Bo calls from the pier: "Tomorrow I\u2019ll row you out. Someone on the isle wants to meet you."',
+        '阿波在栈桥那头喊你：“明天我划你去小岛，岛上有人想见你。”')],
+    3: [L('Grandma Hale wanted to meet you. On her isle she spills half the tea: "These eyes aren\u2019t what they were."',
+      '上了小岛，想见你的是守灯塔的海奶奶。她倒茶洒了一半，笑笑：“眼睛不中用了。”'),
+      L('Rowing back, you point at the farthest isle. Bo shakes his head: "That one is Grandma Hale\u2019s to tell."',
+        '回程你指着更远的那座岛问阿波。他摇头：“最远那座，得海奶奶自己告诉你。”')],
+    4: [L('Old Tam talks about his daughter. "Big firm in the city. Always busy."',
+      '老谭说起女儿：“在城里大公司，忙得很，难得回来。”')],
+    5: [L('Tam shows you her work badge. She is at your old firm, doing your old job.',
+      '老谭给你看女儿的工牌：她就在你原来的公司，接手的正是你的工作。'),
+      L('Mr. Lu brings a note from Tam\u2019s daughter: your old boss is coming to town tomorrow, to find you.',
+        '老陆捎来老谭女儿的一张字条：周总明天要来镇上，来找你。')],
+    6: [L('You did not sign. He says he will stay in town a few days. "I\u2019ll be back tomorrow."',
+      '你没签。周总说要在镇上住几天：“我明天还来。”')],
+    7: [L('He watched the sea all afternoon. He has not slept a whole night in years either.',
+      '他看了一下午的海。他说自己也好多年没睡过整觉了。')],
+    8: [L('He tells you the truth: he did not come for the project. He wanted to see the sea once.',
+      '周总说了实话：他不是为项目来的，他也想逃，就想看一眼海。'),
+      L('Late at night Bo knocks: "About the boat. There\u2019s something I never told you."',
+        '深夜阿波来敲门：“船的事，有件事我一直没说。”')],
+    9: [L('Grandma Hale, at the lamp: "You don\u2019t have to light it every night. Come if you want. I won\u2019t mind if you don\u2019t."',
+      '海奶奶守着灯说：“不用你天天来点。想来就来，不来，我也不怪你。”')],
+    10: [L('Bo says he will row you to the farthest isle tomorrow. "Make up your mind before you step in."',
+      '阿波说明天划你去最远那座岛：“想好了再上船。”')]
+  };
+  var ENDINGS = {
+    keeper: { name: L('The lamp keeper', '守灯人'),
+      after: L('Ending: The lamp keeper. The town is here every morning.', '结局：守灯人。小镇每天早上都在。'),
+      line: L('You stay and light the lamp. Every year your old boss comes once, to look at the sea.',
+        '你留下来点灯。周总每年来一次，只为看海。') },
+    both: { name: L('Your boss stayed too', '周总也留下了'),
+      after: L('Ending: Your boss stayed too. The town is here every morning.', '结局：周总也留下了。小镇每天早上都在。'),
+      line: L('Your boss quit too. He opened a shop in town with no time clock.',
+        '周总也辞职了，在镇上开了一间没有打卡机的店。') },
+    city: { name: L('Back, but changed', '回城，但不一样了'),
+      after: L('Ending: Back, but changed. The town is here every morning.', '结局：回城，但不一样了。小镇每天早上都在。'),
+      line: L('You go back to work, and take the first train out every weekend. Ada keeps you a loaf.',
+        '你回去上班了，每个周末坐早班车回来。阿朵给你留着面包。') },
+    nobody: { name: L('Belonging nowhere', '哪儿也不属于'),
+      after: L('Ending: Belonging nowhere. The town is here every morning.', '结局：哪儿也不属于。小镇每天早上都在。'),
+      line: L('You did not settle beside anyone. Still, every morning you wake up by the sea.',
+        '你没有留在谁身边。可每天早上，你都醒在海边。') }
+  };
+  var ENDING_DAY = 11;
+  /* rpg-story skill (PA 02:00Z): point 4, places hide a secret for the curious (one per evening, the first place you savoured
+     something at today whose secret is still untold); point 5, residents say a new line after a reveal (the first evening you
+     share with them in that chapter); point 6, the day-1 phone: thrown into the sea, or kept in the drawer, changes day 7 and the ending. */
+  var LORE = {
+    bakery: L('A faded IOU is pinned up in the bakery. Ada has half-covered it with a flour sack.', '面包房墙上贴着一张旧欠条，阿朵用面粉袋挡住了一半。'),
+    postoffice: L('One post-office box has no name on it. It is full of resignation letters nobody sent.', '邮局有一格没写名字的信箱，里面全是没寄出去的辞职信。'),
+    pier: L('Someone carved a line into the last post of the pier: "Bring nothing."', '栈桥最后一根木桩上，有人刻了一行字：什么都不用带。'),
+    cove: L('Under a rock in the cove lies an old work badge, its photo bleached white by the sea.', '小海湾的石头底下压着一张旧工牌，照片已经被海水泡白了。'),
+    library: L('On Grandma Hale\u2019s library cards, every signature after hers is in Bo\u2019s hand.', '图书馆的借书卡上，海奶奶的名字后面，全是阿波替她签的。'),
+    lighthouse_isle: L('Names are carved into the lighthouse door frame. The last is Grandma Hale\u2019s; one space is left.', '灯塔门框上刻着一排名字，最后一个是海奶奶，后面还空着一格。'),
+    tunnel: L('Chalk on the tunnel wall: "Day 100. Still not going back."', '隧道墙上有人用粉笔写着：第一百天，还没回去。'),
+    bathhouse: L('In a bathhouse locker sits a pair of city shoes nobody has claimed.', '老澡堂的柜子里，有一双没人认领的皮鞋，鞋底还是城里的灰。')
+  };
+  var LORE_N = L('Town secrets {n} / {t}', '小镇的秘密 {n} / {t}');
+  var AFTER = {
+    postman: { 2: L('Mr. Lu: "That letter felt wrong when I carried it. Company letters never pick a good day."', '老陆说：“那封信，我送的时候就觉得不对劲。公司的信，从来不挑好日子。”'),
+      4: L('Mr. Lu: "Your old boss asked me where you live. I told him the town isn\u2019t mine to hand out."', '老陆说：“周总问我你住哪儿。我说镇上的人，不归我管。”'),
+      5: L('Mr. Lu: "All these years I\u2019ve read Grandma Hale her letters. I thought you knew."', '老陆说：“这些年，海奶奶的信都是我念给她听的。我以为你知道。”') },
+    ferry: { 3: L('Bo: "Her lamp was late, so I rowed over. She says it\u2019s nothing."', '阿波说：“她的灯晚了，我划过去看了一眼。她说没事。”'),
+      4: L('Bo, watching your old boss on the pier: "He looks at the sea the way you did when you came."', '阿波看着栈桥上的周总：“他看海的样子，跟你刚来时一样。”'),
+      5: L('Bo: "I kept the boat from you. Sorry. I wanted you to choose for yourself."', '阿波说：“船的事瞒着你，对不住。我是真想让你自己选。”') },
+    keeper: { 3: L('Grandma Hale: "Someone on the hill was looking at my isle. That was you. I can\u2019t see, but I know."', '海奶奶说：“后山上有人往岛上看？是你吧。我看不清，可我知道。”'),
+      4: L('Grandma Hale: "That boss of yours sat on the dock for hours today, watching my lamp."', '海奶奶说：“你那个老板，今天在码头坐了好久，一直看我的灯。”'),
+      5: L('Grandma Hale: "Don\u2019t say yes to the lamp because you feel sorry for me."', '海奶奶说：“灯的事，别因为可怜我才答应。”') },
+    baker: { 4: L('Ada: "Your old boss bought a loaf. He ate it without once looking at his phone."', '阿朵说：“周总来买过面包，吃的时候一眼都没看手机。”') }
+  };
+  // the day-1 choice, remembered: thrown off the pier (P.phone.gone, no drawer) or kept in the drawer (P.phone.drawer)
+  function keptPhone(P) { return !!(P && P.phone && P.phone.drawer); }
+  var BOSS_KEPT = L('"Your phone was still on," he says. "That is how I found you."',
+    '“你的手机一直开着，”他说，“我就是这么找到你的。”');
+  var BOSS_THROWN = L('"Your phone went dead on day one," he says. "I asked the whole coast to find you."',
+    '“你的手机第一天就没信号了，”他说，“我问遍了整条海岸才找到你。”');
+  function MOM() { try { return typeof LongWayMoments !== 'undefined' ? LongWayMoments : null; } catch (_) { return null; } }
+  function placeOf(id) { var M = MOM(), m = M && M.byId ? M.byId(id) : null; return m && m.place; }
+  function lorePlacesBefore(P, d) {
+    var out = {};
+    arr(P && P.journal).forEach(function (j) { if (j && j.day < d) arr(j.caught).forEach(function (id) { var pl = placeOf(id); if (pl && LORE[pl]) out[pl] = 1; }); });
+    return out;
+  }
+  function loreLine(d, P, sum) {
+    if (!sum) return null;
+    var told = lorePlacesBefore(P, d), hit = null;
+    arr(sum.savoured).forEach(function (id) { var pl = placeOf(id); if (!hit && pl && LORE[pl] && !told[pl]) hit = pl; });
+    if (!hit) return null;
+    var n = Object.keys(told).length + 1, t = Object.keys(LORE).length, c = sub(LORE_N, 'n', { en: String(n), zh: String(n) });
+    c = sub(c, 't', { en: String(t), zh: String(t) });
+    return { en: LORE[hit].en + ' (' + c.en + ')', zh: LORE[hit].zh + '（' + c.zh + '）' };
+  }
+  function afterLine(d, P, sum) {
+    if (!sum) return null;
+    var ch = chapter(d).n, inv = sum.invite || {}, met = arr(sum.met).filter(function (id) { return PEOPLE[id]; });
+    var who = inv.done && AFTER[inv.person] ? inv.person : met.filter(function (id) { return AFTER[id]; })[0];
+    if (!who || !AFTER[who] || !AFTER[who][ch]) return null;
+    // only the first evening shared with them in this chapter
+    var first = true;
+    arr(P && P.journal).forEach(function (j) { if (j && j.day < d && chapter(j.day).n === ch && (j.invite === who || arr(j.met).indexOf(who) >= 0)) first = false; });
+    return first ? AFTER[who][ch] : null;
+  }
+  // Day 11 morning (index 10): how the player sees the ending coming, a plain rule and the way they are leaning now
+  var ENDING_RULE = L('Bo: "Two days left. Who you spent your days with will decide where you end up."',
+    '阿波说：“还剩两天。你这些天跟谁一起过，会决定你最后留在哪儿。”');
+  var LEAN = {
+    keeper: L('Grandma Hale has left the lighthouse key where you can find it.', '海奶奶把灯塔的钥匙，放在了你找得到的地方。'),
+    both: L('Your old boss asks the whole town about renting a shopfront.', '周总在镇上到处打听，哪儿有铺面出租。'),
+    city: L('A train timetable has turned up in your coat pocket.', '你外套口袋里，不知什么时候多了一张火车时刻表。'),
+    nobody: L('This morning you woke by the sea again, and nobody was waiting. That felt fine.', '今早又醒在海边，没人在等你，你觉得挺好。')
+  };
+  var EPILOGUE = L('That is your ending. The days go on; the town is here every morning.',
+    '这就是你的结局。日子还会继续，小镇每天早上都在。');
+  var TEASE = {
+    1: L('Next: what is in the envelope?', '待续：信封里写了什么？'),
+    2: L('Next: what is in the envelope?', '待续：信封里写了什么？'),
+    3: L('Next: who on the isle wants to meet you?', '待续：岛上是谁想见你？'),
+    4: L('Next: what is on the farthest isle?', '待续：最远那座岛上有什么？'),
+    5: L('Next: who is Old Tam\u2019s daughter?', '待续：老谭的女儿，和你有什么关系？'),
+    6: L('Next: your old boss is coming.', '待续：周总要来了。'),
+    7: L('Next: why did your boss really come?', '待续：周总到底为什么来？'),
+    8: L('Next: why did your boss really come?', '待续：周总到底为什么来？'),
+    9: L('Next: what Bo never told you about the boat.', '待续：阿波没说的那件船的事。'),
+    10: L('Next: the lamp. Will you take it?', '待续：那盏灯，你接不接？'),
+    11: L('Next: the farthest isle, and your ending.', '待续：最远的岛，和你的结局。')
+  };
+  // ending(P), checked in this order, all about who you spent your days with (an evening shared with a resident = a day with them):
+  // 2+ days with Grandma Hale -> keeper; else the day-1 phone kept in the drawer -> city; else 6+ days with anyone -> both; else under 3 -> city; else nobody
+  function ending(P) {
+    P = P || {};
+    var keep = sharedDays(P, 'keeper'), all = 0;
+    Object.keys(PEOPLE).forEach(function (id) { all += sharedDays(P, id); });
+    if (keep >= 2) return 'keeper';
+    if (keptPhone(P)) return 'city';
+    if (all >= 6) return 'both';
+    if (all < 3) return 'city';
+    return 'nobody';
+  }
+  function arcEvening(d, P) {
+    if (d === ENDING_DAY) { var e = ENDINGS[ending(P)]; return [e.line, EPILOGUE]; }
+    return arr(ARC_PM[d]);
+  }
+  function tease(P) {
+    if (!P || P.dayIndex == null) return null;
+    var d = nn(P.dayIndex);
+    if (d > ENDING_DAY) return ENDINGS[ending(P)].after;
+    return TEASE[d] || null;
+  }
+
   function nn(x) { x = +x; return isFinite(x) && x > 0 ? Math.floor(x) : 0; }
   function arr(x) { return Array.isArray(x) ? x : []; }
   function pick(list, i) { return list[((i % list.length) + list.length) % list.length]; }
@@ -589,6 +765,7 @@ var LongWayStoryApi = (function () {
     if (lines.length + ql.length > 5) lines.shift();
     lines = lines.concat(ql);
     if (lines.length > 5) lines = lines.slice(lines.length - 5);
+    // the arc's reveal and cliffhanger always close the evening; the how-the-day-went and resident lines make room first
     return { chapter: chapter(d), lines: lines };
   }
 
@@ -664,6 +841,15 @@ var LongWayStoryApi = (function () {
     var add = function (x) { out.push(x); };
     CHAPTERS.forEach(function (c) { add(c.name); });
     MORNING.concat([MORNING_BOAT], MORNING_MORE, EVENING, EVENING_MORE, SKIPPED, MISSED, UNANSWERED, [TITLE]).forEach(add);
+    Object.keys(ARC_AM).forEach(function (k) { add(ARC_AM[k]); });
+    Object.keys(ARC_PM).forEach(function (k) { ARC_PM[k].forEach(add); });
+    Object.keys(ENDINGS).forEach(function (k) { add(ENDINGS[k].name); add(ENDINGS[k].line); });
+    var seenT = {};
+    Object.keys(TEASE).forEach(function (k) { if (!seenT[TEASE[k].en]) { seenT[TEASE[k].en] = 1; add(TEASE[k]); } });
+    Object.keys(ENDINGS).forEach(function (k) { add(ENDINGS[k].after); });
+    add(EPILOGUE); add(ENDING_RULE); add(BOSS_KEPT); add(BOSS_THROWN);
+    Object.keys(LORE).forEach(function (k) { add(LORE[k]); });
+    Object.keys(AFTER).forEach(function (k) { Object.keys(AFTER[k]).forEach(function (c) { add(AFTER[k][c]); }); }); Object.keys(LEAN).forEach(function (k) { add(LEAN[k]); });
     Object.keys(ECHO).forEach(function (k) { ECHO[k].forEach(add); });
     Object.keys(REACT).forEach(function (k) { REACT[k].forEach(add); });
     Object.keys(PEOPLE).forEach(function (k) { PEOPLE[k].forEach(add); });
@@ -677,7 +863,9 @@ var LongWayStoryApi = (function () {
     return out;
   }
 
-  return { chapter: chapter, morning: morning, evening: evening, title: title, outcome: outcome, all: all,
+  return { chapter: chapter, morning: morning, evening: evening, title: title, outcome: outcome, all: all, tease: tease, ending: ending, ENDING_DAY: ENDING_DAY, arcLines: function (d, P, sum) { d = nn(d); var am = ARC_AM[d] ? [ARC_AM[d]] : []; if (d === 6) am = am.concat([keptPhone(P) ? BOSS_KEPT : BOSS_THROWN]); if (d === ENDING_DAY - 1) am = am.concat([ENDING_RULE, LEAN[ending(P)]]);
+      var pm = arcEvening(d, P), extra = [afterLine(d, P, sum), loreLine(d, P, sum)].filter(Boolean); return { am: am, pm: pm.concat(extra) }; },
+    keptPhone: keptPhone, LORE_PLACES: Object.keys(LORE),
     questTitle: function (q) { var x = q && QTEXT[q.id]; return x && x.title ? { en: x.title.en, zh: x.title.zh } : null; }, // tt-4: evening countdown
     questLine: questLine, goal: goal, residentProgress: residentProgress,
     quests: function () { return questDefs().map(function (q) { return { id: q.id, person: q.person, from: q.from, due: q.due, places: q.places.slice() }; }); },

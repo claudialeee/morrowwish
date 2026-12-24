@@ -945,8 +945,6 @@ class Game {
       if(this.scene==='yard'&&this.worldDialogueOpen())return;
       if(this.yardCameraAvailable()&&!document.querySelector('#panel.open,.cb-story-overlay,#cb-system-menu:not([hidden])')&&['+','=','-'].includes(e.key)){this.yardCameraZoom(e.key==='-'?.8:1.25);e.preventDefault();return;}
       this.keys[keyName(e)] = true;
-      // VIP director 10:14Z: on the guided move step even a short key tap (WASD or arrows) walks the cat a step.
-      if(this.scene==='battle'){const b=this.battle,v={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]}[keyName(e)],me=b?.me?.();if(v&&me&&b._guidedGuardian&&b.coach?.steps[b.coach.i]?.key==='move')b._walkTo={x:Math.max(46,Math.min(b.W-46,me.x+v[0]*80)),y:Math.max(b.topMargin,Math.min(b.H-b.bottomMargin,me.y+v[1]*80))};}
       if(this.yardExploreEnabled()&&['arrowup','arrowdown','arrowleft','arrowright'].includes(keyName(e))&&!document.querySelector('#panel.open,.cb-story-overlay,#cb-system-menu:not([hidden])'))e.preventDefault();
       if (this.scene === 'battle' && ['w', 'a', 's', 'd', ' ', 'tab', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(keyName(e))) e.preventDefault();
     });
@@ -1659,7 +1657,7 @@ class Game {
       let enemyName=enemy?(enemy.combatName?.[en?1:0]||window.CatBondI18n?.translate?.(enemy.sp?.name)||
         enemy.sp?.name|| (en?'Enemy':'野猫')):'';
       if(en&&/[\u3400-\u9fff]/.test(enemyName))enemyName='Wild cat';
-      const status=enemy?.staggerT>0
+      const status=b.staggerShown(enemy)
         ?(en?'Staggered':'虚弱')+' '+enemy.staggerT.toFixed(1)+'s'
         :enemy&&current<=0?(en?'Guard Broken':'破防')
         :enemy?.poiseRecovering?(en?'Recovering':'恢复中')
@@ -1668,7 +1666,7 @@ class Game {
       poiseFill.style.width=percentage.toFixed(1)+'%';
       poiseTrack.setAttribute('aria-label',(en?'Poise: ':'韧性：')+enemyName);
       poiseTrack.setAttribute('aria-valuenow',String(Math.round(percentage)));
-      poiseTrack.classList.toggle('is-staggered',!!(enemy?.staggerT>0));
+      poiseTrack.classList.toggle('is-staggered',!!b.staggerShown(enemy));
       if(poiseLabel.textContent!==label)poiseLabel.textContent=label;
     }
     document.getElementById('ult-bar').style.width = b.ult + '%';

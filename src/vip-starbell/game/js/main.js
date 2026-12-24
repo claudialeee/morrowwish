@@ -193,6 +193,8 @@ window.addEventListener('DOMContentLoaded', () => {
     if(tagline)tagline.textContent=en?'When the Star Bell rang, every cat could find home. Then it broke.':'星铃一响，猫都找得到家。后来，它碎了。';
     const who=document.getElementById('cb-intro-who');/* story-1 (director 06:04Z fix 3): the first screen says plainly that you are a cat */
     if(who)who.textContent=en?'You are Sunny, a little cat who remembers nothing.':'你是小猫小曦，什么都不记得了。';/* OPENING-30S item 1 */
+    const want=document.getElementById('cb-intro-want');/* starbell-14 (skill point 1): the want and why it matters, in the first screen */
+    if(want)want.textContent=en?'The little bell in your paw still rings. Mend the Star Bell to remember who you are, and every lost cat finds home.':'爪子里的小铃还在响。修好星铃，你就能想起自己是谁，走失的猫也能回家。';
     const kicker=document.querySelector('.cb-save-picker-kicker');
     if(kicker)kicker.textContent=en?'Save Archive':'存档';
     document.getElementById('intro-slot-close')?.setAttribute('aria-label',en?'Close':'关闭');
