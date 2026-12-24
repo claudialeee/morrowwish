@@ -86,9 +86,11 @@ let lh=letterAt([['maldives',{found:['empty']}]],0,'en');
 if(!lh.includes('Aisha')||lh.includes('Your great-uncle would have smiled')||!lh.includes(TH.LETTERS.find(x=>x.id==='maldives-aisha').alt.lines[1][1]))fail('after only cut ropes, Aisha writes the plain letter: '+lh.slice(0,400));
 lh=letterAt([['maldives',{found:['home']}]],0,'en');if(!lh.includes('Your great-uncle would have smiled'))fail('after kept ropes, Aisha writes the warm letter');
 lh=letterAt([['moon',{found:['saved'],secret:true}]],0,'en');if(!lh.includes('Tomorrow Mrs. Bell (the Moon) writes: she wants to tell you about the old photo'))fail('after the Moon secret, the P.S. names the photo: '+lh.slice(0,500));
-lh=letterAt([['moon',{found:['saved'],secret:true}]],1,'zh');if(!lh.includes('墙上那张旧照片，你看见了。')||lh.includes('那段录音，你听完了吗？'))fail('after the Moon secret, Mrs. Bell writes about the photo');
+lh=letterAt([['moon',{found:['saved'],secret:true}]],1,'zh');if(!lh.includes('办公室墙上那张旧照片里，另一个宇航员是我。')||lh.includes('那段录音，你听完了吗？'))fail('after the Moon secret, Mrs. Bell writes about the photo');
 lh=letterAt([['moon',{found:['saved']}]],1,'zh');if(!lh.includes('那段录音，你听完了吗？'))fail('without the secret, Mrs. Bell asks about the tape');
 if(/玛戈|Margot/.test(JSON.stringify(TH.LETTERS)))fail('no cut-life name in any letter variant');
+// The variant is fixed once shown: a P.S. promising the tape is followed by the tape letter, even if the secret is found that day.
+reset();lifeSet('moon',{found:['saved']});TH.lobbyHtml('en',day(0));lifeSet('moon',{found:['saved'],secret:true});lh=TH.lobbyHtml('zh',day(1));if(!lh.includes('那段录音，你听完了吗？'))fail('the letter keeps the variant its P.S. promised');
 // The lobby's main button follows the thread.
 reset();let sb=TH.startButton('zh');if(!sb||sb.id!=='amalfi'||sb.label!=='从【阿马尔菲】开始')fail('a fresh lobby starts the thread at Amalfi: '+JSON.stringify(sb));
 const real=id=>({found:[ctx.ELSEWHERE_LIVES[id].endings[0].id]});lifeSet('amalfi',real('amalfi'));sb=TH.startButton('en');if(sb.id!=='paris'||sb.label!=='Next life: Paris')fail('after Amalfi the main button is the next life: '+JSON.stringify(sb));
