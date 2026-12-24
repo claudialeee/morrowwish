@@ -14,3 +14,16 @@ The split-reader play-test (c23-p1, c23-p2) scored 24/24 right, and most keys we
 - Fixes from the play-test notes: in Q3A2 the basket trade is now credited to the old 伙计 as told by 沈掌柜, not to the new 伙计.
 - Ending: the decomposition detail now matches the cards (the swollen face, and 韩六's hot-weather excuse). It adds why 韩六 framed the money as a bribe and added the dying words, credits the teeth to the opened coffin, and says the message came from 丁家. The foreshadow payoffs now name the act 3 sources.
 - Option lengths follow the per-case rule: L=2, S=2.
+
+### Round 2 (verify c23-p1/p2)
+
+The verify run still settled "the body is not 丁三" in act 2. One reader said the swollen face "二更就泡胀" did not fit the hours, and another moved to "丁三多半还活着" in act 2. Readers also suspected 韩六 in act 1 because he asked for the money himself, the skull had no injury, and he had the cloth and basket. Changes:
+
+- Act 2 A: the swollen face is gone. The mat now covers the body from head to toe, and nobody sees the face, because 韩六 stops 孙恪 from unwrapping it. Only one hand shows, white and wrinkled, which a body soaked for a few hours would also show. 阿贵 grabs it, can't hold on, curses at how slippery it is, and wipes his hand. The smell is a river smell 何氏 takes for mud. Nothing in act 2 now sets the body's state against the time. The fact only bites in act 3, when 老孟's rule now reads "漂起来的，皮一碰就脱，滑得攥不住……手泡得发白起皱是有的，皮可脱不了".
+- Act 1 A: 韩六 no longer asks for silver outright. He only hints ("往后还得在这河上吃饭"), and 孙恪 pushes the silver on him and begs him to keep quiet. 韩六's court line "收了孙秀才的银子" now reads as half-true, so the B card's "bribe is lighter than extortion" line was cut.
+- Act 1 B: "头骨无伤" is gone from the 尸格. It first appears in act 2 B, in the same breath as 老孟's "骨头上未必留得下伤".
+- Q1A1: the round-1 question (韩六's court statement against that night) did spotlight him, so it was replaced. The new question asks what the cloth and basket prove so far: the passenger on 韩六's boat was 丁三, and nothing more.
+- Q2A2: the passenger-match question was replaced by "丁三这一年没了音信，能说他死了吗". The key is 说不上, because the ledger is with 沈掌柜, who is back tomorrow.
+- Q2B1: the key no longer carries the partner's facts ("认不定，那夜谁也没见着席子里的脸").
+- Q3A1 and Q3B2: both now hang on 阿贵's slippery grip plus 老孟's rule. The final key was cut to "是芦苇荡里那个漂子，丁三还活着", so it no longer spells out the evidence.
+- Ending and foreshadow payoffs were updated to match. Option lengths are now L=1, S=2.

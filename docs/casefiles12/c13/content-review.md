@@ -12,3 +12,4 @@ What changed:
 - Act 3 甲本: 秋云's needle prick became a knocked tea bowl, so the 针眼 clue no longer matches a sewing 秋云 on the same card. Her sewing now sits on 乙本 (顾大嫂: "在镇上给人缝衣裳"). 三-甲本-2 needs 乙本's 荐书, family details and sewing.
 - Act 3 乙本: 三-乙本-1 now needs 甲本's stair layout and "十点就睡下了". The last question's key is the twist in new words ("嫁给查案的人，赌他查到了也不肯送媳妇去偿命"), not the 法场 line itself.
 - Ending: 邬先生's dressed state, his silence (fear of 顾大嫂) and the thin wall are explained, along with 秋云's "没敢进那屋" and the 小翠 lie. Foreshadow: "不像是从被窝里爬起来的" added; "还是那小媳妇梦里捅的" dropped (cap of 6); the 小翠 clue text updated.
+- Round 2: 秋云 going up around midnight is planted again, on act 3 甲本 ("灶下的活儿拖到半夜才完，上楼倒头就睡"). It is her own word only. 三-乙本-1 needs it, together with 乙本's 小翠 timeline, to place her at the door. The 饷钱 option on 三-乙本-2 is now as long as the key (21 characters), so the twist key is no longer the unique longest. Case length is now L=2, S=1.

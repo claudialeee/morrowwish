@@ -17,3 +17,14 @@ The split-reader play-test (two pairs) found that 王三 was the suspect by act 
 - Act 3 乙本: 孙五's sickle lies beside the blue-cloth one, and no fly lands on it. In his confession he admits cutting the channel ("才说有人栽我") and says the notch came from hitting a stone.
 - Act 3 questions: the last one asks what 孙五 really was. He was the water thief, an ear-witness in the ditch, not the killer or a hidden onlooker. That is the twist. It needs 甲本's "问陈二上哪儿去了" and "缓几天再说". 王三's borrowed-sickle lie moved to 乙1 and is still broken by the grass-stalk habit.
 - The ending and the foreshadow list are rewritten to match: the 李家 timing, the stone notch, the frame lie, and 王三 now washing his blade between the two houses instead of "自家门前".
+
+Round 2 of the same pass (review and verify follow-up):
+
+- The channel timing now agrees across the cards, the explains and the ending. 李家's man (act 2 乙本) says that at sunset the channel water by his field was still full, and by nightfall only a fraction was left. So the 渠埂 was cut at dusk, while the attack happened. 孙五 says he hid in the ditch from the afternoon and only started cutting at dusk.
+- Q2A1's key is now "孙五正在那段渠上". The sunset line refutes the wrong option "孙五早扒完渠口走了".
+- One-book picks in the verify runs, all on the 乙本 side:
+  - Q1B2: the stranger option is now a reaper resting under the willow, which fits the sickle and the crouch. 甲本 act 1 now says no reapers came this year.
+  - Q2B2: 老仵作's "洗不掉腥气" saying is gone from 乙本. 乙本 keeps only a vague "笨法子". The deciding line is now 阿秀 washing 陈二's shirt: the colour came out, the smell stayed, and the flies still land on it (甲本 act 2).
+  - Q3B2: 王三 now shouts back that 孙五 could have heard those words while doing the killing himself. 孙五's own story no longer settles it. The key now needs 甲本's route question, the grass-stalk habit and "缓几天".
+- Act-2 tell on the culprit: 王三's "也刷得锃亮" is gone from act 2 乙本. The shine now shows on the fly-covered blade in act 3 乙本.
+- 孙五 is kept hot: 阿秀 saw him head west with a sickle in the afternoon (act 2 甲本). The village-gossip line is gone.

@@ -15,3 +15,9 @@ Input: the split-reader re-measure (staging measure/c04-p1, c04-p2). All 4 playe
 - Act 3 questions: 甲1 is now the alibi break and the who, with the 刘三, bandit and "古长青 hired the 疤脸" options all broken by act 3 乙 lines. 甲2 merges the two bullet questions. 乙1 is unchanged. 乙2 (the wine-crate plan, the case's twist) stays last.
 - 结案 and foreshadow: they follow the moves above (the cover lie, the frost and the night, who found the knife, 刘三's wages). The foreshadow list keeps 6 items with updated act labels.
 - Checks: pack ok. The content check passes all 12 shards. Option length for c04 is L=2, S=2, pass.
+- Round 2 (after review and verify; verify had 古长青 at 40-55% after act 1 and 65-70% after act 2, citing the back-yard claim, the kiln lie and the refused loan):
+  - The 钱庄 debt and the 初三 afternoon repayment are now planted on act 3 乙: the 钱庄 runner comes to town on 初七 to collect debts. That is the partner card for 三-甲本-1, the alibi-break question, and its explain now uses the line. The ending no longer says 老杜 refused a loan.
+  - Act 2 甲 loses the refused-loan line, so 古长青 has no motive in act 2, while 刘三 keeps his sudden money and the 疤脸.
+  - Act 1 甲: 古长青 now says he was sleeping off drink in his room, not working in the back yard. The old wording invited the "back yard, back exit" guess.
+  - Act 2 乙 now plants 巡官手下就这俩人 and the 巡官 staying in the station both days (守在所里等信儿). The 二-甲本-2 explain and needs use both.
+  - The act 3 乙 card was trimmed to 449 characters to stay under the pack limit (450).

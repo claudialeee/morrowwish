@@ -12,3 +12,7 @@ Play-test: both pairs cleared 邢三 in act 2 (孙嫂's full-night alibi, the lo
 - Wrong options strengthened: 第一幕甲本 Q1 (孙嫂 gossip carried the line to 裴秀才), 第一幕甲本 Q2 (key no longer names 孙嫂's door; new wrong option says 孙嫂 told half the lane), 第三幕甲本 Q2 (soft-voiced probing replaces the obvious "give in").
 - 第一幕乙本: 冯老汉 "打听他闺女丢的那只红绣鞋" (not "谁捡着了"), which removes the early pickup hint.
 - Ending and foreshadow updated: 夺过柴刀; 孙嫂 asleep, 邢三 up at the gong; her testimony in court. The planted acts for 一直有人喘粗气 and 再没听见一声梆子 are now 第三幕.
+- Round 2 (verify: both 甲本 players missed 三-甲本-2 and picked "软着声套他的话"). Three changes make the key fair:
+  - 第三幕甲本 card: the 差役 say that when he was asked nicely what he saw that night, 秦二 only claimed it was too dark to remember. On 巧儿's own card, soft questioning now fails.
+  - 第三幕甲本 card: the last paragraph now says that once the 拶子 is out in court, she cannot hide that she was awake anyway. Saying it no longer costs her anything extra.
+  - 第三幕乙本 card: the 井台 story itself now shows the trait: "他一急，扯着嗓子就把你屋里的事嚷了出来". The trait now rides on the story players already pass on aloud. D still depends on that 乙本 line. The explain and needs are updated to match.
