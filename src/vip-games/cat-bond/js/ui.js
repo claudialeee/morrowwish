@@ -163,15 +163,21 @@ const UI = {
     // the scrollable card so it never disappears when the player scrolls.
     document.body.addEventListener('click', e => {
       if (e.target.closest?.('.card-close,.panel-bg,.panel-dismiss')) {
-        if(document.getElementById('panel')?.dataset.mandatory!=='true')this.closeAll();
+        if(document.getElementById('panel')?.dataset.mandatory!=='true')this.dismissPanel();
       }
     });
     document.addEventListener('keydown', e => {
       if(e.key==='Escape' && document.getElementById('panel')?.classList.contains('open') &&
         document.getElementById('panel')?.dataset.mandatory!=='true'){
-        this.closeAll();
+        this.dismissPanel();
       }
     });
+  },
+  // ×, a backdrop tap or Esc on the fight prompt means the same as 暂不出战: a map encounter's wild cat must resume
+  // (bp-cancel runs WorldMap.resumeRegion), or it stays frozen and blocks every later encounter that visit.
+  dismissPanel(){
+    const cancel=document.querySelector('#panel.open #bp-cancel');
+    if(cancel)cancel.click();else this.closeAll();
   },
 
   isEnglish(){return window.MorrowwishI18n?.get?.()!=='zh';},
