@@ -160,7 +160,7 @@ try{
   await sec("boot map and Classic link",async keep=>{const {ctx,page,errors}=await newPage({});keep(ctx);
    page.setDefaultTimeout(4000);
    const days=await page.locator("#overlay .gday").count(),txt=await ovl(page),cls=await page.locator("#classicBtn").count();
-   check("grow days: the page boots into the Grow & Show map with 12 days, the next visitor's order and a Classic journey button",days===12&&/Grow & Show/.test(txt)&&/2 adult oranges/.test(txt)&&cls===1&&!errors.length,`days=${days} classic=${cls} errors=${errors.length} ${txt.slice(0,90)}`);
+   check("grow days: the page boots into the Grow & Show map (titled Pocket Aquarium, the game's one name) with 12 days, the next visitor's order and a Classic journey button",days===12&&/Pocket Aquarium/.test(txt)&&!/Grow & Show/.test(txt)&&/2 adult oranges/.test(txt)&&cls===1&&!errors.length,`days=${days} classic=${cls} errors=${errors.length} ${txt.slice(0,90)}`);
    await page.click("#classicBtn");const back=await page.locator("#growBtn").count(),start=await page.locator("#start").count();
    check("grow days: Classic journey opens the classic map, which has a Grow & Show button back",start===1&&back===1,`start=${start} growBtn=${back}`);
    await page.click("#growBtn");check("grow days: the Grow & Show button returns to the grow map",await page.locator("#overlay .gday").count()===12);
@@ -183,7 +183,8 @@ try{
    check("grow days: with the order fish grown, the HUD says the order is ready",/ready/i.test(g1),g1);
    await ringBell(page);const card=await ovl(page),s=await page.evaluate(()=>window.__PA_DEBUG__.save());
    check("grow days: the bell with the order filled gives 3 stars (water 100%, no sulks) and saves them",/3 \/ 3 stars/.test(card)&&s.x?.grow?.days?.[0]===3,`card=${card.slice(0,140)} saved=${JSON.stringify(s.x?.grow)}`);
-   check("grow days: the result card shows the visitor's reaction, order lines with Done, the water line and Next day / Try again / Map (Day 1 has no bonus)",/Mina/.test(card)&&/Done/.test(card)&&/Water 70%/.test(card)&&!/Bonus/.test(card)&&await page.locator("#growNext").count()===1&&await page.locator("#growRetry").count()===1&&await page.locator("#growToMap").count()===1,card.slice(0,200));
+   /* first-play fix 2: until Day 2 is cleared the Day 1 card is the title, the stars and one line (what tomorrow adds) */
+   check("grow days: the first Day 1 result card is the stars and one line (Tomorrow…), no reaction, order rows or water line, with Next day / Try again / Map",/Tomorrow: pick 1 of 2 orders, with a clock/.test(card)&&!/Mina|Done|Water 70%/.test(card)&&!/Bonus/.test(card)&&await page.locator("#growNext").count()===1&&await page.locator("#growRetry").count()===1&&await page.locator("#growToMap").count()===1,card.slice(0,200));
    check("grow days: the grow result card is a guarded screen object",await GD(page,"guard")===true);
    check("grow days: the album records the two adult oranges at the Tide Pool",s.x.grow.album.includes("0-2-0"),JSON.stringify(s.x.grow.album));
    await page.click("#growNext");await page.waitForTimeout(250);const bn=await page.locator("#overlay .g-board:not(.grey) .g-card").count();
@@ -264,9 +265,9 @@ try{
   await sec("320x460 grow result keeps the stars in view",async keep=>{const {ctx,page}=await newPage({viewport:{width:320,height:460}});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#growStart");await page.waitForTimeout(250);await fillDay1(page);await page.waitForTimeout(200);await page.click("#showBtn");
    await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await page.waitForTimeout(900);
-   const m=await page.evaluate(()=>{const R=e=>e.getBoundingClientRect(),st=R(document.querySelector("#overlay .stars")),li=R(document.querySelector("#overlay .checks li")),ac=R(document.querySelector("#overlay .card>.actions")),ov=R(document.querySelector("#overlay"));
+   const m=await page.evaluate(()=>{const R=e=>e.getBoundingClientRect(),st=R(document.querySelector("#overlay .stars")),li=R(document.querySelector("#overlay .g-tomorrow")),ac=R(document.querySelector("#overlay .card>.actions")),ov=R(document.querySelector("#overlay"));
     return {stars:[Math.round(st.top),Math.round(st.bottom)],line:[Math.round(li.top),Math.round(li.bottom)],actTop:Math.round(ac.top),ovBottom:Math.round(ov.bottom),rows:new Set([...document.querySelectorAll("#overlay .card>.actions button")].map(b=>Math.round(b.getBoundingClientRect().top))).size};});
-   check("grow days: at 320x460 the result stars and first order line sit above the buttons, which fit one row",m.stars[1]<=m.actTop&&m.line[1]<=m.actTop&&m.rows===1&&m.actTop<m.ovBottom,JSON.stringify(m));});
+   check("grow days: at 320x460 the result stars and the Day 1 line (fix 2: Tomorrow…) sit above the buttons, which fit one row",m.stars[1]<=m.actTop&&m.line[1]<=m.actTop&&m.rows===1&&m.actTop<m.ovBottom,JSON.stringify(m));});
   // The tallest result card (Day 12: three order lines, water order, water star, bonus, a why-line) fits above its buttons
   // at 320x568 and 390x844 in both languages, with nothing hidden under them and no scrolling needed.
   for(const [vw,vh] of [[320,568],[390,844]])for(const lg of ["en","zh"])await sec(`${vw}x${vh} ${lg} day 12 result fits`,async keep=>{
@@ -309,7 +310,7 @@ try{
    for(const lang of ["en","zh"]){const o=await newPage({save:{...GS([3,3,3],A4),shells:60},lang,viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);
     await q.waitForSelector("#overlay .g-card");const pb=await rect(q,"#overlay .actions.g-start"),hs=await q.evaluate(()=>[...document.querySelectorAll("#overlay .g-helpers, #overlay .g-helpers > *")].map(e=>{const r=e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom,x:(e.textContent||"").slice(0,16)};}));
     const under=hs.filter(h=>hit(h,pb));
-    check(`aquarium-12 #7 (${lang} 320x568): on the Day 4 board map the pinned Play bar and its bet line cover no helper line or button`,!!pb&&hs.length>0&&!under.length,JSON.stringify({pb,under}));
+    check(`aquarium-12 #7 (${lang} 320x568): on the Day 4 board map (60 shells) no helper shop shows (first-play A4: it opens on Day 5), so the pinned Play bar and its bet line cover none`,!!pb&&hs.length===0&&!under.length,JSON.stringify({pb,under}));
     await q.click("#overlay .g-card[data-card='0']");await q.click("#overlay .g-card[data-card='2']");await q.click("#growStart");await q.waitForTimeout(400);
     const lines=new Set();let c0=null,c1=null;const bad=[];for(let k=0;k<16;k++){const t=await q.textContent("#coach");if(t.trim())lines.add(t.trim());
      const s3=await q.evaluate(()=>{const e=document.getElementById("gStar3Hud");if(!e)return {t:"",h:true};const cs=getComputedStyle(e),rg=document.createRange();rg.selectNodeContents(e);const room=e.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);return {t:e.textContent,h:e.hidden,v:cs.visibility,sw:e.scrollWidth,cw:e.clientWidth,tw:Math.round(rg.getBoundingClientRect().width*10)/10,room};});
@@ -317,7 +318,7 @@ try{
      if(n!=null){if(c0==null)c0={n,s3:s3.t};c1={n,s3:s3.t};}if(n==null||s3.h||s3.v!=="visible"||!(s3.cw>0&&s3.sw<=s3.cw&&s3.tw<=s3.room-2))bad.push({k,...s3});/* at least 2 px spare: a sub-pixel overflow ellipsizes */
      if(k===4){const ro=await GD(q,"roles");const oi=ro.findIndex(r=>r.kind==="need");if(oi>=0)await C(q,"feedFish",oi);}/* a fed order fish waits for its next bubble (the bubble countdown must not hide the full-pay line) */
      await q.waitForTimeout(500);}
-    check(`aquarium-12 #5 (${lang} 320x568): on Day 4 the top bar counts down the rare order's 12 s full-pay window (seconds fall with the clock)`,!!c0&&c0.n<=12&&!!c1&&c1.n<c0.n,JSON.stringify({c0,c1}));
+    check(`aquarium-12 #5 (${lang} 320x568): on Day 4 the top bar counts down the orange order's 20 s full-pay window (seconds fall with the clock)`,!!c0&&c0.n<=20&&!!c1&&c1.n<c0.n,JSON.stringify({c0,c1}));
     check(`aquarium-12 #5b (${lang} 320x568): for 8 s of that window the countdown is on screen every sample (not hidden by a bubble countdown or a pair tag) and shown whole with 2 px to spare`,bad.length===0,JSON.stringify(bad.slice(0,4)));
     const cur=[...lines].filter(t=>/current|水流/i.test(t)),drop=cur.filter(t=>/Drop it upstream|投在鱼的上游/.test(t)),same=cur.every(t=>lang==="en"?/swims upstream/.test(t):/游到上游再点/.test(t));
     check(`aquarium-12 #6 (${lang}): every Day 4 current line gives the one rule (tap when the fish swims upstream), none says to drop food upstream`,cur.length>=1&&!drop.length&&same,JSON.stringify(cur));
@@ -428,8 +429,9 @@ try{
    await page.click("#growRetry");await page.waitForTimeout(300);const p2=await page.evaluate(()=>window.__PA_DEBUG__.peek());
    await fillDay1(page);await GD(page,"setRun",{stock:7});await ringBell(page);const b2=await page.locator("#overlay .g-best").textContent().catch(()=>"");
    await page.click("#growToMap");await page.waitForTimeout(300);const mb=await page.locator("#overlay .g-best").textContent().catch(()=>""),s2=await all(),best=(await page.evaluate(()=>window.__PA_DEBUG__.save())).x.grow.best;
-   check("grow days: helpers last one day (the retry has its own food), and a 3-star day records the food left, the scoop's 2 not counted (and the card says so): Best 3, then New best 7 on the card and the map",
-    p2.stockMax===c.food&&/^Best: 3 scoops left \(the helper/.test(b1)&&b2==="New best! Best: 7 scoops left"&&/Day 1 · 7/.test(mb)&&best?.[0]===7&&(s2.scoop==null||s2.scoop.on==="false")&&!errors.length,JSON.stringify({max2:p2.stockMax,b1,b2,mb,best,s2:s2.scoop,errors}));
+   // VIP first-play fix 2: until Day 2 is cleared the Day 1 card is the short card (no best line); the map still records it.
+   check("grow days: helpers last one day (the retry has its own food), and a 3-star day records the food left, the scoop's 2 not counted: no best line on the short Day 1 card, Best 7 on the map",
+    p2.stockMax===c.food&&b1===""&&b2===""&&/Day 1 · 7/.test(mb)&&best?.[0]===7&&(s2.scoop==null||s2.scoop.on==="false")&&!errors.length,JSON.stringify({max2:p2.stockMax,b1,b2,mb,best,s2:s2.scoop,errors}));
    const z=await newPage({save:{...GS([0]),shells:150},lang:"zh"});try{const zp=z.page;zp.setDefaultTimeout(5000);
     const zt=await zp.evaluate(()=>["scoop","trade","calm"].map(k=>document.getElementById("gHelp-"+k)?.textContent||""));
     await zp.click("#gHelp-trade");await zp.click("#gHelp-calm");const zon=await zp.evaluate(()=>["scoop","trade","calm"].map(k=>document.getElementById("gHelp-"+k)?.getAttribute("aria-pressed")));await zp.click("#growStart");await zp.waitForTimeout(300);const q=await zp.evaluate(()=>window.__PA_DEBUG__.peek()),zs=await zp.evaluate(()=>window.__PA_DEBUG__.save());
@@ -465,9 +467,10 @@ try{
    check("grow days: the map card says why the day's visitor wants the fish, in en and zh, a different line per day",/Mina.s class is starting a fish corner/.test(en1)&&/小米班上要办个鱼角/.test(zh1)&&/every desk wants a fish/.test(en7),JSON.stringify({en1,zh1,en7}));
    const react=async(save,i)=>{const q=await newPage({save});try{const pg=q.page;pg.setDefaultTimeout(5000);await pg.click(`#overlay .gday[data-i='${i}']`);await pg.waitForTimeout(300);
      await pg.evaluate(()=>window.__PA_FEAT__.growDays.bell());await pg.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await pg.waitForTimeout(400);
-     return await pg.textContent("#overlay .g-react");}finally{await q.ctx.close();}};
+     return await pg.locator("#overlay .g-react").textContent({timeout:1500}).catch(()=>null);}finally{await q.ctx.close();}};
    const r1=await react(GS([]),0),r7=await react(GS([1,1,1,1,1,1,0,0,0,0,0,0],alb),6);
-   check("grow days: Mina's second visit (Day 7) has its own reaction on the result card, not Day 1's line",/^Mina/.test(r1)&&/^Mina/.test(r7)&&r1!==r7&&/bravely/.test(r7),JSON.stringify({r1,r7}));
+   /* first-play fix 2: the Day 1 card is the title, the stars and one line, so Mina's first reaction is not on it */
+   check("grow days: Mina's second visit (Day 7) has its own reaction on the result card; the Day 1 card has none (fix 2: one line)",r1===null&&/^Mina/.test(r7)&&/bravely/.test(r7),JSON.stringify({r1,r7}));
    // Food 0 with the order already filled (so the day keeps running): the coach says Out of food, not nearly gone.
    await page.click("#growStart");await page.waitForTimeout(300);await GD(page,"setStage",0,2);await GD(page,"setStage",1,2);
    // Keep every fish full and wait (game time runs slow on a loaded host) until the intro lines are over and the food line shows.
@@ -489,14 +492,14 @@ try{
    await page.evaluate(i=>window.__PA_FEAT__.growCore.hungry(i),ready);await page.waitForTimeout(150);const w1=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish[ready].wait;
    await page.evaluate(()=>window.__PA_FEAT__.growDays.setRun({stock:12}));await page.waitForTimeout(150);const w2=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish[ready].wait;
    check("grow days: a ready fish (its order line met) stays fed and shows no hunger bubble, short of food or not, so it never takes the growing fish's food",w1===1&&w2===1,`short=${w1} plenty=${w2}`);});
-  await sec("rare bonus fish on Day 4",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3,3,3],["0-2-0","1-2-0"])});keep(ctx);page.setDefaultTimeout(4000);
-   await page.click("#overlay .gday[data-i='3']");await page.waitForTimeout(300);
+  await sec("rare bonus fish on Day 7",async keep=>{/* first-play A4: Day 4 has no rare; Day 7 is the rare-bonus day */const {ctx,page,errors}=await newPage({save:GS([3,3,3,3,3,3],["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1"])});keep(ctx);page.setDefaultTimeout(4000);
+   await page.click("#overlay .gday[data-i='6']");await page.waitForTimeout(300);
    const r=await GD(page,"roles"),p=await page.evaluate(()=>window.__PA_DEBUG__.peek()),b=r.findIndex(x=>x.kind==="bonus");
-   check("grow days: Day 4 marks one adult (7/9) as the bonus fish with a → Rare (bonus) tag",b>=0&&p.fish[b].stage===2&&p.fish[b].growth===7&&r.filter(x=>x.kind==="bonus").length===1,JSON.stringify({r,b,g:p.fish[b]?.growth}));
+   check("grow days: Day 7 marks one adult (7/9) as the bonus fish with a → Rare (bonus) tag",b>=0&&p.fish[b].stage===2&&p.fish[b].growth===7&&r.filter(x=>x.kind==="bonus").length===1,JSON.stringify({r,b,g:p.fish[b]?.growth}));
    const C=f=>page.evaluate(([f,b])=>window.__PA_FEAT__.growCore[f](b),[f,b]);await C("hungry");await C("feedFish");await page.waitForTimeout(80);await C("hungry");await C("feedFish");await page.waitForTimeout(120);
    const p2=await page.evaluate(()=>window.__PA_DEBUG__.peek()),r2=await GD(page,"roles");
    check("grow days: two feeds turn the bonus fish Rare and it stops being marked",p2.fish[b].stage===3&&!r2.some(x=>x.kind==="bonus"),JSON.stringify({st:p2.fish[b].stage,g:p2.fish[b].growth}));
-   check("grow days: no page errors on Day 4",!errors.length,errors.join("|"));});
+   check("grow days: no page errors on Day 7",!errors.length,errors.join("|"));});
   await sec("no classic leftovers in Grow & Show",async keep=>{const {ctx,page,errors}=await newPage({viewport:{width:390,height:844}});keep(ctx);page.setDefaultTimeout(4000);
    const ui=async()=>page.evaluate(()=>({hearts:getComputedStyle(document.querySelector(".hearts-chip")).display!=="none",score:getComputedStyle(document.querySelector(".score-best")).display!=="none",
     lbl:document.getElementById("goalLbl").textContent,goal:document.getElementById("goalTxt").textContent,time:document.getElementById("time").textContent,stock:document.getElementById("stock").textContent,coach:document.getElementById("coach").textContent}));
@@ -547,9 +550,9 @@ try{
   await sec("first play (r3)",async keep=>{const {ctx,page,errors}=await newPage({save:GS([]),viewport:{width:390,height:844},query:"&pa_fresh=1"});keep(ctx);page.setDefaultTimeout(4000);
    const pre=await page.evaluate(()=>{const f=[...document.querySelectorAll(".food")],b=document.getElementById("growStart").getBoundingClientRect();
     return {pre:document.body.classList.contains("pre-play"),off:f.every(x=>x.disabled),fa:Math.max(...f.map(x=>{const q=x.getBoundingClientRect();return Math.round(q.width*q.height);})),sa:Math.round(b.width*b.height),sh:b.height,coach:document.getElementById("coach").textContent};});
-   const ttl=async pg=>pg.evaluate(()=>{const v=[...document.querySelectorAll("#paTitle,#overlay .kicker")].filter(t=>getComputedStyle(t).display!=="none"&&t.getBoundingClientRect().width>20&&t.scrollWidth<=t.clientWidth+1);return {txt:v.map(t=>t.textContent).join("|"),shown:v.length>0,cut:false};});
+   const ttl=async pg=>pg.evaluate(()=>{const v=[...document.querySelectorAll("#paTitle,#overlay .kicker,#overlay h2")].filter(t=>getComputedStyle(t).display!=="none"&&t.getBoundingClientRect().width>20&&t.scrollWidth<=t.clientWidth+1);return {txt:v.map(t=>t.textContent).join("|"),shown:v.length>0,cut:false};});
    const t390=await ttl(page),z320=await newPage({save:GS([]),viewport:{width:320,height:568},lang:"zh",query:"&pa_fresh=1"});let t320={};try{t320=await ttl(z320.page);}finally{await z320.ctx.close();}
-   check("grow days: the phone first screen names the game (Pocket Aquarium at 390 en, 口袋水族馆 at 320 zh), uncut",t390.shown&&!t390.cut&&/Pocket Aquarium/.test(t390.txt)&&t320.shown&&!t320.cut&&/口袋水族馆/.test(t320.txt),JSON.stringify({t390,t320}));
+   check("grow days: the phone first screen names the game (Pocket Aquarium at 390 en, 口袋水族箱 at 320 zh), uncut",t390.shown&&!t390.cut&&/Pocket Aquarium/.test(t390.txt)&&t320.shown&&!t320.cut&&/口袋水族箱/.test(t320.txt)&&!/养鱼展|Grow & Show/.test(t390.txt+t320.txt),JSON.stringify({t390,t320}));
    check("grow days: before Day 1 starts the food buttons are inactive, the coach is quiet and Start is the biggest button (at least 56 px tall)",pre.pre&&pre.off&&pre.sh>=56&&pre.sa>pre.fa&&pre.coach==="",JSON.stringify(pre));
    await page.click("#growStart");await page.waitForTimeout(300);
    const on=await page.evaluate(()=>({pre:document.body.classList.contains("pre-play"),on:[...document.querySelectorAll(".food")].every(x=>!x.disabled)}));
@@ -587,7 +590,7 @@ try{
    await tapBubble(0);const s2=await st();check("grow days: a tap on the bubble feeds it and moves to step 2 (Wait for a bubble, tap again)",s2.step===2&&/Tap the next bubble/.test(s2.coach),JSON.stringify(s2));
    await tapBubble(0);await tapBubble(0);await page.waitForTimeout(300);const s3=await st();
    /* J3 (vip-95): once the orange is Adult a green order follows, taught by the same bubble taps (no rule of its own) */
-   check("grow days: once the orange is Adult, 'One more order: 1 adult green' follows with no new rule",/^One more order: 1 adult green$/.test(s3.coach)&&!s3.show,JSON.stringify(s3));
+   check("grow days: once the orange is Adult, 'One more order: 1 adult green (+3 scoops)' follows with no new rule",/^One more order: 1 adult green \(\+3\u00a0scoops\)$/.test(s3.coach)&&!s3.show,JSON.stringify(s3));
    for(let k=0;k<8&&!(await st()).show;k++){const gi=(await GD(page,"roles")).findIndex(x=>x.kind==="need");if(gi<0)break;await tapBubble(gi).catch(()=>{});}await page.waitForTimeout(300);const s4=await st();
    check("grow days: once the green is Adult too (order Ready!), step 4 shows one pulsing Show button and no live food (no lesson past Ready)",s4.step===4&&s4.show&&s4.hi.includes("showBtn")&&s4.live.length===0,JSON.stringify(s4));
    await page.click("#showBtn");await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result");await page.waitForTimeout(300);
@@ -765,7 +768,7 @@ try{
    const {ctx:c3,page:q3}=await newPage({save:GS([])});keep(c3);q3.setDefaultTimeout(4000);await q3.click("#growStart");await q3.waitForTimeout(300);
    for(let k=0;k<30&&!(await q3.locator("#showBtn").isVisible());k++){await q3.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();const ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex((x,j)=>x.kind==='need'&&p.fish[j].sulk<=0);if(i>=0){g.hungry(i);g.feedFish(i);}});await q3.waitForTimeout(250);}
    await q3.click("#showBtn").catch(()=>{});await q3.waitForTimeout(1500);const t3=await q3.evaluate(()=>({t:document.getElementById("overlay").textContent,n:document.querySelectorAll("#overlay .g-board.grey .g-card").length}));
-   check("grow days: Day 1's result card shows tomorrow's board greyed",/Preview: pick here tomorrow/.test(t3.t)&&t3.n===2&&!errors.length,JSON.stringify({n:t3.n,t:t3.t.slice(0,200)}));;
+   check("grow days: Day 1's result card says what tomorrow adds and shows no board (fix 2)",/Tomorrow: pick 1 of 2 orders, with a clock/.test(t3.t)&&!/Preview: pick here tomorrow/.test(t3.t)&&t3.n===0&&!errors.length,JSON.stringify({n:t3.n,t:t3.t.slice(0,200)}));;
    // scorer F r2 #2: the Day 4 current is said with its direction
    const {ctx:c5,page:q5}=await newPage({save:GS([3,3,3],["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"])});keep(c5);q5.setDefaultTimeout(4000);await q5.click("#overlay .gday[data-i='3']");await q5.waitForTimeout(500);
    const cur=await q5.textContent("#coach");check("grow days: Day 4 opens by saying which way the current carries bubbles (with an arrow)",/The current [→←] carries bubbles (right|left)/.test(cur),cur);});
@@ -848,8 +851,8 @@ try{
    // next round R1 (director 23:53Z) + rule J: on Days 1-3 a scoop that sinks, or feeds a full fish or a fish with no order, is waste.
    // H3: before the tap the fish with no order says so and a full order fish says it is full. H1: each wasted scoop pops its cause and the HUD flips on it.
    const feedTo=async(q,i,stage)=>{for(let k=0;k<12;k++){const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if((p.fish[i].stage|0)>=stage)break;await q.evaluate(i=>{const g=window.__PA_FEAT__.growCore;g.hungry(i);g.feedFish(i);},i);await q.waitForTimeout(150);}};
-   const TX={en:{rule:"★3: no wasted scoops",lost:n=>`★3 gone: ${n} scoop${n===1?"":"s"} wasted`,spare:"Wasted: it has no order",full:"Wasted: it was full",no:"no order",fu:" · full"},
-    zh:{rule:"★3：每勺都喂给订单鱼",lost:n=>`★3 没了：浪费了 ${n} 勺`,spare:"这勺浪费了：它没点单",full:"这勺浪费了：它吃饱了",no:"没点单",fu:" · 吃饱了"}};
+   const TX={en:{rule:"★3: only feed → fish",lost:n=>`★3 gone: ${n} scoop${n===1?"":"s"} wasted`,spare:"Wasted: it has no order",full:"Wasted: it was full",no:"no order",fu:" · full"},
+    zh:{rule:"★3：只喂标着 → 的鱼",lost:n=>`★3 没了：浪费了 ${n} 勺`,spare:"这勺浪费了：它没点单",full:"这勺浪费了：它吃饱了",no:"没点单",fu:" · 吃饱了"}};
    for(const lang of ["en","zh"]){const X=TX[lang];const {ctx:c,page:q,errors}=await newPage({save:GS([1]),lang,viewport:{width:390,height:844}});try{q.setDefaultTimeout(4000);const pre=await q.textContent("#overlay .g-star3").catch(()=>"");
     await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);await popWatch(q);const h0=await q.textContent("#gStar3Hud").catch(()=>""),vis0=await q.locator("#gStar3Hud").isVisible();
     check(`a8d J2 (${lang}): Days 1-3 say '${X.rule}' before the day and on the HUD`,pre===X.rule&&h0===X.rule&&vis0,JSON.stringify({pre,h0,vis0}));
@@ -873,7 +876,7 @@ try{
    {const {ctx:c,page:q,errors}=await newPage({query:"&pa_tut=1"});try{q.setDefaultTimeout(4000);await q.click("#growStart");await q.waitForTimeout(300);
     const tut=await q.evaluate(()=>!!window.__PA_DEBUG__.peek().cfg?.tut||!!window.__PA_DEBUG__.peek().ext.tut),t1=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.j3||false);await feedTo(q,0,2);await q.waitForTimeout(500);
     const co=await q.textContent("#coach"),p=await q.evaluate(()=>window.__PA_DEBUG__.peek()),showV=await q.locator("#showBtn").isVisible();
-    check("a8d J3 (lesson): no second order while the lesson's steps run; once the orange is grown 'One more order: 1 adult green' opens (by 60 s) and Show waits for it",t1===false&&p.ext.growDays.j3===true&&p.ext.growDays.j3At<=60&&co==="One more order: 1 adult green"&&!showV,JSON.stringify({tut,t1,j3:p.ext.growDays.j3,at:p.ext.growDays.j3At,co,showV}));
+    check("a8d J3 (lesson): no second order while the lesson's steps run; once the orange is grown 'One more order: 1 adult green (+3 scoops)' opens (by 60 s) and Show waits for it",t1===false&&p.ext.growDays.j3===true&&p.ext.growDays.j3At<=60&&co==="One more order: 1 adult green (+3\u00a0scoops)"&&!showV,JSON.stringify({tut,t1,j3:p.ext.growDays.j3,at:p.ext.growDays.j3At,co,showV}));
     await feedTo(q,1,2);await q.waitForTimeout(1200);const sv=await q.locator("#showBtn").isVisible();if(sv)await q.click("#showBtn");await q.waitForTimeout(1800);const tm=await q.textContent("#overlay .g-tomorrow").catch(()=>"");
     check("a8d J4: the first result card says what tomorrow adds ('Tomorrow: pick 1 of 2 orders, with a clock')",sv&&tm==="Tomorrow: pick 1 of 2 orders, with a clock"&&!errors.length,JSON.stringify({sv,tm,errors}));}finally{await c.close().catch(()=>{});}}});
   // story chapter 1 (STORY-OUTLINE rev 1, director signed after 05:28Z), held to bar B (PLAN.md: story one sentence per tap):
@@ -881,21 +884,21 @@ try{
   // the album's silhouette page and then the door notice, one sentence per card, each with one button
   await sec("story ch1",async keep=>{
    const feedTo=async(q,i,stage)=>{for(let k=0;k<12;k++){const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if((p.fish[i].stage|0)>=stage)break;await q.evaluate(i=>{const g=window.__PA_FEAT__.growCore;g.hungry(i);g.feedFish(i);},i);await q.waitForTimeout(150);}};
-   const W={en:{mina:/^Mina knocks: “Our class fish corner still needs 1 adult orange\.”$/,wall:"Keep-the-shop wall: 1 / 12 shells",sil:"??? · let go with Pearl",note:"After the spring tide this shop comes down · Harbour Board",go:"CONTINUE"},
-    zh:{mina:/^小米敲门：“我们班要办鱼角，还缺 1 条成年橙鱼。”$/,wall:"留店墙：1 / 12 枚心意贝壳",sil:"？？？ · 和珍珠一起放走的",note:"大潮后本店拆除 · 港务会",go:"继续"}};
+   const W={en:{mina:/^Feed fish to grow them, then show Mina: 1 adult orange$/,wall:"Keep-the-shop wall: 1 / 12 shells",sil:"??? · a fish you have not met",note:"After the spring tide this shop comes down · Harbour Board",go:"CONTINUE"},
+    zh:{mina:/^喂鱼让它长大，再给小米看：1 条成年橙鱼$/,wall:"留店墙：1 / 12 枚心意贝壳",sil:"？？？ · 一条还没见过的鱼",note:"大潮后本店拆除 · 港务会",go:"继续"}};
    const han=t=>(t.match(/[\u4e00-\u9fff]/g)||[]).length;
    for(const lang of ["en","zh"]){const w=W[lang];
     {const {ctx:c,page:q,errors}=await newPage({save:GS([]),lang,viewport:{width:390,height:844},query:"&pa_fresh=1&pa_tut=1"});try{q.setDefaultTimeout(4000);
      const m=await q.evaluate(()=>({mina:document.querySelector("#overlay .g-first")?.textContent,start:(()=>{const b=document.getElementById("growStart").getBoundingClientRect();return b.bottom<=innerHeight;})()}));
-     check(`story ch1 (${lang}): the first map's one line is Mina's fish-corner order (at most 20 Han / 12 words), Start in view at 390`,w.mina.test(m.mina||"")&&(lang==="zh"?han(m.mina)<=20:m.mina.split(/\s+/).length<=12)&&m.start&&!errors.length,JSON.stringify({...m,errors}));}finally{await c.close().catch(()=>{});}}
+     check(`story ch1 (${lang}): the first map's one line is the goal: grow a fish and show Mina her order (at most 20 Han / 12 words), Start in view at 390`,w.mina.test(m.mina||"")&&(lang==="zh"?han(m.mina)<=20:m.mina.split(/\s+/).length<=12)&&m.start&&!errors.length,JSON.stringify({...m,errors}));}finally{await c.close().catch(()=>{});}}
     {const {ctx:c,page:q,errors}=await newPage({save:GS([]),lang,viewport:{width:390,height:844},query:"&pa_tut=1&pa_tale=1"});try{q.setDefaultTimeout(4000);await q.click("#growStart");await q.waitForTimeout(300);
      await feedTo(q,0,2);await q.waitForTimeout(500);await feedTo(q,1,2);await q.waitForTimeout(1200);if(await q.locator("#showBtn").isVisible())await q.click("#showBtn");
      await q.waitForFunction(()=>window.__PA_DEBUG__.state()==="result");await q.waitForTimeout(1300);
      const card=()=>q.evaluate(()=>{const o=document.getElementById("overlay"),c=o.querySelector(".g-sil canvas");return {wall:o.querySelector(".g-wall-line")?.textContent,cells:o.querySelectorAll(".g-wall i").length,on:o.querySelectorAll(".g-wall i.on").length,
       sil:o.querySelector(".g-sil-cap")?.textContent||null,filt:c?getComputedStyle(c).filter:"",note:o.querySelector(".g-notice")?.textContent||null,btns:[...o.querySelectorAll("button")].map(b=>b.id+":"+b.textContent),board:!!o.querySelector(".g-map")};});
      const c0=await card();/* a double tap (two clicks in one task) must not skip the silhouette card */await q.evaluate(()=>{document.getElementById("growNext").click();document.getElementById("growNext").click();});await q.waitForTimeout(500);const c1=await card();await q.click("#growNext");await q.waitForTimeout(500);const c2=await card();await q.click("#growNext");await q.waitForTimeout(400);const c3=await card();
-     check(`story ch1 (${lang}): the first Day 1 clear shows shell 1/12 on the wall; Next then shows the silhouette page alone (an existing fish blacked out by CSS), then the door notice alone, then the map; one button each; a double tap does not skip a card`,
-      c0.wall===w.wall&&c0.cells===12&&c0.on===1&&!c0.sil&&!c0.note&&c0.btns.length===1&&c1.sil===w.sil&&/brightness\(0\)/.test(c1.filt)&&!c1.note&&c1.btns.join()==="growNext:"+w.go&&c2.note===w.note&&!c2.sil&&c2.btns.join()==="growNext:"+w.go&&c3.board&&!errors.length,
+     check(`story ch1 (${lang}): the first Day 1 clear shows no wall line (fix 2: it is taught on Day 2); Next then shows the silhouette page alone (an existing fish blacked out by CSS), then the door notice alone, then the map; one button each; a double tap does not skip a card`,
+      c0.wall==null&&c0.cells===0&&!c0.sil&&!c0.note&&c0.btns.length===1&&c1.sil===w.sil&&/brightness\(0\)/.test(c1.filt)&&!c1.note&&c1.btns.join()==="growNext:"+w.go&&c2.note===w.note&&!c2.sil&&c2.btns.join()==="growNext:"+w.go&&c3.board&&!errors.length,
       JSON.stringify({c0,c1,c2,c3,errors}));}finally{await c.close().catch(()=>{});}}}
    // a Day 1 replay after the first clear: the wall stays, the story cards are not shown again; the album keeps the silhouette page
    {const {ctx:c,page:q,errors}=await newPage({save:GS([1]),query:"&pa_tale=1"});try{q.setDefaultTimeout(4000);await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);
@@ -903,11 +906,11 @@ try{
     if(await q.locator("#showBtn").isVisible())await q.click("#showBtn");await q.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:20000}).catch(()=>{});await q.waitForTimeout(400);
     const r=await q.evaluate(()=>({st:window.__PA_DEBUG__.state(),wall:!!document.querySelector("#overlay .g-wall-line")}));await q.click("#growNext").catch(()=>{});await q.waitForTimeout(300);
     const after=await q.evaluate(()=>({sil:!!document.querySelector("#overlay .g-sil"),map:!!document.querySelector("#overlay .g-map")}));
-    check("story ch1: a Day 1 replay keeps the wall line and Next goes straight to the map (no story cards again)",r.st==="result"&&r.wall&&!after.sil&&after.map&&!errors.length,JSON.stringify({r,after,errors}));}finally{await c.close().catch(()=>{});}}
+    check("story ch1: a Day 1 replay shows no wall line (fix 2) and Next goes straight to the map (no story cards again)",r.st==="result"&&!r.wall&&!after.sil&&after.map&&!errors.length,JSON.stringify({r,after,errors}));}finally{await c.close().catch(()=>{});}}
    {const {ctx:c,page:q,errors}=await newPage({save:GS([1])});try{q.setDefaultTimeout(4000);await q.click("#growAlbumBtn");await q.waitForTimeout(300);
     const a=await q.evaluate(()=>({cap:document.querySelector("#overlay .g-sil-page .g-sil-cap")?.textContent,filt:(()=>{const c=document.querySelector("#overlay .g-sil-page canvas");return c?getComputedStyle(c).filter:"";})()}));
     const {ctx:c0,page:q0}=await newPage({save:GS([])});let a0=true;try{await q0.click("#growAlbumBtn");await q0.waitForTimeout(300);a0=await q0.locator("#overlay .g-sil-page").count()>0;}finally{await c0.close().catch(()=>{});}
-    check("story ch1: once Day 1 is cleared the album's last page is the silhouette (??? · let go with Pearl); not before",a.cap==="??? · let go with Pearl"&&/brightness\(0\)/.test(a.filt)&&!a0&&!errors.length,JSON.stringify({a,a0,errors}));}finally{await c.close().catch(()=>{});}}});
+    check("story ch1: once Day 1 is cleared the album's last page is the silhouette (??? · a fish you have not met); not before",a.cap==="??? · a fish you have not met"&&/brightness\(0\)/.test(a.filt)&&!a0&&!errors.length,JSON.stringify({a,a0,errors}));}finally{await c.close().catch(()=>{});}}});
   // bar C (PLAN.md, jxianhua 21:40 PST): the game opens in the homepage's language. The homepage (public/lang.js) saves its choice
   // in localStorage "morrowwish.language" on the same origin and links to /pocket-aquarium/ with no ?lang=; every shown string follows
   await sec("lang home",async keep=>{
@@ -916,8 +919,8 @@ try{
     await page.goto(page0,{waitUntil:"load"});await page.waitForTimeout(600);
     const r=await page.evaluate(()=>{const vis=[...document.querySelectorAll("body *")].filter(e=>e.children.length===0&&e.getClientRects().length&&getComputedStyle(e).visibility!=="hidden"&&!e.closest("script,style,noscript,#credit")).map(e=>e.textContent.trim()).filter(Boolean);
      return {html:document.documentElement.lang,title:document.getElementById("paTitle")?.textContent,start:document.getElementById("growStart")?.textContent,coach:document.getElementById("coach")?.textContent,
-      latin:vis.filter(t=>/[A-Za-z]{3,}/.test(t)&&!/^(MORROW WISH|Pocket Aquarium)$/.test(t)),han:vis.filter(t=>/[\u4e00-\u9fff]/.test(t)&&!/^口袋水族馆$/.test(t))};});
-    const ok=want==="zh"?r.html==="zh-CN"&&r.title==="口袋水族馆"&&/开始/.test(r.start||"")&&r.latin.length===0:r.html==="en"&&r.title==="Pocket Aquarium"&&/Play/.test(r.start||"")&&r.han.length===0;
+      latin:vis.filter(t=>/[A-Za-z]{3,}/.test(t)&&!/^(MORROW WISH|Pocket Aquarium)$/.test(t)),han:vis.filter(t=>/[\u4e00-\u9fff]/.test(t)&&!/^口袋水族箱$/.test(t))};});
+    const ok=want==="zh"?r.html==="zh-CN"&&r.title==="口袋水族箱"&&/开始/.test(r.start||"")&&r.latin.length===0:r.html==="en"&&r.title==="Pocket Aquarium"&&/Play/.test(r.start||"")&&r.han.length===0;
     check(`bar C: a ${home||"first-visit"} homepage opens the game in ${want} (title, Start and every shown string)`,ok&&!errors.length,JSON.stringify({...r,errors}));}finally{await ctx.close();}}});
   // bar B (PLAN.md, jxianhua 21:38 PST): while playing Days 1-3 at 390 and 320 (zh and en), at most 2 instruction texts show at once
   // (the coach line, the ★3 line, the canvas choice labels or tips), each at most 20 Han / 12 words; seconds only in the top bar
@@ -1099,7 +1102,7 @@ try{
     await q.waitForTimeout(1900);const who=await q.textContent("#coach");await q.evaluate(()=>window.__PA_FEAT__.growCore.feedFish(0));await q.waitForTimeout(1200);
     const sk=await q.evaluate(()=>({t:window.__PA_FEAT__.growCore.state().tags.join(" | "),pops:window.__PA_FEAT__.growCore.state().pops.map(x=>x.t).join("|"),s:window.__PA_DEBUG__.peek().fish.map(f=>Math.round(f.sulk))}));
     const en=lang==="en";
-    check(`a8 ${lang}: Day 2 B (7 of 7) says it has no spare scoop and what running out costs`,en?/^Take it: no spare scoop \(run out: half pay and no ★ Clean clear\)/.test(bet):/^选它：没有余量（用完了：只付一半，还丢 ★干净完成）/.test(bet),bet);
+    check(`a8 ${lang}: Day 2 B (7 of 7) says it has no spare scoop and what running out costs (pays 0, as its card says without ★3)`,en?/^Take it: no spare scoop \(run out: pays 0 and no ★3\)/.test(bet):/^选它：没有余量（用完只付 0，也没有\u00a0★3）/.test(bet),bet);
     check(`8b ${lang}: who-first says only one can eat first, the other sulks`,en?/^One eats first: (orange|green|pink) \+10, (orange|green|pink) sulks, water −15%$/.test(who):/^只能先喂一条：先喂(橙鱼|绿鱼|粉鱼) \+10，(橙鱼|绿鱼|粉鱼)会闹脾气，水 −15%$/.test(who),who);
     check(`8b ${lang}: a sulking fish says so on its tag with no tap and no seconds (director 10:45Z)`,sk.s.some(x=>x>0)&&(en?/sulking/:/在闹/).test(sk.t)&&!/\d+ ?s\b|\d+ ?秒/.test(sk.t)&&!/bubble soon|快冒泡了/.test(sk.pops),JSON.stringify(sk));}finally{await c.close().catch(()=>{});}}
    // E #3: no 1/2/3 on the food buttons in Grow & Show
@@ -1110,7 +1113,7 @@ try{
     await GD(q,"setRun",{stock:0});await q.waitForTimeout(500);const co=await q.textContent("#coach"),s1=await L8(q),st=await q.evaluate(()=>window.__PA_DEBUG__.state());
     for(let k=0;k<40&&!(await q.locator("#showBtn").isVisible());k++){await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex((x,j)=>x.kind==='need'&&p.fish[j].sulk<=0);if(i>=0){g.hungry(i);g.feedFish(i);}});await q.waitForTimeout(200);}
     await q.click("#showBtn");await q.waitForTimeout(1500);const card=(await q.textContent("#overlay")).replace(/\s+/g," ");
-    check("8b: Day 2 out of scoops: a neighbour brings the bites left for half the pay and ★ Clean clear; the day goes on and pays 2 of 3 stars",/Neighbour brings 3 scoops: half pay, no ★ Clean clear/.test(co)&&s1.stock===3&&st==="playing"&&/2 \/ 3 stars/.test(card)&&/Lost \(ran out\)/.test(card)&&/Clean clear: no food swap, no neighbour scoops/.test(card)&&/Neighbour's scoops: the green order paid half \(\+8\)/.test(card)&&/Orders paid: \+8 shells/.test(card),JSON.stringify({co,st:s1.stock,state:st,card:card.slice(0,300)}));}finally{await c.close().catch(()=>{});}}
+    check("8b: Day 2 out of scoops: a neighbour brings the bites left for half the pay and ★3; the day goes on and pays 2 of 3 stars",/Neighbour brings 3 scoops: half pay, no ★3/.test(co)&&s1.stock===3&&st==="playing"&&/2 \/ 3 stars/.test(card)&&/Lost \(ran out\)/.test(card)&&/Lost \(ran out\)★ Only feed fish marked →/.test(card)&&!/Clean clear/.test(card)&&/Neighbour's scoops: the green order paid half \(\+8\)/.test(card)&&/Orders paid: \+8 shells/.test(card),JSON.stringify({co,st:s1.stock,state:st,card:card.slice(0,300)}));}finally{await c.close().catch(()=>{});}}
    // E #4: at 320 both cards (and the food line) sit above the pinned Play before a pick; Day 1's Show button is fully on screen
    for(const lang of ["en","zh"]){const {ctx:c,page:q}=await open2(lang,{width:320,height:568});try{
     const r=await q.evaluate(()=>{const bar=document.querySelector("#overlay .actions.g-start").getBoundingClientRect(),cs=[...document.querySelectorAll("#overlay .g-card"),document.querySelector("#overlay .g-board-food")].map(e=>e.getBoundingClientRect());return {bar:Math.round(bar.top),cs:cs.map(b=>[Math.round(b.top),Math.round(b.bottom)]),vh:innerHeight};});
@@ -1143,7 +1146,7 @@ try{
     if(w===390&&lg==="en"){await q.click("#overlay .g-card[data-card='0']");await q.click("#overlay .g-card[data-card='2']");const b2=await q.textContent("#overlay .g-board-bet");
      check("a8: picking the cheaper pair (B+C, 7 of 11) turns the bet line to spare food",/picked 7 scoops · food 11 · 4 spare/.test(b2),b2);
      await q.click("#overlay .g-card[data-card='1']");await q.click("#overlay .g-card[data-card='0']");const b3=await q.textContent("#overlay .g-board-bet");// A+C: 10 of 11
-     check("8b: the tight pair (A+C, 10 of 11) names the 1-scoop margin and what running out costs",/Take it: only 1 scoop to spare \(run out: half pay and no ★ Clean clear\)/.test(b3),b3);
+     check("8b: the tight pair (A+C, 10 of 11) names the 1-scoop margin and what running out costs",/Take it: only 1 scoop to spare \(run out: half pay and no ★3\)/.test(b3),b3);
      // lines 1-2: the scoop count, the chips, the −1, and 'which first?' exactly when the bites left exceed the scoops
      await q.click("#overlay .g-card[data-card='2']");await q.click("#overlay .g-card[data-card='1']");// picks 0 and 1 -> green + pink
      await q.click("#growStart");await q.waitForFunction(()=>window.__PA_FEAT__.growLoop.state().oneOrder,null,{timeout:3000}).catch(()=>{});const s0=await L8(q),t0=await q.textContent("#stock");
@@ -1179,16 +1182,17 @@ try{
     await q.click("#overlay .g-card[data-card='1']");await q.click("#overlay .g-card[data-card='2']");await q.click("#growStart");await q.waitForTimeout(300);const c4=await GD(q,"cfg",3);await GD(q,"setRun",{time:c4.time-30});
     for(let k=0;k<40&&!(await q.locator("#showBtn").isVisible());k++){await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex((x,j)=>(x.kind==='need'||x.kind==='bonus')&&p.fish[j].sulk<=0);if(i>=0){g.hungry(i);g.feedFish(i);}});await q.waitForTimeout(150);}
     await q.click("#showBtn");await q.waitForTimeout(1500);const card=(await q.textContent("#overlay")).replace(/\s+/g," ");
-    check("8b: a board card shows its full-pay time, and a card filled after it pays half (B 25 s, C 12 s at 30 s: +13 and +10)",/full pay within 25 s/.test(meta)&&/Late: the pink order took over 25 s, paid half \(\+13\)/.test(card)&&/Late: the orange order took over 12 s, paid half \(\+10\)/.test(card)&&/Orders paid: \+23 shells/.test(card),JSON.stringify({meta,card:card.slice(0,400)}));}
+    check("8b: a board card shows its full-pay time, and a card filled after it pays half (B 25 s, C 20 s at 30 s: +13 and +10)",/full pay within 25 s/.test(meta)&&/Late: the pink order took over 25 s, paid half \(\+13\)/.test(card)&&/Late: the orange order took over 20 s, paid half \(\+10\)/.test(card)&&/Orders paid: \+23 shells/.test(card),JSON.stringify({meta,card:card.slice(0,400)}));}
    {const {ctx:c,page:q}=await newPage({save:GS([3,3],A4)});keep(c);q.setDefaultTimeout(4000);const b=await q.locator("#overlay .g-day-budget").textContent().catch(()=>"");
     check("8b: Day 3's map says its food against the order's bites (10 food, 6 needed, 4 spare)",/Food today 10 scoops · the order needs 6 · 4 spare/.test(b),b);}
    // E fix 3: the Day 1 preview board is inert and says so
    {const {ctx:c,page:q}=await newPage({save:GS([])});keep(c);q.setDefaultTimeout(4000);await q.click("#growStart");await q.waitForTimeout(300);
     for(let k=0;k<30&&!(await q.locator("#showBtn").isVisible());k++){await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();const ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex((x,j)=>x.kind==='need'&&p.fish[j].sulk<=0);if(i>=0){g.hungry(i);g.feedFish(i);}});await q.waitForTimeout(200);}
     await q.click("#showBtn").catch(()=>{});await q.waitForTimeout(1500);const t=await q.evaluate(()=>{const b=document.querySelector("#overlay .g-board.grey"),c=b&&b.querySelector(".g-card");return {t:b?.textContent||"",pe:c?getComputedStyle(c).pointerEvents:"",btn:b?b.querySelectorAll("button").length:-1};});
-    check("a8: Day 1's preview board says 'Preview: pick here tomorrow (tap Next first)', has no buttons and ignores taps",/Preview: pick here tomorrow \(tap .+ first\)/.test(t.t)&&t.pe==="none"&&t.btn===0,JSON.stringify(t));}
+    /* first-play fix 2 (verify HOLD 14:27Z): the Day 1 card has no preview board; the board first shows on Day 2, where the pick is made */
+    check("a8: Day 1's result card shows no preview board (fix 2: the board first shows on Day 2's map)",!t.t&&t.btn===-1,JSON.stringify(t));}
    // E fix 5: a helper pick says bought, the shells it comes to, and the panel does not jump
-   {const sv=GS([3,3],A4);sv.shells=200;const {ctx:c,page:q}=await newPage({save:sv,viewport:{width:390,height:844}});keep(c);q.setDefaultTimeout(4000);await q.waitForSelector("#gHelp-scoop");
+   {const sv=GS([3,3,3,3],A4);sv.shells=200;/* first-play A4: the shop opens on Day 5 */const {ctx:c,page:q}=await newPage({save:sv,viewport:{width:390,height:844}});keep(c);q.setDefaultTimeout(4000);await q.waitForSelector("#gHelp-scoop");
     await q.evaluate(()=>{const o=document.getElementById("overlay");o.scrollTop=Math.min(o.scrollHeight,200);});const y0=await q.evaluate(()=>document.getElementById("overlay").scrollTop);
     await q.evaluate(()=>document.getElementById("gHelp-scoop").click());await q.waitForTimeout(150);
     const t=await q.evaluate(()=>({b:document.getElementById("gHelp-scoop").textContent,l:document.querySelector("#overlay .g-bought")?.textContent||"",y:document.getElementById("overlay").scrollTop}));
@@ -1227,7 +1231,8 @@ try{
    check("grow days: a fish's Adult!/Rare! pop raised while Hungry rush! rises keeps below the rush pop's band",up.length>0&&up.every(q=>q.y>=70),JSON.stringify(up.slice(0,4)));
    await page.waitForTimeout(1300);const w=await page.evaluate(()=>window.__wide),wides=w.filter(q=>/Hungry rush|Swam off/.test(q.x));let gap=Infinity;for(let k=1;k<wides.length;k++)gap=Math.min(gap,wides[k].t-wides[k-1].t);
    check("grow days: tank-wide pops due in the same frame come at least 1 s apart (Hungry rush!, then Swam off!)",wides.length===2&&gap>=950&&!errors.length,JSON.stringify({w,gap,errors}));});
-  await sec("unfilled, failed and water/bonus stars",async keep=>{const {ctx,page,errors}=await newPage({save:GS([2]),query:"&pa_speed=8"});keep(ctx);page.setDefaultTimeout(4000);
+  /* fix 2: Day 2 cleared, so a Day 1 replay shows the full card (star rows, why line) */
+  await sec("unfilled, failed and water/bonus stars",async keep=>{const {ctx,page,errors}=await newPage({save:GS([2,1]),query:"&pa_speed=8"});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await GD(page,"setRun",{bell:true});await page.waitForSelector("#growRetry",{timeout:5000}).catch(()=>{});const st=await page.evaluate(()=>window.__PA_DEBUG__.state());const card=await ovl(page),s=await page.evaluate(()=>window.__PA_DEBUG__.save());
    check("grow days: Day 1 ending at the bell with the order unfilled gives 0 stars and says Not yet",st==="result"&&/0 \/ 3 stars/.test(card)&&/Not yet/.test(card),`state=${st} ${card.slice(0,120)}`);
    const why=await page.locator("#overlay .g-why").textContent().catch(()=>"");
@@ -1290,7 +1295,7 @@ try{
     await p6.evaluate(([a,b])=>{window.__PA_FEAT__.growDays.setStage(a,3);window.__PA_FEAT__.growDays.setStage(b,2);},[ip,ig]);await p6.evaluate(()=>window.__PA_FEAT__.growDays.bell());await p6.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});
     const s=await p6.evaluate(()=>window.__PA_DEBUG__.save()),c=await p6.textContent("#overlay");
     check("grow days: a failed Kelp Current day still records its rare pink (rare and adult) and green adult in the album, and says so",s.x.grow.album.includes("2-3-1")&&s.x.grow.album.includes("2-2-1")&&s.x.grow.album.includes("1-2-1")&&s.x.grow.days[3]===0&&/album/i.test(c),JSON.stringify(s.x.grow));
-    await p6.click("#growToMap");await p6.click("#growAlbumBtn");const t=await p6.textContent("#overlay");check("grow days: the album screen counts and names met entries (Day 4 starts with an adult orange, so 6)",/6 \/ 24/.test(t)&&/Rare pink/.test(t),t.slice(0,120));}finally{await c6.close();}});
+    await p6.click("#growToMap");await p6.click("#growAlbumBtn");const t=await p6.textContent("#overlay");check("grow days: the album screen counts and names met entries (first-play A4: Day 4 has no adult at the start, so 5)",/5 \/ 24/.test(t)&&/Rare pink/.test(t),t.slice(0,120));}finally{await c6.close();}});
   await sec("hostile save",async keep=>{let bad=0,last="";for(const g of ["x",7,null,[1,2],{days:"x",album:"y"},{days:[NaN,99,-3,"2",{},null,1e309,"3e9"],album:[1,null,"0-2-0","9-9-9",{},"0-2-0","__proto__"]},{days:{length:5},album:{0:"0-2-0",length:1}}]){
     const {ctx,page,errors,saved}=await newPage({save:{v:1,days:{},open:0,daily:{date:"",best:0},met:[],shells:0,x:{grow:g}}});
     try{const n=await page.locator("#overlay .gday").count();await page.click("#growAlbumBtn",{timeout:3000});await page.click("#growAlbumBack",{timeout:3000});await page.click("#growStart",{timeout:3000});await page.waitForTimeout(150);
@@ -1306,7 +1311,7 @@ try{
    const miss=await GD(page,"missing");check("grow days: every grow-days string has both en and zh",Array.isArray(miss)&&miss.length===0,JSON.stringify(miss));
    const z=await newPage({query:"&lang=zh"});try{await z.page.goto(page0+"?lang=zh&pa_debug=1",{waitUntil:"load"});await z.page.waitForTimeout(400);const t=await z.page.textContent("#overlay");
     const ascii=(t.match(/[A-Za-z]{4,}/g)||[]).filter(w=>!/Morrow|Wish/.test(w));
-    check("grow days: the zh map is in Chinese (养鱼 title, 订单, no stray English words)",/养鱼/.test(t)&&/成年橙鱼/.test(t)&&ascii.length===0,ascii.slice(0,6).join(",")+" "+t.slice(0,60));
+    check("grow days: the zh map is in Chinese (口袋水族箱 title, 订单, no stray English words)",/口袋水族箱/.test(t)&&/成年橙鱼/.test(t)&&ascii.length===0,ascii.slice(0,6).join(",")+" "+t.slice(0,60));
     await z.page.click("#growStart");await z.page.waitForTimeout(250);const lbl=await z.page.textContent("#goalLbl");check("grow days: the zh HUD goal label names the visitor (给小米)",/给小米/.test(lbl.trim()),lbl);}finally{await z.ctx.close();}});
  }
  // ---- end grow: days ----
