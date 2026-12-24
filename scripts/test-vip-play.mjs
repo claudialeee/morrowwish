@@ -94,19 +94,43 @@ const PLAY={
       else await tap(page,page.locator("#battle-help-start"),touch);
     }
     if(vip){
-      // When the spirit is empty the VIP befriend card (#cb-befriend) asks for the approach that matches the cat's mood
-      // (Playful -> Play, Shy -> Soothe, Hungry -> Treat); the run reads the live mood and taps the matching card for real.
-      const end=Date.now()+240000,atk=page.locator("#mv-basic:visible").first(),APPROACH={playful:"play",shy:"soothe",hungry:"treat"};
+      // VIP fight 1 is manual and hides 毛球出击 (#mv-basic); it teaches "hold the right side (touch) / hold left-click or J
+      // (desktop) to attack". The run holds that input for real (CDP touch hold on the right half of #scene, or J), taps
+      // #mv-basic only where it is visible (later fights), and when the spirit is empty taps the befriend card (#cb-befriend)
+      // that matches the live mood (Playful -> Play, Shy -> Soothe, Hungry -> Treat). It FAILS if the card never shows, if
+      // the card opens only through the 85 s time cap, if the mood is unknown or its card is missing, or if the pick is wrong.
+      const end=Date.now()+200000,atk=page.locator("#mv-basic:visible").first(),APPROACH={playful:"play",shy:"soothe",hungry:"treat"};
+      const cdp=touch?await page.context().newCDPSession(page):null;let holding=false,card=null;
+      const hold=async on=>{
+        if(on===holding)return;holding=on;
+        if(!touch){if(on)await page.keyboard.down("j");else await page.keyboard.up("j");return;}
+        if(on){const r=await page.evaluate(()=>{const b=document.querySelector("#scene").getBoundingClientRect();return {x:b.left+b.width*0.82,y:b.top+b.height*0.3};});
+          await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:r.x,y:r.y,id:7}]});}
+        else await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      };
       while(Date.now()<end&&await page.evaluate(()=>__game.scene==="battle"||!!__game.battle)){
-        if(await page.locator("#cb-befriend").isVisible()){
-          const mood=await page.evaluate(()=>__game.battle?.vipMood?.mood||"");
-          const card=page.locator(`#cb-befriend [data-approach="${APPROACH[mood]||"play"}"]:not([disabled])`).first();
+        const st=await page.evaluate(()=>{const b=__game.battle,el=document.querySelector("#cb-befriend");
+          return {open:!!el&&el.getBoundingClientRect().height>0&&getComputedStyle(el).visibility!=="hidden",t:b?.t||0,mood:b?.vipMood?.mood||"",res:b?.befriendResult||null};});
+        if(st.open&&!st.res){
+          await hold(false);
+          if(!card){card={t:st.t,mood:st.mood};if(st.t>=85)throw new Error(`vip befriend card opened only by the 85 s time cap (t=${st.t.toFixed(1)})`);}
+          const want=APPROACH[st.mood];if(!want)throw new Error(`vip befriend: unknown mood "${st.mood}"`);
+          const c=page.locator(`#cb-befriend [data-approach="${want}"]:not([disabled])`).first();
+          if(!await c.count())throw new Error(`vip befriend: no enabled ${want} card for mood ${st.mood}`);
           await page.waitForTimeout(500);   // the card ignores taps for its first 450 ms
-          if(await card.count())await (touch?card.tap({timeout:2000}):card.click({timeout:2000})).catch(()=>{});
-          else{const any=page.locator("#cb-befriend [data-approach]:not([disabled])").first();if(await any.count())await (touch?any.tap({timeout:2000}):any.click({timeout:2000})).catch(()=>{});}
-        }else if(await atk.count())await (touch?atk.tap({timeout:2000}):atk.click({timeout:2000})).catch(()=>{});
-        await page.waitForTimeout(350);
+          if(touch)await c.tap({timeout:3000});else await c.click({timeout:3000});
+          const res=await (await page.waitForFunction(()=>{const r=__game.battle?.befriendResult;return r?{approach:r.approach,mood:r.mood,right:r.right}:null;},null,{timeout:5000,polling:50})).jsonValue();
+          if(res.approach!==want||res.right!==true)throw new Error(`vip befriend: mood ${res.mood} picked ${res.approach} right=${res.right}`);
+          card.right=true;
+        }else if(!st.open&&!st.res){
+          await hold(true);
+          if(await atk.count())await (touch?atk.tap({timeout:2000}):atk.click({timeout:2000})).catch(()=>{});
+        }
+        await page.waitForTimeout(250);
       }
+      await hold(false);
+      if(!card)throw new Error("vip befriend card (#cb-befriend) never showed");
+      if(!card.right)throw new Error(`vip befriend result not seen for mood ${card.mood}`);
     }
     await page.waitForFunction(()=>__game.scene!=="battle"&&!__game.battle,null,{timeout:240000});
     await tap(page,page.locator("#cr-ok"),touch);
