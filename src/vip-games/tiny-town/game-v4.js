@@ -333,7 +333,7 @@ function runAnomaly(){
  S.hadRevolt=true;overlays.push({kind:'revolt'});send('town_social_crisis',{week:S.day});
 }
 function relocate(pos){
- if(selected!=='relocate'||S.relocateUsed)return;
+ if(overlays.length||selected!=='relocate'||S.relocateUsed)return; /* pace A5: no input in the gap between cards */
  if(S.relocateFrom===null){
   const existing=S.places.find(q=>q.pos===pos);
   if(!existing)return;
@@ -600,7 +600,7 @@ function preview(pos){
 }
 function news(en,zh){S.news.unshift({en,zh});S.news=S.news.slice(0,2);}
 function place(pos){
- if(!S.started||S.ended||!selected||HOME.includes(pos)||pos===CENTER||S.places.some(q=>q.pos===pos))return;
+ if(overlays.length||!S.started||S.ended|| /* pace A5 */!selected||HOME.includes(pos)||pos===CENTER||S.places.some(q=>q.pos===pos))return;
  const card=byId[selected],matches=newPairs(card.id,pos),effect=wishEffect(card);
  S.places.push({id:card.id,pos});S.lastBuilt=pos;S.highlight=-1;
  S.wonder+=effect.wonder;
@@ -659,7 +659,7 @@ function wonderBand(scene){const src=slotSrc('band-'+scene);return src?'<div cla
 function wonderSlot(name){const src=name&&slotSrc(name),a=name&&window.TownFreedom?.SLOT_TEXT?.[name];if(!src||!a)return '';
  return '<figure class="wonder-extra"><img class="wonder-extra-art" src="'+esc(src)+'" alt="'+esc(t(a.en,a.zh))+'" decoding="async"><figcaption><b>'+esc(t(a.en,a.zh))+'</b><span>'+esc(t(a.noteEn,a.noteZh))+'</span></figcaption></figure>';}
 // pace (SPEC-human-pace A2/A5): a tap in the first 0.5 s of a card does not close it; the next card waits 0.6 s
-let ovAt=0,ovNext=0;
+let ovAt=0,ovNext=0,ovClosed=0,endAt=0;
 function showOverlay(){
  const o=overlays[0];if(!o)return;ovAt=performance.now();
  $('storyModal').classList.add('show');$('storyChoices').innerHTML='';
@@ -738,7 +738,7 @@ function chooseEvent(decision){
  else{S.peace=Math.max(0,S.peace-2);S.wonder+=24;news('The celebration filled every street!','热闹的庆典占满了整条街！');}
  send('town_event_decided',{week:S.day});nextOverlay();
 }
-function nextOverlay(){overlays.shift();$('storyModal').classList.remove('show');if(overlays.length){clearTimeout(ovNext);render();ovNext=setTimeout(()=>{if(overlays.length&&!$('storyModal').classList.contains('show'))showOverlay()},600)}else if(S.advanceAfterOverlay){S.advanceAfterOverlay=false;advance();}else render();}
+function nextOverlay(){overlays.shift();ovClosed=performance.now();$('storyModal').classList.remove('show');if(overlays.length){clearTimeout(ovNext);render();ovNext=setTimeout(()=>{if(overlays.length&&!$('storyModal').classList.contains('show'))showOverlay()},600)}else if(S.advanceAfterOverlay){S.advanceAfterOverlay=false;advance();}else render();}
 // Legendary builds draw crowds: each one costs harmony every night after it is built (shown on the card).
 const LEGEND_UPKEEP=1;
 const upkeepNote=()=>t('🌙 Then harmony −'+LEGEND_UPKEEP+' every night','🌙 之后每晚 友爱 −'+LEGEND_UPKEEP);
@@ -763,7 +763,7 @@ function finish(){
  '<span class="end-centerpiece">'+(['flight','coast','roaming'].includes(S.ending)?eicon:(S.celebration||eicon))+'</span><div class="end-stamp">NO<br>MORE<br>MONDAYS</div><div class="end-memories">'+
  S.journeys.map(j=>'<span>'+(window.TownFreedom?.DATA?.[j]?.icon||'✦')+' '+esc(t(window.TownFreedom?.DATA?.[j]?.en||j,window.TownFreedom?.DATA?.[j]?.zh||j))+'</span>').concat(S.memories.map(m=>'<span>'+m.icon+'</span>')).join('')+'</div><div class="end-sky-portal">'+(window.TownFreedom?.svg?.(({flight:'train',coast:'sea',roaming:'train'})[S.ending]||S.scenic)||'')+'</div>'+endingDiorama()+'</div>'+
  '<div hidden>'+illustrate(S.ending)+'</div>';
- endingText();S.albumRecord=recordAlbum();$('endLegacy').innerHTML=endingAchievements()+albumMarkup(S.albumRecord);$('end').classList.add('show');renderAlbumIntro();
+ endingText();S.albumRecord=recordAlbum();$('endLegacy').innerHTML=endingAchievements()+albumMarkup(S.albumRecord);{const w=600-(performance.now()-ovClosed),sh=()=>{$('end').classList.add('show');endAt=performance.now()};if(w>0)setTimeout(sh,w);else sh()}renderAlbumIntro(); /* pace A5 + A2 */
  $('feedbackQuestion').hidden=false;$('feedbackThanks').hidden=true;render();
 }
 
@@ -908,6 +908,7 @@ function boot(){
  $('moveWish').onclick=()=>{if(!S.started||S.ended||S.relocateUsed||S.day<3)return;selected=selected==='relocate'?'':'relocate';S.relocateFrom=null;render();};
  $('introStart').onclick=start;$('retry').onclick=restart;$('newAgain').onclick=restart;
  $('shareGame').onclick=share;$('shareEnding').onclick=share;$('savePostcard').onclick=postcard;
+ $('end').addEventListener('click',e=>{if(performance.now()-endAt<500){e.stopPropagation();e.preventDefault()}},true); /* pace A2 */
  $('viewTown').onclick=()=>$('end').classList.remove('show');
  $('closeEnding').onclick=()=>$('end').classList.remove('show');
  for(const [id,value] of [['feedbackFun','fun'],['feedbackConfusing','confusing'],['feedbackNotFun','not-fun']]){

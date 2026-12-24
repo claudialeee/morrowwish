@@ -392,14 +392,15 @@ function lean(x){let o=LEAN_SEP(String(x||'').replace(/\s+/g,' ').trim());if(!o)
   return o}
 function toast(text,cls,fixed,now,ok,fn){if(!toastRoot||!text)return;if(view==='game')text=lean(text);
   // now: an answer to the player's own input (a bump, a chip tap) shows at once, taking the oldest slot
-  if(now){toastQ.unshift({text,cls,fixed:!!fixed,now:true});const old=toastRoot.querySelector(phoneUI()?'.lw-toast:not(.out)':'.lw-toast:not(.out):not(.fixed)');if(old&&toastLive>=(innerHeight<700||phoneUI()?1:2)&&(old._seen||0)>=(old._need||0)){old._gone=true;old.remove();toastLive=Math.max(0,toastLive-1)}}
-  else toastQ.push({text,cls,fixed:!!fixed,ok,fn});if(toastQ.length>4)toastQ.splice(now?4:0,toastQ.length-4);pumpToasts()}
+  if(now){toastQ.unshift({text,cls,fixed:!!fixed,now:true});const old=toastRoot.querySelector(phoneUI()?'.lw-toast:not(.out)':'.lw-toast:not(.out):not(.fixed)');if(old&&toastLive>=(innerHeight<700||phoneUI()?1:2)){if((old._seen||0)<(old._need||0)&&old._q)toastQ.splice(1,0,old._q);old._gone=true;old.remove();toastLive=Math.max(0,toastLive-1)}}
+  else toastQ.push({text,cls,fixed:!!fixed,ok,fn});while(toastQ.length>4){const i=toastQ.findIndex((q,j)=>!(now&&j===0)&&!q.fixed&&!/^(sunset|warn)$/.test(q.cls||''));if(i<0)break;toastQ.splice(i,1)}pumpToasts()}
 let lineSteer='';
 // pace (SPEC-human-pace A3): text that hides on its own stays max(2.5 s, 1 s + Han/6 s) in zh, max(2.5 s, 1 s + words/3 s) in en;
 // a toast's clock only runs while it is on screen (not under a card, not set aside by leanSlot, not in a hidden tab)
 function readMs(x){const s=String(x||''),han=(s.match(/[\u4e00-\u9fff]/g)||[]).length;if(han)return Math.max(2500,1000+han/6*1000);const w=s.split(/\s+/).filter(q=>/[A-Za-z0-9]/.test(q)).length;return Math.max(2500,1000+w/3*1000)}
 const PACE_GAP=600; // A5: after a card closes, nothing new for 0.6 s
-let closedAt=0,gapT=0;function inGap(){return performance.now()-closedAt<PACE_GAP}
+let closedAt=0,gapT=0,actAt=0;['pointerdown','touchstart','mousedown','keydown'].forEach(k=>document.addEventListener(k,()=>{actAt=performance.now()},{passive:true,capture:true})); /* pace C1 */
+const ruleToast=c=>/^(hint|warn|sunset)$/.test(c||'');function inGap(){return performance.now()-closedAt<PACE_GAP}
 function afterGap(f){const w=PACE_GAP-(performance.now()-closedAt);if(w>0){setTimeout(f,w+20);return true}return false}
 // a toast in the cue-line slot keeps the steering (arrow and tiles, or the savour bar) visible on its right
 function steerToast(){if(!toastRoot||!toastRoot.classList.contains('inline'))return;const txt=EMOJI?lineSteer:deEmoji(lineSteer);
@@ -441,9 +442,9 @@ function pumpToasts(){
     const tx=document.createElement('span');tx.className='nz-ttext';tx.textContent=EMOJI?text:deEmoji(text);el.appendChild(tx);if(fn){tx._fn=fn}else if(/[←→↑↓↖↗↘↙]/.test(text)&&S&&S.pos)tx._at=S.pos.x+','+S.pos.y
     // a fixed toast carries its own arrow, so it gets no live steering chip beside it
     if(!fixed){const sv=document.createElement('b');sv.className='nz-tsteer';el.appendChild(sv)}toastRoot.appendChild(el);leanSlot();steerToast();
-    el._need=readMs(text);el._seen=0;el._t=performance.now();
+    el._need=readMs(text);el._seen=0;el._t=performance.now();el._born=el._t;el._rule=ruleToast(cls);
     const tk=()=>{if(el._gone||!el.isConnected)return;const n=performance.now(),on=!modal&&!document.hidden&&!el.classList.contains('nz-lean-off');if(on)el._seen+=n-el._t;el._t=n;
-      if(el._seen>=el._need){el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)}else setTimeout(tk,200)};setTimeout(tk,200);
+      if(el._seen>=el._need&&(!el._rule||actAt>el._born)){el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)}else setTimeout(tk,200)};setTimeout(tk,200);
   }
 }
 
@@ -908,6 +909,7 @@ function hold(k,on){
   if(!S||view!=='game'||modal)return;
   /* tt-12 (scorer A 08:52Z, rule H): during the 1 s release flash (「品好了」) the act button is a label, not a press */
   if(k==='act'&&relFlash&&performance.now()<relFlash.lock)return;
+  if(k==='act'&&on&&tileCoachSince&&!U.hints.tileTaught){U.hints.tileTaught=1;persist();tileCoachDue=0} /* pace C1: the tile coach ends when the player acts */
   if(k==='act'&&on&&relFlash){relFlash=null;const b0=document.getElementById('nzAct');if(b0)b0._k=''}
   // tt-10 bar A (DIFFICULTY.md, scorer A 05:41Z): Day 1 teaches one thing, go and hold; the hold is the slow savour, no pick to choose
   if(k==='act'&&d1Auto()){const v0=vw(),ch=arr(v0.raw&&v0.raw.choices),is=ch.findIndex(c=>c.k==='share'),i=is>=0?is:ch.findIndex(c=>c.k==='slow');
@@ -1249,7 +1251,7 @@ let relFlash=null;
 // round 2 (item 5): while no points show (tmOff) the 「品好了」 flash names the moment; day 1 also counts toward the lantern goal
 function savFlash(evs){const se=arr(evs).find(e=>e&&e.kind==='savoured'),mm=se&&MOM[se.id];if(!tmOff()||!mm||!S)return null;const nm=tr(mm.name);if(!nm)return null;
   if(P&&P.dayIndex===0){const n=ST.outSavours?ST.outSavours(S):arr(S.caught).length,g=ST.LANTERN_MIN_SAVOURS||2;if(n<=g)return fmt('relNamedN',{m:nm,n,g})}return fmt('relNamed',{m:nm})}
-function flashAct(txt,ms){const n0=performance.now();relFlash={txt,lock:n0+(ms||1000),until:n0+Math.max(ms||1000,readMs(txt))};const b=document.getElementById('nzAct');if(b)b._k='';renderAct()}
+function flashAct(txt,ms){const n0=performance.now();const u0=n0+Math.max(ms||1000,readMs(txt));relFlash={txt,lock:u0,until:u0};const b=document.getElementById('nzAct');if(b)b._k='';renderAct()}
 function evPts(evs){let n=0;for(const e of evs)if(e&&(e.kind==='savoured'||e.kind==='best'))n+=+e.points||0;return n}
 function peakRelease(h){const v=vw(),sv=v.savour;if(S)S.holdOpen=false;if(!S||!sv||!sv.id||!h||h.a.m!=='savour')return false;const pk=peakOf(sv),f=(+sv.got||0)/(+sv.need||40);
   // tt-7 (director): one honest rule. A release always ends the hold and says how it went: in the arc 最佳！, before it 早了一点, after it (or at full) 晚了一点
@@ -1372,7 +1374,7 @@ function finishDay(){
 function nextDay(){lastInput=0;if(P&&P.phone&&!P.phone.gone){P.phone.gone=true;P.phone.drawer=true;P.phone.day=0} // scorer F r5: the phone ends with day 1
   
   try{S=ST.newDay(P)}catch(e){toast(t('loadError'),'warn');return}
-  modal=null;eve=null;U.eve=null;view='game';persist();render();
+  closedAt=performance.now();modal=null;eve=null;U.eve=null;view='game';persist();render();
 }
 
 /* ---------- journal ---------- */
@@ -1440,13 +1442,13 @@ function postcardHTML(pc){
 /* ---------- modals ---------- */
 const btn=(act,label,cls,extra)=>'<button type="button" class="lw-btn'+(cls?' '+cls:'')+'" data-act="'+act+'"'+(extra||'')+'>'+esc(label)+'</button>';
 function dialog(inner,label,cls){return '<div class="lw-modal" role="dialog" aria-modal="true" aria-label="'+esc(label||'')+'"><div class="lw-dialog'+(cls?' '+cls:'')+'">'+inner+'</div></div>'}
-function clearToasts(keep){const back=keep&&toastRoot?[...toastRoot.querySelectorAll('.lw-toast:not(.out)')].filter(e=>e._q&&(e._seen||0)<(e._need||0)).map(e=>e._q):[];
+function clearToasts(keep){const back=keep&&toastRoot?[...toastRoot.querySelectorAll('.lw-toast:not(.out)')].filter(e=>e._q&&((e._seen||0)<(e._need||0)||e._rule&&actAt<=e._born)).map(e=>e._q):[];
   toastQ.length=0;if(toastRoot)toastRoot.innerHTML='';toastLive=0;if(back.length)toastQ.push(...back)}
 let modalAt=0,lastDownAt=0;
 // stranger 678c5dd7 (zh 3, en 2/4): a card acts on the first touch; only a press that began before the card opened is a ghost
 ['pointerdown','touchstart','mousedown'].forEach(k=>document.addEventListener(k,()=>{lastDownAt=performance.now()},{passive:true,capture:true}));
 function openModal(m){releaseAll();clearToasts(true);modal=m;modalAt=performance.now();renderModal();}
-function closeModal(){const was=modal;modal=null;closedAt=performance.now();renderModal();pumpToasts();if(was&&was.type==='invite'&&view==='game'&&!U.hints[1])setTimeout(()=>{if(!modal&&view==='game')showHint(1)},PACE_GAP)}
+function closeModal(){const was=modal;modal=null;closedAt=performance.now();renderModal();pumpToasts();if(was&&was.type==='invite'&&view==='game'&&!U.hints[1]){const h1=()=>{if(view!=='game'||U.hints[1])return;if(modal){setTimeout(h1,800);return}showHint(1)};setTimeout(h1,PACE_GAP)}}
 function stripName(txt,name){if(name&&txt.indexOf(name)===0)return txt.slice(name.length).replace(/^\s*[:：]\s*/,'');return txt}
 /* story (story.js): a short chapter tag and one to four short lines; text only */
 // appeal: story helpers that may or may not be there yet (story.js); every call is guarded
@@ -1584,11 +1586,12 @@ function render(){
   schedule();
 }
 function onClick(ev){
-  const b=ev.target.closest&&ev.target.closest('[data-act]');
+  let b=ev.target.closest&&ev.target.closest('[data-act]');
+  if(!b&&modal&&modalRoot&&modalRoot.contains(ev.target)&&!(ev.target.closest&&ev.target.closest('a,button,input,select,textarea,label,summary')))b=modalRoot.querySelector('.nz-step-more'); /* pace C4: tap anywhere on the card */
   if(!b||b.disabled)return;
   if(!root.contains(b)&&!modalRoot.contains(b))return;
   // stranger 6b5a77f0 (en 6): the release of a hold that ended the day must not tap the card that just opened
-  if(modalRoot.contains(b)&&(ev.detail>0?lastDownAt<modalAt:performance.now()-modalAt<500))return;
+  if(modalRoot.contains(b)&&(performance.now()-modalAt<500||ev.detail>0&&lastDownAt<modalAt))return; /* pace A2: every card button */
   const act=b.dataset.act;
   switch(act){
     case 'start':if(eve){nextDay();break}startGame();break;
