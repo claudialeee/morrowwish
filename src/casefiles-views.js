@@ -543,7 +543,10 @@ function render(){drawProgress();drawTask();drawReveal();}
 // Desktop: the questions stay beside the clues while the evidence column scrolls. Taller than the window,
 // they move with the page until an edge reaches the window, so every part stays reachable. The evidence
 // column gets just enough room at its end that the questions still fit beside its last lines.
-const askBox=$('ask'),desk=$('desk'),ev=document.querySelector('.col-ev'),wide=matchMedia('(min-width:960px)');
+// While the acts are open, the questions' track runs on past the desk to the page end (over the footer's empty
+// right column), so at the very bottom of the page a block that fits the window is still pinned whole instead of
+// being pushed up by the footer below the desk.
+const askBox=$('ask'),desk=$('desk'),ev=document.querySelector('.col-ev'),track=document.querySelector('.ask-track'),wide=matchMedia('(min-width:960px)');
 let pinTop=16,lastY=scrollY;
 const pin=()=>{
   const dy=scrollY-lastY;lastY=scrollY;
@@ -552,11 +555,18 @@ const pin=()=>{
   askBox.style.top=pinTop+'px';
 };
 const fit=()=>{
-  const open=$('verdict').childElementCount>0,after=document.documentElement.scrollHeight-(desk.getBoundingClientRect().bottom+scrollY);
-  ev.style.paddingBottom=wide.matches&&!open?Math.max(0,askBox.offsetHeight+32+after-innerHeight)+'px':'';pin();
+  const open=$('verdict').childElementCount>0,on=wide.matches&&!open;
+  // The space below the desk is measured with the track back at the desk's end, so it is read afresh each time (it may shrink).
+  if(track)track.style.marginBottom='';
+  const after=document.documentElement.scrollHeight-(desk.getBoundingClientRect().bottom+scrollY);
+  ev.style.paddingBottom=on?Math.max(0,askBox.offsetHeight+32+after-innerHeight)+'px':'';
+  // The overhang is kept only while the evidence column sets the desk's height (it must not shorten the desk).
+  if(track&&on){const end=desk.getBoundingClientRect().bottom;track.style.marginBottom=-after+'px';if(desk.getBoundingClientRect().bottom<end-1)track.style.marginBottom='';}
+  pin();
 };
 addEventListener('scroll',pin,{passive:true});addEventListener('resize',fit);
-if(window.ResizeObserver){const ro=new ResizeObserver(fit);ro.observe(askBox);ro.observe($('verdict'));}
+if(window.ResizeObserver){const ro=new ResizeObserver(fit);ro.observe(askBox);ro.observe($('verdict'));const foot=document.querySelector('.foot');if(foot)ro.observe(foot);}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
 // The overview link arms this at once: its scroll and hashchange events can arrive after the player has already scrolled back.
 // Scrolling away from the overview drops #brief from the address, so a reload resumes the act instead of the overview.
 let atBrief=false;
