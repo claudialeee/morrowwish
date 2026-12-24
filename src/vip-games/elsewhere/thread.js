@@ -2,9 +2,10 @@
  * 1. The hook: every life card says its surprise in one line.
  * 2. The thread: an unsigned letter. Finishing a life (any ending) reveals that life's line. With all five lines
  *    the letter is signed: the sender is the other you, who stopped one step short of every life and mailed them to you.
- * 3. Tomorrow: each day one life carries the postmark. Finish that life on that day and the letter gains its P.S.
- *    (a hint to that life's hidden ✦ ending). The lobby always shows today's postmark and tomorrow's.
- * Reads each life's own save (found endings); its own save holds only the P.S. it has collected. No art, no telemetry. */
+ * 3. Tomorrow: once a life is finished, the people you met there write to you, one letter a day (two per life, ten in all).
+ *    The first comes at once; each letter's P.S. names tomorrow's writer. The letters come from the integration worker's
+ *    passed draft (STORY-LINE.md 10b9dbf7, /tmp/ew-ret/work/letters.js), with Mrs. Bell's letter rewritten (no cut-life name).
+ * Reads each life's own save (found endings); its own save holds only the letters delivered. No art, no telemetry. */
 (()=>{"use strict";
 const L=(zh,en)=>[zh,en];
 // Lobby order of the thread; the postmark goes round it one life a day.
@@ -26,66 +27,98 @@ const LINE={
  maldives:L("舅公的信，我锁进了抽屉，一直没拆。","Great-uncle's letter went in a drawer, unopened.")};
 const SIGN=[L("这五种人生，我都只差一步。所以，我把它们都寄给了你。","I stopped one step short of all five lives. So I sent them to you."),
  L("——另一个你，那个总在最后一步停下的人","— The other you, who always stopped at the last step")];
-// The P.S. a postmark brings: the way to that life's hidden ✦ ending.
-const PS={
- amalfi:L("附言：吉诺和露琪亚，各替罗莎收着一样东西。","P.S. Gino and Lucia each kept something for Rosa."),
- paris:L("附言：河边的老雅克，记得你的第一本书。","P.S. Old Jacques by the river remembers your first book."),
- tokyo:L("附言：摇头吧，再翻翻化妆间的抽屉。","P.S. Shake your head, then check the dressing-room drawer."),
- moon:L("附言：贝尔太太认识每个人，问问她是谁。","P.S. Mrs. Bell knows everyone. Ask her who she is."),
- maldives:L("附言：细看1985年照片里掌舵的男孩，再看哈桑的手。","P.S. Study the boy at the helm in the 1985 photo, then Hassan's hand.")};
+// Morning letters: three lines from someone you met, read in half a minute. Never the life's hidden truth.
+const LETTERS=[
+ {id:"moon-ella",life:"moon",from:L("艾拉","Ella"),about:L("她看见地球上亮了一盏灯。","she saw a light come on down on Earth."),
+  lines:[L("酒店的望远镜，我还每天在看。","I still look through the hotel telescope every day."),L("昨晚地球上，你住的那座城亮了一下。","Last night the city where you live lit up for a moment."),L("我猜，是你开了灯。","I guess that was you turning on a light.")]},
+ {id:"tokyo-yuki",life:"tokyo",from:L("小雪","Yuki"),about:L("她又路过了涩谷那个路口。","she walked past that Shibuya corner again."),
+  lines:[L("昨晚收工后，我在涩谷那个路口站了一会儿。","After work last night I stood at that Shibuya corner for a while."),L("有个小姑娘在那儿唱歌，跑调了。","A girl was singing there, off key."),L("我还是停下来，听完了。","I stopped and listened to the end anyway.")]},
+ {id:"amalfi-gino",life:"amalfi",from:L("吉诺","Gino"),about:L("今年的晚宴，他又多搬了一把椅子。","at this year's dinner he carried up one chair too many again."),
+  lines:[L("今年的晚宴，我还是多搬了一把小椅子。","For this year's dinner I still carried up one extra little chair."),L("习惯了，改不掉。","Old habit. I can't break it."),L("露琪亚说，这样挺好。","Lucia says that's fine.")]},
+ {id:"maldives-aisha",life:"maldives",from:L("艾莎","Aisha"),about:L("她又潜到了岛底。","she dived under the island again."),
+  lines:[L("今天我又潜到了岛底。","Today I dived under the island again."),L("绳子上的东西，长得比去年快。","What grows on the ropes is growing faster than last year."),L("舅公要是看见，会笑的。","Your great-uncle would have smiled.")]},
+ {id:"paris-thomas",life:"paris",from:L("托马","Thomas"),about:L("咖啡馆靠窗的位子，今天坐着别人。","someone else sat in the café's window seat today."),
+  lines:[L("咖啡馆那个靠窗的位子，今天坐着别人。","Someone else sat in the café's window seat today."),L("我还是给他留了一杯。","I still kept a cup for him."),L("习惯这种东西，比咖啡还难戒。","Habits are harder to quit than coffee.")]},
+ {id:"moon-bell",life:"moon",from:L("贝尔太太","Mrs. Bell"),about:L("她想问你一句录音的事。","she has a question about the recording."),
+  lines:[L("那台录音机，你还留着吗？","Do you still have that recorder?"),L("录音的人，从来不只录一半。","Whoever made that tape never recorded only half."),L("这是我在月球住了四十年学到的。","Forty years on the Moon taught me that.")]},
+ {id:"tokyo-riko",life:"tokyo",from:L("莉子","Riko"),about:L("她要开自己的第一场演出了。","she is about to play her first show of her own."),
+  lines:[L("下周，我要开自己的第一场演出了。","Next week I play my first show of my own."),L("只有三百个座位。","Only three hundred seats."),L("我答应自己，一个音都不对口型。","I promised myself not to lip-sync a single note.")]},
+ {id:"amalfi-lucia",life:"amalfi",from:L("露琪亚","Lucia"),about:L("她终于写下了一份配方。","she finally wrote a recipe down."),
+  lines:[L("罗莎的柠檬蛋糕，配方我一直没写下来。","I never wrote down Rosa's lemon cake recipe."),L("昨晚，我试着写了。","Last night I tried."),L("写到最后一步才想起来，那一步是她教我的。","Only at the last step did I remember she taught me that one.")]},
+ {id:"maldives-hassan",life:"maldives",from:L("哈桑","Hassan"),about:L("他改了一张旧海图。","he corrected an old chart."),
+  lines:[L("我把那张旧海图收起来了。","I've put the old chart away."),L("上面那个「礁」字，我用铅笔划掉了。","I pencilled out the word “reef” on it."),L("四十年前，我也想这么划一次。","Forty years ago I wanted to do the same.")]},
+ {id:"paris-jacques",life:"paris",from:L("老雅克","Old Jacques"),about:L("他要寄一本书给你。","he is sending you a book."),
+  lines:[L("我的账本，又翻回了第一页。","My ledger is back on its first page."),L("你买走的那第一本书，我又进了一本。","I've got in another copy of the first book you bought."),L("包好了，今天寄给你。","It's wrapped, and goes to you today.")]}];
 const UI={
  letter:L("一封没署名的信","An unsigned letter"),
+ letterSigned:L("另一个你的信","A letter from the other you"),
  lines:L("信上已显出 %n / 5 行","Letter: %n / 5 lines"),
  how:L("每活完一种人生，信就多出一行。","Finish a life, and the letter gains a line."),
  blank:L("活完%p后揭晓","Revealed after %p"),
  who:L("谁把这五种人生寄给了你？","Who mailed you these five lives?"),
- today:L("今日邮戳 · %p","TODAY'S POSTMARK · %p"),
- todayDo:L("今天走完%p，信背面会多一句附言。","Finish %p today for a P.S. on the letter."),
- todayDone:L("今天的附言已经收到。","Today's P.S. is in."),
- tomorrow:L("明天：%p","Tomorrow: %p"),
- psHead:L("附言 %n / 5","P.S. %n / 5"),
- psAll:L("附言收齐了：五个你，终于都出发了。","Every P.S. is in. All five of you have set out at last."),
- gained:L("信多了一行（%n / 5）","The letter gains a line (%n / 5)"),
- nextAt:L("下一行，藏在%p。","The next line waits in %p."),
- go:L("去%p","Go to %p"),
  signed:L("信写完了。","The letter is complete."),
- stamped:L("今日邮戳：信背面多了一行附言","Today's postmark: a P.S. on the letter")};
+ mail:L("今日来信 · %w（%p）","TODAY'S LETTER · %w (%p)"),
+ mailNone:L("活完一种人生，那里认识的人会每天给你写信。","Finish a life, and the people you met there write to you, one letter a day."),
+ mailCount:L("来信 %n / 10","Letters %n / 10"),
+ ps:L("附言：明天，%w（%p）会给你写信：%a","P.S. Tomorrow %w (%p) will write: %a"),
+ psLife:L("附言：活完%p，那里的人也会给你写信。","P.S. Finish %p, and someone there will write to you too."),
+ psDone:L("附言：十封信都到了。","P.S. All ten letters are in."),
+ waitLife:L("活完%p，那里的人也会给你写信。","Finish %p, and someone there will write to you too."),
+ allIn:L("十封信都到了。","All ten letters are in."),
+ gained:L("信多了一行（%n / 5）","The letter gains a line (%n / 5)"),
+ left:L("还差 %n 行。","%n lines to go."),
+ go:L("去%p","Go to %p"),
+ writes:L("从明天起，你在这里认识的人会给你写信。","From tomorrow, the people you met here will write to you."),
+ first:L("回到大厅，今天的信已经在等你。","Back in the lobby, today's letter is waiting.")};
 const KEY="elsewhere_thread_v1";
 const T=(v,lg)=>Array.isArray(v)?v[lg==="zh"?0:1]:v;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const U=(k,lg,o={})=>T(UI[k],lg).replace(/%(\w)/g,(m,x)=>x in o?o[x]:m);
 const nm=(id,lg)=>lg==="zh"?"【"+T(NAME[id],lg)+"】":T(NAME[id],lg);
 const shown=()=>ORDER.filter(id=>window.ElsewhereLife?.has(id));
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d&&d.v===1&&Array.isArray(d.ps))return d}catch{}return {v:1,ps:[]}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d&&d.v===1&&Array.isArray(d.read))return d}catch{}return {v:1,read:[],day:null,today:null}}
 function save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch{}}
 // A life counts once any of its endings is in its own save.
 const done=id=>!!window.ElsewhereLife?.album(id,"en")?.found;
-// The postmark: one life per local calendar day, round the lobby order.
 function dayIndex(now){const d=now||new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)}
-function postmark(now,ahead=0){const ids=shown();return ids.length?ids[(dayIndex(now)+ahead)%ids.length]:null}
-// Called by the engine when a life reaches its end: today's life earns its P.S. Returns true when it was new.
-function ended(id,now){if(id!==postmark(now))return false;const d=load();if(d.ps.includes(id))return false;d.ps.push(id);save(d);return true}
-function state(){const ids=shown(),got=ids.filter(done),ps=load().ps.filter(id=>ids.includes(id));return {ids,got,ps}}
+const byId=id=>LETTERS.find(x=>x.id===id);
+// The next letter not yet delivered from a life the player has finished.
+const nextLetter=d=>LETTERS.find(x=>!d.read.includes(x.id)&&shown().includes(x.life)&&done(x.life))||null;
+// One letter a day: on the first look of a calendar day with a finished life, the next letter arrives.
+// A day with nothing to deliver stays open, so a first life finished later that day brings its letter at once.
+// The writer a P.S. named comes next, as promised.
+const due=d=>{const p=d.next&&byId(d.next);return p&&!d.read.includes(p.id)&&done(p.life)?p:nextLetter(d)};
+function sync(now){const d=load(),k=dayIndex(now);if(d.day===k)return d;const n=due(d);if(!n)return d;d.day=k;d.today=n.id;d.read.push(n.id);d.next=nextLetter(d)?.id||null;save(d);return d}
+function state(now){const ids=shown(),got=ids.filter(done),d=sync(now);return {ids,got,d,today:d.day===dayIndex(now)?byId(d.today):null}}
 function hook(id,lg){return HOOK[id]?T(HOOK[id],lg):""}
-// The lobby panel: the letter so far, today's postmark and tomorrow's.
+// The first life not yet lived, in lobby order.
+function nextLife(){return shown().find(x=>!done(x))||null}
+function psLine(d,lg){const n=due(d);if(n)return U("ps",lg,{w:T(n.from,lg),p:T(NAME[n.life],lg),a:T(n.about,lg)});
+ const l=nextLife();return l?U("psLife",lg,{p:nm(l,lg)}):U("psDone",lg)}
+// With no letter today: the promise of one, or (once letters have come) what brings the next.
+const quiet=(d,lg)=>!d.read.length?U("mailNone",lg):nextLife()?U("waitLife",lg,{p:nm(nextLife(),lg)}):U("allIn",lg);
+function letterHtml(st,lg){const x=st.today;if(!x)return '<div class="ew-mail">'+(st.d.read.length?'<p><b>'+esc(U("mailCount",lg,{n:st.d.read.length}))+'</b></p>':'')+'<p class="ew-thread-how">'+esc(quiet(st.d,lg))+'</p></div>';
+ return '<details class="ew-mail" open><summary><b>'+esc(U("mail",lg,{w:T(x.from,lg),p:T(NAME[x.life],lg)}))+'</b><span>'+esc(U("mailCount",lg,{n:st.d.read.length}))+'</span></summary>'+
+  x.lines.map(l=>'<p>'+esc(T(l,lg))+'</p>').join("")+'<p class="ew-mail-ps">'+esc(psLine(st.d,lg))+'</p></details>'}
+// The lobby panel: today's letter, then the unsigned letter so far.
 function lobbyHtml(lg,now){
- const {ids,got,ps}=state();if(!ids.length)return "";
- const today=postmark(now),next=postmark(now,1),all=got.length===ids.length;
+ const st=state(now),{ids,got}=st;if(!ids.length)return "";const all=got.length===ids.length;
  const lines=ids.map(id=>got.includes(id)?'<li class="is-got">'+esc(T(LINE[id],lg))+'</li>':'<li class="is-locked">'+esc(U("blank",lg,{p:nm(id,lg)}))+'</li>').join("");
- return '<section class="ew-thread" id="letter" aria-label="'+esc(U("letter",lg))+'"><div class="ew-thread-head"><h2>'+esc(U("letter",lg))+'</h2><span>'+esc(U("lines",lg,{n:got.length}))+'</span></div>'+
+ return '<section class="ew-thread" id="letter" aria-label="'+esc(U(all?"letterSigned":"letter",lg))+'">'+letterHtml(st,lg)+
+  '<div class="ew-thread-head"><h2>'+esc(U(all?"letterSigned":"letter",lg))+'</h2><span>'+esc(U("lines",lg,{n:got.length}))+'</span></div>'+
   '<p class="ew-thread-ask">'+esc(all?U("signed",lg):U("who",lg))+'</p>'+(got.length?'':'<p class="ew-thread-how">'+esc(U("how",lg))+'</p>')+'<ol>'+lines+'</ol>'+
   (all?'<p class="ew-thread-sign">'+SIGN.map(x=>esc(T(x,lg))).join('<br>')+'</p>':'')+
-  '<div class="ew-postmark"><b>'+esc(U("today",lg,{p:T(NAME[today],lg)}))+'</b><span>'+esc(ps.includes(today)?U("todayDone",lg):U("todayDo",lg,{p:nm(today,lg)}))+'</span><span>'+esc(U("tomorrow",lg,{p:T(NAME[next],lg)}))+'</span>'+
-  (ps.includes(today)?'':'<button type="button" class="soft-link" data-world="'+today+'">'+esc(U("go",lg,{p:nm(today,lg)}))+' ↗</button>')+'</div>'+
-  (ps.length?'<div class="ew-ps"><strong>'+esc(U("psHead",lg,{n:ps.length}))+'</strong>'+ids.filter(id=>ps.includes(id)).map(id=>'<p>'+esc(T(PS[id],lg))+'</p>').join("")+(ps.length===ids.length?'<p>'+esc(U("psAll",lg))+'</p>':'')+'</div>':'')+'</section>'}
-// Short line under the lobby buttons, so the postmark is seen before any scroll.
-function todayLine(lg,now){const ids=shown();if(!ids.length)return "";const t=postmark(now),n=postmark(now,1),got=load().ps.includes(t);
- return U("today",lg,{p:T(NAME[t],lg)})+(lg==="zh"?"：":": ")+(got?U("todayDone",lg):U("todayDo",lg,{p:nm(t,lg)}))}
-// The end card: this life's line, the P.S. if today's postmark was earned, and the way to the next line.
-function endHtml(id,lg,stamped){
- if(!LINE[id])return "";const {ids,got}=state();const left=ids.filter(x=>!got.includes(x)),all=!left.length;
+  (all?'':'<button type="button" class="soft-link" data-world="'+nextLife()+'">'+esc(U("go",lg,{p:nm(nextLife(),lg)}))+' ↗</button>')+'</section>'}
+// Short line under the lobby buttons, so today's letter (or the promise of one) is seen before any scroll.
+function todayLine(lg,now){const st=state(now);if(!st.ids.length)return "";const x=st.today;
+ return x?U("mail",lg,{w:T(x.from,lg),p:T(NAME[x.life],lg)}):quiet(st.d,lg)}
+// The end card: this life's line, who will write, and the way to the next life.
+function endHtml(id,lg,now){
+ if(!LINE[id])return "";const ids=shown(),got=ids.filter(done),d=load();const left=ids.filter(x=>!got.includes(x)),all=!left.length,nx=nextLife();
+ // A letter waits in the lobby when none has come today yet and a finished life has one to send.
+ const waiting=d.day!==dayIndex(now)&&!!due(d);
  return '<div class="ew-thread-end"><p class="lf-meta">'+esc(U("gained",lg,{n:got.length}))+'</p><p class="ew-thread-line">「'+esc(T(LINE[id],lg))+'」</p>'+
-  (stamped?'<p class="lf-meta">'+esc(U("stamped",lg))+'</p><p class="ew-thread-line">'+esc(T(PS[id],lg))+'</p>':'')+
-  (all?'<p class="ew-thread-sign">'+SIGN.map(x=>esc(T(x,lg))).join('<br>')+'</p>':'<p class="ew-thread-next">'+esc(U("nextAt",lg,{p:nm(left[0],lg)}))+'</p><button type="button" class="big-btn ew-go" data-world="'+left[0]+'">'+esc(U("go",lg,{p:nm(left[0],lg)}))+'</button>')+'</div>'}
-window.ElsewhereThread={ORDER,HOOK,LINE,PS,SIGN,UI,hook,lobbyHtml,todayLine,endHtml,ended,postmark,state,KEY};
+  '<p class="lf-meta">'+esc(waiting?U("first",lg):U("writes",lg))+'</p>'+
+  (all?'<p class="ew-thread-sign">'+SIGN.map(x=>esc(T(x,lg))).join('<br>')+'</p>':'<p class="ew-thread-next">'+esc(U("left",lg,{n:left.length}))+'</p><button type="button" class="big-btn ew-go" data-world="'+nx+'">'+esc(U("go",lg,{p:nm(nx,lg)}))+'</button>')+'</div>'}
+window.ElsewhereThread={ORDER,HOOK,LINE,SIGN,LETTERS,UI,hook,lobbyHtml,todayLine,endHtml,nextLife,state,sync,KEY};
 })();

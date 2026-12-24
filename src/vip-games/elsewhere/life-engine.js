@@ -37,8 +37,8 @@ function enter(id){
  if(sc.clue){const out=[];addClue(sc.clue,out);s.res=null;s.entryClues=out}else s.entryClues=[];
  if(sc.kind==="end"){s.ending=life.ending(s);
   if(!saveData.found.includes(s.ending))saveData.found.push(s.ending);if(s.secret)saveData.secret=true;saveData.runs++;
-  // The thread (thread.js): today's postmark life earns its P.S. once the night is saved.
-  persist();s.stamped=!!window.ElsewhereThread?.ended?.(life.id);
+  // Saved before the end card draws, so the thread (thread.js) counts this life at once.
+  persist();
   track("chapter_completed",{world:life.id,chapter:s.act});
   track("life_completed",{world:life.id,routeVector:s.picks.join("-"),outcome:s.ending});
   track("ending_view",{world:life.id,lifeDirection:life.endings.findIndex(e=>e.id===s.ending),routeVector:s.picks.join("-"),outcome:s.ending});fx("ending")}
@@ -228,7 +228,7 @@ function endHtml(){
  return '<div class="lf lf-end">'+top(life.scenes[s.at])+artHtml(val(life.scenes[s.at].place,s))+'<div class="lf-body"><span class="kicker">'+esc(U("ending"))+'</span><h2>'+esc(T(e.t))+'</h2><p class="lf-stars" aria-label="'+e.stars+' / 5">'+"★".repeat(e.stars)+"☆".repeat(5-e.stars)+'</p>'+(life.endNotes?life.endNotes(s).map(t=>'<p class="lf-line is-clue lf-note">'+esc(T(t))+'</p>').join(""):'')+ep+
   (life.postcard?(pc=>'<p class="lf-line is-clue"><b>'+esc(U("postcard"))+'</b> '+esc(T(pc.t))+' · '+esc(T(pc.d))+'</p>')(life.postcard(s,s.ending)):'')+
   (s.secret?'<p class="lf-line is-clue"><b>'+esc(U("secret"))+'</b> '+esc(T(life.secret.t))+'</p>':'')+
-  (life.tease?(x=>x?'<p class="lf-line is-tease">'+esc(T(x))+'</p>':'')(life.tease(s)):'')+(window.ElsewhereThread?.endHtml?.(life.id,lang(),s.stamped)||'')+'</div>'+
+  (life.tease?(x=>x?'<p class="lf-line is-tease">'+esc(T(x))+'</p>':'')(life.tease(s)):'')+(window.ElsewhereThread?.endHtml?.(life.id,lang())||'')+'</div>'+
   '<div class="lf-gallery"><p class="lf-meta">'+esc(U("found",{f:saveData.found.length,t:total}))+'</p><ul>'+gallery+'</ul>'+
   '<p class="lf-meta">'+esc(U("clues",{f:s.clues.length,t:clueTotal}))+(missed.length?' '+esc(U("missed",{p:missed.join(lang()==="zh"?"、":", ")})):'')+'</p></div>'+
   (life.truth?'<details class="lf-notes lf-truth"><summary>'+esc(U("truth"))+'</summary><ul>'+life.truth.map(([t,c])=>'<li>'+esc(T(t))+(c&&!s.clues.includes(c)&&can(c)?' <em>'+esc(U("missedClue",{c:T(life.clues[c]?.t)||""}))+'</em>':'')+'</li>').join("")+'</ul></details>':'')+
