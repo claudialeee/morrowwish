@@ -5328,3 +5328,13 @@ html.cb-no-dodge #battle-ui .move-bar>#mv-dodge,html.cb-no-dodge #mv-dodge{visib
  }
  #stage #battle-ui .move-bar .move .mv-icon{font-size:17px!important;line-height:1.05!important}
 }
+/* Story-6d (train-22 residual): on a touch tablet the two-line names above were whole but phone-sized (7.5-9 px in
+   52 px cells). Tablets have the room, so their grid gets 74x64 px cells and 11.5 px names (fitSkillNames still steps
+   a long name down until it fits). Phones keep their 52 px grid. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:701px),(pointer:coarse) and (orientation:landscape) and (min-height:531px){
+ html:not(.cb-cg) #stage #battle-ui .move-bar{grid-template-columns:repeat(3,74px)!important;grid-template-rows:repeat(2,64px)!important;gap:6px!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move{width:74px!important;height:64px!important;min-width:74px!important;min-height:64px!important;padding:4px 3px!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-name{font-size:11.5px!important;line-height:1.08!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-icon{font-size:20px!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-k{font-size:10px!important}
+}

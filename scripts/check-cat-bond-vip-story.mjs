@@ -199,14 +199,18 @@ if (API) {
   ok(/@media \(min-width:701px\) and \(min-height:531px\) and \(pointer:fine\)\{\s*html:not\(\.cb-cg\) #battle-ui \.move-bar \.move\{width:auto;min-width:62px\}\s*html:not\(\.cb-cg\) #battle-ui \.move-bar \.move \.mv-name\{width:auto!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important/.test(css), 'desktop skill buttons grow to their whole name (scorer C: "Emb…" at en 1280)');
   const uiJs = fs.readFileSync(path.join(dir, 'js/ui.js'), 'utf8'), gameJs = fs.readFileSync(path.join(dir, 'js/game.js'), 'utf8');
   ok(/this\.game\.battle\.vipGaveUp = true; this\.game\.battle\.finish\(false\);/.test(uiJs) && /battle\?\.vipGaveUp\?\(exploring\?\(en\?"You stepped back\. It's still watching you\.":'你先撤了，它还在原地看着你。'\)\s*:\(en\?'You stepped back\. It slipped away\. Tap 🌿 to look for another cat\.':'你先撤了。它溜回草丛深处了，点 🌿 再找一只吧。'\)\)/.test(uiJs)
-    && /else if\(b\.vipGaveUp\)\{[^}]*\n\s*this\.toast\(backToMap\?\(zh\?'🏳️ 你先撤了，它还在原地看着你。'[^\n]*\n\s*:\(zh\?'🏳️ 你先撤了。它溜回草丛深处了，点 🌿 再找一只吧。'/.test(gameJs) && /js\/ui\.js\?v=vip3-story6c-20261224/.test(html) && /js\/game\.js\?v=vip3-story6c-20261224/.test(html),
+    && /else if\(b\.vipGaveUp\)\{[^}]*\n\s*this\.toast\(backToMap\?\(zh\?'🏳️ 你先撤了，它还在原地看着你。'[^\n]*\n\s*:\(zh\?'🏳️ 你先撤了。它溜回草丛深处了，点 🌿 再找一只吧。'/.test(gameJs) && /js\/ui\.js\?v=vip3-story6c-20261224/.test(html) && /js\/game\.js\?v=vip3-story6d-20261224/.test(html),
     '🏳️ give-up says the player stepped back, not that the cat ran off (director run 4 #3c): on the map it stays, in the yard it is gone (supervisor 6c r1); a wipe keeps its line');
   ok(/@media \(pointer:coarse\) and \(orientation:portrait\) and \(min-width:701px\),\(pointer:coarse\) and \(orientation:landscape\) and \(min-height:531px\)\{\s*#stage #battle-ui \.move-bar \.move:not\(#mv-lock\) \.mv-k\{display:none!important\}\s*#stage #battle-ui \.move-bar \.move \.mv-name\{\s*white-space:normal!important;text-overflow:clip!important/.test(css),
     'touch tablets get the two-line skill names too (scorer C at 6b: "Emb…" on a 1280 touch screen)');
+  ok(/else this\.toast\(\{zh:'💨 野生猫猫跑掉了…下次再来！',en:'💨 The wild cat ran away… try again next time!'\}\)/.test(gameJs) && !/this\.toast\('💨 野生猫猫跑掉了/.test(gameJs),
+    'the wipe/time-cap toast follows the game language (train-22 residual: an EN player saw Chinese)');
+  ok(/html:not\(\.cb-cg\) #stage #battle-ui \.move-bar\{grid-template-columns:repeat\(3,74px\)!important;grid-template-rows:repeat\(2,64px\)!important/.test(css) && /html:not\(\.cb-cg\) #stage #battle-ui \.move-bar \.move \.mv-name\{font-size:11\.5px!important/.test(css),
+    'touch tablets get a roomier skill grid with readable 11.5px names (train-22 residual: whole but phone-sized at 1280 touch)');
   ok(/"韧性": "Poise",/.test(fs.readFileSync(path.join(dir, 'js/i18n.js'), 'utf8')), 'the arena word under the cat reads Poise in en, the word the HUD and its gloss use');
   ok(/function glossLine\(b\)/.test(bf) && /catches\(\)<=1/.test(bf) && /'：打空就能交朋友'/.test(bf) && /'：打破它会虚弱'/.test(bf) && /': 0 = befriend'/.test(bf) && /': 0 = stagger'/.test(bf) && /glossLine\(this\);/.test(bf)
     && /#battle-spirit-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css) && /#battle-poise-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css), 'fights 1-2 gloss 斗志 and 韧性 on their labels');
-  ok(/css\/style\.css\?v=vip3-story6d-20261224/.test(html) && /vip-befriend\.js\?v=vip3-story6b-20261224/.test(html) && /vip-story\.js\?v=vip3-story6b-20261224/.test(html) && /i18n\.js\?v=vip3-story6b-20261224/.test(html) && /main\.js\?v=vip3-firstplay-20261224/.test(html), "story-6 and first-play cache tags");
+  ok(/css\/style\.css\?v=vip3-story6e-20261224/.test(html) && /vip-befriend\.js\?v=vip3-story6b-20261224/.test(html) && /vip-story\.js\?v=vip3-story6b-20261224/.test(html) && /i18n\.js\?v=vip3-story6b-20261224/.test(html) && /main\.js\?v=vip3-firstplay-20261224/.test(html), "story-6 and first-play cache tags");
 }
 if (fail) { console.error(fail + ' story check(s) failed'); process.exit(1); }
 console.log('cat-bond vip story: ok');
