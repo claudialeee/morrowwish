@@ -136,7 +136,7 @@ check('supervisor r1 + director 02:08Z: endings agree with canon, secrets are ho
  // a save reaching E-03 now: the ending card plays and 上次 becomes that ending's line
  const S2={resonance:{completed:['harbor:H-05']},vipRpg:{v:1,firstWin:1,skye:'draw'},vipChimes:{memories:['first-bell','tide-promise','root-nap','lantern-night','two-cans']},cats:[{protagonist:true,level:5}]};
  const t=[];const walk=e=>{if(e.textContent)t.push(e.textContent);e.children.forEach(walk);};const card=()=>{t.length=0;const r=doc.getElementById('sb-rpg-card');if(r)walk(r);return r;};const tap=async r=>{(function f(e){return e.className==='rc-go'?e:e.children.map(f).find(Boolean);})(r).onclick();await drain();};
- load(S2);fire();
+ load(S2);// PA 03:48Z: no priming event; the first resonance event after the load is the B-04 completion itself
  // B-04 in play: the finale card plays one beat per tap (7), then its face, then closes
  S2.resonance.completed=[...S2.resonance.completed,'finale:B-04'];fire();await drain();
  const fin=P.chapterById('finale'),beats=[fin.answer.line,fin.reveal.line,...fin.after];

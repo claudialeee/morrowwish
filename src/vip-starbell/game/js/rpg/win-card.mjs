@@ -279,9 +279,11 @@ export function install(win){
     Its title line becomes that ending's line; a save that finished before endings existed gets the ending its Echoes decide (no card, only the line). */
  const endedSave=S=>{if(!S||!(S.resonance?.completed||[]).includes(ENDING_SCENE))return;const R=rpg(S);if(ENDINGS[R.ending]){endingRecap(win,R.ending);return;}
   echoState(S).then(({heard})=>{if(win.State?.S!==S||ENDINGS[R.ending])return;R.ending=endingFor(heard);save();endingRecap(win,R.ending);echoNext(win,S);});};
- win.addEventListener("cat-bond-active-save-changed",()=>{const S=win.State?.S;endedSave(S);if((S?.resonance?.completed||[]).includes("harbor:H-05"))echoNext(win,S);});
- win.addEventListener("cat-bond-resonance-changed",()=>{const S=win.State?.S;if(!S)return;const done=S.resonance?.completed||[],prev=last.get(S);last.set(S,new Set(done));
-  if(!prev){if(done.length&&!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* starbell-14: a save loaded from the title also writes its come-back line; a save that already reached an ending shows that ending on the title (supervisor r5 #3) */if(done.includes("harbor:H-05"))echoNext(win,S);endedSave(S);return;}
+ /* starbell-14 (PA 03:48Z): a loaded save is primed at load, so the first story step after Continue is compared with the loaded state and never dropped */
+ const prime=S=>{const done=S.resonance?.completed||[];last.set(S,new Set(done));if(done.length&&!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}if(done.includes("harbor:H-05"))echoNext(win,S);endedSave(S);};
+ win.addEventListener("cat-bond-active-save-changed",()=>{const S=win.State?.S;if(S)prime(S);});
+ win.addEventListener("cat-bond-resonance-changed",()=>{const S=win.State?.S;if(!S)return;const done=S.resonance?.completed||[],prev=last.get(S);
+  if(!prev){/* a state never primed by a load (boot, a new game): record it, write its title lines */prime(S);return;}last.set(S,new Set(done));
   const fresh=id=>done.includes(id)&&!prev.has(id);
   if(fresh("harbor:H-04")&&!done.includes("harbor:H-05")&&!rpg(S).skye){rpg(S).skye="asked";save();/* starbell-10 item 15: Skye's card opens on its own after this talk, so no quest-bar tap is offered meanwhile */win.__sbSkyeAuto=true;win.setTimeout(askSkye,600);return;}
   /* starbell-7 (director 08423fd4 fix 2): one beat after the first win (talk, Skye's choice, then the wild fight). Chapter 1 shows no recap card; Skye's join is the companion toast. */
