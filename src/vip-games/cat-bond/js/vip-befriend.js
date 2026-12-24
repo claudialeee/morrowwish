@@ -28,6 +28,9 @@ function treatPrice(b){return 1;}
 // From encounter 3 (director, day5 P1) the second card is a real stake: it needs the right read or a sure Treat, and
 // a second miss sends the cat back into the grass. Encounters 1-2 keep the free second try (the B2 guard).
 const stakes=b=>!b?.masteryChallenge&&catches()>=4;   // hard bar A (rev 2): a second miss runs from fight 5
+// First-play steer (PA 12-24, owner: 「难度很高」): the first stake second miss of a save is forgiven once (a Hungry start
+// leaves both free cards wrong, so two misses ran from fight 5); it comes along unsure, and the card says so before the pick.
+const graceLeft=()=>!window.State?.S?.vipRunGrace;
 function treatMode(b){
  if(b?.masteryChallenge)return 'free';
  if(b?.befriendPick?.second&&!stakes(b))return 'free';
@@ -82,9 +85,9 @@ function glossLine(b){try{
  const sp=document.getElementById?.('battle-spirit-label'),po=document.getElementById?.('battle-poise-label');
  const on=!b.masteryChallenge&&catches()<=1&&!b.done,E=en();
  const set=(n,t)=>{if(!n)return;if(t){if(n.getAttribute?.('data-gloss')!==t)n.setAttribute?.('data-gloss',t);}else if(n.hasAttribute?.('data-gloss'))n.removeAttribute?.('data-gloss');};
- set(sp,on?(E?': empty it to befriend':'：打空就能交朋友'):'');
+ set(sp,on?(E?': empty to befriend':'：打空就能交朋友'):'');
  // Only while the label reads 韧性 / POISE; a 虚弱 / 破防 status says itself.
- set(po,on&&/(韧性|POISE)$/.test(po?.textContent||'')?(E?' (break it to stagger)':'（打破它会虚弱）'):'');
+ set(po,on&&/(韧性|POISE)$/.test(po?.textContent||'')?(E?' (break to stagger)':'（打破它会虚弱）'):'');
 }catch(e){}}
 P.update=function(dt){
  this.vipInitMood();
@@ -181,11 +184,15 @@ function choose(b,id,timeout=false){
  closePick(b);
  if(stake&&!timeout&&!right&&!sure){
   // Second miss: it runs off into the grass. Costs time, not the cat: it comes back at the same bush next visit.
+  if(graceLeft()){window.State.S.vipRunGrace=1;window.State.save?.();b._vipGraced=true;}
+  else{
   b.vipRunaway=true;   // game.js endBattle says it once (toast + the runaway result card)
   window.arcadeMetric?.('vip_befriend_choice',{mood:m.mood,approach:id,right:false});
   b.finish?.(false);return;
+  }
  }
- if(timeout||right||(second&&!stake)||sure||ask){
+ const graced=!!b._vipGraced;
+ if(timeout||right||(second&&!stake)||sure||ask||graced){
   document.querySelectorAll?.('#toasts .toast')?.forEach?.(t=>{if(/心情变了|Mood changed/.test(t.textContent))t.remove();});
   const isRight=!timeout&&right&&!second,scared=m.mood==='shy'&&!!m.ultShy;
   // Fish comes in only from reading (cb-8 line 3): a right free read +2 (an S adds +1 at grading). A cat your
@@ -199,6 +206,7 @@ function choose(b,id,timeout=false){
    :isRight?(E?'Perfect! It trusts you completely.':'完美！它完全信任你了。')+(readFish&&!b.masteryChallenge?' · 🐠+2':'')
    :sure?(E?'Sure thing: it comes along. No S for a paid pick.':'一定成功：它跟你走了。花鱼干交的朋友没有 S。')
    :ask?(E?'It comes along free: no S, no coins.':'它答应跟你走了：免费，但没有 S，也没有金币。')
+   :graced?(E?'It comes along: forgiven this once. Next time two misses and it runs.':'它跟你走了：这次原谅你。下次连错两次它就跑。')
    :(E?'It comes along, a little unsure.':'它跟你走了，还有点犹豫。'))+paid);
   window.arcadeMetric?.('vip_befriend_choice',{mood:m.mood,approach:id||'timeout',right:b.befriendResult.right});
   startCapture.call(b);
@@ -248,7 +256,8 @@ const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries
   :p.second?(E?'Second try: any pick befriends it':'第二次：怎么选都能交到'):(E?M.hintEn:M.hintZh);   // hard bar B: <= 20 Han
  // Encounter 3 brings in the price (cb-8 line 6): one coach line, only when the player can pay it.
  // The stake is said before the choice (director, day5 P1 condition 1).
- const coach=stake?'<p class="cbb-coach cbb-stake">'+(mode==='none'?(E?'Miss again and it runs · no fish: read its mood':'再错一次它就跑了 · 小鱼干不够：读准心情')
+ const coach=stake&&graceLeft()?'<p class="cbb-coach cbb-stake">'+(E?'Miss again? It forgives you this once; next time it runs':'再错也没事：这次它原谅你，以后再错就跑')+'</p>'
+  :stake?'<p class="cbb-coach cbb-stake">'+(mode==='none'?(E?'Miss again and it runs · no fish: read its mood':'再错一次它就跑了 · 小鱼干不够：读准心情')
    :(E?'Miss again and it runs · 🐠1 is sure':'再错一次它就跑了 · 🐠1 一定成功'))+'</p>'
   :scaredNow?'<p class="cbb-coach cbb-scared">'+(E?'Scared by your Ultimate · Soothe befriends it, but no S':'被必杀吓到了 · 安抚能收服，但拿不到 S')+'</p>'
   // Right after a mood change the sure Treat is said and pulses (director day5b item 1; en 033/050: Shy after an

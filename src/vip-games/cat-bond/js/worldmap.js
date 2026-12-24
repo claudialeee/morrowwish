@@ -216,9 +216,10 @@
     return n ? sum / n : 1;
   }
   // The VIP story may ease the gate of the place it waits on, and hold a chapter's key cat until its reveal.
-  function storyEase(id) { return !!(window.CBStory && window.CBStory.gateEase && window.CBStory.gateEase(id)); }
+  // 0 = the normal gate; 1 = half the explore target and 1 team level less (火山口); 2 = open (月影遗迹 while c5 waits on it).
+  function storyEase(id) { return (window.CBStory && window.CBStory.gateEase && +window.CBStory.gateEase(id)) || 0; }
   function storyHold(sp) { return !!(window.CBStory && window.CBStory.holdCat && window.CBStory.holdCat(sp)); }
-  function gateOf(r) { var e = storyEase(r.id); return { explore: e ? r.unlock.explore / 2 : r.unlock.explore, level: e ? r.unlock.level - 1 : r.unlock.level }; }
+  function gateOf(r) { var e = storyEase(r.id); if (e >= 2) return { explore: 0, level: 1 }; return { explore: e ? r.unlock.explore / 2 : r.unlock.explore, level: e ? r.unlock.level - 1 : r.unlock.level }; }
   function isUnlocked(id) {
     var wm = ensureSave();
     if (wm.unlocked[id]) return true;
