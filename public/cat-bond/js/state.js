@@ -150,11 +150,17 @@ function bondTier(cat) {
 }
 
 // --- persistence ---
+// The save is only read in game.start() (开始冒险). Until then S is DEFAULT_STATE(), and the title's
+// beforeunload / pagehide / visibilitychange / 8 s autosave would overwrite the player's real save with it
+// (seen live in the VIP copy: 7/20 cats -> 0 after a reload from the title). So nothing is written before load() has run.
+let loaded = false;
 function save() {
+  if (!loaded) return false;
   S.lastSeen = Date.now();
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
 }
 function load() {
+  loaded = true;
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
@@ -178,7 +184,8 @@ function load() {
   } catch (e) {}
   return false;
 }
-function hardReset() { S = DEFAULT_STATE(); save(); }
+// A reset is an explicit choice (also from the title), so it may write the empty save.
+function hardReset() { S = DEFAULT_STATE(); loaded = true; save(); }
 
 // Expedition health: casual battles always restore everyone to full HP.
 // Hardcore wounds heal automatically in real time (including while offline):
@@ -306,6 +313,7 @@ function setDifficulty(mode) {
 
 window.State = {
   get S() { return S; },
+  get loaded() { return loaded; },
   makeCat, addXp, xpToNext, catPower, bondTier, catName,
   save, load, hardReset, applyIdle, dailyAvailable, claimDaily,
   difficulty, difficultyMult, setDifficulty, DIFFICULTY_MULTS,
