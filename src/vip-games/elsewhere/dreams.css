@@ -480,3 +480,5 @@ body.is-playing .top{background:#fffdfa}
 .life-card .place .ew-badge{color:var(--ink);font-weight:800}.ew-ps .ew-ps-last{font-weight:700}
 .ew-mail{margin:0 0 16px;padding:0 0 14px;border-bottom:1px dashed #d8d2ce}.ew-mail summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;font-size:14px}.ew-mail summary span{font-size:12px;color:#727a85}.ew-mail p{margin:6px 0;line-height:1.6}.ew-mail .ew-mail-ps{color:#727a85;font-size:13px}
 .ew-mail .ew-mail-note{margin-top:10px;font-style:italic}.ew-mail .ew-mail-note small{font-style:normal;color:#727a85;font-size:12px}
+/* Phones keep the intro paragraph hidden (guided first minute), but today's letter line stays: it is the reason to come back. */
+@media (max-width:600px){#home .intro>p.ew-today{display:block;margin:0 0 10px}}
