@@ -196,7 +196,7 @@ if (API) {
   const bf = fs.readFileSync(path.join(dir, 'js/vip-befriend.js'), 'utf8');
   const css = fs.readFileSync(path.join(dir, 'css/style.css'), 'utf8');
   ok(/"韧性": "Poise",/.test(fs.readFileSync(path.join(dir, 'js/i18n.js'), 'utf8')), 'the arena word under the cat reads Poise in en, the word the HUD and its gloss use');
-  ok(/function glossLine\(b\)/.test(bf) && /catches\(\)<=1/.test(bf) && /'：打空就能交朋友'/.test(bf) && /'（打破它会虚弱）'/.test(bf) && /': 0 = befriend'/.test(bf) && /': 0 = stagger'/.test(bf) && /glossLine\(this\);/.test(bf)
+  ok(/function glossLine\(b\)/.test(bf) && /catches\(\)<=1/.test(bf) && /'：打空就能交朋友'/.test(bf) && /'：打破它会虚弱'/.test(bf) && /': 0 = befriend'/.test(bf) && /': 0 = stagger'/.test(bf) && /glossLine\(this\);/.test(bf)
     && /#battle-spirit-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css) && /#battle-poise-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css), 'fights 1-2 gloss 斗志 and 韧性 on their labels');
   ok(/css\/style\.css\?v=vip3-story6b-20261224/.test(html) && /vip-befriend\.js\?v=vip3-story6b-20261224/.test(html) && /vip-story\.js\?v=vip3-story6b-20261224/.test(html) && /i18n\.js\?v=vip3-story6b-20261224/.test(html) && /main\.js\?v=vip3-firstplay-20261224/.test(html), "story-6 and first-play cache tags");
 }
