@@ -387,6 +387,20 @@ try{
      if(d===0){await GD(q,"setRun",{stock:9});await fillDay1(q);await q.waitForTimeout(500);const m2=await offs(q);if(!m2.all.some(x=>x.s==="#showBtn")||m2.off.length)bad.push({day:"1 Show",off:m2.off,all:m2.all});}
      await o.ctx.close();}
     check(`aquarium-13 class (${lang} 320x568): on all 12 Grow days the top bar, the food line and Trade/Show (when up) are fully on screen in play`,n===12&&bad.length===0,JSON.stringify({n,bad:bad.slice(0,6)}));}});
+  // aquarium-13 review: the tank fit never makes the tank taller than CSS (320x460), never grows back mid-day, and re-fits when Trade changes rows
+  await sec("aquarium-13 fit",async keep=>{const A4=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+   const start=async(q,d)=>{await q.waitForTimeout(300);if(!(await q.locator("#overlay .g-card").count()))await q.click(`#overlay .gday[data-i='${d}']`);await q.waitForTimeout(400);
+    const nc=await q.locator("#overlay .g-card").count();if(nc){await q.click("#overlay .g-card[data-card='0']");if(nc>2)await q.click(`#overlay .g-card[data-card='${nc-1}']`);await q.click("#growStart");}
+    await q.waitForTimeout(400);if((await q.evaluate(()=>window.__PA_DEBUG__.state()))!=="playing"){const b=await q.locator("#sea").boundingBox();await q.mouse.click(b.x+5,b.y+5);}await q.waitForTimeout(1500);};
+   const lay=q=>q.evaluate(()=>{const R=s=>{const e=document.querySelector(s);if(!e||e.hidden||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom)];};return {tank:Math.round(document.getElementById("tank").getBoundingClientRect().height),stock:R("#stock"),trade:R("#tradeBtn"),show:R("#showBtn"),tt:document.getElementById("tradeBtn").textContent,vh:innerHeight,st:window.__PA_DEBUG__.state()};});
+   for(const d of [3,8]){const o=await newPage({save:{...GS(Array(d).fill(3),A4),shells:60},viewport:{width:320,height:460}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await start(q,d);const m=await lay(q);
+    check(`aquarium-13 fit (en 320x460, Day ${d+1}): the fit never makes the tank taller than CSS's 200 px`,m.st==="playing"&&m.tank<=200,JSON.stringify(m));await o.ctx.close();}
+   {const o=await newPage({save:{...GS(Array(8).fill(3),A4),shells:60},viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await start(q,8);const m0=await lay(q);
+    await fillNeeds(q);await q.waitForTimeout(800);const m1=await lay(q);
+    check("aquarium-13 fit (en 320x568, Day 9): when the order fills and Show replaces Trade the tank does not grow back mid-day, and Show is on screen",m0.st==="playing"&&!!m1.show&&m1.show[1]<=m1.vh&&m1.tank<=m0.tank,JSON.stringify({m0,m1}));await o.ctx.close();}
+   {const o=await newPage({save:{...GS(Array(11).fill(3),A4),shells:60},lang:"zh",viewport:{width:320,height:568}});keep(o.ctx);const q=o.page;q.setDefaultTimeout(5000);await start(q,11);const m0=await lay(q);
+    await q.click("#tradeBtn");await q.waitForTimeout(600);const m1=await lay(q);
+    check("aquarium-13 fit (zh 320x568, Day 12): arming Trade (its label changes) keeps the food line and the Trade button on screen",m0.st==="playing"&&!!m1.trade&&!!m1.stock&&m1.trade[1]<=m1.vh&&m1.stock[1]<=m1.vh&&m1.tt!==m0.tt,JSON.stringify({m0,m1}));await o.ctx.close();}});
   // A sale on the finale card redraws the upgrade line with the new shells (the keep row and the line never disagree).
   await sec("finale sale redraws the upgrade line",async keep=>{const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
    const {ctx,page,errors}=await newPage({save:GS([1,1,1,1,1,1,1,1,1,1,1],alb),viewport:{width:390,height:844}});keep(ctx);page.setDefaultTimeout(5000);
