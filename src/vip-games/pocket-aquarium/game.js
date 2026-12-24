@@ -1404,7 +1404,7 @@ function gPairTag(r,f,roles){const e=r&&r.ext.growDays;if(!e||!roles||r.cfg.tut|
  const left=x=>x.sp.peck+x.sp.starve*r.patience-x.hunger,first=h.reduce((a,b)=>left(b)<left(a)?b:a);return f===first?L().gPairFirst:'';}/* bar B: one tag (先喂) on the fish to feed; 再喂 is implied, so the tag is one text */
 hook('update',(dt,r)=>{if(r.mode!=='grow'||!(dt>0))return;for(const f of r.fish){if(f.hunger>=0||f.sulk>0){f._pc=null;f._br=null;continue;}
  if(f._pc!=null&&f.content<=f._pc+1e-6){const v=(f._pc-f.content)/dt;f._br=f._br==null?v:f._br*.85+v*.15;}else f._br=null;f._pc=f.content;}});
-Object.assign(T.en,{gRescue:'Neighbour brings {n} scoops: half pay, no ★ Clean clear',gCappedRescue:'Lost (ran out)',gScoop:'Food {n} scoops',gMinus:'−{n} scoop',gChipCard:'{c} order',gChipMix:'mixed order',gChipCardN:'{c}',gChipMixN:'mixed',gChipOrder:'order',gChipDone:'{c} ✓',gChipOf:'{c} {d}/{t}',gChipShort:'{n} scoops short',
+Object.assign(T.en,{gRescue:'Neighbour brings {n} scoops: half pay, no ★ Clean clear',gCappedRescue:'Lost (ran out)',gScoop:'Food {n} scoops',gMinus:'−{n} scoop',gChipCard:'{c} order',gChipMix:'mixed order',gChipOrder:'order',gChipDone:'{c} ✓',gChipOf:'{c} {d}/{t}',gChipShort:'{n} scoops short',
  gOneOrder:'Food covers one order: which first?',gBubIn:'bubble soon',gBubLater:'not hungry yet',gPaused:'Paused · ',gCarryRule:'Food left today carries to tomorrow: +1 per 2 scoops (up to +3)',gCarryLine:'{n} scoops left → +{k} tomorrow',gBoardTodayCarry:'Food today: {d} + {k} scoops',gChipPay:'full pay {n} s',gChipHalf:'half pay now',gCoaxTeach:'Its bubble is coming: wait, or tap twice for 1 scoop',gBubEvent:'bubbles once the order is ready',gSulkCause:'Sulked: it waited too long · water clouds',gSulking:'sulking',gPairFirst:' · feed first',gPairThen:' · then this one',gCoaxHow:'Tap it again: 1 scoop, bubble now (or just wait)',gCoaxed:'Coaxed! −1 scoop',gCoaxRule:'New: no bubble? Tap the fish twice to coax it (+1 scoop)',
  gDayBudget:'Food today {d} scoops · the order needs {f} · {n} spare for coaxing or spares',
  gTradeBoard:'You took the {a}{b}: {res}',gTradeSkip:' over the {c}',gTradePaid:'+{s} shells',gTradeMissed:'the {c} not filled, −{s} shells',gTradeCoax:'Coaxed {n}×: {t} s sooner · {n} scoops spent',gTradeWait:'You waited for every bubble: {n} scoops saved'});
@@ -1423,7 +1423,7 @@ const gChips=r=>{if(!r||r.mode!=='grow'||!r.ext.growDays||!r.cfg.order?.fish?.le
  const cards=r.cfg.board?r.cfg.board.map(c=>({...c})).sort((a,b)=>a.k-b.k):[{from:0,to:o.fish.length,whole:true}];{const mx=Math.max(...cards.map(c=>c.to));if(r.cfg.board&&o.fish.length>mx)cards.push({from:mx,to:o.fish.length,whole:true});}
  e.chipTot=e.chipTot||[];
  return cards.map((c,j)=>{const lines=o.fish.slice(c.from,c.to),left=need.slice(c.from,c.to).reduce((a,b)=>a+b,0);e.chipTot[j]=Math.max(e.chipTot[j]||0,left);
-  const t=new Set(lines.map(x=>x.type)),nar=innerWidth<=360,name=c.whole?l.gChipOrder:t.size===1?tr(nar&&l.gChipCardN||l.gChipCard,{c:l.gNoun[lines[0].type]}):(nar&&l.gChipMixN||l.gChipMix);/* aquarium-13 R1: at 360 px or less the en chips drop 'order' so Day 4's food line stays on screen under the full-pay countdown */
+  const t=new Set(lines.map(x=>x.type)),name=c.whole?l.gChipOrder:t.size===1?tr(l.gChipCard,{c:l.gNoun[lines[0].type]}):l.gChipMix;
   return {name,left,tot:e.chipTot[j],reward:c.reward||0,k:c.k};});};
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.cfg.board&&!r.ended&&r.ext.growDays;if(!e||e.shown)return;const got=gOrderState(r).got;e.cardAt=e.cardAt||{};
  for(const c of r.cfg.board)if(e.cardAt[c.k]==null&&got.slice(c.from,c.to).every((n,j)=>n>=r.cfg.order.fish[c.from+j].n))e.cardAt[c.k]=r.cfg.time-r.time;});
@@ -1932,6 +1932,14 @@ if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,shells:run.she
  patience:run.patience,sulks:run.sulks|0,fish:run.fish.map(f=>({kind:KINDS[f.type],stray:!!f.stray,type:f.type,stage:f.stage,growth:f.growth,x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,content:f.content,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:[],current:run.rules.current,ventOn:false}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 
+/* aquarium-13 (scorer A R1): at 640 px or less a taller top bar (two-line goal, the Day 4 full-pay line) or a two-line food line pushed the food
+   line or Trade below the screen; in Grow play the tank gives up just that height (never under 220 px). Re-measured only when the layout key changes. */
+let gFitKey='';
+hook('hud',()=>{const play=document.body.classList.contains('grow-ui')&&(state==='playing'||state==='paused')&&innerHeight<=640;
+ if(!play){if(gFitKey){gFitKey='';tank.style.height='';size();}return;}
+ const st=$('stock'),tb=$('tradeBtn'),hb=document.querySelector('.hud'),key=[innerWidth,innerHeight,hb?.offsetHeight,st.offsetHeight,tb.hidden?0:tb.offsetHeight].join();if(key===gFitKey)return;gFitKey=key;
+ const was=tank.style.height;tank.style.height='';const h0=tank.getBoundingClientRect().height,bot=Math.max(st.getBoundingClientRect().bottom,tb.hidden?0:tb.getBoundingClientRect().bottom),over=Math.ceil(bot-innerHeight+2);
+ const want=over>0?Math.max(220,Math.floor(h0-over))+'px':'';tank.style.height=want;if(want!==was)size();});
 /* aquarium-12: at 640 px or less the pinned Show button sat on the food count; it now sits just above the food line. Registered after every hook that shows or hides it (code review) */
 hook('hud',()=>{const u=document.querySelector('.under');if(showBtn.hidden||innerHeight>640||!u){showBtn.style.bottom='';return;}const b=Math.max(10,Math.round(innerHeight-u.getBoundingClientRect().top+6))+'px';if(showBtn.style.bottom!==b)showBtn.style.bottom=b;});
 /* bar B (PLAN.md): an instruction tag (先喂 on the fish to feed first, or one fish's 快冒泡了 / 要闹脾气了) is one text; while it shows the ★3 line
