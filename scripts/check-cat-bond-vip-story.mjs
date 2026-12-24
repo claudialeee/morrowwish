@@ -175,7 +175,9 @@ if (API) {
   const main = fs.readFileSync(path.join(dir, 'js/main.js'), 'utf8');
   ok(/const yardGoal=Math\.min\(20,/.test(main) && /textContent=`🐾 收集 \$\{yardGoal\} 种猫`/.test(main), 'the title chip names the 20-kind goal');
   const bf = fs.readFileSync(path.join(dir, 'js/vip-befriend.js'), 'utf8');
-  ok(/function glossLine\(b\)/.test(bf) && /catches\(\)>1/.test(bf) && /斗志：打空就能交朋友 · 韧性：打破它会虚弱/.test(bf) && /Spirit: empty it to befriend · Poise: break it to stagger/.test(bf) && /glossLine\(this\);/.test(bf), 'fights 1-2 gloss 斗志 and 韧性 under the bars');
+  const css = fs.readFileSync(path.join(dir, 'css/style.css'), 'utf8');
+  ok(/function glossLine\(b\)/.test(bf) && /catches\(\)<=1/.test(bf) && /'：打空就能交朋友'/.test(bf) && /'（打破它会虚弱）'/.test(bf) && /': empty it to befriend'/.test(bf) && /' \(break it to stagger\)'/.test(bf) && /glossLine\(this\);/.test(bf)
+    && /#battle-spirit-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css) && /#battle-poise-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css), 'fights 1-2 gloss 斗志 and 韧性 on their labels');
   ok(/vip3-firstplay-20261224/.test(html), 'first-play cache tag');
 }
 if (fail) { console.error(fail + ' story check(s) failed'); process.exit(1); }

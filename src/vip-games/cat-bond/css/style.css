@@ -5301,5 +5301,6 @@ html.cb-no-dodge #battle-ui .move-bar>#mv-dodge,html.cb-no-dodge #mv-dodge{visib
 #panel>.card.cr-split>.cr-body.cr-more+.capture-result-actions{position:relative}
 #panel>.card.cr-split>.cr-body.cr-more+.capture-result-actions::before{content:"";position:absolute;left:50%;top:-14px;width:10px;height:10px;margin-left:-5px;border:solid #8a6aa8;border-width:0 3px 3px 0;transform:rotate(45deg);animation:cr-more-bob 1s ease-in-out infinite alternate}
 @keyframes cr-more-bob{from{translate:0 -3px}to{translate:0 2px}}
-/* First-play steer (PA 12-24): fights 1-2 say what 斗志 and 韧性 mean, under the two bars (vip-befriend.js glossLine). */
-#battle-ui #cb-gloss{margin:1px 0 0;font-size:10px;line-height:1.3;color:#5a4a63;font-weight:700;white-space:normal}
+/* First-play steer (PA 12-24): fights 1-2 say what 斗志 and 韧性 mean, after each label (vip-befriend.js glossLine). */
+#battle-ui #battle-spirit-label[data-gloss]::after{content:attr(data-gloss);color:#5a4a63;font-weight:800}
+#battle-ui #battle-poise-label[data-gloss]::after{content:attr(data-gloss);color:#5a4a63;font-size:10px;font-weight:800}
