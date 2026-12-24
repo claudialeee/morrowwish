@@ -158,8 +158,9 @@ return checks;
 
 // The end-of-case recap (#reveal) spans the page's full text width, not the cover's column:
 // its edges sit on the .wrap content box's edges and on the whole two-column desk's edges (clues and questions together), centred in the window, at least 85% of a
-// window up to 1280 px wide; every recap section spans it and its rendered text (line boxes,
-// not element boxes) reaches its right edge (no narrow column hugging the left), and every full line of Chinese recap text ends on
+// phone or two-column desktop window up to 1280 px wide; every recap section spans it and its
+// rendered text (line boxes, not element boxes) reaches its right edge in Chinese (no narrow column
+// hugging the left) and never runs past it, and every full line of Chinese recap text ends on
 // its own block's right edge. zh and en (a translated page) alike; no horizontal scroll.
 // By hand: CASEFILES_CHECK=reveal node scripts/test-casefiles-image-width.mjs
 // (CASEFILES_IMAGE_CASES, CASEFILES_REVEAL_WIDTHS narrow it; CASEFILES_SCREENSHOTS=<dir> saves each recap).
@@ -229,12 +230,16 @@ try{
       if(!near(m.rev.l,m.wrap.l)||!near(m.rev.r,m.wrap.r))bad.push('recap '+f(m.rev.l)+'..'+f(m.rev.r)+' vs page text width '+f(m.wrap.l)+'..'+f(m.wrap.r));
       if(!near(m.rev.l,m.desk.l)||!near(m.rev.r,m.desk.r))bad.push('recap '+f(m.rev.l)+'..'+f(m.rev.r)+' does not span both desk columns '+f(m.desk.l)+'..'+f(m.desk.r));
       if(Math.abs(m.rev.l-(m.vw-m.rev.r))>1)bad.push('recap not centred: '+f(m.rev.l)+'px left, '+f(m.vw-m.rev.r)+'px right');
-      if(m.vw<=1280&&(m.rev.r-m.rev.l)/m.vw<0.85)bad.push('recap is '+Math.round(100*(m.rev.r-m.rev.l)/m.vw)+'% of the window ('+f(m.rev.r-m.rev.l)+' of '+m.vw+'px)');
+      // Phones and the two-column desktop up to 1280: the recap is most of the window. Between them (760-959)
+      // the whole page is one 42rem column, which the edge checks above already hold the recap to.
+      if((m.vw<760||m.vw>=960&&m.vw<=1280)&&(m.rev.r-m.rev.l)/m.vw<0.85)bad.push('recap is '+Math.round(100*(m.rev.r-m.rev.l)/m.vw)+'% of the window ('+f(m.rev.r-m.rev.l)+' of '+m.vw+'px)');
       if(m.parts.length<2)bad.push('recap has '+m.parts.length+' sections');
       for(const p of m.parts){
         if(!near(p.l,m.rev.l)||!near(p.r,m.rev.r))bad.push('section '+p.s+' '+f(p.l)+'..'+f(p.r)+' vs recap '+f(m.rev.l)+'..'+f(m.rev.r));
         if(p.reach===null)bad.push('section '+p.s+' has no text below its heading');
-        else if(m.rev.r-p.reach>2)bad.push('section '+p.s+' text stops '+f(m.rev.r-p.reach)+'px short of the right edge');
+        // Justified Chinese lines run to the edge; unjustified English stops up to a glyph short, so reach is a zh check.
+        else if(lang==='zh'&&m.rev.r-p.reach>2)bad.push('section '+p.s+' text stops '+f(m.rev.r-p.reach)+'px short of the right edge');
+        else if(p.reach-m.rev.r>0.5)bad.push('section '+p.s+' text runs '+f(p.reach-m.rev.r)+'px past the right edge');
       }
       const short=m.lines.filter(x=>x.short>2||x.short<-0.5);
       if(lang==='zh'&&!m.lines.length)bad.push('no full Chinese recap lines measured');
