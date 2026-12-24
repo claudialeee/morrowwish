@@ -5,12 +5,14 @@ const truck=(x,y,colour,cap,away)=>({x,y,type:"truck",colour,cap,away});
 TRACK.MAPS=[
  {id:"m1",target:290,name:{en:"First Switch",zh:"第一个道岔"},
   tip:{en:"Tap the switch to send each box to the truck of its colour.",zh:"点道岔，把每个包裹送进同色的货车。"},
-  calm:true,grid:[5,8],speed:1.3,
+  calm:true,grid:[5,8],speed:0.92,
   nodes:{A:{x:2,y:0,type:"spawn"},S1:{x:2,y:3,type:"switch",out:["L1","R1"],start:0},
    L1:{x:0,y:3},R1:{x:4,y:3},T0:truck(0,7,0,3,5),T1:truck(4,7,1,3,5)},
   edges:[["A","S1"],["S1","L1"],["S1","R1"],["L1","T0"],["R1","T1"]],
   parcels:{count:8,gap:3.7,first:0.6,colours:[0,1],express:0,mystery:0,expressTime:14,squeeze:true},spawns:["A"],
   // parcel-8b (director 19:33Z DIFFICULTY 4): Day 1 is 8 boxes and its belt runs 15% faster from the 5th box on.
+  // Human pace (SPEC-human-pace, PA 12-24): speed 0.92 (was 1.3), so each box is on the belt 3.3 s, then 2.8 s after the
+  // ramp, before it reaches the switch: R 2.5 s to read its label plus 300 ms to react.
   rampAfter:4,rampMul:1.15},
 
  {id:"m2",target:900,name:{en:"Three Bays",zh:"三个车位"},
