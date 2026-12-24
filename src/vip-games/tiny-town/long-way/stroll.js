@@ -281,7 +281,8 @@ var LongWayStrollApi = (function () {
     // he asks again on days 4 and 5 (the boat is yours the next morning), so Iris's Shell Beach colour (due day 6)
     // stays within reach; after that he is one of the residents who come forward first until you take it
     if (P.dayIndex >= BOAT_INVITE_DAY && P.dayIndex <= BOAT_INVITE_DAY + BOAT_ASK_AGAIN && !boatOwned(P)) return makeInvite(P, 'ferry', ctx, zones);
-    var cands = people.filter(function (p) { return p.id !== P.invites.last && !(p.id === 'ferry' && P.dayIndex === BOAT_INVITE_DAY - 1); });
+    // tt-story-4 (director 05:11Z): Grandma Hale is met on her isle on day 4 (the story's chapter 2), so she does not invite before then
+    var cands = people.filter(function (p) { return p.id !== P.invites.last && !(p.id === 'ferry' && P.dayIndex === BOAT_INVITE_DAY - 1) && !(p.id === 'keeper' && P.dayIndex <= BOAT_INVITE_DAY + 1); });
     var pref = cands.filter(function (p) {
       var rec = P.people[p.id], met = rec && rec.met ? rec.met.length : 0;
       if (p.id === 'ferry' && P.dayIndex >= BOAT_INVITE_DAY && !boatOwned(P)) return true; // Bo asks again until you take the boat
