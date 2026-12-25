@@ -24,7 +24,7 @@ check('3: the wind-up lasts at least the warning words\' reading time before the
 });
 check('4: the poise label has no ticking seconds and holds a state the player did not cause for its reading time',()=>{
   assert.doesNotMatch(gj,/enemy\.staggerT\.toFixed\(1\)\+'s'/);
-  assert.match(gj,/if\(!gloss\|\|!P\?\.rt\|\|\(poiseLabel\._sbAt!=null&&now-poiseLabel\._sbAt>=P\.rt\(poiseLabel\.textContent\)\)\|\|b\.staggerShown\(enemy\)\|\|\(enemy&&current<=0\)\)\{poiseLabel\.textContent=label;/,'only the POISE gloss is held; a real state change shows at once (supervisor r2 #6)');
+  assert.match(gj,/if\(!gloss\|\|!P\?\.rt\|\|\(poiseLabel\._sbAt!=null&&now-poiseLabel\._sbAt>=P\.rt\(poiseLabel\.textContent\)\+400\/\*[^*]*\*\/\)\|\|b\.staggerShown\(enemy\)\|\|\(enemy&&current<=0\)\)\{poiseLabel\.textContent=label;/,'only the POISE gloss is held; a real state change shows at once (supervisor r2 #6)');
   assert.match(gj,/if\(poiseLabel\._sbAt==null&&poiseLabel\.getClientRects\(\)\.length\)poiseLabel\._sbAt=performance\.now\(\);/,'the gloss time counts from its first visible frame (probe r3)');
 });
 const fin=read('js/resonance/finale-combat.mjs'),forge=read('js/resonance/forge-combat-runtime.mjs');

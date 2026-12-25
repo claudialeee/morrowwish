@@ -1674,7 +1674,7 @@ class Game {
       if(poiseLabel._sbAt==null&&poiseLabel.getClientRects().length)poiseLabel._sbAt=performance.now();
       if(poiseLabel.textContent!==label){const P=window.SBPace,now=performance.now(),gloss=poiseLabel._sbGloss;
         /* supervisor r2 #6: only the POISE teaching gloss is held; a state that has really changed (stagger over, recovering) shows at once, never a false state */
-        if(!gloss||!P?.rt||(poiseLabel._sbAt!=null&&now-poiseLabel._sbAt>=P.rt(poiseLabel.textContent))||b.staggerShown(enemy)||(enemy&&current<=0)){poiseLabel.textContent=label;poiseLabel._sbAt=poiseLabel.getClientRects().length?now:null;poiseLabel._sbGloss=status===(en?'POISE':'韧性');}}
+        if(!gloss||!P?.rt||(poiseLabel._sbAt!=null&&now-poiseLabel._sbAt>=P.rt(poiseLabel.textContent)+400/* probe r4: the bar fades in, so 0.4 s more than its reading time */)||b.staggerShown(enemy)||(enemy&&current<=0)){poiseLabel.textContent=label;poiseLabel._sbAt=poiseLabel.getClientRects().length?now:null;poiseLabel._sbGloss=status===(en?'POISE':'韧性');}}
     }
     document.getElementById('ult-bar').style.width = b.ult + '%';
     document.getElementById('ult-btn').classList.toggle('ready',b.canUltimate()&&!b.coach&&!b._vipLungeOpen);/* director 17686126 #3: no Ultimate-ready pulse before the lessons end */
