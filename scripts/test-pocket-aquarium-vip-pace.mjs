@@ -13,7 +13,9 @@ const origin=(process.env.PA_ORIGIN||"http://127.0.0.1:18744").replace(/\/$/,"")
 const page0=origin+"/pocket-aquarium/";
 const results=[];const check=(id,ok,detail="")=>{results.push({id,ok:!!ok});console.log((ok?"PASS ":"FAIL ")+id+(detail?" — "+detail:""));};
 const SAVEKEY="mwvip:mw:pocket-aquarium:journey-v1";
-const GS=(days=[])=>({v:1,days:{},open:0,daily:{date:"",best:0},met:[],shells:0,x:{grow:{days,album:[]}}});
+/* from Day 4 a place opens at 2 / 5 / 9 album fish (gLock): a save with 3+ cleared days carries 9, so Days 4, 7, 9 and 12 really open */
+const ALBUM9=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+const GS=(days=[])=>({v:1,days:{},open:0,daily:{date:"",best:0},met:[],shells:0,x:{grow:{days,album:days.length>=3?ALBUM9:[]}}});
 const readS=(t,lang)=>{t=String(t||"").trim();if(!t)return 0;return lang==="zh"?Math.max(2.5,1+[...t.replace(/\s/g,"")].length/6):Math.max(2.5,1+t.split(/\s+/).filter(Boolean).length/3);};
 const norm=t=>String(t).replace(/\d+/g,"#");
 const browser=await chromium.launch({headless:true});
@@ -52,10 +54,10 @@ async function newPage({save=null,query="",viewport,lang}){
 const feedTo=async(q,i,stage)=>{for(let k=0;k<12;k++){const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if(!p||(p.fish[i].stage|0)>=stage)break;await q.evaluate(i=>{const g=window.__PA_FEAT__.growCore;g.hungry(i);g.feedFish(i);},i);await q.waitForTimeout(150);}};
 // Open day i from the map: pick order cards until Start takes a tap (Day 2 and later boards), then Start.
 async function startDay(page,i){if(i!=null)await page.click(`#overlay .gday[data-i='${i}']`).catch(()=>{});await page.waitForTimeout(400);
- for(let k=0;k<4;k++){const st=await page.evaluate(()=>{const b=document.getElementById("growStart");return b?(b.disabled?"off":"on"):"none";});
+ for(let k=0;k<4;k++){const st=await page.evaluate(()=>{const b=document.getElementById("growStart");return window.__PA_DEBUG__.state()==="playing"?"none":b?(b.disabled?"off":"on"):"none";});/* the day may start from the map tap itself */
   if(st==="on"){await page.click("#growStart",{timeout:2000}).catch(()=>page.evaluate(()=>document.getElementById("growStart").click()));break;}if(st==="none")break;
   const cards=page.locator("#overlay .g-board:not(.grey) .g-card:not(.on):not(.picked)");if(await cards.count())await cards.first().click().catch(()=>{});else await page.locator("#overlay .g-card").first().click().catch(()=>{});await page.waitForTimeout(300);}
- await page.waitForTimeout(300);return page.evaluate(()=>window.__PA_DEBUG__.state());}
+ await page.waitForTimeout(300);return page.evaluate(i=>{const p=window.__PA_DEBUG__.peek(),s=window.__PA_DEBUG__.state();return i!=null&&p&&p.index!==i?"wrong day (index "+p.index+")":s;},i);}/* a locked day must not pass as another day */
 const peek=p=>p.evaluate(()=>window.__PA_DEBUG__.peek());
 const coachNow=p=>p.evaluate(()=>{const c=document.getElementById("coach");return c?Object.getOwnPropertyDescriptor(Node.prototype,"textContent").get.call(c).trim():"";});
 // C3: a person-paced bot. It reads each new coach line (R(text)), then taps just ahead of the hungriest fish it can feed, then waits 600 ms.
