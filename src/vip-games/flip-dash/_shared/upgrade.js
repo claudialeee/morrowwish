@@ -583,8 +583,10 @@ window.addEventListener("morrowwish-language-change",()=>{if(!running&&S&&window
 function readT(t){const q=String(t||""),cj=[...q].filter(ch=>ch.charCodeAt(0)>=12288).length;
  return cj?Math.max(2.5,1+q.replace(/\s/g,"").length/6):Math.max(2.5,1+(q.match(/\S*[A-Za-z0-9]\S*/g)||[]).length/3);}
 const lineT=(en,cn,life)=>Math.max(life||1.4,readT(en)+.1,readT(cn)+.1);
-function say(en,cn,life,then){const pr=(life||0)>=9,nt={en,cn,life:pr?life:lineT(en,cn,life),then:then||null,pr};
- if(toast&&toast.life>1e-6&&!toast.pr){if(!pr){qT={t:nt,age:0};return nt;}tBack=toast;}
+// say(..., then): then = the line now up means "cut in": the new line shows at once and the cut line comes back after
+// it with its time left (it is put aside, not re-read); any other then is the line to follow it.
+function say(en,cn,life,then){const pr=(life||0)>=9,cut=!!then&&then===toast,nt={en,cn,life:pr?life:lineT(en,cn,life),then:cut?null:then||null,pr};
+ if(toast&&toast.life>1e-6&&!toast.pr){if(!pr&&!cut){qT={t:nt,age:0};return nt;}if(!tBack)tBack=toast;}
  toast=nt;return nt;}
 // The crash line (beside the runner): its words, and its time (A3: at least its reading time in either language).
 function crashLab(Lf){const lz=crashes.length&&crashes[crashes.length-1].laser;return deathLab?deathLab:W.lv.rule&&!W.lv.daily?(hitCost?(hitCost===1?Lf("HIT: -2★ · AUTO FLIP","撞了：-2★ · 自动翻转"):Lf("HIT: -2★ · PASS-THROUGH","撞了：-2★ · 穿过去")):lz?Lf("LASER HIT · REWIND · +1.5s","被激光打中 · 倒带 · +1.5 秒"):Lf("HIT A BLOCK · REWIND · +1.5s","撞到方块 · 倒带 · +1.5 秒")):Lf("CRASH · REWIND","撞到了！倒带");}
@@ -592,8 +594,11 @@ function crashT(){return Math.max(1.5,readT(crashLab((e,c)=>e)),readT(crashLab((
 // One tick of the line: its time runs only while shown; the next of its chain, then a waiting line, then a put-aside one.
 // tToast: a held prompt and its rule warning (wn) stay while the guided hold waits for the tap (C1); the auto flip
 // that ends the hold replaces the warning with its cap line at once.
-function tToast(dt){if(qT){qT.age+=dt;if(qT.age>1.5)qT=null;}
- if(toast&&!(hold&&(toast.pr||toast.wn))&&!(crashShow>0&&!toast.pr)){toast.life-=dt;
+// A waiting line ages only while the line in front counts down, and is dropped after 3 s of that (nothing stale shows).
+// A rule warning (wn: a cost, a cap) shows beside the crash line; other lines wait under it.
+function tToast(dt){const fz=!!toast&&(hold&&(toast.pr||toast.wn)||crashShow>0&&!toast.pr&&!toast.wn);
+ if(qT&&!fz){qT.age+=dt;if(qT.age>3)qT=null;}
+ if(toast&&!fz){toast.life-=dt;
   while(toast&&toast.life<=1e-6){const n=toast.then;toast=n?(n.pr?n:{...n,life:lineT(n.en,n.cn,n.life)}):null;}}
  if(!(toast&&toast.life>1e-6)){if(tBack){toast=tBack;tBack=null;}else if(qT){toast=qT.t;qT=null;}}}
 // R20-2: a lost-star line never cuts into a cue the player needs now (fork prompt, AGAIN, NOW, the rewind's cost
@@ -711,7 +716,7 @@ return API={init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=forceIdx>=0?forceIdx:l>1&&lastIdx>=0?lastIdx+1:want;forceIdx=-1;autoR=null;deathLab="";tgtY=null;idleW=null;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;tried=false;
- W=prep(all[idx]);S=fresh(W);forkTap=[];lostG=false;lostT=false;nowOn=false;fork=null;teachRep=null;teachWait=false;acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;preR=null;hitCost=0;lostA=false;stepSaid=false;stepOff=false;stepHits=0;offSaid=false;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
+ W=prep(all[idx]);S=fresh(W);forkTap=[];lostG=false;lostT=false;nowOn=false;fork=null;teachRep=null;teachWait=false;acc=0;pending=0;ended=false;toast=null;qT=null;tBack=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;preR=null;hitCost=0;lostA=false;stepSaid=false;stepOff=false;stepHits=0;offSaid=false;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
@@ -737,7 +742,7 @@ return API={init(l){
   if(gBest)say("RACE YOUR BEST GHOST · "+tText(gBest.t)+"s","挑战最佳纪录残影 · "+tText(gBest.t)+" 秒");}
  // Level 1 opens with which way things move (the runner holds its place; blocks slide at it).
  if(guided&&Array.isArray(all[idx].guide)&&!S.cp)say("TAP ANYWHERE · BLOCKS SLIDE AT YOU","点任意位置 · 方块朝你滑来",2.6,toast);
- resumeNext=false;dlg=null;calm=0;hold=false;holdT=0;qT=null;tBack=null;
+ resumeNext=false;dlg=null;calm=0;hold=false;holdT=0;
  // window.__fdStorySeen: logic checks that are not about the story set it to play levels without the dialogue.
  {const sy=all[idx].story;if(sy&&sy.nar&&!all[idx].daily&&!S.cp&&!window.__fdStorySeen&&!narSeen.has(all[idx].id||"#"+idx))dlg={en:sy.nar.en,cn:sy.nar.cn,age:0};}
  status();
@@ -945,7 +950,7 @@ draw(){
  // A fork's two side marks are one place (review 34): they draw together or not at all. While they are on screen they
  // take both slots and the coach line waits (a toast or the crash line hides them instead).
  // A line waits (hidden, its time stopped) under the crash line and the story dialogue (see tToast).
- const tOn=!!(toast&&toast.life>1e-6&&!dlg&&!(crashShow>0&&!toast.pr)),RXc=PX+S.dist;let coach=null;
+ const tOn=!!(toast&&toast.life>1e-6&&!dlg&&!(crashShow>0&&!toast.pr&&!toast.wn)),RXc=PX+S.dist;let coach=null;
  const tgL=labels.find(q=>q[5]),lsee=labels.filter(q=>!tgL||q===tgL||Math.abs(q[0]-tgL[0])>=70||Math.abs(q[1]-tgL[1])>=34),
   lnear=q=>P?Math.abs(q[1]-750):Math.abs(q[0]-PX),lkind=k=>lsee.filter(q=>q[6]===k).sort((a,b)=>lnear(a)-lnear(b)),lshow=new Set(),lmk0=lkind("m").slice(0,2),
   lmk=lmk0.length===1&&W.texts.some(o=>o.mark&&o.x!==lmk0[0][7]&&Math.abs(o.x-lmk0[0][7])<=200)?[]:lmk0;
@@ -954,11 +959,13 @@ draw(){
  // Human pace (A3/C1): a coach line stays past its thing until it has been on screen its reading time (2200 px at most).
  for(const o of W.texts)if(o.coach){if(o===coach){o.sh=(o.sh||0)+Math.max(0,bgT-(o.lb==null?bgT:o.lb));o.lb=bgT;}else o.lb=null;}
  const hintOn=tOn||crashShow>0||!!coach,tn=tries[W.lv.id||"#"+idx]||1,sty=W.lv.story,narW=false;
- let bud=dlg?0:hintOn?1:2;
+ // Two hint lines up at once (the crash line and a prompt or rule warning): no labels, so at most 2 texts (A6).
+ let bud=dlg||tOn&&(crashShow>0||!!coach)?0:hintOn?1:2;
  if(lmk.length&&bud>=lmk.length)for(const q of lmk){lshow.add(q);bud--;}
  for(const q of [...lkind("t"),...lkind("f")])if(bud>0){lshow.add(q);bud--;}
  const narOn=narW&&bud>0;if(narOn)bud--;
- const stOn=!hintOn&&bud>0;if(stOn)bud--;
+ // Human pace (A3): the status line is the first 6 s instruction only; the old "KEEP MOVING" filler flashed between hint lines.
+ const stOn=!hintOn&&bud>0&&sec<6;if(stOn)bud--;
  for(const q of lkind("b"))if(bud>0){lshow.add(q);bud--;}
  for(const q of lsee)if(!q[6]||lshow.has(q))txt(q[0],q[1],q[2],q[3],q[4]||"#e0faff");
  // A guided crash, held 0.5 s (see tick): the flash beside the runner where it hit, sideways 90 px off the rail it hit,
@@ -982,7 +989,7 @@ draw(){
  // The public status line, in its public slot.
  // One hint line at a time (director 19:01Z item 6, scorer E zh: "stacked on top of each other"): a toast first, then
  // the crash line (shown at once: a crash clears the toast), then the coach line; the status line only when none is up.
- const stLine=sec<6?L("TAP TO FLIP GRAVITY","点击翻转重力"):L("KEEP MOVING","继续前进");
+ const stLine=L("TAP TO FLIP GRAVITY","点击翻转重力");
  if(stOn){if(P)txt(270,46,stLine,19,"#f2eaff");
  else txt(480,36,stLine,20,"#e0faff");}
  // Plan (e): the coach line for what is coming sits in its own row off the lanes, from 700 px before its x (or its own from:) until 200

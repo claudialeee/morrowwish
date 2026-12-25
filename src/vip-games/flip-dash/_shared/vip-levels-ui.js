@@ -166,7 +166,7 @@ function paintReplay(){const r=document.getElementById("lab-again");if(!r)return
  r.textContent=replayView==="levels"?L("▶ PLAY LEVEL "+(pick()+1),"▶ 开始第 "+(pick()+1)+" 关"):L("▶ PLAY CLASSIC","▶ 开始经典模式");}
 
 // Results: best per star across tries; stars count only on a run that reaches the finish.
-// cardHold: until then (0.5 s after a clear) the card ignores Space / Enter and a tap on its backdrop; auto-repeat of a
+// cardHold: until then (0.5 s after a clear or a loss) the card ignores Space / Enter and a tap on its backdrop; auto-repeat of a
 // held Space / Enter never presses a card button. Both only while the card is up (not running), never in the next run.
 let cardHold=0;
 window.addEventListener("keydown",e=>{if(!F.running()&&(e.key===" "||e.key==="Enter")&&(Date.now()<cardHold||e.repeat)){e.preventDefault();e.stopImmediatePropagation();}},true);
@@ -177,7 +177,8 @@ F.on("level-end",d=>{
  // A clear card holds Space / Enter and backdrop taps for 0.5 s (see cardHold), so input still going from the run cannot
  // skip it. Its buttons stay live: a touch tap on NEXT LEVEL acts at once (stranger en #045: a tap inside the old 0.5 s
  // button hold did nothing).
- if(d.cleared===true)cardHold=Date.now()+500;
+ // Human pace (A2): the loss card holds them too (a tap still going from the run closed it at once).
+ cardHold=Date.now()+500;
  const list=levels();let i=-1;
  if(typeof d.id==="string")for(let k=0;k<list.length;k++)if(list[k]&&list[k].id===d.id){i=k;break;}
  if(i<0&&Number.isInteger(d.index)&&d.index>=0&&d.index<list.length)i=d.index;
