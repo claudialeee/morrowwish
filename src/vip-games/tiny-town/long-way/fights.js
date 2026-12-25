@@ -110,8 +110,8 @@
   var NUM = {
     qin: { woks: 6, gap: 2200, flight: 1800, gold: 500, early: 400, late: 0, firstEarly: 650, firstLate: 150, lose: 3 },
     lisa: { sheets: 4, warn: 1200, gap: 2000, gapLate: 1600, two: 6, feint: 9, feintAt: 800, pairGap: 500, win: 10, lose: 3 },
-    zhuo: { hold: 6000, drain: 0.05, hit: 0.25, hearts: 3, warnEarly: 1400, warnLate: 1100, pairGap: 800, fake: 6 },
-    ma: { shoves: 3, face: 1400, turn: 1000, back: 1200, hearts: 3 },
+    zhuo: { hold: 6000, drain: 0.05, hit: 0.4, hearts: 3, warnEarly: 1400, warnLate: 1100, pairGap: 800, fake: 6 },
+    ma: { shoves: 3, face: 1400, turn: 1000, back: 1200, hearts: 3, dblWin: 800, dblGap: 400 },
     words: { hearts: 3, drift: 1200 },
     desk: { walk: 8000, throws: 7, warn: 1000, pairFrom: 4, minDiffLane: 800, knock: 1000, hearts: 3 }
   };
@@ -599,7 +599,9 @@
   /* ===== Boss P1 · Ma: shove him while his back is turned to flatter the boss ===== */
   function Ma(assist) {
     var N = NUM.ma, hp = N.hearts + (assist ? 1 : 0), shoves = 0, ph = 'face', t = 0, firstTurn = true, foe, ma, f = {};
-    var face = Math.round(N.face), turn = warnMs(N.turn, assist), back = Math.round(N.back * (assist ? 1.5 : 1));
+    var face = Math.round(N.face), turn = warnMs(N.turn, assist), back = Math.round(N.back * (assist ? 1.5 : 1)), dblWin = Math.round(N.dblWin * (assist ? 1.5 : 1)), second = false;
+    /* after his 2nd shove every bow is a double bow: shove him in both quick windows (the 1.0 s turn telegraph stays) */
+    function win() { return shoves >= N.shoves - 1 ? dblWin : back; }
     f.setup = function () {
       stage.classList.add('tf-boss', 'tf-p1');
       foe = el('tf-foe tf-foe-huang', art('foe_huang')); ma = el('tf-ma', art('foe_ma'), { 'data-hit': 'ma' });
@@ -608,9 +610,9 @@
     function upd() { hud([hearts(hp)]); }
     f.update = function (dt) {
       t += dt;
-      if (ph === 'face' && t >= face) { ph = 'turn'; t = 0; ma.classList.add('turning'); }
+      if (ph === 'face' && t >= (second ? N.dblGap : face)) { ph = 'turn'; t = 0; ma.classList.add('turning'); }
       else if (ph === 'turn' && t >= turn) { ph = 'back'; t = 0; ma.classList.remove('turning'); ma.classList.add('back'); if (firstTurn) { firstTurn = false; say(FOE.huang.maTaunt); guide(FOE.huang.p1Coach, 'tap'); } }
-      else if (ph === 'back' && t >= back) { ph = 'face'; t = 0; ma.classList.remove('back'); }
+      else if (ph === 'back' && t >= win()) { ph = 'face'; t = 0; second = false; ma.classList.remove('back'); }
     };
     f.act = function (on) { if (on) shove(); };
     f.tap = function (what) { if (what === 'ma') shove(); };
@@ -620,7 +622,7 @@
       if (ph === 'back') {
         shoves++; ph = 'face'; t = 0; ma.classList.remove('back'); ma.classList.add('shoved'); after(400, function () { ma.classList.remove('shoved'); });
         if (cur.guide) unguide();
-        if (shoves >= N.shoves) { cur.over = true; finisher(); }
+        if (shoves >= N.shoves - 1) { if (second) { cur.over = true; return finisher(); } second = true; }
       } else { hp--; upd(); ma.classList.add('block'); after(350, function () { ma.classList.remove('block'); }); if (hp <= 0) { cur.over = true; lose(); } }
     }
     f.draw = function () { ma.style.setProperty('--n', String(shoves)); };
