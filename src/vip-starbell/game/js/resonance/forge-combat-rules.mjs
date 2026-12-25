@@ -38,7 +38,7 @@ export function tickForgeState(state,dt,hpFraction,target){
     if(state.attackCooldown===0){
       const sets=[["hammerfall","slag-fan"],["slag-fan","hammerfall","steam-vents"],["steam-vents","hammerfall","slag-fan"]];
       const list=sets[state.phase],kind=list[state.attackIndex++%list.length];
-      const cast={kind,phase:state.phase,remaining:state.phase===2 ? 0.88 : state.phase===1 ? 1.02 : 1.18,
+      const cast={kind,phase:state.phase,remaining:state.phase===2 ? 1.0 : state.phase===1 ? 1.02 : 1.18,/* human pace v2 C2: the critical phase winds up 1 s too (was 0.88) */
         target:target&&Number.isFinite(target.x)&&Number.isFinite(target.y)?{x:target.x,y:target.y}:null};
       state.cast=cast;
       events.push({type:"windup",cast:clone(cast)});

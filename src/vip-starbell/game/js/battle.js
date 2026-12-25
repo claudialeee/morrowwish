@@ -15,6 +15,8 @@ const ULT_COOLDOWN_SECONDS = 18;
 // Global skill-cadence knob: >1 lengthens every Q/E cooldown so skills can't be
 // spammed back-to-back (they were firing a touch too fast). One place to tune.
 const SKILL_CD_MULT = 1.3;
+// VIP human pace v2 (SPEC C2): every enemy attack shows a tell at least this long (battle seconds) before it can hurt.
+const ENEMY_TELL = 1.0;
 // A skill equipped in the BASIC (left-click) slot deals this fraction of the power it
 // would as a Q/E skill — basics are short-cooldown + spammable, so the SAME skill must
 // hit for clearly less when used as a basic than when slotted as a real skill.
@@ -309,7 +311,7 @@ class CaptureBattle {
       { key: 'finish', hl: null,
         zh: '🎉 就是这样！打空野猫的斗志就能收服它。加油！',
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
-        done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
+        done: b => b.t > (b._coachFinishAt || 0) + Math.max(2.6, (window.SBPace?.rt?.({ zh: '🎉 就是这样！打空野猫的斗志就能收服它。加油！', en: 'That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!' }) ?? 2600) / 1000) },
     ];
     /* starbell-9c fix 5 (skill first taught in wild fight 2); story-1: fight 1 now teaches only the dodge. */if(this._guidedGuardian){/* story-1 (DIFFICULTY.md rev 1, bar A): fight 1 teaches one thing, the dodge, then the claw counter the player presses (round 11) */const one=[{...steps[3],zh:touch?'🌀 金圈快碰到小猫时闪避，再点「毛球出击」反击':'🌀 金圈快碰到小猫时按空格闪避，再按 J 反击',en:touch?'🌀 Dodge as the ring nears your cat, then tap Fluff Attack':'🌀 Space to dodge as the ring nears your cat, then J to counter'}];/* story-1 round 11 (director 09:2xZ): one loop, dodge then claw */return {steps:one,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
@@ -327,13 +329,13 @@ class CaptureBattle {
     }
     const step = c.steps[c.i];
     if (!step) return;
-    // Anti-stall: never let a gated step hold the fight hostage. If the player
-    // hasn't satisfied a step within ~12s, auto-advance it so enemies (which are
-    // held during move/attack/skill) resume instead of standing frozen forever.
+    // Steps no longer auto-advance on a timer (human pace H1): the hint stays until the player has done it.
+    // A step the player CANNOT do (its control is hidden in this fight, or the cat has no Skill 1) is satisfied at
+    // once instead (coachStepImpossible), so the enemies the step holds never stay frozen forever.
     c._stepT = (c._stepStarted === c.i) ? (c._stepT || 0) + dt : 0;
     c._stepStarted = c.i;
     // VIP director F2: the guided guardian coach waits for the player; no step auto-advances.
-    if (step.key !== 'finish' && !this._guidedGuardian && c._stepT > (c.short?3.5:12)) { c.i++; c._stepStarted = -1;if(c.i>=c.steps.length){this._coachHighlight=null;this.coach=null;if(window.State&&State.S){State.S.battlePrefs={...(State.S.battlePrefs||{}),manualTutorialSeen:true,tutorialSeen:true};State.save();}} return; }
+    // VIP human pace (ACCEPTANCE H1, A3): no step auto-advances; a hint that teaches an action stays until the player has done it.
     if (step.key === 'finish' && !c._finishStamped) { this._coachFinishAt = this.t; c._finishStamped = true; }
     // show the coaching line + highlight the relevant control
     const en = window.MorrowwishI18n?.get?.() !== 'zh';
@@ -353,8 +355,8 @@ class CaptureBattle {
       }
     }
     if (this._coachNeedRelease && !this.game.mouse?.down) this._coachNeedRelease = false;
-    // advance when the player completes the step
-    if(step.done(this)){
+    // advance when the player completes the step (or cannot: see coachStepImpossible)
+    if(step.done(this)||this.coachStepImpossible(step)){
       if(step.key==='move'){this._coachAttacked=0;this._coachNeedRelease=!!this.game.mouse?.down;}/* starbell-8 item 4: one hold never finishes two lessons */
       if(step.key==='attack'){this._coachUsedSkill=false;this._coachDodged=false;}
       c.i++;
@@ -372,6 +374,18 @@ class CaptureBattle {
 
   // Early coach steps (move/attack/skill) keep enemies from firing so a first-
   // timer can learn the controls unpressured. Returns true while enemies hold.
+  // Code review r1 #1 (human pace): with no anti-stall timer, a step whose action is impossible must not hold the fight.
+  coachStepImpossible(step) {
+    if (!step) return false;
+    const me = this.me && this.me();
+    if (step.key === 'skill' && (!me || !me.qSkill)) return true;          // no Skill 1 to tap
+    if (step.key === 'skill' && this._guidedGuardian && this._firstSafe) return true;   // skillQ refuses the player's cat here
+    if (step.hl && typeof document !== 'undefined') {
+      const el = document.getElementById(step.hl);
+      if (!el || el.hidden || (el.getClientRects && !el.getClientRects().length)) return true;   // the control is not on screen
+    }
+    return false;
+  }
   coachHoldsEnemies() {
     const c = this.coach; if (!c) return false;
     const k = c.steps[c.i]?.key;
@@ -2016,7 +2030,7 @@ class CaptureBattle {
     if(d<=reach)return false;if(quiet)return true;const now=performance.now()/1000;if(now-(this._rangeCueAt||-9)<1.5)return true;this._rangeCueAt=now;this._rangeCues=(this._rangeCues||0)+1;
     this.vfx?.ring?.(f.x,f.y,{r0:reach,vr:0,life:.9,color:'#ffd36b',width:3});
     const far=window.MorrowwishI18n?.get?.()!=='zh'?'Too far: get closer':'太远：走近一点';this.vfx?.text?.(f.x,f.y-58,far,'#fff1b8',18);
-    /* director 18:03Z line 1: the refusal is named on the attack button too */const nm=document.querySelector('#mv-basic .mv-name'),short=window.MorrowwishI18n?.get?.()!=='zh'?'Too far':'太远';if(nm&&nm.textContent!==short){const old=nm.textContent;nm.textContent=short;clearTimeout(this._rangeBtnT);this._rangeBtnT=setTimeout(()=>{if(nm.textContent===short)nm.textContent=old;},1200);}
+    /* director 18:03Z line 1: the refusal is named on the attack button too */const nm=document.querySelector('#mv-basic .mv-name'),short=window.MorrowwishI18n?.get?.()!=='zh'?'Too far':'太远';if(nm&&nm.textContent!==short){const old=nm.textContent;nm.textContent=short;clearTimeout(this._rangeBtnT);this._rangeBtnT=setTimeout(()=>{if(nm.textContent===short)nm.textContent=old;},Math.max(1200,window.SBPace?.rt?.(short)??2500));/* VIP human pace (T5): the label stays its reading time */}
     return true;
   }
 
@@ -4077,7 +4091,7 @@ class CaptureBattle {
     const nm=window.CatBondI18n?.translate?.(skill.name)||skill.name;
     let txt=(skill.name?nm+'  ':'')+'-'+Math.round(total);
     if(kos>0) txt+=(en?'   KO ×':'   收服×')+kos;
-    this._ultResultBanner=kos>0?2.0:1.4; this._ultResultText=txt; this._ultResultColor=color;
+    this._ultResultText=txt; this._ultResultColor=color; this._sbBanner('ultResult', kos>0?2.0:1.4);
     // Consequence-scaled juice + cinematic pacing.
     const big=kos>=2|| (hits>=3);
     this.shakeT=Math.max(this.shakeT, big?0.75:hits>0?0.5:0.3);
@@ -4333,7 +4347,7 @@ class CaptureBattle {
     // button pulse) so players actually press R. (Playtest P2: 0 ults fired in 8
     // battles because reaching 100 was silent.) Once per battle.
     if (before < 100 && this.ult >= 100 && !this._ultAnnounced) {
-      this._ultAnnounced = true; this._ultReadyBanner = 1.4;   // #ult-btn already pulses via .ready in updateBattleUI
+      this._ultAnnounced = true; this._sbBanner('ultReady', 1.4);   // #ult-btn already pulses via .ready in updateBattleUI
       this._ultReadyT = 0;                                     // start the unused-timer for re-arm + failsafe
       window.MorrowwishAudio?.effect?.('ready');
     }
@@ -4346,8 +4360,8 @@ class CaptureBattle {
     if(this.ult<100){ this._ultReadyT=0; this._ultRemindT=0; return; }
     this._ultReadyT=(this._ultReadyT||0)+dt;        // total idle-while-ready (drives the failsafe)
     this._ultRemindT=(this._ultRemindT||0)+dt;      // cadence counter for re-flashing the prompt
-    if(this._ultRemindT>=3 && this._ultReadyBanner<=0 && !(this.ultCd>0)){     // re-arm the prompt periodically
-      this._ultReadyBanner=1.2; this._ultRemindT=0;
+    if(this._ultRemindT>=6 && this._ultReadyBanner<=0 && this._sbBannerCur!=='ultReady' && !(this.ultCd>0)){     // re-arm the prompt, no sooner than every 6 s (VIP human pace T4)
+      this._sbBanner('ultReady', 1.2); this._ultRemindT=0;
       window.MorrowwishAudio?.effect?.('ready');
     }
     // starbell-9b review r1 #1 / r2 #1: the region-1 loop fights price the full meter (finish pick, banking), so the reminder flashes but the idle auto-cast never spends it
@@ -4924,8 +4938,52 @@ class CaptureBattle {
   }
 
   // ---------------- update ----------------
+  // VIP human pace (A4): story dialogue, a story page or a cinematic on screen holds the fight (checked at most every 150 ms).
+  sbStoryHold() {
+    const P=window.SBPace;if(!P?.storyOpen)return false;const t=performance.now();
+    if(t-(this._sbStoryAt||-1e9)>150){this._sbStoryAt=t;this._sbStory=!!P.storyOpen();}
+    return this._sbStory;
+  }
+  // VIP human pace (ACCEPTANCE T4, A3/A6): canvas banners stay at least their reading time and show one at a time.
+  _sbBannerText(key) {
+    const en=window.MorrowwishI18n?.get?.()!=='zh';
+    if(key==='capture')return en?'FINISH IT!':'收服它！';
+    if(key==='ultReady')return this.game?.keyless||window.__game?.keyless?(en?'⚡ Ultimate ready · tap':'⚡ 必杀就绪 · 点按释放'):(en?'⚡ ULTIMATE READY — press R':'⚡ 必杀就绪 — 按 R 释放');
+    if(key==='ultResult')return this._ultResultText||'';
+    if(key==='stall')return en?'Use a SKILL (Q/E) to break its guard!':'用技能 (Q/E) 破防才能收服！';
+    return '';
+  }
+  _sbBanner(key, minSec) {
+    const fields={capture:'_captureBanner',ultReady:'_ultReadyBanner',ultResult:'_ultResultBanner',stall:'_stallBanner'};
+    const f=fields[key];if(!f)return;
+    if(this._sbBannerCur===key){const sec=Math.max(minSec||0,(window.SBPace?.rt?.(this._sbBannerText(key))??2500)/1000);this[f]=sec;this[f+'Max']=sec;window.SBPace?.claim?.('banner',sec*1000);return;}
+    this._sbBannerQ=this._sbBannerQ||[];if(!this._sbBannerQ.some(q=>q.key===key))this._sbBannerQ.push({key,minSec});
+    this._sbPumpBanner();
+  }
+  _sbPumpBanner() {
+    const q=this._sbBannerQ;if(this._sbBannerCur||!q?.length||this.captureSeq)return;
+    /* code review r1 #2: a queued "Ultimate ready" whose ult was already used (meter under 100) is stale: drop it, never show it late */
+    if(this.ult<100)for(let k=q.length-1;k>=0;k--)if(q[k].key==='ultReady')q.splice(k,1);
+    if(!q.length)return;
+    /* "Ultimate ready" is only drawn when the button can be used and no lesson, lunge warning or finish pick is up; it waits, the others go first */
+    const blocked=k=>k==='ultReady'&&(this.ultCd>0||this.coach||this._vipLungeOpen||this._fp?.open);
+    const i=q.findIndex(x=>!blocked(x.key));if(i<0)return;
+    const P=window.SBPace,next=q[i],sec=Math.max(next.minSec||0,(P?.rt?.(this._sbBannerText(next.key))??2500)/1000);
+    if(P?.claim&&!P.claim('banner',sec*1000+120))return;
+    q.splice(i,1);const f={capture:'_captureBanner',ultReady:'_ultReadyBanner',ultResult:'_ultResultBanner',stall:'_stallBanner'}[next.key];
+    this._sbBannerCur=next.key;this[f]=sec;this[f+'Max']=sec;
+  }
+  _sbTickBanners(dt) {
+    const f={capture:'_captureBanner',ultReady:'_ultReadyBanner',ultResult:'_ultResultBanner',stall:'_stallBanner'};
+    for(const k in f)if(this[f[k]]>0)this[f[k]]-=dt;
+    const cur=this._sbBannerCur;if(cur&&!(this[f[cur]]>0)){this._sbBannerCur=null;window.SBPace?.release?.('banner');}
+    else if(cur)window.SBPace?.claim?.('banner',250);/* banners run on battle time (tempo, slow motion), so the slot is held frame by frame while one shows */
+    this._sbPumpBanner();
+  }
+
   update(dt) {
     if (this.done) return;
+    if (this._sbTextHold || this.sbStoryHold()) return;
     const realDt = dt;                 // unscaled frame time for cinematic timers
     if(this.coach)this.coachSeconds+=dt;
     this.ultCd=Math.max(0,this.ultCd-dt); // real frame time, before simulation slowdown
@@ -5174,7 +5232,7 @@ class CaptureBattle {
         this._stallT = (this._stallT || 0) + dt;
       } else { this._stallT = Math.max(0, (this._stallT || 0) - dt * 2); }
       this._stalled = this._stallT > 5;
-      if (this._stalled) this._stallBanner = 1.2;         // drawn + pulses the skill buttons
+      if (this._stalled && this._sbBannerCur!=='stall' && !(this._sbBannerQ||[]).some(q=>q.key==='stall')) this._sbBanner('stall', 1.2);         // drawn + pulses the skill buttons
       // Hard backstop: the CLOSING ramp (45→70s) escalates both sides so a winnable fight
       // resolves by combat first; this is only the catch for a true stalemate (can't kill it,
       // not dying either). Pushed to ~85s so the escalation gets its full window, and framed as
@@ -5211,12 +5269,19 @@ class CaptureBattle {
       // Makes melee range genuinely dangerous — you can't just stand in the pack.
       if (e.swipeCd > 0) e.swipeCd -= dt;
       if (!coachHold && !(e._beamRoot>0) && e.swipeCd <= 0) {
-        for (const tf of this.team) {
-          if (!tf.alive || tf.inv > 0) continue;
-          if (Math.hypot(tf.x - e.x, tf.y - e.y) < (e.r || 20) + (tf.r || 20) + 8) {
-            this.resolveHit(tf, 'wild', { element: e.element }, e.dmg * 0.9, (e.x + tf.x) / 2, (e.y + tf.y) / 2);
-            e.swipeCd = 0.8; this.vfx.slash(tf.x, tf.y, Math.atan2(tf.y - e.y, tf.x - e.x), '#ff6b8a', 40, 0.9);
-            break;
+        // C2: the claw is raised (a ring closes round the wild cat) for ENEMY_TELL s while a cat stays in reach;
+        // only a cat still in reach when it closes is clawed, so stepping away in time is always safe.
+        const inReach = tf => tf.alive && Math.hypot(tf.x - e.x, tf.y - e.y) < (e.r || 20) + (tf.r || 20) + 8;
+        if (!this.team.some(inReach)) e._swipeTell = 0;
+        else {
+          e._swipeTell = (e._swipeTell || 0) + dt;
+          if (e._swipeTell >= ENEMY_TELL) {
+            for (const tf of this.team) {
+              if (!inReach(tf) || tf.inv > 0) continue;
+              this.resolveHit(tf, 'wild', { element: e.element }, e.dmg * 0.9, (e.x + tf.x) / 2, (e.y + tf.y) / 2);
+              e.swipeCd = 0.8; e._swipeTell = 0; this.vfx.slash(tf.x, tf.y, Math.atan2(tf.y - e.y, tf.x - e.x), '#ff6b8a', 40, 0.9);
+              break;
+            }
           }
         }
       }
@@ -5234,9 +5299,9 @@ class CaptureBattle {
         e.poiseComboHits=0;e.poiseLastHitAt=-99;
       }
       const canAct = this.tickStatus(e, dt);          // DoT + CC; false = frozen this frame
-      if (coachHold) { e.pose = 'idle'; e.telegraph = 0; }   // tutorial: hold fire
+      if (coachHold) { e.pose = 'idle'; e.telegraph = 0; e._wind = null; e._swipeTell = 0; }   // tutorial: hold fire (and drop any pending wind-up)
       else if (e.alive && canAct) this.updateEnemyAI(dt, e, me);
-      else if (e.alive) { e.pose = 'idle'; e.telegraph = 0; }  // frozen: drop any windup, stand still
+      else if (e.alive) { e.pose = 'idle'; e.telegraph = 0; e._wind = null; e._swipeTell = 0; }  // frozen: drop any windup, stand still
     }
 
     // ---- 对波: opposing projectiles clash mid-field (signature 羁绊之旅 feel) ----
@@ -5371,13 +5436,10 @@ class CaptureBattle {
       this.shakeT = Math.max(this.shakeT, 0.15);
       const low = live.find(e => e.hp / e.maxhp < 0.28);
       if (low) this.vfx.ring(low.x, low.y, { r0: 10, vr: 420, life: 0.5, color: '#ffd36b', width: 7 });
-      this._captureBanner = 1.2;
+      this._sbBanner('capture', 1.2);
       window.MorrowwishAudio?.effect?.('ready');
     }
-    if (this._captureBanner > 0) this._captureBanner -= dt;
-    if (this._ultReadyBanner > 0) this._ultReadyBanner -= dt;
-    if (this._ultResultBanner > 0) this._ultResultBanner -= dt;
-    if (this._stallBanner > 0) this._stallBanner -= dt;
+    this._sbTickBanners(dt);
     const packN = this.enemies.length;
     // Each control scheme gets its own legible instruction. Mobile users
     // should never be told to use a mouse or Space key.
@@ -5415,7 +5477,12 @@ class CaptureBattle {
   // Begin the warm capture sequence over the last downed wild cat.
   startCaptureSeq() {
     const e = this._lastDropped || this.enemies[this.enemies.length - 1];
-    this.captureSeq = { t: 1.35, max: 1.35, x: e ? e.x : this.W / 2, y: e ? e.y : this.H / 2,
+    // VIP human pace (T4): the TAMED banner (and its CLUTCH line) is read before the fight finishes; it replaces any other banner.
+    const en0 = window.MorrowwishI18n?.get?.() !== 'zh', clutch0 = (this._minTeamHpDip != null && this._minTeamHpDip < 0.15);
+    const seqT = Math.max(1.35, (window.SBPace?.rt?.((en0 ? 'TAMED!' : '收服成功！') + (clutch0 ? (en0 ? ' CLUTCH!' : '险胜！') : '')) ?? 2500) / 1000);
+    this._sbBannerQ = []; if (this._sbBannerCur) { const f = {capture:'_captureBanner',ultReady:'_ultReadyBanner',ultResult:'_ultResultBanner',stall:'_stallBanner'}[this._sbBannerCur]; if (f) this[f] = 0; this._sbBannerCur = null; window.SBPace?.release?.('banner'); }
+    window.SBPace?.claim?.('banner', seqT * 1000);
+    this.captureSeq = { t: seqT, max: seqT, x: e ? e.x : this.W / 2, y: e ? e.y : this.H / 2,
       sp: e ? e.sp : null, cat: e };
     if (e) { e.pose = 'idle'; e.captured = true; }     // it sits down, no longer hostile
     // CLUTCH beat (playtest P0): if the fight's lowest team-HP dip went below CLUTCH_DIP, this win was
@@ -5436,7 +5503,7 @@ class CaptureBattle {
     // converging warm ring pulling the cat "home"
     if (Math.random() < dt * 14) this.vfx.ring(s.x, s.y, { r0: 44 * (1 - k) + 8, vr: -120, life: 0.4, color: '#ffd36b', width: 3 });
     if (Math.random() < dt * 9) this.spawnBurst(s.x + (Math.random() * 40 - 20), s.y - 10, '❤', '#ff9bb4', 1);
-    if (s.t === 0) { this.captureSeq = null; window.MorrowwishAudio?.effect?.('combat_win'); this.finish(true); }
+    if (s.t === 0) { this.captureSeq = null; window.SBPace?.release?.('banner'); window.MorrowwishAudio?.effect?.('combat_win'); this.finish(true); }
   }
 
   nearestEnemy(x, y) {
@@ -5655,6 +5722,10 @@ class CaptureBattle {
       if (e.telegraph <= 0) { this.unleashEnemySpecial(e, me); }   // lock auto-clears next frame (recomputed)
       return;
     }
+    // C2 (SPEC-human-pace v2): a basic shot or a rotation skill winds up first. It is released only once the tell
+    // has shown long enough that tell + the shot's flight to the target is at least ENEMY_TELL (no flight credit
+    // for beams, claws, dashes and bursts, so they wind up the full second). The ring drawn round the enemy is the tell.
+    if (e._wind && this.releaseEnemyWind(e, me, dt)) return;
     e.special -= dt;
     // CHARGE the SPECIAL meter from 0 → 100 (each enemy its own, like the player's ult). Rate is
     // derived from the old specialCd so cadence is preserved once charged: a cat that used to re-fire
@@ -5726,7 +5797,7 @@ class CaptureBattle {
         this._novaLock = 1;                                   // pack cast-lock: others keep basic-firing
         // the heavy winds up longer (readable) than ordinary specials; the charged ult is the
         // longest/most readable wind-up of all (a clear "burst it or brace" moment).
-        e.telegraph = (kind === 'enemyUlt' ? 1.7 : kind === 'smash' ? 1.4 : Math.min(1.2, 0.8 + e.rIdx * 0.1)) * (this.aiReact || 1);
+        e.telegraph = Math.max(ENEMY_TELL, (kind === 'enemyUlt' ? 1.7 : kind === 'smash' ? 1.4 : Math.min(1.2, 0.8 + e.rIdx * 0.1)) * (this.aiReact || 1));   // C2: never under 1 s, even when aiReact speeds it up
         e.telegraphMax = e.telegraph;
         // INTERRUPT WINDOW: the heavy casts (nova + smash + the charged ult) can be CANCELLED if
         // you burst the enemy hard enough during the windup — a read-and-punish, not just a dodge.
@@ -5768,9 +5839,19 @@ class CaptureBattle {
         // never fire a reflectable shot into a cat's reflect wall (bounces back as self-damage)
         if ((sk.kind === 'projectile' || sk.kind === 'beam' || sk.kind === 'chain') &&
             (this.reflectCovers(me, e.x, e.y) || this.wallBlockingLine(e.x, e.y, me.x, me.y, 'wild'))) continue;
-        this.castEnemySkill(e, me, sk);
         e.skillCd[s] = Math.max(2.4, sk.cd || 3);              // honour the skill's own cd, floored
-        e._castSlow = sk.castSlow || 0.6;                       // 后遗症: a readable/punishable recovery
+        // C2: the skill winds up a full tell, then is cast at whoever is the target at release
+        e._wind = { t: 0, kind: 'skill', speed: 0, color: this.elemColor(sk.element || e.element), fire: tgt => {
+          // code review r1 #3: the cast lands 1 s after it was chosen, maybe at a switched target, so the same
+          // reach, reflect-wall and wall checks run again at release; a shot that would now bounce or hit a wall is dropped
+          if (!tgt || !tgt.alive) return;
+          if (Math.hypot(tgt.x - e.x, tgt.y - e.y) > this.skillEngageReach(sk, 169) + 40) return;
+          if ((sk.kind === 'projectile' || sk.kind === 'beam' || sk.kind === 'chain') &&
+              (this.reflectCovers(tgt, e.x, e.y) || this.wallBlockingLine(e.x, e.y, tgt.x, tgt.y, 'wild'))) return;
+          this.castEnemySkill(e, tgt, sk);
+          e._castSlow = sk.castSlow || 0.6;                     // 后遗症: a readable/punishable recovery
+        } };
+        this.releaseEnemyWind(e, me, 0);
         return;                                                 // one action this frame
       }
     }
@@ -5795,6 +5876,26 @@ class CaptureBattle {
       e.fireCd = Math.max(0.38, e.fireRate * (1 - e.aggro * 0.35)) * (e.slowed ? 1.8 : 1) * manualEase;   // +floor; 感电降攻速
       // Lead at the ACTUAL projectile speed so the intercept solution matches flight.
       const shotSpeed = 200 + e.rIdx * 34;
+      // C2: wind up first (a far shot whose flight alone is 1 s+ leaves at once); aim is solved at release
+      e._wind = { t: 0, kind: 'basic', speed: shotSpeed, color: this.elemColor(e.element), fire: tgt => this.fireEnemyBasic(e, tgt, shotSpeed) };
+      this.releaseEnemyWind(e, me, 0);
+    }
+  }
+
+  // C2: advance a pending wind-up; true while it is still winding (the enemy takes no other action).
+  releaseEnemyWind(e, me, dt) {
+    const W = e._wind; if (!W) return false;
+    W.t += dt;
+    if (!me || !me.alive) me = this.nearestEnemyTeamCat(e);
+    if (!me) { e._wind = null; return false; }
+    const flight = W.speed ? Math.hypot(me.x - e.x, me.y - e.y) / W.speed : 0;
+    if (W.t >= ENEMY_TELL - flight) { e._wind = null; W.fire(me); return false; }
+    return true;
+  }
+
+  // The enemy basic shot itself (moved out of updateEnemyAI unchanged so the wind-up can release it).
+  fireEnemyBasic(e, me, shotSpeed) {
+    {
       let lead = this.leadAngle(e, me, shotSpeed);
       if (e.blinded) lead += (this.rng() - 0.5) * 1.2;                    // 失明→乱射
       const wc = this.elemColor(e.element);
@@ -7225,6 +7326,12 @@ class CaptureBattle {
       // Telegraph warning — distinct shapes so the player can read the threat:
       //   nova    = a RADIAL ring that fills as it charges (dodge outward / away)
       //   barrage = a DIRECTIONAL cone along the aim (dodge sideways out of the line)
+      // C2 tell for a basic shot / rotation skill wind-up and the raised claw: a ring that closes as the attack nears
+      if (e._wind || e._swipeTell > 0) {
+        const k = Math.min(1, (e._wind ? e._wind.t : e._swipeTell) / ENEMY_TELL);
+        ctx.save(); ctx.globalAlpha = 0.45 + 0.45 * k; ctx.strokeStyle = (e._wind && e._wind.color) || '#ff6b8a'; ctx.lineWidth = 3 + 2 * k;
+        ctx.beginPath(); ctx.arc(e.x, e.y, (e.r || 20) + 22 - 12 * k, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
       if (e.telegraph > 0) {
         const k = Math.max(0, Math.min(1, 1 - e.telegraph / (e.telegraphMax || 0.8)));  // 0→1 charge
         const pulse = 0.45 + 0.4 * Math.abs(Math.sin(this.t * 14));
@@ -7556,9 +7663,9 @@ class CaptureBattle {
 
     // Capture-ready finisher banner (one-time pop when a wild cat enters subdue range).
     if(this._captureBanner>0){
-      const k=Math.min(1,this._captureBanner/1.2),pop=1+0.2*Math.sin((1-k)*Math.PI);
+      const k=Math.min(1,this._captureBanner/(this._captureBannerMax||1.2)),pop=1+0.2*Math.sin(Math.min(1,(1-k)*(this._captureBannerMax||1.2)/1.2)*Math.PI);
       const en=window.MorrowwishI18n?.get?.()!=='zh';
-      ctx.save(); ctx.globalAlpha=Math.min(1,k*1.3); ctx.textAlign='center';
+      ctx.save(); ctx.globalAlpha=Math.min(1,this._captureBanner/.35); ctx.textAlign='center';
       ctx.font='900 '+((this.game.isTouch?26:36)*pop)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
       ctx.fillStyle='#ffd36b'; ctx.shadowColor='#ff9b3c'; ctx.shadowBlur=18;
       ctx.fillText(en?'FINISH IT!':'收服它！',W/2,this.topMargin+70);
@@ -7605,7 +7712,7 @@ class CaptureBattle {
     // Ult-ready announcement banner (one-time when the meter first fills).
     // Scorer B afa36e3f #5: never say "ready" while the Ultimate button still shows a cooldown.
     if(this._ultReadyBanner>0&&!(this.ultCd>0)&&!this.coach&&!this._vipLungeOpen&&!this._fp?.open){/* starbell-10c item 4: not over the finish pick *//* director 17686126 #3: no "Ultimate ready" before lesson 4/4 ends */
-      const k=Math.min(1,this._ultReadyBanner/1.4);
+      const k=Math.min(1,this._ultReadyBanner/.35);
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.4); ctx.textAlign='center';
       ctx.font='900 '+(this.game.isTouch?22:30)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
@@ -7618,9 +7725,9 @@ class CaptureBattle {
     }
     // Ultimate RESULT banner — scaled to what the ult actually did (total dmg + KOs).
     if(this._ultResultBanner>0){
-      const span=this._ultResultText.includes('×')||this._ultResultText.includes('KO')?2.0:1.4;
-      const k=Math.min(1,this._ultResultBanner/span),pop=1+0.18*Math.sin((1-k)*Math.PI);
-      ctx.save(); ctx.globalAlpha=Math.min(1,k*1.5); ctx.textAlign='center';
+      const span=this._ultResultBannerMax||(this._ultResultText.includes('×')||this._ultResultText.includes('KO')?2.0:1.4);
+      const k=Math.min(1,this._ultResultBanner/span),pop=1+0.18*Math.sin(Math.min(1,(1-k)*span/1.4)*Math.PI);
+      ctx.save(); ctx.globalAlpha=Math.min(1,this._ultResultBanner/.35); ctx.textAlign='center';
       ctx.font='900 '+((this.game.isTouch?24:34)*pop)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
       ctx.fillStyle=this._ultResultColor; ctx.shadowColor=this._ultResultColor; ctx.shadowBlur=20;
       ctx.fillText(this._ultResultText,W/2,this.topMargin+104);
@@ -7628,7 +7735,7 @@ class CaptureBattle {
     }
     // MASH-STALL teach banner: tell a basic-only player to use a skill to break guard.
     if(this._stallBanner>0){
-      const k=Math.min(1,this._stallBanner/1.2),pulse=0.6+0.4*Math.abs(Math.sin(this.t*6));
+      const k=Math.min(1,this._stallBanner/.35),pulse=0.6+0.4*Math.abs(Math.sin(this.t*6));
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       ctx.save();ctx.globalAlpha=Math.min(1,k*1.5)*pulse;ctx.textAlign='center';
       ctx.font='900 '+(this.game.isTouch?20:27)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';

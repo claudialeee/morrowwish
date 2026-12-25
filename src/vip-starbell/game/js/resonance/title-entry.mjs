@@ -25,15 +25,14 @@ function openContext(owner){
  for(const b of [play,skip]){b.type="button";b.style.cssText="display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;min-height:44px;padding:5px 10px;border:1px solid #bba780;border-radius:9px;font:inherit;font-size:14px;line-height:1.25;color:#443b2d;background:#fff3dc;max-width:100%;white-space:normal";}
  play.style.background="#536b4d";play.style.color="#fff";row.append(play,skip);
  const arts=[["opening-star-bell","star-bell"],["opening-split-tongue","broken-bell-tongue"]].map(([id,f])=>slotImage(id,"width:min(220px,60vw);margin:4px auto 0;border-radius:10px")||existingArt(f,"width:min(220px,60vw);margin:4px auto 0;border-radius:10px"));/* story-1 OPENING-30S (director 06:30Z item 4): until the painted slots land, the cards show the existing prologue art */
- const fuse=document.createElement("div");fuse.setAttribute("aria-hidden","true");fuse.dataset.introFuse="1";fuse.style.cssText="height:3px;margin:8px auto 0;width:min(220px,70%);border-radius:2px;background:#cdbb9655;overflow:hidden";
- const fuseFill=document.createElement("div");fuseFill.style.cssText="height:100%;width:0;background:#e9b96b";fuse.append(fuseFill);
- root.append(title,...arts.filter(Boolean),body,row,fuse);
+ root.append(title,...arts.filter(Boolean),body,row);
  const bell=document.createElement("img");bell.src=new URL("../../assets/npc/props/bell-sunlit.webp",import.meta.url).href;bell.alt="";bell.style.cssText="width:26px;height:28px;max-width:26px;max-height:28px;flex:none;object-fit:contain;pointer-events:none";play.prepend(bell);
  const label=document.createElement("span");play.append(label);
  // GAMEPLAY-PLAN (b): the first screen is the playable bell (verb 1 on a glowing target, about 1 s after Play).
  // The two lore cards (0, 1) are not shown in the first minute; their lines stay here for the story book.
  let step=0/* story-1 OPENING-30S (director 06:30Z): the two story cards come back first, so the title promise is kept by 0:06 */,answered=false,busy=false,disposed=false,timers=[],autoT=0,autoAnim=null,glow=null,hintEl=null;
- /* starbell-10 (plan row 1, A1/A2): the two story cards turn by themselves in 1.8 s each, so the bell is the first input before 5 s, with 17 Han characters / 12 words before it */const AUTO=[2200,2200,0,2500]; // ms a card stays before it turns by itself; 0 = waits for the player (the bell)
+ /* human pace (SPEC A1, PA 12-24; replaces starbell-10 plan row 1): no card turns by itself. Each one waits for a tap on its button, and a tap in the
+    first 0.5 s after a card shows does not count (A2), so the tap that turned one card cannot skip the next */let shownAt=0;const paceOk=()=>performance.now()-shownAt>=(window.SBPace?.GUARD??500);
  const later=(fn,ms)=>timers.push(window.setTimeout(()=>{if(!disposed&&owner===window.State.S)fn();},ms));
  function render(){
   const card=answered?3:step;
@@ -44,21 +43,18 @@ function openContext(owner){
   skip.textContent=tr("跳过","Skip");skip.hidden=card===2;bell.hidden=card!==2;bell.style.width=bell.style.maxWidth=card===2?"56px":"26px";bell.style.height=bell.style.maxHeight=card===2?"60px":"28px";
   play.style.minHeight=card===2?"88px":"44px";play.style.minWidth=card===2?"160px":"";play.style.fontSize=card===2?"18px":"14px";
   glow?.cancel?.();glow=card>=2?play.animate?.(/* starbell-10 (scorer B 9d zh 003): the next tap after the far answer glows too */[{boxShadow:"0 0 0 0 #e9b96bcc"},{boxShadow:"0 0 0 14px #e9b96b00"}],{duration:1200,iterations:Infinity}):null;arts.forEach((a,i)=>{if(a)a.style.display=card===i?"block":"none";});
-  root.style.background=card<2?"#2c2635f5":"#fff8e9f5";root.style.color=title.style.color=body.style.color=card<2?"#f6ecd8":"#443b2d";arm(card);}
- // Each card turns by itself after AUTO[card] ms; the thin bar under the buttons shows when.
- function arm(card){clearTimeout(autoT);autoAnim?.cancel?.();fuseFill.style.width="0";fuse.hidden=!AUTO[card];if(busy||disposed||!AUTO[card])return;
-  const ms=AUTO[card];autoAnim=fuseFill.animate?.([{width:"0%"},{width:"100%"}],{duration:ms,fill:"forwards"})||null;
-  autoT=window.setTimeout(()=>{if(!disposed&&owner===window.State.S&&!busy&&!root.hidden)play.onclick();},ms);timers.push(autoT);}
+  root.style.background=card<2?"#2c2635f5":"#fff8e9f5";root.style.color=title.style.color=body.style.color=card<2?"#f6ecd8":"#443b2d";if(lastCard!==card){lastCard=card;shownAt=performance.now();}}
+ let lastCard=-1;
  // The last card (or Skip) hands over to the opening duel when one is waiting; its end closes the cards.
- function finish(){const duel=window.StarbellOpeningDuel;hintEl?.remove();clearTimeout(autoT);autoAnim?.cancel?.();
+ function finish(){const duel=window.StarbellOpeningDuel;hintEl?.remove();
   if(duel?.wanted?.()&&!root.dataset.duelStarted){root.dataset.duelStarted="1";root.hidden=true;duel.run(root,dispose);return;}dispose();}
- function dispose(){if(disposed)return;disposed=true;timers.forEach(clearTimeout);hintEl?.remove();root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.removeEventListener("pagehide",dispose);if(active?.dispose===dispose)active=null;}
+ function dispose(){if(disposed)return;disposed=true;window.SBPace?.closed?.();timers.forEach(clearTimeout);hintEl?.remove();root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.removeEventListener("pagehide",dispose);if(active?.dispose===dispose)active=null;}
  function pulse(x,y,colour){const p=document.createElement("div");p.setAttribute("aria-hidden","true");p.style.cssText="position:absolute;left:"+x+"%;top:"+y+"%;width:40px;height:40px;border:3px solid "+colour+";border-radius:50%;pointer-events:none;z-index:59;transform:translate(-50%,-50%)";stage.append(p);const a=p.animate?.([{opacity:1,transform:"translate(-50%,-50%) scale(.5)"},{opacity:0,transform:"translate(-50%,-50%) scale(3)"}],{duration:650});if(a)a.finished.then(()=>p.remove(),()=>p.remove());else p.remove();later(()=>p.remove(),800);}
  /* starbell-10 item 13 (scorer B 9d zh 003): the faint ring where the answer came from gets a hand and 「点它」; tapping it goes on, like the button */
  function ringHint(){if(disposed||stage.querySelector(".sb-ring-hint"))return;const h=document.createElement("button");h.type="button";h.className="sb-ring-hint";h.textContent="👆 "+tr("点它","Tap it");h.style.cssText="position:absolute;left:72%;top:46%;transform:translate(-30%,30%);z-index:61;min-width:44px;min-height:44px;padding:6px 12px;border-radius:22px;border:2px solid #e9b96b;background:#fff8e9;color:#443b2d;font:700 15px/1.2 inherit;box-shadow:0 2px 8px #0004";h.animate?.([{transform:"translate(-30%,30%) scale(1)"},{transform:"translate(-30%,30%) scale(1.08)"},{transform:"translate(-30%,30%) scale(1)"}],{duration:1000,iterations:Infinity});h.onclick=()=>{h.remove();finish();};stage.append(h);hintEl=h;}
- play.onclick=()=>{if(answered){finish();return;}if(busy||disposed)return;
+ play.onclick=()=>{if(!paceOk())return;if(answered){finish();return;}if(busy||disposed)return;
   if(step<2){step++;render();play.focus();return;}
-  busy=true;play.disabled=true;clearTimeout(autoT);autoAnim?.cancel?.();glow?.cancel?.();
+  busy=true;play.disabled=true;glow?.cancel?.();
   // One shake, two notes: the near call, then the far answer from across the garden. The card answers at once.
   /* starbell-9c (scorer B 9b fix 5): one tap is the whole shake; the button says so and the card names the answer when it comes */body.hidden=false;body.textContent=tr("叮——（摇一下就够了）","Ding! (One ring is enough)");label.textContent=tr("听……","Listen…");play.animate?.([{transform:"scale(1)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],{duration:260});
   window.MorrowwishAudio?.note?.(392,.26,.13);pulse(46,62,"#e9b96b");pulse(46,62,"#fff3dc");
@@ -66,6 +62,8 @@ function openContext(owner){
   later(()=>{answered=true;busy=false;play.disabled=false;render();play.focus();ringHint();},1100);
  };
  skip.onclick=finish;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();finish();}};
+ /* human pace v2 C4: a tap anywhere on a story card turns it, like its button (same 0.5 s guard); the bell card (step 2, not yet answered) waits for the bell itself */
+ root.addEventListener("click",e=>{if(e.target.closest?.("button,a"))return;if(!answered&&step===2)return;play.onclick();});
  stage.append(root);active={dispose};window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();play.focus();
 }
 export async function startCanonicalOpening(game,{onWorld}={}){

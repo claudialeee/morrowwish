@@ -111,7 +111,7 @@ export function buildCanonicalScene({view,campaign,manifest,staging=false,openin
     for(let i=0;i<frames.length;i++){const f=frames[i];frames[i]={...f,image:'assets/core-art-remaster/story/b04-reunion.webp',transitionMs:250,camera:{from:{x:0,y:0,scale:1},to:{x:0,y:0,scale:1}},waitForInput:true};}
     frames.unshift(first);
   }
-  return {ok:true,scene:{id:scene.id,sourceSceneId:scene.id.split(':')[1],title:scene.id==='prologue:P-02'?{zh:'抉择',en:'The Choice'}:scene.title,chapter:{zh:'星铃回响',en:'Echoes of the Starbell'},mode:'auto',allowSkip:scene.id!=='starfall:F-05',frames}};
+  return {ok:true,scene:{id:scene.id,sourceSceneId:scene.id.split(':')[1],title:scene.id==='prologue:P-02'?{zh:'抉择',en:'The Choice'}:scene.title,chapter:{zh:'星铃回响',en:'Echoes of the Starbell'},mode:'manual'/* human pace A1: story lines wait for a tap */,allowSkip:scene.id!=='starfall:F-05',frames}};
 }
 
 // Pure permission check: no save, story mutation, staging or URL override.

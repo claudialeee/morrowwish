@@ -1,7 +1,7 @@
 // Canonical NPC presence and companion presentation adapter.
 // Does not duplicate quest, trust, region progression, or the Luna arc.
 import {campaign} from "./campaign.mjs?v=vip-story-45";
-import {hasPendingDialogue} from "./dialogue-ui.mjs?v=vip-story-14g";
+import {hasPendingDialogue} from "./dialogue-ui.mjs?v=vip-pace-2";
 import {homeConversation,mountHomeConversation,mountTrustConversation,skyChapterVisitors} from "./home-conversations.mjs?v=vip-story-45";
 import {gardenTrustReady,gardenFeaturedVisitor,gardenTrustEligible,gardenSmallTalk} from "./garden-trust.mjs";
 const root=new URL("../../assets/npc/",import.meta.url);
@@ -92,9 +92,9 @@ function install(){
  let warnTimer=0;
  const autoWarn=(tries=0)=>{if(warnTimer)return;warnTimer=setTimeout(()=>{warnTimer=0;const v=api.view(),g=window.__game;if(window.State.S?.vipRpg?.firstWin||v.current?.id!=="prologue:P-05"||v.openingMet||g?.scene!=="yard")return;
   const intro=document.getElementById("cb-player-first-intro"),busy=(intro&&!intro.hidden&&intro.getClientRects().length>0)||g?.worldDialogueOpen?.()||[...document.querySelectorAll("#panel.open,[aria-modal=\"true\"]")].some(d=>!d.hidden&&d.getClientRects().length>0&&getComputedStyle(d).visibility!=="hidden");/* review r2 F1: only dialogs actually shown count; #battle-help and #cb-system-menu always carry aria-modal */
-  if(busy){if(tries<150)autoWarn(tries+1);return;}openingEncounter(api);},450);};
+  if(busy){if(tries<150)autoWarn(tries+1);return;}openingEncounter(api);},Math.max(450,window.SBPace?.wait()||0)/* human pace A5: 0.6 s after a dialogue closes */);};
  window.addEventListener("cat-bond-garden-entered",()=>autoWarn());
  /* starbell-9: the Skye/Alder replay also listens for story changes, so it plays at the first quiet moment in Windchime after the win. */
- let lateTimer=0;window.addEventListener("cat-bond-resonance-changed",()=>{if(lateTimer)return;lateTimer=setTimeout(()=>{lateTimer=0;const R=window.State.S?.vipRpg,g=window.__game;if(!R?.firstWin||R.lateTalkDone||!R.lateTalk?.length||g?.scene!=="map"||g.battle||window.State.S?.resonanceExploration?.location!=="harbor"||document.querySelector("#panel.open,#sb-rpg-card,.res-dialogue[aria-modal=true],.cb-story-overlay.is-visible"))return;replayLateTalk();},700);});
+ let lateTimer=0;window.addEventListener("cat-bond-resonance-changed",()=>{if(lateTimer)return;lateTimer=setTimeout(()=>{lateTimer=0;const R=window.State.S?.vipRpg,g=window.__game;if(!R?.firstWin||R.lateTalkDone||!R.lateTalk?.length||g?.scene!=="map"||g.battle||window.State.S?.resonanceExploration?.location!=="harbor"||document.querySelector("#panel.open,#sb-rpg-card,.res-dialogue[aria-modal=true],.cb-story-overlay.is-visible"))return;replayLateTalk();},Math.max(700,window.SBPace?.wait()||0)/* human pace A5: 0.6 s after a dialogue closes */);});
 }
 if(document.readyState==="complete")install();else document.addEventListener("DOMContentLoaded",install,{once:true});

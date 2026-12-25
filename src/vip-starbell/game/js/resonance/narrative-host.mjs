@@ -3,7 +3,7 @@ import {companionTalents} from "./companion-talents.mjs";
 import {campaign} from "./campaign.mjs?v=vip-story-45";
 import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-45";
 import {slotImage} from "./vip-art-slots.mjs?v=vip-story-45";
-import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=vip-story-14g";
+import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=vip-pace-2";
 import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
 import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=vip-story-45";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
@@ -26,8 +26,9 @@ function showSixthBell(root){
  // Painted art only: the sixth-bell picture appears once jxianhua adds it (vip-art-slots.mjs); until then the card is text.
  const art=slotImage("starfall-sixth-bell","width:min(260px,70vw);margin:0 auto 8px;border-radius:12px");if(art)title.before(art);
  const paint=()=>{const zh=lang()==="zh";title.textContent=zh?"第六座古铃响了":"The sixth bell rings";body.textContent=zh?"风铃镇、眠根林、千灯城、云脊群岛、月镜书库、星坠原——六座古铃，一座接一座地回应。":"Windchime, Rootsleep, Lantern City, Skyspine, Moonmirror, Starfall: six old bells, answering one after another.";button.textContent=zh?"听":"Listen";};
- const close=()=>{window.removeEventListener("morrowwish-language-change",paint);card.remove();};
- button.onclick=close;window.addEventListener("morrowwish-language-change",paint);paint();root.append(card);button.focus();
+ const close=()=>{window.removeEventListener("morrowwish-language-change",paint);card.remove();window.SBPace?.closed?.();};
+ /* human pace (SPEC A2): the Listen tap counts only after the card has been up 0.5 s */const shownAt=performance.now();
+ button.onclick=()=>{if(performance.now()-shownAt<(window.SBPace?.GUARD??500))return;close();};/* human pace v2 C4: a tap anywhere on the card listens too */card.addEventListener("click",e=>{if(e.target.closest?.("button,a"))return;button.onclick();});window.addEventListener("morrowwish-language-change",paint);paint();root.append(card);button.focus();
  const notes=[392,440,493.88,523.25,587.33,659.25],clock=window.StarbellGamePix?.clock||window;
  notes.forEach((n,i)=>clock.setTimeout(()=>{if(card.isConnected)window.MorrowwishAudio?.note?.(n,.22,.1)},still?i*120:350+i*450));
 }
@@ -35,7 +36,7 @@ function install(){
  const stage=document.getElementById("stage"),State=window.State;
  if(!stage||!State||window.CatBondResonance)return;
  let dialogue=null,root=null,slot=null,openedScene=null,scheduled=false,keyExchange=null,libraryReveal=null,deferredDialogue=null,endingSession=null,accountability=null;
- const announce=detail=>{const savedSlot=State.S;queueMicrotask(()=>{if(savedSlot!==State.S)return;window.dispatchEvent(new CustomEvent("cat-bond-resonance-changed",{detail}));if(detail.joined?.length){/* director 17686126 #6: no gacha tier in the join line ("Skye · SSR joined the party") *//* starbell-7 (director 08423fd4 #7): one toast, not two stacked over the quest bar and the 野猫 label; no "pick them in Party" (the light wild menu has no team setup) */const talent=detail.joined.map(id=>companionTalents[id]).find(Boolean);window.__game?.toast?.({zh:detail.joined.map(id=>campaign.cast[id].name.zh).join("、")+" 成了你的同伴"+(talent?" · 专长「"+talent.name[0]+"」："+talent.description[0]:""),en:detail.joined.map(id=>campaign.cast[id].name.en).join(", ")+(detail.joined.length>1?" are":" is")+" now your companion"+(talent?" · talent "+talent.name[1]+": "+talent.description[1]:"")});if(window.__game?.scene==="yard")window.__game?.rebuildYard?.();}if(detail.left?.length){window.__game?.toast?.({zh:"暮铃暂时离开战队",en:"Luna has temporarily left the party"});}if(detail.trustChanges?.some(c=>!detail.gardenInvites?.includes(c.id))){const names=detail.trustChanges.filter(c=>!detail.gardenInvites?.includes(c.id)).map(c=>({zh:campaign.cast[c.id].name.zh+" "+(c.delta>0?"+":"")+c.delta,en:campaign.cast[c.id].name.en+" "+(c.delta>0?"+":"")+c.delta}));window.__game?.toast?.({zh:"信任变化 · "+names.map(n=>n.zh).join(" / "),en:"Trust changed · "+names.map(n=>n.en).join(" / ")});}if(detail.gardenInvites?.length){const names=detail.gardenInvites.map(id=>campaign.cast[id].name);window.__game?.toast?.({zh:names.map(n=>n.zh).join("、")+"愿意来你的花园做客",en:names.map(n=>n.en).join(", ")+" would like to visit your garden"});}})};
+ const announce=detail=>{const savedSlot=State.S;queueMicrotask(()=>{if(savedSlot!==State.S)return;/* human pace (SPEC A3/A6): the lines one event brings are collected, then go out through the toast queue; more than 2 are joined into one toast */const lines=[],say=m=>lines.push(m);window.dispatchEvent(new CustomEvent("cat-bond-resonance-changed",{detail}));if(detail.joined?.length){/* director 17686126 #6: no gacha tier in the join line ("Skye · SSR joined the party") *//* starbell-7 (director 08423fd4 #7): one toast, not two stacked over the quest bar and the 野猫 label; no "pick them in Party" (the light wild menu has no team setup) */const talent=detail.joined.map(id=>companionTalents[id]).find(Boolean);say({zh:detail.joined.map(id=>campaign.cast[id].name.zh).join("、")+" 成了你的同伴"+(talent?" · 专长「"+talent.name[0]+"」："+talent.description[0]:""),en:detail.joined.map(id=>campaign.cast[id].name.en).join(", ")+(detail.joined.length>1?" are":" is")+" now your companion"+(talent?" · talent "+talent.name[1]+": "+talent.description[1]:"")});if(window.__game?.scene==="yard")window.__game?.rebuildYard?.();}if(detail.left?.length){say({zh:"暮铃暂时离开战队",en:"Luna has temporarily left the party"});}if(detail.trustChanges?.some(c=>!detail.gardenInvites?.includes(c.id))){const names=detail.trustChanges.filter(c=>!detail.gardenInvites?.includes(c.id)).map(c=>({zh:campaign.cast[c.id].name.zh+" "+(c.delta>0?"+":"")+c.delta,en:campaign.cast[c.id].name.en+" "+(c.delta>0?"+":"")+c.delta}));say({zh:"信任变化 · "+names.map(n=>n.zh).join(" / "),en:"Trust changed · "+names.map(n=>n.en).join(" / ")});}if(detail.gardenInvites?.length){const names=detail.gardenInvites.map(id=>campaign.cast[id].name);say({zh:names.map(n=>n.zh).join("、")+"愿意来你的花园做客",en:names.map(n=>n.en).join(", ")+" would like to visit your garden"});}if(lines.length>2)window.__game?.toast?.({zh:lines.map(m=>m.zh).join("；"),en:lines.map(m=>m.en).join("; ")});else lines.forEach(m=>window.__game?.toast?.(m));})};
  const runtime=getSlotRuntime(State);runtime.subscribe(announce);
  function close(){accountability?.dispose();accountability=null;libraryReveal?.dispose();libraryReveal=null;keyExchange?.dispose();keyExchange=null;dialogue?.dispose();dialogue=null;root?.remove();root=null;openedScene=null;slot=null;}
  function show(){
@@ -126,8 +127,10 @@ function install(){
   let art=null,shot=-1,timer=0,disposed=false,generation=0,finished=false;
   const skip=document.createElement("button");skip.type="button";skip.className="res-ending-skip";ending.append(skip);
   const caption=document.createElement("p");caption.className="res-ending-caption";caption.hidden=true;ending.append(caption);
+  /* human pace (SPEC A1/A2): a caption stays until the player taps 继续 (no 3.4 s timer); a tap in its first 0.5 s does not count */
+  const next=document.createElement("button");next.type="button";next.className="res-ending-next";next.hidden=true;next.style.cssText="position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom,0px)) + 76px);transform:translateX(-50%);z-index:4;min-height:44px;padding:8px 22px;border:1px solid #b7986b;border-radius:999px;background:#fff5e9ed;color:#604a37;font:inherit;cursor:pointer";ending.append(next);let shotAt=0;
   const alive=g=>!disposed&&owner===State.S&&g===generation;
-  function render(){title.textContent=lang()==="zh"?"星铃再次响起":"THE BELL RINGS AGAIN";sub.textContent=lang()==="zh"?"世界再次回应":"The world answers again";button.textContent=lang()==="zh"?"回到阳光花园":"Return to Sunlit Garden";skip.textContent=lang()==="zh"?"跳过演出":"Skip scene";if(shot>=0)caption.textContent=shots[shot][lang()];}
+  function render(){title.textContent=lang()==="zh"?"星铃再次响起":"THE BELL RINGS AGAIN";sub.textContent=lang()==="zh"?"世界再次回应":"The world answers again";button.textContent=lang()==="zh"?"回到阳光花园":"Return to Sunlit Garden";skip.textContent=lang()==="zh"?"跳过演出":"Skip scene";next.textContent=lang()==="zh"?"继续":"Continue";if(shot>=0)caption.textContent=shots[shot][lang()];}
   function checkpoint(phase,index){
    if(owner!==State.S)return false;
    const old=owner.starbellEndingFilm;owner.starbellEndingFilm={version:1,phase,shot:index};
@@ -135,7 +138,7 @@ function install(){
    if(!ok){if(old===undefined)delete owner.starbellEndingFilm;else owner.starbellEndingFilm=old;}
    return ok;
   }
-  function dismiss(){disposed=true;generation++;(window.StarbellGamePix?.clock||window).clearTimeout(timer);ending.remove();if(endingSession?.owner===owner)endingSession=null;window.removeEventListener("cat-bond-active-save-changed",dismiss);window.removeEventListener("morrowwish-language-change",render);}
+  function dismiss(){window.SBPace?.closed?.();disposed=true;generation++;(window.StarbellGamePix?.clock||window).clearTimeout(timer);ending.remove();if(endingSession?.owner===owner)endingSession=null;window.removeEventListener("cat-bond-active-save-changed",dismiss);window.removeEventListener("morrowwish-language-change",render);}
   function acknowledgeEnding(){if(owner!==State.S||!checkpoint("acknowledged",shots.length-1)){sub.textContent=lang()==="zh"?"保存失败，请重试。":"Could not save. Try again.";return;}dismiss();}
   function loadFrame(index){
    const img=document.createElement("img"),s=shots[index];img.alt="";
@@ -164,7 +167,7 @@ function install(){
    if(!alive(g))return;
    if(!ending.isConnected)stage.append(ending);
    // On total asset failure the live garden remains visible instead of a blank film.
-   card.hidden=false;button.hidden=false;caption.hidden=true;skip.hidden=true;checkpoint("title",shots.length-1);
+   card.hidden=false;button.hidden=false;caption.hidden=true;skip.hidden=true;next.hidden=true;shotAt=performance.now();checkpoint("title",shots.length-1);
    if(art){art.style.setProperty("inset","0 0 20% 0","important");art.style.setProperty("height","80%","important");}
    window.MorrowwishAudio?.note?.(523.25,.8,.15);button.focus();
   }
@@ -173,9 +176,11 @@ function install(){
    if(index>=shots.length){void finishFilm();return;}
    const g=generation,img=await loadFrame(index);if(!alive(g)||finished)return;
    if(!img){void showShot(index+1);return;}
-   present(img,index);skip.focus();timer=(window.StarbellGamePix?.clock||window).setTimeout(()=>showShot(index+1),3400);
+   present(img,index);next.hidden=false;shotAt=performance.now();next.focus();next.onclick=()=>{if(performance.now()-shotAt<(window.SBPace?.GUARD??500)||shot!==index)return;void showShot(index+1);};
   }
-  button.onclick=acknowledgeEnding;skip.onclick=()=>void finishFilm();
+  button.onclick=()=>{if(performance.now()-shotAt<(window.SBPace?.GUARD??500))return;acknowledgeEnding();};skip.onclick=()=>void finishFilm();
+  /* human pace v2 C4: a tap anywhere on the film goes on (the caption's 继续, then the title card's button), with the same 0.5 s guard; Skip and the other buttons keep their own job */
+  ending.addEventListener("click",e=>{if(e.target.closest?.("button,a,input,select,textarea"))return;if(!finished){if(!next.hidden)next.onclick?.();}else if(!card.hidden&&!button.hidden)button.onclick();});
   ending.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();if(!finished)void finishFilm();else if(!card.hidden)acknowledgeEnding();}});
   window.addEventListener("cat-bond-active-save-changed",dismiss);window.addEventListener("morrowwish-language-change",render);render();
   if(reduced||resume?.phase==="title")void finishFilm();else void showShot(Math.max(0,Math.min(shots.length-1,Number(resume?.shot)||0)));

@@ -7,7 +7,7 @@ let n=0;const bad=[];const check=(name,fn)=>{try{fn();n++;}catch(e){bad.push(nam
 const ui=src('js/resonance/dialogue-ui.mjs'),npc=src('js/resonance/npc-world.mjs'),css=src('css/vip-polish.css');
 check('H-04 and H-05 merge into one card with one Continue after the first win',()=>{
  assert.match(ui,/const MERGED=new Set\(\["harbor:H-04","harbor:H-05"\]\),merged=v=>MERGED\.has\(v\.current\?\.id\)&&!!window\.State\?\.S\?\.vipRpg\?\.firstWin&&!hasDialogueChoice\(v\);/);
- assert.match(ui,/function next\(\)\{const v=engine\.view\(\);if\(merged\(v\)&&canAdvance\(\)\)\{if\(mPage<mPages\(v\.current,v\)\.length-1\)\{mPage\+\+;render\(\);return;\}skip\(\);return;\}/);/* starbell-10: at most 2 boxes of 3 lines; the 2nd tap ends the scene */
+ assert.match(ui,/function next\(\)\{if\(!paceOk\(\)\)return;const v=engine\.view\(\);if\(merged\(v\)&&canAdvance\(\)\)\{if\(mPage<mPages\(v\.current,v\)\.length-1\)\{mPage\+\+;render\(\);return;\}skip\(\);return;\}/);/* starbell-10: at most 2 boxes of 3 lines; the 2nd tap ends the scene (human pace A2: after the 0.5 s guard) */
  assert.match(ui,/const out=rest\.map\(x=>\[x\]\);\/\* story-1 \(jxianhua bar B\): one sentence per tap \*\/return out\.length\?out:\[\[\]\];/);/* starbell-10c item 6: no line dropped */assert.match(ui,/\+\(mPage<pages\.length-1\?"\\n▼":""\);/);
  assert.match(ui,/if\(automatic&&l&&!merged\(v\)&&/);
  assert.match(css,/\.res-host \.res-dialogue\[data-merged\] \.res-line\{white-space:pre-line;/);});

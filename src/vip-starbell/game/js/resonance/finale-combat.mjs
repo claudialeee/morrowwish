@@ -2,7 +2,7 @@ import {finaleBattleAsset} from "./finale-art.mjs?v=phase-paired-20261127";
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=duo-clearance-20261128";
 // Real-time finale adapter for the existing CaptureBattle; narrative state remains in the active slot.
 import {campaign} from "./campaign.mjs";
-import {REGION_KITS} from "./regional-combat.mjs?v=vip-story-14h";
+import {REGION_KITS} from "./regional-combat.mjs?v=vip-pace-2";
 import {newReplyEdge,clearReplySource,disruptReply,advanceReply,replyProof,validReplyProof,centralEchoHealth,advanceHealthReplies} from "./canon22-finale-replies.mjs";
 export const PHASES=Object.freeze({
  "finale:B-01":"battle:inward-gates",
@@ -440,11 +440,12 @@ function install(){
    if(!f.probe)f.probe={x:me.x,y:me.y,uid:me.cat.uid};
    if(!f.probeChanged&&f.probe.uid!==me.cat.uid)f.probe={x:me.x,y:me.y,uid:me.cat.uid};
    if(!f.probeChanged&&Math.hypot(me.x-f.probe.x,me.y-f.probe.y)>=48){
-    f.probeChanged=true;f.extractionStopped=true;
+    f.probeChanged=true;f.extractionStopped=true;f.cooldown=Math.max(f.cooldown||0,f.elapsed+1);/* human pace v2 C2: the first impostor volley is told 1 s ahead too */
     for(const e of b.liveEnemies()){e.echoObserved=1;e.echoGap=0;e.replyAt={x:me.x,y:me.y};if(!e.impostor)b.vfx.ring(e.x,e.y,{r0:10,vr:150,life:.6,color:"#f6dfa1",width:4});}
     notice(b,"暮铃：是我压住了他们的声音。我把它停了！小心！","Luna: I drowned out their voices. I've stopped it! Watch out!");
     paint(b);
    }
+   /* human pace v2 C2: 1 s before each impostor volley, a closing ring marks every impostor that is about to fire */if(f.probeChanged&&f.impostorTellAt!==f.cooldown&&f.elapsed>=f.cooldown-1){f.impostorTellAt=f.cooldown;for(const e of b.liveEnemies().filter(e=>e.impostor))b.vfx.ring(e.x,e.y,{r0:16,vr:24,life:1.5,color:"#ccbbeb",width:4});}
    if(f.probeChanged&&f.elapsed>=f.cooldown){f.cooldown=f.elapsed+3.5;for(const e of b.liveEnemies().filter(e=>e.impostor)){const angle=Math.atan2(me.y-e.y,me.x-e.x);b.spawnProj(e.x,e.y,angle,185,e.dmg*.45,"wild","#ccbbeb",7,"ball",{element:e.element,isBasic:true});}paint(b);}
    return;
   }
@@ -475,6 +476,7 @@ function install(){
    if(f.coreStart==null&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed)){f.coreStart=f.elapsed;paint(b);}
    if(!core.alive){if(f.coreStart!=null)b.startCaptureSeq();return;}
    // A visible arena-wide echo adds sustained pressure independently of dodgeable pulses.
+   /* human pace v2 C2: the arena-wide echo is told 1 s ahead: a ring spreads from the core and round each cat */if(window.State.difficulty()==='casual'&&f.attritionTellAt!==(f.nextAttrition||5)&&f.elapsed>=(f.nextAttrition||5)-1){f.attritionTellAt=f.nextAttrition||5;b.vfx.ring(core.x,core.y,{r0:20,vr:180,life:1.5,color:"#bba2df",width:3});for(const cat of alive(b))b.vfx.ring(cat.x,cat.y,{r0:30,vr:-12,life:1.5,color:"#bba2df",width:2});}
    if(window.State.difficulty()==='casual'&&f.elapsed>=(f.nextAttrition||5)){
     f.nextAttrition=f.elapsed+4;
     const phase=core.hp/core.maxhp<=.3?3:core.hp/core.maxhp<=.6?2:1;

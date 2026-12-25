@@ -153,6 +153,7 @@ const UI = {
       }
     });
     document.addEventListener('keydown', e => {
+      if(e.key==='Escape' && window.SBPace && !window.SBPace.ready('panel'))return;
       if(e.key==='Escape' && document.getElementById('panel')?.classList.contains('open') &&
         document.getElementById('panel')?.dataset.mandatory!=='true'){
         this.closeAll();
@@ -1236,6 +1237,13 @@ const UI = {
   // Preserve the card's scroll position when a choice only rerenders that
   // SAME form (skill selection / duo pairing). Full navigation still starts
   // at the top; never force the whole window to scroll on a button tap.
+  /* human pace (SPEC A2): every tap, click or Enter on a card in its first 0.5 s is swallowed before any button sees it, so the tap that ended a fight or a line cannot close the result card unread */
+  _paceGuardPanel(p) {
+    if(!p||p._paceGuarded)return;p._paceGuarded=true;
+    const stop=e=>{if(window.SBPace&&!window.SBPace.ready('panel')){e.stopPropagation();e.preventDefault();}};
+    for(const t of ['click','pointerup','touchend'])p.addEventListener(t,stop,true);
+    p.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' '||e.key==='Escape'))stop(e);},true);
+  },
   panel(html,preserveScroll=false) {
     // An untracked/interactive modal replaces any stale saved locale route.
     if(!this._localePanelDepth&&!this._localePanelRerendering)
@@ -1291,7 +1299,8 @@ const UI = {
     }
     if(!p.querySelector('#cat-detail'))this.openCatUid=null;
     p.dataset.mandatory = 'false';
-    p.classList.add('open');
+    if(!p.classList.contains('open'))window.SBPace?.mark('panel');/* human pace A2: a card that just opened ignores taps for 0.5 s */
+    p.classList.add('open');this._paceGuardPanel(p);
     document.getElementById('map-menu')?.setAttribute('aria-expanded','false');
     // The × remains accessible regardless of card scroll position.
     p.querySelector('.panel-dismiss').onclick = e => {e.stopPropagation();this.closeAll();};
@@ -3596,7 +3605,8 @@ const UI = {
       <p class="sub center">每只猫有自己的元素技能。收服第一位伙伴后，还会觉醒新招式！</p>
       <div class="dex-grid">${chips}</div></div>`;
     p.dataset.mandatory = 'true';
-    p.classList.add('open');
+    if(!p.classList.contains('open'))window.SBPace?.mark('panel');
+    p.classList.add('open');this._paceGuardPanel(p);
     p.onclick = null;
     p.querySelectorAll('.dex-cell').forEach(cell => {
       const canvas=cell.querySelector('canvas');
