@@ -200,6 +200,20 @@ const PLAY={
       const start=page.locator('[data-act="start"]').first();
       if(await start.isVisible().catch(()=>false))await tap(page,start,touch);
       // the invitation records the answer now (I'll try / Maybe not); older builds used a plain close
+      // VIP Day 0 (Quit Day): the stake card leads to the office fights. Check the fight layer opens and teaches the first fight,
+      // then take a break from its pause button (progress kept) and check the settings from the title.
+      const quit=page.locator('[data-act="quitGo"]').first();
+      if(await quit.waitFor({state:"visible",timeout:3000}).then(()=>true,()=>false)){
+        await tap(page,quit,touch);await page.locator("#tfStage").waitFor({state:"visible",timeout:15000});
+        for(let i=0;i<30&&!await page.locator("#tfStage.tf-qin").count();i++){
+          const nb=page.locator("#tfCard .tf-btns:not([hidden]) .lw-btn.primary, #tfCard .nz-step-more:not([hidden])").first();
+          await page.waitForTimeout(650);if(await nb.isVisible().catch(()=>false))await tap(page,nb,touch);}
+        await page.locator("#tfStage.tf-qin #tfAct").waitFor({state:"visible",timeout:10000});
+        await page.waitForTimeout(700);await tap(page,page.locator("#tfPause"),touch);
+        const brk=page.locator('#tfCard .tf-btns [data-i="1"]');await page.waitForTimeout(650);
+        for(let i=0;i<10&&!await brk.isVisible().catch(()=>false);i++){await tap(page,page.locator("#tfCard .tf-dialog"),touch);await page.waitForTimeout(650)}
+        await tap(page,brk,touch);await page.locator('[data-act="start"]').first().waitFor({state:"visible",timeout:10000});
+      }else{
       const close=page.locator('[data-act="inviteYes"],[data-act="closeModal"].primary,[data-act="closeModal"]').first();
       if(await close.isVisible({timeout:3000}).catch(()=>false))await tap(page,close,touch);
       // tap the bakery when it is on screen; at 320 the camera (whole rows, tip card up) can frame it just out of view: then walk up with the pad
@@ -212,6 +226,7 @@ const PLAY={
       // during play on a phone the studio toolbar (sound, language, full screen) lives in the menu
       const sfx0=page.locator(".mw-settings-sfx").first();
       if(!await sfx0.isVisible().catch(()=>false)){const mb=page.locator('.nz-hud [data-act="menu"]').first();if(await mb.isVisible().catch(()=>false))await tap(page,mb,touch)}
+      }
     }else{
       const start=page.locator('[data-act="start"]').first();
       if(await start.isVisible().catch(()=>false))await tap(page,start,touch);
@@ -224,6 +239,8 @@ const PLAY={
     const now=await sfx.getAttribute("aria-pressed");
     return {progress:{sfx:now,was},async restored(p){
       const b=p.locator(".mw-settings-sfx").first();
+      // an unfinished Day 0 reopens on its fight layer (the settings sit underneath it): read the saved setting directly
+      if(await p.locator("#tfRoot").waitFor({state:"attached",timeout:8000}).then(()=>true,()=>false)){await b.waitFor({state:"attached",timeout:15000});return now!==was&&await b.getAttribute("aria-pressed")===now}
       // a resumed stroll opens in play, where the studio toolbar sits in the menu
       await p.locator('.mw-settings-sfx:visible, .nz-hud [data-act="menu"]:visible').first().waitFor({state:"visible",timeout:15000});
       if(!await b.isVisible().catch(()=>false)){const mb=p.locator('.nz-hud [data-act="menu"]').first();if(await mb.isVisible().catch(()=>false))await tap(p,mb,touch)}
