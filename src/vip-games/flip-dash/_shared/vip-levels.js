@@ -72,8 +72,10 @@ window.FD_LEVELS=[
   {t:"boost",x:5400,w:310},
   // Scorer A cf475779/8664055c item 3: both rails blocked here, the open-side rule does not help: pass mid-flip.
   // It starts after the lone floor block at 4750 (review 39) and before the 5400 boost (its toast hides the coach row
-  // while the x2 speed lasts); x 5870 so it goes (x+200) as the runner reaches the pair, not after it.
-  {t:"text",x:5870,y:250,from:4800,en:"BLOCKS ON BOTH SIDES: FLIP, PASS THROUGH THE MIDDLE",cn:"两边都有方块：翻转，从中间穿过"},
+  // while the x2 speed lasts); x 5870 so it goes (x+200) as the runner reaches the pair, not after it. stop: it goes
+  // there even short of its reading time (the guided hold at the pair gives it that time; after the pair it would
+  // name a lone block).
+  {t:"text",x:5870,y:250,from:4800,stop:true,en:"BLOCKS ON BOTH SIDES: FLIP, PASS THROUGH THE MIDDLE",cn:"两边都有方块：翻转，从中间穿过"},
   {t:"block",x:6050,y:144},
   {t:"block",x:6050,y:450},
   {t:"wall",x:6450,from:"floor",n:1},
