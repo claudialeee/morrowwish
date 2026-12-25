@@ -46,7 +46,7 @@ for(const [x,y] of [['栈桥 · 中午 · 分享一个秘密时刻','栈桥'],['
  for(const lang of ['zh','en'])for(const day of [0,1,4,5]){LANG=lang;const g=mk(day),fmt=(k,v)=>g.t(k).replace(/\{(\w+)\}/g,(_,q)=>v[q]!=null?v[q]:'');
   const S={t:600,ctx:{sunset:1170},combo:3};
   const h=new Function('S','vw','driftBrk','t','fmt','esc','hm','DRIFT_LEAD','btn','driftH','partOfDay',src.slice(i,j)+';return duskHTML()')(S,()=>({combo:3}),v=>!!v,g.t,fmt,x=>String(x),x=>String(x),30,(a,l)=>'<button>'+l+'</button>',()=>2,partOfDay);
-  if(day===0){const ey=(h.match(/<p class="lw-eyebrow">(.*?)<\/p>/)||[])[1]||'';ok(ey.includes(g.t('pod'+partOfDay(600)))&&!/\{\w+\}/.test(ey),`${lang} dusk eyebrow names the part of day: ${JSON.stringify(ey)}`)}
+  if(day===0){const ey=(h.match(/<p class="lw-eyebrow">(.*?)<\/p>/)||[])[1]||'';ok(partOfDay(600)===1&&ey.includes(g.t('pod1'))&&!/\{\w+\}/.test(ey),`${lang} dusk eyebrow names the part of day: ${JSON.stringify(ey)}`)}
   const boxes=h.match(/<p class="nz-bake-cost"><b>(.*?)<\/b><\/p>/g)||[],empty=boxes.filter(q=>/<b>\s*<\/b>/.test(q));
   ok(!empty.length&&(day<5?boxes.length===1:boxes.length===2),`${lang} Day ${day+1} dusk card: ${boxes.length} box(es), ${empty.length} empty`)}}
 LANG='zh';

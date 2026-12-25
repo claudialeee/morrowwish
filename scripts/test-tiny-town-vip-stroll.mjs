@@ -6,9 +6,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { fileURLToPath } from "node:url";
 
 // LW_GAME = a long-way folder to test (optional); by default this tree's own src/vip-games/tiny-town/long-way
-const GAME = process.env.LW_GAME || path.join(path.dirname(new URL(import.meta.url).pathname), "..", "src", "vip-games", "tiny-town", "long-way");
+const GAME = process.env.LW_GAME || path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "vip-games", "tiny-town", "long-way");
 if (!GAME || !fs.existsSync(path.join(GAME, "stroll.js"))) { console.error("set LW_GAME to a src/vip-games/tiny-town/long-way folder"); process.exit(2); }
 console.log("GAME " + GAME);
 const args = process.argv.slice(2);
