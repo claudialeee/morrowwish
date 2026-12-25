@@ -2330,7 +2330,7 @@ class Game {
     const wrap=document.getElementById('toasts'),slot=document.querySelector('#panel.open .card > .card-toast');
     const steer=document.getElementById('battle-steer');
     const ends=[...this.liveToasts(wrap),...(slot?[slot]:[])].map(t=>t._minEnd||0).concat(steer?._readEnd||0).filter(t=>t>performance.now());
-    const wait=Math.max(this.battle?.befriendPick?300:60,(ends.length?Math.min(...ends):performance.now())-performance.now()+40);
+    const wait=Math.max(this.battle?.befriendPick||Game.storyCardUp()?300:60,(ends.length?Math.min(...ends):performance.now())-performance.now()+40);
     clearTimeout(this._toastQT);this._toastQT=setTimeout(()=>this.flushToasts(),wait);
   }
   // Oldest first: a queued notice that is still blocked goes back to the head of the queue, not the tail.
@@ -2381,6 +2381,7 @@ class Game {
     const shownText=!localized&&currentLocale()==='en'&&window.CatBondI18n?.toEnglish?String(window.CatBondI18n.toEnglish(message)||message):message;
     const readMs=Game.readMs(shownText);
     if(this.battle?.befriendPick)return this.queueToast(msg,battle,!!fromQueue);   // cb-8 line 8: lines wait for the pick
+    if(Game.storyCardUp())return this.queueToast(msg,battle,!!fromQueue);   // r14: a story card is the only new text while it is up (the map toast went under it)
     if(battle){
       // Ordinary attack/skill/chain messages have their own animations and
       // counters. Repeating each name as a toast hid the cats and hit points.
@@ -2458,6 +2459,7 @@ class Game {
 // (Game.readMs of the text actually shown), counted only while it is visible (not under another card, not inside a
 // scene change); the 0.3 s fade-in is added and the fade-out comes after. el._minEnd tracks the real end, so a newer
 // line queues behind it. A line kept hidden for 6 s past its time is dropped, so it never blocks the queue.
+Game.storyCardUp=function(){const c=typeof document!=='undefined'&&document.querySelector?.('.cbs-card');return !!(c&&!c.hidden&&c.isConnected&&c.getClientRects?.().length);};
 Game.lineVisible=function(el){try{return el.checkVisibility?el.checkVisibility({opacityProperty:true,visibilityProperty:true}):true;}catch(_){return true;}};
 Game.holdLine=function(el,text,{fadeIn=300,fadeOut=400,cap=30000,done,keepWhile}={}){
   // r9 (review of r8): one loop per element (a reused or moved element never runs two), only time with the tab
