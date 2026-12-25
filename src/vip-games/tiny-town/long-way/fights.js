@@ -16,7 +16,7 @@
     flashOpen: L('That night at 2 a.m., your boss texted: "On my desk by nine." You wrote back two words: "I quit."', '那天凌晨两点，周总发来：“明早九点前给我。”你只回了三个字：我辞职。'),
     go: L('Go', '走'), next: L('Continue ▸', '继续 ▸'), fight: L('Settle it', '算账'),
     retryTitle: L('Not this time', '这次没赢'),
-    retry: L('Not this time. The score isn\u2019t settled yet.', '这次没赢。账还没算完。'),
+    retry: L('The score isn\u2019t settled yet. Again?', '账还没算完。再来？'),
     again: L('Try again', '再来一次'), easier: L('Go easier', '轻松一点'), rest: L('Take a break', '先歇会儿'),
     pause: L('Paused. The office can wait.', '暂停一下。公司跑不了。'), pauseL: L('Pause', '暂停'), resume: L('Back to it', '继续'),
     arrive: L('You step off the bus. There\u2019s the sea.', '下了车，是海。'), headOut: L('Head out', '出门走走'),
@@ -27,7 +27,8 @@
     wokLabels: [L('Late', '延期'), L('Bug', '漏洞'), L('Over budget', '超预算')],
     credit: L('Original author: you', '原作者：你'), toSea: L('To the Sea', '开往海边'), banner: L('Wise Leader', '领导英明'),
     bin: L('Recycling', '可回收'), ding: L('Ding! Home time', '叮——下班'), road: L('Leave on time', '准时下班'),
-    quit: L('I quit.', '我辞职。')
+    quit: L('I quit.', '我辞职。'),
+    who: { qin: L('Qin', '老秦'), lisa: L('Lisa', '丽莎'), zhuo: L('Zhuo', '小卓'), ma: L('Ma', '小马'), huang: L('Huang', '黄总监') }
   };
   var FOE = {
     qin: {
@@ -246,7 +247,7 @@
     active = false; cancelAnimationFrame(raf); raf = 0;
     document.removeEventListener('keydown', onKey, true); document.removeEventListener('keyup', onKeyUp, true); document.removeEventListener('visibilitychange', onVis);
     if (rootEl && rootEl.parentNode) rootEl.parentNode.removeChild(rootEl);
-    rootEl = stage = playEl = sayEl = coachEl = repliesEl = actEl = hudEl = cardEl = null; cur = null; seq = []; sayQ = []; sayLeft = 0; pendCoach = null;
+    rootEl = stage = playEl = sayEl = coachEl = repliesEl = actEl = hudEl = cardEl = null; cur = null; seq = []; caps = []; sayQ = []; sayLeft = 0; pendCoach = null;
     document.body.classList.remove('tf-on');
   }
   function onVis() { last = 0; }
@@ -254,9 +255,10 @@
   /* ---------- text slots (at most 2 blocks: #tfSay and #tfCoach) ---------- */
   /* a foe line keeps its full reading time (shared readMs); a newer line waits behind it, never cuts it */
   /* the foe line and the coach line take turns in one place: a coach line waits for the foe line to finish, never cuts it */
-  function say(o) { if (!o) return; sayQ.push(tr(o)); if (sayEl.hidden && coachEl.hidden && pendCoach == null) nextSay(); }
-  function nextSay() { var x = sayQ.shift(); if (x == null) { sayEl.hidden = true; sayEl.textContent = ''; freeLine(); return; } sayEl.textContent = x; sayEl.hidden = false; sayLeft = readMs(x); }
-  function sayNow(text) { sayQ.length = 0; sayEl.textContent = text; sayEl.hidden = !text; sayLeft = text ? Infinity : 0; if (!text) freeLine(); } /* boss words: stay until answered */
+  function say(o, who) { if (!o) return; sayQ.push({ x: tr(o), who: who || null }); if (sayEl.hidden && coachEl.hidden && pendCoach == null) nextSay(); }
+  function nextSay() { var q = sayQ.shift(); if (q == null) { sayEl.hidden = true; sayEl.textContent = ''; freeLine(); return; }
+    sayEl.innerHTML = (q.who ? '<b class="tf-who">' + esc(tr(TX.who[q.who])) + '</b>' : '') + esc(q.x); sayEl.dataset.who = q.who || ''; sayEl.hidden = false; sayLeft = readMs(q.x); }
+  function sayNow(text) { sayQ.length = 0; sayEl.textContent = text; sayEl.dataset.who = text ? 'huang' : ''; sayEl.hidden = !text; sayLeft = text ? Infinity : 0; if (!text) freeLine(); } /* boss words: stay until answered */
   function coach(o) { coachEl.textContent = ''; coachEl.hidden = true; pendCoach = o ? tr(o) : null; freeLine(); }
   function freeLine() {
     if (!sayEl || !sayEl.hidden) return;
@@ -348,6 +350,7 @@
     if (!cardOpen && sayLeft !== Infinity && !sayEl.hidden) { sayLeft -= dt; if (sayLeft <= 0) { sayEl.hidden = true; sayEl.textContent = ''; if (pendCoach != null) freeLine(); else nextSay(); } }
     var gap = now() - closedAt < 600; /* pace A5: nothing new for 0.6 s after a card closes */
     if (!cardOpen && !gap && !frozen) { /* guided pauses and cards freeze every fight clock and timeline (PA ruling 1) */
+      for (var c = 0; c < caps.length; c++) caps[c] -= dt;
       for (var i = 0; i < seq.length; i++) { var s = seq[i]; s.t -= dt; if (s.t <= 0) { seq.splice(i--, 1); s.fn(); } }
       if (cur && !cur.lost) { fightT += dt; cur.update(dt); }
     }
@@ -355,6 +358,12 @@
     raf = requestAnimationFrame(tick);
   }
   function after(ms, fn) { seq.push({ t: ms, fn: fn }); } /* timeline step: runs on fight time, paused with the loop */
+  /* SPEC-human-pace v2 A3 for the fight layer: hold(ms, fn) runs fn after ms AND once every text on the stage has been up for its
+     reading time (the shared readMs): the foe line in #tfSay and every caption sign. Every step that covers, removes or replaces
+     fight text goes through here (cards after a loss or a finisher, the ding sign leaving, the banner fading). */
+  var caps = [];
+  function textBusy() { if (sayEl && !sayEl.hidden && sayLeft !== Infinity && sayLeft > 0) return true; for (var i = 0; i < caps.length; i++) if (caps[i] > 0) return true; return false; }
+  function hold(ms, fn) { after(ms, function wait() { if (textBusy()) after(100, wait); else fn(); }); }
   function guide(o, until) { frozen = true; cur.guide = until; coach(o); }
   function unguide() { if (!cur) return; cur.guide = null; frozen = false; coach(null); }
 
@@ -378,14 +387,14 @@
     cur = (id === 'qin' ? Qin : id === 'lisa' ? Lisa : id === 'zhuo' ? Zhuo : [Ma, Words, Desk][st.bp])(a);
     cur.id = id; fightT = 0; frozen = false; cur.setup();
   }
-  function clearPlay() { if (playEl) playEl.innerHTML = ''; seq = []; sayQ = []; sayEl.hidden = true; sayEl.textContent = ''; sayLeft = 0; coach(null); repliesEl.hidden = true; repliesEl.innerHTML = ''; setAct(null); hudEl.innerHTML = ''; stage.className = 'tf-stage'; press(false); }
+  function clearPlay() { if (playEl) playEl.innerHTML = ''; seq = []; caps = []; sayQ = []; sayEl.hidden = true; sayEl.textContent = ''; sayLeft = 0; coach(null); repliesEl.hidden = true; repliesEl.innerHTML = ''; setAct(null); hudEl.innerHTML = ''; stage.className = 'tf-stage'; press(false); }
   function lose() {
     if (cur.lost) return; var id = cur.id, key = id + (id === 'huang' ? st.bp : ''); cur.over = true; cur.lost = true; press(false);
     st.loss[key] = (st.loss[key] || 0) + 1; save();
     var btns = [{ label: TX.again, fn: function () { begin(id); } }];
     if (st.loss[key] >= 2 && !st.assist[key]) btns.push({ label: TX.easier, fn: function () { st.assist[key] = true; save(); begin(id); } });
     btns.push({ label: TX.rest, fn: rest });
-    after(700, function () { card({ title: TX.retryTitle, lines: [TX.retry], buttons: btns }); });
+    hold(700, function () { card({ title: TX.retryTitle, lines: [TX.retry], buttons: btns }); });
   }
   function markWon(id) { if (st.won.indexOf(id) < 0) { if (id === 'huang') st.bp = 0; st.won.push(id); save(); } }
   function won(id, finLines, then) {
@@ -403,7 +412,9 @@
 
   /* ---------- helpers for fights ---------- */
   function el(cls, html, attrs) { var d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; if (attrs) Object.keys(attrs).forEach(function (k) { d.setAttribute(k, attrs[k]); }); playEl.appendChild(d); return d; }
-  function sign(o, cls) { return '<span class="tf-sign ' + (cls || '') + '">' + esc(tr(o)) + '</span>'; }
+  /* a caption sign starts its reading clock when it is made; wok tags (tf-wl) are labels that travel with their object */
+  function seen(o) { caps.push(readMs(tr(o))); } /* a caption that enters the view late is read from when it shows */
+  function sign(o, cls, late) { if (cls !== 'tf-wl' && !late) seen(o); return '<span class="tf-sign ' + (cls || '') + '">' + esc(tr(o)) + '</span>'; }
   function flatten(node, key) { if (SLOTS[key + '_flat']) { node.innerHTML = art(key + '_flat'); node.classList.add('flatimg'); } node.classList.add('flat'); }
   function hearts(n) { return { k: 'heart', label: TX.hearts, v: String(Math.max(0, n)) }; }
 
@@ -414,7 +425,7 @@
     f.setup = function () {
       stage.classList.add('tf-qin');
       foe = el('tf-foe tf-foe-qin', art('foe_qin'));
-      setAct(FOE.qin.act, 'tap'); upd(); say(FOE.qin.taunt);
+      setAct(FOE.qin.act, 'tap'); upd(); say(FOE.qin.taunt, 'qin');
       spawn(); 
     };
     function upd() { hud([{ k: 'wok', label: TX.desk, v: onDesk + '/' + N.lose }]); }
@@ -467,7 +478,7 @@
         g.classList.add('slam'); after(450, function () { stage.classList.add('shake'); flatten(foe, 'foe_qin'); });
         after(1100, function () { g.classList.add('lift'); playEl.appendChild(Object.assign(document.createElement('div'), { className: 'tf-bin', innerHTML: art('fx_bin') + sign(TX.bin) })); });
         after(1900, function () { foe.classList.add('gone'); stage.classList.remove('shake'); });
-        after(2500, function () { won('qin', FOE.qin.fin); });
+        hold(2500, function () { won('qin', FOE.qin.fin); });
       }
     }
     return f;
@@ -481,7 +492,7 @@
       foe = el('tf-foe tf-foe-lisa', art('foe_lisa')); tower = el('tf-tower', '');
       var grid = el('tf-sheets', '');
       for (var i = 0; i < N.sheets; i++) { var s = document.createElement('div'); s.className = 'tf-sheet'; s.dataset.hit = 's' + i; s.innerHTML = art('fx_sheet_mine') + '<i class="tf-hand"></i>'; grid.appendChild(s); sheets.push({ node: s, busy: null }); }
-      setAct(null); upd(); say(FOE.lisa.taunt); after(1200, reach);
+      setAct(null); upd(); say(FOE.lisa.taunt, 'lisa'); after(1200, reach);
     };
     function upd() { hud([{ k: 'mine', label: TX.mine, v: mine + '/' + N.win }, { k: 'hers', label: TX.hers, v: hers + '/' + N.lose }]); }
     function free() { return sheets.map(function (s, i) { return i; }).filter(function (i) { return !sheets[i].busy; }); }
@@ -531,12 +542,12 @@
       cur.update = function () {};
       cur.act = function (on) {
         if (!on) return; cur.act = null; coach(null); setAct(null);
-        var pj = el('tf-projector', art('fx_projector')), scr = el('tf-screen', sign(TX.credit, 'tf-credit'));
-        after(500, function () { scr.classList.add('on'); stage.classList.add('look'); });
+        var pj = el('tf-projector', art('fx_projector')), scr = el('tf-screen', sign(TX.credit, 'tf-credit', true));
+        after(500, function () { scr.classList.add('on'); stage.classList.add('look'); seen(TX.credit); });
         after(1400, function () { tower.classList.add('wobble'); });
         after(2100, function () { tower.classList.add('fall'); foe.classList.add('buried'); stage.classList.add('shake'); });
-        after(2900, function () { stage.classList.remove('shake'); var c = el('tf-cart', art('fx_bin') + sign(TX.bin)); c.classList.add('roll'); foe.classList.add('gone'); tower.classList.add('gone'); pj.classList.add('dim'); });
-        after(3700, function () { won('lisa', FOE.lisa.fin); });
+        after(2900, function () { stage.classList.remove('shake'); var c = el('tf-cart', art('fx_bin') + sign(TX.bin)); after(readMs(tr(TX.bin)), function () { c.classList.add('roll'); }); foe.classList.add('gone'); tower.classList.add('gone'); pj.classList.add('dim'); });
+        hold(3700, function () { won('lisa', FOE.lisa.fin); });
       };
     }
     return f;
@@ -549,7 +560,7 @@
       stage.classList.add('tf-zhuo');
       foe = el('tf-foe tf-foe-zhuo', art('foe_zhuo'));
       barEl = el('tf-clock', '<i class="tf-fill"></i>', { role: 'progressbar', 'aria-label': tr(TX.bar), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0' });
-      setAct(FOE.zhuo.act, 'hold'); upd(); say(FOE.zhuo.taunt);
+      setAct(FOE.zhuo.act, 'hold'); upd(); say(FOE.zhuo.taunt, 'zhuo');
       guide(FOE.zhuo.coachHold, 'hold'); /* the clock does not start until the first hold (PA ruling 1) */
     };
     function upd() { hud([hearts(hp)]); }
@@ -580,7 +591,7 @@
       cur.update = function () {};
       var dg = el('tf-ding', sign(TX.ding)), sc = el('tf-scroll', art('fx_scroll'));
       after(700, function () { sc.classList.add('wrap'); foe.classList.add('rolled'); });
-      after(1500, function () {
+      hold(1500, function () {
         if (dg.parentNode) dg.parentNode.removeChild(dg); setAct(FOE.zhuo.finAct, 'tap'); coach(FOE.zhuo.finCoach);
         cur.act = function (on) {
           if (!on) return; cur.act = null; coach(null); setAct(null);
@@ -589,7 +600,7 @@
           after(900, function () { r.classList.add('go'); });
           after(1600, function () { flatten(foe, 'foe_zhuo'); sc.classList.add('flat'); stage.classList.add('shake'); });
           after(2400, function () { stage.classList.remove('shake'); el('tf-road', sign(TX.road)); foe.classList.add('gone'); sc.classList.add('gone'); });
-          after(3100, function () { won('zhuo', FOE.zhuo.fin); });
+          hold(3100, function () { won('zhuo', FOE.zhuo.fin); });
         };
       });
     }
@@ -611,7 +622,7 @@
     f.update = function (dt) {
       t += dt;
       if (ph === 'face' && t >= (second ? N.dblGap : face)) { ph = 'turn'; t = 0; ma.classList.add('turning'); }
-      else if (ph === 'turn' && t >= turn) { ph = 'back'; t = 0; ma.classList.remove('turning'); ma.classList.add('back'); if (firstTurn) { firstTurn = false; say(FOE.huang.maTaunt); guide(FOE.huang.p1Coach, 'tap'); } }
+      else if (ph === 'turn' && t >= turn) { ph = 'back'; t = 0; ma.classList.remove('turning'); ma.classList.add('back'); if (firstTurn) { firstTurn = false; say(FOE.huang.maTaunt, 'ma'); guide(FOE.huang.p1Coach, 'tap'); } }
       else if (ph === 'back' && t >= win()) { ph = 'face'; t = 0; second = false; ma.classList.remove('back'); }
     };
     f.act = function (on) { if (on) shove(); };
@@ -629,16 +640,16 @@
     function finisher() {
       st.bp = 1; save(); cur.update = function () {}; cur.act = null; cur.tap = null; setAct(null);
       ma.classList.add('slide'); var b = el('tf-banner', art('fx_banner') + sign(TX.banner, 'tf-bt'));
-      after(800, function () { b.classList.add('fall'); }); after(1200, function () { flatten(ma, 'foe_ma'); stage.classList.add('shake'); });
-      after(1900, function () { stage.classList.remove('shake'); ma.classList.add('gone'); b.classList.add('gone'); });
-      after(2500, function () { card({ title: FOE.huang.name, lines: FOE.huang.maFin.concat([FOE.huang.p2Coach]), buttons: [{ label: TX.next, fn: function () { begin('huang'); } }] }); });
+      after(800, function () { b.classList.add('fall'); caps.push(readMs(tr(TX.banner))); }); /* the banner caption is read from when it drops into view */ after(1200, function () { flatten(ma, 'foe_ma'); stage.classList.add('shake'); });
+      after(1900, function () { stage.classList.remove('shake'); });
+      hold(1900, function () { ma.classList.add('gone'); b.classList.add('gone'); after(600, function () { card({ title: FOE.huang.name, lines: FOE.huang.maFin.concat([FOE.huang.p2Coach]), buttons: [{ label: TX.next, fn: function () { begin('huang'); } }] }); }); });
     }
     return f;
   }
 
   /* ===== Boss P2 · his words: each line stops in front of you; pick the comeback (no clock) ===== */
   function Words(assist) {
-    var N = NUM.words, hp = N.hearts + (assist ? 1 : 0), i = 0, foe, f = {}, waiting = false, order = [0, 1];
+    var N = NUM.words, hp = N.hearts + (assist ? 1 : 0), i = 0, foe, f = {}, waiting = false, order = [0, 1], hb = null;
     f.setup = function () { stage.classList.add('tf-boss', 'tf-p2'); foe = el('tf-foe tf-foe-huang big', art('foe_huang')); setAct(null); upd(); after(300, line); };
     function upd() { hud([hearts(hp)]); }
     function line() {
@@ -655,12 +666,19 @@
     }
     function pickR(r) {
       if (!waiting || cur.over || cardOpen) return; waiting = false; repliesEl.hidden = true;
-      if (r === 0) { sayNow(''); var h = el('tf-hitback', esc(tr(FOE.huang.lines[i].hit))); after(900, function () { if (h.parentNode) h.parentNode.removeChild(h); }); foe.style.setProperty('--s', String(1 - 0.12 * (i + 1))); foe.classList.add('hit'); after(400, function () { foe.classList.remove('hit'); }); i++;
-        if (i >= FOE.huang.lines.length) { cur.over = true; after(900, function () { st.bp = 2; save(); begin('huang'); }); return; }
-        after(1100, line);
+      if (r === 0) {
+        /* the comeback stays on screen for its reading time (shared readMs) or until a tap after 0.5 s, then the next line comes */
+        sayNow(''); var txt = tr(FOE.huang.lines[i].hit); hb = { node: el('tf-hitback', esc(txt)), left: readMs(txt), full: readMs(txt) };
+        foe.style.setProperty('--s', String(1 - 0.12 * (i + 1))); foe.classList.add('hit'); after(400, function () { foe.classList.remove('hit'); }); i++;
       } else { hp--; upd(); stage.classList.add('ouch'); after(300, function () { stage.classList.remove('ouch'); }); sayNow(''); if (hp <= 0) { cur.over = true; lose(); return; } after(900, line); }
     }
-    f.update = function () {};
+    function letGo() {
+      if (!hb) return; var h = hb.node; hb = null; h.classList.add('go'); after(500, function () { if (h.parentNode) h.parentNode.removeChild(h); });
+      if (i >= FOE.huang.lines.length) { cur.over = true; after(700, function () { st.bp = 2; save(); begin('huang'); }); } else after(700, line);
+    }
+    f.update = function (dt) { if (hb) { hb.left -= dt; if (hb.left <= 0) letGo(); } };
+    f.tap = function () { if (hb && hb.full - hb.left >= 500) letGo(); };
+    f.act = function (on) { if (on) f.tap(); };
     f.key = function (k) { if ((k === '1' || k === '2') && waiting) { pickR(order[+k - 1]); return true; } return false; };
     return f;
   }
@@ -672,7 +690,7 @@
       stage.classList.add('tf-boss', 'tf-p3');
       foe = el('tf-foe tf-foe-huang far', art('foe_huang')); path = el('tf-lanes', '<i data-hit="L"></i><i data-hit="R"></i>');
       me = el('tf-me', '<i></i>');
-      setAct(FOE.huang.p3Act, 'tap'); upd(); say(FOE.huang.p3Taunt);
+      setAct(FOE.huang.p3Act, 'tap'); upd(); say(FOE.huang.p3Taunt, 'huang');
       guide(FOE.huang.p3Coach, 'lane');
     };
     function upd() { hud([hearts(hp), { k: 'desk', label: TX.toDesk, v: Math.max(0, Math.round((1 - walk / WALK) * 100)) + '%' }]); }
@@ -702,7 +720,7 @@
     function finisher() {
       live.forEach(function (th) { if (th.node.parentNode) th.node.parentNode.removeChild(th.node); }); live = [];
       markWon('huang'); cur.update = function () {}; cur.tap = null; cur.key = null; setAct(null);
-      card({ title: FOE.huang.name, lines: [TX.quit], buttons: [{ label: TX.next, fn: walkOut }] });
+      hold(300, function () { card({ title: FOE.huang.name, lines: [TX.quit], buttons: [{ label: TX.next, fn: walkOut }] }); });
     }
     function walkOut() {
       clearPlay(); frozen = false; stage.classList.add('tf-boss', 'tf-street');
@@ -710,12 +728,12 @@
       setAct(FOE.huang.finAct, 'tap'); coach(FOE.huang.finCoach);
       cur = { id: 'huang', update: function () {}, act: function (on) {
         if (!on) return; cur.act = null; coach(null); setAct(null);
-        stage.classList.add('out'); say(FOE.huang.chase);
-        var bus = el('tf-bus', art('fx_bus') + sign(TX.toSea, 'tf-bs'));
+        stage.classList.add('out'); say(FOE.huang.chase, 'huang');
+        var bus = el('tf-bus', art('fx_bus') + sign(TX.toSea, 'tf-bs', true));
         after(1600, function () { bus.classList.add('go'); });
         after(2200, function () { flatten(h, 'foe_huang'); stage.classList.add('shake'); });
-        after(2900, function () { stage.classList.remove('shake'); h.classList.add('blow'); bus.classList.add('stop'); });
-        after(3900, function () { won('huang', FOE.huang.fin); });
+        after(2900, function () { stage.classList.remove('shake'); h.classList.add('blow'); bus.classList.add('stop'); seen(TX.toSea); });
+        hold(3900, function () { won('huang', FOE.huang.fin); });
       } };
     }
     return f;
