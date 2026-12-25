@@ -50,6 +50,12 @@ async function newPage({save=null,query="",viewport,lang}){
  return {ctx,page,errors};
 }
 const feedTo=async(q,i,stage)=>{for(let k=0;k<12;k++){const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if(!p||(p.fish[i].stage|0)>=stage)break;await q.evaluate(i=>{const g=window.__PA_FEAT__.growCore;g.hungry(i);g.feedFish(i);},i);await q.waitForTimeout(150);}};
+// Open day i from the map: pick order cards until Start takes a tap (Day 2 and later boards), then Start.
+async function startDay(page,i){if(i!=null)await page.click(`#overlay .gday[data-i='${i}']`).catch(()=>{});await page.waitForTimeout(400);
+ for(let k=0;k<4;k++){const st=await page.evaluate(()=>{const b=document.getElementById("growStart");return b?(b.disabled?"off":"on"):"none";});
+  if(st==="on"){await page.click("#growStart");break;}if(st==="none")break;
+  const cards=page.locator("#overlay .g-board:not(.grey) .g-card:not(.on):not(.picked)");if(await cards.count())await cards.first().click().catch(()=>{});else await page.locator("#overlay .g-card").first().click().catch(()=>{});await page.waitForTimeout(300);}
+ await page.waitForTimeout(300);return page.evaluate(()=>window.__PA_DEBUG__.state());}
 const peek=p=>p.evaluate(()=>window.__PA_DEBUG__.peek());
 const coachNow=p=>p.evaluate(()=>{const c=document.getElementById("coach");return c?Object.getOwnPropertyDescriptor(Node.prototype,"textContent").get.call(c).trim():"";});
 // C3: a person-paced bot. It reads each new coach line (R(text)), then taps just ahead of the hungriest fish it can feed, then waits 600 ms.
@@ -100,8 +106,7 @@ try{
    check(`${tag}: A1/A2 story cards: CONTINUE shows, the button takes no tap in its first 0.5 s, nothing advances by itself`,
     c1.sil&&c1.dis&&c1.btn===(lang==="zh"?"继续":"CONTINUE")&&c1b.sil&&!c1b.note&&!c1b.dis&&c2.note&&c2.dis&&!c2b.dis,JSON.stringify({c1,c1b,c2,c2b}));
    await page.click("#growNext");await page.waitForTimeout(500);
-   await page.click("#overlay .gday[data-i='1']").catch(()=>{});await page.waitForTimeout(400);if(await page.locator("#growStart").isVisible().catch(()=>false))await page.click("#growStart");
-   await page.waitForTimeout(200);const d2=await page.evaluate(()=>window.__PA_DEBUG__.state());
+   const d2=await startDay(page,1);
    await botPlay(page,lang,{ms:40000});
    const L1=await log(page);judge(`${tag} Day 1-2 first play`,L1,lang);
    const tutT=lang==="zh"?["点气泡就行","再点下一个气泡"]:["Tap the bubble: food picks itself","Tap the next bubble"];
@@ -109,8 +114,7 @@ try{
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
   // ---- Day 4: the current rule stays until the player taps (C1), then play with the twist ----
   {const {ctx,page,errors}=await newPage({save:GS([3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
-   await page.click("#overlay .gday[data-i='3']");await page.waitForTimeout(400);if(await page.locator("#growStart").isVisible().catch(()=>false))await page.click("#growStart");
-   await page.waitForTimeout(800);const rule=await page.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.twistMsg||"");const c0=await coachNow(page);
+   const s4=await startDay(page,3);if(s4!=="playing")throw new Error("Day 4 did not start: "+s4);await page.waitForTimeout(500);const rule=await page.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.twistMsg||"");const c0=await coachNow(page);
    await page.waitForTimeout(9500);const c1=await coachNow(page);
    check(`${tag}: C1 the Day 4 rule line (${rule.slice(0,30)}) is still up 10 s in with no tap`,!!rule&&c0===rule&&c1===rule,JSON.stringify({rule,c0,c1}));
    // no tap for 8 s more: fish get hungry and sulk (C2 lead time); then one real tap in the tank lets the rule line go within 2 s
@@ -120,8 +124,7 @@ try{
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
   // ---- Day 9 (trade day) ----
   {const {ctx,page,errors}=await newPage({save:GS([3,3,3,3,3,3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
-   await page.click("#overlay .gday[data-i='8']");await page.waitForTimeout(400);if(await page.locator("#growStart").isVisible().catch(()=>false))await page.click("#growStart");
-   await page.waitForTimeout(600);await botPlay(page,lang,{ms:40000});judge(`${tag} Day 9`,await log(page),lang);check(`${tag}: Day 9 no page errors`,!errors.length,errors.join("; "));
+   const s9=await startDay(page,8);if(s9!=="playing")throw new Error("Day 9 did not start: "+s9);await page.waitForTimeout(300);await botPlay(page,lang,{ms:40000});judge(`${tag} Day 9`,await log(page),lang);check(`${tag}: Day 9 no page errors`,!errors.length,errors.join("; "));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
   // ---- classic Day 1: score pops, wave, new fish ----
   {const ctx=await browser.newContext({viewport});const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));await ctx.addInitScript(LOGGER);try{page.setDefaultTimeout(5000);
