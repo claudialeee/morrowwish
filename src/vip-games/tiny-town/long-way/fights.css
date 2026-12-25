@@ -204,3 +204,6 @@ body.tf-on{overflow:hidden}
 @media (prefers-reduced-motion:reduce){
   .tf-stage.shake,.tf-coach,.tf-sheet.reach,.tf-ma.turning,.tf-tower.wobble{animation:none}
 }
+/* the title line and the Journal entry for saves that began before Quit Day (stroll-ui) */
+.nz-quit-new{font-weight:700;color:#2f6f8f}
+.nz-quit-j{margin:8px 0}
