@@ -97,6 +97,8 @@ let STAGE=0,ROOM=1,CHORES=STAGES[0].chores,SHELF=STAGES[0].shelf,FLOOR_ITEMS=STA
 // their shape and only get slower. Change PACE here to change it everywhere. The warning before suspicion (windup + grace) and
 // the lamp/turn tells never go under 1.2 s whatever PACE is. Test harnesses may pin PACE with globalThis.PAWSIBLY_PACE.
 const PACE=typeof globalThis.PAWSIBLY_PACE==="number"&&globalThis.PAWSIBLY_PACE>0?globalThis.PAWSIBLY_PACE:.7,WARN=1.2;
+// PEN_WARN: the least time from a "!" to its penalty (checker F). Logic suites set PAWSIBLY_PEN_WARN=0 to keep their old-timing scenarios; the pace test runs the shipped 1.2 s.
+const PEN_WARN=typeof globalThis.PAWSIBLY_PEN_WARN==="number"?globalThis.PAWSIBLY_PEN_WARN:WARN;
 const PACE_RATE=["speed","ownerSpeed","hurry","track","turn","riseSit","riseMove","drain","vacSpeed","dogSpeed","dogRun","timeBonus"],
  PACE_DUR=["sweepPeriod","look","glanceEvery","glanceFor","lampEvery","lampOn","lampFirst","windup","grace","rearm","doubt","dogSniff","dogCool","bumpCool","creakCool","time","tutLook"];
 function pace(c){for(const k of PACE_RATE)if(typeof c[k]==="number")c[k]*=PACE;for(const k of PACE_DUR)if(typeof c[k]==="number")c[k]/=PACE;
@@ -509,7 +511,7 @@ const popStep=()=>Math.max(28,Math.round(Math.max(22,14*dotK))+6),popLift=p=>46+
 // When full, the oldest routine pop behind the front goes; a routine pop is not added over a queue of warnings.
 function addPop(x,y,text,col="#805875"){const near=a=>Math.hypot(a.x-x,a.y-y)<1.4;const k=s.fish.some(f=>!f.taken&&near(f))||s.guard&&!s.guard.taken&&near(s.guard)?1:0;const keep=col==="#ae3e60"||text===tr("lured"),p={x,y,text,col,t:0,k,keep,life:readT(text)};if(s.pops.length>=4){const j=s.pops.findIndex((q,i)=>i>0&&!q.keep);if(j>0)s.pops.splice(j,1);else if(!keep)return;else s.pops.splice(1,1)}
  // A warning (red: caught in the act, star 3 lost, evidence) never waits: it goes to the front (H1, the cause at once).
- if(col==="#ae3e60")s.pops.unshift(p);else s.pops.push(p)}
+ if(col==="#ae3e60"){const f=s.pops[0];/* A3: a pop already on screen is never cut; the warning goes next (its cause is on the coach row at once) */if(f&&f.t>0&&f.t<f.life)s.pops.splice(1,0,p);else s.pops.unshift(p)}else s.pops.push(p)}
 // A hint line (in the coach row under the board, never on the room) for 4 s.
 // Reading time (SPEC A3): text that hides by itself stays max(2.5 s, 1 s + Han/6) in zh, max(2.5 s, 1 s + words/3) in en.
 // A bare score number ("+150 ×2") is feedback, not a line to read: 1.1 s.
@@ -625,7 +627,7 @@ function landmark(p){let best=null,bd=1.6;const consider=(x,y,key)=>{const d=Mat
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(s.grid[y][x]==="S")consider(x+.5,y+.5,"sofa");if(s.grid[y][x]==="#")consider(x+.5,y+.5,"counter")}return best}
 function nearEvidence(){return s.items.some(it=>(it.state==="broken"||it.state==="fall")&&Math.hypot(it.x-s.cat.x,it.y-s.cat.y)<CFG.evidence)}
 // Every sighting is a new doubt, and the owner grows warier: each sighting raises the sitting rise by CFG.wary (up to CFG.waryMax x).
-function spotted(){s.sightings++;s.doubt=0;s.searched=false;s.evidenceSaid=false;s.combo=CFG.comboKeep?Math.max(1,Math.floor(s.combo*CFG.comboKeep)):1;s.clean=false;s.bang=s.time;s.pending=0;s.sitT=0;s.jumped=false;s.spot={t:s.time,place:landmark(s.cat),moving:!innocent()};if(CFG.noFail&&!innocent())lose3("move");audio("spotted");s.events.push({type:"spotted",t:s.time})}
+function spotted(){s.sightings++;s.doubt=0;s.searched=false;s.evidenceSaid=false;s.combo=CFG.comboKeep?Math.max(1,Math.floor(s.combo*CFG.comboKeep)):1;s.clean=false;s.bang=s.time;s.pending=0;s.sitT=0;s.jumped=false;s.spot={t:s.time,place:landmark(s.cat),moving:!innocent()};s.moveLost=false;audio("spotted");s.events.push({type:"spotted",t:s.time})}
 function update(dt){if(!s)return;if(s.todo)s.todo.ck+=dt;if(s.done)return;if(s.started)s.played+=dt;if(s.tut)s.tut.ck=(s.tut.ck||0)+dt;
  for(const n of s.noises)n.t+=dt;s.noises=s.noises.filter(n=>n.t<1);if(s.pops.length){const p=s.pops[0];if(p.vis)p.t+=dt;else p.w=(p.w||0)+dt}s.pops=s.pops.filter(p=>p.t<p.life&&(p.w||0)<(p.life<2?1.5:6));noteFlush();
  if(!s.started)return;
@@ -661,12 +663,13 @@ function update(dt){if(!s)return;if(s.todo)s.todo.ck+=dt;if(s.done)return;if(s.s
  // Director change 2 (the honest tell): the wind-up is the tell, 0.6 s with "!" over the owner, and it applies to every
  // sighting, walking into the owner too; a freeze at any frame of it is safe. Nothing is seen during the tutorial except
  // the taught sighting (tutBlind).
- const raw=!tutBlind()&&sees();s.eye=raw?s.eye+dt:0;
+ // Checker F (PA 01:36Z): every penalty (suspicion rise, star loss, strike) comes >= WARN (1.2 s) after its "!" first shows.
+ const raw=!tutBlind()&&sees();if(raw&&!s.eye&&!s.seen)s.warnAt=s.time;s.eye=raw?s.eye+dt:0;const warned=s.time-(s.warnAt??-1e9)>=PEN_WARN-1e-9;
  const seen=raw&&s.eye>=CFG.windup-1e-9;if(seen&&!s.seen&&s.unseenT>CFG.rearm)spotted();
  if(!seen&&s.seen&&s.susp>=CFG.search&&s.lastSeen&&!s.searched){s.searched=true;search(s.lastSeen.x,s.lastSeen.y)}if(seen)s.lastSeen={x:s.cat.x,y:s.cat.y};s.unseenT=seen?0:s.unseenT+dt;s.seen=seen;
  // A sighting clears only after the cat has sat still for CFG.sitHold (0.3 s): a quick lift-and-go "flick" does not count
  // (Q1 supervisor round 2). Moving once the grace is over, before that, is a strike; sitting past the grace is fine.
- if(s.pending!==null){s.pending+=dt;s.sitT=sit?s.sitT+dt:0;if(s.sitT>=CFG.sitHold-1e-9){s.pending=null;audio("closecall")}else if(!sit&&s.pending>=CFG.grace-1e-9){s.pending=null;s.jumped=true;s.strikes++;if(!CFG.noFail)addPop(s.cat.x,s.cat.y-.6,tr("inTheAct"),"#ae3e60");audio("huh");s.events.push({type:"inTheAct",t:s.time});
+ if(s.pending!==null){s.pending+=dt;s.sitT=sit?s.sitT+dt:0;if(CFG.noFail&&!sit&&!s.moveLost&&warned&&s.sitT<CFG.sitHold-1e-9){s.moveLost=true;lose3("move")}if(s.sitT>=CFG.sitHold-1e-9){s.pending=null;audio("closecall")}else if(!sit&&s.pending>=CFG.grace-1e-9){s.pending=null;s.jumped=true;s.strikes++;if(!CFG.noFail)addPop(s.cat.x,s.cat.y-.6,tr("inTheAct"),"#ae3e60");audio("huh");s.events.push({type:"inTheAct",t:s.time});
    // Caught in the act ends the run. The grace is 0.6 s (was 0.4): at 0.4 a freeze-on-sight player reacting in 0.38-0.45 s
    // (human reaction plus display and touch lag) was struck out almost every run. One strike (was two): with two,
    // lift-and-go and sit-on-the-flap lines escaped after one strike (Q1 supervisor round 2), and freeze-on-sight bots take
@@ -677,7 +680,7 @@ function update(dt){if(!s)return;if(s.todo)s.todo.ck+=dt;if(s.done)return;if(s.s
  // Sitting seen: suspicion rises during the doubt (CFG.evidenceMul times faster next to a broken item), then the owner
  // believes the cat until the next sighting. The evidence line shows only while that faster rise applies.
  if(seen){if(sit){const ev=nearEvidence(),wary=Math.min(CFG.waryMax,1+CFG.wary*Math.max(0,s.sightings-1));
-  const doubting=s.doubt<CFG.doubt,s0=s.susp;if(doubting)s.susp+=CFG.riseSit*wary*(ev?CFG.evidenceMul:1)*dt;if(CFG.noFail&&s.susp>95)s.susp=Math.max(95,s0);if(ev&&CFG.evidenceMul>1&&doubting&&!s.evidenceSaid){s.evidenceSaid=true;addPop(s.cat.x,s.cat.y-.6,tr("evidence"),"#ae3e60");s.events.push({type:"evidence",t:s.time})}if(!s.wasInnocent)audio("meow")}else if(s.pending===null)s.susp+=CFG.riseMove*dt}
+  const doubting=s.doubt<CFG.doubt,s0=s.susp;if(doubting&&warned)s.susp+=CFG.riseSit*wary*(ev?CFG.evidenceMul:1)*dt;if(CFG.noFail&&s.susp>95)s.susp=Math.max(95,s0);if(ev&&CFG.evidenceMul>1&&doubting&&!s.evidenceSaid){s.evidenceSaid=true;addPop(s.cat.x,s.cat.y-.6,tr("evidence"),"#ae3e60");s.events.push({type:"evidence",t:s.time})}if(!s.wasInnocent)audio("meow")}else if(s.pending===null&&warned)s.susp+=CFG.riseMove*dt}
  else s.susp=Math.max(0,s.susp-CFG.drain*dt);
  s.wasInnocent=sit;if(seen&&s.spot)s.spot.moving=!sit;
  if(s.susp>=100){if(CFG.noFail)closeCall("susp");else{s.susp=100;finish("caught");return}}
@@ -824,13 +827,13 @@ function frame(time){TQ=[];
  // F1 (plan rev 3): near the x6 fish, before a lure, the fish says what opens it, under the fish (its x6 sits above).
  // Not with a pot label or the flap line up (one teaching line at a time).
  if(s.guard&&!s.guard.taken&&!s.done&&!tutOn()&&!decoyOn()&&!s.potLabels&&!flapLine&&!(noteLive()&&(s.note.k==="guardLocked"||s.note.k==="guardSee"))&&Math.hypot(s.guard.x-ca.x,s.guard.y-ca.y)<3)teach(4,()=>boardLabel(tr("guardLure"),...off(s.guard.x*T,s.guard.y*T,0,40),`bold ${Math.round(Math.max(14,14*dotK))}px Nunito, system-ui`,"#923b60"));
- {const k=catTag(sit);if(k)teach(1,()=>scr(catX,catY,(sx,sy,w,h)=>guideTagAt(sx,sy,w,h,tr(k),-96,calmTag(k)?"#674962":"#c4475a")))}
+ {const k=catTag(sit);/* a calm tag waits behind a pop being read (1.2); a warning tag never does */if(k)teach(calmTag(k)?1.3:1,()=>scr(catX,catY,(sx,sy,w,h)=>guideTagAt(sx,sy,w,h,tr(k),-96,calmTag(k)?"#674962":"#c4475a")))}
  if(tutOn()&&!s.done){const t=TUT[s.tut.i],w=s.tut.wait,cx=(w?ca.x:t.at[0]+.5)*T,cy=(w?ca.y:t.at[1]+.5)*T,R=T*.62,pl=1+.12*Math.sin(time*.01)+(s.tut.nudgeT<.4?.3*(1-s.tut.nudgeT/.4):0);
   ctx.save();ctx.fillStyle=w?"#3b2a4026":"#3b2a4052";ctx.beginPath();ctx.rect(0,0,840,588);ctx.moveTo(cx+R,cy);ctx.arc(cx,cy,R,0,Math.PI*2,true);if(w){ctx.moveTo(o.x*T+R,o.y*T);ctx.arc(o.x*T,o.y*T,R,0,Math.PI*2,true)}ctx.fill("evenodd");
   ctx.strokeStyle="#ffcf4d";ctx.lineWidth=6;ctx.shadowColor="#ffcf4d";ctx.shadowBlur=14;ctx.beginPath();ctx.arc(cx,cy,R*.8*pl,0,Math.PI*2);ctx.stroke();ctx.restore()}
  // Pops share the budget too (review 18 / supervisor 14 must-fix: "Close call! Stop when seen" made a third text): a red
  // warning comes right after the cat tag, any other pop is the first to give way.
- {const p=s.pops[0];if(p){p.vis=false;teach(p.col==="#ae3e60"?1.5:6,()=>{p.vis=true;boardLabel(p.text,...off(p.x*T,p.y*T,0,-popLift(p)),`bold ${Math.round(Math.max(22,14*dotK))}px Fredoka,Nunito,system-ui`,p.col)},null,p.text)}}
+ {const p=s.pops[0];if(p){p.vis=false;teach(p.t>0?1.2:p.col==="#ae3e60"?1.5:1.8,()=>{p.vis=true;boardLabel(p.text,...off(p.x*T,p.y*T,0,-popLift(p)),`bold ${Math.round(Math.max(22,14*dotK))}px Fredoka,Nunito,system-ui`,p.col)},null,p.text)}}
  teachFlush();
  for(let i=fx.length-1;i>=0;i--){const p=fx[i];shape(p.x,p.y,Math.max(1,p.life/8),p.col);p.x+=MIR?p.dy:p.dx;p.y+=MIR?p.dx:p.dy;p.dy+=.07;p.life--;if(p.life<0)fx.splice(i,1)}
 }

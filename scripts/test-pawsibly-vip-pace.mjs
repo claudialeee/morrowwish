@@ -8,7 +8,8 @@
    - P5 C3: a human-paced bot (600 ms reaction to any danger or prompt, reads every new coach line before it acts, empty save,
      tutorial on) clears Day 1 room 1 on the first or second try in >= 8 of 10 runs. A try fails if the cat is caught in the
      act (a strike) or is not out in 240 s.
-   - P6 C5/A3: every coach-row note in zh and en stays max(6 s, its reading time) and is not cut by a routine line. */
+   - P6 C5/A3: every coach-row note in zh and en stays max(6 s, its reading time) and is not cut by a routine line.
+   - P7 checker F: a sitting rise, the star 3 loss and the close call come >= 1.2 s after the "!"; the creak pop shows 2.5 s unbroken. */
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -133,6 +134,30 @@ check('P6 C5/A3/C1: every coach-row note, zh and en, stays at least max(6 s, its
   const up=()=>s.note?.k==='intro_caught'&&g.test.noteLive()||s.noteQ?.k==='intro_caught';
   for(let i=0;i<60*15;i++){g.test.step(1/60);s.susp=0;s.sightings=0}assert.ok(up(),'C1: intro_caught is still up after 15 s unseen');
   s.sightings=1;for(let i=0;i<60*8;i++){g.test.step(1/60);s.susp=0}assert.ok(!up(),'C1: intro_caught goes after the first sighting')}
+});
+// Checker F (PA 01:36Z): every penalty comes >= 1.2 s after its "!" shows, for every cat state; a word pop is never cut.
+function rowScene(st){const g=boot({seed:{act:{tut:1,unlocked:9}}});g.test.goStage(st);const s=g.s();s.started=true;const o=s.owner,free=(x,y)=>s.grid[y]?.[x]==='.';
+ let spot=null;for(let y=0;y<7&&!spot;y++)for(let x=2;x<8&&!spot;x++)if(free(x-2,y)&&free(x-1,y)&&free(x,y)&&free(x+1,y)&&free(x+2,y))spot={x,y};assert.ok(spot,`stage ${st}: a free row`);
+ Object.assign(o,{x:spot.x-1.5,y:spot.y+.5,mode:'dwell',t:1e9,path:[]});o.base=o.ang=0;return {g,s,spot}}
+check('P7 checker F: a sitting cat\'s suspicion, the star 3 loss and the strike all come >= 1.2 s after the "!"; the creak pop stays 2.5 s and no later pop cuts it',()=>{
+ // 1. Sitting in view: suspicion waits 1.2 s after the "!" (rooms with a sitting rise: 4 on; 6 is the checker's room).
+ let rose=0;for(const st of [3,4,5,6,7]){const {g,s,spot}=rowScene(st);s.cat.x=spot.x+.5;s.cat.y=spot.y+.5;let t0=null,t1=null;
+  for(let i=0;i<60*6&&t1===null;i++){g.test.step(1/60);if(t0===null&&g.test.windupK()>0)t0=s.time-1/60;if(t0!==null&&s.susp>0)t1=s.time}
+  assert.ok(t0!==null,`stage ${st}: scenario, the owner sees the sitting cat`);if(t1!==null){rose++;assert.ok(t1-t0>=1.2-1/60,`stage ${st}: a sitting cat's suspicion rose ${(t1-t0).toFixed(2)} s after the "!"`)}}
+ assert.ok(rose>=3,`scenario: a sitting rise in ${rose} of 5 rooms`);
+ // 2. Rooms 1-3 (no fail): still moving when seen loses star 3, but not before 1.2 s after the "!" (checker: 0.85 s, room 2).
+ for(const st of [0,1,2]){const {g,s,spot}=rowScene(st);s.cat.x=spot.x+.5;s.cat.y=spot.y+.5;const A=spot.x+.6,B=spot.x+2.4;g.test.input.drag(B,spot.y+.5);let t0=null,t1=null,strike=null;
+  for(let i=0;i<60*6&&(t1===null||strike===null);i++){g.test.step(1/60);if(t0===null&&g.test.windupK()>0)t0=s.time-1/60;if(t1===null&&s.star3Lost)t1=s.time;if(strike===null&&s.closeCalls>0)strike=s.time;
+   if(s.cat.x>B-.25)g.test.input.drag(A,spot.y+.5);if(s.cat.x<A+.25)g.test.input.drag(B,spot.y+.5)}
+  g.test.input.release();assert.ok(t0!==null&&t1!==null,`stage ${st}: scenario, star 3 is lost for moving`);assert.ok(t1-t0>=1.2-1/60,`stage ${st}: star 3 lost ${(t1-t0).toFixed(2)} s after the "!"`);
+  assert.ok(strike!==null&&strike-t0>=1.2-1/60,`stage ${st}: the close call came ${strike===null?'never':(strike-t0).toFixed(2)+' s'} after the "!"`)}
+ // 3. Day 1 room 4: the creak pop shows 2.5 s without a break at 390 zh; a word pop and a warning pop added at 0.5 s wait behind it.
+ for(const lang of ['zh','en']){const X=boot({lang}).test.strings[lang],g=boot({lang,seed:{act:{tut:1,unlocked:9}}});g.test.goStage(3);const s=g.s();const k=s.creaks[0];
+  g.tap(s.cat.x+1,s.cat.y);g.test.step(.2);g.tap(k.x+.5,k.y+.5);let on=null,off=null,added=false;
+  for(let i=0;i<60*10&&off===null;i++){g.test.draw(s.time*1000);const p=s.pops[0],vis=!!(p&&p.text===X.creak&&p.vis);if(vis&&on===null)on=s.time;if(on!==null&&!vis)off=s.time;
+   if(on!==null&&!added&&s.time-on>=.5){added=true;g.test.pop(s.cat.x,s.cat.y,X.phew);g.test.pop(s.cat.x,s.cat.y,X.closeAgain,'#ae3e60')}g.test.step(1/60);s.susp=0}
+  assert.ok(on!==null,`${lang}: scenario, the creak pop shows`);assert.ok(added,`${lang}: scenario, later pops were added`);
+  assert.ok(off-on>=2.5-1/30,`${lang}: the creak pop "${X.creak}" showed ${(off-on).toFixed(2)} s without a break`)}
 });
 const humanRuns=[];
 check('P5 C3: a human-paced bot (600 ms reaction, reads every line) clears Day 1 room 1 on the first or second try in >= 8 of 10 runs',()=>{
