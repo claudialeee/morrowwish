@@ -2098,8 +2098,14 @@ class Game {
       }
     }
     el.textContent=item.message;wrap.appendChild(el);this._paceToastBusy=true;const cur=this._paceToastCur={el,item};
-    setTimeout(()=>{if(this._paceToastCur===cur&&el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},ms);
-    setTimeout(()=>{if(this._paceToastCur!==cur)return;this._paceToastCur=null;el.remove();this._paceToastBusy=false;if(P)P.release('toast');this._paceToastPump();},ms+350);
+    /* probe r2 (A3): the page's translator can swap the text after it shows; once it has run, time the words on screen
+       (a longer translation gets its own reading time, never the source string's) */
+    const shownAt=performance.now();
+    setTimeout(()=>{if(this._paceToastCur!==cur)return;
+      const hold=Math.max(ms,P?P.rt(el.textContent,k):0),left=Math.max(0,hold-(performance.now()-shownAt));if(P)P.claim('toast',left+350);
+      setTimeout(()=>{if(this._paceToastCur===cur&&el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},left);
+      setTimeout(()=>{if(this._paceToastCur!==cur)return;this._paceToastCur=null;el.remove();this._paceToastBusy=false;if(P)P.release('toast');this._paceToastPump();},left+350);
+    },60);
   }
 }
 
