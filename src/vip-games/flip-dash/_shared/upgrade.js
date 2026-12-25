@@ -965,11 +965,13 @@ draw(){
  const hintOn=tOn||crashShow>0||!!coach,tn=tries[W.lv.id||"#"+idx]||1,sty=W.lv.story,narW=false;
  // Two hint lines up at once (the crash line and a prompt or rule warning): no labels, so at most 2 texts (A6).
  let bud=dlg||tOn&&(crashShow>0||!!coach)?0:hintOn?1:2;
+ // Human pace (A3): the status line is the first 6 s instruction only (the old "KEEP MOVING" filler flashed between hint
+ // lines); with no hint line up it comes before the board labels.
+ const stOn=!hintOn&&bud>0&&sec<6;if(stOn)bud--;
  if(lmk.length&&bud>=lmk.length)for(const q of lmk){lshow.add(q);bud--;}
  for(const q of [...lkind("t"),...lkind("f")])if(bud>0){lshow.add(q);bud--;}
  const narOn=narW&&bud>0;if(narOn)bud--;
- // Human pace (A3): the status line is the first 6 s instruction only; the old "KEEP MOVING" filler flashed between hint lines.
- const stOn=!hintOn&&bud>0&&sec<6;if(stOn)bud--;
+ 
  for(const q of lkind("b"))if(bud>0){lshow.add(q);bud--;}
  for(const q of lsee)if(!q[6]||lshow.has(q))txt(q[0],q[1],q[2],q[3],q[4]||"#e0faff");
  // A guided crash, held 0.5 s (see tick): the flash beside the runner where it hit, sideways 90 px off the rail it hit,

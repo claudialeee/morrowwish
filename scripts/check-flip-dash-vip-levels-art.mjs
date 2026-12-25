@@ -294,9 +294,9 @@ export function runLevelsPass(d){
   // The start screen draws the board before the run (running false, no tick).
   for(const lang of ['en','zh']){const g=G0[P][lang],pub=makeGame('public/upgrade.js',P,lang,false,true);cur.skin=def||skins[0];g.ctx.running=false;g.game.init(1);check(g,pub,P,lang,'levels '+O+'/'+lang+' start screen');}
   // Human pace: the plays below skip the story line before a level's first try (__fdStorySeen); here it is drawn on
-  // L01 and the last level, en+zh: at run time 0 (both backdrops at 0), with its continue cue after 0.6 s (the run
+  // L01 and the last level with a story line, en+zh: at run time 0 (both backdrops at 0), with its continue cue after 0.6 s (the run
   // still, so the backdrop still matches public at 0), and in the 0.6 s calm after the closing tap.
-  for(const lang of ['en','zh'])for(const l of [...new Set([1,count])]){const g=G0[P][lang],pub=makeGame('public/upgrade.js',P,lang,false,true),w='levels '+O+'/'+lang+' L'+l+' story line';
+  for(const lang of ['en','zh'])for(const l of [...new Set([1,Math.max(1,levels.reduce((m,lv,i)=>lv&&lv.story&&lv.story.nar?i+1:m,1))])]){const g=G0[P][lang],pub=makeGame('public/upgrade.js',P,lang,false,true),w='levels '+O+'/'+lang+' L'+l+' story line';
    cur.skin=def||skins[0];g.win.__fdStorySeen=false;g.ctx.running=true;g.reseed();initL(g,l);check(g,pub,P,lang,w+' t=0');
    for(let i=0;i<36;i++)g.game.tick(DT);check(g,pub,P,lang,w+' with its cue');g.game.down();for(let i=0;i<30;i++)g.game.tick(DT);check(g,pub,P,lang,w+' calm');
    g.win.__fdStorySeen=true;g.ctx.running=false;}
