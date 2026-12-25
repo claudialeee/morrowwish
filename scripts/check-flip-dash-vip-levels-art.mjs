@@ -165,7 +165,7 @@ export function runLevelsPass(d){
   const fdvip={levelStart:()=>cur.level,skin:()=>cur.skin,emit:(n,data)=>emits.push([n,data]),L:(en,cn)=>lang==='zh'?cn:en,mods:()=>({}),
    profile:()=>(prof.levels.skin=cur.skin.id,prof),save:()=>{},fieldArt:()=>FIELD_ART};
   const g=makeGame(d.file,P,lang,false,true,{name:'flip-dash-levels',src:d.levelsSrc,cover:hit,windowOk:LEVELS_WINDOW,envKey:'levels',
-   win:{FD_LEVELS:levels,FDVIP:fdvip},ctx:{FDGRAVITY_SKINS:skins,Math:M},level:1,finishStops:true});
+   win:{FD_LEVELS:levels,FDVIP:fdvip,__fdStorySeen:true},ctx:{FDGRAVITY_SKINS:skins,Math:M},level:1,finishStops:true});
   g.reseed=()=>{x=7;};return g;};
  const G0={false:{en:mk(false,'en'),zh:mk(false,'zh')},true:{en:mk(true,'en'),zh:mk(true,'zh')}};
  let count=levels.length;
@@ -293,6 +293,13 @@ export function runLevelsPass(d){
  for(const P of [false,true]){const O=P?'upright':'landscape';
   // The start screen draws the board before the run (running false, no tick).
   for(const lang of ['en','zh']){const g=G0[P][lang],pub=makeGame('public/upgrade.js',P,lang,false,true);cur.skin=def||skins[0];g.ctx.running=false;g.game.init(1);check(g,pub,P,lang,'levels '+O+'/'+lang+' start screen');}
+  // Human pace: the plays below skip the story line before a level's first try (__fdStorySeen); here it is drawn on
+  // L01 and the last level, en+zh: at run time 0 (both backdrops at 0), with its continue cue after 0.6 s (the run
+  // still, so the backdrop still matches public at 0), and in the 0.6 s calm after the closing tap.
+  for(const lang of ['en','zh'])for(const l of [...new Set([1,count])]){const g=G0[P][lang],pub=makeGame('public/upgrade.js',P,lang,false,true),w='levels '+O+'/'+lang+' L'+l+' story line';
+   cur.skin=def||skins[0];g.win.__fdStorySeen=false;g.ctx.running=true;g.reseed();initL(g,l);check(g,pub,P,lang,w+' t=0');
+   for(let i=0;i<36;i++)g.game.tick(DT);check(g,pub,P,lang,w+' with its cue');g.game.down();for(let i=0;i<30;i++)g.game.tick(DT);check(g,pub,P,lang,w+' calm');
+   g.win.__fdStorySeen=true;g.ctx.running=false;}
   for(let l=1;l<=count;l++){plays=0;const id=(initL(G0[P].en,l),S(G0[P].en).id)||'#'+l,sol=solve(G0[P].en,l);
    report.push(O+' '+id+': '+(sol.r.end==='cleared'?'cleared':'not cleared ('+sol.r.end+' at '+(sol.r.tick*DT).toFixed(1)+' s)')+', '+sol.flips.length+' flips, '+sol.sims+' tries');
    const tag=lang=>'levels '+O+'/'+lang+' '+id;
