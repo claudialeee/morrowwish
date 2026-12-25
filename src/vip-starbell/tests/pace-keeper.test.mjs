@@ -44,7 +44,7 @@ check('T20a: every timed text slot goes through the one keeper (toast, centre li
   assert.match(rc,/P\.keep\(d,\{slot:"pline",min:ms\}\)/,'centre line');
   assert.match(rc,/a\.textContent=tr\(DODGED\);window\.SBPace\?\.keep\?\.\(a,\{slot:"lunge"\}\)/,'Dodged');
   assert.match(rc,/P\?\.keep\?\.\(a,\{slot:"lunge",prompt:true\}\)/,'lunge warning (a live prompt)');
-  assert.match(fin,/function paceCast\(f,text,el\)\{if\(el&&text\)window\.SBPace\?\.keep\?\.\(el,\{slot:"finale"\}\)/,'finale warnings');assert.equal((fin.match(/paceCast\(f,warning\.textContent,warning\)/g)||[]).length,3);
+  assert.match(fin,/function paceCast\(f,text,el\)\{if\(el&&text\)window\.SBPace\?\.keep\?\.\(el,\{slot:"finale"\}\)/,'finale warnings');assert.match(fin,/if\(f\.cast&&text\)\{[^}]*\}el\.hidden=false;if\(el\.textContent!==text\)el\.textContent=text;paceCast\(f,text,el\);return;\}/);assert.equal((fin.match(/paintWarning\(f,warning,/g)||[]).length,3);/* pace r6: the three finale warnings paint through paintWarning */
   assert.match(rc,/if\(P\?\.label\)P\.label\(sp,next,\{slot:"castpanel"\}\);else sp\.textContent=next;r\._sbPanelShows=sp\.textContent===next;/,'cast panel: a label is replaced only once read');assert.match(gj,/window\.SBPace\.label\(poiseLabel,label,\{slot:'poise',hide:'pause',state:true/,'poise label (a state slot)');assert.match(forge,/window\.SBPace\.label\(objective,ft,\{slot:"forgeobj"\}\)/,'forge objective');
   assert.match(rc,/\{const sp=document\.querySelector\("#cb-region-combat span"\),P=window\.SBPace;if\(sp&&P\?\.left&&P\.shown\(sp\)&&P\.left\(sp\)>0\)return;\}\n   const t=target\(b\);/,'a new cast waits for the label on screen (only while it is shown: a hidden panel never stalls a fight)');assert.match(rc,/const before=r\.cast\.remaining;r\.cast\.remaining-=dt;/,'the cast clock itself is never held');assert.match(rc,/if\(r&&r\._sbPanelShows===false\)paintHud\(b\);/,'re-tried each frame (no stall)');
   assert.match(rc,/if\(r\.cast&&!r\.cast\._paced&&r\._sbPanelShows\)\{/,'the cast is stretched from when its warning shows');
@@ -148,5 +148,28 @@ check('T20n (PA ruling, pace-starbell-5): a cast panel cut by the fight end is s
   {const w=world();const t=w.mk('div');w.body.appendChild(t);t.textContent='它累坏了：打倒它！';w.P.keep(t,{slot:'pline'});w.fake.advance(300);w.P.fightEnd({done:true,result:'win'});w.P.carryNow();t.remove();w.fake.advance(3000);
     assert.ok(!w.P.textLog().some(r=>r.slot==='pline'&&(r.short||r.fightEnd)),'other slots are never state-ended: a line is carried instead');}
   for(const [name,src] of [['base',gj],['regional',rc],['finale',fin],['forge',forge]])assert.match(src,/window\.SBPace\?\.carryNow\?\.\(\);\/\*[^*]*\*\/window\.SBPace\?\.fightEnd\?\.\(this\.battle\);/,name+' endBattle stamps the fight end');
+});
+check('T20o (scorer B on pace-starbell-5: "Bell pulse incoming" up 0.20 s, then the shield broke and hid it): no fight warning vanishes early because its cast ended; it is replaced by a resolution line held for its reading time, and no warned cast starts when the next hit ends it',()=>{
+  const a=fin.indexOf(' function nextHitEnds('),z=fin.indexOf(' const update=BP.update;');assert.ok(a>0&&z>a,'finale helpers present');
+  const w=world();w.ctx.tr=(zh,en)=>zh;vm.runInContext(fin.slice(a,z)+';this.H={nextHitEnds,noteHit,resolveCast,resolving,paintWarning};',w.ctx);const H=w.ctx.H;
+  const el=w.mk('div');el.dataset={};w.body.appendChild(el);const f={cast:{node:-1,remaining:1.5}};
+  H.paintWarning(f,el,'铃光将爆发，离开红圈！');assert.ok(f.cast.remaining>=2.6,'warning stretched to its reading time + 0.1 s');w.fake.advance(200);
+  H.resolveCast(f,'护盾破碎，铃光散了！','Shield broken — the pulse fizzles!');assert.equal(f.cast,null);H.paintWarning(f,el,'');
+  assert.equal(el.hidden,false,'not hidden');assert.equal(el.textContent,'护盾破碎，铃光散了！','resolution line in its place');assert.equal(el.dataset.sbResolution,'1');
+  for(let i=0;i<40;i++){w.fake.advance(100);H.paintWarning(f,el,'');}
+  assert.equal(el.hidden,true,'the resolution line ends after its reading time');w.fake.advance(800);
+  const log=w.P.textLog();const warn=log.find(r=>r.slot==='finale'),res=log.find(r=>r.slot==='finres');
+  assert.ok(warn&&warn.resolved&&!warn.short,'the cancelled warning is logged resolved, not short');assert.ok(res&&!res.short&&res.seen>=res.need-60,'the resolution line had its reading time: '+JSON.stringify(res));
+  {const g=world();g.ctx.tr=(zh,en)=>zh;vm.runInContext(fin.slice(a,z)+';this.H={paintWarning};',g.ctx);const e2=g.mk('div');e2.dataset={};g.body.appendChild(e2);const f2={cast:{node:-1,remaining:1.5}};g.ctx.H.paintWarning(f2,e2,'离开红圈！');g.fake.advance(200);f2.cast=null;g.ctx.H.paintWarning(f2,e2,'');
+    assert.equal(e2.hidden,true,'a cast that just ends (released) hides its warning');}
+  assert.equal(H.nextHitEnds({hitMax:6},{alive:true,hp:5,maxhp:300}),true,'shield at 5 hp, hits of 6: no new warned cast');assert.equal(H.nextHitEnds({hitMax:6},{alive:true,hp:60,maxhp:300}),false);
+  assert.equal(H.nextHitEnds({},{alive:true,hp:3,maxhp:300}),true,'before any hit: 2% of max hp');
+  /* every cancel site in the finale resolves; the only bare f.cast=null are the releases after a full cast */
+  const bare=[...fin.matchAll(/f\.cast=null/g)].map(m=>fin.slice(Math.max(0,m.index-40),m.index+12));
+  for(const b of bare)assert.match(b,/const c=f\.cast;f\.cast=null|function resolveCast|f\.cast;f\.cast=null/,'bare f.cast=null outside a release: '+b);
+  for(const site of ['护盾破碎，铃光散了！','噬忆兽倒下，回响散了！','牵引已切断！','伙伴稳住了牵引！','暮铃听见了，铃光散了！'])assert.ok(fin.includes('resolveCast(f,"'+site),'resolution at '+site);
+  assert.doesNotMatch(fin,/warning\.hidden=!f\.cast/,'no warning is hidden straight from the cast state');
+  assert.equal((fin.match(/nextHitEnds\(f,(shield|core)\)/g)||[]).length,2,'both warned-cast starts check the next hit');
+  assert.match(rc,/if\(L\.phase==="idle"\)\{if\(r\.cast\)return false;if\(guidedFirst\(b\)&&\(b\._sbDodges\|0\)>=J\.dodges\)return false;if\(!guidedFirst\(b\)&&e\.hp<=Math\.max\(L\.hitMax\|\|0,e\.maxhp\*\.02\)\)return false;/,'no lunge warning starts when the next hit beats the foe');
 });
 if(fails.length){console.error('pace-keeper FAILED '+fails.length+':\n- '+fails.join('\n- '));process.exitCode=1;}else console.log('pace-keeper: '+n+' checks passed');

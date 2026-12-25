@@ -33,7 +33,7 @@
   const rec=(e,end)=>{const input=e.input||lastInput>=e.at;
     const ended=e.slot==='castpanel'&&e.goneAt!=null&&fe.at>=e.at&&fe.at<=e.goneAt&&e.goneAt-fe.at<=1000?{result:fe.result,at:Math.round(fe.at),goneAt:Math.round(e.goneAt)}:null;
     return {slot:e.slot,text:e.text,need:e.need,seen:Math.round(e.seen),carried:Math.round(e.carried),prompt:e.prompt,input,end,
-    short:!e.state&&!ended&&e.seen>0&&e.seen+e.carried<e.need-60&&!(e.prompt&&input),state:!!e.state,fightEnd:ended};};/* PA ruling: a state slot follows live state and is never short */
+    short:!e.state&&!ended&&!e.resolved&&e.seen>0&&e.seen+e.carried<e.need-60&&!(e.prompt&&input),state:!!e.state,fightEnd:ended,resolved:!!e.resolved};};/* PA ruling: a state slot follows live state and is never short */
   const fin=(e,end)=>{if(e.text&&(e.seen>0||end==='replaced'))ledger.push(rec(e,end));if(ledger.length>400)ledger.shift();};
   const layer=()=>{let d=document.getElementById('sb-carry');if(!d){d=document.createElement('div');d.id='sb-carry';d.setAttribute('aria-hidden','true');/* the original was already announced */
     d.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2147483000';document.body.appendChild(d);}return d;};
@@ -103,6 +103,8 @@
     /* pace r4 (scan: a line cut at battle end came back 240 ms later): carry every read-in-part text at once, before a
        scene change hides it, instead of on the keeper's next 50 ms tick (which a long battle-end task can delay) */
     carryNow(){/* gate r5b (T20 castpanel 0-41 ms): no tick here, so a label set earlier in this same task (never painted) is not counted as seen; lines are carried as of the last tick */for(const e of kept.values()){if(!e.vis||e.hide==='pause'||e.slot==='toast')continue;/* review r5 #2: a toast is not in the fight UI and stays on screen; copying it would count its time twice */const owed=e.need-e.seen-e.carried,ans=e.prompt&&(e.input||lastInput>=e.at);if(owed>0&&e.seen>0&&!ans)carry(e);}},
+    /* pace r6: a fight warning whose cast was cancelled is replaced by a resolution line (held for its own reading time); the warning is logged resolved, not short */
+    resolved(el){const e=el&&kept.get(el);if(e)e.resolved=true;},
     fightEnd(b){if(!b||!b.done||b===fe.b)return;fe.b=b;fe.at=now();fe.result=String(b.result||'over');},/* the fight-over transition, once per battle */
     seen(el){const e=el&&kept.get(el);return e?e.seen:0;},
     left(el){const e=el&&kept.get(el);if(!e)return 0;return Math.max(0,e.need-e.seen-e.carried);},

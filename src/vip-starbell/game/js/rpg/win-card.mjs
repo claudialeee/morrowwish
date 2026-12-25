@@ -6,7 +6,7 @@
 // After Windchime's last scene (harbor:H-05) a chapter card shows the twist, Skye joining and the six-bell strip.
 // Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
 import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-45";
-import {GRAN,SLOT2,SKILL1} from "./wild-loop.mjs?v=vip-pace-17";
+import {GRAN,SLOT2,SKILL1} from "./wild-loop.mjs?v=vip-pace-18";
 import {LANDS as PULL_LANDS,chapterFor,chapterById,ch1Card,CH1,ENDING_SCENE,ENDINGS,endingFor,echoLine,nextEcho,ECHO_TOTAL,SKYE_END,secretLine,echoShort,secretShort,freshPages,LOCAL_CLIFF} from "./chapter-pulls.mjs?v=vip-story-14h";
 
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";
