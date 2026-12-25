@@ -1,5 +1,5 @@
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
-import {createForgeState,tickForgeState,useForgeSupport,forgeDamageScale,FORGE_ENCOUNTER} from "./forge-combat-rules.mjs";
+import {createForgeState,tickForgeState,useForgeSupport,forgeDamageScale,FORGE_ENCOUNTER} from "./forge-combat-rules.mjs?v=vip-pace-2";
 (() => {
 "use strict";
 if(!window.Battle?.CaptureBattle||!window.Game)return;
@@ -20,7 +20,7 @@ function bossSpecies(){
 function aliveTarget(b,e){
   return (b.team||[]).filter(f=>f.alive).sort((a,c)=>dist(a,e)-dist(c,e))[0]||null;
 }
-function addHazard(e,h){(e.forgeHazards||(e.forgeHazards=[])).push({...h,age:0,tick:h.delay??0,hitCounts:{}});}
+function addHazard(e,h){(e.forgeHazards||(e.forgeHazards=[])).push({...h,age:0,tick:h.delay??0,delay0:h.delay||0,hitCounts:{}});}
 function impact(b,e,x,y,r,damage,kind="impact",delay=.38,life=.62){
   addHazard(e,{x,y,r,damage,kind,delay,life,tick:delay});
 }
@@ -58,9 +58,9 @@ function processEvents(b,e,events){
     }else if(event.type==="windup"){
       e.forgeCast=event.cast;
       const labels={
-        "hammerfall":["重锤锁定：离开地面红圈！","Hammerfall: leave the marked ground!"],
-        "slag-fan":["熔渣扇击：横向移动躲避！","Slag fan: move sideways to evade!"],
-        "steam-vents":["蒸汽喷口：注意三处地面标记！","Steam vents: watch the three marked zones!"]
+        "hammerfall":["⚠ 重锤锁定：离开地面红圈！","⚠ Hammerfall: leave the marked ground!"],
+        "slag-fan":["⚠ 熔渣扇击：横向移动躲避！","⚠ Slag fan: move sideways to evade!"],
+        "steam-vents":["⚠ 蒸汽喷口：注意三处地面标记！","⚠ Steam vents: watch the three marked zones!"]
       };
       const line=labels[event.cast.kind]||labels["hammerfall"];
       toast(b.game,line[0],line[1]);
@@ -72,7 +72,7 @@ function processEvents(b,e,events){
     }else if(event.type==="pressure-burst"){
       for(let i=0;i<3;i++){
         const a=i*Math.PI*2/3;
-        impact(b,e,e.x+Math.cos(a)*118,e.y+Math.sin(a)*76,94,e.dmg*.9,"pressure",.56,.88);
+        impact(b,e,e.x+Math.cos(a)*118,e.y+Math.sin(a)*76,94,e.dmg*.9,"pressure",1.0,1.32);/* human pace v2 C2: the marked zones wait 1 s before they hurt (was .56, same .32 s active window) */
       }
       toast(b.game,"炉压爆发！远离守卫周围。","Pressure burst! Get away from the guardian.");
       window.MorrowwishAudio?.effect?.("combat_hurt");
@@ -192,7 +192,7 @@ function drawBossEffects(ctx,b){
     ctx.beginPath();ctx.ellipse(h.x,h.y,h.r,h.r*.42,0,0,Math.PI*2);ctx.fill();
     ctx.globalAlpha=.8;ctx.strokeStyle=ready?"#ffb06b":"#f1d4a0";ctx.lineWidth=ready?3:2;
     ctx.setLineDash(ready?[]:[8,7]);ctx.beginPath();ctx.ellipse(h.x,h.y,h.r*(ready?1:.72),h.r*.42*(ready?1:.72),0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-    if(!ready){ctx.globalAlpha=.85;ctx.strokeStyle="#fff0cf";ctx.lineWidth=3;ctx.beginPath();ctx.arc(h.x,h.y,h.r*.72,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-h.delay/(h.kind==="steam" ? 0.82 : 0.56)));ctx.stroke();}
+    if(!ready){ctx.globalAlpha=.85;ctx.strokeStyle="#fff0cf";ctx.lineWidth=3;ctx.beginPath();ctx.arc(h.x,h.y,h.r*.72,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-h.delay/(h.delay0||(h.kind==="steam" ? 0.82 : 0.56))));ctx.stroke();}
     ctx.globalAlpha=fade;
   }
   const state=b.forgeState;

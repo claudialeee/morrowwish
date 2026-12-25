@@ -3,7 +3,7 @@
 
 class VFX {
   constructor() { this.fx = []; this._t = 0; }
-  clear() { this.fx.length = 0; }
+  clear() { this.fx.length = 0; if(this._wordQ)this._wordQ.length=0; window.SBPace?.release?.('vfx-word'); }
 
   // Lighten a hex color toward white (for the mid glow pass of the charged bolt).
   _lighten(hex) {
@@ -149,6 +149,13 @@ class VFX {
     // Nearby duplicate events coalesce instead of piling into a word cloud.
     const clean=String(str||'').trim();
     if(!clean)return;
+    /* VIP human pace (ACCEPTANCE T3, A3/A6): a callout with words stays its reading time (SBPace.rt), holds still once it
+       has drifted up, and only one shows at a time; the next waits in a short queue. Numbers ("+12", "-30", "x2") are not
+       text to read (N3) and keep the short life below. */
+    if(VFX.isWords(clean)){this._wordQ=this._wordQ||[];const live=this.fx.find(e=>e.type==='text'&&e.word);
+      if(live?.str===clean||this._wordQ.some(q=>q.str===clean))return;
+      this._wordQ.push({x,y,str:clean.slice(0,40),color,size});if(this._wordQ.length>2)this._wordQ.shift();
+      this._pumpWords();return;}
     const alive=this.fx.filter(e=>e.type==='text'&&e.life>.16);
     if(alive.length>=5)return;
     const nearby=alive.find(e=>Math.hypot(e.x-x,e.y-y)<42&&e.life>.4);
@@ -156,6 +163,16 @@ class VFX {
     /* starbell-10b (supervisor #4): a callout is never cut mid-word; a long one (up to 22) draws smaller, and the draw keeps it on screen */
     this.fx.push({type:'text',x,y,str:clean.slice(0,22),color:color||'#fff',
       size:Math.min(clean.length>11?12:14,Math.max(10,size||12)),life:.52,max:.52});
+  }
+  /* a danger warning outranks a word callout: drop the shown and queued callouts and free the slot (review: they must not hold back an attack warning) */
+  dropWords(){this.fx=this.fx.filter(e=>!(e.type==='text'&&e.word));if(this._wordQ)this._wordQ.length=0;window.SBPace?.release?.('vfx-word');}
+  static isWords(str){return /[\p{L}]/u.test(String(str).replace(/(^|[^\p{L}])[xX×](?=\s*\d|$)/gu,'$1'));}
+  _pumpWords(){
+    const q=this._wordQ;if(!q?.length||this._wordGap>0||this.fx.some(e=>e.type==='text'&&e.word))return;
+    const P=window.SBPace,ms=P?.rt?P.rt(q[0].str):2500;if(P?.claim&&!P.claim('vfx-word',ms))return;
+    const w=q.shift(),life=ms/1000;
+    this.fx.push({type:'text',word:true,x:w.x,y:w.y,str:w.str,color:w.color||'#fff',
+      size:Math.min(w.str.length>11?12:14,Math.max(10,w.size||12)),life,max:life,age:0});
   }
   // orbiting glyph for charge/buff
   orb(x, y, color, n) {
@@ -183,15 +200,21 @@ class VFX {
       if (e.type === 'spark' || e.type === 'fade') {
         if (e.vx != null) { e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= (1 - (e.drag || 0) * dt); e.vy = e.vy * (1 - (e.drag || 0) * dt) + (e.grav || 0) * dt; }
       } else if (e.type === 'ring') { e.r += e.vr * dt; }
-      else if(e.type==='text'){ e.y-=34*dt; }
+      else if(e.type==='text'){ if(!e.word||(e.age=(e.age||0)+dt)<.5)e.y-=34*dt; }
     }
+    const wordEnded=this.fx.some(e=>e.word&&e.life<=0);
     this.fx = this.fx.filter(e => e.life > 0);
+    /* review C2-1: after a word ends, leave the shared slot free for 0.45 s so a waiting banner, pLine or toast (all retry
+       within 250 ms) can take it; callouts never chain back to back and starve the other text */
+    if(wordEnded){window.SBPace?.release?.('vfx-word');this._wordGap=0.45;}
+    if(this._wordGap>0)this._wordGap-=dt;
+    else if(this._wordQ?.length)this._pumpWords();
   }
 
   draw(ctx,layer='all') {
     for (const e of this.fx) {
       if(layer==='back'&&e.type==='contact'||layer==='contact'&&e.type!=='contact')continue;
-      const k = Math.max(0, e.life / e.max);
+      const k = e.word ? Math.min(1, Math.max(0, e.life / .35)) : Math.max(0, e.life / e.max);
       ctx.save();
       ctx.globalAlpha = k;
       if(e.type==='contact'){ window.CatBondContactFX?.draw(ctx,e,this._t); }

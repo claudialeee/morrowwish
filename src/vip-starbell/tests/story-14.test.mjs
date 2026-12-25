@@ -79,7 +79,7 @@ check('wiring: each chapter end fires once per save, the ending once, cards wait
  assert.match(src,/const c=chapterFor\(id\);if\(!c\|\|rpg\(S\)\["ch_"\+c\.id\]\)continue;rpg\(S\)\["ch_"\+c\.id\]=1;rpg\(S\)\.chq=c\.id;save\(\);storyPull\(win,S,c,busy\)/);
  const outside=src.slice(src.indexOf('function whenClear'),src.indexOf('export function install'));assert.doesNotMatch(outside,/rpg\(/,'rpg() lives inside install(); the module-level story helpers must not call it (real-build ReferenceError 01:44Z)');
  assert.match(src,/fresh\(ENDING_SCENE\)&&!ENDINGS\[rpg\(S\)\.ending\]/);assert.match(src,/const busy=\(\)=>talkOpen\(\)\|\|!!doc\.getElementById\("sb-rpg-card"\)/);
- assert.match(src,/if\(busy\(\)\)return whenClear/);assert.match(src,/q\.id="intro-next"/);assert.match(src,/chapterById\(rpg\(S\)\.chq\)\?\.question\|\|\(\(S\.resonance\?\.completed\|\|\[\]\)\.includes\("harbor:H-05"\)\?CH1\.question:null\)[^|]*\|\|card\.cliff/);
+ assert.match(src,/if\(busy\(\)\|\|win\.SBPace\?\.wait\?\.\(\)>0\)return whenClear/);/* human pace A5 (PA 12-24): also waits out the 0.6 s after a dialogue close */assert.match(src,/q\.id="intro-next"/);assert.match(src,/chapterById\(rpg\(S\)\.chq\)\?\.question\|\|\(\(S\.resonance\?\.completed\|\|\[\]\)\.includes\("harbor:H-05"\)\?CH1\.question:null\)[^|]*\|\|card\.cliff/);
  assert.doesNotMatch(src,/innerHTML/);assert.doesNotMatch(read('../game/js/rpg/chapter-pulls.mjs'),/import |duel|\.webp|\.png|\.jpg/,'pure text: no art, no duel');
 });
 check('the title come-back line: hidden with no save, shown under the recap for a returning player',()=>{

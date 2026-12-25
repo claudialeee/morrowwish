@@ -6,7 +6,7 @@ let n=0;const bad=[];const check=(name,fn)=>{try{fn();n++;}catch(e){bad.push(nam
 const rc=src('js/resonance/regional-combat.mjs'),bj=src('js/battle.js'),ui=src('js/ui.js'),wc=src('js/rpg/win-card.mjs'),css=src('css/vip-polish.css');
 const words=s=>s.trim().split(/\s+/).length,zhLen=s=>[...s.replace(/[：:，、！!·\s0-9+]/g,'')].length;
 check('J2 (starbell-10; story-1: lunges until 2 are dodged): 2 perfect dodges earn +1 Chime once per save; the prep card names the 2-dodge goal (story-1) and the HUD shows 躲开 n/3 · 准 n/2',()=>{
- assert.match(rc,/const J=Object\.freeze\(\{dodges:2\/\*[^*]*\*\/,lunges:4,second:\.6,glow:\.8,/);
+ assert.match(rc,/const J=Object\.freeze\(\{dodges:2\/\*[^*]*\*\/,lunges:4,second:1\.0\/\*[^*]*\*\/,glow:1\.0\/\*[^*]*\*\/,/);
  assert.match(rc,/if\(guidedFirst\(b\)&&\(b\._sbDodges\|0\)>=J\.dodges\)return false;/);
  assert.match(rc,/if\(!b\._sbJMark&&\(L\.perfects\|0\)>=POUNCE\.need\)\{b\._sbJMark=true;\}/);assert.doesNotMatch(rc,/bonusChimes\("j:perfect2"/);/* story-1 supervisor #1: no Chime bonus in the one-lesson fight */
  assert.match(ui,/j\.className='sub sb-j-prep';j\.textContent=en\?'Dodge 2 lunges to break it':'躲开 2 次扑击，就能打穿它';/);

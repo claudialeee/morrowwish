@@ -545,6 +545,8 @@ export function startDuel(opts={}){
  const edges=edgeList(opts.edges);let edgeCard=false; // edgeCard: the setup card already showed the ally edges
  const touch=!!(globalThis.matchMedia?.("(pointer: coarse)")?.matches||globalThis.matchMedia?.("(hover: none)")?.matches||(globalThis.navigator?.maxTouchPoints|0)>0||((globalThis.innerWidth|0)>0&&(globalThis.innerWidth|0)<=600)); // a touch screen: pads say Tap, dots name the note (GAME-CRAFT F5/F6)
  const timers=new Set();const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);fn();},ms);timers.add(t);};
+ /* human pace (SPEC A3, PA 12-24): a banner or cue with words stays at least its reading time; one-word beat grades keep their beat (ACCEPTANCE N5) */
+ const paceRt=text=>globalThis.SBPace?.rt?.(text)??2500,paceGuardMs=()=>globalThis.SBPace?.GUARD??500;
 
  // ---- DOM
  const root=el("div","sbd");root.id="sb-duel";root.dataset.tier=String(tier);if(opts.region)root.dataset.region=opts.region;
@@ -603,7 +605,7 @@ export function startDuel(opts={}){
  // Rootsleep: rails sit at positions (Q/W/E/R stay put on the positions); a rail element moves to its new position.
  function paintLayout(layout){const L=Array.isArray(layout)?layout:[0,1,2,3];L.forEach((rail,pos)=>{const r=rails[rail];if(!r)return;r.d.style.order=String(pos);r.pad.textContent=touch?tr(T.tap):RAILS[pos].key;r.pad.setAttribute("aria-label",bellName(rail));});}
  function word(rail,text,kind){const w=rails[rail]?.word;if(!w)return;w.textContent=text;w.className="sbd-word show "+kind;later(()=>{if(w.textContent===text)w.className="sbd-word";},650);}
- function showBanner(text,kind){banner.textContent=text;banner.className="sbd-banner show "+(kind||"");later(()=>{banner.className="sbd-banner";},900);}
+ function showBanner(text,kind){banner.textContent=text;banner.className="sbd-banner show "+(kind||"");later(()=>{banner.className="sbd-banner";},Math.max(900,paceRt(text)));}
  function setStatus(t,kind){status.textContent=t;status.className="sbd-status "+(kind||"");}
  function renderChips(){chips.replaceChildren(...(ruleLabel?[(c=>{c.dataset.rule="1";return c;})(el("span","sbd-chip sbd-chip-rule",tr(ruleLabel)))]:[]),
   ...(twistT?[(c=>{c.dataset.twist=twist;c.title=tr(twistT.text);return c;})(el("span","sbd-chip sbd-chip-twist",tr(twistT.label)))]:[]),
@@ -615,7 +617,7 @@ export function startDuel(opts={}){
   const fired=evs.filter(e=>e.type==="tone"||e.type==="edge");if(!fired.length)return;
   for(const e of fired){const c=[...chips.children].find(x=>e.type==="edge"?x.dataset.edge===e.id:x.dataset.tone===e.tone);if(c){chipFlash(c);if(e.once)c.classList.add("spent");}}
   const text=cueLine(fired,zh(),edges);cue.textContent=text;cue.className="sbd-cue show";
-  later(()=>{if(cue.textContent===text){cue.textContent="";cue.className="sbd-cue";}},1400);
+  later(()=>{if(cue.textContent===text){cue.textContent="";cue.className="sbd-cue";}},Math.max(1400,paceRt(text)));
  }
  function buildDots(notes){
   const showAhead=has(s,"mirror");
@@ -700,7 +702,8 @@ export function startDuel(opts={}){
     case"phraseEnd":if(!s.over)setStatus(tr(T.next),"");break;
     case"end":
      // The opening's coda (opts.coda): after the last phrase one more, unasked note answers yours. Text and sound only.
-     if(e.win&&Array.isArray(opts.coda)){later(()=>{ring(3,{volume:.55});setStatus("","");line.textContent=tr(opts.coda);line.classList.add("hint","coda");},700);later(()=>showEnd(),2600);}
+     /* human pace (SPEC A1/A2): the coda line stays until the player taps 继续 (no 1.9 s timer); a tap in its first 0.5 s does not count */
+     if(e.win&&Array.isArray(opts.coda)){later(()=>{ring(3,{volume:.55});setStatus("","");line.textContent=tr(opts.coda);line.classList.add("hint","coda");const at=Date.now(),go=el("button","sbd-btn sbd-coda-next",tr(T.cont));go.type="button";/* human pace v2 C4: a tap anywhere on the duel goes on too (same 0.5 s guard; buttons keep their own job) */const codaTap=ev=>{if(ev.target.closest?.("button,a,input,select,textarea"))return;go.click();};go.addEventListener("click",()=>{if(Date.now()-at<paceGuardMs())return;root.removeEventListener("click",codaTap);go.remove();showEnd();});root.addEventListener("click",codaTap);line.after?.(go);go.focus?.({preventScroll:true});},700);}
      else later(()=>showEnd(),650);break;
    }
   }
@@ -795,6 +798,7 @@ export function startDuel(opts={}){
    const r=el("div","sbd-chapter-row");for(let k=0;k<ch.total;k++){const c=el("span","sbd-chapter-slot"+(k<ch.found?" found":k===ch.found?" next":""));if(art.bell&&k<=ch.found)c.appendChild(artImg(art.bell,"sbd-chapter-img"));else if(k>ch.found)c.textContent="";r.appendChild(c);}
    w.appendChild(r);if(Array.isArray(ch.next))w.appendChild(el("div","sbd-chapter-next",tr(T.nextMemory)+tr(ch.next)));return w;})():null;
   endCard.append(h,st,...(goalNote?[goalNote]:[]),...(why?[why]:[]),...(gentle?[gentle]:[]),...(strip?[strip]:[]),row);endCard.classList.add("show");root.classList.add("ended");
+  /* human pace (SPEC A2): the end card's buttons ignore a tap in its first 0.5 s (the last pad tap of the duel cannot press Continue) */endCard.dataset.shownAt=String(Date.now());/* human pace v2 C4: after a win, a tap anywhere on the card off its buttons is Continue; after a loss the card is a choice (retry, skip, retreat) and a stray tap does nothing */endCard._paceAdvance=res.win?cb:null;if(!endCard.dataset.paceGuard){endCard.dataset.paceGuard="1";endCard.addEventListener("click",ev=>{if(Date.now()-Number(endCard.dataset.shownAt||0)<paceGuardMs()){ev.stopPropagation();ev.preventDefault();}},true);endCard.addEventListener("click",ev=>{if(Date.now()-Number(endCard.dataset.shownAt||0)<paceGuardMs())return;if(ev.target.closest?.("button,a,input,select,textarea,summary,details"))return;endCard._paceAdvance?.click?.();});}
   setStatus("", "");
   (res.win?cb:row.firstChild).focus?.({preventScroll:true});
  }

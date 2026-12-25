@@ -319,6 +319,13 @@ function playStoryCue(kind,index,total){
   audio?.effect?.('discover');
  }
 }
+/* human pace (SPEC A2/A5, PA 12-24): a story card ignores any tap in the first 0.5 s after it or a new page shows (paceGuard returns the
+   "new page" call), and what follows a closed card waits until 0.6 s after the close (paceDone). */
+function paceGuard(overlay){const P=window.SBPace;let at=performance.now();overlay.addEventListener('click',e=>{if(performance.now()-at<(P?.GUARD??500)){e.stopPropagation();e.preventDefault();}},true);const beat=()=>{at=performance.now();};beat.ready=()=>performance.now()-at>=(P?.GUARD??500);return beat;}
+/* human pace v2 C4: a tap anywhere on a story card or its backdrop presses its one way on (pick() returns it, or null while the card waits for a choice, C1);
+   buttons, links and fields keep their own job, and the 0.5 s guard still holds */
+function paceTap(overlay,beat,pick){overlay.addEventListener('click',e=>{if(!beat.ready()||e.target.closest?.('button,a,input,select,textarea,summary,details,label'))return;const b=pick();if(b&&!b.disabled&&!b.hidden&&b.isConnected)b.onclick?.();});}
+function paceDone(done){const P=window.SBPace;P?.closed?.();return ()=>{if(P)P.after(()=>done?.());else done?.();};}
 function showSequence(kind,pages,done,options={}){
  document.querySelector('.cb-story-overlay')?.remove();
  let index=0,closed=false,actorRaf=0,lastActorPaint=0,lastCue='';
@@ -333,13 +340,14 @@ function showSequence(kind,pages,done,options={}){
   '<div class="cb-story-portraits"><figure><canvas data-cb-player-portrait width="180" height="150"></canvas><figcaption></figcaption></figure>'+
   '<span class="cb-story-portrait-link" aria-hidden="true">✦</span><figure><canvas data-cb-muling-portrait width="180" height="150"></canvas><figcaption></figcaption></figure></div>'+
   '<div class="cb-story-progress"></div><div class="cb-story-actions"><button type="button" class="cb-story-skip"></button><button type="button" class="cb-story-next"></button></div></section>';
- document.body.append(overlay);
+ document.body.append(overlay);const beat=paceGuard(overlay);let shownIndex=0;
  const canvas=overlay.querySelector('.cb-story-art');
  const render=()=>{
   const page=pages[index],en=!isZh();
   overlay.dataset.kind=kind;overlay.dataset.region=page.region||'home';overlay.dataset.sceneIndex=String(index);
   drawBackdrop(canvas,page.region||'home');
   renderStoryActors(overlay,page,kind,index,performance.now()/1000);
+  if(shownIndex!==index){shownIndex=index;beat();}
   const cueKey=kind+':'+index;
   if(lastCue!==cueKey){lastCue=cueKey;playStoryCue(kind,index,pages.length);}
   overlay.querySelector('.cb-story-step').textContent=String(index+1).padStart(2,'0')+' / '+String(pages.length).padStart(2,'0');
@@ -369,13 +377,13 @@ function showSequence(kind,pages,done,options={}){
   if(closed)return;closed=true;
   if(actorRaf)cancelAnimationFrame(actorRaf);
   window.removeEventListener('morrowwish-language-change',render);
-  overlay.classList.add('is-leaving');
-  setTimeout(()=>{overlay.remove();done?.();},220);
+  overlay.classList.add('is-leaving');const next=paceDone(done);
+  setTimeout(()=>{overlay.remove();next();},220);
  };
  overlay.querySelector('.cb-story-next').onclick=()=>{
   if(index<pages.length-1){index++;render();}else close();
  };
- overlay.querySelector('.cb-story-skip').onclick=close;
+ overlay.querySelector('.cb-story-skip').onclick=close;paceTap(overlay,beat,()=>overlay.querySelector('.cb-story-next'));
  window.addEventListener('morrowwish-language-change',render);
  requestAnimationFrame(()=>overlay.classList.add('is-visible'));
  render();
@@ -539,28 +547,28 @@ function showMulingQuestions(done){
  let step=0,selected=null;
  const overlay=document.createElement('div');overlay.className='cb-cloud-overlay cb-npc-dialog cb-muling-questions';
  overlay.innerHTML='<section class="cb-cloud-card cb-npc-dialog-card"><button class="cb-cloud-close" type="button" aria-label="Close">×</button><button class="cb-picker-language" data-modal-language type="button"></button><p class="cb-cloud-eyebrow">THE LAST PAGE · THREE QUESTIONS</p><h2></h2><p class="cb-npc-dialog-line"></p><div class="cb-cloud-actions"></div></section>';
- document.body.append(overlay);
+ document.body.append(overlay);const beat=paceGuard(overlay);
  const close=()=>{window.removeEventListener('morrowwish-language-change',rerender);overlay.remove();};
  const rerender=()=>render();window.addEventListener('morrowwish-language-change',rerender);
- overlay.querySelector('.cb-cloud-close').onclick=()=>{close();done?.();};
+ overlay.querySelector('.cb-cloud-close').onclick=()=>{close();paceDone(done)();};paceTap(overlay,beat,()=>overlay.querySelector('[data-pace-advance]'));
  function render(){
   const en=!isZh(),title=overlay.querySelector('h2'),line=overlay.querySelector('.cb-npc-dialog-line'),actions=overlay.querySelector('.cb-cloud-actions');
   actions.innerHTML='';
   if(step>=questions.length){
    title.textContent=en?'The Bell is waiting.':'星铃正在等待。';
    line.textContent=en?'You have heard what Luna could not say plainly. The truth does not decide what happens next; your choices do.':'你已经听见暮铃无法直说的话。真相不能替你决定接下来发生什么，你的选择才可以。';
-   const b=document.createElement('button');b.type='button';b.className='cb-cloud-primary';b.textContent=en?'Face the Reversed Bell':'面对逆响之钟';b.onclick=()=>{close();done?.();};actions.append(b);return;
+   const b=document.createElement('button');b.type='button';b.className='cb-cloud-primary';b.textContent=en?'Face the Reversed Bell':'面对逆响之钟';b.dataset.paceAdvance='1';b.onclick=()=>{close();paceDone(done)();};actions.append(b);beat();return;
   }
   const q=questions[step],answer=root.mulingAnswers[q.id];
   title.textContent=(en?'QUESTION ':'问题 ')+(step+1)+' / 3';
   line.textContent=(en?q.promptEn:q.prompt)+(answer?'\n\n'+(en?q.options.find(o=>o.id===answer)?.replyEn:q.options.find(o=>o.id===answer)?.reply):'');
   if(answer){
-   const next=document.createElement('button');next.type='button';next.className='cb-cloud-primary';next.textContent=en?(step===2?'Continue':'Next question'):(step===2?'继续':'下一个问题');next.onclick=()=>{step++;render();};actions.append(next);return;
+   const next=document.createElement('button');next.type='button';next.className='cb-cloud-primary';next.textContent=en?(step===2?'Continue':'Next question'):(step===2?'继续':'下一个问题');next.dataset.paceAdvance='1';next.onclick=()=>{step++;render();};actions.append(next);beat();return;
   }
   q.options.forEach(option=>{
    const b=document.createElement('button');b.type='button';b.className='cb-cloud-primary';b.textContent=en?option.labelEn:option.label;
    b.onclick=()=>{root.mulingAnswers[q.id]=option.id;npcSave();render();};actions.append(b);
-  });
+  });beat();
  }
  render();
 }
@@ -582,8 +590,8 @@ function showBossGate(){
   '<div class="cb-boss-emblem">✧</div><p>'+t('带上你最信任的伙伴，结束逆响仪式。','Bring your trusted companions and end the reversed-bell ritual.')+'</p>'+
   '<div class="cb-cloud-actions"><button class="cb-cloud-primary" data-boss-start>'+t('开始最终战','Begin final battle')+'</button>'+
   '<button class="cb-cloud-secondary" data-boss-later>'+t('稍后再战','Not yet')+'</button></div></section>';
- document.body.append(overlay);
- const close=()=>{window.removeEventListener('morrowwish-language-change',rerender);overlay.remove();};
+ document.body.append(overlay);paceGuard(overlay);
+ const close=()=>{window.removeEventListener('morrowwish-language-change',rerender);overlay.remove();window.SBPace?.closed?.();};
  const rerender=()=>{close();showBossGate();};
  window.addEventListener('morrowwish-language-change',rerender);
  overlay.querySelector('[data-boss-later]').onclick=close;
@@ -598,9 +606,9 @@ function showMulingCombatChoice(done){
  const root=npcRoot();if(!root)return done?.();
  const overlay=document.createElement('div');overlay.className='cb-cloud-overlay cb-npc-dialog cb-muling-combat-choice';
  overlay.innerHTML='<section class="cb-cloud-card cb-npc-dialog-card"><p class="cb-cloud-eyebrow">THE UNFINISHED PROMISE</p><h2></h2><p class="cb-npc-dialog-line"></p><div class="cb-cloud-actions"></div></section>';
- document.body.append(overlay);
+ document.body.append(overlay);const beat=paceGuard(overlay);paceTap(overlay,beat,()=>overlay.querySelector('[data-pace-advance]'));
  const close=()=>{window.removeEventListener('morrowwish-language-change',render);overlay.remove();};
- function render(){
+ function render(){beat();
   const en=!isZh(),line=overlay.querySelector('.cb-npc-dialog-line'),actions=overlay.querySelector('.cb-cloud-actions'),title=overlay.querySelector('h2');
   actions.innerHTML='';title.textContent=en?'Luna asks you to stay.':'暮铃请求你留下。';
   const chosen=MULING_COMBAT_CHOICES.find(x=>x.id===root.mulingCombatChoice);
@@ -609,7 +617,7 @@ function showMulingCombatChoice(done){
    :'星铃开始震颤。暮铃停止攻击：“如果我放手，你是不是又会消失？”';
   if(chosen){
    line.textContent+='\\n\\n'+(en?chosen.replyEn:chosen.reply);
-   const b=document.createElement('button');b.type='button';b.className='cb-cloud-primary';b.textContent=en?'Continue the fight':'继续战斗';b.onclick=()=>{close();done?.();};actions.append(b);return;
+   const b=document.createElement('button');b.type='button';b.className='cb-cloud-primary';b.textContent=en?'Continue the fight':'继续战斗';b.dataset.paceAdvance='1';b.onclick=()=>{close();paceDone(done)();};actions.append(b);return;
   }
   MULING_COMBAT_CHOICES.forEach(option=>{
    const b=document.createElement('button');b.type='button';b.className='cb-cloud-primary';b.textContent=en?option.labelEn:option.label;
@@ -652,8 +660,8 @@ function showBossRetry(){
   '<p class="cb-cloud-lead">'+t('暮铃的记忆还被困在星铃里。调整队伍、恢复状态，再试一次。','Luna’s memories are still trapped in the Star Bell. Adjust your team, recover, and try again.')+'</p>'+
   '<div class="cb-cloud-actions"><button class="cb-cloud-primary" data-retry>'+t('再次挑战','Try again')+'</button>'+
   '<button class="cb-cloud-secondary" data-journal>'+t('查看故事手册','Open journal')+'</button></div></section>';
- document.body.append(overlay);
- const close=()=>{window.removeEventListener('morrowwish-language-change',rerender);overlay.remove();};
+ document.body.append(overlay);paceGuard(overlay);
+ const close=()=>{window.removeEventListener('morrowwish-language-change',rerender);overlay.remove();window.SBPace?.closed?.();};
  const rerender=()=>{close();showBossRetry();};
  window.addEventListener('morrowwish-language-change',rerender);
  overlay.querySelector('[data-retry]').onclick=()=>{close();startBoss();};
@@ -1182,15 +1190,19 @@ function showCreekRescueChoice(){
  overlay.querySelector('.cb-npc-dialog-line').textContent=en
   ?'A frightened kitten remembers the way home. Duchuan remembers the promise that kept Luna from becoming the seal. You can stabilize only one before the current changes.'
   :'一只受惊的小猫还记得回家的路。渡川记得那句让暮铃没有成为封印代价的约定。水流正在改变，你只能先稳住其中一段。';
- const close=()=>{overlay.remove();};
+ const beat=paceGuard(overlay);const close=()=>{overlay.remove();window.SBPace?.closed?.();};
+ /* human pace A1/C4: the outcome of the choice is a story line, so it stays in this card until the player taps (anywhere, after the 0.5 s guard), not a toast */
  const choose=(id)=>{
   root.rescueChoice=id;root.flags[id==='kitten'?'saved_kitten_memory':'saved_ferryman_testimony']=true;
-  npcSave();close();
-  window.__game?.toast?.(id==='kitten'
+  npcSave();
+  const reply=id==='kitten'
    ?{zh:'你稳住了小猫回家的记忆。它记得一条穿过火山烟尘的安全小路。',en:'You preserved the kitten’s way home. It remembers a safe path through the volcanic smoke.'}
-   :{zh:'你稳住了渡川的证词。河上的灯会为火山中的幸存者指路。',en:'You preserved Duchuan’s testimony. The river lanterns will guide survivors through the volcano.'});
+   :{zh:'你稳住了渡川的证词。河上的灯会为火山中的幸存者指路。',en:'You preserved Duchuan’s testimony. The river lanterns will guide survivors through the volcano.'};
+  overlay.querySelector('.cb-npc-dialog-line').textContent=en?reply.en:reply.zh;
+  const acts=overlay.querySelector('.cb-cloud-actions');acts.replaceChildren();const go=document.createElement('button');go.type='button';go.className='cb-cloud-primary';go.textContent=en?'Continue':'继续';go.onclick=close;acts.append(go);
+  beat();paceTap(overlay,beat,()=>go);
  };
- const add=(zh,en,id)=>{const b=document.createElement('button');b.type='button';b.className='cb-cloud-primary';b.textContent=en?en:zh;b.onclick=()=>choose(id);overlay.querySelector('.cb-cloud-actions').append(b);};
+ const add=(zh,label,id)=>{const b=document.createElement('button');b.type='button';b.className='cb-cloud-primary';b.textContent=en?label:zh;/* the zh label shows in zh (the old parameter name hid the language flag) */b.onclick=()=>choose(id);overlay.querySelector('.cb-cloud-actions').append(b);};
  add('保护小猫记得的回家路线','Preserve the kitten’s way home','kitten');
  add('保护渡川关于封印的证词','Preserve Duchuan’s testimony','ferryman');
 }
@@ -1234,11 +1246,11 @@ function npcTalk(id){
  const overlay=document.createElement('div');overlay.className='cb-cloud-overlay cb-npc-dialog';
  overlay.innerHTML='<section class="cb-cloud-card cb-npc-dialog-card"><button class="cb-cloud-close" type="button" aria-label="Close">×</button><button class="cb-picker-language" data-modal-language type="button"></button><p class="cb-cloud-eyebrow">CAT BOND · '+(en?'A CONVERSATION THAT CHANGES':'一次会改变旅程的对话')+'</p><div class="cb-npc-dialog-head"><canvas width="120" height="120"></canvas><div><h2></h2><small></small><span></span></div></div><p class="cb-npc-dialog-line"></p><div class="cb-cloud-actions"></div></section>';
  document.body.append(overlay);
- const card=overlay.querySelector('.cb-npc-dialog-card'),close=()=>{window.removeEventListener('morrowwish-language-change',rerender);overlay.remove();};
+ const beat=paceGuard(overlay),card=overlay.querySelector('.cb-npc-dialog-card'),close=()=>{window.removeEventListener('morrowwish-language-change',rerender);overlay.remove();window.SBPace?.closed?.();};
  const rerender=()=>{close();npcTalk(id);};
  window.addEventListener('morrowwish-language-change',rerender);
  overlay.querySelector('.cb-cloud-close').onclick=close;
- overlay.querySelector('[data-modal-language]')?.addEventListener('click',()=>window.MorrowwishI18n?.set?.(isZh()?'en':'zh'));overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
+ overlay.querySelector('[data-modal-language]')?.addEventListener('click',()=>window.MorrowwishI18n?.set?.(isZh()?'en':'zh'));overlay.addEventListener('click',e=>{if(e.target===overlay&&beat.ready())close();});
  card.querySelector('h2').textContent=en?npc.en:npc.name;
  card.querySelector('small').textContent=en?npc.roleEn:npc.role;
  card.querySelector('span').textContent=stage==='intro'?(en?'FIRST MEETING':'初次相遇'):stage==='reveal'?(en?'A MEMORY SURFACED':'记忆回响'):stage==='epilogue'?(en?'AFTER THE ENDING':'结局之后'):(en?'ON THE ROAD':'旅途中的对话');

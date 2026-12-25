@@ -227,3 +227,5 @@ html[data-sb-fight-curtain] #stage>:not(#panel):not(#battle-ui){visibility:hidde
 #sb-repair-ring .sb-rr-cue{position:absolute;left:0;right:0;top:calc(50% + 70px);margin:0;text-align:center;color:#fff4cf;font:800 17px/1.4 var(--cb-font-body);text-shadow:0 1px 3px #000}
 #sb-repair-ring.sb-rr-done .sb-rr-ring{animation:none;transform:scale(1);border-color:#9fe3a8}
 @keyframes sbRrClose{from{transform:scale(2.6)}to{transform:scale(1)}}
+/* human pace (SPEC A3, row P12): a battle line now stays its reading time, so it must also be readable whole: at desktop width it wraps to two lines instead of ending in an ellipsis */
+@media(min-width:641px){html #stage:has(#battle-ui.on) #toasts{width:min(64%,380px)!important;max-height:46px!important}html #stage:has(#battle-ui.on) .toast-battle{white-space:normal!important;text-overflow:clip!important}}

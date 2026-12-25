@@ -288,7 +288,7 @@
       const ready = () => {
         if (token !== this.renderToken || !this.scene) return;
         this.root.hidden = false;
-        this.frameReady = true;
+        this.frameReady = true;window.SBPace?.mark('cinematic');/* human pace A2: the 0.5 s guard starts when the frame shows */
         this.root.dataset.ready='true';this.root.dataset.frameId=frame.id||'';
         this.nodes.kicker.textContent = localized(frame.kicker||this.scene.kicker, this.currentLanguage()) || localized(this.scene.chapter, this.currentLanguage());
         this.nodes.title.textContent = localized(this.scene.title, this.currentLanguage());
@@ -512,6 +512,9 @@
 
     startTimer(remainingOverride) {
       this.clearTimer();
+      /* human pace A1 (SPEC-human-pace): a frame with words (subtitle, line or caption kicker) never advances on a timer; it waits for the player */
+      const paceFrame=this.scene?.frames?.[this.frameIndex],paceManual=!!(paceFrame&&(paceFrame.subtitle||paceFrame.kicker||paceFrame.text));
+      if (paceManual) return;
       if (!this.scene || !this.frameReady || this.paused || this.scene.mode === 'manual' || this.scene.frames[this.frameIndex]?.requireReply || this.scene.frames[this.frameIndex]?.requireLamp || this.scene.frames[this.frameIndex]?.waitForInput) return;
       const duration = Number(this.scene.frames[this.frameIndex]?.durationMs) || 0;
       if (duration <= 0) return;
@@ -528,6 +531,7 @@
 
     next(manual = false) {
       if (!this.scene || !this.frameReady || (this.paused && !manual)) return;
+      if (manual && window.SBPace && !window.SBPace.ready('cinematic')) return;/* A2: a tap in the first 0.5 s does not skip the line */
       if(this.scene.frames[this.frameIndex]?.requireReply){if(!manual)return;window.MorrowwishAudio?.note?.(392,.20,.12);(window.StarbellGamePix?.clock||window).setTimeout(()=>window.MorrowwishAudio?.note?.(523.25,.20,.12),260);}
       this.clearTimer();
       if (this.frameIndex < this.scene.frames.length - 1) {
@@ -642,6 +646,7 @@
     }
 
     stop({preserveFrame=false}={}) {
+      if(this.scene)window.SBPace?.closed();/* A5: 0.6 s before the next popup */
       preserveFrame=preserveFrame&&!this.root.hidden&&!!this.nodes.stack.querySelector('.cbcp-art');
       this.clearTimer();
       this.scene = null;

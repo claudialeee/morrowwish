@@ -149,7 +149,7 @@ class Game {
     // Clear messages from the garden encounter tutorial before navigating.
     // The global toast queue otherwise covers the exploration map and cats
     // for two seconds, despite the garden UI correctly being hidden.
-    document.getElementById('toasts')?.replaceChildren();
+    this._paceToastSceneSwitch();/* human pace A3: the shown toast keeps its reading time; lines still queued from the garden are dropped */
     this.scene = 'map';
     if(this.yard?.placement){this.yard.cancelPlacement();window.UI?.updateBuildingPlacement?.();}
     document.body.classList.add('cb-exploring');
@@ -1140,8 +1140,8 @@ class Game {
     document.getElementById('yard-actions').classList.add('hidden');
     document.getElementById('tabbar').classList.add('hidden');
     document.getElementById('hud').classList.add('hidden');
-    // clear any lingering yard toasts
-    document.getElementById('toasts').innerHTML = '';
+    // clear any lingering yard toasts (human pace A3: still queued ones only; the shown one keeps its reading time)
+    this._paceToastSceneSwitch();
     document.getElementById('wild-name').textContent =
       `野生 ${GameData.speciesName(wildSpecies)} · Lv.${this.battle.wildLevel} · ${wildSpecies.rarity}`;
     this.buildTeamSlots();
@@ -1496,7 +1496,8 @@ class Game {
         (en?'The battle is paused while you learn.':'教学期间战斗暂停，不会突然受到攻击。')+
         '</p><button id="battle-tutorial-skip" type="button" class="battle-tutorial-skip">'+
         (en?'Skip tutorial':'跳过教学')+'</button>';
-      host.querySelector('#battle-tutorial-skip').onclick=()=>this.completeBattleTutorial(true);
+      host.querySelector('#battle-tutorial-skip').onclick=()=>{if(window.SBPace&&!window.SBPace.ready('battle-help'))return;this.completeBattleTutorial(true);};
+      if(this._paceHelpStep!==step+':'+!!flow.auto){this._paceHelpStep=step+':'+!!flow.auto;window.SBPace?.mark('battle-help');}
       const btn=document.getElementById('battle-help-start');
       if(btn)btn.textContent=step===stages.length-1?(en?(flow.auto?'Start fighting!':'Start practice'):(flow.auto?'开始战斗！':'开始练习'))
         :(en?'Next':'下一步');
@@ -1559,6 +1560,7 @@ class Game {
   }
   advanceBattleTutorial(){
     if(!this.battleTutorial){this.setBattleHelpVisible(false);return;}
+    if(window.SBPace&&!window.SBPace.ready('battle-help'))return;/* human pace A2: a page ignores taps in its first 0.5 s */
     const count=this.battleTutorial.auto?2:4;
     if(this.battleTutorial.step+1>=count){this.completeBattleTutorial();return;}
     this.battleTutorial.step++;
@@ -2040,20 +2042,54 @@ class Game {
       const now=performance.now();
       if(!important&&now-(this._lastCombatNoticeAt||0)<950)return;
       this._lastCombatNoticeAt=now;
-      wrap.replaceChildren(); // never stack battle text across the battlefield
-    } else if(window.__CAT_BOND_CANONICAL_ACTIVE__) {
-      // Exploration rewards persist in the save. Keep the newest acknowledgement
-      // visible without stacking transient text over the cat or navigation card.
-      wrap.replaceChildren();
     }
+    /* human pace (SPEC A3 A5 A6): one toast at a time, each shown for its reading time in the current language; a newer
+       toast waits its turn instead of cutting the shown one, and nothing shows in the first 0.6 s after a dialogue closes */
+    const q=this._paceToastQ||(this._paceToastQ=[]);
+    const item={msg,localized,message,battle,at:performance.now()};
+    /* review C2-4: an attack warning goes ahead of queued routine toasts (after any earlier warning), so it shows while it is still true; the 1.5 s age drop in the pump keeps a late one off screen */
+    if(/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(message)){let i=0;while(i<q.length&&/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(q[i].message))i++;q.splice(i,0,item);}
+    else q.push(item);
+    while(q.length>3)q.pop();
+    this._paceToastPump();
+  }
+  /* the live lunge warning takes the one battle text slot: the shown toast leaves now and returns, with its full time, once the warning has closed (its text is not cut short) */
+  _paceToastYield() {
+    const wrap=document.getElementById('toasts');if(!wrap||!this._paceToastBusy||!this._paceToastCur)return;
+    const cur=this._paceToastCur;this._paceToastCur=null;cur.el.remove();this._paceToastBusy=false;window.SBPace?.release('toast');
+    (this._paceToastQ||(this._paceToastQ=[])).unshift({...cur.item,at:performance.now()});
+    if(this.battle)this.battle._sbHeldToast=null;
+    this._paceToastPump();/* it polls until the warning has closed, then shows the line again */
+  }
+  _paceToastSceneSwitch() {
+    if(this._paceToastQ)this._paceToastQ.length=0;
+  }
+  _paceToastPump() {
+    const wrap=document.getElementById('toasts');if(!wrap)return;const P=window.SBPace,q=this._paceToastQ||[];
+    if(this._paceToastBusy)return;
+    const later=ms=>{if(this._paceToastTimer)return;this._paceToastTimer=setTimeout(()=>{this._paceToastTimer=0;this._paceToastPump();},Math.max(16,ms));};
+    // a battle line that waited past its moment, or a line from a scene the player has left, is dropped, never cut short
+    const danger=x=>x.battle&&/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(x.message);/* C1: a warning that waited past its danger (about 1.5 s) is dropped, never shown after the hit */
+    while(q.length&&((q[0].battle&&this.scene!=='battle')||performance.now()-q[0].at>(danger(q[0])?1500:q[0].battle?6000:12000)))q.shift();
+    const item=q[0];if(!item)return;
+    const gap=P?P.wait():0;if(gap>0)return later(gap);
+    if(item.battle&&this.battle?._vipLungeOpen)return later(250);
+    if(P&&item.battle&&P.holder()==='vfx-word'&&/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(item.message))this.battle?.vfx?.dropWords?.();
+    if(P){const held=P.holder();if(held&&held!=='toast')return later(Math.min(250,P.busy()));}/* review: poll, so an early release is seen at once *//* A6: never over a battle line, banner or reward popup */
+    q.shift();
+    const k=(window.MorrowwishI18n?.get?.()==='zh'||window.MorrowwishI18n?.get?.()==='en')?window.MorrowwishI18n.get():((document.documentElement.lang||'en').toLowerCase().startsWith('zh')?'zh':'en');
+    const ms=P?P.rt(item.localized?item.msg:item.message,k):2500;
+    if(P)P.claim('toast',ms+350);
+    wrap.replaceChildren();
     const el=document.createElement('div');
-    el.className=battle?'toast toast-battle':'toast';
-    if(localized){
+    el.className=item.battle?'toast toast-battle':'toast';
+    if(item.localized){
+      const msg=item.msg;
       el.dataset.toastZh=String(msg.zh??msg.en??'');
       el.dataset.toastEn=String(msg.en??msg.zh??'');
       if(!wrap._mwToastLocaleListener){
         wrap._mwToastLocaleListener=(event)=>{
-          const locale=event.detail?.lang||currentLocale();
+          const locale=event.detail?.lang||(document.documentElement.lang||'en').toLowerCase().slice(0,2);
           wrap.querySelectorAll('.toast[data-toast-zh][data-toast-en]').forEach(node=>{
             node.textContent=locale==='zh'?node.dataset.toastZh:node.dataset.toastEn;
           });
@@ -2061,9 +2097,15 @@ class Game {
         window.addEventListener('morrowwish-language-change',wrap._mwToastLocaleListener);
       }
     }
-    el.textContent=message;wrap.appendChild(el);
-    setTimeout(()=>{if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},battle?850:1600);
-    setTimeout(()=>el.remove(),battle?1250:2100);
+    el.textContent=item.message;wrap.appendChild(el);this._paceToastBusy=true;const cur=this._paceToastCur={el,item};
+    /* probe r2 (A3): the page's translator can swap the text after it shows; once it has run, time the words on screen
+       (a longer translation gets its own reading time, never the source string's) */
+    const shownAt=performance.now();
+    setTimeout(()=>{if(this._paceToastCur!==cur)return;
+      const hold=Math.max(ms,P?P.rt(el.textContent,k):0),left=Math.max(0,hold-(performance.now()-shownAt));if(P)P.claim('toast',left+350);
+      setTimeout(()=>{if(this._paceToastCur===cur&&el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},left);
+      setTimeout(()=>{if(this._paceToastCur!==cur)return;this._paceToastCur=null;el.remove();this._paceToastBusy=false;if(P)P.release('toast');this._paceToastPump();},left+350);
+    },60);
   }
 }
 
