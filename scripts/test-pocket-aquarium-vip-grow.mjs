@@ -13,11 +13,11 @@ const leftOpen=[];const isolated=name=>{const n=browser.contexts().length;if(n)l
 // Each section ends by closing every page still open (kept or not, thrown or not), so the next one starts alone.
 const closeAll=async()=>{for(const x of browser.contexts())await x.close().catch(()=>{});};
 const SAVEKEY="mwvip:mw:pocket-aquarium:journey-v1";
-// A fresh page; save (object) is written before the game loads. Query adds to ?lang=en&pa_debug=1.
+// A fresh page; save (object) is written before the game loads. Query adds to ?lang=en&pa_debug=1&pa_pace=0.
 async function newPage({save=null,query="",viewport={width:1280,height:900},lang="en"}={}){
  const ctx=await browser.newContext({viewport});const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));
  await ctx.addInitScript(([k,s])=>{if(sessionStorage.getItem("seeded"))return;sessionStorage.setItem("seeded","1");if(s)localStorage.setItem(k,JSON.stringify(s));},[SAVEKEY,save]);
- await page.goto(page0+"?lang="+lang+"&pa_debug=1"+(/pa_tut=/.test(query)?"":"&pa_tut=0")+(/pa_fresh=/.test(query)?"":"&pa_fresh=0")+(/pa_idle=/.test(query)?"":"&pa_idle=0")+(/pa_freetap=/.test(query)?"":"&pa_freetap=0")+(/pa_tale=/.test(query)?"":"&pa_tale=0")+query,{waitUntil:"load"});await page.waitForTimeout(500);
+ await page.goto(page0+"?lang="+lang+"&pa_debug=1&pa_pace=0"+(/pa_tut=/.test(query)?"":"&pa_tut=0")+(/pa_fresh=/.test(query)?"":"&pa_fresh=0")+(/pa_idle=/.test(query)?"":"&pa_idle=0")+(/pa_freetap=/.test(query)?"":"&pa_freetap=0")+(/pa_tale=/.test(query)?"":"&pa_tale=0")+query,{waitUntil:"load"});await page.waitForTimeout(500);
  return {ctx,page,errors,peek:()=>page.evaluate(()=>window.__PA_DEBUG__.peek()),saved:()=>page.evaluate(()=>window.__PA_DEBUG__.save())};
 }
 // Feed the hungriest fish once with a real tap just ahead of it (picks its food first). Returns false if nobody is hungry.
@@ -492,7 +492,7 @@ try{
    /* J3 (vip-95) adds a green line after the oranges, so at 0 the Days 1-2 neighbour may bring scoops instead */const low=await coachAt(1,/nearly gone/,20000),out=await coachAt(0,/Out of food|Neighbour brings/,4000);
    check("grow days: at 1 food the coach says food is nearly gone; at 0 it says Out of food (or, with J3's green line still open on Days 1-2, that the neighbour brings scoops)",/nearly gone/.test(low)&&(/^Out of food/.test(out)||/^Neighbour brings \d+ scoops/.test(out))&&!/nearly/.test(out),JSON.stringify({low,out}));});
   await sec("tags stay with their own fish when fish crowd",async keep=>{const {ctx,page}=await newPage({viewport:{width:320,height:460},lang:"zh"});keep(ctx);page.setDefaultTimeout(4000);
-   await page.goto(page0+"?lang=zh&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(400);await page.click("#growStart");await page.waitForTimeout(300);
+   await page.goto(page0+"?lang=zh&pa_debug=1&pa_pace=0",{waitUntil:"load"});await page.waitForTimeout(400);await page.click("#growStart");await page.waitForTimeout(300);
    const res=await page.evaluate(async()=>{const C=window.__PA_FEAT__.growCore,P=()=>window.__PA_DEBUG__.peek();const p=P(),cx=p.W/2,cy=p.H/2;
     for(let i=0;i<p.fish.length;i++)C.moveTo(i,cx+(i%2?14:-14),cy+(i<2?-10:12));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     const q=P(),pl=C.state().placed;return {pl,fish:q.fish.map(f=>({x:Math.round(f.x),y:Math.round(f.y)}))};});
@@ -1322,7 +1322,7 @@ try{
    check("grow days: the 320x460 grow play screen fits (.under bottom <= innerHeight, no sideways scroll, order text not clipped)",m.under<=m.ih+0.5&&m.sw<=m.iw&&!m.gOver,JSON.stringify(m));});
   await sec("en and zh",async keep=>{const {ctx,page}=await newPage({});keep(ctx);page.setDefaultTimeout(4000);
    const miss=await GD(page,"missing");check("grow days: every grow-days string has both en and zh",Array.isArray(miss)&&miss.length===0,JSON.stringify(miss));
-   const z=await newPage({query:"&lang=zh"});try{await z.page.goto(page0+"?lang=zh&pa_debug=1",{waitUntil:"load"});await z.page.waitForTimeout(400);const t=await z.page.textContent("#overlay");
+   const z=await newPage({query:"&lang=zh"});try{await z.page.goto(page0+"?lang=zh&pa_debug=1&pa_pace=0",{waitUntil:"load"});await z.page.waitForTimeout(400);const t=await z.page.textContent("#overlay");
     const ascii=(t.match(/[A-Za-z]{4,}/g)||[]).filter(w=>!/Morrow|Wish/.test(w));
     check("grow days: the zh map is in Chinese (口袋水族箱 title, 订单, no stray English words)",/口袋水族箱/.test(t)&&/成年橙鱼/.test(t)&&ascii.length===0,ascii.slice(0,6).join(",")+" "+t.slice(0,60));
     await z.page.click("#growStart");await z.page.waitForTimeout(250);const lbl=await z.page.textContent("#goalLbl");check("grow days: the zh HUD goal label names the visitor (给小米)",/给小米/.test(lbl.trim()),lbl);}finally{await z.ctx.close();}});
