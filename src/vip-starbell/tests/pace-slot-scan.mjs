@@ -23,7 +23,7 @@ const RECORDER=()=>{
   const W=window.__pace={events:[],inputs:[],live:new Map()};
   for(const t of ['pointerdown','keydown','touchstart'])addEventListener(t,()=>W.inputs.push(performance.now()),true);
   setInterval(()=>{const now=performance.now(),seen=new Set();
-    for(const [kind,sel] of Object.entries(SEL))for(const e of document.querySelectorAll(sel)){if(!vis(e))continue;const text=(e.innerText||e.textContent||'').replace(/\s+/g,' ').trim().slice(0,160);if(!text)continue;const key=kind+'|'+text;seen.add(key);if(!W.live.has(key))W.live.set(key,{kind,text,at:now});}
+    for(const [kind,sel] of Object.entries(SEL))for(const e of document.querySelectorAll(sel)){if(!vis(e))continue;const text=(e.innerText||'').replace(/\s+/g,' ').trim().slice(0,160);/* innerText only: a card whose box still waits hidden has no visible text (textContent would count its hidden Details) */if(!text)continue;const key=kind+'|'+text;seen.add(key);if(!W.live.has(key))W.live.set(key,{kind,text,at:now});}
     for(const [key,x] of W.live)if(!seen.has(key)){W.live.delete(key);W.events.push({...x,end:now});}
     W.maxBlocks=Math.max(W.maxBlocks||0,[...W.live.values()].filter(x=>x.kind!=='hint'&&x.kind!=='lunge'&&x.kind!=='poise'&&x.kind!=='forgeobj'&&x.kind!=='castpanel').length);
     const blocks=[...W.live.values()].filter(x=>x.kind!=='hint'&&x.kind!=='lunge'&&x.kind!=='poise'&&x.kind!=='forgeobj'&&x.kind!=='castpanel');if(blocks.length>2)(W.over=W.over||[]).push({at:now,kinds:blocks.map(b=>b.kind+':'+b.text.slice(0,30))});
@@ -59,9 +59,11 @@ try{
     const scene=window.__game?.scene,text=(dlg?.innerText||'').replace(/\s+/g,' ').slice(0,300);
     if(pref)return {kind:'next',...box(pref),text,scene};
     if(!dlg&&['map','yard'].includes(scene)){const q=[...document.querySelectorAll('button')].find(b=>/主线下一步|Main quest next/.test(b.innerText)&&ok(b));if(q)return {kind:'quest',...box(q),text:'',scene};}
-    if(scene==='battle'){const warn=document.querySelector('#sb-lunge-call b'),dodge=document.getElementById('mv-dodge');if(warn&&vis(warn)&&/^⚠/.test(warn.textContent)&&dodge&&ok(dodge))return {kind:'dodge',...box(dodge),scene};
+    if(scene==='battle'){const warn=document.querySelector('#sb-lunge-call b'),dodge=document.getElementById('mv-dodge'),B=window.__game?.battle,step=B?.coach?.steps?.[B.coach.i]?.key;
+      /* a lunge warning, or the practice ring of the dodge lesson (its 2nd try is always taken): dodge, by button or Space */
+      if((warn&&vis(warn)&&/^⚠/.test(warn.textContent))||step==='dodge')return dodge&&ok(dodge)?{kind:'dodge',...box(dodge),scene,label:step||'warn'}:{kind:'key',key:' ',scene,label:'Space '+(step||'warn')};
       const ult=[...document.querySelectorAll('button')].find(b=>/月华环|必杀|Ultimate/.test(b.innerText)&&/点按|Tap/.test(b.innerText)&&ok(b));if(ult)return {kind:'ult',...box(ult),scene};
-      const atk=document.getElementById('mv-basic');if(atk&&ok(atk))return {kind:'claw',...box(atk),scene};}
+      const atk=document.getElementById('mv-basic');if(atk&&ok(atk))return {kind:'claw',...box(atk),scene};if(!B?.done)return {kind:'key',key:'j',scene,label:'J'};}
     return {kind:null,scene};});
   const tapAt=async(x,y)=>{if(view==='390')await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);};
   const bot=async ms=>{const t0=Date.now();let idle=0,dodged=0,lastKey='';
@@ -78,6 +80,7 @@ try{
       idle=0;
     } else if(r.kind==='quest'){await p.waitForTimeout(600);await tapAt(r.x,r.y).catch(()=>{});await p.waitForTimeout(1500);idle=0;}
     else if(r.kind==='dodge'){await p.waitForTimeout(600);await tapAt(r.x,r.y).catch(()=>{});dodged++;await p.waitForTimeout(700);idle=0;}
+    else if(r.kind==='key'){await p.waitForTimeout(r.key===' '?900:500);await p.keyboard.press(r.key===' '?'Space':'j').catch(()=>{});await p.waitForTimeout(500);idle=0;}
     else if(r.kind==='ult'||r.kind==='claw'){await tapAt(r.x,r.y).catch(()=>{});await p.waitForTimeout(500);idle=0;}
     else{idle++;await p.waitForTimeout(400);}
     const key=r.kind+'|'+(r.label||'')+'|'+r.scene;if(key!==lastKey&&r.kind&&r.kind!=='claw'){lastKey=key;steps.push(`${Math.round((Date.now()-t0)/1000)}s ${r.scene} ${r.kind} ${r.label||''}`);}
