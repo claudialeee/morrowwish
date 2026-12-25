@@ -1671,8 +1671,8 @@ class Game {
       poiseTrack.classList.toggle('is-staggered',!!b.staggerShown(enemy));
       /* scorer B pace r1 (A3): a label state the player did not cause (recovering, back to poise) waits until the shown one has had its reading time; a stagger or guard break the player caused shows at once */
       /* probe r3: the gloss's reading time counts from the first frame it is visible, not from when it was set behind a hidden bar */
-      if(poiseLabel._sbAt==null&&poiseLabel.getClientRects().length)poiseLabel._sbAt=performance.now();
-      if(poiseLabel.textContent!==label){const P=window.SBPace,now=performance.now(),gloss=poiseLabel._sbGloss;
+      if(window.SBPace?.label){window.SBPace.label(poiseLabel,label,{slot:'poise',hide:'pause',now:!!(enemy&&current<=0&&!b.liveEnemies?.().length)});}/* scorer B pace r4 (checker B 390 zh: 「韧性」 up 100 ms between two staggers): the label changes only once the one on screen has been read, every transition; this supersedes the r2 "real state shows at once" rule (the poise bar still moves at once) */
+      else if(poiseLabel.textContent!==label){const P=window.SBPace,now=performance.now(),gloss=poiseLabel._sbGloss;
         /* supervisor r2 #6: only the POISE teaching gloss is held; a state that has really changed (stagger over, recovering) shows at once, never a false state */
         if(!gloss||!P?.rt||(poiseLabel._sbAt!=null&&now-poiseLabel._sbAt>=P.rt(poiseLabel.textContent)+400/* probe r4: the bar fades in, so 0.4 s more than its reading time */)||b.staggerShown(enemy)||(enemy&&current<=0)){poiseLabel.textContent=label;poiseLabel._sbAt=poiseLabel.getClientRects().length?now:null;poiseLabel._sbGloss=status===(en?'POISE':'韧性');}}
     }

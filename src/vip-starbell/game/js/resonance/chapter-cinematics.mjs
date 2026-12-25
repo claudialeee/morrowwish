@@ -1,6 +1,6 @@
 import {campaign} from "./campaign.mjs?v=vip-story-45";
 import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-45";
-import {mountResonanceCinematics,starfallReleaseReady,buildCanonicalScene} from "../resonance-cinematic.mjs?v=vip-pace-11";
+import {mountResonanceCinematics,starfallReleaseReady,buildCanonicalScene} from "../resonance-cinematic.mjs?v=vip-pace-12";
 const paceInteractive=(t,stop)=>{for(let x=t;x&&x!==stop;x=x.parentNode)if(/^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY|DETAILS|LABEL)$/.test(x.tagName||""))return true;return false;};
 
 const language=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";

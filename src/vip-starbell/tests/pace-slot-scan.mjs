@@ -22,12 +22,13 @@ const RECORDER=()=>{
   const vis=e=>{if(!e||!e.isConnected)return false;const s=getComputedStyle(e);if(s.display==='none'||s.visibility==='hidden'||+s.opacity<.05)return false;const r=e.getBoundingClientRect();return r.width>2&&r.height>2;};
   const W=window.__pace={events:[],inputs:[],live:new Map()};
   for(const t of ['pointerdown','keydown','touchstart'])addEventListener(t,()=>W.inputs.push(performance.now()),true);
-  setInterval(()=>{const now=performance.now(),seen=new Set();
+  /* pace r4 (checker B: a 100 ms label flicker between two samples): it also samples on every DOM change, once per frame, so a text's on-screen time is exact to the frame, not to 50 ms */
+  const sample=()=>{const now=performance.now(),seen=new Set();
     for(const [kind,sel] of Object.entries(SEL))for(const e of document.querySelectorAll(sel)){if(!vis(e))continue;const text=(e.innerText||'').replace(/\s+/g,' ').trim().slice(0,160);/* innerText only: a card whose box still waits hidden has no visible text (textContent would count its hidden Details) */if(!text)continue;const key=kind+'|'+text;seen.add(key);if(!W.live.has(key))W.live.set(key,{kind,text,at:now});}
     for(const [key,x] of W.live)if(!seen.has(key)){W.live.delete(key);W.events.push({...x,end:now});}
     /* one line matched by two selectors (a dialogue line inside a story overlay) is one block */const uniq=a=>[...new Map(a.map(b=>[b.text,b])).values()];W.maxBlocks=Math.max(W.maxBlocks||0,uniq([...W.live.values()].filter(x=>x.kind!=='hint'&&x.kind!=='lunge'&&x.kind!=='poise'&&x.kind!=='forgeobj'&&x.kind!=='castpanel')).length);
     const blocks=uniq([...W.live.values()].filter(x=>x.kind!=='hint'&&x.kind!=='lunge'&&x.kind!=='poise'&&x.kind!=='forgeobj'&&x.kind!=='castpanel'));if(blocks.length>2)(W.over=W.over||[]).push({at:now,kinds:blocks.map(b=>b.kind+':'+b.text.slice(0,30))});
-  },50);
+  };setInterval(sample,50);let due=false;new MutationObserver(()=>{if(due)return;due=true;queueMicrotask(()=>{due=false;sample();});}).observe(document,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','hidden']});
 };
 const browser=await chromium.launch();let fails=[];
 try{

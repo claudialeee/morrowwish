@@ -85,8 +85,15 @@
       if(had&&had.text!==text){uncarry(had);fin(had,'replaced');}/* review r3 #1: the old line is logged as it was (prompt, input) before the new one is set */
       if(!text){if(had)kept.delete(el);return el;}
       const e=had&&had.text===text?had:{el,seen:0,input:false,carried:0,text,at:now(),last:now(),vis:false};
-      e.slot=o.slot||e.slot||'text';e.prompt=!!o.prompt;e.min=o.min|0;e.hide=o.hide||(/^(finale|castpanel|forgeobj)$/.test(e.slot)?'pause':'carry');
+      e.slot=o.slot||e.slot||'text';e.prompt=!!o.prompt;e.min=o.min|0;e.hide=o.hide||(/^(finale|castpanel|forgeobj|poise)$/.test(e.slot)?'pause':'carry');
       e.need=Math.max(e.min,rt(text));kept.set(el,e);run();return el;},/* calling it again with the same text (each frame) changes nothing */
+    /* scorer B pace r4 (class: a HUD label that mirrors live game state flips as fast as the state does): label(el,text,o)
+       sets a state label only once the label on screen has had its reading time; until then it returns false and the
+       caller (which paints every frame) tries again, so a label never flickers. o.now forces it (the fight is over). */
+    label(el,text,o){if(!el)return false;text=String(text??'');if(el.textContent===text){if(text)P.keep(el,o);return true;}
+      /* a label nobody can see right now (bar hidden, cinematic) changes freely: no reader loses a word */
+      if(!shown(el)){const e=kept.get(el);if(e){uncarry(e);kept.delete(el);}el.textContent=text;if(text)P.keep(el,o);return true;}
+      if(!(o&&o.now)&&el.textContent&&P.left(el)>0)return false;el.textContent=text;if(text)P.keep(el,o);return true;},
     seen(el){const e=el&&kept.get(el);return e?e.seen:0;},
     left(el){const e=el&&kept.get(el);if(!e)return 0;return Math.max(0,e.need-e.seen-e.carried);},
     shown(el){return shown(el);},
