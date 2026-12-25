@@ -1348,7 +1348,7 @@ function onEvent(e){
       // game-craft F4: on day 1 no second card before the first move; the invitation is a line in play (the HUD chip opens the card)
       if(P&&P.dayIndex===0&&!arr(S.caught).length&&!(ihT&&performance.now()-ihT>20000)){S.inviteSeen=false;S.inviteHeldEv=e;if(!ihT)ihT=performance.now();break}
       if(P&&P.dayIndex===0){const inv=e.invite,pe=personById(inv.person)||{};toast(fmt('tInviteDay1',{p:(pe.icon||'💬')+' '+tr(pe.name),x:stripName(tr(inv.text),tr(pe.name))}),'meet',true);S.inviteCardDue=true;if(!U.hints[1])showHint(1)}
-      else{const s0=S,go=()=>{if(S!==s0||!S||S.ended)return;if(!modal&&coachReading()){setTimeout(go,250);return}openModal({type:'invite',first:true})};go()}}break; /* pace A3 (review): waits out a coach line that is up (bounded by its reading time) */
+      else{const s0=S,go=()=>{if(S!==s0||!S||S.ended||!S.invite||S.inviteAnswer||S.inviteDone||(modal&&modal.type==='invite'))return;if(modal||view!=='game'||actHeld||inGap()||coachReading()){setTimeout(go,250);return}openModal({type:'invite',first:true})};go()}}break; /* pace A3 (review): waits out an up coach line, another card, the Journal, a hold and the post-card gap; drops once answered or opened */
     case 'inviteDone':{const inv=e.invite||S.invite;
       if(inv&&inv.person==='baker'&&P&&!P.bake&&personById('baker')){arr(e.grants).forEach(g=>grantToast(g));renderTiles();pendingModal={type:'bake',s:S};break}toast(fmt('tInviteDone',{p:personName(inv&&inv.person)}),'meet');arr(e.grants).forEach(g=>grantToast(g));renderTiles();const h=document.querySelector('.nz-hud');if(h)updateHUD();break}
     case 'sunset':toast(t('tSunset'),'sunset');tone([784,659.25,523.25],240,true);if(!U.hints[3])showHint(3);break;
