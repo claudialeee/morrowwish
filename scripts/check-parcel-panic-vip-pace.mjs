@@ -71,7 +71,7 @@ for(const [w,h,rectW,lang] of [[540,960,390,"zh-CN"],[960,720,1280,"en"]]){
  for(let day=0;day<(ONLY1?1:nDays+2);day++)for(let sd=0;sd<(day===nDays+1?1:3);sd++){
  const zh=/^zh/.test(lang),{ctx,rec}=makeCtx({w,h,lang,rectW});const T=load(ctx),tag=(zh?"390 zh":"1280 en")+" "+dayName(T,day)+" seed "+sd;
  T.selected=day;T.store={record(){},stars:()=>3,unlocked:()=>true,bestScore:()=>0};
- let finished=false;const api={seed:"2026-12-2"+sd,events:[],event(){},tone(){},vibrate(){},burst(){},finish(){finished=true;const ln=(mode.__pops||[]).find(q=>q.lane);if(ln&&ln.on+1e-6<R(ln.text,zh))fail("P11",tag+": the result card opened over 「"+ln.text+"」 after "+ln.on.toFixed(2)+" s < R "+R(ln.text,zh).toFixed(2)+" s");},add(){},info(){},shake(){},flash(){}};
+ let finished=false;const api={seed:"2026-12-2"+sd,events:[],event(){},tone(){},vibrate(){},burst(){},finish(){finished=true;const ln=(mode.__pops||[]).find(q=>q.lane);if(ln&&ln.on+1e-6<R(ln.text,zh))fail("P11",tag+": the result card opened over 「"+ln.text+"」 after "+ln.on.toFixed(2)+" s < R "+R(ln.text,zh).toFixed(2)+" s");for(const q of mode.__laneQ||[])if(!q.back)fail("P11",tag+": the result card opened with 「"+q.text+"」 still queued (never shown)");},add(){},info(){},shake(){},flash(){}};
  const mode=T.createMode(api);mode.init(1);const s=mode.sim.state,m=mapOf(T,day,api.seed),tip=m.tip?(zh?m.tip.zh:m.tip.en):"";
  const seen=new Map(),phone=h>w,reach=reachFn(m,s),cap=day===nDays+1?150:240;let tipShown=0,tipEarly=false,tipSeen=false,laneEmpty=0,callSeen=false,gd=null,gdAt=0,gdActed=false,t=0;
  const add=(k,x)=>(cover[k]=cover[k]||new Set()).add(String(x).replace(/\d+(\.\d+)?/g,"N"));
