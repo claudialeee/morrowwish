@@ -194,7 +194,8 @@ function choose(b,id,timeout=false){
  }
  const graced=!!b._vipGraced;
  if(timeout||right||(second&&!stake)||sure||ask||graced){
-  document.querySelectorAll?.('#toasts .toast')?.forEach?.(t=>{if(/心情变了|Mood changed/.test(t.textContent))t.remove();});
+  // r9 (review of r8): the pick acts on 「Mood changed」; a line still inside its reading time ends when read, not now.
+  document.querySelectorAll?.('#toasts .toast')?.forEach?.(t=>{if(/心情变了|Mood changed/.test(t.textContent)){if((t._minEnd||0)>performance.now())t._acted=true;else t.remove();}});
   const isRight=!timeout&&right&&!second,scared=m.mood==='shy'&&!!m.ultShy;
   // Fish comes in only from reading (cb-8 line 3): a right free read +2 (an S adds +1 at grading). A cat your
   // Ultimate scared pays no read fish and no S (director, rev 120).
@@ -318,22 +319,24 @@ function fishChip(b){
   // Rule H2: true for every pick (a Hungry cat's Treat is a right read but costs 🐠1 and pays no +2).
   // Rule H2: no exact number here (a scared or second-try read pays 0; early Treats are free); the price is on each button.
   tip.textContent=en()?'Fish: a sharp read earns some · a Treat spends it (price on the button)':'小鱼干：读准心情能多拿 · 喂鱼会花掉（价格看按钮）';chip.appendChild(tip);
-  setTimeout(()=>tip.remove(),Math.max(6000,window.Game?.readMs?.(tip.textContent)||0));}   // A3: at least its reading time
+  if(window.Game?.holdLine)window.Game.holdLine(tip,tip.textContent,{minMs:6000});else setTimeout(()=>tip.remove(),6300);}   // r18: through holdLine, max(6 s, reading time + 0.3 s), visible time only
  const n=fishNow()+(b.befriendResult&&!b.masteryChallenge?b.befriendResult.readFish||0:0),E=en();
  if(chip.dataset.n!==String(n)||chip.dataset.lang!==String(E)){chip.dataset.n=String(n);chip.dataset.lang=String(E);
   chip.querySelector('.bf-n').textContent=String(n);chip.setAttribute('aria-label',(E?'Fish: ':'小鱼干：')+n);}
  let steer=document.getElementById('battle-steer');
  // Rule J2: in fight 1 the same slot carries the S line (≤ 8 words); the steer line comes from encounter 4.
  const sGoal=false;   // hard bar A/B (C RETURN be8bef06: 「S：读对它，不用必杀」 read as cryptic): fight 1 teaches only attacking
- const want=(catches()>=3||sGoal)&&!b.masteryChallenge&&!b.done,stuck=!!b.vipMood?.ultShy;
+ // r12 (slot scan zh 390: the steer came back after the pick and the fight ended 1.43 s later): once a pick has
+ // befriended it (the capture and the result follow), the steer does not come back.
+ const want=(catches()>=3||sGoal)&&!b.masteryChallenge&&!b.done&&!b.befriendResult&&!b.captureSeq,stuck=!!b.vipMood?.ultShy;
  // C RETURN f54b8d76 item 2 (DIFFICULTY rev 2 row 4): fight 4 (catches 3) teaches the mood read only; the
  // Ultimate-finish 🙈 rule joins the line from fight 5 (catches 4).
  const moodOnly=catches()===3,key=String(E)+(stuck?'s':'')+(sGoal?'j':'')+(moodOnly?'m':'');
  // Human pace (PA 12-25, scorer B at cfb481ccf: the line left after 0.29-1.04 s): once shown, the steer line stays at
  // least its reading time before it is swapped or hidden.
- const steerNow=typeof performance!=='undefined'?performance.now():Date.now(),steerRead=!!steer&&!steer.hidden&&steer._battle===b&&steerNow-(steer._shownAt||0)<(window.Game?.readMs?.(steer.textContent)||2500);
- if(want&&(!steer||steer.dataset.lang!==key)&&!steerRead){
-  steer?.remove();steer=document.createElement('div');steer.id='battle-steer';steer.dataset.lang=key;steer._shownAt=steerNow;steer._battle=b;
+ const steerNow=typeof performance!=='undefined'?performance.now():Date.now(),steerText=s=>s?.querySelector?.('.bs-full')?.textContent||s?.textContent||'',steerNeed=s=>(window.Game?.readMs?.(steerText(s))||2500)+300,steerRead=!!steer&&!steer.hidden&&steer._battle===b&&(steer._readShown||0)<steerNeed(steer);   // r9: on-screen time with the tab visible, not wall time; r17: + the 0.3 s holdLine margin   // the words line, not the icon line (review: its 满 made en 7 s)
+ if(want&&(!steer||steer.dataset.lang!==key)&&!steerRead&&!b.befriendPick){   // r9 review: no new steer over the befriend card
+  steer?.remove();steer=document.createElement('div');steer.id='battle-steer';steer.dataset.lang=key;steer._readShown=0;steer._readLast=steerNow;steer._battle=b;
   const ic=n=>window.CBIcons?.html?.(n,'')||'';
   // The 🙈 is the shy mood icon, the same one the pips use (an emoji font may lack 🙈).
   const shy='<span class="bs-shy">'+ic('mood-shy')+'</span>';
@@ -350,7 +353,24 @@ function fishChip(b){
    steer.setAttribute('aria-label',E?'For an S: read its mood right and do not finish with the Ultimate':'想拿 S：读对它的心情，不用必杀收尾');}
   bar.appendChild(steer);
  }
- if(steer){const hide=!want&&!steerRead;if(steer.hidden&&!hide)steer._shownAt=steerNow;steer.hidden=hide;}
+ if(steer){const hide=!want&&!steerRead;if(steer.hidden&&!hide)steer._readShown=0;steer.hidden=hide;}
+ // Scorer B at aa40dfaba (the steer left after 0.06-2.37 s in auto fights): a battle notice used to hide it at once
+ // (style.css: a notice takes the steer line's place). Now the steer keeps its reading time first (.bs-reading: a notice
+ // waits, a ⚠️ shows beside it), and a steer that comes back after a notice or the befriend card covered it starts a
+ // new reading time. While battle notices still wait in the queue it stays covered (.bs-covered), so a waiting notice
+ // is not held up again by a steer that has already been read.
+ if(steer){const need=steerNeed(steer),dt=Math.min(100,steerNow-(steer._readLast??steerNow));   // r19: as holdLine, at most 100 ms per step
+ steer._readLast=steerNow;
+  // r9 (PA ruling 12-25): a steer line still being read is never covered (not by a notice, not by the befriend card);
+  // once read it gives way, and when it comes back it starts a new reading time.
+  const queued=(b.game?._toastQ||[]).some(x=>x&&x.battle),live=!steer.hidden&&(steer._readShown||0)<need;
+  const covered=!steer.hidden&&!live&&(!!document.querySelector?.('#cb-befriend')||queued||!!document.querySelector?.('#toasts .toast-battle'));
+  steer.classList?.toggle?.('bs-covered',covered);
+  if(steer._covered&&!covered&&!steer.hidden)steer._readShown=0;
+  steer._covered=covered;
+  if(!steer.hidden&&!covered&&!(typeof document!=='undefined'&&document.hidden)&&(window.Game?.lineVisible?.(steer)??true))steer._readShown=(steer._readShown||0)+dt;
+  const reading=!steer.hidden&&!covered&&(steer._readShown||0)<need;
+  steer.classList?.toggle?.('bs-reading',reading);steer.classList?.toggle?.('cb-live',reading);steer._readEnd=reading?steerNow+need-(steer._readShown||0):0;}
  layoutHud(b,bar,chip,steer);
 }
 // Both sit in the free space of the top HUD (fit probe at 390: the party cards, the Ultimate meter and the Duo panel

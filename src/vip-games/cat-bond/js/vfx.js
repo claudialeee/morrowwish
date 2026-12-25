@@ -156,7 +156,7 @@ class VFX {
     if(alive.length>=(word?2:5))return;
     const nearby=alive.find(e=>Math.hypot(e.x-x,e.y-y)<42&&(e.max-e.life)<.12);
     if(nearby)return;
-    const life=word?Math.max(2.5,(window.Game?.readMs?.(clean)||2500)/1000):.52;
+    const life=word?Math.max(2.5,((window.Game?.readMs?.(clean)||2500)+300)/1000):.52;   // r17: + the 0.3 s holdLine margin
     this.fx.push({type:'text',x,y,str:clean.slice(0,11),color:color||'#fff',word,
       size:Math.min(14,Math.max(10,size||12)),life,max:life});
   }
