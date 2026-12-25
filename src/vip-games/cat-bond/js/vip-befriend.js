@@ -326,7 +326,9 @@ function fishChip(b){
  let steer=document.getElementById('battle-steer');
  // Rule J2: in fight 1 the same slot carries the S line (≤ 8 words); the steer line comes from encounter 4.
  const sGoal=false;   // hard bar A/B (C RETURN be8bef06: 「S：读对它，不用必杀」 read as cryptic): fight 1 teaches only attacking
- const want=(catches()>=3||sGoal)&&!b.masteryChallenge&&!b.done,stuck=!!b.vipMood?.ultShy;
+ // r12 (slot scan zh 390: the steer came back after the pick and the fight ended 1.43 s later): once a pick has
+ // befriended it (the capture and the result follow), the steer does not come back.
+ const want=(catches()>=3||sGoal)&&!b.masteryChallenge&&!b.done&&!b.befriendResult&&!b.captureSeq,stuck=!!b.vipMood?.ultShy;
  // C RETURN f54b8d76 item 2 (DIFFICULTY rev 2 row 4): fight 4 (catches 3) teaches the mood read only; the
  // Ultimate-finish 🙈 rule joins the line from fight 5 (catches 4).
  const moodOnly=catches()===3,key=String(E)+(stuck?'s':'')+(sGoal?'j':'')+(moodOnly?'m':'');
