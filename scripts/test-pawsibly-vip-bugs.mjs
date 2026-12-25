@@ -208,6 +208,31 @@ check('bug 2c (scorer C): every board text label stays clear of every sprite, it
  assert.ok(seenLabels>100,'labels drawn in '+seenLabels+' frames');assert.deepEqual(bad.slice(0,6),[],bad.length+' frames: '+bad.slice(0,6).join(' | '));
 });
 
+// Scorer C round 3 (34b832f99): a red pop about the cat stood 54-97 px from it with no pointer while the cat tag sat at the cat.
+// Class: one label per actor at a time (a pop about the cat stands in for its tag), and a label more than 40 px from the sprite
+// it names has a pointer ending at that sprite. Every pop and tag that names the cat, the owner or the dog; door, x6, pot lines too.
+const ACTOR_KEYS={cat:['phew','closeAgain','star3Susp','star3Lost','bump','inTheAct','evidence'],owner:['lured','wake','lampOn'],dog:['woof']};
+function actorOf(g,lang,text){const S=g.test.strings?.[lang]||{};for(const [a,ks] of Object.entries(ACTOR_KEYS))if(ks.some(k=>S[k]&&String(S[k]).replace(/\{[^}]*\}/g,'')===String(text).replace(/\d+/g,'')||S[k]===text))return a;return null}
+function tieFails(g,lang){const s=g.s();s.tagBox=s.lureBox=s.flapBox=s.flapBox2=s.potLabelBox=null;for(const p of s.pops)p.box=null;g.test.draw(2000+s.time*1000);
+ const B=scene(s,g.tall),P=(x,y)=>g.tall?[y,x]:[x,y],box=who=>B.find(b=>b.who===who),pt=([x,y])=>({x0:x,y0:y,x1:x,y1:y}),out=[];
+ const gap=(a,b)=>Math.hypot(Math.max(0,a.x0-b.x1,b.x0-a.x1),Math.max(0,a.y0-b.y1,b.y0-a.y1)),ties=s.ties||[];
+ const tied=(r,tb)=>ties.some(q=>gap(pt([q.x0,q.y0]),r)<=8&&gap(pt([q.x1,q.y1]),tb)<=20);
+ const L=[];if(s.tagBox)L.push(['cat tag','cat',s.tagBox,box('cat')]);
+ for(const p of s.pops)if(p.vis&&p.box){const a=actorOf(g,lang,p.text);L.push([`pop "${p.text}"`,a,inner(p.box),a?box(a)||pt(P(p.x*84,p.y*84)):pt(P(p.x*84,p.y*84))])}
+ if(s.flapBox)L.push(['flap line','door',inner(s.flapBox),box('door')]);if(s.flapBox2)L.push(['flap label','door',inner(s.flapBox2),box('door')]);
+ const cat=L.filter(x=>x[1]==='cat');if(cat.length>1)out.push('two labels name the cat: '+cat.map(x=>x[0]).join(' + '));
+ for(const [k,a,r,tb] of L){if(!tb)continue;const d=gap(r,tb);if(d>40+(a?0:46)&&!tied(r,tb))out.push(`${k} ${Math.round(d)} px from ${a||'its anchor'}, no pointer`)}
+ return out}
+check('bug 2d (scorer C round 3): one label per actor at a time, and a label far from what it names has a pointer to it (1280, 390, 320; en, zh)',()=>{
+ const bad=[];let seen=0;for(const [w,h] of [[1280,860],[390,844],[320,700]])for(const lang of ['en','zh']){
+  {const g=boot({lang,width:w,height:h});for(let k=0;k<400&&g.test.tutorial()&&g.test.tutorial().step!=='done';k++){const t=g.test.tutorial();if(k%40===0)g.tap(t.target.x+.5,t.target.y+.5);if(k%40===20)g.tap(6.5,4.5);for(let j=0;j<6;j++)g.test.step(1/60);const b=tieFails(g,lang);if(b.length)bad.push(`${w} ${lang} guide: ${b[0]}`)}}
+  const n=boot().test.stages.length;for(let st=0;st<n;st++){const g=boot({lang,seed:{act:{tut:1,unlocked:99}},width:w,height:h});g.test.goStage(st);const s=g.s(),r=rng(st*31+7);s.started=true;
+   for(let k=0;k<150&&!s.done;k++){if(k%8===0)g.tap(Math.floor(r()*10)+.5,Math.floor(r()*7)+.5);for(let j=0;j<6;j++)g.test.step(1/60);
+    if(k%31===5){const S=g.test.strings[lang];g.test.pop(s.cat.x,s.cat.y-.6,S.star3Lost,'#ae3e60','cat');}
+    const b=tieFails(g,lang);seen+=s.pops.some(p=>p.vis&&actorOf(g,lang,p.text)==='cat');if(b.length)bad.push(`${w} ${lang} stage ${st} t ${s.time.toFixed(1)}: ${b[0]}`)}}}
+ assert.ok(seen>50,'cat pops drawn in '+seen+' frames');assert.deepEqual(bad.slice(0,6),[],bad.length+' frames: '+bad.slice(0,6).join(' | '));
+});
+
 const fails=results.filter(r=>r[0]==='FAIL');
 for(const r of results)console.log(r[0]==='ok'?'ok  ':'FAIL',r[1],r[2]?'\n     '+r[2]:'');
 if(fails.length){console.error(`test-pawsibly-vip-bugs: ${fails.length} of ${results.length} failed`);process.exitCode=1}
