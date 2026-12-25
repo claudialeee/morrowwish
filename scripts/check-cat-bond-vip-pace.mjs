@@ -131,7 +131,7 @@ ok(/clearToastsKeepLive\(\)\{\n    const wrap=document\.getElementById\('toasts'
   'hand-over: the map and a fight start carry a line inside its reading time (same element), only finished lines are cleared (开始探索 was cut at 2.18 s)');
 
 ok(/steerText=s=>s\?\.querySelector\?\.\('\.bs-full'\)\?\.textContent/.test(befriend) && /steerNeed=s=>\(window\.Game\?\.readMs\?\.\(steerText\(s\)\)\|\|2500\)\+300,/.test(befriend) && /const need=steerNeed\(steer\)/.test(befriend), 'the steer\'s reading time is the words line (.bs-full), not the icon line too (en was 7.0 s instead of 3.67 s)');
-ok(/dt=Math\.min\(250,now-last\),tabOn=!\(typeof document!=='undefined'&&document\.hidden\)/.test(game) && /steer\._readShown=\(steer\._readShown\|\|0\)\+dt;/.test(befriend) && /dt=Math\.min\(250,steerNow-\(steer\._readLast\?\?steerNow\)\)/.test(befriend), 'holdLine and the steer: a hidden tab does not use up reading time (on-screen time, 250 ms at most per step)');
+ok(/dt=Math\.min\(100,now-last\),tabOn=!\(typeof document!=='undefined'&&document\.hidden\)/.test(game) && /dt=Math\.min\(100,now-\(el\._htLast\?\?now\)\)/.test(game) && /steer\._readShown=\(steer\._readShown\|\|0\)\+dt;/.test(befriend) && /dt=Math\.min\(100,steerNow-\(steer\._readLast\?\?steerNow\)\)/.test(befriend), 'holdLine and the steer: a hidden tab does not use up reading time (on-screen time, 100 ms at most per step since r19)');
 ok(/if\(!keep&&card\.classList\.contains\('cr-tightest'\)\)card\.classList\.add\('cr-nodex'\);/.test(src('ui.js')) && /#panel>\.card\.cr-split\.cr-nodex \.cr-dex>small\{display:none\}/.test(css2) && !/\.cr-tightest \.cr-dex>small\{display:none\}/.test(css2),
   'r11: a notice arriving in the result card never hides a card line (the dex line went at 0.29 s); only the opening fit may drop it');
 ok(/const want=\(catches\(\)>=3\|\|sGoal\)&&!b\.masteryChallenge&&!b\.done&&!b\.befriendResult&&!b\.captureSeq,/.test(befriend),
@@ -188,6 +188,18 @@ ok(/#mv-lock \.mv-name,html:not\(\.cb-cg\) #stage #battle-ui \.move-bar #mv-lock
     while (timers.length && now < 20000) { timers.sort((x, y) => x.at - y.at); const t = timers.shift(); now = t.at; t.fn(); }
     ok(goneAt >= 6000 && goneAt <= 6200, `r18: holdLine minMs keeps a short line its floor (6 s fish tip gone at ${goneAt} ms)`); }
   else ok(false, 'r18: holdLine minMs behaviour test could not load holdLine'); }
+
+// r19 (v17 scan zh 1280 at dd0aac3a8: 「🔥 必杀 · 金乌焱！」 was on screen 2446 ms of 2500): a step that comes late (the main
+// thread froze at the Ultimate start, nothing painted) adds at most 100 ms of reading time, not 250 ms.
+{ const hm = /Game\.lineVisible=function[\s\S]*?\n  setTimeout\(step,100\);return el;\};\n/.exec(game);
+  if (hm && rm) { let now = 0; const timers = []; const ctx = { Game: {}, performance: { now: () => now }, document: { hidden: false }, setTimeout: (fn, ms) => { timers.push({ at: now + ms, fn }); } };
+    vm.runInNewContext(rm[0] + hm[0], ctx);
+    let goneAt = null; const el = { isConnected: true, style: {}, classList: { add() {}, remove() {}, toggle() {} }, checkVisibility: () => true };
+    const text = '🔥 必杀 · 金乌焱！', need = ctx.Game.readMs(text) + 300;
+    ctx.Game.holdLine(el, text, { fadeOut: 0, done: () => { goneAt = now; } });
+    let froze = false; while (timers.length && now < 20000) { timers.sort((x, y) => x.at - y.at); const t = timers.shift(); now = t.at; if (!froze && now >= 200) { froze = true; now += 700; } t.fn(); }
+    ok(goneAt >= need + 650, `r19: a 700 ms main-thread freeze counts at most 100 ms (a ${need} ms line gone at ${goneAt} ms, needs >= ${need + 650}; 250 ms steps gave ${need + 550})`); }
+  else ok(false, 'r19: holdLine freeze test could not load holdLine'); }
 
 console.log(fails ? `cat-bond vip pace: FAIL ${fails}` : 'cat-bond vip pace: ok');
 process.exit(fails ? 1 : 0);

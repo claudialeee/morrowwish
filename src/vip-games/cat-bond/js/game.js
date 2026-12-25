@@ -2466,14 +2466,15 @@ Game.storyCardUp=function(){const c=typeof document!=='undefined'&&document.quer
 Game.lineVisible=function(el){try{return el.checkVisibility?el.checkVisibility({opacityProperty:true,visibilityProperty:true}):true;}catch(_){return true;}};
 Game.holdLine=function(el,text,{fadeIn=300,fadeOut=400,cap=30000,done,keepWhile,minMs=0}={}){
   // r9 (review of r8): one loop per element (a reused or moved element never runs two), only time with the tab
-  // visible counts (a throttled step adds at most 250 ms), and .cb-live marks the line as unread: the cover rules in
+  // visible counts (r19: a late step adds at most 100 ms, so a frozen main thread, e.g. the Ultimate start at 1280
+  // (「🔥 必杀 · 金乌焱！」 2446 ms in the v17 scan), is not counted as reading time: nothing is painted then), and .cb-live marks the line as unread: the cover rules in
   // style.css (befriend card, a notice over the steer) never hide a .cb-live line, so a hand-over waits for it.
   const tok={},need=Math.max(minMs,Game.readMs(text)+fadeIn);el._hold=tok;   // r18: minMs, a line's own floor (fish tip 6 s, erase prompt 5 s)
   let shown=0,lost=0,last=performance.now();
   el._minEnd=last+need;el.classList?.add?.('cb-live');
   const end=()=>{if(el._hold!==tok)return;el._hold=null;el.classList?.remove?.('cb-live');(done||(()=>el.remove()))();el._onEnd?.();};
   const step=()=>{if(el._hold!==tok)return;if(!el.isConnected){el._hold=null;el._onEnd?.();return;}
-    const now=performance.now(),dt=Math.min(250,now-last),tabOn=!(typeof document!=='undefined'&&document.hidden);last=now;
+    const now=performance.now(),dt=Math.min(100,now-last),tabOn=!(typeof document!=='undefined'&&document.hidden);last=now;
     if(tabOn){if(Game.lineVisible(el))shown+=dt;else lost+=dt;}
     el._minEnd=now+Math.max(0,need-shown);
     if(shown<need&&lost>cap){end();return;}   // kept hidden 30 s with the tab open: dropped so it never blocks the queue
@@ -2484,7 +2485,7 @@ Game.holdLine=function(el,text,{fadeIn=300,fadeOut=400,cap=30000,done,keepWhile,
 // State-driven lines (the coach card's goal line): a text once shown is kept until it has been read on screen, then
 // the next one may take its place. Returns the text to show ('' = hide). Visible-tab time only, as holdLine.
 Game.holdText=function(el,want,now_=false){
-  const now=performance.now(),dt=Math.min(250,now-(el._htLast??now));el._htLast=now;
+  const now=performance.now(),dt=Math.min(100,now-(el._htLast??now));el._htLast=now;   // r19: as holdLine, at most 100 ms per step
   if(el._htText&&!el.hidden&&!(typeof document!=='undefined'&&document.hidden)&&Game.lineVisible(el))el._htShown=(el._htShown||0)+dt;
   const cur=el._htText||'',next=want||'';
   if(!now_&&cur&&cur!==next&&(el._htShown||0)<(el._htNeed||0)){el.classList?.add?.('cb-live');return cur;}   // now_: a lesson or coach step (C1: it applies this moment)

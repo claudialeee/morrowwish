@@ -359,7 +359,8 @@ function fishChip(b){
  // waits, a ⚠️ shows beside it), and a steer that comes back after a notice or the befriend card covered it starts a
  // new reading time. While battle notices still wait in the queue it stays covered (.bs-covered), so a waiting notice
  // is not held up again by a steer that has already been read.
- if(steer){const need=steerNeed(steer),dt=Math.min(250,steerNow-(steer._readLast??steerNow));steer._readLast=steerNow;
+ if(steer){const need=steerNeed(steer),dt=Math.min(100,steerNow-(steer._readLast??steerNow));   // r19: as holdLine, at most 100 ms per step
+ steer._readLast=steerNow;
   // r9 (PA ruling 12-25): a steer line still being read is never covered (not by a notice, not by the befriend card);
   // once read it gives way, and when it comes back it starts a new reading time.
   const queued=(b.game?._toastQ||[]).some(x=>x&&x.battle),live=!steer.hidden&&(steer._readShown||0)<need;
