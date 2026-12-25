@@ -29,7 +29,7 @@ const T0=Date.now();
 // 1. Sandbox: the level file, then the levels factory (from FDGRAVITY_SKINS to the next factory).
 function sandbox(levels,lang='en'){
  const noop=()=>{},events=[],finishes=[];
- const window={FD_LEVELS:levels,addEventListener:noop,FDVIP:null};
+ const window={FD_LEVELS:levels,addEventListener:noop,FDVIP:null,__fdStorySeen:true};
  const ctx={G:{},window,language:()=>lang,info:noop,add:noop,tone:noop,vibrate:noop,event:noop,setTimeout:noop,
   burst:noop,winEffect:noop,fxDraw:noop,finish:(w,msg,next)=>{finishes.push({w,msg,next});ctx.running=false;},
   shake:0,flash:0,combo:0,running:true,reduce:false,portrait:false,TAU:Math.PI*2,

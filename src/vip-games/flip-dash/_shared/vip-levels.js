@@ -278,7 +278,7 @@ window.FD_LEVELS=[
   {t:"block",x:12450,y:442},
   {t:"boost",x:12750,w:300}
  ]},
- {id:"L07",name:{en:"Underpass",cn:"桥下通道"},forkSave:1.4,speed:360,timeLimit:35.5,length:15120,boss:false,objects:[
+ {id:"L07",name:{en:"Underpass",cn:"桥下通道"},forkSave:1.4,speed:360,timeLimit:36.2,length:15120,boss:false,objects:[
   {t:"text",x:585,y:250,en:"RIDE UNDER THE RAIL FOR THE GOLD",cn:"贴着滑轨下方拿金星"},
   {t:"plat",x:1593,y:268,w:1584,dy:0,period:0},
   {t:"laser",x:1863,w:450,y0:396,y1:452,on:0,off:0,phase:0},
@@ -491,7 +491,7 @@ window.FD_LEVELS=[
   {t:"star",x:17151,y:126},
   {t:"text",x:17385,y:250,en:"TWIN EYES CLOSED!",cn:"双眼闭上了！"}
  ]},
- {id:"L11",name:{en:"Drawbridge",cn:"吊桥"},speed:395,timeLimit:40.2,length:17380,boss:false,objects:[
+ {id:"L11",name:{en:"Drawbridge",cn:"吊桥"},speed:395,timeLimit:41.0,length:17380,boss:false,objects:[
   {t:"text",x:620,y:250,en:"BRIDGE TO BRIDGE · DO NOT TOUCH THE LIT RAILS",cn:"桥接桥 · 别碰发光轨道"},
   {t:"plat",x:1726,y:240,w:1580,dy:8,period:2},
   {t:"laser",x:2022,w:415,y0:84,y1:140,on:0,off:0,phase:0},
@@ -543,7 +543,7 @@ window.FD_LEVELS=[
   {t:"block",x:14682,y:106},
   {t:"block",x:14682,y:430}
  ]},
- {id:"L12",name:{en:"Pulse Runner",cn:"脉冲疾跑"},speed:400,timeLimit:41,length:17600,boss:false,objects:[
+ {id:"L12",name:{en:"Pulse Runner",cn:"脉冲疾跑"},speed:400,timeLimit:41.9,length:17600,boss:false,objects:[
   {t:"text",x:625,y:250,en:"READ THE PULSE, THEN COMMIT",cn:"看准节奏，再出手"},
   {t:"laser",x:1745,w:560,y0:84,y1:236,on:0.4,off:0.8,phase:0},
   {t:"laser",x:1745,w:560,y0:300,y1:452,on:0.4,off:0.8,phase:0.6},
@@ -594,7 +594,7 @@ window.FD_LEVELS=[
   {t:"laser",x:14865,w:34,y0:406,y1:452,on:0,off:0,phase:0},
   {t:"wall",x:15425,from:"ceil",n:1}
  ]},
- {id:"L13",name:{en:"Block Maze",cn:"方块迷宫"},speed:405,timeLimit:39.4,length:17820,boss:false,objects:[
+ {id:"L13",name:{en:"Block Maze",cn:"方块迷宫"},speed:405,timeLimit:41.0,length:17820,boss:false,objects:[
   {t:"text",x:630,y:250,en:"TWO ROADS · THE STARS PICK ONE",cn:"两条路 · 星星选一条"},
   {t:"block",x:1764,y:268},
   {t:"block",x:1821,y:268},
@@ -658,7 +658,7 @@ window.FD_LEVELS=[
   {t:"star",x:15858,y:126},
   {t:"wall",x:15858,from:"floor",n:1}
  ]},
- {id:"L14",name:{en:"Overdrive",cn:"超速"},speed:415,timeLimit:40.1,length:18260,boss:false,objects:[
+ {id:"L14",name:{en:"Overdrive",cn:"超速"},speed:415,timeLimit:41.4,length:18260,boss:false,objects:[
   {t:"text",x:640,y:250,en:"NO NEW TRICKS · JUST ALL OF THEM",cn:"没有新招 · 全部一起来"},
   {t:"laser",x:1802,w:100,y0:84,y1:130,on:0,off:0,phase:0},
   {t:"laser",x:1802,w:100,y0:406,y1:452,on:0,off:0,phase:0},
@@ -712,7 +712,7 @@ window.FD_LEVELS=[
   {t:"star",x:15373,y:268},
   {t:"wall",x:15912,from:"floor",n:1}
  ]},
- {id:"L15",name:{en:"Laser Boss: Core",cn:"激光首领：核心"},intro:{en:"THE CORE SETS THE BEAT · COUNTER IT TO THE END",cn:"核心掌控节拍 · 反着它跑到最后"},defeat:{en:"THE CORE GOES DARK · GRAVITY IS YOURS",cn:"核心熄灭 · 重力归你了"},speed:420,timeLimit:50.1,length:22680,boss:true,objects:[
+ {id:"L15",name:{en:"Laser Boss: Core",cn:"激光首领：核心"},intro:{en:"THE CORE SETS THE BEAT · COUNTER IT TO THE END",cn:"核心掌控节拍 · 反着它跑到最后"},defeat:{en:"THE CORE GOES DARK · GRAVITY IS YOURS",cn:"核心熄灭 · 重力归你了"},speed:420,timeLimit:51.4,length:22680,boss:true,objects:[
   {t:"text",x:645,y:250,en:"FINAL BOSS · EVERYTHING YOU LEARNED",cn:"最终首领 · 用上学过的一切"},
   {t:"beat",x:1230,w:1300,every:1},
   {t:"wall",x:1821,from:"floor",n:1},
