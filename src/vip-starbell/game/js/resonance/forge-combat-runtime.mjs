@@ -58,9 +58,9 @@ function processEvents(b,e,events){
     }else if(event.type==="windup"){
       e.forgeCast=event.cast;
       const labels={
-        "hammerfall":["重锤锁定：离开地面红圈！","Hammerfall: leave the marked ground!"],
-        "slag-fan":["熔渣扇击：横向移动躲避！","Slag fan: move sideways to evade!"],
-        "steam-vents":["蒸汽喷口：注意三处地面标记！","Steam vents: watch the three marked zones!"]
+        "hammerfall":["⚠ 重锤锁定：离开地面红圈！","⚠ Hammerfall: leave the marked ground!"],
+        "slag-fan":["⚠ 熔渣扇击：横向移动躲避！","⚠ Slag fan: move sideways to evade!"],
+        "steam-vents":["⚠ 蒸汽喷口：注意三处地面标记！","⚠ Steam vents: watch the three marked zones!"]
       };
       const line=labels[event.cast.kind]||labels["hammerfall"];
       toast(b.game,line[0],line[1]);

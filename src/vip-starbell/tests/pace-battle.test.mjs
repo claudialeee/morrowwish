@@ -35,6 +35,7 @@ check('T3: a word callout holds still once it has drifted up (readable, not flyi
 check('T3/A6: at most one word callout at a time; the next waits and then gets its own full time',()=>{
  const w=world('zh');w.fx.text(100,200,'太远：走近一点','#fff',18);w.fx.text(300,200,'等它发光，再闪避','#fff',18);
  assert.equal(w.words().length,1,'one at a time');w.step(2.7);
+ assert.equal(w.words().length,0,'review C2-1: a short gap frees the shared slot between callouts');w.step(.5);
  assert.equal(w.words().length,1,'the second shows after the first');assert.equal(w.words()[0].str,'等它发光，再闪避');
  w.step(2.1);assert.equal(w.words().length,1,'and keeps its own reading time');
 });

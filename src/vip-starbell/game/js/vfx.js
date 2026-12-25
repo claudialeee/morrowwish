@@ -168,7 +168,7 @@ class VFX {
   dropWords(){this.fx=this.fx.filter(e=>!(e.type==='text'&&e.word));if(this._wordQ)this._wordQ.length=0;window.SBPace?.release?.('vfx-word');}
   static isWords(str){return /[\p{L}]/u.test(String(str).replace(/(^|[^\p{L}])[xX×](?=\s*\d|$)/gu,'$1'));}
   _pumpWords(){
-    const q=this._wordQ;if(!q?.length||this.fx.some(e=>e.type==='text'&&e.word))return;
+    const q=this._wordQ;if(!q?.length||this._wordGap>0||this.fx.some(e=>e.type==='text'&&e.word))return;
     const P=window.SBPace,ms=P?.rt?P.rt(q[0].str):2500;if(P?.claim&&!P.claim('vfx-word',ms))return;
     const w=q.shift(),life=ms/1000;
     this.fx.push({type:'text',word:true,x:w.x,y:w.y,str:w.str,color:w.color||'#fff',
@@ -204,8 +204,11 @@ class VFX {
     }
     const wordEnded=this.fx.some(e=>e.word&&e.life<=0);
     this.fx = this.fx.filter(e => e.life > 0);
-    if(wordEnded)window.SBPace?.release?.('vfx-word');
-    if(this._wordQ?.length)this._pumpWords();
+    /* review C2-1: after a word ends, leave the shared slot free for 0.45 s so a waiting banner, pLine or toast (all retry
+       within 250 ms) can take it; callouts never chain back to back and starve the other text */
+    if(wordEnded){window.SBPace?.release?.('vfx-word');this._wordGap=0.45;}
+    if(this._wordGap>0)this._wordGap-=dt;
+    else if(this._wordQ?.length)this._pumpWords();
   }
 
   draw(ctx,layer='all') {

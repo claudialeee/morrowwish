@@ -2046,8 +2046,11 @@ class Game {
     /* human pace (SPEC A3 A5 A6): one toast at a time, each shown for its reading time in the current language; a newer
        toast waits its turn instead of cutting the shown one, and nothing shows in the first 0.6 s after a dialogue closes */
     const q=this._paceToastQ||(this._paceToastQ=[]);
-    q.push({msg,localized,message,battle,at:performance.now()});
-    while(q.length>3)q.shift();
+    const item={msg,localized,message,battle,at:performance.now()};
+    /* review C2-4: an attack warning goes ahead of queued routine toasts (after any earlier warning), so it shows while it is still true; the 1.5 s age drop in the pump keeps a late one off screen */
+    if(/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(message)){let i=0;while(i<q.length&&/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(q[i].message))i++;q.splice(i,0,item);}
+    else q.push(item);
+    while(q.length>3)q.pop();
     this._paceToastPump();
   }
   /* the live lunge warning takes the one battle text slot: the shown toast leaves now and returns, with its full time, once the warning has closed (its text is not cut short) */

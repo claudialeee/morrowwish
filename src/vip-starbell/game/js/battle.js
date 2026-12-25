@@ -4976,6 +4976,8 @@ class CaptureBattle {
   _sbTickBanners(dt) {
     const f={capture:'_captureBanner',ultReady:'_ultReadyBanner',ultResult:'_ultResultBanner',stall:'_stallBanner'};
     for(const k in f)if(this[f[k]]>0)this[f[k]]-=dt;
+    /* review C2-2: once the ult is spent (meter under 100 or the ult cooldown runs) the shown "Ultimate ready" is stale and hidden: end it now so it frees the slot */
+    if(this._sbBannerCur==='ultReady'&&(this.ult<100||this.ultCd>0))this._ultReadyBanner=0;
     const cur=this._sbBannerCur;if(cur&&!(this[f[cur]]>0)){this._sbBannerCur=null;window.SBPace?.release?.('banner');}
     else if(cur)window.SBPace?.claim?.('banner',250);/* banners run on battle time (tempo, slow motion), so the slot is held frame by frame while one shows */
     this._sbPumpBanner();
@@ -5282,6 +5284,8 @@ class CaptureBattle {
               e.swipeCd = 0.8; e._swipeTell = 0; this.vfx.slash(tf.x, tf.y, Math.atan2(tf.y - e.y, tf.x - e.x), '#ff6b8a', 40, 0.9);
               break;
             }
+            /* review C2-3: a closed tell is spent even when every cat in reach dodged (i-frames): a miss, so the next claw needs a fresh 1 s tell */
+            if (e._swipeTell >= ENEMY_TELL) { e.swipeCd = 0.8; e._swipeTell = 0; }
           }
         }
       }

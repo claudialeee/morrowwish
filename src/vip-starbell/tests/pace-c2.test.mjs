@@ -107,4 +107,27 @@ await check('review #3: a wound-up enemy skill re-checks reach, reflect walls an
 await check('review #4: a battle line that waits for the slot retries at least every 250 ms',()=>{
   assert.match(regional,/pLine\(b,q\[0\],q\[1\],q\[2\]\);\}\},Math\.min\(250,P\.busy\(\)\+40\)\)/);
 });
+await check('review C2-1: a word callout leaves the shared text slot free for a moment before the next one claims it',()=>{
+  const vfx=read('js/vfx.js');assert.match(vfx,/if\(wordEnded\)\{window\.SBPace\?\.release\?\.\('vfx-word'\);this\._wordGap=0\.45;\}/);
+  assert.match(vfx,/if\(this\._wordGap>0\)this\._wordGap-=dt;\n\s*else if\(this\._wordQ\?\.length\)this\._pumpWords\(\);/);assert.match(vfx,/this\._wordGap>0\|\|this\.fx\.some/);
+});
+await check('review C2-2: a shown "Ultimate ready" ends the frame the ult is spent and frees the banner slot',async()=>{
+  const vm=await import('node:vm');let released=0;const ctx={window:{SBPace:{release:()=>released++,claim:()=>true}}};vm.createContext(ctx);
+  vm.runInContext('globalThis.B={'+method(battle,'  _sbTickBanners(dt) {')+',_sbPumpBanner(){}};',ctx);
+  Object.assign(ctx.B,{ult:40,ultCd:3,_sbBannerCur:'ultReady',_ultReadyBanner:1.2});ctx.B._sbTickBanners(1/60);
+  assert.equal(ctx.B._sbBannerCur,null,'banner ended');assert.equal(released,1,'slot released');
+});
+await check('review C2-3: a claw tell that closes on dodging cats is spent (cooldown and a fresh tell)',()=>{
+  assert.match(battle,/if \(e\._swipeTell >= ENEMY_TELL\) \{ e\.swipeCd = 0\.8; e\._swipeTell = 0; \}/);
+});
+await check('review C2-4: forge wind-up labels are attack warnings and jump the toast queue',()=>{
+  for(const k of ['重锤锁定','Hammerfall','熔渣扇击','Slag fan','蒸汽喷口','Steam vents'])assert.ok(forgeRt.includes('"⚠ '+k)||forgeRt.includes('["⚠ '+k),k);
+  assert.match(read('js/game.js'),/while\(i<q\.length&&[^\n]*\.test\(q\[i\]\.message\)\)i\+\+;q\.splice\(i,0,item\);/);
+});
+await check('review C2-5: the finale clock does not run while the fight is held',()=>{
+  assert.match(finale,/if\(this\.resonanceFinale&&!this\._sbTextHold&&!this\.sbStoryHold\?\.\(\)\)tick\(this,dt\)/);
+});
+await check('review C2-6: a "Dodged!" close after the battle ended flushes no line or toast',()=>{
+  assert.match(regional,/if\(!keep&&\(b\.done\|\|\(window\.__game&&window\.__game\.battle!==b\)\)\)\{b\._sbPend=null;b\._sbHeldToast=null;\}/);
+});
 if(fails.length){console.error('pace-c2 FAILED '+fails.length+':\n- '+fails.join('\n- '));process.exitCode=1;}else console.log('pace-c2: '+n+' checks passed');

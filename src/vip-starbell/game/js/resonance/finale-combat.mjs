@@ -500,7 +500,7 @@ function install(){
 
  }
  const update=BP.update;
- BP.update=function(dt){const r=update.call(this,dt);if(this.resonanceFinale)tick(this,dt);return r;};
+ BP.update=function(dt){const r=update.call(this,dt);/* review C2-5: while a story page or text hold freezes the fight, the finale clock, echoes and loss cap freeze too */if(this.resonanceFinale&&!this._sbTextHold&&!this.sbStoryHold?.())tick(this,dt);return r;};
  const capture=BP.startCaptureSeq;
  BP.startCaptureSeq=function(){
   const f=this.resonanceFinale;if(!f)return capture.call(this);
