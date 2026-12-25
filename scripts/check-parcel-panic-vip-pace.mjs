@@ -38,7 +38,7 @@ function makeCtx({w,h,lang,rectW}){
  ctx.window=ctx;return{ctx,rec};}
 function load(ctx){vm.createContext(ctx);for(const f of ["parcel-track-maps.js","parcel-track-sim.js","parcel-track-board.js"])vm.runInContext(fs.readFileSync(dir+f,"utf8"),ctx,{filename:f});return ctx.MWParcelTrack;}
 const fails=[],notes=[],cover={};const fail=(k,m)=>{if(fails.filter(f=>f.startsWith(k+" ")).length<8)fails.push(k+" "+m);};
-const DT=1/30,REACT=0.6,ONLY1=process.env.PACE_DAY1==="1"; // PACE_DAY1=1: Day 1 only (a quick run)
+const DT=1/30,REACT=0.6,ONLY1=process.env.PACE_DAY1==="1",ONE=process.env.PACE_DAY?+process.env.PACE_DAY-1:null; // PACE_DAY=n: day n only (quick) // PACE_DAY1=1: Day 1 only (a quick run)
 const mapOf=(T,day,seed)=>day<T.MAPS.length?T.MAPS[day]:day===T.MAPS.length?T.dailyMap(seed):T.overtimeMap();
 const dayName=(T,day)=>day<T.MAPS.length?"day "+(day+1):day===T.MAPS.length?"daily":"overtime";
 // Does the switch's current route take colour c to its truck? Does its other exit lead there at all?
@@ -50,7 +50,7 @@ const known=p=>!(p.kind==="mystery"&&!p.revealed);
 
 // P5, P6: label time before the first switch it must be sorted at, from the sim alone (no coach holds), 12 seeds a day.
 {const {ctx}=makeCtx({w:540,h:960,lang:"en",rectW:390});const T=load(ctx);
- for(let day=0;day<(ONLY1?1:T.MAPS.length+2);day++){let worst=99;const name=dayName(T,day);
+ for(let day=ONE??0;day<(ONE!=null?ONE+1:ONLY1?1:T.MAPS.length+2);day++){let worst=99;const name=dayName(T,day);
   for(let sd=0;sd<12;sd++){const seed="2026-12-"+(10+sd),m=mapOf(T,day,seed),sim=T.createSim({map:m,seed}),s=sim.state,ready={},done={},reach=reachFn(m,s);
    const sws=Object.keys(m.nodes).filter(n=>m.nodes[n].type==="switch");
    for(let k=0;k<9000&&s.phase==="play";k++){
@@ -68,7 +68,7 @@ const known=p=>!(p.kind==="mystery"&&!p.revealed);
 // P1-P4, P7: the board, every day, at 390 zh (phone) and 1280 en (desktop), 3 seeds a day (Overtime 1 seed, 150 s).
 for(const [w,h,rectW,lang] of [[540,960,390,"zh-CN"],[960,720,1280,"en"]]){
  const nDays=load(makeCtx({w,h,lang,rectW}).ctx).MAPS.length;
- for(let day=0;day<(ONLY1?1:nDays+2);day++)for(let sd=0;sd<(day===nDays+1?1:3);sd++){
+ for(let day=ONE??0;day<(ONE!=null?ONE+1:ONLY1?1:nDays+2);day++)for(let sd=0;sd<(day===nDays+1?1:3);sd++){
  const zh=/^zh/.test(lang),{ctx,rec}=makeCtx({w,h,lang,rectW});const T=load(ctx),tag=(zh?"390 zh":"1280 en")+" "+dayName(T,day)+" seed "+sd;
  T.selected=day;T.store={record(){},stars:()=>3,unlocked:()=>true,bestScore:()=>0};
  let finished=false;const api={seed:"2026-12-2"+sd,events:[],event(){},tone(){},vibrate(){},burst(){},finish(){finished=true;const ln=(mode.__pops||[]).find(q=>q.lane);if(ln&&ln.on+1e-6<R(ln.text,zh))fail("P11",tag+": the result card opened over 「"+ln.text+"」 after "+ln.on.toFixed(2)+" s < R "+R(ln.text,zh).toFixed(2)+" s");for(const q of mode.__laneQ||[])if(!q.back)fail("P11",tag+": the result card opened with 「"+q.text+"」 still queued (never shown)");},add(){},info(){},shake(){},flash(){}};
