@@ -13,16 +13,25 @@ const tracks={home:"carefree.mp3",amalfi:"bossa-antigua.mp3",paris:"easy-lemon.m
 // Carefree -25.5, Bossa Antigua -26.0, Easy Lemon -19.5, Life of Riley -22.2, Porch Swing Days -17.4 LUFS), so each
 // is set to Life of Riley's -22.2 LUFS (the middle one) before the shared .12 music gain.
 const trackGain={"carefree.mp3":1.46,"bossa-antigua.mp3":1.55,"easy-lemon.mp3":0.73,"life-of-riley.mp3":1.0,"porch-swing-days-slower.mp3":0.58};
-// mw-seam v1: gapless, click-free loop. Trims the silence (under -60 dBFS) at both ends via loop points and bakes an
-// equal-power crossfade of the tail into the head, in place in the decoded buffer (the file itself is untouched).
-// Play from .start once, then loop [.loopStart,.loopEnd). A file with no edge silence (a made loop or a hard cut)
-// gets a 30 ms blend so its rhythm is kept; a song that fades out gets 0.6 s.
+// mw-seam v2: gapless, click-free loop points for a decoded recording (the file itself is untouched).
+// A made loop or hard cut (under 100 ms of silence at its two ends) keeps its exact length; its two ends meet over
+// 8 ms so the wrap has no step. A song ends where its decay drops under -45 dBFS, skips its lead silence, and its last
+// second is blended into its head with an equal-power crossfade, in place in the decoded buffer.
+// Play from .start once, then loop [.loopStart,.loopEnd).
 function mwSeamLoop(buffer){
  if(buffer.mwSeam!==undefined)return buffer.mwSeam;
  const sr=buffer.sampleRate,n=buffer.length,ch=[];for(let c=0;c<buffer.numberOfChannels;c++)ch.push(buffer.getChannelData(c));
- let s=n,e=0;for(const a of ch){let i=0;while(i<n&&!(Math.abs(a[i])>=.001))i++;let j=n;while(j>i&&!(Math.abs(a[j-1])>=.001))j--;if(i<s)s=i;if(j>e)e=j;}
- if(e-s<sr*2){buffer.mwSeam=null;return null;}
- const x=Math.min(Math.round((s+n-e<sr*.05?.03:.6)*sr),Math.floor((e-s)/4));
+ let s=n,e=0;
+ for(const a of ch){let i=0;while(i<n&&!(Math.abs(a[i])>=.001))i++;if(i===n)continue;let j=n;while(j>i&&!(Math.abs(a[j-1])>=.001))j--;if(i<s)s=i;if(j>e)e=j;}
+ if(e-s<sr*4){buffer.mwSeam=null;return null;}
+ if(s+n-e<sr*.1){
+  const k=Math.min(Math.round(sr*.008),n>>2);
+  for(const a of ch){const mid=(a[0]+a[n-1])/2,d0=mid-a[0],d1=mid-a[n-1];for(let i=0;i<k;i++){const w=.5+.5*Math.cos(Math.PI*i/(k-1));a[i]+=d0*w;a[n-1-i]+=d1*w;}}
+  return buffer.mwSeam={start:0,loopStart:0,loopEnd:n/sr};
+ }
+ const w=Math.round(sr*.05);
+ for(;e-w>s+sr*2;e-=w){let m=0;for(const a of ch)for(let k=e-w;k<e;k++){const v=Math.abs(a[k]);if(v>m)m=v;}if(m>=.0056)break;}
+ const x=Math.min(sr,Math.floor((e-s)/4));
  for(const a of ch)for(let k=0;k<x;k++){const t=(k+.5)/x*Math.PI/2;a[e-x+k]=a[e-x+k]*Math.cos(t)+a[s+k]*Math.sin(t);}
  return buffer.mwSeam={start:s/sr,loopStart:(s+x)/sr,loopEnd:e/sr};
 }

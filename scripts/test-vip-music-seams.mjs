@@ -50,6 +50,7 @@ for(const [game,file] of Object.entries(PLAYERS)){
     const ch=make(),buf=fake(ch),seam=ctx.f(buf);
     assert.ok(seam&&seam.loopEnd>seam.loopStart&&seam.start<=seam.loopStart,game+' '+shape+': loop points');
     assert.equal(ctx.f(buf),seam,game+' '+shape+': a buffer is blended once (cached on the buffer)');
+    if(shape==='made loop')assert.equal(Math.round((seam.loopEnd-seam.loopStart)*sr),ch[0].length,game+': a made loop keeps its exact length');
     const m=meter(played(ch,seam));
     assert.ok(m.gapMs<1,game+' '+shape+': silence at the seam '+m.gapMs.toFixed(1)+' ms');
     assert.ok(m.click<2,game+' '+shape+': wrap tick x'+m.click.toFixed(2));
@@ -60,6 +61,42 @@ for(const [game,file] of Object.entries(PLAYERS)){
     assert.equal(fnText(src,'mwSeamVoice'),fnText(fs.readFileSync(PLAYERS.pawsibly,'utf8'),'mwSeamVoice'),game+': same seam voice text');}
 }
 
+// The seam voice on an <audio> element (mocked DOM and Web Audio): it mutes the element only while its own loop plays,
+// and every failure leaves the element audible.
+async function voiceRun({duration=17,src='/g/_shared/audio/loop.ogg',state='running',resume='ok',decode='ok',apple=false}={}){
+  const player=fs.readFileSync(PLAYERS.pawsibly,'utf8');
+  const fetched=[];let ctxRef=null;
+  const listeners={};const el={paused:true,ended:false,muted:false,volume:.16,currentTime:0,duration,currentSrc:src,
+    getAttribute:()=>src,addEventListener:(t,f)=>(listeners[t]||=[]).push(f),fire(t){for(const f of listeners[t]||[])f();}};
+  class AC{constructor(){ctxRef=this;this.state=state;this.currentTime=0;this.baseLatency=0;}
+    createGain(){return {gain:{value:1,setValueAtTime(){},linearRampToValueAtTime(){}},connect(){},disconnect(){}};}
+    createBufferSource(){return {start(){this.started=true;},stop(){this.stopped=true;},connect(){},disconnect(){}};}
+    decodeAudioData(d,ok,no){if(decode!=='ok')no(Error('bad'));else ok(fake(madeLoop()));}
+    resume(){if(resume==='ok'){this.state='running';this.onstatechange?.();return Promise.resolve();}return new Promise(()=>{});}
+    suspend(){this.state='suspended';return Promise.resolve();}}
+  const win={AudioContext:AC,URL};const g={window:win,URL,AbortController,Math,Error,Promise,setTimeout,clearTimeout,
+    navigator:apple?{maxTouchPoints:5,platform:'iPhone',userAgent:'iPhone'}:{maxTouchPoints:0,platform:'Linux x86_64',userAgent:'X11'},
+    location:{href:'http://game.test/g/',origin:'http://game.test'},document:{addEventListener(){}},
+    fetch:(u)=>{fetched.push(u);return Promise.resolve({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)});}};
+  vm.createContext(g);vm.runInContext(fnText(player,'mwSeamLoop')+'\n'+fnText(player,'mwSeamVoice')+';this.voice=mwSeamVoice;',g);
+  const v=g.voice(el);if(!v)return {v,el,fetched};
+  el.paused=false;el.fire('playing');
+  const tick=()=>new Promise(r=>setTimeout(r,80));await tick();
+  return {v,el,fetched,ctx:ctxRef,tick};
+}
+{
+  let r=await voiceRun();
+  assert.equal(r.el.muted,true,'voice playing: element muted');assert.equal(r.v.status().engine,'webaudio-seam');
+  r.ctx.state='interrupted';r.ctx.onstatechange();assert.equal(r.el.muted,false,'context interrupted: element audible again');
+  r=await voiceRun();r.el.paused=true;r.el.fire('pause');assert.equal(r.el.muted,false,'paused: element unmuted');assert.equal(r.ctx.state,'suspended','paused: context suspended');
+  r.el.paused=false;r.el.fire('playing');await r.tick();assert.equal(r.el.muted,true,'resumed: voice back');
+  r=await voiceRun({duration:116});assert.equal(r.fetched.length,0,'a file over 60 s is not fetched again');assert.equal(r.el.muted,false);
+  r=await voiceRun({duration:116,src:'blob:http://game.test/x'});assert.equal(r.fetched.length,1,'a blob is used whatever its length');assert.equal(r.el.muted,true);
+  r=await voiceRun({src:'https://en.freepd.cn/api/music/x'});assert.equal(r.fetched.length,0,'no other host is fetched');assert.equal(r.el.muted,false);
+  r=await voiceRun({state:'suspended',resume:'never'});assert.equal(r.el.muted,false,'suspended context: element audible');
+  r=await voiceRun({decode:'fail'});assert.equal(r.el.muted,false,'decode error: element audible');
+  r=await voiceRun({apple:true});assert.equal(r.v,null,'Apple touch devices keep the element');
+}
 // Elsewhere: per-track gains bring the five files (measured BS.1770, decoded) to one level within 0.5 LU.
 {
   const src=fs.readFileSync(PLAYERS.elsewhere,'utf8'),gains=JSON.parse(src.match(/const trackGain=(\{[^}]*\});/)[1]);
@@ -75,4 +112,4 @@ for(const game of ['flip-dash','parcel-panic']){
   assert.ok(fs.statSync('src/vip-games'+url).size>100000,game+' fallback file is in the game folder');
   assert.match(src,/if\(useLocal\(\)\)return;/,game+' falls back on a stream error');
 }
-console.log('VIP music seams passed: 8 players gapless and click-free on both defect shapes, Elsewhere level-matched, Flip Dash and Parcel fall back.');
+console.log('VIP music seams passed: mwSeamLoop in 8 players (song and made-loop shapes gapless, click-free, made loops keep length), seam voice mute/fallback cases, Elsewhere level-matched, Flip Dash and Parcel fallback wired.');
