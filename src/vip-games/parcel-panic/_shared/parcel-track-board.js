@@ -90,12 +90,19 @@ function createMode(api){
   return han?Math.max(2.5,1+han/6):Math.max(2.5,1+x.trim().split(/\s+/).filter(Boolean).length/3);}
  // The lane holds one line. A new line replaces it only once it has been on screen for its R; until then it waits in a
  // queue of 2 (same text merged, oldest dropped) and comes up 0.6 s after the current line leaves (A5).
- function say(text,col,life,o){const item=Object.assign({text,col:col||COL[1],lane:true,on:0,min:readT(text)},o||{});item.life=Math.max(item.min,(life||1.6)/1.1)+.05;
-  const cur=pops.find(q=>q.lane);if(cur&&cur.text===text){cur.life=Math.max(cur.life,item.min);return;}
-  if(cur&&cur.on<cur.min){laneQ=laneQ.filter(q=>q.text!==text);laneQ.push(item);if(laneQ.length>2)laneQ.shift();cur.life=Math.min(cur.life,cur.min-cur.on+.05);return;}
-  pops=pops.filter(q=>!q.lane);pops.push(item);}
+ // Human pace (SPEC-human-pace v2): every lane line shows at least its read time R; lines queue in order (at most 2
+ // waiting) instead of replacing each other. The day tip is held (C1): once it has had its R it lends the lane to a new
+ // line and waits at the front of the queue to come back, until the first box has reached a truck. A full queue drops
+ // its oldest line that is not held. Returns the line (shown or queued).
+ function say(text,col,life,o){const item=Object.assign({text,col:col||COL[1],lane:true,on:0,min:readT(text)},o||{});item.life=Math.max(item.min,(life||1.6)/1.1)+.1; // +.1: a phone shows the lane from the next drawn frame
+  const cur=pops.find(q=>q.lane);if(cur&&(cur.text===text||cur.ck&&item.ck)){cur.text=text;cur.cool=item.cool;cur.min=Math.max(cur.min,item.min);cur.life=Math.max(cur.life,item.min);return cur;}
+  const dup=laneQ.findIndex(q=>q.text===text||q.ck&&item.ck);if(dup>=0){laneQ[dup]=item;return item;}
+  if(cur&&cur.hold&&cur.hold()&&cur.on>=cur.min&&!laneQ.length){pops=pops.filter(q=>q!==cur);cur.on=0;cur.life=cur.min+.1;cur.back=true;laneQ.unshift(cur);pops.push(item);return item;}
+  if(cur&&(cur.on<cur.min||cur.hold&&cur.hold())||laneQ.length){laneQ.push(item);
+   if(laneQ.length>2){const k=laneQ.findIndex(q=>!q.hold);laneQ.splice(k<0?0:k,1);}if(cur)cur.life=Math.min(cur.life,Math.max(.1,cur.min-cur.on+.1));return item;}
+  pops=pops.filter(q=>!q.lane);pops.push(item);return item;}
  function pop(text,x,y,col,size){const dur=readT(text);for(let k=0;k<4&&pops.some(q=>!q.lane&&q.life>.5&&Math.abs(q.x-x)<90&&Math.abs(q.y-(1-q.life/q.dur)*27-y)<24);k++)y-=26;
-  pops.push({text,x,y,col,life:dur+.05,dur,size});const fl=pops.filter(q=>!q.lane);if(fl.length>6)pops.splice(pops.indexOf(fl[0]),1);}
+  pops.push({text,x,y,col,life:dur+.05,dur,size});const fl=pops.filter(q=>!q.lane);if(fl.length>12)pops.splice(pops.indexOf(fl[0]),1);} // 12: a memory guard only, so a callout keeps its read time (A3)
  function fitSize(str,size,maxW){c.font=font(size);const w=c.measureText(str).width;return w>maxW&&w>0?Math.max(9,Math.floor(size*maxW/w)):size;}
  // parcel-9 G13 (D4, plan rev 1): on a phone, board text is drawn at 14 CSS px or more at 390 and 12 or more at 320
  // (minTxt canvas px, set from the layout scale in G()); a line too long for that wraps (fit2) or is shortened.
@@ -462,8 +469,9 @@ function createMode(api){
  const sideOf=(sw,to)=>{const a=node(sw),b=node(to);return t().side[arrowOf(b.x-a.x,b.y-a.y)]||"";};
  function guideCheck(){
   const s=sim.state,d=sel();
-  // The truck coach never holds the belt; it leaves after 6 s, or once a box of its colour is on its way, and is not shown again.
-  if(guide&&guide.kind==="truck"){const tr=s.trucks[guide.id];if(!tr||tr.away>0||s.parcels.some(p=>p.from!==p.to&&p.colour===tr.colour)){gDone.ship=1;guide=null;}}
+  // The truck coach never holds the belt; it leaves after its read time + 3 s (so the Day 3 siding coaches can follow),
+  // or once a box of its colour is on its way, and is not shown again.
+  if(guide&&guide.kind==="truck"){const tr=s.trucks[guide.id];if(!tr||tr.away>0||s.t-guideSince>readT(guide.text)+3||s.parcels.some(p=>p.from!==p.to&&p.colour===tr.colour)){gDone.ship=1;guide=null;}}
   if(map.choice&&!gDone.choice&&!map.endless&&Object.keys(s.trucks).some(id=>{const tr=s.trucks[id];return !(tr.away>0)&&(tr.load|0)>=sendMin(tr);})){gDone.choice=1;say(t().choiceName(map.sendPts,map.sendAway,20),COL[1],5);}
   if(guide||s.phase!=="play"||map.daily||map.endless||s.t<guideOff)return;
   if(d===0&&(gDone.flip|0)<2){for(const p of s.parcels){if(p.from===p.to||node(p.to).type!=="switch")continue;
@@ -485,7 +493,9 @@ function createMode(api){
   // A player who already sorts on their own (three boxes in) still gets the call guide.
   // parcel-8b2: Day 1 has 8 boxes, so "10 s in and 4 still to come" left about a 1 s window and the teach could be
   // missed (the NEXT NOW button stays hidden until it). It now opens after two gaps with 3 still to come.
-  if(d===0&&((gDone.flip|0)>=2||s.delivered>=3)&&!gDone.call&&!(s.rushes|0)&&s.t>=Math.min(10,(map.parcels.first||0)+2*(map.parcels.gap||3))&&toCome()>2&&s.parcels.filter(q=>q.from!==q.to).length<=2
+  // Human pace: the slower Day 1 belt (0.82) has 3 boxes riding at once most of the time, so the window allows 3, and
+  // a player who flips before the flip coach shows has 2 boxes delivered (not 3) while 3 are still to come.
+  if(d===0&&((gDone.flip|0)>=2||s.delivered>=2)&&!gDone.call&&!(s.rushes|0)&&s.t>=Math.min(10,(map.parcels.first||0)+2*(map.parcels.gap||3))&&toCome()>2&&s.parcels.filter(q=>q.from!==q.to).length<=3
    // parcel-12 (C 9effe874 fix 1): "boxes still to drop" is toCome(), which counts a forgiven box riding round again;
    // s.total does not, so one Day 1 mistake used to close this window for good.
    // The coach holds the belt, so raise it only while a call would be taken (sp11 Day 1 hang at 8d168a6f8).
@@ -590,7 +600,7 @@ function createMode(api){
     if(e.just){flash[e.id]=.25;say(t().just,COL[1]);}break;}
    case"closed":{const cs=map.closed,tk=cs&&cs.nodes.find(id=>node(id).type==="truck");say(t().closedMsg(t().colour[node(tk)?.colour]||"",Math.max(1,(cs.at|0)-(s.spawned|0))),g.pl.text,2.2);sfx("drop");break;}
    case"open":{const tk=(e.nodes||[]).find(id=>node(id).type==="truck");say(t().opened(t().colour[node(tk)?.colour]||""),COL[1],3);sfx("shift");api.vibrate?.(20);break;}
-   case"locked":{if(!pops.some(q=>q.lock===e.id&&q.life>1)){sfx("drop");say(t().locked((e.left||0).toFixed(1)),g.pl.text);pops[pops.length-1].lock=e.id;}break;}
+   case"locked":{if(!pops.concat(laneQ).some(q=>q.lock===e.id&&q.life>1)){sfx("drop");say(t().locked((e.left||0).toFixed(1)),g.pl.text).lock=e.id;}break;}
    case"ramp":{say(t().ramp(Math.round(((e.mul||1)-1)*100)),COL[1],2.4);sfx("shift");break;}
    // parcel-9 G6 (1): the rush line's count is the HUD's "to go" (every box not yet delivered), not boxes still to come.
    case"peak":{say(t().peak(Math.max(0,(s.total|0)-(s.delivered|0))),COL[1],2);sfx("shift");api.vibrate?.(20);break;}
@@ -661,7 +671,7 @@ function createMode(api){
   const tr=nx&&nx.colour!=null?Object.values(s.trucks).find(x=>x.colour===nx.colour):null;
   if(tr&&tr.away>0&&!gDone.risk&&!guide){if(riskArm>s.t){gDone.risk=1;sim.rush();return;}riskArm=s.t+2.5;say(t().gRisk,COL[1],2.2);sfx("hold");return;}
   // A refused call never leaves the belt held under the NEXT NOW coach.
-  if(!sim.rush()){unhold("call");if(s.phase==="play"&&toCome()>0){const ci=sim.callIn?sim.callIn():0;say(ci>0?t().coolN(Math.ceil(ci)):t().cool,COL[1],1.6,ci>0?{cool:true}:null);}}}
+  if(!sim.rush()){unhold("call");if(s.phase==="play"&&toCome()>0){const ci=sim.callIn?sim.callIn():0;say(ci>0?t().coolN(Math.ceil(ci)):t().cool,COL[1],1.6,{cool:ci>0,ck:true});}}}
  return{
   init(){
    const MS=TRACK.MAPS||[];
@@ -677,7 +687,8 @@ function createMode(api){
    pops=[];laneQ=[];laneGap=0;laneWas=false;outWhy={};callShown=false;callBtn=null;callBtns={};callRing={};lockTag=null;lockRect=null;lockClears=0;waitSaid=-9;hintY=930;lastScore=0;infoT=0;hudAt=null;guide=null;guideOff=0;lastGuide=null;guideSince=0;heldFor=0;tapFx=null;needNow=null;holdT=0;starWas=3;starFx=0;gDone={};riskArm=0;ended=false;truckOuts=0;holds=0;mysteryOk=0;maxStreak=0;
    if(sim.on)sim.on(onEvent);
    // Human pace: the day tip opens the lane 0.6 s after the day starts (A5) and stays its reading time (A3).
-   if(map.tip&&!map.endless){say(L(map.tip),COL[1]);laneQ.push(pops.pop());laneGap=.6;laneWas=false;}
+   // spec v2 C1: the tip is the day's sorting rule, so it also stays until the first box has reached a truck.
+   if(map.tip){say(L(map.tip),COL[1],null,{hold:()=>!((sim.state.delivered|0)+(sim.state.wrong|0)+(sim.state.returns|0))});laneQ.push(pops.pop());laneGap=.6;laneWas=false;}
    window.mwMiniDelivered=0;
    window.mwMiniStats={delivered:0,streak:0,maxStreak:0,misses:0,clean5:0,clean10:0,express:0,gifts:0,shifts:0,perfects:0,trucks:0,holds:0,mystery:0,wild:0,shiftReached:dayNo(),dayDone:0,stars:0,overtime:0,early:0};
    const s=sim.state;api.info(live(s));
@@ -703,8 +714,8 @@ function createMode(api){
    maxStreak=Math.max(maxStreak,s.streak|0);
    const m=window.mwMiniStats;if(m){m.delivered=s.delivered|0;m.streak=s.streak|0;m.maxStreak=maxStreak;m.misses=s.returns|0;
     if(s.delivered>=5&&!s.returns)m.clean5=1;if(s.delivered>=10&&!s.returns)m.clean10=1;}
-   {const vis=!G().P||nowKind==="lane";for(const q of pops){if(q.lane){if(!vis)continue;q.on+=dt;if(q.cool){const ci=sim.callIn?sim.callIn():0;q.text=ci>0?t().coolN(Math.ceil(ci)):t().coolDone;}}q.life-=dt;}
-    pops=pops.filter(q=>q.life>0);if(laneGap>0)laneGap-=dt;if(!pops.some(q=>q.lane)&&laneQ.length){if(laneWas)laneGap=.6;laneWas=false;if(laneGap<=0)pops.push(laneQ.shift());}else laneWas=pops.some(q=>q.lane);}for(const k in flash)flash[k]-=dt;if(tapFx)tapFx.life-=dt;if(lockTag)lockTag.life-=dt;
+   {const vis=!G().P||nowKind==="lane";for(const q of pops){if(q.lane){if(!vis)continue;q.on+=dt;if(q.hold&&q.hold()&&q.life<.1)q.life=.1;if(q.cool){const ci=sim.callIn?sim.callIn():0;q.text=ci>0?t().coolN(Math.ceil(ci)):t().coolDone;}}q.life-=dt;}
+    pops=pops.filter(q=>q.life>0);if(laneGap>0)laneGap-=dt;if(!pops.some(q=>q.lane)&&laneQ.length){if(laneWas)laneGap=.6;laneWas=false;if(laneGap<=0){let n=laneQ.shift();while(n&&n.back&&!n.hold())n=laneQ.shift();if(n)pops.push(n);}}else laneWas=pops.some(q=>q.lane);}for(const k in flash)flash[k]-=dt;if(tapFx)tapFx.life-=dt;if(lockTag)lockTag.life-=dt;
    infoT-=dt;if(infoT<=0){infoT=0.1;api.info(live(s));} // the footer keeps step with the board HUD
    if(s.phase==="done"||s.phase==="over")end();
   },
