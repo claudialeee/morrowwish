@@ -142,8 +142,8 @@ try{
   if(!only1){const {ctx,page,errors}=await newPage({save:GS([3,3,3,3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
    const s7=await startDay(page,6);if(s7!=="playing")throw new Error("Day 7 did not start: "+s7);await botPlay(page,lang,{ms:20000});
    // pause with a pop up: it keeps its reading time across the pause
-   for(let k=0;k<40;k++){const n=await page.evaluate(()=>document.querySelectorAll("#tank .pop").length+((window.__PA_FEAT__.growCore.state().pops||[]).length));if(n)break;await page.evaluate(()=>{const g=window.__PA_FEAT__.growCore;g.hungry(0);g.feedFish(0);});await page.waitForTimeout(250);}
-   await page.waitForTimeout(400);await page.click("#pause",{timeout:2000}).catch(()=>page.evaluate(()=>document.getElementById("pause").click()));await page.waitForTimeout(3000);await page.click("#resume",{timeout:2000}).catch(()=>page.evaluate(()=>document.getElementById("resume").click()));await page.waitForTimeout(300);
+   for(let k=0;k<40;k++){const n=await page.evaluate(()=>document.querySelectorAll("#tank .pop").length+((window.__PA_FEAT__.growCore.state().pops||[]).length));if(n)break;await page.evaluate(k=>{const g=window.__PA_FEAT__.growCore,i=k%Math.max(1,window.__PA_DEBUG__.peek().fish.length);g.hungry(i);g.feedFish(i);},k);await page.waitForTimeout(250);}
+   await page.waitForTimeout(150);await page.click("#pause",{timeout:2000}).catch(()=>page.evaluate(()=>document.getElementById("pause").click()));await page.waitForTimeout(3000);await page.click("#resume",{timeout:2000}).catch(()=>page.evaluate(()=>document.getElementById("resume").click()));await page.waitForTimeout(300);
    await botPlay(page,lang,{ms:20000});const L7=await log(page);judge(`${tag} Day 7 (with a pause mid-pop)`,L7,lang);
    check(`${tag}: Day 7 a pop was up during the pause (the A3 check above counts its time across it)`,L7.pausedPops>0,String(L7.pausedPops));check(`${tag}: Day 7 no page errors`,!errors.length,errors.join("; "));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
