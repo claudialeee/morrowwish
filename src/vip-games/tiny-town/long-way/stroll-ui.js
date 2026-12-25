@@ -947,7 +947,7 @@ function hold(k,on){
 function releaseAll(){heldDirs.length=0;actHeld=null;gazeKey=false;gazeBtn=false;gazeLock=false;document.querySelectorAll('[data-hold].held').forEach(b=>b.classList.remove('held'));if(S){try{ST.setDir(S,null)}catch(_){}try{ST.setGaze(S,false)}catch(_){}}}
 const KEYDIR={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',W:'up',s:'down',S:'down',a:'left',A:'left',d:'right',D:'right'};
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&modal&&modal.type!=='evening'&&modal.type!=='quit'){closeModal();return}
+  if(e.key==='Escape'&&modal&&modal.type!=='evening'&&modal.type!=='quit'&&!(modal.type==='stake'&&quitDue())){closeModal();return}
   if(view!=='game'||modal||!S||e.ctrlKey||e.metaKey||e.altKey)return;
   const d=KEYDIR[e.key];
   if(d){e.preventDefault();if(!e.repeat)hold(d,true);return}

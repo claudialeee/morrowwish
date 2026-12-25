@@ -280,7 +280,7 @@
 
   /* ---------- cards: one sentence per tap (shared storySteps markup), 500 ms guard, buttons after the last line ---------- */
   function card(o) {
-    cardOpen = true; frozen = true; press(false);
+    press(false); held.act = false; cardOpen = true; frozen = true;
     var lines = (o.lines || []).map(tr), steps = O && O.storySteps ? O.storySteps(lines) : '<div class="nz-steps">' + lines.map(function (x) { return '<p class="nz-step">' + esc(x) + '</p>'; }).join('') + '</div>';
     steps = steps.replace(/data-act="storyNext"/g, 'data-tf="next"');
     var b = (o.buttons || []).map(function (x, i) { return '<button type="button" class="lw-btn' + (i === 0 ? ' primary' : '') + '" data-tf="btn" data-i="' + i + '">' + esc(tr(x.label)) + '</button>'; }).join('');
@@ -387,9 +387,10 @@
     btns.push({ label: TX.rest, fn: rest });
     after(700, function () { card({ title: TX.retryTitle, lines: [TX.retry], buttons: btns }); });
   }
+  function markWon(id) { if (st.won.indexOf(id) < 0) { if (id === 'huang') st.bp = 0; st.won.push(id); save(); } }
   function won(id, finLines, then) {
     /* the finisher card(s) wait for a tap; progress saves first, so a reload never repeats a beaten foe */
-    if (id === 'huang') { st.bp = 0; } st.won.push(id); save();
+    markWon(id);
     card({ title: FOE[id].name, lines: finLines, buttons: [{ label: TX.next, fn: then || nextFoe }] });
   }
   function ending() {
@@ -457,7 +458,7 @@
       cur.over = true; finisher();
     }
     function finisher() {
-      setAct(FOE.qin.finAct, 'hold'); coach(FOE.qin.finCoach);
+      markWon('qin'); setAct(FOE.qin.finAct, 'hold'); coach(FOE.qin.finCoach);
       var g = el('tf-wok-giant', art('fx_wok_giant')), held = 0; ring = actEl.querySelector('.tf-ring');
       cur.act = function (on) { cur._h = on; };
       cur.update = function (dt) { if (cur._h) { held += dt; ring.style.setProperty('--f', String(Math.min(1, held / 800))); if (held >= 800) slam(); } else if (held) { held = Math.max(0, held - dt); ring.style.setProperty('--f', String(held / 800)); } };
@@ -524,7 +525,7 @@
     };
     f.draw = function () { hands.forEach(function (h) { sheets[h.i].node.style.setProperty('--g', String(Math.min(1, h.t / h.w))); }); };
     function finisher() {
-      hands.forEach(function (h) { h.done = true; release(h.i); }); hands = [];
+      markWon('lisa'); hands.forEach(function (h) { h.done = true; release(h.i); }); hands = [];
       seq = []; setAct(FOE.lisa.finAct, 'tap'); coach(FOE.lisa.finCoach);
       for (var k = tower.children.length; k < 5; k++) { var fl = document.createElement('div'); fl.className = 'tf-floor'; fl.innerHTML = art('fx_sheet_hers'); tower.appendChild(fl); }
       cur.update = function () {};
@@ -575,7 +576,7 @@
       live.forEach(function (th) { th.node.style.setProperty('--g', String(Math.min(1, th.t / th.w))); });
     };
     function finisher() {
-      live.forEach(function (th) { if (th.node.parentNode) th.node.parentNode.removeChild(th.node); }); live = []; holding = false;
+      markWon('zhuo'); live.forEach(function (th) { if (th.node.parentNode) th.node.parentNode.removeChild(th.node); }); live = []; holding = false;
       cur.update = function () {};
       var dg = el('tf-ding', sign(TX.ding)), sc = el('tf-scroll', art('fx_scroll'));
       after(700, function () { sc.classList.add('wrap'); foe.classList.add('rolled'); });
@@ -624,11 +625,11 @@
     }
     f.draw = function () { ma.style.setProperty('--n', String(shoves)); };
     function finisher() {
-      cur.update = function () {}; cur.act = null; cur.tap = null; setAct(null);
+      st.bp = 1; save(); cur.update = function () {}; cur.act = null; cur.tap = null; setAct(null);
       ma.classList.add('slide'); var b = el('tf-banner', art('fx_banner') + sign(TX.banner, 'tf-bt'));
       after(800, function () { b.classList.add('fall'); }); after(1200, function () { flatten(ma, 'foe_ma'); stage.classList.add('shake'); });
       after(1900, function () { stage.classList.remove('shake'); ma.classList.add('gone'); b.classList.add('gone'); });
-      after(2500, function () { st.bp = 1; save(); card({ title: FOE.huang.name, lines: FOE.huang.maFin.concat([FOE.huang.p2Coach]), buttons: [{ label: TX.next, fn: function () { begin('huang'); } }] }); });
+      after(2500, function () { card({ title: FOE.huang.name, lines: FOE.huang.maFin.concat([FOE.huang.p2Coach]), buttons: [{ label: TX.next, fn: function () { begin('huang'); } }] }); });
     }
     return f;
   }
@@ -698,7 +699,7 @@
     };
     function finisher() {
       live.forEach(function (th) { if (th.node.parentNode) th.node.parentNode.removeChild(th.node); }); live = [];
-      cur.update = function () {}; cur.tap = null; cur.key = null; setAct(null);
+      markWon('huang'); cur.update = function () {}; cur.tap = null; cur.key = null; setAct(null);
       card({ title: FOE.huang.name, lines: [TX.quit], buttons: [{ label: TX.next, fn: walkOut }] });
     }
     function walkOut() {
