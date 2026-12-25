@@ -521,11 +521,11 @@ const dCat=(x,y)=>Math.hypot(x-s.cat.x,y-s.cat.y),guardDone=()=>!s.guard||s.guar
 const NOTE_UNTIL={intro_noise:()=>s.broken>0,hint_noise:()=>s.broken>0,guardSee:guardDone,guardLocked:guardDone,lureHint:()=>!decoyOn(),
  boxSee:()=>hidden(s.cat)||!s.boxes.some(b=>dCat(b.x+.5,b.y+.5)<2.5),hatchSee:()=>!input.hold,hint_creak:()=>!s.creaks.some(k=>dCat(k.x+.5,k.y+.5)<2.5),
  hint_vacuum:()=>!s.vacuum||dCat(s.vacuum.x,s.vacuum.y)>3,intro_vacuum:()=>!s.vacuum||dCat(s.vacuum.x,s.vacuum.y)>3,intro_evidence:()=>!nearEvidence(),
- c_door:()=>!s.gate||s.gate.open,turnSee:()=>!s.tellNow};
+ c_door:()=>!s.gate||s.gate.open,turnSee:()=>!s.tellNow,intro_caught:()=>s.sightings>0||s.strikes>0};
 const noteText=n=>tr(n.k,n.v||{}),noteRead=n=>readT(noteText(n));
 function noteLive(n=s.note){if(!n)return false;if(s.time-n.t<Math.max(6,noteRead(n)))return true;const u=NOTE_UNTIL[n.k];if(!u||n.done)return false;if(u()){n.done=true;return false}return true}
 function note(k,v){const n=s.note;/* a note cut short (unread, or its decision still open) comes back after the new one */if(n&&n.k!==k&&noteLive(n)&&(s.time-n.t<noteRead(n)||NOTE_UNTIL[n.k]&&!n.done)&&!(s.noteQ&&s.noteQ.k===n.k))s.noteQ={k:n.k,v:n.v};if(s.noteQ&&s.noteQ.k===k)s.noteQ=null;s.note={k,v,t:s.time}}
-const noteBusy=()=>noteLive()||!!s.noteQ; // one-time tips wait for a note in line too
+const noteBusy=()=>!!s.note&&s.time-s.note.t<Math.max(6,noteRead(s.note))||!!s.noteQ; // one-time tips wait for a note in its reading window or in line; a note past it that waits on its decision may be cut (it comes back)
 function noteFlush(){const n=s.note,q=s.noteQ;if(!q||n&&noteLive(n))return;if(n&&!n.end)n.end=s.time;if(n&&s.time-n.end<.6)return;/* A5: 0.6 s gap */s.noteQ=null;const u=NOTE_UNTIL[q.k];if(u&&u())return;s.note={k:q.k,v:q.v,t:s.time}}
 function action(){if(CFG.fishOnly)return;/* room 1 (table rev 4 row 1): no chain, the score is the fish alone */if(s.clean)s.combo=Math.min(CFG.comboMax,s.combo+1);s.clean=true}
 function landingFor(it,dx,dy){const t=tileOf(it),ok=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&ownerPass(x,y);
@@ -547,7 +547,7 @@ function reach(from,x,y){const to=tileOf({x,y});let path=bfs(from,to);
  if(!path.length){let best=null;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const p=bfs(from,{x:to.x+a,y:to.y+b});if(p.length&&(!best||p.length<best.length))best=p}path=best||[]}return path}
 function noise(x,y,crash=false){s.noises.push({x,y,t:0});if(crash&&!CFG.fishOnly&&!actSave().lureHint){actSave().lureHint=1;saveGame();if(!tutOn())note("lureHint")}const o=s.owner,path=reach(tileOf(o),x,y),wasLure=decoyOn(),again=wasLure||!crash;if(crash&&!CFG.fishOnly&&s.note&&/^guard/.test(s.note.k))s.note=null;/* "lure first" is done */
  // Only a crash starts the decoy; a creak or bump during one keeps it (review 16).
- if(o.mode==="nap")wake();o.mode="investigate";o.noise={x,y};o.lure=crash||wasLure;if(!again&&!CFG.fishOnly){addPop(o.x,o.y-.9,tr("lured"),"#2c7753");audio("lured")}/* room 1: a crash is scenery, no lure lesson (review 19) */o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)];audio("heard");s.events.push({type:"noise",t:s.time,x,y});dogHear(x,y)}
+ if(o.mode==="nap")wake();o.mode="investigate";o.wait=0;o.noise={x,y};o.lure=crash||wasLure;if(!again&&!CFG.fishOnly){addPop(o.x,o.y-.9,tr("lured"),"#2c7753");audio("lured")}/* room 1: a crash is scenery, no lure lesson (review 19) */o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)];audio("heard");s.events.push({type:"noise",t:s.time,x,y});dogHear(x,y)}
 // The dog (Day 2 Bedroom; the daily room may pick it), a second pet that plays differently from the owner. It walks a short
 // patrol loop the cat can't pass. It has no view cone and doesn't care about a cat sitting still, but a cat MOVING within
 // its nose (CFG.dogNose tiles, all round, walls block it; a box hides the cat) makes it bark (once per CFG.dogCool s). A
@@ -557,7 +557,7 @@ function noise(x,y,crash=false){s.noises.push({x,y,t:0});if(crash&&!CFG.fishOnly
 // its beat too, but sneaking past the crash while it sniffs is riskier than sneaking past the owner.
 function dogHear(x,y){const g=s.dog;if(!g)return;const p=reach(tileOf(g),x,y);if(!p.length&&Math.hypot(g.x-x,g.y-y)>1.2)return;g.mode="run";g.path=p.slice(1);g.t=0}
 function bark(){const g=s.dog,c=s.cat,o=s.owner;g.barkT=s.time;s.barks++;s.noises.push({x:c.x,y:c.y,t:0});addPop(g.x,g.y-.8,tr("woof"),"#a66f52");audio("bark");
- if(o.mode==="nap")wake();const path=reach(tileOf(o),c.x,c.y);if(path.length){o.mode="investigate";o.noise={x:c.x,y:c.y};o.lure=false;o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)]}
+ if(o.mode==="nap")wake();const path=reach(tileOf(o),c.x,c.y);if(path.length){o.mode="investigate";o.wait=0;o.noise={x:c.x,y:c.y};o.lure=false;o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)]}
  s.events.push({type:"bark",t:s.time,x:c.x,y:c.y})}
 function dogMove(g,tx,ty,left){const dx=tx-g.x,dy=ty-g.y,d=Math.hypot(dx,dy);if(d<1e-4)return {left,at:true};const m=Math.min(d,left);g.x+=dx/d*m;g.y+=dy/d*m;g.ang=Math.atan2(dy,dx);return {left:left-m,at:m>=d}}
 function stepDog(dt){const g=s.dog;if(!g)return;
@@ -576,7 +576,7 @@ function openGate(){const g=s.gate;if(!g||g.open)return;g.open=true;s.grid[g.y][
 function wake(){const o=s.owner;o.stop=(o.stop+1)%CHORES.length;addPop(o.x,o.y-.9,tr("wake"),"#816d9e");audio("wake");s.events.push({type:"wake",t:s.time})}
 // The smarter owner: a sighting that ends with suspicion at 40+ sends them to where the cat was last seen (no noise ring).
 function search(x,y){const o=s.owner;if(tutOn()||o.mode==="investigate"||o.mode==="nap")return;const to=tileOf({x,y});let path=bfs(tileOf(o),to);
- if(!path.length)return;o.mode="investigate";o.noise={x,y};o.lure=false;o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)];s.events.push({type:"search",t:s.time,x,y})}
+ if(!path.length)return;o.mode="investigate";o.wait=0;o.noise={x,y};o.lure=false;o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)];s.events.push({type:"search",t:s.time,x,y})}
 // The robot vacuum loops its classic patrol. The cat can't pass it; bumping it is heard (once per CFG.bumpCool s).
 function stepVacuum(dt){const v=s.vacuum;if(!v)return;let left=CFG.vacSpeed*dt;
  while(left>0){const n=v.pts[(v.leg+1)%v.pts.length],dx=n.x-v.x,dy=n.y-v.y,d=Math.hypot(dx,dy);if(d<1e-4){v.leg=(v.leg+1)%v.pts.length;continue}const m=Math.min(d,left);v.x+=dx/d*m;v.y+=dy/d*m;left-=m;if(m>=d)v.leg=(v.leg+1)%v.pts.length}
@@ -627,7 +627,7 @@ function nearEvidence(){return s.items.some(it=>(it.state==="broken"||it.state==
 // Every sighting is a new doubt, and the owner grows warier: each sighting raises the sitting rise by CFG.wary (up to CFG.waryMax x).
 function spotted(){s.sightings++;s.doubt=0;s.searched=false;s.evidenceSaid=false;s.combo=CFG.comboKeep?Math.max(1,Math.floor(s.combo*CFG.comboKeep)):1;s.clean=false;s.bang=s.time;s.pending=0;s.sitT=0;s.jumped=false;s.spot={t:s.time,place:landmark(s.cat),moving:!innocent()};if(CFG.noFail&&!innocent())lose3("move");audio("spotted");s.events.push({type:"spotted",t:s.time})}
 function update(dt){if(!s)return;if(s.todo)s.todo.ck+=dt;if(s.done)return;if(s.started)s.played+=dt;if(s.tut)s.tut.ck=(s.tut.ck||0)+dt;
- for(const n of s.noises)n.t+=dt;s.noises=s.noises.filter(n=>n.t<1);if(s.pops.length){const p=s.pops[0];if(p.vis)p.t+=dt;else p.w=(p.w||0)+dt;p.vis=false}s.pops=s.pops.filter(p=>p.t<p.life&&(p.w||0)<6);noteFlush();
+ for(const n of s.noises)n.t+=dt;s.noises=s.noises.filter(n=>n.t<1);if(s.pops.length){const p=s.pops[0];if(p.vis)p.t+=dt;else p.w=(p.w||0)+dt}s.pops=s.pops.filter(p=>p.t<p.life&&(p.w||0)<(p.life<2?1.5:6));noteFlush();
  if(!s.started)return;
  stepPath(dt);
  // F3 (plan rev 3): the first route ever drawn with stripes gets one line on what they mean (saved, once); it waits for
@@ -830,7 +830,7 @@ function frame(time){TQ=[];
   ctx.strokeStyle="#ffcf4d";ctx.lineWidth=6;ctx.shadowColor="#ffcf4d";ctx.shadowBlur=14;ctx.beginPath();ctx.arc(cx,cy,R*.8*pl,0,Math.PI*2);ctx.stroke();ctx.restore()}
  // Pops share the budget too (review 18 / supervisor 14 must-fix: "Close call! Stop when seen" made a third text): a red
  // warning comes right after the cat tag, any other pop is the first to give way.
- {const p=s.pops[0];if(p)teach(p.col==="#ae3e60"?1.5:6,()=>{p.vis=true;boardLabel(p.text,...off(p.x*T,p.y*T,0,-popLift(p)),`bold ${Math.round(Math.max(22,14*dotK))}px Fredoka,Nunito,system-ui`,p.col)},null,p.text)}
+ {const p=s.pops[0];if(p){p.vis=false;teach(p.col==="#ae3e60"?1.5:6,()=>{p.vis=true;boardLabel(p.text,...off(p.x*T,p.y*T,0,-popLift(p)),`bold ${Math.round(Math.max(22,14*dotK))}px Fredoka,Nunito,system-ui`,p.col)},null,p.text)}}
  teachFlush();
  for(let i=fx.length-1;i>=0;i--){const p=fx[i];shape(p.x,p.y,Math.max(1,p.life/8),p.col);p.x+=MIR?p.dy:p.dx;p.y+=MIR?p.dx:p.dy;p.dy+=.07;p.life--;if(p.life<0)fx.splice(i,1)}
 }
@@ -950,7 +950,7 @@ function fillResult(){const r=s.result;
  const dy=$("dailyResult");if(dy){dy.hidden=!(unlocked()>=DAILY_AT()&&!STAGES[STAGE].daily&&!(nx&&!nx.hidden&&STAGE+1===DAILY_AT()));dy.textContent=tr("dailyGo")}}
 function starRules(r){const m=k=>r.stars>=k&&(k>1||r.score>=CFG.stars[0])?" ✓":" ○";if(STAGE===0&&CFG.noFail)return tr("sr1")+(r.kind==="escape"?" ✓":" ○")+" · "+tr("sr3room1")+m(3);
  return [tr("srA",{n:CFG.stars[0]})+m(1),tr("srB",{n:CFG.stars[1]})+m(2),tr(CFG.noFail?"sr3still":"sr3calm",{n:CFG.stars[2],lim:CFG.star3Susp})+m(3)].join(" · ")}
-function showResult(){fillResult();const ov=$("overlay");if(ov)ov.hidden=false;/* A2: a press in the first 0.6 s (the tap that ended the room) cannot skip the card */for(const id of ["nextResult","retryResult","dailyResult"]){const b=$(id);if(b){b.disabled=true;setTimeout(()=>{b.disabled=false},600)}}setTimeout(()=>{$("retryResult")?.focus?.({preventScroll:true});const m=document.querySelector?.("#overlay .modal");if(m)m.scrollTop=0},0)}
+function showResult(){fillResult();const ov=$("overlay");if(ov)ov.hidden=false;/* A2: a press in the first 0.6 s (the tap that ended the room) cannot skip the card */for(const id of ["nextResult","retryResult","dailyResult"]){const b=$(id);if(b){b.disabled=true;setTimeout(()=>{b.disabled=false},600)}}setTimeout(()=>{const m=document.querySelector?.("#overlay .modal");if(m)m.scrollTop=0},0);setTimeout(()=>{if(!$("overlay")?.hidden)$("retryResult")?.focus?.({preventScroll:true})},620)}
 function setMenu(open){menuOpen=open;const m=$("gameMenu");if(m)m.hidden=!open;$("menuButton")?.setAttribute?.("aria-expanded",String(open));if(open){input.drag=null;input.keys.clear();stopWalk();renderRooms();renderCats()}}
 function reset(){const ov=$("overlay");if(ov)ov.hidden=true;setMenu(false);fresh();translateUI()}
 function restart(){metric("game_retry");reset()}
@@ -987,7 +987,7 @@ function tick(now){if(lastT===null)lastT=now;const dt=Math.min(.1,Math.max(0,(no
  if(!paused()){acc+=dt;while(acc>=STEP){update(STEP);acc-=STEP}}else acc=0;draw(now);hud();requestAnimationFrame(tick)}
 fresh();translateUI();
 // Deterministic test seam: step(dt) advances in fixed 1/60 s steps, exactly like the live loop.
-window.__PAWSIBLY_TEST__={walk:()=>input.path?{path:input.path.map(p=>({x:p.x,y:p.y})),dest:input.dest&&{...input.dest},wait:input.wait,risky:riskOf(input.path)}:null,innocent:()=>innocent(),shortBy:()=>shortBy(),coach:()=>coachText(),
+window.__PAWSIBLY_TEST__={note:(k,v)=>note(k,v),noteLive:()=>noteLive(),walk:()=>input.path?{path:input.path.map(p=>({x:p.x,y:p.y})),dest:input.dest&&{...input.dest},wait:input.wait,risky:riskOf(input.path)}:null,innocent:()=>innocent(),shortBy:()=>shortBy(),coach:()=>coachText(),
  todo:()=>s?{items:todoItems().map((it,i)=>({...it,squash:sqK(i)}))}:null,tutorial:()=>s.tut?{step:s.tut.done?"done":TUT[s.tut.i].k,i:s.tut.i,done:s.tut.done,wait:s.tut.wait,turned:s.tut.turned,target:tutTarget(),nudges:s.tut.nudges}:null,skipTutorial(){actSave().tut=1;saveGame();fresh();return s},
  pop:(x,y,t,c)=>addPop(x,y,t,c),potLabels:()=>s.potLabels||0,potPick:()=>s.potPick||null,routes:(tx,ty)=>{const from=tileOf(s.cat),to={x:tx,y:ty};return {short:catPath(from,to,keepOff()),safe:routeTo(from,to)}},riskOf:p=>riskOf(p),turnSoon:()=>turnSoon(),hold:()=>input.hold,getState:()=>s,step(dt){const n=Math.round(dt/STEP);for(let i=0;i<n;i++)update(STEP);hud();return s},catTag:()=>catTag(innocent()||!!(s&&s.done)),windupK:()=>windupK(),input:act,rooms:ROOMS,
  get room(){return ROOM},get chores(){return CHORES},get stage(){return STAGE},stages:STAGES,goStage,unlocked,cfg:CFG,strings:TX,reset:()=>{fresh();return s},sees,roomRules:i=>roomRules(i),recap:()=>recapText(s.result?.recap),noise,bark:()=>bark(),dogNose:()=>dogNose(),path:(a,b)=>bfs(a,b),draw:t=>draw(t),route:()=>routeView(),cues:()=>paw.cues(),dailyStage,

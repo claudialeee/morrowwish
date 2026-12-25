@@ -7,7 +7,8 @@
      short comes back; the result card cannot be skipped by the tap that ended the room (A2).
    - P5 C3: a human-paced bot (600 ms reaction to any danger or prompt, reads every new coach line before it acts, empty save,
      tutorial on) clears Day 1 room 1 on the first or second try in >= 8 of 10 runs. A try fails if the cat is caught in the
-     act (a strike) or is not out in 240 s. */
+     act (a strike) or is not out in 240 s.
+   - P6 C5/A3: every coach-row note in zh and en stays max(6 s, its reading time) and is not cut by a routine line. */
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -91,7 +92,11 @@ check('P3 B3: the Day 2 lamp warns >= 1.2 s before it clicks on, and every owner
 check('P4 A3/C1/A2: pops stay their reading time, rule notes stay until their decision, a cut note comes back, the card ignores the ending tap',()=>{
  for(const lang of ['zh','en']){const g=boot({lang}),s=g.s(),X=g.test.strings[lang];s.started=true;s.played=10;
   for(const k of ['bump','creak','decoy','doorOpen','evidence','guardGot','hummed','inTheAct','lampOn','lured','phew','wake','woof','closeAgain','star3Lost','star3Susp']){if(!X[k])continue;s.pops.length=0;g.test.pop(3.5,3.5,X[k]);const p=s.pops.at(-1);assert.ok(p.life>=readT(X[k],lang)-1e-9,`${lang} ${k}: ${p.life} s for "${X[k]}"`)}
-  s.pops.length=0;g.test.pop(3.5,3.5,'+150 ×2');assert.ok(s.pops.at(-1).life<=1.1,'a score number is short')}
+  s.pops.length=0;g.test.pop(3.5,3.5,'+150 ×2');assert.ok(s.pops.at(-1).life<=1.1,'a score number is short');
+  // Review fix: a pop ages by game time at any frame rate (here 20 fps: 3 updates per draw), not only on the update after a draw.
+  {const g=boot({lang,seed:{act:{tut:1,unlocked:9}}});g.test.goStage(1);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);s.note=null;s.noteQ=null;s.cat.x=.5;s.cat.y=.5;
+   s.pops.length=0;g.test.pop(3.5,3.5,X.phew);const life=s.pops[0].life,t0=s.time;let shown=0;while(s.pops.length&&s.time-t0<3*life){g.test.draw(s.time*1000);if(s.pops[0]?.vis)shown++;g.test.step(3/60);s.susp=0}
+   assert.ok(shown>0,`${lang}: scenario, the pop is drawn (coach: ${JSON.stringify(g.coach())})`);assert.ok(Math.abs(s.time-t0-life)<.2,`${lang}: a ${life.toFixed(2)} s pop lasted ${(s.time-t0).toFixed(2)} s at 20 fps`)}}
  {const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);const s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);g.tap(s.guard.x,s.guard.y);assert.equal(s.note?.k,'guardLocked','scenario');
   s.cat.x=s.guard.x-2;s.cat.y=s.guard.y;for(let i=0;i<60*12;i++){g.test.step(1/60);s.susp=0}assert.equal(s.note?.k,'guardLocked','C1: the locked-fish rule is still up after 12 s near it');assert.match(g.coach(),/主人/);
   s.cat.x=s.guard.x>5?s.guard.x-5:s.guard.x+5;s.cat.y=s.guard.y;g.tap(s.cat.x,s.cat.y);g.test.step(1/60);assert.doesNotMatch(g.coach(),new RegExp(g.test.strings.zh.guardLocked.slice(0,6)),'walking away ends it')}
@@ -117,6 +122,18 @@ function humanTry(g,rand){const s=()=>g.s(),R=.6,dt=1/60;let t=0,act=null,busy=0
   const st=s(),fish=st.fish.filter(f=>!f.taken);if(st.got<g.test.cfg.need&&fish.length){const f=fish.slice().sort((p,q)=>Math.hypot(p.x-st.cat.x,p.y-st.cat.y)-Math.hypot(q.x-st.cat.x,q.y-st.cat.y))[0];goal={x:f.x,y:f.y}}else goal={x:st.door.x+.5,y:st.door.y+.5};g.tap(goal.x,goal.y)}
  const st=s();return {out:st.result?.kind==='escape',strikes:st.strikes,freezes,t:+t.toFixed(1)}}
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5>>>0;let x=a;x=Math.imul(x^x>>>15,x|1);x^=x+Math.imul(x^x>>>7,x|61);return((x^x>>>14)>>>0)/4294967296}}
+check('P6 C5/A3/C1: every coach-row note, zh and en, stays at least max(6 s, its reading time) and is not replaced by a routine line',()=>{
+ const keys=['boxSee','c_door','guardLocked','guardSee','hatchSee','hint_creak','hint_vacuum','lureHint','turnSee','intro_noise','intro_caught','intro_vacuum','intro_evidence'];
+ for(const lang of ['zh','en'])for(const k of keys){const X=boot({lang}).test.strings[lang];assert.ok(X[k],`${lang} ${k}: string exists`);
+  const g=boot({lang,seed:{act:{tut:1,unlocked:9}}});g.test.goStage(0);const s=g.s();s.started=true;s.cat.x=.5;s.cat.y=.5;g.test.note(k);const t0=s.time,need=Math.max(6,readT(X[k],lang));
+  while(s.time-t0<need-.05){g.test.step(1/60);s.susp=0;assert.equal(s.note?.k,k,`${lang} ${k}: replaced by ${s.note?.k} after ${(s.time-t0).toFixed(2)} s`);assert.ok(g.test.noteLive(),`${lang} ${k}: hidden after ${(s.time-t0).toFixed(2)} s (needs ${need.toFixed(2)})`)}}
+ // C1: the "you can get caught, stop when seen" rule stays until the first sighting, then goes.
+ {const g=boot({seed:{act:{tut:1,unlocked:9}}});g.test.goStage(0);const s=g.s();s.started=true;s.cat.x=.5;s.cat.y=.5;g.test.note('intro_caught');
+  // Up = shown and live, or cut by a one-time tip and waiting in line to come back.
+  const up=()=>s.note?.k==='intro_caught'&&g.test.noteLive()||s.noteQ?.k==='intro_caught';
+  for(let i=0;i<60*15;i++){g.test.step(1/60);s.susp=0;s.sightings=0}assert.ok(up(),'C1: intro_caught is still up after 15 s unseen');
+  s.sightings=1;for(let i=0;i<60*8;i++){g.test.step(1/60);s.susp=0}assert.ok(!up(),'C1: intro_caught goes after the first sighting')}
+});
 const humanRuns=[];
 check('P5 C3: a human-paced bot (600 ms reaction, reads every line) clears Day 1 room 1 on the first or second try in >= 8 of 10 runs',()=>{
  for(let k=1;k<=10;k++){const r=rng(k*977),g=boot();const tries=[];for(let n=0;n<2;n++){const x=humanTry(g,r);tries.push(x);if(x.out&&x.strikes===0)break;g.test.reset()}humanRuns.push(tries)}
@@ -125,4 +142,5 @@ check('P5 C3: a human-paced bot (600 ms reaction, reads every line) clears Day 1
  assert.ok(humanRuns.every(tr=>tr.some(x=>x.freezes>0)),'scenario: every run meets a danger it has to freeze for')});
 
 console.log(failed?`${failed} Pawsibly pace checks failed`:'All Pawsibly pace checks passed');
-process.exit(failed?1:0);
+// Exit only on a failure: check-source.mjs imports this file and runs more checks after it.
+if(failed)process.exit(1);
