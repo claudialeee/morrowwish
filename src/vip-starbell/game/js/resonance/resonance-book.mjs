@@ -5,7 +5,7 @@ import {earnedKeepsakes} from "./regional-discoveries.mjs?v=vip-story-14h";
 // One presentation layer over the existing UI, State, Raising and CatRelations.
 // No cloned cats, separate inventory, storage, or narrative progress.
 import {recipes,craftSupply} from "./book-recipes.mjs";
-import {echoHabit} from "./finale-combat.mjs?v=vip-pace-15";
+import {echoHabit} from "./finale-combat.mjs?v=vip-pace-16";
 import {renderBellScore,unseen,markSeen} from "./bell-score.mjs?v=vip-story-14h";
 import {renderRequests,unseen as requestsUnseen} from "./land-requests.mjs?v=vip-story-14h";
 const tr=(zh,en)=>window.MorrowwishI18n?.get?.()==="zh"?zh:en;

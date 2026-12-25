@@ -96,7 +96,7 @@
       if(!(o&&o.now)&&el.textContent&&P.left(el)>0)return false;el.textContent=text;if(text)P.keep(el,o);return true;},
     /* pace r4 (scan: a line cut at battle end came back 240 ms later): carry every read-in-part text at once, before a
        scene change hides it, instead of on the keeper's next 50 ms tick (which a long battle-end task can delay) */
-    carryNow(){tick();for(const e of kept.values()){if(!e.vis||e.hide==='pause'||e.slot==='toast')continue;/* review r5 #2: a toast is not in the fight UI and stays on screen; copying it would count its time twice */const owed=e.need-e.seen-e.carried,ans=e.prompt&&(e.input||lastInput>=e.at);if(owed>0&&e.seen>0&&!ans)carry(e);}},
+    carryNow(){/* gate r5b (T20 castpanel 0-41 ms): no tick here, so a label set earlier in this same task (never painted) is not counted as seen; lines are carried as of the last tick */for(const e of kept.values()){if(!e.vis||e.hide==='pause'||e.slot==='toast')continue;/* review r5 #2: a toast is not in the fight UI and stays on screen; copying it would count its time twice */const owed=e.need-e.seen-e.carried,ans=e.prompt&&(e.input||lastInput>=e.at);if(owed>0&&e.seen>0&&!ans)carry(e);}},
     seen(el){const e=el&&kept.get(el);return e?e.seen:0;},
     left(el){const e=el&&kept.get(el);if(!e)return 0;return Math.max(0,e.need-e.seen-e.carried);},
     shown(el){return shown(el);},

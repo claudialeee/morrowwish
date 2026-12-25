@@ -10,6 +10,7 @@ const nw=read('js/resonance/npc-world.mjs'),gj=read('js/game.js'),rc=read('js/re
 function world(){
   let t=10000;const timers=[];const fake={now:()=>t,
     setTimeout(fn,ms){timers.push({at:t+Math.max(0,ms|0),fn});return timers.length;},clearTimeout(){},
+    jump(ms){t+=ms;},/* time passing inside one task: no timer runs */
     advance(ms){const end=t+ms;for(;;){timers.sort((a,b)=>a.at-b.at);const x=timers[0];if(!x||x.at>end)break;timers.shift();t=x.at;x.fn();}t=end;}};
   const mk=tag=>{const el={tag,nodeType:1,children:[],style:{},dataset:{},className:'',_t:'',isConnected:false,parentElement:null,hiddenBy:null,
     get textContent(){return this._t;},set textContent(v){this._t=String(v);},
@@ -128,5 +129,10 @@ check('T20l (scan r5 A1: the opening card stayed painted 0.7-1.4 s after Fight i
   assert.match(fn,/requestAnimationFrame\(\(\)=>setTimeout\(go,0\)\);setTimeout\(go,250\);/,'map built after a paint, with a fallback');
   assert.doesNotMatch(fn.replace(/const go=\(\)=>\{[^}]*\};/,''),/g\.openWorldMap\("harbor"\)/,'never built in the tap task');
   assert.match(nw,/const r=api\.meetTraveler\(token\);if\(r\.ok\|\|api\.view\(\)\.openingMet\)\{dispose\(\);if\(!window\.State\.S\?\.vipRpg\?\.firstWin\)fightFirstGo\(\);\}/,'the card is disposed before the fight is set up');
+});
+check('T20m (gate r5b: castpanel logged short 0-41 ms at battle end): a label set in the same task as carryNow (never painted) is not counted as seen and not logged short; a read line is still carried',()=>{
+  const w=world();const line=w.mk('div');w.body.appendChild(line);line.textContent='它累坏了：打倒它！';w.P.keep(line,{slot:'pline'});w.fake.advance(1200);
+  const panel=w.mk('div');w.body.appendChild(panel);w.P.label(panel,'风铃镇 · 铃舌兽',{slot:'castpanel'});w.fake.jump(5);w.P.carryNow();w.fake.jump(40);w.P.carryNow();/* the wrapper's call, its save work, then the base endBattle's call */panel.remove();line.remove();w.fake.advance(120);
+  assert.ok(!w.P.textLog().some(r=>r.short),'nothing logged short: '+JSON.stringify(w.P.textLog().filter(r=>r.short).map(r=>r.slot+' '+r.seen)));assert.deepEqual(w.carried(),['它累坏了：打倒它！']);
 });
 if(fails.length){console.error('pace-keeper FAILED '+fails.length+':\n- '+fails.join('\n- '));process.exitCode=1;}else console.log('pace-keeper: '+n+' checks passed');
