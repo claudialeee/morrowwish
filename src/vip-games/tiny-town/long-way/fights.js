@@ -600,7 +600,7 @@
   function Ma(assist) {
     var N = NUM.ma, hp = N.hearts + (assist ? 1 : 0), shoves = 0, ph = 'face', t = 0, firstTurn = true, foe, ma, f = {};
     var face = Math.round(N.face), turn = warnMs(N.turn, assist), back = Math.round(N.back * (assist ? 1.5 : 1)), dblWin = Math.round(N.dblWin * (assist ? 1.5 : 1)), second = false;
-    /* after his 2nd shove every bow is a double bow: shove him in both quick windows (the 1.0 s turn telegraph stays) */
+    /* after his 2nd shove every bow is a quick double bow (two 0.8 s windows, the 1.0 s turn telegraph stays): shove him in both, in a row */
     function win() { return shoves >= N.shoves - 1 ? dblWin : back; }
     f.setup = function () {
       stage.classList.add('tf-boss', 'tf-p1');
@@ -622,7 +622,7 @@
       if (ph === 'back') {
         shoves++; ph = 'face'; t = 0; ma.classList.remove('back'); ma.classList.add('shoved'); after(400, function () { ma.classList.remove('shoved'); });
         if (cur.guide) unguide();
-        if (shoves >= N.shoves - 1) { if (second) { cur.over = true; return finisher(); } second = true; }
+        if (shoves >= N.shoves) { if (second) { cur.over = true; return finisher(); } second = true; } /* the 3rd bow is double: shove in both windows in a row */
       } else { hp--; upd(); ma.classList.add('block'); after(350, function () { ma.classList.remove('block'); }); if (hp <= 0) { cur.over = true; lose(); } }
     }
     f.draw = function () { ma.style.setProperty('--n', String(shoves)); };
