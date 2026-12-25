@@ -68,13 +68,26 @@ check('T20d: a text removed early (battle end, banner swap) is carried over; a l
 });
 check('T20e (scorer B line 2): "Dodged!" is never cut by the lunge timer: the banner close waits on the keeper, a new lunge waits (textBusy), and the second dash of a double waits in a gap phase',()=>{
   assert.match(rc,/P\.whenRead\(ab,\(\)=>\{if\(old\._sbClosing&&old\.isConnected\)\{old\._sbClosing=false;close\(\);\}\}\);return;\}/,'close waits for the reading time');
-  assert.match(rc,/L\.next-=dt;if\(L\.next>0\)return false;if\(textBusy\(b\)\)\{b\._sbLungePending=true;return false;\}b\._sbLungePending=false;/,'a due lunge waits for a toast or Dodged on screen');
+  assert.match(rc,/L\.next-=dt;if\(L\.next>0\)return false;if\(textBusy\(b\)\)\{b\._sbLungePending=performance\.now\(\);return false;\}b\._sbLungePending=0;/,'a due lunge waits for a toast or Dodged on screen');
   assert.match(rc,/if\(textBusy\(b\)\)\{L\.phase="gap";return true;\}secondDash\(b,L,e,me\);return true;\}/,'double: the second warning waits');
   assert.match(rc,/if\(L\.phase==="gap"\)\{if\(textBusy\(b\)\)return true;secondDash\(b,L,e,me\);return true;\}/,'gap phase');
-  assert.match(gj,/if\(this\.scene==='battle'&&this\.battle\?\._sbLungePending\)return later\(250\);/,'no new toast while a lunge waits (the wait is bounded)');
+  assert.match(gj,/if\(this\.scene==='battle'&&performance\.now\(\)-\(this\.battle\?\._sbLungePending\|\|-1e9\)<300\)return later\(250\);/,'no new toast while a lunge waits; a stale stamp never holds toasts');
+  assert.match(rc,/if\(old\._sbClose\)old\._sbClose\(\);else old\.remove\(\);/,'a lunge replacing a closing Dodged runs the real close (flush and release)');
   const w=world();const fn=rc.match(/function textBusy\(b\)\{[^\n]*\}/)[0];
   const box=w.mk('div');w.body.appendChild(box);const a=w.mk('b');box.appendChild(a);a.textContent='✓ 躲开了！等它扑空';box._sbSafeAt=1;box.querySelector=()=>a;
   w.ctx.document.getElementById=id=>id==='sb-lunge-call'?box:null;w.ctx.window.__game={};vm.runInContext(fn+';globalThis.tb=textBusy;',w.ctx);
   w.P.keep(a,{slot:'lunge'});w.fake.advance(1000);assert.equal(w.ctx.tb({}),true,'busy while Dodged owes time');w.fake.advance(1700);assert.equal(w.ctx.tb({}),false,'free once read');
+});
+check('T20f (review r3): a prompt replaced by "Dodged!" right after the Dodge tap is logged answered, not short; an emptied text leaves the keeper',()=>{
+  const w=world();const a=w.mk('b');w.body.appendChild(a);a.textContent='⚠ 它要扑来！点「闪避」';w.P.keep(a,{slot:'lunge',prompt:true});w.fake.advance(620);w.P.input();w.fake.advance(20);
+  a.textContent='✓ 躲开了！等它扑空';w.P.keep(a,{slot:'lunge'});const r=w.P.textLog().find(x=>x.prompt);assert.ok(r&&r.input&&!r.short,JSON.stringify(r));
+  w.fake.advance(2600);a.textContent='';w.fake.advance(100);assert.equal(w.P.left(a),0);assert.ok(!w.P.textLog(true).some(x=>x.text===''),'no empty records');
+});
+check('T20g (review r3): a HUD warning hidden by a cinematic pauses (no copy); a toast hidden for a moment is carried and the copy goes when it shows again (never two)',()=>{
+  const w=world();const hud=w.mk('span');w.body.appendChild(hud);hud.textContent='危险预警 · 快躲开';w.P.keep(hud,{slot:'castpanel'});w.fake.advance(1000);
+  hud.hiddenBy='cinematic';w.fake.advance(400);assert.deepEqual(w.carried(),[],'paused, not carried');hud.hiddenBy=null;w.fake.advance(1000);assert.ok(w.P.left(hud)>0,'its time still owed after the pause');w.fake.advance(700);assert.equal(w.P.left(hud),0);
+  const w2=world();const G=toaster(w2,'map');G.toast(COMPANION);w2.fake.advance(1000);w2.wrap.hiddenBy='flash';w2.fake.advance(100);assert.deepEqual(w2.carried(),[COMPANION]);
+  w2.wrap.hiddenBy=null;w2.fake.advance(400);assert.equal(w2.shown().length+w2.carried().length,1,'one copy on screen, never two: '+JSON.stringify([w2.shown(),w2.carried()]));
+  w2.fake.advance(RT(COMPANION)-1000-500-150);assert.equal(w2.shown().length+w2.carried().length,1,'and the line stays the time it is owed');
 });
 if(fails.length){console.error('pace-keeper FAILED '+fails.length+':\n- '+fails.join('\n- '));process.exitCode=1;}else console.log('pace-keeper: '+n+' checks passed');

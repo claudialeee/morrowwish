@@ -49,30 +49,47 @@ try{
   let doubleDone=false,shot2=false;const ALL={events:[],inputs:[],over:[],maxBlocks:0};
   const collect=async label=>{const W=await p.evaluate(()=>({keeper:(window.SBPace?.textLog?.(true)||[]),events:window.__pace.events.concat([...window.__pace.live.values()].map(x=>({...x,end:null}))),inputs:window.__pace.inputs,maxBlocks:window.__pace.maxBlocks||0,over:window.__pace.over||[]}));
     for(const e of W.events)ALL.events.push({...e,scene:label});(ALL.keeper||(ALL.keeper=[])).push(...W.keeper.map(k=>({...k,scene:label})));ALL.inputs.push(...W.inputs.map(t=>({t,scene:label})));ALL.over.push(...W.over.map(o=>({...o,scene:label})));ALL.maxBlocks=Math.max(ALL.maxBlocks,W.maxBlocks);};
-  const bot=async ms=>{const t0=Date.now();
+  /* the main-path player: real taps (touch at 390, mouse at 1280) at human pace; reads, then taps the forward button of the
+     top dialog or card; on the map follows "Main quest next"; in a fight dodges each lunge warning after 600 ms and claws */
+  const pick=()=>p.evaluate(()=>{const vis=b=>b&&(b.checkVisibility?b.checkVisibility({opacityProperty:true,visibilityProperty:true}):b.getClientRects().length);
+    const ok=b=>vis(b)&&!b.disabled&&!b.closest('#starbell-developer-menu');const box=b=>{const r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,label:(b.innerText||'').replace(/\s+/g,' ').trim().slice(0,40)};};
+    const dlgs=[...document.querySelectorAll('.res-dialogue[aria-modal=true],#sb-rpg-card,.cb-story-overlay.is-visible,#panel.open,[aria-modal=true],.res-chapter-cinematic,#cb-player-first-intro,.cbcp-root')].filter(vis);const dlg=dlgs[dlgs.length-1]||null;
+    const bs=[...(dlg||document).querySelectorAll('button,[role=button],p.sb-motive')].filter(ok).filter(b=>!/换上|已带|菜单|跳过|Skip|English|中文|^EN$|DEV|首页|Home|静音|Mute|稍后|Later|返回花园|删除|Delete|详情|Details|设置|Settings/.test(b.innerText||'')&&b.id!=='map-menu');
+    const pref=bs.find(b=>/继续|下一|睁开|点它|好的|知道|出发|开始|收下|迎战|挑战|走吧|确定|领取|›|▶|Continue|Next|Open|Tap|OK|Got it|Go|Start|Take|Fight|Face|Accept|Claim|Let/i.test(b.innerText||''))||(dlg?bs[0]:null);
+    const scene=window.__game?.scene,text=(dlg?.innerText||'').replace(/\s+/g,' ').slice(0,300);
+    if(pref)return {kind:'next',...box(pref),text,scene};
+    if(!dlg&&['map','yard'].includes(scene)){const q=[...document.querySelectorAll('button')].find(b=>/主线下一步|Main quest next/.test(b.innerText)&&ok(b));if(q)return {kind:'quest',...box(q),text:'',scene};}
+    if(scene==='battle'){const warn=document.querySelector('#sb-lunge-call b'),dodge=document.getElementById('mv-dodge');if(warn&&vis(warn)&&/^⚠/.test(warn.textContent)&&dodge&&ok(dodge))return {kind:'dodge',...box(dodge),scene};
+      const ult=[...document.querySelectorAll('button')].find(b=>/月华环|必杀|Ultimate/.test(b.innerText)&&/点按|Tap/.test(b.innerText)&&ok(b));if(ult)return {kind:'ult',...box(ult),scene};
+      const atk=document.getElementById('mv-basic');if(atk&&ok(atk))return {kind:'claw',...box(atk),scene};}
+    return {kind:null,scene};});
+  const tapAt=async(x,y)=>{if(view==='390')await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);};
+  const bot=async ms=>{const t0=Date.now();let idle=0,dodged=0,lastKey='';
   while(Date.now()-t0<ms){
-    const btn=p.locator(NEXT).filter({visible:true}).filter({hasNotText:/^\s*(跳过|Skip|跳过对白|Skip dialogue|跳过演出|Skip film|EN|中文)\s*$/}).first();
-    if(await btn.count()){
-      const text=await p.evaluate(()=>[...window.__pace.live.values()].filter(x=>/^(dialogue|cinematic|story|title|card|panel)$/.test(x.kind)).map(x=>x.text).join(' '));
-      await p.waitForTimeout(600+RT(text));/* C3: a first-time phone player reacts in 600 ms, after reading */
-      if(!doubleDone&&text){ // A2: a second tap 150 ms after the first must not skip the next line
-        const before=await p.evaluate(()=>window.__pace.events.length);await tap(btn);await p.waitForTimeout(150);
-        const again=p.locator(NEXT).filter({visible:true}).filter({hasNotText:/^\s*(跳过|Skip|跳过对白|Skip dialogue|跳过演出|Skip film|EN|中文)\s*$/}).first();if(await again.count())await tap(again);await p.waitForTimeout(900);
+    const r=await pick().catch(()=>({kind:null}));
+    if(r.kind==='next'){
+      await p.waitForTimeout(600+RT(r.text));/* C3: a first-time phone player reads, then reacts in 600 ms */
+      if(!doubleDone&&r.text){ // A2: a second tap 150 ms after the first must not skip the next line
+        const before=await p.evaluate(()=>window.__pace.events.length);await tapAt(r.x,r.y);await p.waitForTimeout(150);await tapAt(r.x,r.y);await p.waitForTimeout(900);
         const ev=await p.evaluate(b=>window.__pace.events.slice(b).filter(e=>/^(dialogue|cinematic|story|title|card)$/.test(e.kind)).map(e=>e.text.slice(0,40)),before);
         log('double tap: lines closed',JSON.stringify(ev));if(ev.length>1)fails.push('A2 double tap closed '+ev.length+' lines');doubleDone=true;
-        if(!shot2){await p.screenshot({path:`${out}/pace-${tag}-line.png`});shot2=true;}
-      } else await tap(btn).catch(()=>{});
-    } else {
-      const lunge=p.locator('#sb-lunge-call').filter({visible:true}),dodge=p.locator('#mv-dodge').filter({visible:true});
-      if(await lunge.count()&&await dodge.count()){await p.waitForTimeout(600);await tap(dodge.first()).catch(()=>{});await p.waitForTimeout(900);}
-      else{const atk=p.locator('#mv-basic').filter({visible:true});if(await atk.count()){await tap(atk.first()).catch(()=>{});await p.waitForTimeout(600);}else await p.waitForTimeout(400);}
-    }
-  }};
-  await bot((+secs)*1000);await p.screenshot({path:`${out}/pace-${tag}-end.png`});await collect('opening');
+        if(!shot2){await p.screenshot({path:`${out}/scan-${tag}-line.png`});shot2=true;}
+      } else await tapAt(r.x,r.y).catch(()=>{});
+      idle=0;
+    } else if(r.kind==='quest'){await p.waitForTimeout(600);await tapAt(r.x,r.y).catch(()=>{});await p.waitForTimeout(1500);idle=0;}
+    else if(r.kind==='dodge'){await p.waitForTimeout(600);await tapAt(r.x,r.y).catch(()=>{});dodged++;await p.waitForTimeout(700);idle=0;}
+    else if(r.kind==='ult'||r.kind==='claw'){await tapAt(r.x,r.y).catch(()=>{});await p.waitForTimeout(500);idle=0;}
+    else{idle++;await p.waitForTimeout(400);}
+    const key=r.kind+'|'+(r.label||'')+'|'+r.scene;if(key!==lastKey&&r.kind&&r.kind!=='claw'){lastKey=key;steps.push(`${Math.round((Date.now()-t0)/1000)}s ${r.scene} ${r.kind} ${r.label||''}`);}
+  }
+  steps.push('dodges '+dodged);};
+  const steps=[];
+  await bot((+secs)*1000);await p.screenshot({path:`${out}/scan-${tag}-end.png`});await collect('opening');log('leg opening:',steps.splice(0).slice(-40).join(' / '));
   const JUMP=+(process.argv[6]||40);
-  for(const region of ['harbor','library','sky','forge','starfall','finale']){
+  /* the rest of the main path, chapter by chapter, including each guardian fight */
+  for(const region of ['harbor','forest-guardian','forge-guardian','sky','library-guardian','starfall-guardian','finale']){
     await p.goto(base+'?developer=1&region='+region);await p.waitForTimeout(5000);await bot(JUMP*1000);
-    await p.screenshot({path:`${out}/pace-${tag}-${region}.png`});await collect(region);log('jump',region,'done');
+    await p.screenshot({path:`${out}/scan-${tag}-${region}.png`});await collect(region);log('leg',region+':',steps.splice(0).slice(-40).join(' / '));
   }
   const W={events:ALL.events,inputs:ALL.inputs,maxBlocks:ALL.maxBlocks,over:ALL.over};
   fs.writeFileSync(`${out}/scan-${tag}.json`,JSON.stringify(W,null,1));

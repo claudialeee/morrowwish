@@ -19,7 +19,7 @@ const MAP={
  T7:['pace-core.test.mjs',/the reward popup lasts its reading time/],T8:['pace-cards.test.mjs',/T8: one event/],T9:['pace-rows.test.mjs',/T9: post-battle toasts/],
  T10:['pace-rows.test.mjs',/T10: daily toast/],T11:['pace-battle.test.mjs',/T11\/H1/],T12:['pace-rows.test.mjs',/T12: emote bubbles/],T13:['pace-cards.test.mjs',/P10: Ring Back/],
  T14:['pace-rows.test.mjs',/T14: battle toasts wrap/],
- T15:['pace-score-b.test.mjs',/4: the poise label/],T16:['pace-score-b.test.mjs',/2: a newer centre line/],T17:['pace-score-b.test.mjs',/3: the wind-up lasts/],T18:['pace-score-b.test.mjs',/1: a toast counts its reading time/],T19:['pace-score-b.test.mjs',/5 \(class\): every finale HUD warning/],
+ T15:['pace-score-b.test.mjs',/4: the poise label/],T16:['pace-score-b.test.mjs',/2: a newer centre line/],T17:['pace-score-b.test.mjs',/3: the wind-up lasts/],T18:['pace-score-b.test.mjs',/1: a toast counts its reading time/],T19:['pace-score-b.test.mjs',/5 \(class\): every finale HUD warning/],T20:['pace-keeper.test.mjs',/T20a: every timed text slot goes through the one keeper/],
  H1:['pace-battle.test.mjs',/T11\/H1/],H2:['pace-rows.test.mjs',/H2: tutorial pages/],H3:['pace-rows.test.mjs',/H3: action-bound hints/],H4:['pace-rows.test.mjs',/H4: persistent battle hint/],
  H5:['pace-rows.test.mjs',/H5: quest card/],'C1-a':['pace-battle.test.mjs',/P1: the W3 RISK/],'C1-b':['pace-battle.test.mjs',/P2\/P3: the finish pick/],
  'C1-c':['pace-battle.test.mjs',/T2\/R3: a rising lunge banner/],'C1-d':['pace-rows.test.mjs',/C1-d: skill names/],'C1-e':['pace-rows.test.mjs',/C1-e: choice cards/],
