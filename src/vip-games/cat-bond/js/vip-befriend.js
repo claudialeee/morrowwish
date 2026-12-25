@@ -128,7 +128,7 @@ P.resolveHit=function(target,side,skill,...a){const r=resolveHit?resolveHit.call
 // Dodging a swipe that is about to land counts as the close dodge the steer line names (director rev 148 item 6).
 const dodge=P.dodge;
 P.dodge=function(f,...a){const me=this.me?.(),who=f||me,before=this.perfectDodges||0;
- // Exactly the 「！」 cue's condition (battle.js draw): a telegraph, or a swipe wind-up 0 < swipeCd < 0.7 within 170 px.
+ // Exactly the 「！」 cue's condition (battle.js draw): a telegraph, or a swipe wind-up 0 < swipeCd < 1.0 within 170 px.
  const threat=who&&who===me&&typeof this.warnCue==='function'&&(this.enemies||[]).some(e=>this.warnCue(e,who));
  // Plan rev 5 §1 move 2 (copy only): a dodge at a 「！」 is graded with a word over my cat, the same frame. 「刚好！」 is
  // the cue's last 0.25 s before the swipe lands (or the telegraph fires); any other counted dodge is 「闪开了」.
@@ -318,7 +318,7 @@ function fishChip(b){
   // Rule H2: true for every pick (a Hungry cat's Treat is a right read but costs 🐠1 and pays no +2).
   // Rule H2: no exact number here (a scared or second-try read pays 0; early Treats are free); the price is on each button.
   tip.textContent=en()?'Fish: a sharp read earns some · a Treat spends it (price on the button)':'小鱼干：读准心情能多拿 · 喂鱼会花掉（价格看按钮）';chip.appendChild(tip);
-  setTimeout(()=>tip.remove(),6000);}
+  setTimeout(()=>tip.remove(),Math.max(6000,window.Game?.readMs?.(tip.textContent)||0));}   // A3: at least its reading time
  const n=fishNow()+(b.befriendResult&&!b.masteryChallenge?b.befriendResult.readFish||0:0),E=en();
  if(chip.dataset.n!==String(n)||chip.dataset.lang!==String(E)){chip.dataset.n=String(n);chip.dataset.lang=String(E);
   chip.querySelector('.bf-n').textContent=String(n);chip.setAttribute('aria-label',(E?'Fish: ':'小鱼干：')+n);}

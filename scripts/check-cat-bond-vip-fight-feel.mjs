@@ -219,7 +219,7 @@ function play(policy, secs = 15, rangeGap = 80, f1 = false) {
   const css = fs.readFileSync(DIR + 'css/style.css', 'utf8');
   check(/html\.cb-f1-attack-only #mv-basic,html\.cb-f1-attack-only #mv-q,html\.cb-f1-attack-only #mv-e,html\.cb-f1-attack-only #ult-btn,html\.cb-f1-attack-only #ult-wrap\{visibility:hidden!important;pointer-events:none!important\}/.test(css), 'the CSS hides #mv-basic (毛球出击), #mv-q, #mv-e, #ult-btn and #ult-wrap (not dimmed) under that class');
   check(/html\.cb-f1-attack-only #battle-ui \.move-bar\{pointer-events:none!important\}/.test(css) && /#mv-lock,html\.cb-f1-attack-only #battle-ui \.move-bar>#mv-dodge\{pointer-events:auto!important\}/.test(css), 'fight 1: touches on the hidden cells pass through the bar to the canvas (attack); Lock and Dodge stay tappable');
-  check(/vip3-day14a-20261224/.test(fs.readFileSync(DIR + 'index.html', 'utf8')), 'the cache tag is bumped to vip3-day14a');
+  check(/battle\.js\?v=vip3-pace-20261225/.test(fs.readFileSync(DIR + 'index.html', 'utf8')), 'the battle.js cache tag is bumped (vip3-day14a, then vip3-pace for the human-pace timing)');
   const me = b.me(); me.cd.q = 0; me.cd.e = 0; b.ultCd = 0;
   check(b.skillQ() === false && b.skillE() === false && b.ultimate() === false && me.cd.q === 0 && me.cd.e === 0, 'fight 1: Q, E and R (keys or buttons) do nothing; no cooldown starts');
   check(b.coach.steps.every(st => !st.hl || !/^mv-(basic|q|e)$|^ult-btn$/.test(st.hl)), `fight 1's coach points at no hidden button (${b.coach.steps.map(st => st.key + ':' + st.hl).join(', ')})`);
@@ -588,9 +588,9 @@ for (const when of ['before', 'after']) {
   me.x = e.x - 60; me.y = e.y; e.swipeCd = 0; e._idleT = 0;
   let o0 = e._opens || 0, done = false, dodged = false;
   for (let k = 0; k < 240 && !done; k++) {
-    if (!dodged && when === 'before' && e.swipeCd > 0.7 && e.swipeCd < 1.0) { me.dodgeCd = 0; dodged = b.dodge(me) !== false; }
+    if (!dodged && when === 'before' && e.swipeCd > 1.0 && e.swipeCd < 1.3) { me.dodgeCd = 0; dodged = b.dodge(me) !== false; }
     if (!dodged && when === 'after' && e.swipeCd > 0 && e.swipeCd < 0.5) { me.dodgeCd = 0; dodged = b.dodge(me) !== false; }
-    if (!dodged && when === 'before' && e.swipeCd <= 0) e.swipeCd = 1.0;   // arm a wind-up that has 0.3 s of quiet before its 「！」
+    if (!dodged && when === 'before' && e.swipeCd <= 0) e.swipeCd = 1.3;   // arm a wind-up that has 0.3 s of quiet before its 「！」 (the 「！」 is the last 1.0 s, human pace C2)
     const s0 = e._f1Strikes || 0; me.x = me.dashT > 0 ? me.x : e.x - 60; me.y = e.y; b.update(1 / 60); if ((e._f1Strikes || 0) > s0 && dodged) done = true;
   }
   const ring = (e._opens || 0) > o0;

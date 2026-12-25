@@ -672,7 +672,9 @@ class Game {
       // until the player taps Start, so without this the roamers keep wandering
       // behind the dialog. A full-screen lock on encounter is the intended feel.
       const panelOpen = document.getElementById('panel')?.classList.contains('open');
-      if (!panelOpen) WorldMap.update(dt);
+      // Human pace A4: a story card (.cbs-backdrop, vip-story.js) pauses the overworld too, so nothing walks into you while you read.
+      const storyOpen = !!document.querySelector('.cbs-backdrop');
+      if (!panelOpen && !storyOpen) WorldMap.update(dt);
     }
     else if (this.scene === 'battle' && this.battle) {
       if(this.battleHelpOpen||this.battleGuide)return; // Pause while the player reads controls.
@@ -2312,7 +2314,7 @@ class Game {
       this._battleToastLong=/心情变了|Mood changed|不太对|Not quite|缩了一下|flinched|新招式|New move/.test(message);
       if(routine&&!important)return;
       const now=performance.now();
-      if(!important&&now-(this._lastCombatNoticeAt||0)<950)return;
+      if(!important&&now-(this._lastCombatNoticeAt||0)<2500)return;   // A3: a routine notice is not replaced before 2.5 s
       this._lastCombatNoticeAt=now;
       wrap.replaceChildren(); // never stack battle text across the battlefield
     }
@@ -2339,7 +2341,7 @@ class Game {
         if(slot?.textContent===message)return;
         if(!slot){slot=document.createElement('div');slot.className='card-toast';slot.setAttribute('role','status');
           const close=card.querySelector(':scope > .card-close');close?close.after(slot):card.prepend(slot);}
-        slot.textContent=message;clearTimeout(this._cardToastT);this._cardToastT=setTimeout(()=>{slot.remove();window.UI?.fitResultCard?.();},2800);   // refit from scratch once it goes
+        slot.textContent=message;clearTimeout(this._cardToastT);this._cardToastT=setTimeout(()=>{slot.remove();window.UI?.fitResultCard?.();},Game.readMs(message));   // A3 reading time   // refit from scratch once it goes
         window.UI?.fitResultCard?.(true);   // C #021/#057: the toast takes room from the result card's body
         wrap.replaceChildren();return;}}
     // One toast at a time everywhere, and a repeat of the one on screen is dropped (stranger at 0546cf38: stacked hints).
@@ -2350,9 +2352,22 @@ class Game {
     if(!battle){this.placeYardToast(wrap);requestAnimationFrame(()=>this.placeYardToast(wrap));setTimeout(()=>this.placeYardToast(wrap),350);}
     if(battle)this.placeBattleToast(wrap);
     const long=battle&&this._battleToastLong;this._battleToastLong=false;
-    setTimeout(()=>{if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},battle?(long?2400:850):1600);
-    setTimeout(()=>el.remove(),battle?(long?2800:1250):2100);
+    // Human pace (SPEC-human-pace A3/C1): a notice stays its reading time, max(2.5 s, 1 s + chars/6 s) in zh or
+    // max(2.5 s, 1 s + words/3 s) in en. A battle notice the next pick depends on (mood changed, not quite, flinched,
+    // new move) does not time out while the fight runs: it stays its reading time and then until the player has acted
+    // on it (a tap or key in the battle after it showed), the next battle notice replaces it, or the fight ends.
+    if(long){el.dataset.untilActed='1';const t0=performance.now(),need=Game.readMs(message);let acted=false;
+      const act=()=>{if(performance.now()-t0>500)acted=true;};document.addEventListener('pointerdown',act,true);document.addEventListener('keydown',act,true);
+      const gone=()=>{if(!el.isConnected||this.scene!=='battle'||(acted&&performance.now()-t0>=need)){el.remove();document.removeEventListener('pointerdown',act,true);document.removeEventListener('keydown',act,true);return;}setTimeout(gone,250);};
+      setTimeout(gone,need);return;}
+    const ms=Game.readMs(message);
+    setTimeout(()=>{if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},ms-400);
+    setTimeout(()=>el.remove(),ms);
   }
 }
 
+// SPEC-human-pace A3: how long a notice that hides on its own stays (ms). Emoji and punctuation are not read.
+Game.readMs=function(text){const t=String(text??'').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim();
+  if(/[\u3400-\u9fff]/.test(t)){const n=(t.match(/[\u3400-\u9fff\w]/g)||[]).length;return Math.round(Math.max(2500,1000+n/6*1000));}
+  const w=t.split(/\s+/).filter(x=>/\w/.test(x)).length;return Math.round(Math.max(2500,1000+w/3*1000));};
 window.Game = Game;
