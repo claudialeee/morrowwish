@@ -413,6 +413,7 @@ await import('./test-pawsibly-vip-act.mjs');
 await import('./test-pawsibly-vip-tap.mjs');
 await import('./test-pawsibly-vip-tutorial.mjs');
 await import('./test-pawsibly-vip-pace.mjs');
+await import('./test-pawsibly-vip-bugs.mjs');
 await import('./check-cat-bond.mjs');
 await import('./check-cat-bond-host.mjs');
 await import('./check-cat-bond-map-return.mjs');
