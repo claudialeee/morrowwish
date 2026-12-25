@@ -354,9 +354,12 @@ function fishChip(b){
  // Scorer B at aa40dfaba (the steer left after 0.06-2.37 s in auto fights): a battle notice used to hide it at once
  // (style.css: a notice takes the steer line's place). Now the steer keeps its reading time first (.bs-reading: a notice
  // waits, a ⚠️ shows beside it), and a steer that comes back after a notice or the befriend card covered it starts a
- // new reading time.
+ // new reading time. While battle notices still wait in the queue it stays covered (.bs-covered), so a waiting notice
+ // is not held up again by a steer that has already been read.
  if(steer){const need=window.Game?.readMs?.(steer.textContent)||2500;
-  const covered=!steer.hidden&&(!!document.querySelector?.('#cb-befriend')||(!!document.querySelector?.('#toasts .toast-battle')&&!steer.classList?.contains?.('bs-reading')));
+  const queued=(b.game?._toastQ||[]).some(x=>x&&x.battle),wasReading=!!steer.classList?.contains?.('bs-reading')&&(steer._readEnd||0)>steerNow;
+  const covered=!steer.hidden&&(!!document.querySelector?.('#cb-befriend')||((queued||!!document.querySelector?.('#toasts .toast-battle'))&&!wasReading));
+  steer.classList?.toggle?.('bs-covered',covered);
   if(steer._covered&&!covered&&!steer.hidden)steer._shownAt=steerNow;
   steer._covered=covered;
   const reading=!steer.hidden&&!covered&&steerNow-(steer._shownAt||0)<need;

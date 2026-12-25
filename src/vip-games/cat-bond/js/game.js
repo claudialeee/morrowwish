@@ -2361,7 +2361,7 @@ class Game {
       // A ⚠️ telegraph never waits (it must show before its hit): beside the line on screen, or in place of the oldest
       // line that is not a telegraph when two are up.
       // The mood steer line inside its reading time counts as a line on screen too (scorer B at aa40dfaba).
-      const steerEl=document.getElementById('battle-steer'),steerReading=!!steerEl&&!steerEl.hidden&&!!steerEl.classList?.contains('bs-reading');
+      const steerEl=document.getElementById('battle-steer'),steerReading=!!steerEl&&!steerEl.hidden&&(steerEl._readEnd||0)>now;   // by time: a paused fight leaves the class stale
       if(live.length||steerReading){if(/⚠/.test(message)){if(live.length&&live.length+(steerReading?1:0)>=2)(live.find(t=>!/⚠/.test(t._srcText||''))||live[0]).remove();}else return this.queueToast(msg,true,!!fromQueue);}
       else wrap.replaceChildren(); // never stack battle text across the battlefield
       this._lastCombatNoticeAt=now;

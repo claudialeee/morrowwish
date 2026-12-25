@@ -5263,7 +5263,7 @@ html[lang^="zh"] #battle-ui .move.is-new::after{content:'新'}
 #panel>.card.cr-split>.cr-body{padding-bottom:14px;-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}
 /* day7 hard bar B (at most 2 instruction texts while playing): a battle notice takes the steer line's place, and the
    befriend card is the only text while it is open. */
-body:has(#toasts .toast-battle) #battle-steer:not(.bs-reading){visibility:hidden}   /* the steer keeps its reading time first (vip-befriend .bs-reading) */
+body:has(#toasts .toast-battle) #battle-steer:not(.bs-reading),#battle-steer.bs-covered{visibility:hidden}   /* the steer keeps its reading time first (vip-befriend .bs-reading); covered while notices wait */
 body:has(#cb-befriend) #battle-steer,body:has(#cb-befriend) #battle-coach-card,body:has(#cb-befriend) #toasts .toast-battle{visibility:hidden}
 /* C RETURN c5a5e4dd item 1 (PA list): fight 1 teaches attack only. 毛球出击, the two skills, the Ultimate button and its
    meter are hidden (not dimmed); holding the right side (touch) or left-click attacks. Grid cells are kept, so Lock and

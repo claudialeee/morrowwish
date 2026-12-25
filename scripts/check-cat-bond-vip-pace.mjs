@@ -83,9 +83,9 @@ ok(/const shownText=!localized&&currentLocale\(\)==='en'&&window\.CatBondI18n\?\
 ok(/if\(onScreen\(\)\)shown\+=now-last;/.test(game) && /checkVisibility\(\{opacityProperty:true,visibilityProperty:true\}\)/.test(game) && /if\(shown>=need\)\{el\.style\.transition='opacity \.4s';el\.style\.opacity='0';/.test(game),
   'A3: a notice\'s reading time counts only while it is on screen and the fade-out comes after it (Perfect! It trusts you 1.6 s under the befriend card; map toast 2.18 s)');
 ok(/if\(now-born>need\+6000\)\{el\.remove\(\);return;\}/.test(game), 'A3: a notice hidden that long no longer holds the queue');
-ok(/body:has\(#toasts \.toast-battle\) #battle-steer:not\(\.bs-reading\)\{visibility:hidden\}/.test(css2) && /steer\.classList\?\.toggle\?\.\('bs-reading',reading\)/.test(befriend) && /if\(steer\._covered&&!covered&&!steer\.hidden\)steer\._shownAt=steerNow;/.test(befriend),
+ok(/body:has\(#toasts \.toast-battle\) #battle-steer:not\(\.bs-reading\),#battle-steer\.bs-covered\{visibility:hidden\}/.test(css2) && /steer\.classList\?\.toggle\?\.\('bs-covered',covered\)/.test(befriend) && /steer\.classList\?\.toggle\?\.\('bs-reading',reading\)/.test(befriend) && /if\(steer\._covered&&!covered&&!steer\.hidden\)steer\._shownAt=steerNow;/.test(befriend),
   'A3: a battle notice no longer hides the mood steer inside its reading time; a steer shown again after being covered gets a new reading time (0.06-2.37 s in auto fights)');
-ok(/concat\(steer\?\._readEnd\|\|0\)/.test(game), 'A3: a queued notice waits for the steer\'s reading time');
+ok(/concat\(steer\?\._readEnd\|\|0\)/.test(game) && /steerReading=!!steerEl&&!steerEl\.hidden&&\(steerEl\._readEnd\|\|0\)>now;/.test(game), 'A3: a queued notice waits for the steer\'s reading time (by its end time, so a paused fight cannot hold it)');
 ok(/function inFight\(\)\{const g=game\(\);return !!\(g&&\(g\.battle\|\|g\.scene==='battle'\)\);\}/.test(story) && /st\?\.done&&!st\.claimed&&!inFight\(\)\?/.test(story) && /function claimLetter\(\)\{\n if\(inFight\(\)\)return;/.test(story),
   'A1: no letter opens during a fight (a card never shows over a fight, so it was hidden after 0.2-0.67 s)');
 
