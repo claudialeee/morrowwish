@@ -1987,8 +1987,8 @@ hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playin
 /* human pace (SPEC A3, v2 C1/C2): every write to #coach passes here. Only the last write of a task counts (hud() writes a base line and its
    hooks overwrite it in the same frame), committed in a microtask. Off play (cards, menus) it goes straight in. In play a shown line stays
    readS(text) before a line of the same rank replaces it; a number ticking in the same line updates at once; a blank line has nothing to read.
-   Ranks: 3 the out-of-food offer (its 8 s are short), 2 a rule line (a twist, e.twistMsg), 1 an urgent line (a fish about to sulk), 0 a hint. A higher rank
-   shows at once. A rule line also stays until the player has tapped or pressed a key since it showed; while a rule line waits, its twist is
+   Ranks: 3 the out-of-food offer (its 8 s are short), 2 a rule line (a twist, e.twistMsg), 1 an urgent line (a fish about to sulk), 0 a hint. Only the
+   offer shows at once; any other line waits its turn (the fish's bubble and countdown tag warn at once). A rule line also stays until the player has tapped or pressed a key since it showed; while a rule line waits, its twist is
    kept alive so it is not lost. */
 {const el=$('coach'),d=Object.getOwnPropertyDescriptor(Node.prototype,'textContent'),norm=t=>String(t).replace(/\d+/g,'#');let at=0,rank=0,want=null,queued=false,tm=0,act=0;
  const acted=ev=>{if(state==='playing'&&!overlay.contains(ev.target))act=performance.now();};addEventListener('pointerdown',acted,true);addEventListener('keydown',acted,true);/* a tap or key in play, not on a card */
@@ -2002,7 +2002,7 @@ hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playin
   const rk=rankOf(v);if(!cur){want=null;put(v,rk);return;}
   if(norm(v)===norm(cur)){want=null;d.set.call(el,v);rank=Math.max(rank,rk);return;}
   const now=performance.now(),left=at+readS(cur)*1000-now;
-  if(rk>rank||left<=0&&(!v||!(rank===2&&act<at&&rk<2))){want=null;put(v,rk);return;}/* a blank waits readS only */
+  if(rk===3&&rank<3||left<=0&&(!v||!(rank===2&&act<at&&rk<2))){want=null;put(v,rk);return;}/* only the out-of-food offer cuts a line short; a blank waits readS only */
   el.classList.toggle('urgent',urg);/* the shown line keeps its own colour */
   const e=G2();if(rk===2&&e&&v===e.twistMsg){const s2=Math.max(0,left)/1000+readS(v);e.twistUntil=Math.max(e.twistUntil,run.t+s2);run.intro=Math.max(run.intro||0,s2);}/* a rule waiting behind another stays alive until it has shown */
   if(!tm)tm=setTimeout(()=>{tm=0;commit(true);},Math.max(left,250)+5);};
