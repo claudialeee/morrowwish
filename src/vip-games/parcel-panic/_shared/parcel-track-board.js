@@ -671,7 +671,7 @@ function createMode(api){
   const tr=nx&&nx.colour!=null?Object.values(s.trucks).find(x=>x.colour===nx.colour):null;
   if(tr&&tr.away>0&&!gDone.risk&&!guide){if(riskArm>s.t){gDone.risk=1;sim.rush();return;}riskArm=s.t+2.5;say(t().gRisk,COL[1],2.2);sfx("hold");return;}
   // A refused call never leaves the belt held under the NEXT NOW coach.
-  if(!sim.rush()){unhold("call");if(s.phase==="play"&&toCome()>0){const ci=sim.callIn?sim.callIn():0;say(ci>0?t().coolN(Math.ceil(ci)):t().cool,COL[1],1.6,{cool:ci>0,ck:true});}}}
+  if(!sim.rush()){unhold("call");if(s.phase==="play"&&toCome()>0){const ci=sim.callIn?sim.callIn():0;say(ci>0?t().coolN(Math.ceil(ci)):t().cool,COL[1],Math.max(1.6,ci+1),{cool:ci>0,ck:true});}}}
  return{
   init(){
    const MS=TRACK.MAPS||[];
@@ -714,8 +714,9 @@ function createMode(api){
    maxStreak=Math.max(maxStreak,s.streak|0);
    const m=window.mwMiniStats;if(m){m.delivered=s.delivered|0;m.streak=s.streak|0;m.maxStreak=maxStreak;m.misses=s.returns|0;
     if(s.delivered>=5&&!s.returns)m.clean5=1;if(s.delivered>=10&&!s.returns)m.clean10=1;}
-   {const vis=!G().P||nowKind==="lane";for(const q of pops){if(q.lane){if(!vis)continue;q.on+=dt;if(q.hold&&q.hold()&&q.life<.1)q.life=.1;if(q.cool){const ci=sim.callIn?sim.callIn():0;q.text=ci>0?t().coolN(Math.ceil(ci)):t().coolDone;}}q.life-=dt;}
-    pops=pops.filter(q=>q.life>0);if(laneGap>0)laneGap-=dt;if(!pops.some(q=>q.lane)&&laneQ.length){if(laneWas)laneGap=.6;laneWas=false;if(laneGap<=0){let n=laneQ.shift();while(n&&n.back&&!n.hold())n=laneQ.shift();if(n)pops.push(n);}}else laneWas=pops.some(q=>q.lane);}for(const k in flash)flash[k]-=dt;if(tapFx)tapFx.life-=dt;if(lockTag)lockTag.life-=dt;
+   {const vis=!G().P||nowKind==="lane";for(const q of pops){if(q.lane){if(!vis)continue;q.on+=dt;if(q.cool){const ci=sim.callIn?sim.callIn():0;q.text=ci>0?t().coolN(Math.ceil(ci)):t().coolDone;}}q.life-=dt;if(q.lane&&q.hold&&q.hold()&&q.life<.1)q.life=.1;}
+    pops=pops.filter(q=>q.life>0);if(laneGap>0)laneGap-=dt;
+    {const h=pops.find(q=>q.lane&&q.hold&&q.hold()&&q.on>=q.min);if(h&&laneQ.length){pops=pops.filter(q=>q!==h);h.on=0;h.life=h.min+.1;h.back=true;const n=laneQ.shift();laneQ.unshift(h);pops.push(n);}} /* spec v2 C1: the held tip lends the lane to a waiting line */if(!pops.some(q=>q.lane)&&laneQ.length){if(laneWas)laneGap=.6;laneWas=false;if(laneGap<=0){let n=laneQ.shift();while(n&&n.back&&!n.hold())n=laneQ.shift();if(n)pops.push(n);}}else laneWas=pops.some(q=>q.lane);}for(const k in flash)flash[k]-=dt;if(tapFx)tapFx.life-=dt;if(lockTag)lockTag.life-=dt;
    infoT-=dt;if(infoT<=0){infoT=0.1;api.info(live(s));} // the footer keeps step with the board HUD
    if(s.phase==="done"||s.phase==="over")end();
   },
