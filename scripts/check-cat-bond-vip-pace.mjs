@@ -35,7 +35,20 @@ ok(/const word=window\.VFX\?\.isWordCallout\?\.\(text\)/.test(battle) && /const 
   'A3: a battle word floater lives its reading time and rises slowly; number floaters keep .62 s');
 ok(/this\._ultResultBanner=txt\?Math\.max\(\.9,\(window\.Game\?\.readMs\?\.\(txt\)\|\|900\)\/1000\):0; this\._ultResultText=txt; this\._ultResultColor=color;/.test(battle), 'A3: the Ultimate result banner stays its reading time and still gets its text (code review: a comment had swallowed the text)');
 ok(/findIndex\(fl=>!fl\.prio&&!fl\.word\)/.test(battle), 'A3: when the floater cap is full, numbers are dropped before words');
-ok(/if\(!important&&now-\(this\._lastCombatNoticeAt\|\|0\)<2500\)return;/.test(game), 'A3: a routine battle notice is not replaced before 2.5 s');
+ok(/if\(!fromQueue&&!important&&now-\(this\._lastCombatNoticeAt\|\|0\)<2500\)return;/.test(game), 'A3: a routine battle notice is not replaced before 2.5 s');
+// ---- PA 12-25 (scorer B NOT SHIP at cfb481ccf): no text line is cut early by a newer one; it queues or merges ----
+ok(/el\._minEnd=performance\.now\(\)\+Game\.readMs\(message\)/.test(game) && /liveToasts\(wrap\)\{/.test(game) && /queueToast\(msg,battle\)\{/.test(game) && /flushToasts\(\)\{/.test(game),
+  'A3: every toast records its reading time; a newer one waits in a queue (at most 3) until it is reached');
+ok(/if\(live\.length\)\{if\(\/⚠\/\.test\(message\)&&live\.length<2\)\{\/\* stack under it \*\/\}else return this\.queueToast\(msg,true\);\}/.test(game),
+  'A3/C2: in a fight a newer notice queues; a ⚠️ telegraph shows at once as a second line (野猫在蓄力大招！ was cut at 0.39 s)');
+ok(/if\(this\.liveToasts\(wrap\)\.length\)return this\.queueToast\(msg,false\);wrap\.replaceChildren\(\);/.test(game), 'A3: a yard or map toast is not replaced inside its reading time (开始探索「樱花林」 was cut at 0.52 s)');
+ok(/if\(slot&&\(slot\._minEnd\|\|0\)>performance\.now\(\)\)return this\.queueToast\(msg,false\);/.test(game), 'A3: the result-card notice slot is not overwritten inside its reading time');
+ok(/this\.clearToastsKeepLive\(\);/.test(game) && !/document\.getElementById\('toasts'\)\?\.replaceChildren\(\);\n\s*this\.scene = 'map';/.test(game), 'A3: going to the map shows a notice still inside its reading time again (Perfect! It trusts you completely was cut at 1.61 s)');
+ok(/steerRead=!!steer&&!steer\.hidden&&steer\._battle===b&&steerNow-\(steer\._shownAt\|\|0\)</.test(befriend) && /const hide=!want&&!steerRead;/.test(befriend), 'A3: the battle steer line (险险躲开 → 想玩) stays at least its reading time before it is swapped or hidden');
+ok(/if \(!e\._clawArmed\) \{ e\._clawArmed = true; e\.swipeCd = 1\.05; break; \}/.test(battle) && /e\.swipeCd = 1\.05; this\.vfx\.slash/.test(battle) && !/e\.swipeCd = 0\.8; this\.vfx\.slash/.test(battle),
+  'C2: the later-fight contact claw winds up 1.05 s under the 「！」 before every claw (was 0.8 s, and the first claw was instant)');
+const html = REF ? execFileSync('git', ['show', REF + ':src/vip-games/cat-bond/index.html'], { encoding: 'utf8' }) : fs.readFileSync('src/vip-games/cat-bond/index.html', 'utf8');
+ok(/html\.cb-lang-pending #intro\{visibility:hidden\}/.test(html) && /d\.classList\.add\('cb-lang-pending'\)/.test(html), 'A7: an English load never shows the Chinese title first (it was up 0.31 s)');
 // C1: decision text stays until it no longer applies
 ok(/const coachOn = !!this\.coach\?\.steps\?\.\[this\.coach\.i\]\?\.key \|\| \(!!this\.readFight && !this\._read2Done\);/.test(battle) && /this\._captureBanner = \(this\.captureReady && !this\.captureSeq && !coachOn\) \? Math\.max\(this\._captureBanner, 1\.2\)/.test(battle), 'C1: "Keep attacking to tame it!" stays while the cat can be tamed, never over a coach step (code review: it hid the fight-3 dodge line)');
 

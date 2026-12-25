@@ -132,7 +132,7 @@ class Game {
     // Clear messages from the garden encounter tutorial before navigating.
     // The global toast queue otherwise covers the exploration map and cats
     // for two seconds, despite the garden UI correctly being hidden.
-    document.getElementById('toasts')?.replaceChildren();
+    this.clearToastsKeepLive();   // human pace: a notice inside its reading time is shown again, not cut
     this.scene = 'map';
     if(this.yard?.placement){this.yard.cancelPlacement();window.UI?.updateBuildingPlacement?.();}
     document.body.classList.add('cb-exploring');
@@ -2294,7 +2294,32 @@ class Game {
     wrap.style.top=r&&r.height?Math.round(r.bottom-base.top+6)+'px':'';
   }
 
-  toast(msg) {
+  // Human pace (PA 12-25, scorer B at cfb481ccf): toasts inside their reading time, and the queue of notices waiting
+  // their turn. A queued notice shows when the one on screen reaches its reading time; it is dropped if the scene
+  // it was for is gone (a battle notice after the fight). At most 3 wait; the oldest goes first.
+  liveToasts(wrap){const now=performance.now();return [...(wrap?.querySelectorAll?.('.toast')||[])].filter(t=>(t._minEnd||0)>now);}
+  queueToast(msg,battle){
+    const q=this._toastQ||(this._toastQ=[]);const key=typeof msg==='object'?JSON.stringify(msg):String(msg);
+    if(q.some(x=>x.key===key))return;q.push({msg,battle,key});if(q.length>3)q.shift();
+    const wrap=document.getElementById('toasts'),slot=document.querySelector('#panel.open .card > .card-toast');
+    const ends=[...this.liveToasts(wrap),...(slot?[slot]:[])].map(t=>t._minEnd||0).filter(t=>t>performance.now());
+    const wait=Math.max(60,(ends.length?Math.min(...ends):performance.now())-performance.now()+40);
+    clearTimeout(this._toastQT);this._toastQT=setTimeout(()=>this.flushToasts(),wait);
+  }
+  flushToasts(){
+    const q=this._toastQ||[];if(!q.length)return;const it=q.shift();
+    if(it.battle?this.scene==='battle':this.scene!=='battle')this.toast(it.msg,true);
+    if(q.length){clearTimeout(this._toastQT);this._toastQT=setTimeout(()=>this.flushToasts(),120);}
+  }
+  // A scene change clears the toast layer; a notice still inside its reading time is shown again in the new scene
+  // (in the result card's slot when a card is open) instead of being cut.
+  clearToastsKeepLive(){
+    const wrap=document.getElementById('toasts');if(!wrap)return;
+    const keep=this.liveToasts(wrap).map(t=>t.textContent).filter(Boolean);wrap.replaceChildren();
+    if(keep.length){const q=this._toastQ||(this._toastQ=[]);for(const k of keep.reverse())if(!q.some(x=>x.key===k))q.unshift({msg:k,battle:false,key:k});
+      clearTimeout(this._toastQT);this._toastQT=setTimeout(()=>this.flushToasts(),80);}
+  }
+  toast(msg,fromQueue) {
     const wrap = document.getElementById('toasts');if(!wrap)return;
     const localized=!!msg&&typeof msg==='object'&&('zh' in msg||'en' in msg);
     const currentLocale=()=>{
@@ -2314,9 +2339,14 @@ class Game {
       this._battleToastLong=/心情变了|Mood changed|不太对|Not quite|缩了一下|flinched|新招式|New move/.test(message);
       if(routine&&!important)return;
       const now=performance.now();
-      if(!important&&now-(this._lastCombatNoticeAt||0)<2500)return;   // A3: a routine notice is not replaced before 2.5 s
+      if(!fromQueue&&!important&&now-(this._lastCombatNoticeAt||0)<2500)return;   // A3: a routine notice is not replaced before 2.5 s
+      // PA 12-25 (scorer B at cfb481ccf): no text line is cut early by a newer one. A notice inside its reading time
+      // stays; the new one queues, except a ⚠️ telegraph, which shows at once as a second line (A6: at most 2).
+      const live=this.liveToasts(wrap);
+      if(live.some(t=>t.textContent===message))return;
+      if(live.length){if(/⚠/.test(message)&&live.length<2){/* stack under it */}else return this.queueToast(msg,true);}
+      else wrap.replaceChildren(); // never stack battle text across the battlefield
       this._lastCombatNoticeAt=now;
-      wrap.replaceChildren(); // never stack battle text across the battlefield
     }
     const el=document.createElement('div');
     el.className=battle?'toast toast-battle':'toast';
@@ -2339,16 +2369,17 @@ class Game {
     if(!battle){const panel=document.getElementById('panel'),card=panel?.classList.contains('open')?panel.querySelector('.card'):null;
       if(card){let slot=card.querySelector(':scope > .card-toast');
         if(slot?.textContent===message)return;
+        if(slot&&(slot._minEnd||0)>performance.now())return this.queueToast(msg,false);   // no cut before its reading time
         if(!slot){slot=document.createElement('div');slot.className='card-toast';slot.setAttribute('role','status');
           const close=card.querySelector(':scope > .card-close');close?close.after(slot):card.prepend(slot);}
-        slot.textContent=message;clearTimeout(this._cardToastT);this._cardToastT=setTimeout(()=>{slot.remove();window.UI?.fitResultCard?.();},Game.readMs(message));   // A3 reading time   // refit from scratch once it goes
+        slot.textContent=message;slot._minEnd=performance.now()+Game.readMs(message);clearTimeout(this._cardToastT);this._cardToastT=setTimeout(()=>{slot.remove();window.UI?.fitResultCard?.();},Game.readMs(message));   // A3 reading time   // refit from scratch once it goes
         window.UI?.fitResultCard?.(true);   // C #021/#057: the toast takes room from the result card's body
         wrap.replaceChildren();return;}}
     // One toast at a time everywhere, and a repeat of the one on screen is dropped (stranger at 0546cf38: stacked hints).
-    if(!battle){if(wrap.lastElementChild?.textContent===message)return;wrap.replaceChildren();}
+    if(!battle){if(wrap.lastElementChild?.textContent===message)return;if(this.liveToasts(wrap).length)return this.queueToast(msg,false);wrap.replaceChildren();}
     // Never on top of the guide banner (stranger at fe2be84e: the two stacked at the top): sit just below it.
     if(!battle)for(const k of ['top','left','right','transform','width','max-height'])wrap.style.removeProperty(k);
-    el.textContent=message;wrap.appendChild(el);
+    el.textContent=message;el._minEnd=performance.now()+Game.readMs(message);wrap.appendChild(el);
     if(!battle){this.placeYardToast(wrap);requestAnimationFrame(()=>this.placeYardToast(wrap));setTimeout(()=>this.placeYardToast(wrap),350);}
     if(battle)this.placeBattleToast(wrap);
     const long=battle&&this._battleToastLong;this._battleToastLong=false;

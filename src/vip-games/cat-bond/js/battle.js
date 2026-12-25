@@ -5338,15 +5338,22 @@ class CaptureBattle {
       } else {
       e._cueT = null; e._cueNear = false;   // supervisor day14 #4: the fight-3 cue state never outlives its block
       if (e.swipeCd > 0) e.swipeCd -= dt;
+      // Human pace C2 (PA 12-25, scorer B at cfb481ccf): the later-fight contact claw is telegraphed too. A claw lands
+      // only after a 1.05 s wind-up under the 「！」 (warnCue: 0 < swipeCd < 1.0 within 170 px): first contact starts the
+      // wind-up instead of clawing at once, and a cat that stays in contact claws every 1.05 s (was every 0.8 s).
       if (!coachHold && !(e._beamRoot>0) && e.swipeCd <= 0) {
+        let touching = false;
         for (const tf of this.team) {
           if (!tf.alive || tf.inv > 0) continue;
           if (Math.hypot(tf.x - e.x, tf.y - e.y) < (e.r || 20) + (tf.r || 20) + 8) {
+            touching = true;
+            if (!e._clawArmed) { e._clawArmed = true; e.swipeCd = 1.05; break; }   // wind up first
             this.resolveHit(tf, 'wild', { element: e.element }, e.dmg * 0.9, (e.x + tf.x) / 2, (e.y + tf.y) / 2);
-            e.swipeCd = 0.8; this.vfx.slash(tf.x, tf.y, Math.atan2(tf.y - e.y, tf.x - e.x), '#ff6b8a', 40, 0.9);
+            e.swipeCd = 1.05; this.vfx.slash(tf.x, tf.y, Math.atan2(tf.y - e.y, tf.x - e.x), '#ff6b8a', 40, 0.9);
             break;
           }
         }
+        if (!touching) e._clawArmed = false;   // the wind-up ran out with no one in reach: the next contact winds up again
       }
       }
       if (e.staggerT > 0) e.staggerT = Math.max(0, e.staggerT - dt); // 3s break window
