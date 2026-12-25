@@ -24,7 +24,7 @@ function boot({seed=null,lang='en',width=1280,height=860}={}){
  const nop=()=>{},nodes=new Map(),listeners={},saved={},texts=[];
  if(seed)saved[SAVE]=JSON.stringify(seed);
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText(t){const px=parseFloat(/(\d+)px/.exec(this.font||'')?.[1]||16);return {width:[...String(t)].reduce((a,ch)=>a+(/[\u3000-\u9fff\uff00-\uffef]/.test(ch)?px:px*.56),0)}},fillText:t=>texts.push(String(t))},{get(o,k){return o[k]??nop}});
- const rect={left:0,top:0,width:840,height:588};
+ const tallV=width<=600&&height>width*1.2,rect={left:0,top:0,width:tallV?588:840,height:tallV?840:588};/* review: a portrait board is 588 x 840 on screen */
  function element(id){const attrs={},cls=new Set();return{id,style:{setProperty:nop},cls,classList:{add:c=>cls.add(c),remove:c=>cls.delete(c),toggle:(c,on)=>{on=on===undefined?!cls.has(c):!!on;on?cls.add(c):cls.delete(c);return on},contains:c=>cls.has(c)},hidden:false,disabled:false,textContent:'',appendChild:nop,replaceChildren(...k){this.textContent=k.map(n=>n.textContent).join('')},
   setAttribute:(k,v)=>attrs[k]=String(v),getAttribute:k=>attrs[k]??null,attrs,querySelectorAll:()=>[],focus:nop,setPointerCapture:nop,
   addEventListener(type,cb){listeners[id+':'+type]=cb},getContext:()=>ctx,width:840,height:588,getBoundingClientRect:()=>rect}}
@@ -36,7 +36,7 @@ function boot({seed=null,lang='en',width=1280,height=860}={}){
   requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:()=>1,clearTimeout:nop},{timeout:2500});
  const test=window.__PAWSIBLY_TEST__;
  const ev=(x,y)=>({pointerId:1,pointerType:'touch',clientX:x,clientY:y,preventDefault:nop});
- const tap=(wx,wy)=>{const x=wx*84,y=wy*84;listeners['board:pointerdown'](ev(x,y));listeners['board:pointerup'](ev(x,y))};
+ const tap=(wx,wy)=>{const x=(tallV?wy:wx)*84,y=(tallV?wx:wy)*84;listeners['board:pointerdown'](ev(x,y));listeners['board:pointerup'](ev(x,y))};
  return {test,s:()=>test.getState(),tap,texts,nodes,el:id=>document.getElementById(id),tall:width<height,coach:()=>document.getElementById('coach').textContent};
 }
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
@@ -180,13 +180,16 @@ function scene(s,tall){const B=[],add=(who,bx,by,x0,y0,x1,y1)=>{const [sx,sy]=ta
  for(const it of s.items)add(it.state==='shelf'?'pot':'pot piece',it.x*84,it.y*84,-20,it.state==='shelf'?-46:-12,20,it.state==='shelf'?16:23);
  for(const f of [...s.fish,...(s.guard?[s.guard]:[])])if(!f.taken)add('fish',f.x*84,f.y*84,-24,-22,40,16);
  if(s.door)add('door',(s.door.x+.5)*84,(s.door.y+.5)*84,-32,-28,32,38);
+ if(s.gate&&!s.gate.open)add('gate',(s.gate.x+.5)*84,(s.gate.y+.5)*84,-36,-36,36,36);if(s.dog)add('dog',s.dog.x*84,s.dog.y*84,-32,-32,32,32);if(s.vacuum)add('vacuum',s.vacuum.x*84,s.vacuum.y*84,-32,-32,32,32);
  add('owner',s.owner.x*84,s.owner.y*84,-25,-48,25,37);add('cat',s.cat.x*84,s.cat.y*84,-36,-40,47,36);return B}
 function hits(r,B,skip=[]){return B.filter(b=>!skip.includes(b.who)&&Math.min(r.x1,b.x1)-Math.max(r.x0,b.x0)>1&&Math.min(r.y1,b.y1)-Math.max(r.y0,b.y0)>1).map(b=>b.who)}
 const inner=b=>b&&{x0:b.x0+6,y0:b.y0+6,x1:b.x1-6,y1:b.y1-6};
 function labelHits(g){const s=g.s();s.tagBox=s.lureBox=s.flapBox=s.flapBox2=s.potLabelBox=null;for(const p of s.pops)p.box=null;g.test.draw(2000+s.time*1000);
  const B=scene(s,g.tall),out=[],ck=(what,r,skip)=>{if(!r)return;const h=hits(r,B,skip);if(h.length)out.push(`${what} on ${h.join(',')}`)};
  ck('cat tag',s.tagBox);for(const p of s.pops)if(p.vis&&p.box)ck(`pop "${p.text}"`,inner(p.box));ck('x6 line',inner(s.lureBox));ck('flap line',inner(s.flapBox));ck('flap label',inner(s.flapBox2));
- if(s.potLabelBox&&s.potPick)ck('pot label',inner(s.potLabelBox),['pot']);return out}
+ if(s.potLabelBox&&s.potPick)ck('pot label',inner(s.potLabelBox),['pot']);
+ const L=[['cat tag',s.tagBox],...s.pops.filter(p=>p.vis&&p.box).map(p=>['pop',inner(p.box)]),['x6 line',inner(s.lureBox)],['flap line',inner(s.flapBox)],['flap label',inner(s.flapBox2)]].filter(x=>x[1]);
+ for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i][1],b=L[j][1];if(Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>1&&Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>1)out.push(`${L[i][0]} on ${L[j][0]}`)}return out}
 check('bug 2c (scorer C): the pop and the cat tag by a pot on the sofa sit clear of it (the S047/S052 state), and of every other sprite',()=>{
  let ran=0;for(const [w,h] of [[1280,860],[390,844],[320,700]])for(const lang of ['en','zh']){const g0=boot({seed:{act:{tut:1,unlocked:99}}});
   for(let st=0;st<g0.test.stages.length;st++){const g=boot({lang,seed:{act:{tut:1,unlocked:99}},width:w,height:h});g.test.goStage(st);const s=g.s();

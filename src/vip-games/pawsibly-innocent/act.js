@@ -358,25 +358,27 @@ function sceneBoxes(){const B=[],o=s.owner,ow=TR?588:840,add=(who,bx,by,x0,y0,x1
  for(const it of s.items)add(it,it.x*T,it.y*T,-22,it.state==="shelf"?-48:-14,22,it.state==="shelf"?18:24);
  for(const f of [...s.fish,...(s.guard?[s.guard]:[])])if(!f.taken)add(f,f.x*T,f.y*T,-26,-24,42,18);
  if(s.dog)add("dog",s.dog.x*T,s.dog.y*T,-34,-34,34,34);if(s.vacuum)add("vacuum",s.vacuum.x*T,s.vacuum.y*T,-34,-34,34,34);
- add("owner",o.x*T,o.y*T,-26,-50,26,38);add("cat",s.cat.x*T,s.cat.y*T,-38,-42,48,42);return B}
+ add("owner",o.x*T,o.y*T,-26,-50,26,38);add("cat",s.cat.x*T,s.cat.y*T,-38,-42,48,42);for(const r of s.placedL||[])B.push({who:"label",...r});return B}
 // Overlap area (px^2) of a screen rect with the scene boxes, skipping the label's own sprite (skip).
 function sceneHit(r,skip,B=sceneBoxes()){let a=0;for(const b of B){if(skip&&skip.includes(b.who))continue;const w=Math.min(r.x1,b.x1)-Math.max(r.x0,b.x0),h=Math.min(r.y1,b.y1)-Math.max(r.y0,b.y0);if(w>0&&h>0)a+=w*h}return a}
 // A text label's drawn box (labelBox less its 6 px pad); the first candidate anchor with none of it on a sprite, else the least covered.
 // A text label's drawn box (labelBox less its 6 px pad) on the first candidate anchor with none of it on a sprite; none clear:
 // the nearest clear spot on a 30 x 24 px grid round the first candidate (anywhere on the board), else the least covered.
 const LGRID=(()=>{const G=[];for(let dx=-840;dx<=840;dx+=30)for(let dy=-588;dy<=588;dy+=24)G.push([dx,dy]);return G.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b))})();
-function placeLabel(txt,font,cands,skip){const B=sceneBoxes();let best=null;const tryAt=(at,i)=>{const b=labelBox(txt,...at,font),a=sceneHit({x0:b.x0+6,y0:b.y0+6,x1:b.x1-6,y1:b.y1-6},skip,B);if(!best||a<best.a)best={at,i,a};return !a};
- for(let i=0;i<cands.length;i++)if(tryAt(cands[i],i))return best;
- const [ax,ay]=cands[0];for(const [dx,dy] of LGRID)if(tryAt(off(ax,ay,dx,dy),cands.length))return best;return best}
+function placeLabel(txt,font,cands,skip){const B=sceneBoxes();let best=null;const tryAt=(at,i)=>{const b=labelBox(txt,...at,font),r={x0:b.x0+6,y0:b.y0+6,x1:b.x1-6,y1:b.y1-6},a=sceneHit(r,skip,B);if(!best||a<best.a)best={at,i,a,r};return !a};
+ const done=()=>{s.placedL?.push(best.r);return best};
+ for(let i=0;i<cands.length;i++)if(tryAt(cands[i],i))return done();
+ const [ax,ay]=cands[0];for(const [dx,dy] of LGRID)if(tryAt(off(ax,ay,dx,dy),cands.length))return done();return done()}
 function guideTagAt(x,cy,SWd,SHd,text,offset,tint,R=0,cat=null){const h=guideFont+10;const font="800 "+guideFont+"px Nunito,system-ui";ctx.font=font;const measured=ctx.measureText(text)?.width||[...text].reduce((a,ch)=>a+(/[\u3400-\u9fff]/.test(ch)?guideFont:guideFont*.62),0);const w=Math.min(250,Math.max(56,measured+16));
  const fit=yy=>Math.max(8,Math.min(SHd-h-5,yy)),fitX=xx=>Math.max(w/2+5,Math.min(SWd-5-w/2,xx));
  const gap=(cx,yy)=>{const nx=Math.max(cx-w/2,Math.min(x,cx+w/2)),ny=Math.max(yy,Math.min(cy,yy+h));return Math.hypot(nx-x,ny-cy)};
  // Candidates: the asked side, the other side, then left and right of the anchor; the first clear of the glow ring (R) and of every
  // sprite and the wall band wins, else the least covered (scorer C: the tag sat on the pot on the sofa).
  const C=[[fitX(x),fit(cy+offset)],[fitX(x),fit(offset>=0?cy-96:cy+46)],[fitX(x-w/2-52),fit(cy-h/2)],[fitX(x+w/2+56),fit(cy-h/2)]],B=sceneBoxes();
- for(const [dx,dy] of LGRID)C.push([fitX(C[0][0]+dx),fit(C[0][1]+dy)]);/* none of the four clear: the nearest clear spot on the board */
- let pick=null;for(const [cx,yy] of C){const a=sceneHit({x0:cx-w/2,y0:yy,x1:cx+w/2,y1:yy+h},null,B),ok=!(R>0)||gap(cx,yy)>=R,c={cx,y:yy,a:a+(ok?0:1e7)};if(!c.a){pick=c;break}if(!pick||c.a<pick.a)pick=c}
- const cx=pick.cx,y=pick.y;s.tagBox={x0:cx-w/2,y0:y,x1:cx+w/2,y1:y+h};
+ let pick=null;const test=([cx,yy])=>{const a=sceneHit({x0:cx-w/2,y0:yy,x1:cx+w/2,y1:yy+h},null,B),ok=!(R>0)||gap(cx,yy)>=R,c={cx,y:yy,a:a+(ok?0:1e7)};if(!pick||c.a<pick.a)pick=c;return !c.a};
+ /* none of the four clear: the nearest clear spot on the board (review: the grid is only walked then) */
+ if(!C.some(test))LGRID.some(([dx,dy])=>test([fitX(C[0][0]+dx),fit(C[0][1]+dy)]));
+ const cx=pick.cx,y=pick.y;s.tagBox={x0:cx-w/2,y0:y,x1:cx+w/2,y1:y+h};s.placedL?.push(s.tagBox);
  round(cx-w/2,y,w,h,9,"#fffaf5f5");label(text,cx,y+guideFont+2,font,tint);}
 const ROOM_MOTIF={lounge:"☀",kitchen:"♡",laundry:"☁",bedroom:"☾",library:"✦",plants:"❀",night:"✧",final:"★"};
 let fx=[];
@@ -684,7 +686,7 @@ function landmark(p){let best=null,bd=1.6;const consider=(x,y,key)=>{const d=Mat
 function nearEvidence(){return s.items.some(it=>(it.state==="broken"||it.state==="fall")&&Math.hypot(it.x-s.cat.x,it.y-s.cat.y)<CFG.evidence)}
 // Every sighting is a new doubt, and the owner grows warier: each sighting raises the sitting rise by CFG.wary (up to CFG.waryMax x).
 function spotted(){s.sightings++;s.doubt=0;s.searched=false;s.evidenceSaid=false;s.combo=CFG.comboKeep?Math.max(1,Math.floor(s.combo*CFG.comboKeep)):1;s.clean=false;s.bang=s.time;s.pending=0;s.sitT=0;s.jumped=false;s.spot={t:s.time,place:landmark(s.cat),moving:!innocent()};s.moveLost=false;audio("spotted");s.events.push({type:"spotted",t:s.time})}
-function update(dt){if(!s)return;if(s.todo)s.todo.ck+=dt;if(s.done)return;if(s.started)s.played+=dt;if(s.tut)s.tut.ck=(s.tut.ck||0)+dt;
+function update(dt){if(!s)return;const held0=input.hold;/* R11-3: a hold released this frame still counts, so the turn line never lands on the risky line's frame */if(s.todo)s.todo.ck+=dt;if(s.done)return;if(s.started)s.played+=dt;if(s.tut)s.tut.ck=(s.tut.ck||0)+dt;
  for(const n of s.noises)n.t+=dt;s.noises=s.noises.filter(n=>n.t<1);if(s.pops.length){const p=s.pops[0];if(p.vis)p.t+=dt;else p.w=(p.w||0)+dt}s.pops=s.pops.filter(p=>p.t<p.life&&(p.w||0)<(p.life<2?1.5:6));noteFlush();
  if(s.tut&&!s.started)s.tut.nudgeT+=dt;/* a refused tap before the first move still fades (ring pulse, coach line) */
  if(!s.started)return;
@@ -712,7 +714,7 @@ function update(dt){if(!s)return;if(s.todo)s.todo.ck+=dt;if(s.done)return;if(s.s
  {const g=s.guard;if(g&&!g.taken&&!tutOn()&&Math.hypot(g.x-s.cat.x,g.y-s.cat.y)<CFG.catR+.3){if(decoyOn()){g.taken=true;if(s.note&&/^guard/.test(s.note.k))s.note=null;const pts=CFG.fish*CFG.guardMul*CFG.decoyMul*s.combo;s.score+=pts;s.got++;s.decoys++;action();
    addPop(g.x,g.y,tr("guardGot"),"#2c7753");addPop(g.x,g.y,"+"+pts);audio("fish");audio("bonus");throwStars({x:g.x-.5,y:g.y-.5},"#ffd89e");metric("cat_fish",{level:LEVEL,score:s.score});s.events.push({type:"guard",t:s.time,points:pts})}
   else if(s.time-s.guardSaid>4){s.guardSaid=s.time;s.guardSeen=true;note("guardLocked");s.arrowT=s.time;s.events.push({type:"guardLocked",t:s.time})}}}
- stepItems(dt);stepVacuum(dt);if(s.vacuum&&!s.vacSaid&&Math.hypot(s.cat.x-s.vacuum.x,s.cat.y-s.vacuum.y)<2.2){s.vacSaid=true;note("hint_vacuum")}if(!tutOn()&&!s.boxSaid&&!input.hold&&s.time-s.flapT>4&&s.played-s.tutEndT>3&&!(s.got>=CFG.need&&!shortBy())&&!noteBusy()&&!actSave().boxSeen&&s.boxes.some(b=>Math.hypot(b.x+.5-s.cat.x,b.y+.5-s.cat.y)<1.6)){s.boxSaid=true;actSave().boxSeen=1;saveGame();note("boxSee")}if(s.guard&&!s.guard.taken&&!s.guardSeen&&!tutOn()&&!decoyOn()&&!input.hold&&s.time-s.flapT>4&&Math.hypot(s.cat.x-s.guard.x,s.cat.y-s.guard.y)<3.2){s.guardSeen=true;note("guardSee");s.arrowT=s.time}stepDog(dt);stepCreaks();stepLamp(dt);stepOwner(dt);if(!actSave().turnSeen&&!tutOn()&&!input.hold&&s.started&&s.played>6&&!hidden(s.cat)&&s.played-s.tutEndT>1.5&&!noteBusy()&&s.time-s.flapT>4&&turnSoon()!==null){actSave().turnSeen=1;saveGame();note("turnSee");s.events.push({type:"turnSee",t:s.played})}if(!s.readySaid&&s.got>=CFG.need&&!shortBy()){s.readySaid=true;audio("ready");if(s.tut&&!actSave().flapSeen){actSave().flapSeen=1;saveGame();s.flapWant=true}}if(s.flapWant&&!noteBusy()){s.flapWant=false;s.flapT=s.time}
+ stepItems(dt);stepVacuum(dt);if(s.vacuum&&!s.vacSaid&&Math.hypot(s.cat.x-s.vacuum.x,s.cat.y-s.vacuum.y)<2.2){s.vacSaid=true;note("hint_vacuum")}if(!tutOn()&&!s.boxSaid&&!input.hold&&s.time-s.flapT>4&&s.played-s.tutEndT>3&&!(s.got>=CFG.need&&!shortBy())&&!noteBusy()&&!actSave().boxSeen&&s.boxes.some(b=>Math.hypot(b.x+.5-s.cat.x,b.y+.5-s.cat.y)<1.6)){s.boxSaid=true;actSave().boxSeen=1;saveGame();note("boxSee")}if(s.guard&&!s.guard.taken&&!s.guardSeen&&!tutOn()&&!decoyOn()&&!input.hold&&s.time-s.flapT>4&&Math.hypot(s.cat.x-s.guard.x,s.cat.y-s.guard.y)<3.2){s.guardSeen=true;note("guardSee");s.arrowT=s.time}stepDog(dt);stepCreaks();stepLamp(dt);stepOwner(dt);if(!actSave().turnSeen&&!tutOn()&&!input.hold&&!held0&&s.started&&s.played>6&&!hidden(s.cat)&&s.played-s.tutEndT>1.5&&!noteBusy()&&s.time-s.flapT>4&&turnSoon()!==null){actSave().turnSeen=1;saveGame();note("turnSee");s.events.push({type:"turnSee",t:s.played})}if(!s.readySaid&&s.got>=CFG.need&&!shortBy()){s.readySaid=true;audio("ready");if(s.tut&&!actSave().flapSeen){actSave().flapSeen=1;saveGame();s.flapWant=true}}if(s.flapWant&&!noteBusy()){s.flapWant=false;s.flapT=s.time}
  // Suspicion: only while seen. A sighting (seen again after 0.5 s out of view) resets the combo and gives 0.4 s to act
  // innocent; still not innocent then, even if already out of the cone, costs a one-time +30. Seen and innocent rises
  // slowly; seen and moving (after that 0.4 s) rises fast; unseen drains.
@@ -808,7 +810,7 @@ function teach(p,fn,drop,txt){if(TQ)TQ.push([p,fn,drop,txt]);else fn()}
 function teachFlush(){let q=TQ||[];TQ=null;const ct=s.done?"":coachText(),L=ct?ct.split("\n").filter(x=>x.trim()):[],n=L.length,room=Math.max(0,2-n);
  q=q.filter(e=>!(e[3]&&L.some(l=>l.includes(e[3])))||(e[2]?.(),false));
  q.sort((a,b)=>a[0]-b[0]);q.forEach((e,i)=>i<room?e[1]():e[2]?.());s.texts=n+Math.min(room,q.length)}
-function frame(time){TQ=[];
+function frame(time){TQ=[];if(s)s.placedL=[];/* review: labels placed this frame, so no label lands on another */
  // Background, floor tiles, sofas, wall band, border and door: classic drawFrame's own calls.
  const g=ctx.createLinearGradient(0,0,840,588);g.addColorStop(0,s.scene.wall);g.addColorStop(1,s.scene.floor[1]);ctx.fillStyle=g;ctx.fillRect(0,0,840,588);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const px=x*T,py=y*T;tileArt(px+T/2,py+T/2,x,y);if(s.grid[y][x]==="S")sofaDraw(px+T/2,py+T/2)}
