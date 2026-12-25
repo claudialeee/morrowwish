@@ -970,7 +970,7 @@ class YardScene {
 
     // --- rising float texts (+N, 连击) ---
     if (this.floatTexts) for (const f of this.floatTexts) {
-      ctx.save(); ctx.globalAlpha = Math.max(0, 1 - f.t);
+      ctx.save(); ctx.globalAlpha = f.word ? Math.max(0, Math.min(1, (f.life - f.t) / 0.4)) : Math.max(0, 1 - f.t);   // r21: a word fades only in its last 0.4 s
       ctx.fillStyle = f.color; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.strokeText(f.text, f.x, f.y); ctx.fillText(f.text, f.x, f.y);
       ctx.restore();
@@ -1411,7 +1411,13 @@ class YardScene {
     }
     for (const b of this.lootBubbles) { b.t += dt; b.y += Math.sin(b.t * 2) * 0.2 - 3 * dt; }
     // rising float texts (+N, 连击)
-    if (this.floatTexts) { for (const f of this.floatTexts) { f.t += dt; f.y -= 34 * dt; } this.floatTexts = this.floatTexts.filter(f => f.t < 1.1); }
+    // r21 (PA 12-25, canvas timed text): a word float stays Game.readLife; numbers keep 1.1 s. A word float does not age
+    // while the panel or a story card covers the yard.
+    if (this.floatTexts) {
+      const covered = this.floatTexts.some(f => f.word) && typeof document !== 'undefined' && !!document.querySelector?.('#panel.open,.cbs-backdrop:not([hidden])');
+      for (const f of this.floatTexts) { if (f.word && covered) continue; f.t += dt; f.y -= (f.word ? 12 : 34) * dt; }
+      this.floatTexts = this.floatTexts.filter(f => f.t < f.life);
+    }
     // 金运喵 golden-cat: rare roaming rush event (variable schedule, ~every 4-7 min)
     this._goldCd = (this._goldCd == null) ? 60 + Math.random() * 120 : this._goldCd - dt;
     // Never during the first goal (befriend the first wild cat): it competed with the tutorial (stranger at 449c9f1f).
@@ -1426,7 +1432,12 @@ class YardScene {
       if (g.x > this.game.W + 40 || g.x < -40 || g.life <= 0) this.golden = null;
     }
   }
-  spawnFloat(x, y, text, color) { if (!this.floatTexts) this.floatTexts = []; this.floatTexts.push({ x, y, text, color: color || '#fff', t: 0 }); }
+  spawnFloat(x, y, text, color) {
+    if (!this.floatTexts) this.floatTexts = [];
+    const word = !!window.VFX?.isWordCallout?.(text);
+    const life = word ? Math.max(1.1, window.Game?.readLife?.(text) || 2.8) : 1.1;   // r21: a word float stays its reading time + 0.3 s
+    this.floatTexts.push({ x, y, text, color: color || '#fff', t: 0, word, life });
+  }
   collectGolden() {
     if (!this.golden) return;
     const gx = this.golden.x, gy = this.golden.y;
