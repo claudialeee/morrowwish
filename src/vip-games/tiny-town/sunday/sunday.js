@@ -282,9 +282,9 @@ function bubble(x,y,text){const w=Math.max(44,[...text].reduce((s,c)=>s+(c.charC
 let sayAt=0,sayNeed=0,sayQ=[],sayT=0; /* pace A3 (row 27) */
 function sayRead(x){const s=String(x||""),h=(s.match(/[\u4e00-\u9fff]/g)||[]).length,w=s.split(/\s+/).filter(q=>/[A-Za-z0-9]/.test(q)).length;return h?Math.max(2500,1000+h/6*1000):Math.max(2500,1000+w/3*1000);}
 function sayShow(o){const tx=tr(o);sayEl.textContent=tx;sayEl.classList.remove("fresh");void sayEl.offsetWidth;sayEl.classList.add("fresh");sayAt=performance.now();sayNeed=sayRead(tx);}
-function pumpSay(){clearTimeout(sayT);if(!sayQ.length)return;const w=sayNeed-(performance.now()-sayAt);if(w>0){sayT=setTimeout(pumpSay,w+20);return}sayShow(sayQ.shift());if(sayQ.length)pumpSay();}
+function pumpSay(){clearTimeout(sayT);while(sayQ.length&&sayQ[0].ok&&!sayQ[0].ok())sayQ.shift();if(!sayQ.length)return;const w=sayNeed-(performance.now()-sayAt);if(w>0){sayT=setTimeout(pumpSay,w+20);return}sayShow(sayQ.shift().o);if(sayQ.length)pumpSay();}
 function say(o){sayShow(o);pumpSay();} /* the player's own action: at once */
-function sayTimed(o){sayQ.push(o);pumpSay();} /* a timer line: after the current line's reading time */
+function sayTimed(o,ok,key){if(key)sayQ=sayQ.filter(q=>q.key!==key);sayQ.push({o,ok,key});pumpSay();} /* a timer line: after the current line's reading time; ok() is checked when it shows, a newer line with the same key replaces a queued one */
 function find(id){if(S.found[id])return false;S.found[id]=T;D.found.push(id);save();SFX.moment();
   toastEl.innerHTML=`<b>✿ ${tr(TX.moment)}</b><span></span>`;toastEl.querySelector("span").textContent=tr(MOM[id][2]);toastEl.hidden=false;toastEl.classList.remove("toast");void toastEl.offsetWidth;toastEl.classList.add("toast");
   clearTimeout(find.t);{const tx=toastEl.textContent||'',han=(tx.match(/[\u4e00-\u9fff]/g)||[]).length,w=tx.split(/\s+/).filter(q=>/[A-Za-z0-9]/.test(q)).length;const nd=Math.max(2500,han?1000+han/6*1000:1000+w/3*1000),du=Math.max(3700,Math.ceil(nd/0.75));toastEl.style.animationDuration=du+'ms';find.t=later(()=>{toastEl.hidden=true;},du)} /* pace A3: the fade (from 85 %) follows the reading time */updateCount();return true;}
@@ -407,12 +407,12 @@ function toggleLie(){
   if(!state.lying){show("birds",false);catHome();svg.querySelector("#shoot").innerHTML="";say(L("You get up, stretch, and wander off. Nothing was waiting.","你起身伸了个懒腰，随便走走。没有什么在等你。"));SFX.pluck(3);return;}
   D.naps=(D.naps||0)+1;save();SFX.tune([4,2,0],.22,"sine");find("nap");
   say(night()?L("You lie in the hammock and look up. So many stars.","你躺进吊床往上看。好多星星。"):L("You flop into the hammock. The world can wait. It isn't even waiting.","你倒进吊床。世界可以等等。其实它根本没在等。"));
-  lieTimers.push(later(()=>{if(!state.lying)return;show("birds",true);SFX.chirp();sayTimed(L("Two little birds land on the hammock rope.","两只小鸟落在了吊床绳上。"));},4500));
-  lieTimers.push(later(()=>{if(!state.lying)return;catTo(18,-166,0);SFX.purr();find("buddies");sayTimed(L("The cat jumps up and naps on your belly.","猫咪跳上来，趴在你肚子上睡着了。"));},2600));
+  lieTimers.push(later(()=>{if(!state.lying)return;show("birds",true);SFX.chirp();sayTimed(L("Two little birds land on the hammock rope.","两只小鸟落在了吊床绳上。"),()=>state.lying);},4500));
+  lieTimers.push(later(()=>{if(!state.lying)return;catTo(18,-166,0);SFX.purr();find("buddies");sayTimed(L("The cat jumps up and naps on your belly.","猫咪跳上来，趴在你肚子上睡着了。"),()=>state.lying);},2600));
   const shoot=()=>{if(!state.lying)return;if(state.night){const s=svg.querySelector("#shoot");s.classList.remove("hidden");s.innerHTML=`<g data-id="star" role="button" tabindex="0" transform="translate(${rnd(640,1000).toFixed(0)} ${rnd(40,120).toFixed(0)})"><g class="streak"><path d="M0 0 l90 -30" stroke="#fffbe6" stroke-width="3" stroke-linecap="round" opacity=".7"/><circle r="6" fill="#fffbe6"/><circle r="22" fill="url(#glow)"/><rect class="hit" x="-56" y="-56" width="112" height="112"/></g></g>`;SFX.gliss();later(()=>{s.innerHTML="";},5600);}
     lieTimers.push(later(shoot,9000));};
   lieTimers.push(later(shoot,state.night?6000:9000));
-  if(state.night&&S.found.choir)lieTimers.push(later(()=>{if(!state.lying||!state.night)return;frogChoir();find("lullaby");sayTimed(L("The frogs sing you a lullaby from the pond.","青蛙们在池塘边为你唱起了摇篮曲。"));},11000));
+  if(state.night&&S.found.choir)lieTimers.push(later(()=>{if(!state.lying||!state.night)return;frogChoir();find("lullaby");sayTimed(L("The frogs sing you a lullaby from the pond.","青蛙们在池塘边为你唱起了摇篮曲。"),()=>state.lying&&state.night);},11000));
 }
 function toggleBoat(){if(state.lying)toggleLie();state.boating=!state.boating;svg.classList.toggle("boating",state.boating);SFX.wave();
   if(state.boating){find("drift");say(L("You sit in the rowboat and drift. No oars needed. No destination either.","你坐进小船，随波漂着。不用划桨，也没有目的地。"));}
@@ -443,7 +443,7 @@ function paint(){const t=state.t%1;let i=0;while(i<KF.length-2&&KF[i+1][0]<=t)i+
   setA("#sky0","stop-color",mix(A[1],B[1],k));setA("#sky1","stop-color",mix(A[2],B[2],k));
   const v=A[3]+(B[3]-A[3])*k;setA("#veil","opacity",v.toFixed(2));setA("#stars","opacity",Math.max(0,(v-.15)/.33).toFixed(2));
   const isN=v>.26;if(isN!==state.night){state.night=isN;svg.classList.toggle("night",isN);updatePad(isN?1:0);
-    if(isN){sayTimed(L("The night comes in softly. Things behave differently after dark…","夜轻轻地来了。天黑以后，大家都不太一样……"));}else sayTimed(L("Morning! A brand-new day with nothing in it.","早上好！崭新的一天，里面什么安排都没有。"));}
+    if(isN){sayTimed(L("The night comes in softly. Things behave differently after dark…","夜轻轻地来了。天黑以后，大家都不太一样……"),()=>state.night,"dn");}else sayTimed(L("Morning! A brand-new day with nothing in it.","早上好！崭新的一天，里面什么安排都没有。"),()=>!state.night,"dn");}
   const day=t<.66,p=day?t/.66:(t-.66)/.34;const x=60+960*p,y=400-330*Math.sin(Math.PI*p);setA('[data-id="sun"]',"transform",`translate(${x.toFixed(0)} ${y.toFixed(0)})`);}
 let last=performance.now();
 function loop(){const n=performance.now(),dt=Math.min(1000,n-last);last=n;
