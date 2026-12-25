@@ -5375,6 +5375,13 @@ html.cb-no-dodge #battle-ui .move-bar>#mv-dodge,html.cb-no-dodge #mv-dodge{visib
  html:not(.cb-cg) #stage #battle-ui .move-bar #mv-dodge{grid-column:1!important;grid-row:3!important}
  html:not(.cb-cg) #stage #battle-ui .move-bar #ult-btn{grid-column:2!important;grid-row:3!important}
 }
+/* 360 px and under: 4 px more per cell and 1 px side padding, so a one-word name (Photosynthesis) fits at 11 px at 320
+   (ti3 on 6aedf3e91 measured 10.5 px in an 82 px name box); the grid still starts 2 px right of the joystick. */
+@media(max-width:360px) and (pointer:coarse) and (orientation:portrait){
+ html:not(.cb-cg) #stage #battle-ui .move-bar{grid-template-columns:repeat(2,calc((100vw - 139px) / 2))!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move{padding:3px 1px!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-name{letter-spacing:-.03em}
+}
 /* "Ready to fight?" help card (scorer C at 72a0f81d0): the x was 32x32 and "practice controls first" 28 px tall; at 320
    the x sat over the header Retreat. Both are at least 40 px at every width, and on phones the card starts below the
    battle header (the x can no longer cover Retreat). */
