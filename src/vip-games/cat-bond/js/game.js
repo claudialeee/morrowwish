@@ -2314,7 +2314,7 @@ class Game {
       this._battleToastLong=/心情变了|Mood changed|不太对|Not quite|缩了一下|flinched|新招式|New move/.test(message);
       if(routine&&!important)return;
       const now=performance.now();
-      if(!important&&now-(this._lastCombatNoticeAt||0)<950)return;
+      if(!important&&now-(this._lastCombatNoticeAt||0)<2500)return;   // A3: a routine notice is not replaced before 2.5 s
       this._lastCombatNoticeAt=now;
       wrap.replaceChildren(); // never stack battle text across the battlefield
     }

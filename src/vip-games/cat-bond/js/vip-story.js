@@ -1851,7 +1851,7 @@ function playBeat(id){
   if(isLast){v.choice=pick==='a'?'corinne':'yard';endingCheck(true);}
   save();refreshAll();
   // First-play steer (PA 12-24): the title's four gameplay lines move to right after fight 1, each glossed (纽带, 觉醒, 工坊).
-  if(id==='c1_note')showPlay();
+  if(id==='c1_note')setTimeout(showPlay,CARD_GAP_MS+50);   // A5: 0.6 s of quiet before the Tips card
  }});
  save();
 }

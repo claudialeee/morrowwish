@@ -4482,7 +4482,7 @@ class CaptureBattle {
     // so a lesson-held cast shows no centre banner at all (bar B: the coach card is the one lesson line).
     if(Math.round(total)<1&&this.coach?.short&&this._coachHeldAt!=null)txt='';
     if(kos>0) txt+=(en?'   KO ×':'   收服×')+kos;
-    this._ultResultBanner=txt?Math.max(.9,(window.Game?.readMs?.(txt)||900)/1000):0;   // human pace A3: a word banner stays its reading time this._ultResultText=txt; this._ultResultColor=color;
+    this._ultResultBanner=txt?Math.max(.9,(window.Game?.readMs?.(txt)||900)/1000):0; this._ultResultText=txt; this._ultResultColor=color;   // human pace A3: a word banner stays its reading time
     // Consequence-scaled juice + cinematic pacing.
     const big=kos>=2|| (hits>=3);
     this.shakeT=Math.max(this.shakeT, big?0.75:hits>0?0.5:0.3);
@@ -4803,7 +4803,7 @@ class CaptureBattle {
     // out by the active cat's own outgoing-damage spam. (Ally hits showed no number.)
     const CAP=8;
     if(this.floaters.length>=CAP){
-      let i=this.floaters.findIndex(fl=>!fl.prio);
+      let i=this.floaters.findIndex(fl=>!fl.prio&&!fl.word);if(i<0)i=this.floaters.findIndex(fl=>!fl.prio);   // A3: numbers go before words
       this.floaters.splice(i<0?0:i,1);
     }
     const word=window.VFX?.isWordCallout?.(text)||false;   // human pace (A3): a word floater stays its reading time
@@ -5521,8 +5521,10 @@ class CaptureBattle {
       window.MorrowwishAudio?.effect?.('ready');
     }
     // Human pace C1 (PA ruling 4): "Keep attacking to tame it!" is decision text; it stays while the cat can be tamed
-    // and only fades (1.2 s) once that no longer applies. The draw still clears it when the capture starts.
-    if (this._captureBanner > 0) this._captureBanner = (this.captureReady && !this.captureSeq) ? Math.max(this._captureBanner, 1.2) : this._captureBanner - dt;
+    // and only fades (1.2 s) once that no longer applies. The draw still clears it when the capture starts. Never held
+    // while a coach step or the fight-3 read is running (code review: it hid the coach card's 「躲开这一扑」 at 1 HP).
+    const coachOn = !!this.coach?.steps?.[this.coach.i]?.key || (!!this.readFight && !this._read2Done);
+    if (this._captureBanner > 0) this._captureBanner = (this.captureReady && !this.captureSeq && !coachOn) ? Math.max(this._captureBanner, 1.2) : this._captureBanner - dt;
     if (this._ultReadyBanner > 0) this._ultReadyBanner -= dt;
     if (this._ultResultBanner > 0) this._ultResultBanner -= dt;
     if (this._stallBanner > 0) this._stallBanner -= dt;

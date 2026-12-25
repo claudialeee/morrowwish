@@ -33,9 +33,11 @@ if (wc) { const ctx = { VFX: {} }; vm.runInNewContext(wc[0], ctx); const f = ctx
 ok(/const word=VFX\.isWordCallout\(clean\)/.test(vfx) && /Math\.max\(2\.5/.test(vfx), 'A3: a vfx word callout lives at least 2.5 s (its reading time)');
 ok(/const word=window\.VFX\?\.isWordCallout\?\.\(text\)/.test(battle) && /const life=word\?Math\.max\(2\.5,/.test(battle) && /fl\.y-=\(fl\.word\?12:40\)\*floaterDt/.test(battle),
   'A3: a battle word floater lives its reading time and rises slowly; number floaters keep .62 s');
-ok(/this\._ultResultBanner=txt\?Math\.max\(\.9,\(window\.Game\?\.readMs\?\.\(txt\)/.test(battle), 'A3: the Ultimate result banner stays its reading time');
+ok(/this\._ultResultBanner=txt\?Math\.max\(\.9,\(window\.Game\?\.readMs\?\.\(txt\)\|\|900\)\/1000\):0; this\._ultResultText=txt; this\._ultResultColor=color;/.test(battle), 'A3: the Ultimate result banner stays its reading time and still gets its text (code review: a comment had swallowed the text)');
+ok(/findIndex\(fl=>!fl\.prio&&!fl\.word\)/.test(battle), 'A3: when the floater cap is full, numbers are dropped before words');
+ok(/if\(!important&&now-\(this\._lastCombatNoticeAt\|\|0\)<2500\)return;/.test(game), 'A3: a routine battle notice is not replaced before 2.5 s');
 // C1: decision text stays until it no longer applies
-ok(/this\._captureBanner = \(this\.captureReady && !this\.captureSeq\) \? Math\.max\(this\._captureBanner, 1\.2\)/.test(battle), 'C1: "Keep attacking to tame it!" stays while the cat can be tamed');
+ok(/const coachOn = !!this\.coach\?\.steps\?\.\[this\.coach\.i\]\?\.key \|\| \(!!this\.readFight && !this\._read2Done\);/.test(battle) && /this\._captureBanner = \(this\.captureReady && !this\.captureSeq && !coachOn\) \? Math\.max\(this\._captureBanner, 1\.2\)/.test(battle), 'C1: "Keep attacking to tame it!" stays while the cat can be tamed, never over a coach step (code review: it hid the fight-3 dodge line)');
 
 // ---- C2: every attack telegraphed >= 1 s; nothing faster on the first level ----
 ok(/e\.telegraph = Math\.max\(1\.0, /.test(battle), 'C2: an enemy telegraph (lunge, smash, Ultimate) is never under 1 s');
@@ -50,6 +52,7 @@ ok(/const CARD_GUARD_MS=500,CARD_GAP_MS=600/.test(story) && /const ok=\(\)=>\{if
 ok(/if\(!opts\.choice\)bd\.addEventListener\('click',ok\)/.test(story), 'C4: a tap anywhere on a Continue card advances it (a choice card waits for a choice)');
 ok(/if\(Date\.now\(\)-lastClose<CARD_GAP_MS\)return null;/.test(story) && /if\(chain\)setTimeout\(\(\)=>\{flushPos=null;flush\(\);\},CARD_GAP_MS\+50\)/.test(story),
   'A5: at least 0.6 s of quiet after a card or a result closes before the next card');
+ok(/if\(id==='c1_note'\)setTimeout\(showPlay,CARD_GAP_MS\+50\);/.test(story), 'A5: the Tips card waits 0.6 s after the c1_note card');
 ok(/panel\.addEventListener\('click',e=>\{if\(Date\.now\(\)-resAt<CARD_GUARD_MS/.test(story), 'A2: a result card ignores taps in its first 0.5 s');
 ok(/const storyOpen = !!document\.querySelector\('\.cbs-backdrop'\);\n\s*if \(!panelOpen && !storyOpen\) WorldMap\.update\(dt\);/.test(game), 'A4: the overworld pauses while a story card shows');
 ok(/function flush\(\)\{\n const g=game\(\),v=V\(\);if\(!g\|\|!v\|\|card\|\|document\.hidden\|\|g\.battle/.test(story), 'A4: no story card during a fight');
