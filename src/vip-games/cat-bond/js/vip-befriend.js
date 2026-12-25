@@ -331,7 +331,7 @@ function fishChip(b){
  const moodOnly=catches()===3,key=String(E)+(stuck?'s':'')+(sGoal?'j':'')+(moodOnly?'m':'');
  // Human pace (PA 12-25, scorer B at cfb481ccf: the line left after 0.29-1.04 s): once shown, the steer line stays at
  // least its reading time before it is swapped or hidden.
- const steerNow=typeof performance!=='undefined'?performance.now():Date.now(),steerRead=!!steer&&!steer.hidden&&steer._battle===b&&steerNow-(steer._shownAt||0)<(window.Game?.readMs?.(steer.textContent)||2500);
+ const steerNow=typeof performance!=='undefined'?performance.now():Date.now(),steerText=s=>s?.querySelector?.('.bs-full')?.textContent||s?.textContent||'',steerRead=!!steer&&!steer.hidden&&steer._battle===b&&steerNow-(steer._shownAt||0)<(window.Game?.readMs?.(steerText(steer))||2500);   // the words line, not the icon line (review: its 满 made en 7 s)
  if(want&&(!steer||steer.dataset.lang!==key)&&!steerRead){
   steer?.remove();steer=document.createElement('div');steer.id='battle-steer';steer.dataset.lang=key;steer._shownAt=steerNow;steer._battle=b;
   const ic=n=>window.CBIcons?.html?.(n,'')||'';
@@ -356,7 +356,7 @@ function fishChip(b){
  // waits, a ⚠️ shows beside it), and a steer that comes back after a notice or the befriend card covered it starts a
  // new reading time. While battle notices still wait in the queue it stays covered (.bs-covered), so a waiting notice
  // is not held up again by a steer that has already been read.
- if(steer){const need=window.Game?.readMs?.(steer.textContent)||2500;
+ if(steer){const need=window.Game?.readMs?.(steerText(steer))||2500;
   const queued=(b.game?._toastQ||[]).some(x=>x&&x.battle),wasReading=!!steer.classList?.contains?.('bs-reading')&&(steer._readEnd||0)>steerNow;
   const covered=!steer.hidden&&(!!document.querySelector?.('#cb-befriend')||((queued||!!document.querySelector?.('#toasts .toast-battle'))&&!wasReading));
   steer.classList?.toggle?.('bs-covered',covered);

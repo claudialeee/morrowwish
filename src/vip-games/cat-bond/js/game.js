@@ -132,7 +132,7 @@ class Game {
     // Clear messages from the garden encounter tutorial before navigating.
     // The global toast queue otherwise covers the exploration map and cats
     // for two seconds, despite the garden UI correctly being hidden.
-    this.clearToastsKeepLive();   // human pace: a notice inside its reading time is shown again, not cut
+    this.clearToastsKeepLive();   // PA ruling 12-25: a line inside its reading time is carried into the map, not cut
     this.scene = 'map';
     if(this.yard?.placement){this.yard.cancelPlacement();window.UI?.updateBuildingPlacement?.();}
     document.body.classList.add('cb-exploring');
@@ -1062,8 +1062,8 @@ class Game {
     document.getElementById('yard-actions').classList.add('hidden');
     document.getElementById('tabbar').classList.add('hidden');
     document.getElementById('hud').classList.add('hidden');
-    // clear any lingering yard toasts
-    document.getElementById('toasts').innerHTML = '';
+    // clear the yard toasts that are done; one still inside its reading time is carried into the fight (PA ruling 12-25)
+    this.clearToastsKeepLive();
     document.getElementById('wild-name').textContent =
       `野生 ${GameData.speciesName(wildSpecies)} · Lv.${this.battle.wildLevel} · ${wildSpecies.rarity}`;
     this.buildTeamSlots();
@@ -2323,11 +2323,19 @@ class Game {
   }
   // A scene change clears the toast layer; a notice still inside its reading time is shown again in the new scene
   // (in the result card's slot when a card is open) instead of being cut.
+  // A card that opens over a live toast takes it into its notice slot (same element, its reading time runs on).
+  carryToastsIntoCard(){
+    const wrap=document.getElementById('toasts'),card=document.querySelector('#panel.open .card');if(!wrap||!card)return;
+    for(const t of this.liveToasts(wrap)){if(card.querySelector(':scope > .card-toast'))break;
+      t.className='card-toast';t.setAttribute('role','status');for(const k of ['opacity','transition'])t.style.removeProperty(k);
+      const close=card.querySelector(':scope > .card-close');close?close.after(t):card.prepend(t);window.UI?.fitResultCard?.(true);}
+    const now=performance.now();for(const t of [...wrap.children])if(!((t._minEnd||0)>now))t.remove();   // a second live line stays where it is
+  }
+  // PA ruling 12-25 (one rule for all timed text): a phase hand-over carries a line inside its reading time. The same
+  // element stays (re-creating it would cut it for a reader), and only lines past their time are cleared.
   clearToastsKeepLive(){
-    const wrap=document.getElementById('toasts');if(!wrap)return;
-    const keep=this.liveToasts(wrap).map(t=>t._src).filter(Boolean);wrap.replaceChildren();
-    if(keep.length){const q=this._toastQ||(this._toastQ=[]);for(const m of keep.reverse()){const k=this.toastKey(m);if(!q.some(x=>x.key===k))q.unshift({msg:m,battle:false,key:k});}
-      clearTimeout(this._toastQT);this._toastQT=setTimeout(()=>this.flushToasts(),80);}
+    const wrap=document.getElementById('toasts');if(!wrap)return;const now=performance.now();
+    for(const t of [...wrap.children])if(!((t._minEnd||0)>now))t.remove();
   }
   toast(msg,fromQueue) {
     const wrap = document.getElementById('toasts');if(!wrap)return;
@@ -2390,7 +2398,7 @@ class Game {
         if(slot&&(slot._minEnd||0)>performance.now())return this.queueToast(msg,false,!!fromQueue);   // no cut before its reading time
         if(!slot){slot=document.createElement('div');slot.className='card-toast';slot.setAttribute('role','status');
           const close=card.querySelector(':scope > .card-close');close?close.after(slot):card.prepend(slot);}
-        slot.textContent=message;slot._src=msg;slot._minEnd=performance.now()+readMs+300;clearTimeout(this._cardToastT);this._cardToastT=setTimeout(()=>{slot.remove();window.UI?.fitResultCard?.();},readMs+300);   // A3 reading time   // refit from scratch once it goes
+        slot.textContent=message;slot._src=msg;Game.holdLine(slot,shownText,{fadeOut:0,done:()=>{slot.remove();window.UI?.fitResultCard?.();}});   // A3 reading time   // refit from scratch once it goes
         window.UI?.fitResultCard?.(true);   // C #021/#057: the toast takes room from the result card's body
         wrap.replaceChildren();return;}}
     // One toast at a time everywhere, and a repeat of the one on screen is dropped (stranger at 0546cf38: stacked hints).
@@ -2412,16 +2420,23 @@ class Game {
     // Scorer B at aa40dfaba (2.18-2.44 s for 2.5-3.67 s lines): the reading time counts only while the notice is on screen
     // (not under the befriend card, not inside a scene change), the 0.3 s fade-in is added to it, and the 0.4 s fade-out
     // comes after it. _minEnd moves with it, so the queue waits for the real end.
-    const need=readMs+300,born=performance.now();let shown=0,last=born;
-    const onScreen=()=>{try{return el.checkVisibility?el.checkVisibility({opacityProperty:true,visibilityProperty:true}):true;}catch(_){return true;}};
-    const step=()=>{if(!el.isConnected)return;const now=performance.now();if(onScreen())shown+=now-last;last=now;el._minEnd=now+Math.max(0,need-shown);
-      if(now-born>need+6000){el.remove();return;}   // hidden that long (the scene moved on): it no longer holds the queue
-      if(shown>=need){el.style.transition='opacity .4s';el.style.opacity='0';setTimeout(()=>el.remove(),420);return;}
-      setTimeout(step,100);};
-    setTimeout(step,100);
+    Game.holdLine(el,shownText);
   }
 }
 
+// PA ruling 12-25: the one helper every timed text line goes through (toasts in the yard, map and fight, the result
+// card's notice slot, the battle steer's reading time). A line stays on screen at least its reading time
+// (Game.readMs of the text actually shown), counted only while it is visible (not under another card, not inside a
+// scene change); the 0.3 s fade-in is added and the fade-out comes after. el._minEnd tracks the real end, so a newer
+// line queues behind it. A line kept hidden for 6 s past its time is dropped, so it never blocks the queue.
+Game.lineVisible=function(el){try{return el.checkVisibility?el.checkVisibility({opacityProperty:true,visibilityProperty:true}):true;}catch(_){return true;}};
+Game.holdLine=function(el,text,{fadeIn=300,fadeOut=400,cap=6000,done}={}){
+  const need=Game.readMs(text)+fadeIn,born=performance.now(),end=done||(()=>el.remove());let shown=0,last=born;el._minEnd=born+need;
+  const step=()=>{if(!el.isConnected)return;const now=performance.now();if(Game.lineVisible(el)&&!(typeof document!=='undefined'&&document.hidden))shown+=now-last;last=now;el._minEnd=now+Math.max(0,need-shown);
+    if(now-born>need+cap){end();return;}
+    if(shown>=need){if(fadeOut){el.style.transition='opacity '+fadeOut/1000+'s';el.style.opacity='0';setTimeout(end,fadeOut+20);}else end();return;}
+    setTimeout(step,100);};
+  setTimeout(step,100);return el;};
 // SPEC-human-pace A3: how long a notice that hides on its own stays (ms). Emoji and punctuation are not read.
 Game.readMs=function(text){const t=String(text??'').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim();
   if(/[\u3400-\u9fff]/.test(t)){const n=(t.match(/[\u3400-\u9fff\w]/g)||[]).length;return Math.round(Math.max(2500,1000+n/6*1000));}

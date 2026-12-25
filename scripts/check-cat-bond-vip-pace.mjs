@@ -22,7 +22,7 @@ ok(readMs('好') === 2500 && Math.abs(readMs(zhLong) - Math.round(1000 + (zhLong
 ok(readMs('Run') === 2500 && readMs('It ran away. Lower its spirit a bit more before you try again.') === Math.round(1000 + 13 / 3 * 1000), `A3 en: 1 word 2500 ms, 13 words ${readMs('It ran away. Lower its spirit a bit more before you try again.')} ms`);
 ok(readMs('🐟 +5 fish') >= 2500, 'A3: emoji are not counted as words, the floor still holds');
 // toasts: every toast uses the reading time; a long battle notice (it teaches an action) stays until the player acts
-ok(/const readMs=Game\.readMs\(shownText\);/.test(game) && /const need=readMs\+300,born=performance\.now\(\);/.test(game), 'A3: game.js toast() lasts the reading time of the text it shows, plus its 0.3 s fade-in');
+ok(/const readMs=Game\.readMs\(shownText\);/.test(game) && /Game\.holdLine\(el,shownText\);/.test(game), 'A3: game.js toast() holds the text it shows through Game.holdLine');
 ok(/dataset\.untilActed='1'/.test(game), 'A3: a long battle notice stays until the player acts (untilActed)');
 ok(/Math\.max\(6000,window\.Game\?\.readMs\?\.\(tip\.textContent\)\|\|0\)/.test(befriend), 'A3: the befriend tip stays at least its reading time');
 // word callouts (vfx text and battle floaters) get reading time; damage numbers keep their short life (PA ruling 4)
@@ -80,14 +80,36 @@ ok(/if \(e\._windT > 0\) return;/.test(battle) && /if \(e\._windT > 0\) e\._wind
 // ---- Scorer B NOT SHIP at aa40dfaba (score-pace-cat-bond-2): five lines ----
 const css2 = REF ? execFileSync('git', ['show', REF + ':src/vip-games/cat-bond/css/style.css'], { encoding: 'utf8', maxBuffer: 1 << 26 }) : fs.readFileSync('src/vip-games/cat-bond/css/style.css', 'utf8');
 ok(/const shownText=!localized&&currentLocale\(\)==='en'&&window\.CatBondI18n\?\.toEnglish\?/.test(game), 'A3: on an en page a zh source notice gets the English reading time (The wild cat is charging a big move! 2.4 s, needs 3.67 s)');
-ok(/if\(onScreen\(\)\)shown\+=now-last;/.test(game) && /checkVisibility\(\{opacityProperty:true,visibilityProperty:true\}\)/.test(game) && /if\(shown>=need\)\{el\.style\.transition='opacity \.4s';el\.style\.opacity='0';/.test(game),
-  'A3: a notice\'s reading time counts only while it is on screen and the fade-out comes after it (Perfect! It trusts you 1.6 s under the befriend card; map toast 2.18 s)');
-ok(/if\(now-born>need\+6000\)\{el\.remove\(\);return;\}/.test(game), 'A3: a notice hidden that long no longer holds the queue');
 ok(/body:has\(#toasts \.toast-battle\) #battle-steer:not\(\.bs-reading\),#battle-steer\.bs-covered\{visibility:hidden\}/.test(css2) && /steer\.classList\?\.toggle\?\.\('bs-covered',covered\)/.test(befriend) && /steer\.classList\?\.toggle\?\.\('bs-reading',reading\)/.test(befriend) && /if\(steer\._covered&&!covered&&!steer\.hidden\)steer\._shownAt=steerNow;/.test(befriend),
   'A3: a battle notice no longer hides the mood steer inside its reading time; a steer shown again after being covered gets a new reading time (0.06-2.37 s in auto fights)');
 ok(/concat\(steer\?\._readEnd\|\|0\)/.test(game) && /steerReading=!!steerEl&&!steerEl\.hidden&&\(steerEl\._readEnd\|\|0\)>now;/.test(game), 'A3: a queued notice waits for the steer\'s reading time (by its end time, so a paused fight cannot hold it)');
 ok(/function inFight\(\)\{const g=game\(\);return !!\(g&&\(g\.battle\|\|g\.scene==='battle'\)\);\}/.test(story) && /st\?\.done&&!st\.claimed&&!inFight\(\)\?/.test(story) && /function claimLetter\(\)\{\n if\(inFight\(\)\)return;/.test(story),
   'A1: no letter opens during a fight (a card never shows over a fight, so it was hidden after 0.2-0.67 s)');
+
+// ---- PA ruling 12-25: one helper for every timed text line (Game.holdLine), checked by behaviour on a fake clock ----
+{ const hm = /Game\.lineVisible=function[\s\S]*?\n  setTimeout\(step,100\);return el;\};\n/.exec(game);
+  ok(!!hm, 'one rule: Game.holdLine (and Game.lineVisible) exist in game.js');
+  if (hm && rm) {
+    let now = 0; const timers = []; const P = { now: () => now };
+    const ctx = { Game: {}, performance: P, setTimeout: (f, ms) => { timers.push({ at: now + ms, f }); return timers.length; } };
+    vm.runInNewContext(rm[0] + hm[0], ctx);
+    const run = until => { while (true) { timers.sort((x, y) => x.at - y.at); const t = timers[0]; if (!t || t.at > until) { now = until; return; } timers.shift(); now = t.at; t.f(); } };
+    const mk = vis => ({ isConnected: true, style: {}, vis, checkVisibility() { return this.vis(); }, remove() { this.isConnected = false; this.goneAt = now; } });
+    const text = 'The wild cat is charging a big move!', need = ctx.Game.readMs(text) + 300;   // 7 words: 3333 ms + 0.3 s fade-in
+    const a = mk(() => true); ctx.Game.holdLine(a, text); run(20000);
+    ok(a.goneAt >= need && a.goneAt <= need + 600, `holdLine: a visible line stays its reading time + fade-in (${need} ms), then fades (gone at ${a.goneAt} ms)`);
+    now = 0; timers.length = 0; const b = mk(() => now >= 1500); ctx.Game.holdLine(b, text); run(30000);
+    ok(b.goneAt >= 1500 + need, `holdLine: time under another card does not count (hidden 1.5 s, gone at ${b.goneAt} ms, needs >= ${1500 + need})`);
+    now = 0; timers.length = 0; const c = mk(() => false); ctx.Game.holdLine(c, text); run(60000);
+    ok(c.goneAt != null && c.goneAt <= need + 6200, `holdLine: a line never shown is dropped ${need}+6000 ms on, so it cannot block the queue (gone at ${c.goneAt} ms)`);
+  }
+}
+ok(/slot\.textContent=message;slot\._src=msg;Game\.holdLine\(slot,shownText,/.test(game), 'one rule: the result card\'s notice slot goes through Game.holdLine');
+ok(/clearToastsKeepLive\(\)\{\n    const wrap=document\.getElementById\('toasts'\);if\(!wrap\)return;const now=performance\.now\(\);\n    for\(const t of \[\.\.\.wrap\.children\]\)if\(!\(\(t\._minEnd\|\|0\)>now\)\)t\.remove\(\);/.test(game) && /\/\/ clear the yard toasts that are done[^\n]*\n    this\.clearToastsKeepLive\(\);/.test(game) && !/document\.getElementById\('toasts'\)\.innerHTML = '';/.test(game),
+  'hand-over: the map and a fight start carry a line inside its reading time (same element), only finished lines are cleared (开始探索 was cut at 2.18 s)');
+
+ok(/steerText=s=>s\?\.querySelector\?\.\('\.bs-full'\)\?\.textContent/.test(befriend) && /const need=window\.Game\?\.readMs\?\.\(steerText\(steer\)\)/.test(befriend), 'the steer\'s reading time is the words line (.bs-full), not the icon line too (en was 7.0 s instead of 3.67 s)');
+ok(/if\(Game\.lineVisible\(el\)&&!\(typeof document!=='undefined'&&document\.hidden\)\)shown\+=now-last;/.test(game), 'holdLine: a hidden tab does not use up reading time');
 
 // ---- Touch fix (scorer C at cfb481ccf): zh 锁定 rendered at 10 px at 320/360/390; every phone skill name is >= 11 px ----
 const css = REF ? execFileSync('git', ['show', REF + ':src/vip-games/cat-bond/css/style.css'], { encoding: 'utf8', maxBuffer: 1 << 26 }) : fs.readFileSync('src/vip-games/cat-bond/css/style.css', 'utf8');

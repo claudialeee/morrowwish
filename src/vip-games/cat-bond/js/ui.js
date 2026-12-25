@@ -2993,7 +2993,9 @@ const UI = {
   },
 
   openCapturePrep(wildSp) {
-    document.querySelectorAll('#toasts .toast').forEach(t=>t.remove()); // the card names the cat; nothing sits on its title
+    // The card names the cat, so nothing sits on its title: finished toasts go, and a line still inside its reading time
+    // moves into the card's notice slot as the same element (PA ruling 12-25: a hand-over carries the line).
+    this.game?.clearToastsKeepLive?.();requestAnimationFrame(()=>this.game?.carryToastsIntoCard?.());
     wildSp={...wildSp,encounterRoll:wildSp.encounterRoll??Math.random(),encounterRegion:'yard'};
     const cats = State.S.cats;
     const rar = GameData.RARITY[wildSp.rarity];
