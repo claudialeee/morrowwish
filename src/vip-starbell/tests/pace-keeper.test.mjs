@@ -140,6 +140,8 @@ check('T20n (PA ruling, pace-starbell-5): a cast panel cut by the fight end is s
   const cut=run(()=>{});assert.equal(cut.length,1);assert.ok(cut[0].short&&!cut[0].fightEnd,'cut short with no fight end: short');
   const won=run(w=>w.P.fightEnd({done:true,result:'win'}));assert.ok(!won[0].short,'cut by the win: not short');
   assert.equal(won[0].fightEnd.result,'win');assert.ok(won[0].fightEnd.at<=won[0].fightEnd.goneAt&&won[0].fightEnd.goneAt-won[0].fightEnd.at<=1000,'stamp at or before the panel left, logged');
+  {const w=world();const p=w.mk('div');w.body.appendChild(p);p.textContent='离开红圈！';w.P.keep(p,{slot:'finale'});w.fake.advance(300);w.P.fightEnd({done:true,result:'win'});p.remove();w.fake.advance(120);const r=w.P.textLog().find(x=>x.slot==='finale');assert.ok(r&&!r.short&&r.fightEnd,'a finale warning cut by the fight end takes the same stamp test');}
+  {const w=world();const p=w.mk('div');w.body.appendChild(p);p.textContent='离开红圈！';w.P.keep(p,{slot:'finale'});w.fake.advance(300);p.remove();w.fake.advance(120);assert.ok(w.P.textLog().find(x=>x.slot==='finale').short,'a finale warning cut with no fight end is short');}
   const notDone=run(w=>w.P.fightEnd({done:false,result:''}));assert.ok(notDone[0].short,'no stamp while the fight is not over');
   {const w=world();w.P.fightEnd({done:true,result:'win'});w.fake.advance(2000);const p=w.mk('div');w.body.appendChild(p);w.P.label(p,'风铃镇 · 铃舌兽',{slot:'castpanel'});w.fake.advance(300);p.remove();w.fake.advance(120);
     assert.ok(w.P.textLog().find(r=>r.slot==='castpanel').short,'an earlier fight end does not excuse a later panel');}
@@ -164,6 +166,7 @@ check('T20o (scorer B on pace-starbell-5: "Bell pulse incoming" up 0.20 s, then 
     assert.equal(e2.hidden,true,'a cast that just ends (released) hides its warning');}
   assert.equal(H.nextHitEnds({hitMax:6},{alive:true,hp:5,maxhp:300}),true,'shield at 5 hp, hits of 6: no new warned cast');assert.equal(H.nextHitEnds({hitMax:6},{alive:true,hp:60,maxhp:300}),false);
   assert.equal(H.nextHitEnds({},{alive:true,hp:3,maxhp:300}),true,'before any hit: 2% of max hp');
+  {const f3={},e3={alive:true,hp:300,maxhp:300};e3.hp=200;H.noteHit(f3,e3,300);assert.equal(f3.hitMax,undefined,'an Ultimate (100 of 300) is not counted');e3.hp=192;H.noteHit(f3,e3,200);assert.equal(f3.hitMax,8);e3.hp=50;assert.equal(H.nextHitEnds(f3,e3),false,'pulses go on after an Ultimate');}
   /* every cancel site in the finale resolves; the only bare f.cast=null are the releases after a full cast */
   const bare=[...fin.matchAll(/f\.cast=null/g)].map(m=>fin.slice(Math.max(0,m.index-40),m.index+12));
   for(const b of bare)assert.match(b,/const c=f\.cast;f\.cast=null|function resolveCast|f\.cast;f\.cast=null/,'bare f.cast=null outside a release: '+b);

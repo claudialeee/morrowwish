@@ -31,7 +31,7 @@
     const r=el.getBoundingClientRect(),H=window.innerHeight||1e9,Wd=window.innerWidth||1e9;if(r.width<2||r.height<2||r.bottom<=0||r.right<=0||r.top>=H||r.left>=Wd)return false;
     let o=1;for(let n=el;n&&n.nodeType===1;n=n.parentElement){const op=parseFloat(getComputedStyle(n).opacity);o*=isNaN(op)?1:op;if(o<.5)return false;}return true;};
   const rec=(e,end)=>{const input=e.input||lastInput>=e.at;
-    const ended=e.slot==='castpanel'&&e.goneAt!=null&&fe.at>=e.at&&fe.at<=e.goneAt&&e.goneAt-fe.at<=1000?{result:fe.result,at:Math.round(fe.at),goneAt:Math.round(e.goneAt)}:null;
+    const ended=(e.slot==='castpanel'||e.slot==='finale')/* PA ruling 20:3xZ: finale warnings (finwarn) take the same stamp test */&&e.goneAt!=null&&fe.at>=e.at&&fe.at<=e.goneAt&&e.goneAt-fe.at<=1000?{result:fe.result,at:Math.round(fe.at),goneAt:Math.round(e.goneAt)}:null;
     return {slot:e.slot,text:e.text,need:e.need,seen:Math.round(e.seen),carried:Math.round(e.carried),prompt:e.prompt,input,end,
     short:!e.state&&!ended&&!e.resolved&&e.seen>0&&e.seen+e.carried<e.need-60&&!(e.prompt&&input),state:!!e.state,fightEnd:ended,resolved:!!e.resolved};};/* PA ruling: a state slot follows live state and is never short */
   const fin=(e,end)=>{if(e.text&&(e.seen>0||end==='replaced'))ledger.push(rec(e,end));if(ledger.length>400)ledger.shift();};

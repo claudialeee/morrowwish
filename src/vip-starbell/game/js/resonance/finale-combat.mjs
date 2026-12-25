@@ -2,7 +2,7 @@ import {finaleBattleAsset} from "./finale-art.mjs?v=phase-paired-20261127";
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=duo-clearance-20261128";
 // Real-time finale adapter for the existing CaptureBattle; narrative state remains in the active slot.
 import {campaign} from "./campaign.mjs";
-import {REGION_KITS} from "./regional-combat.mjs?v=vip-pace-18";
+import {REGION_KITS} from "./regional-combat.mjs?v=vip-pace-19";
 import {newReplyEdge,clearReplySource,disruptReply,advanceReply,replyProof,validReplyProof,centralEchoHealth,advanceHealthReplies} from "./canon22-finale-replies.mjs";
 export const PHASES=Object.freeze({
  "finale:B-01":"battle:inward-gates",
@@ -506,7 +506,7 @@ function install(){
     ends it (nextHitEnds). (2) A cast cancelled while its warning shows is resolved, not hidden: the warning is replaced by a short
     resolution line held for its reading time (and carried over the fight end by the text keeper). */
  function nextHitEnds(f,e){return !!e&&e.alive!==false&&e.hp>0&&e.hp<=Math.max(f.hitMax||0,e.maxhp*.02);}
- function noteHit(f,e,before){const dealt=before-e.hp;if(dealt>0)f.hitMax=Math.max(f.hitMax||0,dealt);}
+ function noteHit(f,e,before){const dealt=before-e.hp;if(dealt>0&&dealt<=e.maxhp*.15)f.hitMax=Math.max(f.hitMax||0,dealt);}/* review r6 #1: an Ultimate or counter (over 15% max hp) is not the next ordinary hit, so it never stops the pulses for the rest of the fight */
  function resolveCast(f,zh,en){const c=f.cast;f.cast=null;if(c&&c._paced){const P=window.SBPace,text=tr(zh,en);f.resolve={zh,en,until:performance.now()+(P?.rt?P.rt(text):2500)+150};}}
  function resolving(f){return !!f.resolve&&performance.now()<f.resolve.until;}
  function paintWarning(f,el,text){
