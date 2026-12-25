@@ -957,7 +957,7 @@ hook('update',(dt,r)=>{const e=r.ext.growDays;if(!e||r.ended)return;
   const sw=gSwappable(r),l=L();
   if(e.outAt==null){e.outAt=r.t;if(sw.length){e.swapOffer=true;e.twistMsg=tr(l.gSwapNow,{n:G_SWAP_FOOD});e.twistUntil=r.t+8;r.intro=Math.max(r.intro||0,8);
     for(const i of sw)addPop(r.fish[i].x,r.fish[i].y-r.fish[i].size-12,tr(l.gSwapTag,{n:G_SWAP_FOOD}));sfx('aq_empty');hud();}}
-  else if(r.t-e.outAt>=(sw.length?8:1.5)){e.foodOut=true;e.swapOffer=false;r.time=Math.min(r.time,.001);}}
+  else if(r.t-e.outAt>=(sw.length?8:PACE?readS(l.gFoodOut):1.5)){/* human pace: the day ends once Out of food. could be read */e.foodOut=true;e.swapOffer=false;r.time=Math.min(r.time,.001);}}
  else{e.outAt=null;e.swapOffer=false;}
  // Late pressure: in the last 20 s, or once the order can be shown, full fish get hungry half again as fast; on the finale (cfg.finale) a last high-tide
  // wave makes every fish hungry with 15 s left. Both are told on the coach line and with a tank-wide pop.

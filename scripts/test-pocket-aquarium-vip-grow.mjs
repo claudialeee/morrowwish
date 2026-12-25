@@ -1260,7 +1260,8 @@ try{
    check("grow days: order filled but water under 70% gives 1 star (star 2 is the water), the water line says Not yet",/1 \/ 3 stars/.test(c3b)&&/Not yet★ Water 70%/.test(c3b),c3b.slice(0,160));
    await page.click("#growRetry");await page.waitForTimeout(200);await fillDay1(page);await GD(page,"setRun",{sulks:1});await ringBell(page);const c4=await ovl(page);
    check("grow days: order filled, water ok and a sulk: still a clean clear, 3 stars (no bonus on Day 1)",/3 \/ 3 stars/.test(c4)&&!errors.length,c4.slice(0,100)+" "+errors.join("|"));});
-  await sec("time to spare and water orders",async keep=>{const {ctx,page,peek}=await newPage({save:GS([1,1,1,1,1,1,1,1,1,1,1],["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"])});keep(ctx);page.setDefaultTimeout(4000);
+  await sec("time to spare and water orders",async keep=>{/* today's daily tide is marked done: its +20 lands on a date-picked day (Day 3 on some dates) and would skew the shell sums below */const td=new Date(),today=td.getFullYear()+"-"+String(td.getMonth()+1).padStart(2,"0")+"-"+String(td.getDate()).padStart(2,"0");
+   const {ctx,page,peek}=await newPage({save:GS([1,1,1,1,1,1,1,1,1,1,1],["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"],{daily:{date:today}})});keep(ctx);page.setDefaultTimeout(4000);
    const fill=async i=>{const cfg=await GD(page,"cfg",i);const p=await peek();const used=new Set();
     for(const o of cfg.order.fish){let n=o.n;for(let k=0;k<p.fish.length&&n>0;k++){if(used.has(k)||p.fish[k].kind!==["orange","green","pink"][o.type])continue;used.add(k);await GD(page,"setStage",k,o.stage);n--;}}};
    // frozen line 1: from Day 3 the bonus is a ★ fish that must grow one stage, only hungry in the second half; it pays shells, never a star

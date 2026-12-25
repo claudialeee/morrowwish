@@ -75,7 +75,7 @@ const log=p=>p.evaluate(()=>{const L=window.__paceLog;return JSON.parse(JSON.str
 // A3/A5/A6/C2 over one page's log. tag names the path; needSulk: the page idled long enough that a sulk must have been seen.
 function judge(tag,L,lang,{needSulk=false,grow=true}={}){
  const short=[];const slack=150;
- for(const r of L.pops){if(r.goneState!=="playing"||r.endState!=="playing")continue;const need=readS(r.t,lang)*1000;if(r.end-r.start-(r.paused||0)<need-slack)short.push(r.kind+" '"+r.t+"' "+Math.round(r.end-r.start)+"/"+Math.round(need));}
+ for(const r of L.pops){if(r.goneState==="paused"){short.push(r.kind+" '"+r.t+"' went while paused");continue;}if(r.goneState!=="playing"||r.endState!=="playing")continue;const need=readS(r.t,lang)*1000;if(r.end-r.start-(r.paused||0)<need-slack)short.push(r.kind+" '"+r.t+"' "+Math.round(r.end-r.start)+"/"+Math.round(need));}
  check(`${tag}: A3 every pop and banner stays its reading time (${L.pops.length} seen)`,L.pops.length>0&&!short.length,short.slice(0,6).join("; "));
  const ms=[];for(const r of L.minus){if(r.goneState!=="playing")continue;if(r.end-r.start-(r.paused||0)<2500-slack)ms.push("'"+r.t+"' "+Math.round(r.end-r.start));}
  check(`${tag}: A3 the scoop marker stays 2.5 s (${L.minus.length} seen)`,!ms.length,ms.slice(0,4).join("; "));
