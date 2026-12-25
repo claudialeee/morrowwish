@@ -70,9 +70,10 @@ body.tf-on{overflow:hidden}
 .tf-sheet.reach{animation:tfTug .5s ease-in-out infinite;box-shadow:0 0 0 calc(2px + var(--g,0)*5px) rgba(220,111,134,.75)}
 .tf-sheet.saved{transform:translateY(-10px) scale(1.06);box-shadow:0 0 0 5px #d99a14}
 .tf-sheet.stolen{opacity:.35;transform:translateY(-14px) rotate(-6deg)}
-.tf-tower{position:absolute;right:calc(7% + clamp(96px,22vmin,170px));bottom:26%;width:clamp(44px,10vmin,70px);display:flex;flex-direction:column-reverse;transform-origin:50% 100%;transition:transform .6s,opacity .5s}
-.tf-floor{height:clamp(14px,3.4vmin,22px);margin-top:-4px}
-.tf-floor .tf-art>svg{object-fit:cover}
+.tf-tower{position:absolute;right:calc(7% + clamp(96px,22vmin,170px));bottom:26%;width:clamp(56px,12vmin,90px);display:flex;flex-direction:column-reverse;transform-origin:50% 100%;transition:transform .6s,opacity .5s}
+/* her tower of copied reports: one pink sheet per floor, seen edge-on */
+.tf-floor{height:clamp(10px,2.4vmin,16px);margin-top:3px;border-radius:3px;background:#ffd6e0;box-shadow:inset 0 -3px 0 #f2b5c4}
+.tf-floor .tf-art{display:none}
 .tf-tower.wobble{animation:tfWobble .35s ease-in-out 2}
 .tf-tower.fall{transform:rotate(58deg) translateX(30%)}
 .tf-tower.gone{opacity:0}
@@ -122,7 +123,7 @@ body.tf-on{overflow:hidden}
 .tf-banner{position:absolute;left:50%;top:-50%;width:clamp(100px,24vmin,170px);height:clamp(125px,30vmin,212px);transform:translateX(-20%);transition:top .45s cubic-bezier(.6,0,.9,.4),opacity .5s;z-index:5}
 .tf-banner.fall{top:calc(72% - clamp(125px,30vmin,212px))}
 .tf-banner.gone{opacity:0}
-.tf-bt{position:absolute;left:50%;top:42%;transform:translateX(-50%);writing-mode:vertical-rl;background:transparent;box-shadow:none;color:#fff4da;font-size:20px;letter-spacing:4px}
+.tf-bt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);writing-mode:vertical-rl;background:transparent;box-shadow:none;color:#fff4da;font-size:clamp(13px,3.4vmin,20px);letter-spacing:2px;padding:0}
 .tf-root[data-lang=en] .tf-bt{writing-mode:horizontal-tb;font-size:15px;letter-spacing:0;white-space:normal;text-align:center;width:80%}
 
 /* boss P2: his words stop in front of you; pick the comeback (no clock) */
