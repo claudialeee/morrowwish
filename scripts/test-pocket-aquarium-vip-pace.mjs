@@ -103,10 +103,12 @@ try{
    await page.click("#growNext");await page.waitForTimeout(300);const c1=await cardText();
    // a real tap at 0.3 s does nothing (A2); the card is still the silhouette after 6 s untouched (A1)
    await page.locator("#growNext").click({force:true,timeout:500}).catch(()=>{});await page.waitForTimeout(6000);const c1b=await cardText();
-   await page.click("#growNext");await page.waitForTimeout(300);const c2=await cardText();await page.waitForTimeout(400);const c2b=await cardText();
+   // C4: a tap on the card itself (its title, not the button) advances it; and on the next card a tap at 0.2 s does not (the same guard)
+   await page.click("#overlay .g-tale-card .kicker");await page.waitForTimeout(200);const c2=await cardText();await page.click("#overlay .g-tale-card .kicker");await page.waitForTimeout(100);const c2a=await cardText();await page.waitForTimeout(400);const c2b=await cardText();
+   check(`${tag}: C4 a tap anywhere on the story card advances it (after the 0.5 s guard), not only CONTINUE`,c1b.sil&&c2.note&&!c2.sil&&c2a.note&&!c2a.map,JSON.stringify({c2,c2a}));
    check(`${tag}: A1/A2 story cards: CONTINUE shows, the button takes no tap in its first 0.5 s, nothing advances by itself`,
     c1.sil&&c1.dis&&c1.btn===(lang==="zh"?"继续":"CONTINUE")&&c1b.sil&&!c1b.note&&!c1b.dis&&c2.note&&c2.dis&&!c2b.dis,JSON.stringify({c1,c1b,c2,c2b}));
-   await page.click("#growNext");await page.waitForTimeout(500);
+   await page.click("#overlay .g-tale-card .kicker");await page.waitForTimeout(500);
    const d2=await startDay(page,1);
    await botPlay(page,lang,{ms:40000});
    const L1=await log(page);judge(`${tag} Day 1-2 first play`,L1,lang);

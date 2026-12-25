@@ -306,3 +306,4 @@ body.grow-ui:not(.tut-food) .foods.tray{visibility:hidden}
 /* first-play R2: on tall screens (over 640 px; shorter ones fit the tank in JS) the hidden food row takes no room in Grow play,
    so the Show button and Restart sit on screen at 390x844 and 1280x860 (the row shows again where it is taught, Day 1 step 3) */
 @media(min-height:641px){body.grow-ui:not(.tut-food) .foods.tray{display:none}}
+.g-tale-card{cursor:pointer}

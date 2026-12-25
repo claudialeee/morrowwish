@@ -244,15 +244,14 @@ let gCallEnd=0,gCallQ=[],gCallTm=0,gQuietUntil=0,gCoachShift=null,gRuleShown=nul
 /* aquarium-12: a cause pop says why a scoop was wasted or a fish sulked. A danger pop (bad), a cause pop and a tank-wide event go ahead of praise in the queue */
 function causePop(t){const l=L();return [l.gWasteFull,l.gWasteSpare,l.gStrayFed,l.gSulkCause,l.overfed].includes(t)||!!l.gMissPop&&String(t).startsWith(l.gMissPop.split('{')[0]);}
 function addPop(x,y,text,bad,wide){text=String(text??'');if(!text)return;
- if(PACE&&!wide&&run&&run.noRefill&&state!=='playing')return;/* a fish's pop raised while a day is set up (off play) never flashes on the first frame */
  const f=!wide&&run&&run.noRefill&&growPopFish?growPopFish(x,y):null,it={x,y,text,bad:!!bad,wide:!!wide,f,r0:run,hi:!!bad||!!wide||causePop(text)},now=performance.now();
  if(!PACE){if(wide&&run&&run.noRefill){const at=Math.max(now,gWideAt+1000),r0=run;gWideAt=at;if(at>now){const go=()=>{if(run!==r0||r0.ended)return;if(state==='paused'){setTimeout(go,250);return;}popShow(it);};setTimeout(go,at-now);return;}}popShow(it);return;}/* pa_pace=0: the old timing */
- if(!gCallQ.length&&now>=gCallEnd&&now>=gQuietUntil){popShow(it);return;}
+ if(!gCallQ.length&&now>=gCallEnd&&now>=gQuietUntil&&state==='playing'){popShow(it);return;}/* off play (a card is up) a pop waits for the card to go */
  gCallQ=gCallQ.filter(o=>o.text!==text);const at=it.hi?gCallQ.findIndex(o=>!o.hi):-1;if(at>=0)gCallQ.splice(at,0,it);else gCallQ.push(it);
  /* at most 2 wait: drop the newest praise, else the oldest danger (a newer one says more) */
  if(gCallQ.length>2){let k=-1;for(let i=gCallQ.length-1;i>=0;i--)if(!gCallQ[i].hi){k=i;break;}gCallQ.splice(k>=0?k:0,1);}popDrain();}
 function popDrain(){clearTimeout(gCallTm);gCallTm=0;if(!gCallQ.length)return;const now=performance.now(),at=Math.max(gCallEnd,gQuietUntil);
- if(now<at||state==='paused'){gCallTm=setTimeout(popDrain,Math.max(at-now,250)+5);return;}
+ if(now<at||state!=='playing'){gCallTm=setTimeout(popDrain,Math.max(at-now,250)+5);return;}
  const it=gCallQ.shift();if(it.r0===run&&!(run&&run.ended))popShow(it);popDrain();}
 function popShow(it){const now=performance.now(),life=PACE?readS(it.text)*1000:it.bad&&causePop(it.text)&&(it.f||it.wide&&run&&run.mode==='grow')?2200:900;/* pa_pace=0: the old 0.9 s, cause pops 2.2 s */gCallEnd=now+life+(PACE?POP_FADE:0);
  if(it.f&&growPopAt&&growPopAt(it.f,it.text,it.bad,life))return;
@@ -1522,6 +1521,8 @@ const growTaleScreen={grow:true,step:0,then:null,render(){const l=L(),st=this.st
   st===0?gSilUi('g-sil'):h('p',{class:'g-door'},h('span',{class:'small g-notice-kick'},l.gNoticeKick),h('span',{class:'g-notice'},l.gNotice)),
   h('div',{class:'actions'},h('button',{class:'play guarded',type:'button',id:'growNext',disabled:true,on:()=>{if(this.step<1){this.step++;this.render();}else this.then?.();}},l.gTaleGo))));
  const b=overlay.querySelector('#growNext');setTimeout(()=>{if(!b?.isConnected)return;b.disabled=false;b.classList.remove('guarded');b.focus?.({preventScroll:true});},500);}};/* human pace A2: no tap in a card's first 0.5 s */
+/* human pace C4: a tap anywhere on a story card advances it, like its Continue button (and with the same 0.5 s guard) */
+overlay.addEventListener('click',ev=>{if(screen!==growTaleScreen||ev.target.closest('button'))return;const b=overlay.querySelector('#growNext');if(b&&!b.disabled)b.click();});
 const gWallUi=(n,teach)=>h('p',{class:'small g-wall-line'},tr(teach?L().gWallTeach:L().gWall,{n}),h('span',{class:'g-wall','aria-hidden':'true'},...Array.from({length:12},(_,i)=>h('i',{class:i<n?'on':null}))));
 gJ3Open=r=>{const e=r.ext.growDays;if(!e||e.j3)return;const line={n:1,type:1,stage:2};r.cfg.order.fish.push(line);e.j3Line=line;r.cfg.goal+=1;r.stock+=G_J3_FOOD;r.stockMax+=G_J3_FOOD;e.filledLeft=-1;
  e.j3=true;e.j3At=r.t;const l=L();if(!r.cfg.tut){e.twistMsg=l.gMoreOrder;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);}sfx('aq_join');hud();};/* bar B: said in the coach line only, no pop */
