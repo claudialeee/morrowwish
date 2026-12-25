@@ -545,7 +545,7 @@ function install(){
   if(r.recoveryUntil&&b.t>=r.recoveryUntil){r.recoveryUntil=0;paintHud(b);}
   if(r.cast){
     if(r.kit.kind==="gale"&&r.keepsakeGaleCast!==r.cast){const direction=r.cycle%2?1:-1;for(const f of living(b)){if((f.inv||0)>0)continue;f.x=clamp(f.x+direction*22*Math.min(.05,dt),32,b.W-32);}}
-    const before=r.cast.remaining;if(r._sbPanelShows!==false||r.cast.echo)r.cast.remaining-=dt;/* scorer B pace r3: the cast clock waits while its warning waits for the label before it (paintHud) */
+    const before=r.cast.remaining;r.cast.remaining-=dt;
     if(echoTick(b,r,before))return;
     if(b.autoMode&&r.cast.remaining>0&&r.cast.remaining<=.42){const danger=living(b).filter(f=>r.cast.patterns.some(p=>inPattern(p,f))&&!(f.inv>0));for(const f of danger){if(f.dodgeCd>0||f._castRoot>0||f._beamRoot>0)continue;const reach=Math.max(35,f.speed*3*.28),angles=Array.from({length:12},(_,i)=>i*Math.PI/6);const safe=angles.find(a=>{const q={x:clamp(f.x+Math.cos(a)*reach,32,b.W-32),y:clamp(f.y+Math.sin(a)*reach,b.topMargin,b.H-b.bottomMargin)};return !r.cast.patterns.some(p=>inPattern(p,q));});if(safe!==undefined)b.dodge(f,safe);}}
     const second=Math.ceil(r.cast.remaining);if(r.hudSecond!==second){r.hudSecond=second;paintHud(b);}
@@ -554,6 +554,7 @@ function install(){
   }
   r.next-=dt*(mockPhase(b)===3?1/.75:1)*trialMod(b).pace;
   if(r.next<=0){
+   /* scorer B pace r3 (review 2 #1): the change waits: a new cast starts only once the panel label on screen has had its reading time, so its warning shows at once and the cast clock and twin-chime beat run as designed */{const sp=document.querySelector("#cb-region-combat span"),P=window.SBPace;if(sp&&P?.left&&P.shown(sp)&&P.left(sp)>0)return;}
    const t=target(b);if(!t)return;
    const master=b.libraryEncounter?.bossId==="mastery",element=r.kit.kind==="orbit"?(b.liveEnemies()[0]?.element||r.kit.element):r.kit.element,cycle=r.cycle++,warning=master?2.15:r.region==='harbor'&&window.State.difficulty()==='casual'?2.0:b.game?.isTouch?2.15:1.8;
    r.hudSecond=null;r.cast={remaining:warning,max:warning,element,patterns:master?buildMasteryPattern(b.W,b.H,b.topMargin,b.bottomMargin,cycle,element):buildPattern(r.kit.kind,b.W,b.H,b.topMargin,b.bottomMargin,t,cycle),echo:{cracked:trialCracked(b,cycle,r.region!=="harbor"&&cycle%4===3),decoy:trialDecoy(b,decoyFor(b,cycle)),chime1:0,chime2:0,tap:null,done:false,teach:0}};echoState(b).casts++;

@@ -43,14 +43,14 @@
   const uncarry=e=>{const k=e.carry;if(!k)return;e.carry=null;clearTimeout(k.t);k.c.remove();e.carried=Math.max(0,e.carried-Math.max(0,k.left-(now()-k.at)));};
   function tick(){const t=now();
     for(const e of [...kept.values()]){const dt=Math.min(200,t-e.last);e.last=t;const el=e.el,text=String(el.textContent||'');
-      if(el.isConnected&&text!==e.text){fin(e,'replaced');uncarry(e);if(!text){kept.delete(el);continue;}e.text=text;e.need=Math.max(e.min,rt(text));e.seen=0;e.carried=0;e.input=false;e.at=t;e.vis=false;}
+      if(el.isConnected&&text!==e.text){uncarry(e);fin(e,'replaced');/* review 2 #2: what the copy really used is logged */if(!text){kept.delete(el);continue;}e.text=text;e.need=Math.max(e.min,rt(text));e.seen=0;e.carried=0;e.input=false;e.at=t;e.vis=false;}
       const v=shown(el);
       if(v){if(e.carry)uncarry(e);if(e.vis)e.seen+=dt;e.vis=true;if(lastInput>=e.at)e.input=true;
         if(typeof el.getBoundingClientRect==='function'){const r=el.getBoundingClientRect(),cs=getComputedStyle(el);e.box={x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};
         e.style={font:cs.font,color:cs.color,bg:cs.backgroundColor,pad:cs.padding,rad:cs.borderRadius,sh:cs.boxShadow};}}
       else e.vis=false;
       const owed=e.need-e.seen-e.carried,answered=e.prompt&&(e.input||lastInput>=e.at);
-      if(!el.isConnected){kept.delete(el);if(owed>0&&e.seen>0&&!answered)carry(e);fin(e,'removed');continue;}
+      if(!el.isConnected){kept.delete(el);if(owed>0&&e.seen>0&&!answered&&e.hide!=='pause')carry(e);fin(e,'removed');continue;}/* review 2 #5: a HUD label removed with its fight (battle end) is not carried onto the win screen */
       /* hidden while still on the page: unread text waits (its clock is paused); read-in-part text is carried over at once,
          except a HUD slot (finale warning, cast panel, forge objective), which a cinematic hides and shows again: it pauses */
       if(!v&&owed>0&&e.seen>0&&!answered&&e.hide!=='pause')carry(e);
@@ -82,7 +82,7 @@
        so no line is cut. Every text is logged (textLog) with its need and on-screen time; a prompt (a live warning that
        waits for the player) may end early only on an input made while it was up. */
     keep(el,o){if(!el)return el;o=o||{};const text=String(el.textContent||''),had=kept.get(el);
-      if(had&&had.text!==text){fin(had,'replaced');uncarry(had);}/* review r3 #1: the old line is logged as it was (prompt, input) before the new one is set */
+      if(had&&had.text!==text){uncarry(had);fin(had,'replaced');}/* review r3 #1: the old line is logged as it was (prompt, input) before the new one is set */
       if(!text){if(had)kept.delete(el);return el;}
       const e=had&&had.text===text?had:{el,seen:0,input:false,carried:0,text,at:now(),last:now(),vis:false};
       e.slot=o.slot||e.slot||'text';e.prompt=!!o.prompt;e.min=o.min|0;e.hide=o.hide||(/^(finale|castpanel|forgeobj)$/.test(e.slot)?'pause':'carry');
