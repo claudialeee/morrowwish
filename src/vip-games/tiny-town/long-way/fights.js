@@ -206,7 +206,7 @@
       if (typeof fetch !== 'function') return;
       fetch('/tiny-town/_shared/art/slots.json?v=fights-1', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         if (!j || typeof j !== 'object') return;
-        Object.keys(j).forEach(function (k) { if (SLOT_KEY.test(k) && typeof j[k] === 'string' && SLOT_FILE.test(j[k])) SLOTS[k] = '/tiny-town/_shared/art/' + j[k]; });
+        Object.keys(j).forEach(function (k) { if (SLOT_KEY.test(k) && typeof j[k] === 'string' && SLOT_FILE.test(j[k])) SLOTS[k] = '/tiny-town/_shared/art' + '/' + j[k]; });
       }).catch(function () {});
     } catch (_) {}
   }
