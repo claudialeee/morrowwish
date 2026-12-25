@@ -239,7 +239,7 @@ const sense=f=>f.sp.sense*Math.max(.95,Math.min(1,scale))*(run.rules.shy?.5:1);
 const PACE=!(DEBUG&&q.get('pa_pace')==='0');
 const readS=t=>{t=String(t??'').trim();if(!t||!PACE)return t?.9:0;return lang==='zh'?Math.max(2.5,1+[...t.replace(/\s/g,'')].length/6):Math.max(2.5,1+t.split(/\s+/).filter(Boolean).length/3);};
 const POP_FADE=400;
-let gPlacedNow=[];/* gPlacedNow: the fish tags and pop drawn this frame (the teach labels keep off them) */
+let gPlacedNow=[],gWideAt=-1e9,gWideLive=-1e9;/* gPlacedNow: the fish tags and pop drawn this frame (the teach labels keep off them); gWideAt/gWideLive: the old 1 s wide-pop spacing, pa_pace=0 only */
 let gCallEnd=0,gCallQ=[],gCallTm=0,gQuietUntil=0,gPopShift=null;
 /* aquarium-12: a cause pop says why a scoop was wasted or a fish sulked. A danger pop (bad), a cause pop and a tank-wide event go ahead of praise in the queue */
 function causePop(t){const l=L();return [l.gWasteFull,l.gWasteSpare,l.gStrayFed,l.gSulkCause,l.overfed].includes(t)||!!l.gMissPop&&String(t).startsWith(l.gMissPop.split('{')[0]);}
