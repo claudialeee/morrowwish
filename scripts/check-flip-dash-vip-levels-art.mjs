@@ -38,8 +38,8 @@ import fs from 'node:fs';
 // rail (a boost that counts on one rail only: floor "f" or ceiling "c"; its dashes on that rail only).
 // locks beats every zoneAt turn RX0 k0 k1 (rule zones: a gravity lock drops taps; an auto-flip beat flips gravity at
 // x + k*every*speed; turn is the shared flip physics, RX0 the runner's world x at the start of a step).
-export const LEVELS_WINDOW=['mwMiniStats','addEventListener','FDVIP','FD_LEVELS','__flipDashLevels','__fdModeName'];
-export const LEVELS_NAMES=`FD_LEVELS doomAt midWay O sp up mid ok b2 stRow st idleEnd mkFrom mkTo quiet lmk lmk0 mark late flipSafeIn crashN guideOn hintOn narW bud lsee lnear lkind lshow stOn lq story nar letter hook sty narOn nz lt tgL q idleW IDLE_T byTap lab steady st FDGRAVITY_SKINS __flipDashLevels levelStart skin skins objectsView index id x y vy dir
+export const LEVELS_WINDOW=['mwMiniStats','addEventListener','FDVIP','FD_LEVELS','__flipDashLevels','__fdModeName','__fdStorySeen'];
+export const LEVELS_NAMES=`FD_LEVELS doomAt midWay O sp up mid ok b2 stRow st idleEnd mkFrom mkTo quiet lmk lmk0 mark late flipSafeIn crashN guideOn hintOn narW bud readT lineT tToast qT tBack nt pr crashLab crashT Lf hT tapIn dlg age calm hold holdT h0 dt0 narSeen VMAX_RUN cj Za match replace sh lb z0 lsee lnear lkind lshow stOn lq story nar letter hook sty narOn nz lt tgL q idleW IDLE_T byTap lab steady st FDGRAVITY_SKINS __flipDashLevels __fdStorySeen levelStart skin skins objectsView index id x y vy dir
  cleared stars got total shieldTouched boss speed boost timeLimit length objects plat wall block star laser from w dy
  period y0 y1 on off phase body glow eye trail need starsGot starsTotal time
  ceil tShow __fdModeName
