@@ -5187,7 +5187,7 @@ h2 .cb-ico-named{width:1.1em;height:1.1em}
 #panel .card.prep-first .prep-mode-line{display:none}
 /* VIP cb-8 (GAMEPLAY-PLAN addendum cb-8, lines 1, 2, 4, 6, 8): the fish chip, the price chips, the steer line, the encounter-1
    lit approach, and phone fit. No toast shows while the befriend card is open. */
-body.cb-befriend-open #toasts{visibility:hidden}
+body.cb-befriend-open #toasts .toast:not(.cb-live){visibility:hidden}   /* r9: a line still being read stays until read (PA ruling 12-25); new lines wait in the queue */
 #battle-fish{transition:opacity .2s;position:absolute;left:84px;top:calc(100% + 6px);height:44px;min-width:64px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 12px;border-radius:22px;background:#fffaf0f2;border:2px solid #e3cbb8;box-shadow:0 2px 8px #3b28461f;color:#4a3c52;font:850 17px system-ui,sans-serif;pointer-events:none;z-index:5}
 #battle-fish .bf-ico{font-size:19px}
 #battle-fish.is-pop{animation:bf-pop .5s ease-out}
@@ -5263,8 +5263,8 @@ html[lang^="zh"] #battle-ui .move.is-new::after{content:'新'}
 #panel>.card.cr-split>.cr-body{padding-bottom:14px;-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}
 /* day7 hard bar B (at most 2 instruction texts while playing): a battle notice takes the steer line's place, and the
    befriend card is the only text while it is open. */
-body:has(#toasts .toast-battle) #battle-steer:not(.bs-reading),#battle-steer.bs-covered{visibility:hidden}   /* the steer keeps its reading time first (vip-befriend .bs-reading); covered while notices wait */
-body:has(#cb-befriend) #battle-steer,body:has(#cb-befriend) #battle-coach-card,body:has(#cb-befriend) #toasts .toast-battle{visibility:hidden}
+body:has(#toasts .toast-battle) #battle-steer:not(.bs-reading):not(.cb-live),#battle-steer.bs-covered:not(.cb-live){visibility:hidden}   /* the steer keeps its reading time first (vip-befriend .bs-reading); covered while notices wait */
+body:has(#cb-befriend) #battle-steer:not(.cb-live),body:has(#cb-befriend) #battle-coach-card:not(.cb-live),body:has(#cb-befriend) #toasts .toast-battle:not(.cb-live){visibility:hidden}   /* r9: the card waits for a line still being read */
 /* C RETURN c5a5e4dd item 1 (PA list): fight 1 teaches attack only. 毛球出击, the two skills, the Ultimate button and its
    meter are hidden (not dimmed); holding the right side (touch) or left-click attacks. Grid cells are kept, so Lock and
    Dodge do not move. */

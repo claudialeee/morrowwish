@@ -39,12 +39,12 @@ ok(/if\(!fromQueue&&!important&&now-\(this\._lastCombatNoticeAt\|\|0\)<2500\)ret
 // ---- PA 12-25 (scorer B NOT SHIP at cfb481ccf): no text line is cut early by a newer one; it queues or merges ----
 ok(/el\._minEnd=performance\.now\(\)\+readMs\+300;/.test(game) && /liveToasts\(wrap\)\{/.test(game) && /queueToast\(msg,battle,front\)\{/.test(game) && /flushToasts\(\)\{/.test(game),
   'A3: every toast records its reading time; a newer one waits in a queue (at most 3) until it is reached');
-ok(/if\(live\.length\|\|steerReading\)\{if\(\/⚠\/\.test\(message\)\)\{if\(live\.length&&live\.length\+\(steerReading\?1:0\)>=2\)/.test(game) && /else return this\.queueToast\(msg,true,!!fromQueue\);\}/.test(game) && /if\(front\)q\.unshift\(it\)/.test(game) && /el\._src=msg;/.test(game) && /toastKey\(t\._src\)===key/.test(game),
-  'A3/C2: in a fight a newer notice queues oldest-first (a blocked one goes back to the head); a ⚠️ telegraph never waits; duplicates are keyed on the source text, not the translated one (野猫在蓄力大招！ was cut at 0.39 s)');
-ok(/if\(this\.liveToasts\(wrap\)\.length\)return this\.queueToast\(msg,false,!!fromQueue\);wrap\.replaceChildren\(\);/.test(game), 'A3: a yard or map toast is not replaced inside its reading time (开始探索「樱花林」 was cut at 0.52 s)');
+ok(/if\(live\.length\|\|steerReading\)\{if\(!\/⚠\/\.test\(message\)\)return this\.queueToast\(msg,true,!!fromQueue\);\}/.test(game) && !/\.remove\(\);\}else return this\.queueToast/.test(game) && /if\(front\)q\.unshift\(it\)/.test(game) && /el\._src=msg;/.test(game) && /toastKey\(t\._src\)===key/.test(game),
+  'A3/C2: in a fight a newer notice queues oldest-first (a blocked one goes back to the head); a ⚠️ telegraph never waits and never removes a line (r9); duplicates are keyed on the source text, not the translated one (野猫在蓄力大招！ was cut at 0.39 s)');
+ok(/if\(this\.liveToasts\(wrap\)\.length\)return this\.queueToast\(msg,false,!!fromQueue\);this\.clearToastsKeepLive\(\);/.test(game) && !/wrap\.replaceChildren\(\)/.test(game), 'A3: a yard or map toast is not replaced inside its reading time (开始探索「樱花林」 was cut at 0.52 s)');
 ok(/if\(slot&&\(slot\._minEnd\|\|0\)>performance\.now\(\)\)return this\.queueToast\(msg,false,!!fromQueue\);/.test(game), 'A3: the result-card notice slot is not overwritten inside its reading time');
 ok(/this\.clearToastsKeepLive\(\);/.test(game) && !/document\.getElementById\('toasts'\)\?\.replaceChildren\(\);\n\s*this\.scene = 'map';/.test(game), 'A3: going to the map shows a notice still inside its reading time again (Perfect! It trusts you completely was cut at 1.61 s)');
-ok(/steerRead=!!steer&&!steer\.hidden&&steer\._battle===b&&steerNow-\(steer\._shownAt\|\|0\)</.test(befriend) && /const hide=!want&&!steerRead;/.test(befriend), 'A3: the battle steer line (险险躲开 → 想玩) stays at least its reading time before it is swapped or hidden');
+ok(/steerRead=!!steer&&!steer\.hidden&&steer\._battle===b&&\(steer\._readShown\|\|0\)<steerNeed\(steer\)/.test(befriend) && /const hide=!want&&!steerRead;/.test(befriend), 'A3: the battle steer line (险险躲开 → 想玩) stays at least its reading time before it is swapped or hidden');
 ok(/if \(!e\._clawArmed\) \{ e\._clawArmed = true; e\.swipeCd = 1\.1; break; \}/.test(battle) && /e\.swipeCd = 1\.1; this\.vfx\.slash/.test(battle) && /e\.swipeCd > 0 && e\.swipeCd < 1\.1 &&\n/.test(battle) && !/e\.swipeCd = 0\.8; this\.vfx\.slash/.test(battle),
   'C2: the later-fight contact claw winds up 1.1 s, all of it under the 「！」 (warnCue < 1.1), before every claw (was 0.8 s, and the first claw was instant)');
 const html = REF ? execFileSync('git', ['show', REF + ':src/vip-games/cat-bond/index.html'], { encoding: 'utf8' }) : fs.readFileSync('src/vip-games/cat-bond/index.html', 'utf8');
@@ -80,36 +80,67 @@ ok(/if \(e\._windT > 0\) return;/.test(battle) && /if \(e\._windT > 0\) e\._wind
 // ---- Scorer B NOT SHIP at aa40dfaba (score-pace-cat-bond-2): five lines ----
 const css2 = REF ? execFileSync('git', ['show', REF + ':src/vip-games/cat-bond/css/style.css'], { encoding: 'utf8', maxBuffer: 1 << 26 }) : fs.readFileSync('src/vip-games/cat-bond/css/style.css', 'utf8');
 ok(/const shownText=!localized&&currentLocale\(\)==='en'&&window\.CatBondI18n\?\.toEnglish\?/.test(game), 'A3: on an en page a zh source notice gets the English reading time (The wild cat is charging a big move! 2.4 s, needs 3.67 s)');
-ok(/body:has\(#toasts \.toast-battle\) #battle-steer:not\(\.bs-reading\),#battle-steer\.bs-covered\{visibility:hidden\}/.test(css2) && /steer\.classList\?\.toggle\?\.\('bs-covered',covered\)/.test(befriend) && /steer\.classList\?\.toggle\?\.\('bs-reading',reading\)/.test(befriend) && /if\(steer\._covered&&!covered&&!steer\.hidden\)steer\._shownAt=steerNow;/.test(befriend),
+ok(/body:has\(#toasts \.toast-battle\) #battle-steer:not\(\.bs-reading\):not\(\.cb-live\),#battle-steer\.bs-covered:not\(\.cb-live\)\{visibility:hidden\}/.test(css2) && /steer\.classList\?\.toggle\?\.\('bs-covered',covered\)/.test(befriend) && /steer\.classList\?\.toggle\?\.\('bs-reading',reading\);steer\.classList\?\.toggle\?\.\('cb-live',reading\)/.test(befriend) && /if\(steer\._covered&&!covered&&!steer\.hidden\)steer\._readShown=0;/.test(befriend) && /const covered=!steer\.hidden&&!live&&/.test(befriend),
   'A3: a battle notice no longer hides the mood steer inside its reading time; a steer shown again after being covered gets a new reading time (0.06-2.37 s in auto fights)');
 ok(/concat\(steer\?\._readEnd\|\|0\)/.test(game) && /steerReading=!!steerEl&&!steerEl\.hidden&&\(steerEl\._readEnd\|\|0\)>now;/.test(game), 'A3: a queued notice waits for the steer\'s reading time (by its end time, so a paused fight cannot hold it)');
 ok(/function inFight\(\)\{const g=game\(\);return !!\(g&&\(g\.battle\|\|g\.scene==='battle'\)\);\}/.test(story) && /st\?\.done&&!st\.claimed&&!inFight\(\)\?/.test(story) && /function claimLetter\(\)\{\n if\(inFight\(\)\)return;/.test(story),
   'A1: no letter opens during a fight (a card never shows over a fight, so it was hidden after 0.2-0.67 s)');
 
 // ---- PA ruling 12-25: one helper for every timed text line (Game.holdLine), checked by behaviour on a fake clock ----
-{ const hm = /Game\.lineVisible=function[\s\S]*?\n  setTimeout\(step,100\);return el;\};\n/.exec(game);
+{ const hm = /Game\.lineVisible=function[\s\S]*?\n  setTimeout\(step,100\);return el;\};\n(?:\/\/[^\n]*\n)*(?:Game\.holdText=function[\s\S]*?return next;\};\n)?/.exec(game);
   ok(!!hm, 'one rule: Game.holdLine (and Game.lineVisible) exist in game.js');
   if (hm && rm) {
     let now = 0; const timers = []; const P = { now: () => now };
     const ctx = { Game: {}, performance: P, setTimeout: (f, ms) => { timers.push({ at: now + ms, f }); return timers.length; } };
     vm.runInNewContext(rm[0] + hm[0], ctx);
     const run = until => { while (true) { timers.sort((x, y) => x.at - y.at); const t = timers[0]; if (!t || t.at > until) { now = until; return; } timers.shift(); now = t.at; t.f(); } };
-    const mk = vis => ({ isConnected: true, style: {}, vis, checkVisibility() { return this.vis(); }, remove() { this.isConnected = false; this.goneAt = now; } });
+    const mk = vis => { const cls = new Set(); return { isConnected: true, style: {}, vis, cls, classList: { add: c => cls.add(c), remove: c => cls.delete(c), toggle: (c, on) => on ? cls.add(c) : cls.delete(c) }, checkVisibility() { return this.vis(); }, remove() { this.isConnected = false; this.goneAt = now; } }; };
+    ctx.document = { hidden: false };
     const text = 'The wild cat is charging a big move!', need = ctx.Game.readMs(text) + 300;   // 7 words: 3333 ms + 0.3 s fade-in
     const a = mk(() => true); ctx.Game.holdLine(a, text); run(20000);
     ok(a.goneAt >= need && a.goneAt <= need + 600, `holdLine: a visible line stays its reading time + fade-in (${need} ms), then fades (gone at ${a.goneAt} ms)`);
     now = 0; timers.length = 0; const b = mk(() => now >= 1500); ctx.Game.holdLine(b, text); run(30000);
     ok(b.goneAt >= 1500 + need, `holdLine: time under another card does not count (hidden 1.5 s, gone at ${b.goneAt} ms, needs >= ${1500 + need})`);
     now = 0; timers.length = 0; const c = mk(() => false); ctx.Game.holdLine(c, text); run(60000);
-    ok(c.goneAt != null && c.goneAt <= need + 6200, `holdLine: a line never shown is dropped ${need}+6000 ms on, so it cannot block the queue (gone at ${c.goneAt} ms)`);
+    ok(c.goneAt != null && c.goneAt >= 30000 && c.goneAt <= 30400, `holdLine: a line kept hidden 30 s (tab visible) is dropped, so it cannot block the queue (gone at ${c.goneAt} ms)`);
+    // r9 (review of r8): a hidden tab uses up no reading time and no drop time; the first step back adds at most 250 ms
+    now = 0; timers.length = 0; const d = mk(() => true); ctx.Game.holdLine(d, text);
+    run(1000); ctx.document.hidden = true; run(61000); ctx.document.hidden = false; run(120000);
+    ok(d.goneAt >= 60000 + need && d.goneAt <= 61000 + need + 700, `holdLine: 60 s in a hidden tab use up no reading time and do not drop the line (gone at ${d.goneAt} ms, needs >= ${60000 + need})`);
+    // one loop per element: a newer holdLine on the same element ends the older loop (it can never remove the new line)
+    now = 0; timers.length = 0; const e = mk(() => true); let firstDone = 0; ctx.Game.holdLine(e, 'Ok', { fadeOut: 0, done: () => { firstDone++; } });
+    run(2000); ctx.Game.holdLine(e, text, { fadeOut: 0 }); run(60000);
+    ok(firstDone === 0 && e.goneAt >= 2000 + need && e.goneAt <= 2000 + need + 200, `holdLine: a reused element runs one loop (old done ${firstDone}x, gone at ${e.goneAt} ms, needs >= ${2000 + need})`);
+    // .cb-live while unread (the cover rules spare it), and keepWhile holds a read line (until-acted notices)
+    now = 0; timers.length = 0; let keep = true; const f = mk(() => true); ctx.Game.holdLine(f, text, { keepWhile: () => keep });
+    run(500); const liveEarly = f.cls.has('cb-live'); run(need + 400); const liveAfter = f.cls.has('cb-live'); run(20000); const heldAt = f.goneAt; keep = false; run(30000);
+    ok(liveEarly && !liveAfter && heldAt == null && f.goneAt >= 20000, `holdLine: .cb-live while unread (${liveEarly}/${liveAfter}); keepWhile holds a read line (gone at ${f.goneAt} ms after release at 20000)`);
+    // the coach goal line: a shown goal stays its reading time before the next; a lesson (now_) takes over at once
+    if (ctx.Game.holdText) {
+      now = 0; const g = mk(() => true); g.hidden = false; const gl = 'Empty its spirit, then pick by its mood (now: Playful)', gNeed = ctx.Game.readMs(gl) + 300;
+      let shown = ''; const tick = (want, force) => { now += 50; shown = ctx.Game.holdText(g, want, force); g.hidden = !shown; };
+      tick(gl); for (let t = 0; t < 10; t++) tick('');   // the goal goes after 0.5 s: held
+      const heldGoal = shown === gl; while (now < gNeed + 200) tick(''); const freed = shown === '';
+      tick(gl); now += 0; tick('Hit it now!', true); const lessonNow = shown === 'Hit it now!';
+      ok(heldGoal && freed && lessonNow, `holdText: a goal line is held its reading time (${heldGoal}), then gives way (${freed}); a lesson line shows at once (${lessonNow})`);
+    } else ok(false, 'holdText: the coach goal line goes through Game.holdText');
   }
 }
-ok(/slot\.textContent=message;slot\._src=msg;Game\.holdLine\(slot,shownText,/.test(game), 'one rule: the result card\'s notice slot goes through Game.holdLine');
+ok(/slot\.textContent=message;slot\._src=msg;slot\._srcText=message;slot\._onEnd=\(\)=>window\.UI\?\.fitResultCard\?\.\(\);Game\.holdLine\(slot,shownText,/.test(game) && /slot\?\.remove\(\);   \/\/ r9/.test(game), 'one rule: the result card\'s notice slot goes through Game.holdLine');
 ok(/clearToastsKeepLive\(\)\{\n    const wrap=document\.getElementById\('toasts'\);if\(!wrap\)return;const now=performance\.now\(\);\n    for\(const t of \[\.\.\.wrap\.children\]\)if\(!\(\(t\._minEnd\|\|0\)>now\)\)t\.remove\(\);/.test(game) && /\/\/ clear the yard toasts that are done[^\n]*\n    this\.clearToastsKeepLive\(\);/.test(game) && !/document\.getElementById\('toasts'\)\.innerHTML = '';/.test(game),
   'hand-over: the map and a fight start carry a line inside its reading time (same element), only finished lines are cleared (开始探索 was cut at 2.18 s)');
 
-ok(/steerText=s=>s\?\.querySelector\?\.\('\.bs-full'\)\?\.textContent/.test(befriend) && /const need=window\.Game\?\.readMs\?\.\(steerText\(steer\)\)/.test(befriend), 'the steer\'s reading time is the words line (.bs-full), not the icon line too (en was 7.0 s instead of 3.67 s)');
-ok(/if\(Game\.lineVisible\(el\)&&!\(typeof document!=='undefined'&&document\.hidden\)\)shown\+=now-last;/.test(game), 'holdLine: a hidden tab does not use up reading time');
+ok(/steerText=s=>s\?\.querySelector\?\.\('\.bs-full'\)\?\.textContent/.test(befriend) && /steerNeed=s=>window\.Game\?\.readMs\?\.\(steerText\(s\)\)/.test(befriend) && /const need=steerNeed\(steer\)/.test(befriend), 'the steer\'s reading time is the words line (.bs-full), not the icon line too (en was 7.0 s instead of 3.67 s)');
+ok(/dt=Math\.min\(250,now-last\),tabOn=!\(typeof document!=='undefined'&&document\.hidden\)/.test(game) && /steer\._readShown=\(steer\._readShown\|\|0\)\+dt;/.test(befriend) && /dt=Math\.min\(250,steerNow-\(steer\._readLast\?\?steerNow\)\)/.test(befriend), 'holdLine and the steer: a hidden tab does not use up reading time (on-screen time, 250 ms at most per step)');
+// ---- r9 (review of r8 + the slot scan at 672e854eb): every hand-over waits for or carries a line still being read ----
+ok(/body\.cb-befriend-open #toasts \.toast:not\(\.cb-live\)\{visibility:hidden\}/.test(css2) && /body:has\(#cb-befriend\) #battle-steer:not\(\.cb-live\),body:has\(#cb-befriend\) #battle-coach-card:not\(\.cb-live\),body:has\(#cb-befriend\) #toasts \.toast-battle:not\(\.cb-live\)\{visibility:hidden\}/.test(css2) && !/body\.cb-befriend-open #toasts\{visibility:hidden\}/.test(css2),
+  'hand-over: the befriend card never covers a line still being read (豆豆 斗志耗尽！ went at 1.93 s, the goal line at 0.80 s)');
+ok(/if\(document\.getElementById\('cb-befriend'\)\)return this\.queueToast\(msg,battle,!!fromQueue\);/.test(game), 'hand-over: a new line waits while the befriend card is open (the card is the only new text, cb-8 line 8)');
+ok(/carryCardToastsOut\(card\)\{/.test(game) && /if\(document\.getElementById\('panel'\)\?\.classList\.contains\('open'\)\)this\.game\?\.carryCardToastsOut\?\.\(\);/.test(src('ui.js')) && /const liveSlot=p\.classList\.contains\('open'\)\?/.test(src('ui.js')),
+  'hand-over: closing or re-rendering a card gives its live notice back to the toast layer (Go on the fight prep card, the gambit editor)');
+ok(/Game\.holdLine\(el,shownText,\{keepWhile:\(\)=>el\.isConnected&&this\.scene==='battle'&&!el\._acted\}\);return;\}/.test(game) && /if\(\(t\._minEnd\|\|0\)>performance\.now\(\)\)t\._acted=true;else t\.remove\(\);/.test(befriend),
+  'one rule: the until-acted notices (Mood changed, Not quite, flinched, New move) go through Game.holdLine; a pick ends them only once read');
+ok(/Game\.holdText\(coachCard,want,!!\(lesson\|\|\(!wantHidden&&\(step\|\|showcase\)\)\)\)/.test(game), 'one rule: the coach card\'s goal line is held its reading time on screen (Game.holdText)');
 
 // ---- Touch fix (scorer C at cfb481ccf): zh 锁定 rendered at 10 px at 320/360/390; every phone skill name is >= 11 px ----
 const css = REF ? execFileSync('git', ['show', REF + ':src/vip-games/cat-bond/css/style.css'], { encoding: 'utf8', maxBuffer: 1 << 26 }) : fs.readFileSync('src/vip-games/cat-bond/css/style.css', 'utf8');

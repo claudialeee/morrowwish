@@ -1275,7 +1275,11 @@ const UI = {
       .map(list=>list.scrollTop):[];
     const expandedSkillGroups=preserveScroll?[...(before?.querySelectorAll('details.skill-extra-options')||[])]
       .map(group=>group.open):[];
+    // r9 (PA ruling 12-25, review of r8): a notice inside its reading time survives a re-render as the same element.
+    const liveSlot=p.classList.contains('open')?[...(before?.querySelectorAll?.(':scope > .card-toast')||[])].filter(t=>(t._minEnd||0)>performance.now()):[];
     p.innerHTML = `<div class="card">${html}</div><button type="button" class="panel-dismiss" aria-label="关闭面板 / Close panel" title="关闭 / Close">×</button>`;
+    if(liveSlot.length){const card=p.querySelector(':scope > .card'),close=card?.querySelector(':scope > .card-close');
+      if(card){if(close)close.after(...liveSlot);else card.prepend(...liveSlot);}}
     if(preserveScroll){
       const after=p.querySelector(':scope > .card');
       // Keep an expanded "more unlocked skills" group open after equipping a
@@ -1323,6 +1327,8 @@ const UI = {
     p.onclick = e => { if (e.target === p) this.dismissPanel(); };
   },
   closeAll() {
+    // r9 (review of r8: Go on the fight prep card hid a carried line): a live notice in the card goes back to the toast layer.
+    if(document.getElementById('panel')?.classList.contains('open'))this.game?.carryCardToastsOut?.();
     this._localePanelRoute=null;
     this.resetNavigation();
     this._teaseFromCatDetail=false;

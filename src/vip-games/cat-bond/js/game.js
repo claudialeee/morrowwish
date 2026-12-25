@@ -1782,18 +1782,26 @@ class Game {
       // control is on screen (fight 1 hides the attack button), so outside the freeze it needs a visible #mv-basic.
       const lesson=(b._f1Freeze||!b.firstBattleManual)?(b._f1LessonLine||''):'';
       coachCard.classList.toggle('cb-now-pulse',!!lesson&&!b._f1Freeze);
-      coachCard.hidden=lesson?false:(!step&&!showcase&&!goal)||this.battleHelpOpen||(b._captureBanner>0&&!b.captureSeq&&!b.befriendPick&&!b.befriendResult);
+      const wantHidden=lesson?false:(!step&&!showcase&&!goal)||this.battleHelpOpen||(b._captureBanner>0&&!b.captureSeq&&!b.befriendPick&&!b.befriendResult);
       coachCard.classList.toggle('is-goal',!!goal);
-      if(lesson){if(coachCard.textContent!==lesson)coachCard.textContent=lesson;}
-      else if(step||showcase||goal){
+      let want='';
+      if(lesson)want=lesson;
+      else if(!wantHidden&&(step||showcase||goal)){
         const chinese=window.MorrowwishI18n?.get?.()==='zh';
-        const message=goal?goal:showcase
+        want=goal?goal:showcase
           ?(chinese?(b.autoMode?'💞 合击已就绪！小猫即将释放，也可点击合击。':this.isTouch?'💞 合击已就绪！点右上角「双猫合击！」。':'💞 合击已就绪！按 F 或点击合击。')
             :(b.autoMode?'💞 Duo ready! Your cats will cast, or tap 「Duo attack!」.':this.isTouch?'💞 Duo ready! Tap 「Duo attack!」 at the top right.':'💞 Duo ready! Press F or click 「Duo attack!」.'))
           // The guided first fight says one short line, nothing else (director rev 153: at most 8 words, one at a time).
           :coach.short?(b._coachFarLine||b._coachHeldLine||(chinese?step.zh:step.en))
           :(chinese?'操作练习 ':'Practice ')+(coach.i+1)+'/'+coach.steps.length+' · '+(chinese?step.zh:step.en);
-        if(coachCard.textContent!==message)coachCard.textContent=message;
+      }
+      // r9 (PA ruling 12-25; the scan: 「Empty its spirit, then pick by its mood」 0.80 s): a goal line once shown stays its
+      // reading time on screen before the next goal line or a hide takes its place. A freeze lesson or a coach step is a
+      // decision line for this moment (C1) and shows at once; the help card, opened by a tap, still hides it.
+      const shownLine=this.battleHelpOpen&&!lesson?(Game.holdText(coachCard,''),''):Game.holdText(coachCard,want,!!(lesson||(!wantHidden&&(step||showcase))));
+      coachCard.hidden=!shownLine;
+      if(shownLine){
+        if(coachCard.textContent!==shownLine)coachCard.textContent=shownLine;
         // Above the joystick, never on it: the first fight's practice line asks the player to drag it (day 2).
         const stick=document.getElementById('battle-touch-joystick'),sr=stick&&stick.offsetParent?stick.getBoundingClientRect():null,
           host=coachCard.offsetParent?.getBoundingClientRect?.();
@@ -2312,7 +2320,7 @@ class Game {
     const wrap=document.getElementById('toasts'),slot=document.querySelector('#panel.open .card > .card-toast');
     const steer=document.getElementById('battle-steer');
     const ends=[...this.liveToasts(wrap),...(slot?[slot]:[])].map(t=>t._minEnd||0).concat(steer?._readEnd||0).filter(t=>t>performance.now());
-    const wait=Math.max(60,(ends.length?Math.min(...ends):performance.now())-performance.now()+40);
+    const wait=Math.max(document.getElementById('cb-befriend')?300:60,(ends.length?Math.min(...ends):performance.now())-performance.now()+40);
     clearTimeout(this._toastQT);this._toastQT=setTimeout(()=>this.flushToasts(),wait);
   }
   // Oldest first: a queued notice that is still blocked goes back to the head of the queue, not the tail.
@@ -2328,11 +2336,20 @@ class Game {
     const wrap=document.getElementById('toasts'),card=document.querySelector('#panel.open .card');if(!wrap||!card)return;
     for(const t of this.liveToasts(wrap)){if(card.querySelector(':scope > .card-toast'))break;
       t.className='card-toast';t.setAttribute('role','status');for(const k of ['opacity','transition'])t.style.removeProperty(k);
+      t._onEnd=(f=>()=>{f?.();window.UI?.fitResultCard?.();})(t._onEnd);
       const close=card.querySelector(':scope > .card-close');close?close.after(t):card.prepend(t);window.UI?.fitResultCard?.(true);}
     const now=performance.now();for(const t of [...wrap.children])if(!((t._minEnd||0)>now))t.remove();   // a second live line stays where it is
   }
   // PA ruling 12-25 (one rule for all timed text): a phase hand-over carries a line inside its reading time. The same
   // element stays (re-creating it would cut it for a reader), and only lines past their time are cleared.
+  // r9 (review: Go on the fight prep card, a card re-render): a card that closes or re-renders gives its live slot line
+  // back to the toast layer as the same element; its reading time runs on.
+  carryCardToastsOut(card){
+    const wrap=document.getElementById('toasts');card=card||document.querySelector('#panel .card');if(!wrap||!card)return;const now=performance.now();
+    for(const t of [...card.querySelectorAll(':scope > .card-toast')]){if(!((t._minEnd||0)>now))continue;
+      const live=t.classList.contains('cb-live');t.className='toast'+(this.scene==='battle'?' toast-battle':'');if(live)t.classList.add('cb-live');t.removeAttribute('role');wrap.prepend(t);}
+    if(wrap.children.length)this.scene==='battle'?this.placeBattleToast(wrap):this.placeYardToast(wrap);
+  }
   clearToastsKeepLive(){
     const wrap=document.getElementById('toasts');if(!wrap)return;const now=performance.now();
     for(const t of [...wrap.children])if(!((t._minEnd||0)>now))t.remove();
@@ -2353,6 +2370,7 @@ class Game {
     // English one ("The wild cat is charging a big move!" needs 3.67 s, not the 2.5 s of 「野猫在蓄力大招！」).
     const shownText=!localized&&currentLocale()==='en'&&window.CatBondI18n?.toEnglish?String(window.CatBondI18n.toEnglish(message)||message):message;
     const readMs=Game.readMs(shownText);
+    if(document.getElementById('cb-befriend'))return this.queueToast(msg,battle,!!fromQueue);   // cb-8 line 8: lines wait for the pick
     if(battle){
       // Ordinary attack/skill/chain messages have their own animations and
       // counters. Repeating each name as a toast hid the cats and hit points.
@@ -2370,8 +2388,8 @@ class Game {
       // line that is not a telegraph when two are up.
       // The mood steer line inside its reading time counts as a line on screen too (scorer B at aa40dfaba).
       const steerEl=document.getElementById('battle-steer'),steerReading=!!steerEl&&!steerEl.hidden&&(steerEl._readEnd||0)>now;   // by time: a paused fight leaves the class stale
-      if(live.length||steerReading){if(/⚠/.test(message)){if(live.length&&live.length+(steerReading?1:0)>=2)(live.find(t=>!/⚠/.test(t._srcText||''))||live[0]).remove();}else return this.queueToast(msg,true,!!fromQueue);}
-      else wrap.replaceChildren(); // never stack battle text across the battlefield
+      if(live.length||steerReading){if(!/⚠/.test(message))return this.queueToast(msg,true,!!fromQueue);}   // r9: a ⚠️ shows beside the live lines and removes none
+      else this.clearToastsKeepLive(); // never stack battle text across the battlefield (only lines already read go)
       this._lastCombatNoticeAt=now;
     }
     const el=document.createElement('div');
@@ -2396,13 +2414,14 @@ class Game {
       if(card){let slot=card.querySelector(':scope > .card-toast');
         if(slot?.textContent===message)return;
         if(slot&&(slot._minEnd||0)>performance.now())return this.queueToast(msg,false,!!fromQueue);   // no cut before its reading time
-        if(!slot){slot=document.createElement('div');slot.className='card-toast';slot.setAttribute('role','status');
-          const close=card.querySelector(':scope > .card-close');close?close.after(slot):card.prepend(slot);}
-        slot.textContent=message;slot._src=msg;Game.holdLine(slot,shownText,{fadeOut:0,done:()=>{slot.remove();window.UI?.fitResultCard?.();}});   // A3 reading time   // refit from scratch once it goes
+        slot?.remove();   // r9: a slot past its time is replaced by a new element, so its old loop can never end the new line
+        slot=document.createElement('div');slot.className='card-toast';slot.setAttribute('role','status');
+        {const close=card.querySelector(':scope > .card-close');close?close.after(slot):card.prepend(slot);}
+        slot.textContent=message;slot._src=msg;slot._srcText=message;slot._onEnd=()=>window.UI?.fitResultCard?.();Game.holdLine(slot,shownText,{fadeOut:0});   // A3 reading time   // refit from scratch once it goes
         window.UI?.fitResultCard?.(true);   // C #021/#057: the toast takes room from the result card's body
-        wrap.replaceChildren();return;}}
+        this.clearToastsKeepLive();return;}}   // r9: a live line in the toast layer stays
     // One toast at a time everywhere, and a repeat of the one on screen is dropped (stranger at 0546cf38: stacked hints).
-    if(!battle){if(wrap.lastElementChild?.textContent===message)return;if(this.liveToasts(wrap).length)return this.queueToast(msg,false,!!fromQueue);wrap.replaceChildren();}
+    if(!battle){if(wrap.lastElementChild?.textContent===message)return;if(this.liveToasts(wrap).length)return this.queueToast(msg,false,!!fromQueue);this.clearToastsKeepLive();}
     // Never on top of the guide banner (stranger at fe2be84e: the two stacked at the top): sit just below it.
     if(!battle)for(const k of ['top','left','right','transform','width','max-height'])wrap.style.removeProperty(k);
     el.textContent=message;el._src=msg;el._srcText=message;el._minEnd=performance.now()+readMs+300;wrap.appendChild(el);
@@ -2413,10 +2432,10 @@ class Game {
     // max(2.5 s, 1 s + words/3 s) in en. A battle notice the next pick depends on (mood changed, not quite, flinched,
     // new move) does not time out while the fight runs: it stays its reading time and then until the player has acted
     // on it (a tap or key in the battle after it showed), the next battle notice replaces it, or the fight ends.
-    if(long){el.dataset.untilActed='1';const t0=performance.now(),need=readMs+300;let acted=false;
-      const act=()=>{if(performance.now()-t0>500)acted=true;};document.addEventListener('pointerdown',act,true);document.addEventListener('keydown',act,true);
-      const gone=()=>{if(!el.isConnected||this.scene!=='battle'||(acted&&performance.now()-t0>=need)){el.remove();document.removeEventListener('pointerdown',act,true);document.removeEventListener('keydown',act,true);return;}setTimeout(gone,250);};
-      setTimeout(gone,need);return;}
+    if(long){el.dataset.untilActed='1';const t0=performance.now();
+      const act=()=>{if(performance.now()-t0>500)el._acted=true;};document.addEventListener('pointerdown',act,true);document.addEventListener('keydown',act,true);
+      el._onEnd=()=>{document.removeEventListener('pointerdown',act,true);document.removeEventListener('keydown',act,true);};
+      Game.holdLine(el,shownText,{keepWhile:()=>el.isConnected&&this.scene==='battle'&&!el._acted});return;}   // r9: the same helper
     // Scorer B at aa40dfaba (2.18-2.44 s for 2.5-3.67 s lines): the reading time counts only while the notice is on screen
     // (not under the befriend card, not inside a scene change), the 0.3 s fade-in is added to it, and the 0.4 s fade-out
     // comes after it. _minEnd moves with it, so the queue waits for the real end.
@@ -2430,13 +2449,31 @@ class Game {
 // scene change); the 0.3 s fade-in is added and the fade-out comes after. el._minEnd tracks the real end, so a newer
 // line queues behind it. A line kept hidden for 6 s past its time is dropped, so it never blocks the queue.
 Game.lineVisible=function(el){try{return el.checkVisibility?el.checkVisibility({opacityProperty:true,visibilityProperty:true}):true;}catch(_){return true;}};
-Game.holdLine=function(el,text,{fadeIn=300,fadeOut=400,cap=6000,done}={}){
-  const need=Game.readMs(text)+fadeIn,born=performance.now(),end=done||(()=>el.remove());let shown=0,last=born;el._minEnd=born+need;
-  const step=()=>{if(!el.isConnected)return;const now=performance.now();if(Game.lineVisible(el)&&!(typeof document!=='undefined'&&document.hidden))shown+=now-last;last=now;el._minEnd=now+Math.max(0,need-shown);
-    if(now-born>need+cap){end();return;}
-    if(shown>=need){if(fadeOut){el.style.transition='opacity '+fadeOut/1000+'s';el.style.opacity='0';setTimeout(end,fadeOut+20);}else end();return;}
+Game.holdLine=function(el,text,{fadeIn=300,fadeOut=400,cap=30000,done,keepWhile}={}){
+  // r9 (review of r8): one loop per element (a reused or moved element never runs two), only time with the tab
+  // visible counts (a throttled step adds at most 250 ms), and .cb-live marks the line as unread: the cover rules in
+  // style.css (befriend card, a notice over the steer) never hide a .cb-live line, so a hand-over waits for it.
+  const tok={},need=Game.readMs(text)+fadeIn;el._hold=tok;let shown=0,lost=0,last=performance.now();
+  el._minEnd=last+need;el.classList?.add?.('cb-live');
+  const end=()=>{if(el._hold!==tok)return;el._hold=null;el.classList?.remove?.('cb-live');(done||(()=>el.remove()))();el._onEnd?.();};
+  const step=()=>{if(el._hold!==tok)return;if(!el.isConnected){el._hold=null;return;}
+    const now=performance.now(),dt=Math.min(250,now-last),tabOn=!(typeof document!=='undefined'&&document.hidden);last=now;
+    if(tabOn){if(Game.lineVisible(el))shown+=dt;else lost+=dt;}
+    el._minEnd=now+Math.max(0,need-shown);
+    if(shown<need&&lost>cap){end();return;}   // kept hidden 30 s with the tab open: dropped so it never blocks the queue
+    if(shown>=need){el.classList?.remove?.('cb-live');if(keepWhile?.()){setTimeout(step,250);return;}
+      if(fadeOut){el.style.transition='opacity '+fadeOut/1000+'s';el.style.opacity='0';setTimeout(end,fadeOut+20);}else end();return;}
     setTimeout(step,100);};
   setTimeout(step,100);return el;};
+// State-driven lines (the coach card's goal line): a text once shown is kept until it has been read on screen, then
+// the next one may take its place. Returns the text to show ('' = hide). Visible-tab time only, as holdLine.
+Game.holdText=function(el,want,now_=false){
+  const now=performance.now(),dt=Math.min(250,now-(el._htLast??now));el._htLast=now;
+  if(el._htText&&!el.hidden&&!(typeof document!=='undefined'&&document.hidden)&&Game.lineVisible(el))el._htShown=(el._htShown||0)+dt;
+  const cur=el._htText||'',next=want||'';
+  if(!now_&&cur&&cur!==next&&(el._htShown||0)<(el._htNeed||0)){el.classList?.add?.('cb-live');return cur;}   // now_: a lesson or coach step (C1: it applies this moment)
+  if(next!==cur){el._htText=next;el._htShown=0;el._htNeed=next?Game.readMs(next)+300:0;}
+  el.classList?.toggle?.('cb-live',!!next&&(el._htShown||0)<(el._htNeed||0));return next;};
 // SPEC-human-pace A3: how long a notice that hides on its own stays (ms). Emoji and punctuation are not read.
 Game.readMs=function(text){const t=String(text??'').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim();
   if(/[\u3400-\u9fff]/.test(t)){const n=(t.match(/[\u3400-\u9fff\w]/g)||[]).length;return Math.round(Math.max(2500,1000+n/6*1000));}
