@@ -5357,3 +5357,27 @@ html.cb-no-dodge #battle-ui .move-bar>#mv-dodge,html.cb-no-dodge #mv-dodge{visib
 @media (pointer:coarse){
  html:not(.cb-cg) #stage #battle-ui #battle-help-toggle,html:not(.cb-cg) #stage #battle-ui #btn-auto,html:not(.cb-cg) #stage #battle-ui #btn-flee{min-height:40px!important;min-width:40px!important;max-height:none!important;height:auto!important}
 }
+/* Phone skill names (PA ruling 12-25 00:01Z on scorer C's NOT SHIP): portrait phones drew names at 8.5-9.6 px in 52 px
+   cells; names are now at least 11 px. Cells are 74x60 above 360 px (the grid still ends right of the joystick) and
+   58x60 at 360 px and under; names wrap on two lines under the icon; fitSkillNames steps a name down only if it cannot fit. */
+@media(max-width:700px) and (pointer:coarse) and (orientation:portrait){
+ html:not(.cb-cg) #stage #battle-ui .move-bar{grid-template-columns:repeat(3,74px)!important;grid-template-rows:repeat(2,60px)!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move{width:74px!important;height:60px!important;min-width:74px!important;min-height:60px!important;padding:3px 2px!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-name{font-size:11px!important;line-height:1.18!important;letter-spacing:-.02em;max-height:none!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-icon{font-size:16px!important}
+}
+@media(max-width:360px) and (pointer:coarse) and (orientation:portrait){
+ html:not(.cb-cg) #stage #battle-ui .move-bar{grid-template-columns:repeat(3,58px)!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move{width:58px!important;min-width:58px!important;padding:3px 1px!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-name{font-size:11px!important;letter-spacing:-.03em}
+}
+/* "Ready to fight?" help card (scorer C at 72a0f81d0): the x was 32x32 and "practice controls first" 28 px tall; at 320
+   the x sat over the header Retreat. Both are at least 40 px at every width, and on phones the card starts below the
+   battle header (the x can no longer cover Retreat). */
+html:not(.cb-cg) #stage #battle-ui #battle-help-close{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;top:4px!important;right:4px!important}
+html:not(.cb-cg) #stage #battle-ui #battle-tutorial-practice{min-height:40px!important;padding-top:10px!important;padding-bottom:10px!important}
+html:not(.cb-cg) #stage #battle-ui .battle-help-content h3{padding-right:42px!important}
+@media(max-width:700px) and (orientation:portrait){
+ html:not(.cb-cg) #stage #battle-ui .battle-help-sheet{padding-top:calc(env(safe-area-inset-top,0px) + 104px)!important;align-items:flex-start!important}
+ html:not(.cb-cg) #stage #battle-ui .battle-help-content{max-height:calc(100% - 4px)!important}
+}
