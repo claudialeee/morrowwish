@@ -5525,14 +5525,17 @@ class CaptureBattle {
       this.shakeT = Math.max(this.shakeT, 0.15);
       const low = live.find(e => e.hp / e.maxhp < 0.28);
       if (low) this.vfx.ring(low.x, low.y, { r0: 10, vr: 420, life: 0.5, color: '#ffd36b', width: 7 });
-      this._captureBanner = 1.2;
+      this._captureBanner = 1.2; this._captureShown = 0;
       window.MorrowwishAudio?.effect?.('ready');
     }
     // Human pace C1 (PA ruling 4): "Keep attacking to tame it!" is decision text; it stays while the cat can be tamed
     // and only fades (1.2 s) once that no longer applies. The draw still clears it when the capture starts. Never held
     // while a coach step or the fight-3 read is running (code review: it hid the coach card's 「躲开这一扑」 at 1 HP).
     const coachOn = !!this.coach?.steps?.[this.coach.i]?.key || (!!this.readFight && !this._read2Done);
-    if (this._captureBanner > 0) this._captureBanner = (this.captureReady && !this.captureSeq && !coachOn) ? Math.max(this._captureBanner, 1.2) : this._captureBanner - dt;
+    // r18: once shown it stays its reading time + 0.3 s (Game.readLife) even if the cat stops being tamable at once.
+    if (this._captureBanner > 0) { this._captureShown = (this._captureShown || 0) + dt;
+      const unread = this._captureShown < (window.Game?.readLife?.(window.MorrowwishI18n?.get?.() !== 'zh' ? 'Keep attacking to tame it!' : '继续攻击，收服它！') || 2.8);
+      this._captureBanner = ((this.captureReady || unread) && !this.captureSeq && !coachOn) ? Math.max(this._captureBanner, 1.2) : this._captureBanner - dt; }
     if (this._ultReadyBanner > 0) this._ultReadyBanner -= dt;
     if (this._ultResultBanner > 0) this._ultResultBanner -= dt;
     if (this._stallBanner > 0) this._stallBanner -= dt;

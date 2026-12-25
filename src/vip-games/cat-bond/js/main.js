@@ -33,14 +33,17 @@ window.addEventListener('DOMContentLoaded', () => {
         button.textContent=window.MorrowwishI18n?.get?.()==='zh'
           ?'⚠ 确认清空猫猫存档？再点一次'
           :'⚠ Erase Cat Bond progress? Click again';
-        restoreTimer=setTimeout(()=>{
+        const restore=()=>{
           armed=false;
           button.classList.remove('cb-reset-armed');
           button.textContent=originalLabel;
-        },5000);
+        };
+        // r18 (PA 12-25: every timed text through holdLine): the prompt stays max(5 s, its reading time + 0.3 s) on screen.
+        if(window.Game?.holdLine)window.Game.holdLine(button,button.textContent,{minMs:5000,fadeIn:0,fadeOut:0,done:restore});
+        else restoreTimer=setTimeout(restore,5000);
         return;
       }
-      clearTimeout(restoreTimer);
+      clearTimeout(restoreTimer);button._hold=null;
       State.hardReset();
       location.reload();
     });

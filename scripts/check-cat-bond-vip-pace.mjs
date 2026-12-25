@@ -24,7 +24,7 @@ ok(readMs('🐟 +5 fish') >= 2500, 'A3: emoji are not counted as words, the floo
 // toasts: every toast uses the reading time; a long battle notice (it teaches an action) stays until the player acts
 ok(/const readMs=Game\.readMs\(shownText\);/.test(game) && /Game\.holdLine\(el,shownText\);/.test(game), 'A3: game.js toast() holds the text it shows through Game.holdLine');
 ok(/dataset\.untilActed='1'/.test(game), 'A3: a long battle notice stays until the player acts (untilActed)');
-ok(/Math\.max\(6000,\(window\.Game\?\.readMs\?\.\(tip\.textContent\)\|\|0\)\+300\)/.test(befriend), 'A3: the befriend tip stays at least its reading time');
+ok(/window\.Game\.holdLine\(tip,tip\.textContent,\{minMs:6000\}\)/.test(befriend), 'A3 / r18: the befriend tip goes through holdLine: max(6 s, reading time + 0.3 s), visible time only');
 // word callouts (vfx text and battle floaters) get reading time; damage numbers keep their short life (PA ruling 4)
 const wc = /VFX\.isWordCallout=function\(s\)\{[^\n]*\};/.exec(vfx);
 ok(!!wc, 'A3: VFX.isWordCallout tells word callouts from numbers');
@@ -50,7 +50,7 @@ ok(/if \(!e\._clawArmed\) \{ e\._clawArmed = true; e\.swipeCd = 1\.1; break; \}/
 const html = REF ? execFileSync('git', ['show', REF + ':src/vip-games/cat-bond/index.html'], { encoding: 'utf8' }) : fs.readFileSync('src/vip-games/cat-bond/index.html', 'utf8');
 ok(/html\.cb-lang-pending body\{opacity:0!important\}/.test(html) && /d\.classList\.add\('cb-lang-pending'\)/.test(html) && /d\.classList\.contains\('cb-i18n-ready'\)/.test(html), 'A7: an English load never shows Chinese text first: the page stays transparent until i18n.js has rendered it (scorer B at aa40dfaba: 开始冒险 🐱 and 🏡 庭院 0.35-0.44 s)');
 // C1: decision text stays until it no longer applies
-ok(/const coachOn = !!this\.coach\?\.steps\?\.\[this\.coach\.i\]\?\.key \|\| \(!!this\.readFight && !this\._read2Done\);/.test(battle) && /this\._captureBanner = \(this\.captureReady && !this\.captureSeq && !coachOn\) \? Math\.max\(this\._captureBanner, 1\.2\)/.test(battle), 'C1: "Keep attacking to tame it!" stays while the cat can be tamed, never over a coach step (code review: it hid the fight-3 dodge line)');
+ok(/const coachOn = !!this\.coach\?\.steps\?\.\[this\.coach\.i\]\?\.key \|\| \(!!this\.readFight && !this\._read2Done\);/.test(battle) && /this\._captureBanner = \(\(this\.captureReady \|\| unread\) && !this\.captureSeq && !coachOn\) \? Math\.max\(this\._captureBanner, 1\.2\)/.test(battle), 'C1: "Keep attacking to tame it!" stays while the cat can be tamed, never over a coach step (code review: it hid the fight-3 dodge line)');
 
 // ---- C2: every attack telegraphed >= 1 s; nothing faster on the first level ----
 ok(/e\.telegraph = Math\.max\(1\.0, /.test(battle), 'C2: an enemy telegraph (lunge, smash, Ultimate) is never under 1 s');
@@ -163,11 +163,31 @@ ok(/#mv-lock \.mv-name,html:not\(\.cb-cg\) #stage #battle-ui \.move-bar #mv-lock
 { const sites = { 'vip-befriend.js': befriend, 'battle.js': battle, 'vfx.js': vfx };
   let n = 0, bare = [];
   for (const [f, s] of Object.entries(sites)) for (const m of s.matchAll(/window\.Game\?\.readMs\?\.\([^()]*(?:\([^()]*\))?[^()]*\)(\|\|\d+)?\)?(\+300)?/g)) { n++; if (!m[2]) bare.push(f + ' 「' + m[0] + '」'); }
-  ok(n === 5 && !bare.length, `r17: all ${n} timed text sites outside holdLine (steer, befriend tip, Ultimate banner, battle and vfx word floaters) add the 0.3 s margin${bare.length ? '; bare: ' + bare.join(', ') : ''}`); }
+  ok(n === 4 && !bare.length, `r17: all ${n} timed text sites outside holdLine (steer, Ultimate banner, battle and vfx word floaters; the fish tip is in holdLine since r18) add the 0.3 s margin${bare.length ? '; bare: ' + bare.join(', ') : ''}`); }
 { const ctx = { window: { Game: { readMs: () => 3500 } } };
   const m = /steerText=s=>[^,]*\|\|'',steerNeed=s=>[^,]*,/.exec(befriend);
   let need = 0; if (m) { vm.runInNewContext('var ' + m[0].slice(0, -1) + '; this.need = steerNeed({});', ctx); need = ctx.need; }
   ok(need === 3800, `r17: a steer line with a 3.5 s reading time is held 3.8 s on screen (got ${need} ms)`); }
+
+// r18 (PA 12-25: list every timed text that does not go through holdLine, route them all in one commit):
+// no setTimeout in Cat Bond removes or rewrites a text line on its own any more. The one left is the fish ±N pop
+// (a number, exempt by ruling 4); an `else setTimeout` is only the fallback where Game.holdLine is missing (node stubs). Canvas text uses the same rule in fight time (Game.readLife = reading time + 0.3 s).
+{ const files = ['game.js', 'main.js', 'ui.js', 'vip-befriend.js', 'vip-journal.js', 'vip-story.js', 'vip-icons.js', 'duo-premium.js', 'i18n.js'];
+  const hits = [];
+  for (const f of files) { const s = src(f); for (const m of s.matchAll(/setTimeout\(\(\)=>\{?\s*([^;]{0,40}?(?:\.remove\(\)|\.textContent=)|armed=false)/g)) if (!/^pop\.remove\(\)/.test(m[1]) && !/else $/.test(s.slice(Math.max(0, m.index - 5), m.index))) hits.push(f + ' 「' + m[0].slice(0, 60) + '」'); }
+  ok(!hits.length, `r18: no timer removes or rewrites a text line outside holdLine${hits.length ? '; left: ' + hits.join(', ') : ''}`);
+  const main = src('main.js');
+  ok(/window\.Game\.holdLine\(button,button\.textContent,\{minMs:5000,fadeIn:0,fadeOut:0,done:restore\}\)/.test(main) && /clearTimeout\(restoreTimer\);button\._hold=null;/.test(main), 'r18: the erase-progress prompt (⚠ 确认清空猫猫存档？再点一次) goes through holdLine, max(5 s, reading time + 0.3 s); the second click cancels it');
+  ok(/Game\.readLife=function\(text\)\{return \(Game\.readMs\(text\)\+300\)\/1000;\};/.test(game) && /this\._captureShown = \(this\._captureShown \|\| 0\) \+ dt;/.test(battle) && /\(\(this\.captureReady \|\| unread\) && !this\.captureSeq && !coachOn\)/.test(battle) && /this\._captureBanner = 1\.2; this\._captureShown = 0;/.test(battle),
+    'r18: the capture banner 「继续攻击，收服它！」 stays its reading time + 0.3 s once shown (Game.readLife), even when the cat stops being tamable at once');
+  const hm = /Game\.lineVisible=function[\s\S]*?\n  setTimeout\(step,100\);return el;\};\n/.exec(game);
+  if (hm && rm) { let now = 0; const timers = []; const ctx = { Game: {}, performance: { now: () => now }, document: { hidden: false }, setTimeout: (fn, ms) => { timers.push({ at: now + ms, fn }); } };
+    vm.runInNewContext(rm[0] + hm[0], ctx);
+    let goneAt = null; const el = { isConnected: true, style: {}, classList: { add() {}, remove() {}, toggle() {} }, checkVisibility: () => true };
+    ctx.Game.holdLine(el, 'Fish: a sharp read earns some', { minMs: 6000, fadeOut: 0, done: () => { goneAt = now; } });
+    while (timers.length && now < 20000) { timers.sort((x, y) => x.at - y.at); const t = timers.shift(); now = t.at; t.fn(); }
+    ok(goneAt >= 6000 && goneAt <= 6200, `r18: holdLine minMs keeps a short line its floor (6 s fish tip gone at ${goneAt} ms)`); }
+  else ok(false, 'r18: holdLine minMs behaviour test could not load holdLine'); }
 
 console.log(fails ? `cat-bond vip pace: FAIL ${fails}` : 'cat-bond vip pace: ok');
 process.exit(fails ? 1 : 0);

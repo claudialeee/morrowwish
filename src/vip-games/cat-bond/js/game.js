@@ -2464,11 +2464,12 @@ class Game {
 // line queues behind it. A line kept hidden for 6 s past its time is dropped, so it never blocks the queue.
 Game.storyCardUp=function(){const c=typeof document!=='undefined'&&document.querySelector?.('.cbs-card');return !!(c&&!c.hidden&&c.isConnected&&c.getClientRects?.().length);};
 Game.lineVisible=function(el){try{return el.checkVisibility?el.checkVisibility({opacityProperty:true,visibilityProperty:true}):true;}catch(_){return true;}};
-Game.holdLine=function(el,text,{fadeIn=300,fadeOut=400,cap=30000,done,keepWhile}={}){
+Game.holdLine=function(el,text,{fadeIn=300,fadeOut=400,cap=30000,done,keepWhile,minMs=0}={}){
   // r9 (review of r8): one loop per element (a reused or moved element never runs two), only time with the tab
   // visible counts (a throttled step adds at most 250 ms), and .cb-live marks the line as unread: the cover rules in
   // style.css (befriend card, a notice over the steer) never hide a .cb-live line, so a hand-over waits for it.
-  const tok={},need=Game.readMs(text)+fadeIn;el._hold=tok;let shown=0,lost=0,last=performance.now();
+  const tok={},need=Math.max(minMs,Game.readMs(text)+fadeIn);el._hold=tok;   // r18: minMs, a line's own floor (fish tip 6 s, erase prompt 5 s)
+  let shown=0,lost=0,last=performance.now();
   el._minEnd=last+need;el.classList?.add?.('cb-live');
   const end=()=>{if(el._hold!==tok)return;el._hold=null;el.classList?.remove?.('cb-live');(done||(()=>el.remove()))();el._onEnd?.();};
   const step=()=>{if(el._hold!==tok)return;if(!el.isConnected){el._hold=null;el._onEnd?.();return;}
@@ -2489,6 +2490,9 @@ Game.holdText=function(el,want,now_=false){
   if(!now_&&cur&&cur!==next&&(el._htShown||0)<(el._htNeed||0)){el.classList?.add?.('cb-live');return cur;}   // now_: a lesson or coach step (C1: it applies this moment)
   if(next!==cur){el._htText=next;el._htShown=0;el._htNeed=next?Game.readMs(next)+300:0;}
   el.classList?.toggle?.('cb-live',!!next&&(el._htShown||0)<(el._htNeed||0));return next;};
+// r18: canvas text (word callouts, the Ultimate result banner, the capture banner) cannot be held by holdLine (no DOM
+// element); it uses the same rule in fight time: its reading time + the 0.3 s margin, in seconds.
+Game.readLife=function(text){return (Game.readMs(text)+300)/1000;};
 // SPEC-human-pace A3: how long a notice that hides on its own stays (ms). Emoji and punctuation are not read.
 Game.readMs=function(text){const t=String(text??'').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim();
   if(/[\u3400-\u9fff]/.test(t)){const n=(t.match(/[\u3400-\u9fff\w]/g)||[]).length;return Math.round(Math.max(2500,1000+n/6*1000));}
