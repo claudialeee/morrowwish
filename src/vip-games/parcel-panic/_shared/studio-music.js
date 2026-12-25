@@ -166,6 +166,10 @@
   audio.src=track.url;
   if(slug==='cat-bond'&&scene==='battle')audio.src=active().url;
   audio.addEventListener('playing',()=>{clearTimeout(localStall);localStall=null;blocked=false;unavailable=false;sync()});
+  // A stream that started and then hangs (waiting/stalled for 8 s) also falls back; a short rebuffer does not (as Cat Bond).
+  const armLocalStall=()=>{if(localFailed||localStall||!enabled)return;
+   localStall=setTimeout(()=>{localStall=null;if(enabled&&!document.hidden&&!audio.paused&&audio.readyState<3)useLocal();},8000);};
+  audio.addEventListener('waiting',armLocalStall);audio.addEventListener('stalled',armLocalStall);
   audio.addEventListener('pause',()=>{if(enabled&&!document.hidden&&!audio.ended){blocked=!audio.error;sync()}});
   audio.addEventListener('error',()=>{
    // Optional local recorded-CC0 fallback for Cat Bond if the CDN is offline.

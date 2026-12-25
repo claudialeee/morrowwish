@@ -9,10 +9,6 @@ const ROOT="/elsewhere/music/";
 const tracks={home:"carefree.mp3",amalfi:"bossa-antigua.mp3",paris:"easy-lemon.mp3",
  tokyo:"life-of-riley.mp3",iceland:"porch-swing-days-slower.mp3",
  maldives:"carefree.mp3",swiss:"bossa-antigua.mp3",moon:"porch-swing-days-slower.mp3",monday:"life-of-riley.mp3"};
-// Per-track gain to one level: the files differ by 8.5 LU (BS.1770 integrated, measured on the decoded files:
-// Carefree -25.5, Bossa Antigua -26.0, Easy Lemon -19.5, Life of Riley -22.2, Porch Swing Days -17.4 LUFS), so each
-// is set to Life of Riley's -22.2 LUFS (the middle one) before the shared .12 music gain.
-const trackGain={"carefree.mp3":1.46,"bossa-antigua.mp3":1.55,"easy-lemon.mp3":0.73,"life-of-riley.mp3":1.0,"porch-swing-days-slower.mp3":0.58};
 // mw-seam v2: gapless, click-free loop points for a decoded recording (the file itself is untouched).
 // A made loop or hard cut (under 100 ms of silence at its two ends) keeps its exact length; its two ends meet over
 // 8 ms so the wrap has no step. A song ends where its decay drops under -45 dBFS, skips its lead silence, and its last
@@ -116,7 +112,7 @@ function play(){
  if(!buf){fetchTrack(file);return}
  if(current!==file){
   stopSource();
-  const seam=buf.mwSeam;gain.gain.value=.12*(trackGain[file]||1);
+  const seam=buf.mwSeam;
   source=c.createBufferSource();source.buffer=buf;source.loop=true;
   if(seam){source.loopStart=seam.loopStart;source.loopEnd=seam.loopEnd;}
   source.connect(gain);source.start(0,seam?seam.start:0);current=file;
