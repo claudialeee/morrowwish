@@ -1660,7 +1660,7 @@ class Game {
         enemy.sp?.name|| (en?'Enemy':'野猫')):'';
       if(en&&/[\u3400-\u9fff]/.test(enemyName))enemyName='Wild cat';
       const status=b.staggerShown(enemy)
-        ?(en?'Staggered':'虚弱')+' '+enemy.staggerT.toFixed(1)+'s'
+        ?(en?'Staggered':'虚弱')/* scorer B pace r1: no ticking seconds in the label (the bar shows the window), so the words hold still */
         :enemy&&current<=0?(en?'Guard Broken':'破防')
         :enemy?.poiseRecovering?(en?'Recovering':'恢复中')
         :(en?'POISE':'韧性');
@@ -1669,7 +1669,9 @@ class Game {
       poiseTrack.setAttribute('aria-label',(en?'Poise: ':'韧性：')+enemyName);
       poiseTrack.setAttribute('aria-valuenow',String(Math.round(percentage)));
       poiseTrack.classList.toggle('is-staggered',!!b.staggerShown(enemy));
-      if(poiseLabel.textContent!==label)poiseLabel.textContent=label;
+      /* scorer B pace r1 (A3): a label state the player did not cause (recovering, back to poise) waits until the shown one has had its reading time; a stagger or guard break the player caused shows at once */
+      if(poiseLabel.textContent!==label){const P=window.SBPace,now=performance.now(),own=b.staggerShown(enemy)||(enemy&&current<=0);
+        if(own||!P?.rt||!poiseLabel._sbAt||now-poiseLabel._sbAt>=P.rt(poiseLabel.textContent)){poiseLabel.textContent=label;poiseLabel._sbAt=now;}}
     }
     document.getElementById('ult-bar').style.width = b.ult + '%';
     document.getElementById('ult-btn').classList.toggle('ready',b.canUltimate()&&!b.coach&&!b._vipLungeOpen);/* director 17686126 #3: no Ultimate-ready pulse before the lessons end */
@@ -2100,12 +2102,16 @@ class Game {
     el.textContent=item.message;wrap.appendChild(el);this._paceToastBusy=true;const cur=this._paceToastCur={el,item};
     /* probe r2 (A3): the page's translator can swap the text after it shows; once it has run, time the words on screen
        (a longer translation gets its own reading time, never the source string's) */
-    const shownAt=performance.now();
+    /* scorer B pace r1 (sampler 02:15Z): on a fresh load the toast is added before the page paints and sits at opacity 0
+       for ~0.6 s; its reading time is counted from the first painted frame, not from insertion */
+    const begin=()=>{if(this._paceToastCur!==cur)return;const shownAt=performance.now();
     setTimeout(()=>{if(this._paceToastCur!==cur)return;
       const hold=Math.max(ms,P?P.rt(el.textContent,k):0),left=Math.max(0,hold-(performance.now()-shownAt));if(P)P.claim('toast',left+350);
       setTimeout(()=>{if(this._paceToastCur===cur&&el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},left);
       setTimeout(()=>{if(this._paceToastCur!==cur)return;this._paceToastCur=null;el.remove();this._paceToastBusy=false;if(P)P.release('toast');this._paceToastPump();},left+350);
-    },60);
+    },60);};
+    const raf=typeof window.requestAnimationFrame==='function'?window.requestAnimationFrame.bind(window):null;
+    if(raf)raf(()=>raf(begin));else begin();
   }
 }
 

@@ -40,7 +40,7 @@ One shared helper, `js/vip-pace.js` (`window.SBPace`, loaded before every game s
 | # | path | where | before | after |
 |---|---|---|---|---|
 | T1 | `Game.toast()` (about 150 callers) | js/game.js | Field 1600/2100 ms, battle 850/1250 ms. Each new toast cut the shown one; field toasts stacked. | One slot plus a queue of at most 3. Each toast stays RT and is never cut. A newer toast waits its turn. A queued line older than 12 s (field) or 6 s (battle) is dropped, not shown late. Nothing shows inside the 0.6 s after a dialogue. Toasts wait while any battle line, banner, lunge or reward holds the slot. A toast on screen when the live lunge warning rises steps aside and returns whole afterwards. |
-| T2 | Battle centre line `#sb-pounce-line` | regional-combat.mjs | Fixed 1600-2600 ms; cut when the lunge banner rose. | At least RT. It shares the slot; when hidden by a banner, it resumes with the time it had left. |
+| T2 | Battle centre line `#sb-pounce-line` | regional-combat.mjs | Fixed 1600-2600 ms; cut when the lunge banner rose. | At least RT. It shares the slot; a newer line or a raised warning never cuts it (T16). |
 | T3 | Canvas word callouts `vfx.text` | js/vfx.js | 0.52 s, cut to 22 chars, up to 5 at once. | A callout with words lasts RT, holds still after drifting up, shows one at a time and is cut at 40 chars. Numbers (+12, -30, x2) keep 0.52 s (N3). |
 | T4 | Canvas banners: FINISH IT, TAMED/CLUTCH, ULTIMATE READY, ult result, stall | js/battle.js | 1.2-2.0 s; overlapping. | One queue and one slot; each at least RT. ULTIMATE READY repeats no sooner than 6 s. The TAMED hold lasts the RT of TAMED plus CLUTCH. |
 | T5 | "Too far" label, floor cues | battle.js | 1200 ms / 0.52 s. | At least RT (cues through T3). |
@@ -53,6 +53,10 @@ One shared helper, `js/vip-pace.js` (`window.SBPace`, loaded before every game s
 | T12 | Cat emote bubbles | world.js | 2.2 s, emoji only. | No change (N3). |
 | T13 | Ring Back chord banner and cue | js/duel/ring-back.mjs | 900 / 1400 ms. | max(900 / 1400 ms, RT). Grade words keep 650 ms (N5). |
 | T14 | Battle toast layout | css/vip-polish.css | One line with an ellipsis at desktop. | Two lines at every width, so the whole line can be read in its RT. |
+| T15 | Boss poise label | js/game.js (updateBattleUI) | "Staggered 2.9s" ticked every frame; states (POISE gloss, Recovering, Guard Broken, Staggered) switched after 0.5-1.6 s with no input (scorer B 397ad9dd5). | No ticking seconds; a state the player did not cause waits until the shown label has had its RT; a stagger or guard break the player caused shows at once. |
+| T16 | Centre line vs a newer line or a raised warning | js/resonance/regional-combat.mjs (pLine, lungeCall) | A newer line replaced the shown one at once; a raised lunge warning hid it (0.73-2.77 s seen, needs 3.0-4.0 s). | A newer line waits the shown line's time left; a warning no longer hides it (two blocks at most). |
+| T17 | Lunge warning words vs the landing | js/resonance/regional-combat.mjs (bellLunge) | Warning up 2.0-2.28 s before the lunge lands (needs 2.5-2.83 s). | PA ruling: the wind-up lasts at least the warning's RT + 0.1 s, so the words are read before it lands. |
+| T18 | Toast on a fresh load | js/game.js (_paceToastPump) | Added before the first paint, at opacity 0 for ~0.6 s; seen 2.13 s / 2.58 s (needs 2.5 / 2.67 s). | The RT is counted from the first painted frame (two animation frames). |
 
 ## 3. Hints and decision text (A3 second sentence, C1)
 | # | path | where | before | after |
@@ -73,7 +77,7 @@ One shared helper, `js/vip-pace.js` (`window.SBPace`, loaded before every game s
 |---|---|---|---|---|
 | R1 | All `UI.panel` cards: catch / mastery / recovery result, welcome back, daily, loss help | js/ui.js | A backdrop tap closed at once. | Every click, pointerup, touchend, Enter, Space and Escape in the card's first 0.5 s is swallowed in the capture phase. The panel opens right after the TAMED hold, which already lasts RT (T4); other code reads the panel synchronously, so it is not delayed. |
 | R2 | Win card `#sb-rpg-card` | win-card.mjs | Continue was focused at once; the goal line re-synced every 300 ms. | It opens at least 600 ms after `finish` or a dialogue (its box stays hidden until then). It has the 0.5 s capture guard and C4 tap anywhere, but not while a Bell Talent pick is required. The goal line syncs for about 0.9 s, then holds still. |
-| R3 | Lunge warning `#sb-lunge-call` | regional-combat.mjs | Live prompt. | Live prompt (N2). "✓ Dodged!" stays RT. |
+| R3 | Lunge warning `#sb-lunge-call` | regional-combat.mjs | Live prompt. | On screen at least its RT before the lunge lands (T17, PA ruling); it closes when the lunge resolves. "✓ Dodged!" stays RT. |
 | R4 | Ring Back coda line and end card | ring-back.mjs | Coda about 1.9 s, then the end card. | The coda waits for a tap anywhere or 继续 (guarded); the end card has a 0.5 s guard. |
 
 ## 5. A4: hold while story shows
@@ -96,7 +100,7 @@ One shared helper, `js/vip-pace.js` (`window.SBPace`, loaded before every game s
 
 ## 8. Conditions read differently for Starbell
 - **N1. Opt-in Auto (D1):** off by default; when on, each line still waits at least RT. Remove it if A1 should forbid it entirely.
-- **N2. The lunge warning is a live danger prompt:** it stays while the danger is live, not on a fixed timer, and its "✓ Dodged!" follow-up gets RT.
+- **N2. The lunge warning is a live danger prompt:** it stays while the danger is live, and the wind-up is lengthened so the words are up at least their RT before the lunge lands (PA ruling 02:1xZ); its "✓ Dodged!" follow-up gets RT.
 - **N3. Not text blocks:** damage numbers and emoji-only bubbles; they keep their short life.
 - **N4. Skip buttons stay:** they are an explicit player choice, with the same guard.
 - **N5. Ring Back grade words keep 650 ms:** they are one-word beat feedback, and the mode is opt-in (`?ringback=1`).
