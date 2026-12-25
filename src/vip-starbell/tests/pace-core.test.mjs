@@ -98,10 +98,13 @@ check('a scene switch (garden to map, yard to battle) keeps the shown toast for 
   assert.equal((g.match(/this\._paceToastSceneSwitch\(\);/g)||[]).length,2,'both switches use the paced drop');
   const w=world();const G=toaster(w);G.toast('一');G.toast('二');w.fake.advance(1000);G._paceToastSceneSwitch();w.fake.advance(1400);assert.deepEqual(w.shown(),['一'],'shown one still up');w.fake.advance(3000);assert.deepEqual(w.shown(),[],'the queued one was dropped');
 });
-check('a battle toast on screen when the live lunge warning rises steps aside and comes back whole after it (A3 A6, T1)',()=>{
-  const w=world();const G=toaster(w,'battle');G.battle={_vipLungeOpen:false};const a='暮铃加入了战斗，和你一起守住星铃';G.toast(a);w.fake.advance(800);
+check('a battle toast not yet read when a lunge warning rises (fallback) steps aside and comes back whole; one read in part is carried, never shown twice (A3 A6, T1; pace r3)',()=>{
+  const w=world();const G=toaster(w,'battle');G.battle={_vipLungeOpen:false};const a='暮铃加入了战斗，和你一起守住星铃';G.toast(a);
   G.battle._vipLungeOpen=true;G._paceToastYield();assert.deepEqual(w.shown(),[],'gone while the warning is up');w.fake.advance(2000);assert.deepEqual(w.shown(),[],'still waiting');
   G.battle._vipLungeOpen=false;w.fake.advance(300);assert.deepEqual(w.shown(),[a],'back after the warning');w.fake.advance(RT(a)-300);assert.deepEqual(w.shown(),[a],'with its full reading time');
+  const w2=world();const G2=toaster(w2,'battle');G2.battle={_vipLungeOpen:false};G2.toast(a);w2.fake.advance(800);G2.battle._vipLungeOpen=true;G2._paceToastYield();G2.battle._vipLungeOpen=false;w2.fake.advance(4000);
+  assert.deepEqual(w2.shown(),[],'read in part: not queued again (the keeper carries the rest of its time)');
+  assert.match(read('js/game.js'),/read=P\?\.seen\?P\.seen\(cur\.el\)>=100:false;[^\n]*P\.drop\(cur\.el\)/);
   assert.match(read('js/resonance/regional-combat.mjs'),/function lungeCall\(b,on,keep\)\{if\(on&&!b\._vipLungeOpen\)window\.__game\?\._paceToastYield\?\.\(\);/);
 });
 check('code-review fixes: no 10-minute slot hold, polling toast queue, guarded hidden win card, kept cinematic frame does not hold a fight, danger outranks word callouts',()=>{

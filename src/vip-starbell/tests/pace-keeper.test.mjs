@@ -1,0 +1,102 @@
+// VIP Starbell human pace r3 (scorer B on pace-starbell-3, PA structural ruling): ONE text keeper (SBPace.keep) times
+// every self-hiding text slot by the time it is really on screen, survives scene changes and duel starts (the text
+// carries over, or the change waits), and newer lines queue. Rows T20 in PACE-ACCEPTANCE.md.
+import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';import {fileURLToPath} from 'node:url';
+const game=new URL('../game/',import.meta.url),read=rel=>fs.readFileSync(fileURLToPath(new URL(rel,game)),'utf8');
+let n=0;const fails=[];const check=(name,fn)=>{try{fn();n++;}catch(e){fails.push(name+': '+e.message.split('\n')[0]);}};
+const gj=read('js/game.js'),rc=read('js/resonance/regional-combat.mjs'),fin=read('js/resonance/finale-combat.mjs'),forge=read('js/resonance/forge-combat-runtime.mjs');
+
+// A fake page: timers run when the test advances time; elements can be hidden (a panel, a duel) or removed.
+function world(){
+  let t=10000;const timers=[];const fake={now:()=>t,
+    setTimeout(fn,ms){timers.push({at:t+Math.max(0,ms|0),fn});return timers.length;},clearTimeout(){},
+    advance(ms){const end=t+ms;for(;;){timers.sort((a,b)=>a.at-b.at);const x=timers[0];if(!x||x.at>end)break;timers.shift();t=x.at;x.fn();}t=end;}};
+  const mk=tag=>{const el={tag,nodeType:1,children:[],style:{},dataset:{},className:'',_t:'',isConnected:false,parentElement:null,hiddenBy:null,
+    get textContent(){return this._t;},set textContent(v){this._t=String(v);},
+    appendChild(c){c.isConnected=el.isConnected||el===body;c.parentElement=el;el.children.push(c);for(const k of c.children)k.isConnected=c.isConnected;return c;},
+    replaceChildren(){for(const c of el.children)c.isConnected=false;el.children=[];},
+    remove(){if(el.parentElement)el.parentElement.children=el.parentElement.children.filter(c=>c!==el);el.isConnected=false;for(const c of el.children)c.isConnected=false;},
+    getBoundingClientRect:()=>({left:40,top:80,width:300,height:36,right:340,bottom:116,x:40,y:80}),
+    querySelector(){return null;},querySelectorAll(){return [];},addEventListener(){},setAttribute(){},classList:{add(){},remove(){}}};return el;};
+  const body=mk('body');body.isConnected=true;
+  const wrap=mk('div');body.appendChild(wrap);
+  const vis=el=>{for(let n=el;n;n=n.parentElement)if(n.hiddenBy)return false;return true;};
+  const document={body,getElementById:id=>id==='toasts'?wrap:id==='sb-carry'?(body.children.find(c=>c.id==='sb-carry')||null):null,createElement:tag=>mk(tag),documentElement:{lang:'zh-CN'},querySelectorAll:()=>[]};
+  const getComputedStyle=el=>({opacity:el.style.opacity===''||el.style.opacity==null?'1':el.style.opacity,visibility:vis(el)?'visible':'hidden',display:'block'});
+  const window={document,innerWidth:390,innerHeight:844,addEventListener(){},removeEventListener(){},MorrowwishI18n:{get:()=>'zh'},performance:{now:fake.now},setTimeout:fake.setTimeout,clearTimeout:fake.clearTimeout};
+  const ctx={window,document,performance:{now:fake.now},setTimeout:fake.setTimeout,clearTimeout:fake.clearTimeout,getComputedStyle,console};window.window=window;
+  vm.createContext(ctx);vm.runInContext(read('js/vip-pace.js'),ctx);
+  const carried=()=>{const l=document.getElementById('sb-carry');return l?l.children.filter(c=>c.isConnected&&c.style.opacity!=='0').map(c=>c.textContent):[];};
+  return {fake,wrap,body,ctx,P:window.SBPace,mk,carried,shown:()=>wrap.children.filter(c=>c.isConnected&&c.style.opacity!=='0'&&vis(c)).map(c=>c.textContent)};
+}
+function toaster(w,scene='map'){
+  const src=gj;const start=src.indexOf('\n  toast(msg) {');let i=src.indexOf('{',start),d=0,end=-1;for(let j=i;j<src.length;j++){const c=src[j];if(c==='{')d++;else if(c==='}'){d--;if(!d){end=j+1;break;}}}
+  const extra=[];for(const m of src.matchAll(/\n  (_paceToast[A-Za-z]*)\(([^)]*)\) \{/g)){let k=src.indexOf('{',m.index),dd=0,e=-1;for(let j=k;j<src.length;j++){const c=src[j];if(c==='{')dd++;else if(c==='}'){dd--;if(!dd){e=j+1;break;}}}extra.push(src.slice(m.index,e));}
+  vm.runInContext('globalThis.__G={scene:'+JSON.stringify(scene)+',battle:null,'+[src.slice(start,end),...extra].map(s=>s.trim()).join(',')+'};',w.ctx);return w.ctx.__G;
+}
+const RT=t=>Math.max(2500,1000+[...t.replace(/[\s\p{P}\p{S}]/gu,'')].length/6*1000);
+const COMPANION='暮铃 成了你的同伴';
+
+check('T20a: every timed text slot goes through the one keeper (toast, centre line, lunge banner and its Dodged, finale warnings, cast panel, forge objective)',()=>{
+  const P=world().P;for(const f of ['keep','left','seen','shown','whenRead','drop','textLog'])assert.equal(typeof P[f],'function','SBPace.'+f);
+  assert.match(gj,/P\.keep\(el,\{slot:'toast',min:ms\}\)/,'toast');
+  assert.match(rc,/P\.keep\(d,\{slot:"pline",min:ms\}\)/,'centre line');
+  assert.match(rc,/a\.textContent=tr\(DODGED\);window\.SBPace\?\.keep\?\.\(a,\{slot:"lunge"\}\)/,'Dodged');
+  assert.match(rc,/P\?\.keep\?\.\(a,\{slot:"lunge",prompt:true\}\)/,'lunge warning (a live prompt)');
+  assert.match(fin,/function paceCast\(f,text,el\)\{if\(el&&text\)window\.SBPace\?\.keep\?\.\(el,\{slot:"finale"\}\)/,'finale warnings');assert.equal((fin.match(/paceCast\(f,warning\.textContent,warning\)/g)||[]).length,3);
+  assert.match(rc,/if\(sp\.textContent!==next&&!\(P\?\.left&&sp\.textContent&&P\.left\(sp\)>0\)\)sp\.textContent=next;if\(sp\.textContent\)P\?\.keep\?\.\(sp,\{slot:"castpanel"\}\);r\._sbPanelShows=sp\.textContent===next;/,'cast panel: a label is replaced only once read');
+  assert.match(rc,/\{const sp=document\.querySelector\("#cb-region-combat span"\),P=window\.SBPace;if\(sp&&P\?\.left&&P\.shown\(sp\)&&P\.left\(sp\)>0\)return;\}\n   const t=target\(b\);/,'a new cast waits for the label on screen (only while it is shown: a hidden panel never stalls a fight)');assert.match(rc,/const before=r\.cast\.remaining;r\.cast\.remaining-=dt;/,'the cast clock itself is never held');assert.match(rc,/if\(r&&r\._sbPanelShows===false\)paintHud\(b\);/,'re-tried each frame (no stall)');
+  assert.match(rc,/if\(r\.cast&&!r\.cast\._paced&&r\._sbPanelShows\)\{/,'the cast is stretched from when its warning shows');
+  assert.match(gj,/if\(!danger\(item\)&&document\.getElementById\('sb-carry'\)\?\.childElementCount\)return later\(250\);/,'a new toast waits for a carried line (two blocks at most)');assert.match(forge,/window\.SBPace\?\.keep\?\.\(objective,\{slot:"forgeobj"\}\)/,'forge objective');
+});
+check('T20b (scorer B line 1, main path): the companion toast raised under the 迎战 panel starts its clock when it shows, so it gets its full reading time on screen',()=>{
+  const w=world();const G=toaster(w,'map');w.wrap.hiddenBy='panel';G.toast(COMPANION);
+  w.fake.advance(900);assert.deepEqual(w.shown(),[],'hidden by the panel');w.wrap.hiddenBy=null;G.scene='battle';/* the 迎战 tap closes the panel and the fight begins */
+  w.fake.advance(RT(COMPANION)-150);assert.deepEqual(w.shown(),[COMPANION],'still on screen '+(RT(COMPANION)-150)+' ms after it first showed');
+  w.fake.advance(800);assert.deepEqual(w.shown(),[],'then it goes');
+  const log=w.P.textLog();assert.ok(log.some(r=>r.text===COMPANION&&!r.short&&r.seen>=RT(COMPANION)-60),'logged with its full time: '+JSON.stringify(log));
+});
+check('T20c: a text read in part that a scene change or duel start hides is carried over for the time it still owes',()=>{
+  const w=world();const G=toaster(w,'map');G.toast(COMPANION);w.fake.advance(1000);assert.deepEqual(w.shown(),[COMPANION]);
+  w.wrap.hiddenBy='duel';w.fake.advance(300);assert.deepEqual(w.carried(),[COMPANION],'carried over the duel');
+  w.fake.advance(RT(COMPANION)-1000-500);assert.deepEqual(w.carried(),[COMPANION],'for the rest of its time');w.fake.advance(1200);assert.deepEqual(w.carried(),[],'then gone');
+  const r=w.P.textLog(true).find(x=>x.text===COMPANION&&x.slot==='toast');assert.ok(r&&!r.short&&r.seen+r.carried>=RT(COMPANION)-60,JSON.stringify(r));
+});
+check('T20d: a text removed early (battle end, banner swap) is carried over; a live prompt ended by the player\'s input is not',()=>{
+  const w=world();const el=w.mk('b');w.body.appendChild(el);el.textContent='✓ 躲开了！等它扑空';w.P.keep(el,{slot:'lunge'});w.fake.advance(1200);w.P.drop(el);
+  assert.deepEqual(w.carried(),['✓ 躲开了！等它扑空'],'carried');w.fake.advance(1500);assert.deepEqual(w.carried(),[]);
+  const r=w.P.textLog().find(x=>x.slot==='lunge');assert.ok(r&&!r.short&&r.carried>0,JSON.stringify(r));
+  const p=w.mk('b');w.body.appendChild(p);p.textContent='⚠ 它要扑来！点「闪避」';w.P.keep(p,{slot:'lunge',prompt:true});w.fake.advance(600);w.P.input();w.fake.advance(100);
+  w.P.drop(p);assert.deepEqual(w.carried(),[],'a prompt the player answered is not carried');const q=w.P.textLog().find(x=>x.prompt);assert.ok(q&&q.input&&!q.short,JSON.stringify(q));
+});
+check('T20e (scorer B line 2): "Dodged!" is never cut by the lunge timer: the banner close waits on the keeper, a new lunge waits (textBusy), and the second dash of a double waits in a gap phase',()=>{
+  assert.match(rc,/P\.whenRead\(ab,\(\)=>\{if\(old\._sbClosing&&old\.isConnected\)\{old\._sbClosing=false;close\(\);\}\}\);return;\}/,'close waits for the reading time');
+  assert.match(rc,/L\.next-=dt;if\(L\.next>0\)return false;if\(textBusy\(b\)\)\{b\._sbLungePending=performance\.now\(\);return false;\}b\._sbLungePending=0;/,'a due lunge waits for a toast or Dodged on screen');
+  assert.match(rc,/if\(textBusy\(b\)\)\{L\.phase="gap";return true;\}secondDash\(b,L,e,me\);return true;\}/,'double: the second warning waits');
+  assert.match(rc,/if\(L\.phase==="gap"\)\{if\(textBusy\(b\)\)return true;secondDash\(b,L,e,me\);return true;\}/,'gap phase');
+  assert.match(gj,/if\(this\.scene==='battle'&&performance\.now\(\)-\(this\.battle\?\._sbLungePending\|\|-1e9\)<300\)return later\(250\);/,'no new toast while a lunge waits; a stale stamp never holds toasts');
+  assert.match(rc,/if\(old\._sbClose\)old\._sbClose\(\);else old\.remove\(\);/,'a lunge replacing a closing Dodged runs the real close (flush and release)');
+  const w=world();const fn=rc.match(/function textBusy\(b\)\{[^\n]*\}/)[0];
+  const box=w.mk('div');w.body.appendChild(box);const a=w.mk('b');box.appendChild(a);a.textContent='✓ 躲开了！等它扑空';box._sbSafeAt=1;box.querySelector=()=>a;
+  w.ctx.document.getElementById=id=>id==='sb-lunge-call'?box:null;w.ctx.window.__game={};vm.runInContext(fn+';globalThis.tb=textBusy;',w.ctx);
+  {const t=w.mk('div');w.body.appendChild(t);t.textContent='Luna protects You';t._sbBorn=w.fake.now();t.style.opacity='0';w.P.keep(t,{slot:'toast'});w.ctx.window.__game={_paceToastCur:{el:t}};assert.equal(w.ctx.tb({}),true,'a toast still fading in holds the lunge (slot scan 1280 en: it flashed 56 ms)');w.ctx.window.__game={};}
+  w.P.keep(a,{slot:'lunge'});w.fake.advance(1000);assert.equal(w.ctx.tb({}),true,'busy while Dodged owes time');w.fake.advance(1700);assert.equal(w.ctx.tb({}),false,'free once read');
+});
+check('T20f (review r3): a prompt replaced by "Dodged!" right after the Dodge tap is logged answered, not short; an emptied text leaves the keeper',()=>{
+  const w=world();const a=w.mk('b');w.body.appendChild(a);a.textContent='⚠ 它要扑来！点「闪避」';w.P.keep(a,{slot:'lunge',prompt:true});w.fake.advance(620);w.P.input();w.fake.advance(20);
+  a.textContent='✓ 躲开了！等它扑空';w.P.keep(a,{slot:'lunge'});const r=w.P.textLog().find(x=>x.prompt);assert.ok(r&&r.input&&!r.short,JSON.stringify(r));
+  w.fake.advance(2600);a.textContent='';w.fake.advance(100);assert.equal(w.P.left(a),0);assert.ok(!w.P.textLog(true).some(x=>x.text===''),'no empty records');
+});
+check('T20g (review r3): a HUD warning hidden by a cinematic pauses (no copy); a toast hidden for a moment is carried and the copy goes when it shows again (never two)',()=>{
+  const w=world();const hud=w.mk('span');w.body.appendChild(hud);hud.textContent='危险预警 · 快躲开';w.P.keep(hud,{slot:'castpanel'});w.fake.advance(1000);
+  hud.hiddenBy='cinematic';w.fake.advance(400);assert.deepEqual(w.carried(),[],'paused, not carried');hud.hiddenBy=null;w.fake.advance(1000);assert.ok(w.P.left(hud)>0,'its time still owed after the pause');w.fake.advance(700);assert.equal(w.P.left(hud),0);
+  const w2=world();const G=toaster(w2,'map');G.toast(COMPANION);w2.fake.advance(1000);w2.wrap.hiddenBy='flash';w2.fake.advance(100);assert.deepEqual(w2.carried(),[COMPANION]);
+  w2.wrap.hiddenBy=null;w2.fake.advance(400);assert.equal(w2.shown().length+w2.carried().length,1,'one copy on screen, never two: '+JSON.stringify([w2.shown(),w2.carried()]));
+  w2.fake.advance(RT(COMPANION)-1000-500-150);assert.equal(w2.shown().length+w2.carried().length,1,'and the line stays the time it is owed');
+});
+check('T20h (review 2): a carried copy cut by new text is logged short; a HUD label removed with its fight is not carried',()=>{
+  const w=world();const el=w.mk('div');w.body.appendChild(el);el.textContent='铃声把它引来了！';w.P.keep(el,{slot:'pline'});w.fake.advance(800);el.hiddenBy='duel';w.fake.advance(100);assert.equal(w.carried().length,1);
+  el.textContent='新的一句';w.fake.advance(100);const r=w.P.textLog().find(x=>x.text==='铃声把它引来了！');assert.ok(r&&r.short,'the cut copy shows in the log: '+JSON.stringify(r));
+  const w2=world();const sp=w2.mk('span');w2.body.appendChild(sp);sp.textContent='星蚀幻灵 · 暗属性';w2.P.keep(sp,{slot:'castpanel'});w2.fake.advance(1000);sp.remove();w2.fake.advance(100);assert.deepEqual(w2.carried(),[],'no label copy over the win card');
+});
+if(fails.length){console.error('pace-keeper FAILED '+fails.length+':\n- '+fails.join('\n- '));process.exitCode=1;}else console.log('pace-keeper: '+n+' checks passed');

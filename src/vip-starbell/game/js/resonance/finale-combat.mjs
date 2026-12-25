@@ -2,7 +2,7 @@ import {finaleBattleAsset} from "./finale-art.mjs?v=phase-paired-20261127";
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=duo-clearance-20261128";
 // Real-time finale adapter for the existing CaptureBattle; narrative state remains in the active slot.
 import {campaign} from "./campaign.mjs";
-import {REGION_KITS} from "./regional-combat.mjs?v=vip-pace-6";
+import {REGION_KITS} from "./regional-combat.mjs?v=vip-pace-11";
 import {newReplyEdge,clearReplySource,disruptReply,advanceReply,replyProof,validReplyProof,centralEchoHealth,advanceHealthReplies} from "./canon22-finale-replies.mjs";
 export const PHASES=Object.freeze({
  "finale:B-01":"battle:inward-gates",
@@ -222,7 +222,7 @@ function install(){
     set("[data-finale-objective]",goal);set("[data-finale-count]",status);el.dataset.phase="duel";
     const enemyName=document.getElementById("wild-name");if(enemyName)enemyName.textContent=tr("仪式护盾","Ritual shield");
     for(const selector of ["[data-finale-regions]","[data-finale-support]","[data-finale-clue]","[data-finale-record]","[data-finale-focus]"])el.querySelector(selector).hidden=true;
-    const warning=el.querySelector("[data-finale-warning]");warning.hidden=!f.cast;warning.textContent=f.cast?tr("铃光将爆发，离开红圈！","Bell pulse incoming — leave the red circle!"):"";paceCast(f,warning.textContent);
+    const warning=el.querySelector("[data-finale-warning]");warning.hidden=!f.cast;warning.textContent=f.cast?tr("铃光将爆发，离开红圈！","Bell pulse incoming — leave the red circle!"):"";paceCast(f,warning.textContent,warning);
     const ring=document.getElementById("cb-finale-ring");if(ring)ring.hidden=true;
     const compact=document.getElementById("cb-finale-compact");if(compact){const label=f.cast?tr("躲开铃光 · 击破护盾","Dodge pulse · Break shield"):tr("击破仪式护盾","Break ritual shield");compact.querySelector("[data-compact-goal]").textContent=label;compact.querySelector("[data-compact-count]").textContent=hp+"%";compact.setAttribute("aria-label",goal+" · "+status);}return;
    }
@@ -233,7 +233,7 @@ function install(){
    set("[data-finale-objective]",goal);set("[data-finale-count]",progress);el.dataset.phase="resonance";
    const enemyName=document.getElementById("wild-name");if(enemyName)enemyName.textContent=tr("噬忆兽","Memory Devourer");
    for(const selector of ["[data-finale-regions]","[data-finale-support]","[data-finale-clue]","[data-finale-record]","[data-finale-focus]"])el.querySelector(selector).hidden=true;
-   const warning=el.querySelector("[data-finale-warning]");warning.hidden=!f.cast;warning.textContent=f.cast?tr("离开红圈！","Dodge the red circle!"):"";paceCast(f,warning.textContent);
+   const warning=el.querySelector("[data-finale-warning]");warning.hidden=!f.cast;warning.textContent=f.cast?tr("离开红圈！","Dodge the red circle!"):"";paceCast(f,warning.textContent,warning);
    const ring=document.getElementById("cb-finale-ring");if(ring)ring.hidden=true;
    const compact=document.getElementById("cb-finale-compact");if(compact){compact.querySelector("[data-compact-goal]").textContent=f.cast?tr("闪避 · 攻击噬忆兽","Dodge · strike Devourer"):core?.alive?tr("攻击噬忆兽","Strike Devourer"):tr("星铃回应","Star Bell answers");compact.querySelector("[data-compact-count]").textContent=progress;compact.setAttribute("aria-label",goal+" · "+progress);}
    return;
@@ -255,7 +255,7 @@ function install(){
    for(const [i,n] of f.nodes.entries()){const item=regionStatus.children[i],label=item.firstChild,meter=item.lastChild;const name=nodeName(n),gate=b.enemies.find(e=>e.finaleActor==="gate"&&e.gateIndex===i),hp=first?lockHealthPercent(gate,n.done):n.done?100:Math.min(100,Math.round(100*n.progress/(n.required||2)));label.textContent=name+(n.done?(first?tr(" · 已切断"," · Broken"):tr(" · 已点亮"," · Lit")):"");meter.value=hp;meter.setAttribute("aria-label",name+" "+hp+"%");item.classList.toggle("is-threatened",f.cast?.node===i);item.classList.toggle("is-secured",n.done);}
   }
   warning.hidden=second||!f.cast;
-  if(!warning.hidden){const n=f.nodes[f.cast.node];warning.textContent=n?(first?tr("牵引预警：离开标记圈 ","Tether warning: leave the marked circle "):tr("铃声来袭：守护 ","Incoming pulse: protect "))+nodeName(n):tr("中央回响：离开预警范围","Central echo: leave the marked area");paceCast(f,warning.textContent);}
+  if(!warning.hidden){const n=f.nodes[f.cast.node];warning.textContent=n?(first?tr("牵引预警：离开标记圈 ","Tether warning: leave the marked circle "):tr("铃声来袭：守护 ","Incoming pulse: protect "))+nodeName(n):tr("中央回响：离开预警范围","Central echo: leave the marked area");paceCast(f,warning.textContent,warning);}
   const compact=document.getElementById("cb-finale-compact");
   if(compact){
    const goal=!warning.hidden&&f.cast?.node>=0?(first?tr("闪避："+nodeName(f.nodes[f.cast.node]),"Dodge "+nodeName(f.nodes[f.cast.node])):tr("保护铃光","Protect the bell light")):
@@ -500,7 +500,7 @@ function install(){
 
  }
  /* scorer B pace r2 (class fix): a warning whose text lives as long as the cast gets the cast stretched, the first time it shows, to at least its reading time + 0.1 s; the cast is never shortened, so the 1 s telegraph stays */
- function paceCast(f,text){if(!f.cast||f.cast._paced||!text)return;f.cast._paced=true;const P=window.SBPace;if(!P?.rt)return;const need=P.rt(text)/1000+.1;if(f.cast.remaining<need)f.cast.remaining=need;}
+ function paceCast(f,text,el){if(el&&text)window.SBPace?.keep?.(el,{slot:"finale"});/* scorer B pace r3: the warning is also timed by the text keeper, which carries it over if a scene change takes it early */if(!f.cast||f.cast._paced||!text)return;f.cast._paced=true;const P=window.SBPace;if(!P?.rt)return;const need=P.rt(text)/1000+.1;if(f.cast.remaining<need)f.cast.remaining=need;}
  const update=BP.update;
  BP.update=function(dt){const r=update.call(this,dt);/* review C2-5: while a story page or text hold freezes the fight, the finale clock, echoes and loss cap freeze too */if(this.resonanceFinale&&!this._sbTextHold&&!this.sbStoryHold?.())tick(this,dt);return r;};
  const capture=BP.startCaptureSeq;

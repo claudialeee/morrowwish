@@ -14,7 +14,7 @@ check('J2 (starbell-10; story-1: lunges until 2 are dodged): 2 perfect dodges ea
  assert.ok(words('2 Perfects: +1 Chime')<=8&&zhLen('准 2 次：+1 铃音')<=8,'mark within 8 words');});
 check('J3: the 3rd and 4th lunges dash twice, 0.6 s apart, named once by a short line; one lunge is dodged only if both dashes miss',()=>{
  assert.match(rc,/L\.double=guidedFirst\(b\)&&\(L\.count\|0\)>=2;/);
- assert.match(rc,/if\(L\.double&&!L\.second(?:&&!\(\(e\.staggerT\|\|0\)>POUNCE\.earlyStagger\))?\)\{L\.second=true;me\.dodgeCd=0;\/\* starbell-9d \(H2\): Dodge is ready for the second dash \*\/L\.anyHit=hit;L\.phase="glow";L\.t=J\.second;/);assert.match(rc,/hit=hit\|\|!!L\.anyHit;/);
+ assert.match(rc,/if\(L\.double&&!L\.second(?:&&!\(\(e\.staggerT\|\|0\)>POUNCE\.earlyStagger\))?\)\{L\.second=true;me\.dodgeCd=0;\/\* starbell-9d \(H2\): Dodge is ready for the second dash \*\/L\.anyHit=hit;\/\*[^*]*\*\/if\(textBusy\(b\)\)\{L\.phase="gap";return true;\}secondDash\(b,L,e,me\);return true;\}/);assert.match(rc,/function secondDash\(b,L,e,me\)\{L\.phase="glow";L\.t=J\.second;/);/* pace r3: the second dash waits for "Dodged!" (gap phase), then runs the same set-up */assert.match(rc,/hit=hit\|\|!!L\.anyHit;/);
  assert.match(rc,/angry:\["它更凶了：连扑两次！","Angrier now: it lunges twice!"\]/);assert.ok(words('Angrier now: it lunges twice!')<=8);});
 check('J1 + rule H (starbell-10): no hidden hold; every hit shows its number, and the armour says why in the centre line',()=>{
  assert.doesNotMatch(bj,/_sbJHold/);assert.doesNotMatch(rc,/_sbJHold|jLock|sb-j-open/);
