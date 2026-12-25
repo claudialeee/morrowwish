@@ -5504,13 +5504,16 @@ class CaptureBattle {
     this.tickBeams(dt);                  // channeled 水枪/flamethrower continuous damage
     this.tickFields(dt);                 // Terraformer elemental ground zones (drip + detonate)
 
+    this.vfx.holdWords = this.cutInUp();   // r21: word callouts wait under a cut-in band
     this.vfx.update(this._vfxDt != null ? this._vfxDt : dt);   // VFX run real-time so sparks pop DURING hitstop
     for (const q of this.particles) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 60 * dt; q.life -= dt; }
     this.particles = this.particles.filter(q => q.life > 0);
     // Damage numbers pop while combat is in hitstop; they use real clock time
     // like sparks instead of stretching strangely during simulation slowmo.
     const floaterDt=this._vfxDt!=null?this._vfxDt:dt;
-    for(const fl of this.floaters){fl.y-=(fl.word?12:40)*floaterDt;fl.life-=floaterDt;}
+    // r21: a word floater does not age while a cut-in band covers the arena (the duo cut-in ticks vfx time).
+    const cutIn=this.cutInUp();
+    for(const fl of this.floaters){if(fl.word&&cutIn)continue;fl.y-=(fl.word?12:40)*floaterDt;fl.life-=floaterDt;}
     this.floaters = this.floaters.filter(fl => fl.life > 0);
 
     // win when the whole pack is down; "captureReady" when any enemy is low
@@ -5520,24 +5523,28 @@ class CaptureBattle {
     // Finisher beat: the first frame a wild cat drops into capture range, punch a
     // brief slowmo + flash + banner so the "收服它！" moment actually lands (it used
     // to be a silent toast). Fires once per ready-transition, not every frame.
+    // Human pace C1 (PA ruling 4): "Keep attacking to tame it!" is decision text; it stays while the cat can be tamed
+    // and only fades (1.2 s) once that no longer applies. The draw still clears it when the capture starts. Never raised
+    // while a coach step or the fight-3 read is running (code review: it hid the coach card's 「躲开这一扑」 at 1 HP).
+    const coachOn = this.captureCoachOn();
     if (this.captureReady && !wasReady) {
       this.slowmo = Math.max(this.slowmo, 0.4); this.flash = Math.max(this.flash, 0.3);
       this.shakeT = Math.max(this.shakeT, 0.15);
       const low = live.find(e => e.hp / e.maxhp < 0.28);
       if (low) this.vfx.ring(low.x, low.y, { r0: 10, vr: 420, life: 0.5, color: '#ffd36b', width: 7 });
-      this._captureBanner = 1.2; this._captureShown = 0;
+      // r21 (checker F at d41b66aca): under a coach step the banner waits; it comes up when the step ends if the cat is still tamable.
+      if (coachOn) this._capturePending = true; else { this._captureBanner = 1.2; this._captureShown = 0; }
       window.MorrowwishAudio?.effect?.('ready');
     }
-    // Human pace C1 (PA ruling 4): "Keep attacking to tame it!" is decision text; it stays while the cat can be tamed
-    // and only fades (1.2 s) once that no longer applies. The draw still clears it when the capture starts. Never held
-    // while a coach step or the fight-3 read is running (code review: it hid the coach card's 「躲开这一扑」 at 1 HP).
-    const coachOn = !!this.coach?.steps?.[this.coach.i]?.key || (!!this.readFight && !this._read2Done);
+    if (this._capturePending && (!this.captureReady || this.captureSeq)) this._capturePending = false;
+    else if (this._capturePending && !coachOn) { this._capturePending = false; this._captureBanner = 1.2; this._captureShown = 0; }
     // r18: once shown it stays its reading time + 0.3 s (Game.readLife) even if the cat stops being tamable at once.
+    // r21: the reading hold no longer depends on coachOn (a step that starts mid-read waits; the coach card is hidden meanwhile).
     if (this._captureBanner > 0) { this._captureShown = (this._captureShown || 0) + dt;
       const unread = this._captureShown < (window.Game?.readLife?.(window.MorrowwishI18n?.get?.() !== 'zh' ? 'Keep attacking to tame it!' : '继续攻击，收服它！') || 2.8);
-      this._captureBanner = ((this.captureReady || unread) && !this.captureSeq && !coachOn) ? Math.max(this._captureBanner, 1.2) : this._captureBanner - dt; }
+      this._captureBanner = (!this.captureSeq && (unread || (this.captureReady && !coachOn))) ? Math.max(this._captureBanner, 1.2) : this._captureBanner - dt; }
     if (this._ultReadyBanner > 0) this._ultReadyBanner -= dt;
-    if (this._ultResultBanner > 0) this._ultResultBanner -= dt;
+    if (this._ultResultBanner > 0 && !this.ultCinematic && !this.duoCinematic) this._ultResultBanner -= dt;   // r21: only while drawn (battle.js draw gate)
     if (this._stallBanner > 0) this._stallBanner -= dt;
     const packN = this.enemies.length;
     // Each control scheme gets its own legible instruction. Mobile users
@@ -5573,6 +5580,10 @@ class CaptureBattle {
       if (!this.captureSeq) this.startCaptureSeq();
     }
   }
+  // r21: a keyed coach step or the fight-3 read is running (the capture banner is not raised then).
+  captureCoachOn() { return !!this.coach?.steps?.[this.coach.i]?.key || (!!this.readFight && !this._read2Done); }
+  // r21: a cut-in band (ultimate, duo or spotlight; battle-draw.js drawCatCutin) is over the arena.
+  cutInUp() { return !!this.ultCinematic || this.duoCinematic?.t > 0 || (!!this.spotlightCinematic && Date.now() < this.spotlightCinematic.endsAt); }
   // Begin the warm capture sequence over the last downed wild cat.
   startCaptureSeq() {
     const e = this._lastDropped || this.enemies[this.enemies.length - 1];

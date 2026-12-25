@@ -50,7 +50,7 @@ ok(/if \(!e\._clawArmed\) \{ e\._clawArmed = true; e\.swipeCd = 1\.1; break; \}/
 const html = REF ? execFileSync('git', ['show', REF + ':src/vip-games/cat-bond/index.html'], { encoding: 'utf8' }) : fs.readFileSync('src/vip-games/cat-bond/index.html', 'utf8');
 ok(/html\.cb-lang-pending body\{opacity:0!important\}/.test(html) && /d\.classList\.add\('cb-lang-pending'\)/.test(html) && /d\.classList\.contains\('cb-i18n-ready'\)/.test(html), 'A7: an English load never shows Chinese text first: the page stays transparent until i18n.js has rendered it (scorer B at aa40dfaba: 开始冒险 🐱 and 🏡 庭院 0.35-0.44 s)');
 // C1: decision text stays until it no longer applies
-ok(/const coachOn = !!this\.coach\?\.steps\?\.\[this\.coach\.i\]\?\.key \|\| \(!!this\.readFight && !this\._read2Done\);/.test(battle) && /this\._captureBanner = \(\(this\.captureReady \|\| unread\) && !this\.captureSeq && !coachOn\) \? Math\.max\(this\._captureBanner, 1\.2\)/.test(battle), 'C1: "Keep attacking to tame it!" stays while the cat can be tamed, never over a coach step (code review: it hid the fight-3 dodge line)');
+ok(/captureCoachOn\(\) \{ return !!this\.coach\?\.steps\?\.\[this\.coach\.i\]\?\.key \|\| \(!!this\.readFight && !this\._read2Done\); \}/.test(battle) && /this\._captureBanner = \(!this\.captureSeq && \(unread \|\| \(this\.captureReady && !coachOn\)\)\) \? Math\.max\(this\._captureBanner, 1\.2\)/.test(battle), 'C1: "Keep attacking to tame it!" stays while the cat can be tamed, never raised over a coach step (code review: it hid the fight-3 dodge line)');
 
 // ---- C2: every attack telegraphed >= 1 s; nothing faster on the first level ----
 ok(/e\.telegraph = Math\.max\(1\.0, /.test(battle), 'C2: an enemy telegraph (lunge, smash, Ultimate) is never under 1 s');
@@ -178,7 +178,7 @@ ok(/#mv-lock \.mv-name,html:not\(\.cb-cg\) #stage #battle-ui \.move-bar #mv-lock
   ok(!hits.length, `r18: no timer removes or rewrites a text line outside holdLine${hits.length ? '; left: ' + hits.join(', ') : ''}`);
   const main = src('main.js');
   ok(/window\.Game\.holdLine\(button,button\.textContent,\{minMs:5000,fadeIn:0,fadeOut:0,done:restore\}\)/.test(main) && /clearTimeout\(restoreTimer\);button\._hold=null;/.test(main), 'r18: the erase-progress prompt (⚠ 确认清空猫猫存档？再点一次) goes through holdLine, max(5 s, reading time + 0.3 s); the second click cancels it');
-  ok(/Game\.readLife=function\(text\)\{return \(Game\.readMs\(text\)\+300\)\/1000;\};/.test(game) && /this\._captureShown = \(this\._captureShown \|\| 0\) \+ dt;/.test(battle) && /\(\(this\.captureReady \|\| unread\) && !this\.captureSeq && !coachOn\)/.test(battle) && /this\._captureBanner = 1\.2; this\._captureShown = 0;/.test(battle),
+  ok(/Game\.readLife=function\(text\)\{return \(Game\.readMs\(text\)\+300\)\/1000;\};/.test(game) && /this\._captureShown = \(this\._captureShown \|\| 0\) \+ dt;/.test(battle) && /\(!this\.captureSeq && \(unread \|\| \(this\.captureReady && !coachOn\)\)\)/.test(battle) && /this\._captureBanner = 1\.2; this\._captureShown = 0;/.test(battle),
     'r18: the capture banner 「继续攻击，收服它！」 stays its reading time + 0.3 s once shown (Game.readLife), even when the cat stops being tamable at once');
   const hm = /Game\.lineVisible=function[\s\S]*?\n  setTimeout\(step,100\);return el;\};\n/.exec(game);
   if (hm && rm) { let now = 0; const timers = []; const ctx = { Game: {}, performance: { now: () => now }, document: { hidden: false }, setTimeout: (fn, ms) => { timers.push({ at: now + ms, fn }); } };
@@ -217,6 +217,54 @@ ok(/#mv-lock \.mv-name,html:not\(\.cb-cg\) #stage #battle-ui \.move-bar #mv-lock
     dom.live = true; const heldNew = ctx.cardBlocked(true), keepShown = !ctx.cardBlocked(false); dom.live = false; const freeNow = !ctx.cardBlocked(true); dom.panel = true; const underPanel = ctx.cardBlocked(false);
     ok(heldNew && keepShown && freeNow && underPanel, `r20: a new card waits while a line is read (${heldNew}), a shown card stays (${keepShown}), it shows once read (${freeNow}), never under a panel (${underPanel})`); }
   else ok(false, 'r20: cardBlocked not found in vip-story.js'); }
+
+// r21 (checker F NOT SHIP at d41b66aca: 「继续攻击，收服它！」 raised during a coach step lived 1.2 s of fight time, under
+// Game.readLife): canvas timed text never skips its reading hold under a state flag. The DOM scan cannot see canvas text,
+// so this runs battle.js's own capture-banner code in vm, frame by frame (1/60 s fight time).
+{ const world = src('world.js');
+  const lf = /Game\.readLife=function\(text\)\{[^\n]*\};/.exec(game);
+  const cut = /    const live = this\.liveEnemies\(\);\n    const wasReady = this\.captureReady;\n[\s\S]*?this\._captureBanner - dt; \}\n/.exec(battle);
+  if (cut && rm && lf) {
+    const gctx = { Game: {} }; vm.runInNewContext(rm[0] + lf[0], gctx);
+    const zh = '继续攻击，收服它！', need = gctx.Game.readLife(zh);
+    const run = (plan) => {   // plan(t, b) sets coach / hp each frame; returns [first shown t, gone t, raised under coach]
+      const e = { hp: 100, maxhp: 100, x: 0, y: 0 };
+      const b = { coach: { i: 0, steps: [{ key: 'dodge' }] }, readFight: false, _read2Done: true, captureReady: false, captureSeq: null, _captureBanner: 0,
+        slowmo: 0, flash: 0, shakeT: 0, vfx: { ring() {} }, liveEnemies: () => [e],
+        captureCoachOn() { return !!this.coach?.steps?.[this.coach.i]?.key || (!!this.readFight && !this._read2Done); } };
+      const ctx = { window: { Game: gctx.Game, MorrowwishI18n: { get: () => 'zh' }, MorrowwishAudio: {} }, b };
+      vm.runInNewContext('this.step=function(dt){' + cut[0] + '};', ctx);
+      let shown = null, gone = null, underCoach = false; const dt = 1 / 60;
+      for (let t = 0; t < 20 && gone == null; t += dt) { plan(t, b, e); ctx.step.call(b, dt);
+        const up = b._captureBanner > 0, coach = b.captureCoachOn();
+        if (up && coach && shown == null) underCoach = true;
+        if (up && shown == null) shown = t; if (!up && shown != null && gone == null) gone = t; }
+      return [shown, gone, underCoach]; };
+    // A: the cat drops under 28 % during the dodge step at 1 s; the step ends at 3 s; the cat leaves the band 0.1 s later.
+    const [sA, gA, coachA] = run((t, b, e) => { e.hp = t >= 1 && t < 3.1 ? 20 : 60; if (t >= 3) b.coach.i = 1; });
+    ok(!coachA && sA != null && sA >= 3 - 1e-6 && gA - sA >= need - 0.02,
+      `r21: the capture banner is not raised under a coach step (${coachA ? 'raised under it' : 'waits'}); it comes up when the step ends (${sA?.toFixed(2)} s) and stays ${(gA - sA).toFixed(2)} s of fight time, needs Game.readLife ${need.toFixed(2)} s`);
+    // B: shown at 0.5 s with no coach step; a coach step starts 0.2 s later; the cat leaves the band at once.
+    const [sB, gB] = run((t, b, e) => { e.hp = t >= 0.5 && t < 0.6 ? 20 : 60; b.coach.i = t >= 0.7 ? 0 : 1; });
+    ok(sB != null && gB - sB >= need - 0.02, `r21: a capture banner already up stays its reading time when a coach step starts mid-read (${(gB - sB).toFixed(2)} s, needs ${need.toFixed(2)} s)`);
+    // C: the cat is in the band during the step but leaves it before the step ends: nothing comes up late.
+    const [sC] = run((t, b, e) => { e.hp = t >= 1 && t < 2 ? 20 : 60; if (t >= 3) b.coach.i = 1; });
+    ok(sC == null, `r21: a capture banner held back by a coach step is dropped when the cat is no longer tamable (${sC == null ? 'dropped' : 'shown at ' + sC.toFixed(2) + ' s'})`);
+  } else ok(false, 'r21: the capture banner code (battle.js) or Game.readLife could not be loaded');
+  ok(/if \(this\._ultResultBanner > 0 && !this\.ultCinematic && !this\.duoCinematic\) this\._ultResultBanner -= dt;/.test(battle) && /if\(this\._ultResultBanner>0&&!this\.ultCinematic&&!this\.duoCinematic\)\{/.test(battle),
+    'r21: the Ultimate result banner counts down only while it is drawn (not under the ultimate or duo cut-in)');
+  ok(/cutInUp\(\) \{ return !!this\.ultCinematic \|\| this\.duoCinematic\?\.t > 0 \|\|/.test(battle) && /for\(const fl of this\.floaters\)\{if\(fl\.word&&cutIn\)continue;/.test(battle) && /this\.vfx\.holdWords = this\.cutInUp\(\);/.test(battle) && /if \(this\.holdWords && e\.type === 'text' && e\.word\) continue;/.test(vfx),
+    'r21: a battle word floater and a vfx word callout do not age while a cut-in band covers the arena');
+  const sf = /  spawnFloat\(x, y, text, color\) \{\n[\s\S]*?\n  \}\n/.exec(world);
+  if (sf && rm && lf && wc) { const gctx = { Game: {}, VFX: {} }; vm.runInNewContext(rm[0] + lf[0] + wc[0], gctx);
+    const ctx = { window: { Game: gctx.Game, VFX: gctx.VFX } }; vm.runInNewContext('this.Y={floatTexts:null,' + sf[0].trim() + '};', ctx);
+    const play = '小橘 在玩 猫爬架！'; ctx.Y.spawnFloat(0, 0, play); ctx.Y.spawnFloat(0, 0, '🐟+5'); ctx.Y.spawnFloat(0, 0, '🌟 双倍产出!');
+    const [a, n, g] = ctx.Y.floatTexts;
+    ok(a.word && a.life >= gctx.Game.readLife(play) && !n.word && n.life === 1.1 && g.word && g.life >= gctx.Game.readLife('🌟 双倍产出!'),
+      `r21: a yard word float stays Game.readLife (「${play}」 ${a.life.toFixed(2)} s, was 1.1 s); a number float keeps 1.1 s`); }
+  else ok(false, 'r21: world.js spawnFloat could not be loaded');
+  ok(/this\.floatTexts = this\.floatTexts\.filter\(f => f\.t < f\.life\);/.test(world) && /#panel\.open,\.cbs-backdrop:not\(\[hidden\]\)/.test(world),
+    'r21: a yard word float lives its own life and does not age while the panel or a story card covers the yard'); }
 
 console.log(fails ? `cat-bond vip pace: FAIL ${fails}` : 'cat-bond vip pace: ok');
 process.exit(fails ? 1 : 0);

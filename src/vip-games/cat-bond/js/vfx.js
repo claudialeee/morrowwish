@@ -182,6 +182,7 @@ class VFX {
   update(dt) {
     this._t += dt;                        // drives lightning flicker/reseed
     for (const e of this.fx) {
+      if (this.holdWords && e.type === 'text' && e.word) continue;   // r21: a word callout waits under a cut-in band
       e.life -= dt;
       if (e.type === 'spark' || e.type === 'fade') {
         if (e.vx != null) { e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= (1 - (e.drag || 0) * dt); e.vy = e.vy * (1 - (e.drag || 0) * dt) + (e.grav || 0) * dt; }
