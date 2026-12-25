@@ -393,13 +393,13 @@ function lean(x){let o=LEAN_SEP(String(x||'').replace(/\s+/g,' ').trim());if(!o)
 function toast(text,cls,fixed,now,ok,fn){if(!toastRoot||!text)return;if(view==='game')text=lean(text);
   // now: an answer to the player's own input (a bump, a chip tap) shows at once, taking the oldest slot
   if(now){toastQ.unshift({text,cls,fixed:!!fixed,now:true});const old=toastRoot.querySelector(phoneUI()?'.lw-toast:not(.out)':'.lw-toast:not(.out):not(.fixed)');if(old&&toastLive>=(innerHeight<700||phoneUI()?1:2)){if((old._seen||0)<(old._need||0)&&old._q)toastQ.splice(1,0,old._q);old._gone=true;old.remove();toastLive=Math.max(0,toastLive-1)}}
-  else{if(toastQ.some(q=>q.text===text)||[...toastRoot.querySelectorAll('.lw-toast:not(.out)')].some(e=>e._q&&e._q.text===text))return;toastQ.push({text,cls,fixed:!!fixed,ok,fn})} /* pace: no repeat of a toast already waiting or showing */while(toastQ.length>4){const i=toastQ.findIndex((q,j)=>!(now&&j===0)&&!q.fixed&&!/^(sunset|warn)$/.test(q.cls||''));if(i<0)break;toastQ.splice(i,1)}if(toastQ.length>6)toastQ.splice(now?1:0,toastQ.length-6);pumpToasts()}
+  else{if(toastQ.some(q=>q.text===text)||ruleBack.some(q=>q.text===text)||[...toastRoot.querySelectorAll('.lw-toast:not(.out)')].some(e=>e._q&&e._q.text===text))return;toastQ.push({text,cls,fixed:!!fixed,ok,fn})} /* pace: no repeat of a toast already waiting or showing */while(toastQ.length>4){const i=toastQ.findIndex((q,j)=>!(now&&j===0)&&!q.fixed&&!/^(sunset|warn)$/.test(q.cls||''));if(i<0)break;toastQ.splice(i,1)}pumpToasts()}
 let lineSteer='';
 // pace (SPEC-human-pace A3): text that hides on its own stays max(2.5 s, 1 s + Han/6 s) in zh, max(2.5 s, 1 s + words/3 s) in en;
 // a toast's clock only runs while it is on screen (not under a card, not set aside by leanSlot, not in a hidden tab)
 function readMs(x){const s=String(x||''),han=(s.match(/[\u4e00-\u9fff]/g)||[]).length;if(han)return Math.max(2500,1000+han/6*1000);const w=s.split(/\s+/).filter(q=>/[A-Za-z0-9]/.test(q)).length;return Math.max(2500,1000+w/3*1000)}
 const PACE_GAP=600; // A5: after a card closes, nothing new for 0.6 s
-let closedAt=0,gapT=0,actAt=0,ruleBack=[];['pointerdown','touchstart','mousedown','keydown','click'].forEach(k=>document.addEventListener(k,()=>{actAt=performance.now()},{passive:true,capture:true})); /* pace C1 */
+let closedAt=0,gapT=0,actAt=0,ruleBack=[];['pointerdown','touchstart','mousedown','keydown'].forEach(k=>document.addEventListener(k,()=>{actAt=performance.now()},{passive:true,capture:true}));document.addEventListener('click',e=>{if(!e.detail)actAt=performance.now()},{passive:true,capture:true}); /* pace C1 */
 const ruleToast=c=>/^(hint|warn|sunset)$/.test(c||'');function inGap(){return performance.now()-closedAt<PACE_GAP}
 function afterGap(f){const w=PACE_GAP-(performance.now()-closedAt);if(w>0){setTimeout(f,w+20);return true}return false}
 // a toast in the cue-line slot keeps the steering (arrow and tiles, or the savour bar) visible on its right
@@ -444,7 +444,7 @@ function pumpToasts(){
     if(!fixed){const sv=document.createElement('b');sv.className='nz-tsteer';el.appendChild(sv)}toastRoot.appendChild(el);leanSlot();steerToast();
     el._need=readMs(text);el._seen=0;el._t=performance.now();el._born=el._t;el._rule=ruleToast(cls);
     const tk=()=>{if(el._gone||!el.isConnected)return;const n=performance.now(),on=!modal&&!document.hidden&&!el.classList.contains('nz-lean-off');if(on)el._seen+=n-el._t;el._t=n;
-      if(el._seen>=el._need&&(!el._rule||actAt>el._born||pendingModal&&el._q&&ruleBack.push(el._q))){el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)}else setTimeout(tk,200)};setTimeout(tk,200);
+      if(el._seen>=el._need&&(!el._rule||actAt>el._born||pendingModal&&el._q&&(ruleBack.some(q=>q.text===el._q.text)||ruleBack.push(el._q)))){el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)}else setTimeout(tk,200)};setTimeout(tk,200);
   }
 }
 
@@ -1104,7 +1104,8 @@ function eveRow(v){if(!S||!P||P.dayIndex!==0||S.ended||S.drifted||v.t>=((S.ctx||
   return n>1?fmt('eveIn',{n}):n===1?t('eveIn1'):S.driftAsked?t('eveReady'):''}
 // a scene card waits until the toasts on screen have been read (openModal clears them)
 let pendingModal=null,comboT=0;
-function modalBeat(){if(!pendingModal||modal||actHeld||inGap())return; // supervisor 20:20Z: a queued card never cuts a hold
+function modalBeat(){if(!pendingModal&&!modal&&ruleBack.length){toastQ.unshift(...ruleBack.splice(0));pumpToasts()} /* pace C1: the card was dropped, the tip comes back */
+  if(!pendingModal||modal||actHeld||inGap())return; // supervisor 20:20Z: a queued card never cuts a hold
   if(pendingModal.s!==S||!S||S.ended){pendingModal=null;return}
   if(pendingModal.type==='dusk'&&!driftOk(vw())){pendingModal=null;return}
   {const v=vw();if((v.savour&&v.savour.id)||v.moving||arr(S.path).length||S.stepLeft>0)return}
@@ -1374,7 +1375,7 @@ function finishDay(){
 function nextDay(){lastInput=0;if(P&&P.phone&&!P.phone.gone){P.phone.gone=true;P.phone.drawer=true;P.phone.day=0} // scorer F r5: the phone ends with day 1
   
   try{S=ST.newDay(P)}catch(e){toast(t('loadError'),'warn');return}
-  closedAt=performance.now();modal=null;eve=null;U.eve=null;view='game';persist();render();
+  closedAt=performance.now();ruleBack.length=0;modal=null;eve=null;U.eve=null;view='game';persist();render();
 }
 
 /* ---------- journal ---------- */
@@ -1443,7 +1444,7 @@ function postcardHTML(pc){
 const btn=(act,label,cls,extra)=>'<button type="button" class="lw-btn'+(cls?' '+cls:'')+'" data-act="'+act+'"'+(extra||'')+'>'+esc(label)+'</button>';
 function dialog(inner,label,cls){return '<div class="lw-modal" role="dialog" aria-modal="true" aria-label="'+esc(label||'')+'"><div class="lw-dialog'+(cls?' '+cls:'')+'">'+inner+'</div></div>'}
 function clearToasts(keep){const back=keep&&toastRoot?[...toastRoot.querySelectorAll('.lw-toast:not(.out)')].filter(e=>e._q&&((e._seen||0)<(e._need||0)||e._rule&&actAt<=e._born)).map(e=>e._q):[];
-  toastQ.length=0;if(toastRoot)toastRoot.innerHTML='';toastLive=0;if(back.length)toastQ.push(...back)}
+  toastQ.length=0;if(!keep)ruleBack.length=0;if(toastRoot)toastRoot.innerHTML='';toastLive=0;if(back.length)toastQ.push(...back)}
 let modalAt=0,lastDownAt=0;
 // stranger 678c5dd7 (zh 3, en 2/4): a card acts on the first touch; only a press that began before the card opened is a ghost
 ['pointerdown','touchstart','mousedown'].forEach(k=>document.addEventListener(k,()=>{lastDownAt=performance.now()},{passive:true,capture:true}));
