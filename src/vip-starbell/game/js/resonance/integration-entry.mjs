@@ -1,14 +1,14 @@
-import "./narrative-host.mjs?v=vip-pace-14";
-import "./npc-world.mjs?v=vip-pace-14";
+import "./narrative-host.mjs?v=vip-pace-15";
+import "./npc-world.mjs?v=vip-pace-15";
 import "./ambient-play.mjs?v=vip-story-14h";
-import "./world-runtime.mjs?v=vip-pace-14";
-import "./title-entry.mjs?v=vip-pace-14";
+import "./world-runtime.mjs?v=vip-pace-15";
+import "./title-entry.mjs?v=vip-pace-15";
 // The prologue uses living discoveries instead of a standalone bell prop.
-import "./chapter-cinematics.mjs?v=vip-pace-14";
-import "./forge-combat-runtime.mjs?v=vip-pace-14";
-import "./regional-combat.mjs?v=vip-pace-14";
-import "./finale-combat.mjs?v=vip-pace-14";
-import "./resonance-book.mjs?v=vip-pace-14";
+import "./chapter-cinematics.mjs?v=vip-pace-15";
+import "./forge-combat-runtime.mjs?v=vip-pace-15";
+import "./regional-combat.mjs?v=vip-pace-15";
+import "./finale-combat.mjs?v=vip-pace-15";
+import "./resonance-book.mjs?v=vip-pace-15";
 
 window.__CAT_BOND_CANONICAL_RELEASE__ = true;
 // Production entry may use approved shots or the explicitly authorized opening
