@@ -590,8 +590,10 @@ function say(en,cn,life,then){const pr=(life||0)>=9,nt={en,cn,life:pr?life:lineT
 function crashLab(Lf){const lz=crashes.length&&crashes[crashes.length-1].laser;return deathLab?deathLab:W.lv.rule&&!W.lv.daily?(hitCost?(hitCost===1?Lf("HIT: -2★ · AUTO FLIP","撞了：-2★ · 自动翻转"):Lf("HIT: -2★ · PASS-THROUGH","撞了：-2★ · 穿过去")):lz?Lf("LASER HIT · REWIND · +1.5s","被激光打中 · 倒带 · +1.5 秒"):Lf("HIT A BLOCK · REWIND · +1.5s","撞到方块 · 倒带 · +1.5 秒")):Lf("CRASH · REWIND","撞到了！倒带");}
 function crashT(){return Math.max(1.5,readT(crashLab((e,c)=>e)),readT(crashLab((e,c)=>c)));}
 // One tick of the line: its time runs only while shown; the next of its chain, then a waiting line, then a put-aside one.
+// tToast: a held prompt and its rule warning (wn) stay while the guided hold waits for the tap (C1); the auto flip
+// that ends the hold replaces the warning with its cap line at once.
 function tToast(dt){if(qT){qT.age+=dt;if(qT.age>1.5)qT=null;}
- if(toast&&!(hold&&toast.pr)&&!(crashShow>0&&!toast.pr)){toast.life-=dt;
+ if(toast&&!(hold&&(toast.pr||toast.wn))&&!(crashShow>0&&!toast.pr)){toast.life-=dt;
   while(toast&&toast.life<=1e-6){const n=toast.then;toast=n?(n.pr?n:{...n,life:lineT(n.en,n.cn,n.life)}):null;}}
  if(!(toast&&toast.life>1e-6)){if(tBack){toast=tBack;tBack=null;}else if(qT){toast=qT.t;qT=null;}}}
 // R20-2: a lost-star line never cuts into a cue the player needs now (fork prompt, AGAIN, NOW, the rewind's cost
@@ -784,16 +786,16 @@ tick(dt){
  // A player who never taps is not stuck: after 4 s of hold (the prompt was up all along) the game flips for them once.
  if(hold){const h0=holdT;holdT+=dt0;
   // Rule level, before its first auto flip: 0.4 s into the hold the cost is said (as the rewind does, H3); it has had
-  // its reading time (3.5 s) when the flip comes at 4 s.
+  // its reading time (3.4 s en, 3.8 s zh) when the flip comes at 4.2 s; it stays while the hold waits (C1).
   if(W.lv.rule&&!W.lv.daily&&!S.af&&h0<.4&&holdT>=.4)say("TAP TO FLIP · OR AUTO FLIP: -2★","点一下翻转 · 不然自动翻转：-2★",1.6).wn=1;
-  if(holdT>=4&&pending===0){holdT=0;hold=false;pending=1;
+  if(holdT>=4.2&&pending===0){holdT=0;hold=false;pending=1;
   // On a rule level (L01) it is the same auto flip as after a rewind: it caps the level at 1 star, and says so.
-  if(W.lv.rule&&!W.lv.daily){S.af=1;say("AUTO FLIP: 1 STAR MAX THIS LEVEL","自动翻转：这一关最多 1 星",1.8).wn=1;}else say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}}else holdT=0;
+  if(W.lv.rule&&!W.lv.daily){S.af=1;if(toast&&toast.wn)toast=null;say("AUTO FLIP: 1 STAR MAX THIS LEVEL","自动翻转：这一关最多 1 星",1.8).wn=1;}else say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}}else holdT=0;
  while(acc>=STEP-1e-9&&!ended){if(guided&&guideOn&&pending===0){const T=clone(S);step(T,W,STEP,false,null);if(T.dead||!flipSafeIn(T,W,3,24)){hold=true;acc=0;break;}}hold=false;acc-=STEP;let f=pending>0;const o1=f;if(f){ownN++;ownX=PX+S.dist;if(teachWait){teachWait=false;if(toast&&toast.tw)toast=null;}}
   // fd-8: which railed fork boosts this run touched (forkTap); missedForks() adds the gold side.
   {let j=0;const RXk=PX+S.dist;for(const b of W.boosts){if(!b.rail)continue;if(RXk>=b.x&&RXk<=b.x+b.w&&S.g===b.rail&&!forkTap[j])forkTap[j]=RXk;j++;}}
   // After a rewind: the rescue flip, k steps on, unless the player taps first.
-  if(autoK>=0){if(f&&!(autoK===0&&hitCost===1))autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;S.af=1;S.invuln=Math.max(S.invuln,1.5);if(W.lv.rule&&!W.lv.daily){say("AUTO FLIP: 1 STAR MAX THIS LEVEL","自动翻转：这一关最多 1 星",1.8).wn=1;}else say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}else autoK--;}
+  if(autoK>=0){if(f&&!(autoK===0&&hitCost===1))autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;S.af=1;S.invuln=Math.max(S.invuln,1.5);if(W.lv.rule&&!W.lv.daily){if(toast&&toast.wn)toast=null;say("AUTO FLIP: 1 STAR MAX THIS LEVEL","自动翻转：这一关最多 1 星",1.8).wn=1;}else say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}else autoK--;}
   if(f){if(pending>0)pending--;taps.push(steps);if(arcD&&PX+S.dist<arcX1-40||arcJob){arcD=null;arcT=null;arcJob=null;arcSeen=-1;}}ev.length=0;
   // L01 mid-air tap: an own tap inside the window is a success; outside it a miss. An own first tap at the path's first
   // tap point opens a new window.
