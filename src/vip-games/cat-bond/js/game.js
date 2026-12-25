@@ -2330,7 +2330,7 @@ class Game {
     const wrap=document.getElementById('toasts'),slot=document.querySelector('#panel.open .card > .card-toast');
     const steer=document.getElementById('battle-steer');
     const ends=[...this.liveToasts(wrap),...(slot?[slot]:[])].map(t=>t._minEnd||0).concat(steer?._readEnd||0).filter(t=>t>performance.now());
-    const wait=Math.max(this.battle?.befriendPick||Game.storyCardUp()?300:60,(ends.length?Math.min(...ends):performance.now())-performance.now()+40);
+    const wait=Math.max(this.battle?.befriendPick||Game.storyCardUp()||document.querySelector('#panel.open > .card.cr-split')?300:60,(ends.length?Math.min(...ends):performance.now())-performance.now()+40);
     clearTimeout(this._toastQT);this._toastQT=setTimeout(()=>this.flushToasts(),wait);
   }
   // Oldest first: a queued notice that is still blocked goes back to the head of the queue, not the tail.
@@ -2422,6 +2422,9 @@ class Game {
     // 「A new friend joined!」, the cat page and the Level Up button): the notice sits inside the card, in the flow,
     // above its content, so it can never cover a title or a button.
     if(!battle){const panel=document.getElementById('panel'),card=panel?.classList.contains('open')?panel.querySelector('.card'):null;
+      // r16 (slot scan zh 320 at 4ac3b0c1b: a notice entering the result card pushed 「该品种首次达成 S 级！」 off screen 0.31 s in):
+      // a result card is read as it opened; a new notice waits and shows when it closes.
+      if(card?.classList.contains('cr-split'))return this.queueToast(msg,false,!!fromQueue);
       if(card){let slot=card.querySelector(':scope > .card-toast');
         if(slot?.textContent===message)return;
         if(slot&&(slot._minEnd||0)>performance.now())return this.queueToast(msg,false,!!fromQueue);   // no cut before its reading time
