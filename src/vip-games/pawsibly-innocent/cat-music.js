@@ -49,11 +49,11 @@
    url=u;buf=null;pos=null;stop();ctl?.abort();ctl=null;
    if(!u||failed===u||!own(u))return;
    if(!u.startsWith('blob:')&&!(el.duration<=60)){failed=u;return}
-   const c=ctl=new AbortController();
-   fetch(u,{credentials:'same-origin',signal:c.signal}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
+   const ab=ctl=new AbortController();
+   fetch(u,{credentials:'same-origin',signal:ab.signal}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
     .then(d=>new Promise((ok,no)=>{const p=ctx.decodeAudioData(d,ok,no);p?.catch?.(()=>{})}))
     .then(b=>{if(url!==u)return;if(!mwSeamLoop(b))throw Error('short');buf=b;sync()})
-    .catch(()=>{if(url===u){c.abort();failed=u;buf=null;stop()}});
+    .catch(()=>{if(url===u){ab.abort();failed=u;buf=null;stop()}});
   }
   function sync(){
    const u=el.currentSrc||el.getAttribute('src')||'',on=!el.paused&&!el.ended;
