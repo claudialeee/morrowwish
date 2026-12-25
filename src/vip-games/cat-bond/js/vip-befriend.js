@@ -133,7 +133,7 @@ P.dodge=function(f,...a){const me=this.me?.(),who=f||me,before=this.perfectDodge
  // Plan rev 5 §1 move 2 (copy only): a dodge at a 「！」 is graded with a word over my cat, the same frame. 「刚好！」 is
  // the cue's last 0.25 s before the swipe lands (or the telegraph fires); any other counted dodge is 「闪开了」.
  // battle.js's own 完美闪避 (a shot within 40 px) keeps its line, so no second word is drawn over it.
- const left=threat?Math.min(...(this.enemies||[]).filter(e=>this.warnCue(e,who)).map(e=>e.telegraph>0?e.telegraph:e.swipeCd)):null;
+ const left=threat?Math.min(...(this.enemies||[]).filter(e=>this.warnCue(e,who)).map(e=>e.telegraph>0?e.telegraph:e._windT>0?e._windT:e.swipeCd)):null;
  const r=dodge?dodge.call(this,f,...a):false;
  if(r!==false&&threat&&(this.perfectDodges||0)===before){const best=left<=.25;this._dodgeWord=best?'best':'ok';
   this.vfx?.text?.(who.x,who.y-66,best?(en()?'Perfect!':'刚好！'):(en()?'Dodged':'闪开了'),best?'#ffd65c':'#bfe8ff',best?20:16);}
@@ -329,8 +329,11 @@ function fishChip(b){
  // C RETURN f54b8d76 item 2 (DIFFICULTY rev 2 row 4): fight 4 (catches 3) teaches the mood read only; the
  // Ultimate-finish 🙈 rule joins the line from fight 5 (catches 4).
  const moodOnly=catches()===3,key=String(E)+(stuck?'s':'')+(sGoal?'j':'')+(moodOnly?'m':'');
- if(want&&(!steer||steer.dataset.lang!==key)){
-  steer?.remove();steer=document.createElement('div');steer.id='battle-steer';steer.dataset.lang=key;
+ // Human pace (PA 12-25, scorer B at cfb481ccf: the line left after 0.29-1.04 s): once shown, the steer line stays at
+ // least its reading time before it is swapped or hidden.
+ const steerNow=typeof performance!=='undefined'?performance.now():Date.now(),steerRead=!!steer&&!steer.hidden&&steer._battle===b&&steerNow-(steer._shownAt||0)<(window.Game?.readMs?.(steer.textContent)||2500);
+ if(want&&(!steer||steer.dataset.lang!==key)&&!steerRead){
+  steer?.remove();steer=document.createElement('div');steer.id='battle-steer';steer.dataset.lang=key;steer._shownAt=steerNow;steer._battle=b;
   const ic=n=>window.CBIcons?.html?.(n,'')||'';
   // The 🙈 is the shy mood icon, the same one the pips use (an emoji font may lack 🙈).
   const shy='<span class="bs-shy">'+ic('mood-shy')+'</span>';
@@ -347,7 +350,7 @@ function fishChip(b){
    steer.setAttribute('aria-label',E?'For an S: read its mood right and do not finish with the Ultimate':'想拿 S：读对它的心情，不用必杀收尾');}
   bar.appendChild(steer);
  }
- if(steer)steer.hidden=!want;
+ if(steer){const hide=!want&&!steerRead;if(steer.hidden&&!hide)steer._shownAt=steerNow;steer.hidden=hide;}
  layoutHud(b,bar,chip,steer);
 }
 // Both sit in the free space of the top HUD (fit probe at 390: the party cards, the Ultimate meter and the Duo panel

@@ -482,7 +482,7 @@ class CaptureBattle {
   // the VIP counted close dodge all call this, so they cannot drift apart.
   warnCue(e, me) {
     me = me || this.me?.();
-    return !!e && e.alive && !e.frozen && (e.telegraph > 0 || (!!me && this.readFight && !!e._cueNear && e.swipeCd > 0 && e.swipeCd < 1.0 && !this.coachHoldsEnemies?.()) || (!!me && e.swipeCd != null && e.swipeCd > 0 && e.swipeCd < 1.0 &&
+    return !!e && e.alive && !e.frozen && (e.telegraph > 0 || e._windT > 0 || (!!me && this.readFight && !!e._cueNear && e.swipeCd > 0 && e.swipeCd < 1.0 && !this.coachHoldsEnemies?.()) || (!!me && e.swipeCd != null && e.swipeCd > 0 && e.swipeCd < 1.1 &&
       Math.hypot(e.x - me.x, e.y - me.y) < (this.readFight ? 260 : this.firstBattleManual ? 200 : 170) && !this.coachHoldsEnemies?.()));   // fight 1: its pounce band; day14: fight 3's is 260 (a ranged cat sees its 「！」)
   }
   coachHoldsEnemies() {
@@ -5338,20 +5338,28 @@ class CaptureBattle {
       } else {
       e._cueT = null; e._cueNear = false;   // supervisor day14 #4: the fight-3 cue state never outlives its block
       if (e.swipeCd > 0) e.swipeCd -= dt;
+      // Human pace C2 (PA 12-25, scorer B at cfb481ccf): the later-fight contact claw is telegraphed too. A claw lands
+      // only after a 1.1 s wind-up under the 「！」 (warnCue: 0 < swipeCd < 1.0 within 170 px): first contact starts the
+      // wind-up instead of clawing at once, and a cat that stays in contact claws every 1.1 s (was every 0.8 s); warnCue's band is swipeCd < 1.1, so the 「！」 shows the whole wind-up, >= 1 s at any frame rate.
       if (!coachHold && !(e._beamRoot>0) && e.swipeCd <= 0) {
+        let touching = false;
         for (const tf of this.team) {
           if (!tf.alive || tf.inv > 0) continue;
           if (Math.hypot(tf.x - e.x, tf.y - e.y) < (e.r || 20) + (tf.r || 20) + 8) {
+            touching = true;
+            if (!e._clawArmed) { e._clawArmed = true; e.swipeCd = 1.1; break; }   // wind up first
             this.resolveHit(tf, 'wild', { element: e.element }, e.dmg * 0.9, (e.x + tf.x) / 2, (e.y + tf.y) / 2);
-            e.swipeCd = 0.8; this.vfx.slash(tf.x, tf.y, Math.atan2(tf.y - e.y, tf.x - e.x), '#ff6b8a', 40, 0.9);
+            e.swipeCd = 1.1; this.vfx.slash(tf.x, tf.y, Math.atan2(tf.y - e.y, tf.x - e.x), '#ff6b8a', 40, 0.9);
             break;
           }
         }
+        if (!touching) e._clawArmed = false;   // the wind-up ran out with no one in reach: the next contact winds up again
       }
       }
       if (e.staggerT > 0) e.staggerT = Math.max(0, e.staggerT - dt); // 3s break window
       if (e._openT > 0) e._openT = Math.max(0, e._openT - dt);       // fight 1's opening after a missed strike (C f54b8d76 item 1)
       if (e._castSlow > 0) e._castSlow = Math.max(0, e._castSlow - dt);
+      if (e._windT > 0) e._windT = Math.max(0, e._windT - dt);         // C2 wind-up of a rotation skill or a basic shot (updateEnemyAI)
       // Never regenerate partially damaged poise. ONLY a full break unlocks
       // recovery, and the stagger vulnerability must finish before any refill.
       if(e.poiseRecovering && e.staggerT<=0){
@@ -5364,9 +5372,9 @@ class CaptureBattle {
         e.poiseComboHits=0;e.poiseLastHitAt=-99;
       }
       const canAct = this.tickStatus(e, dt);          // DoT + CC; false = frozen this frame
-      if (coachHold) { e.pose = 'idle'; e.telegraph = 0; }   // tutorial: hold fire
+      if (coachHold) { e.pose = 'idle'; e.telegraph = 0; e._windT = 0; e._windKind = null; }   // tutorial: hold fire
       else if (e.alive && canAct) this.updateEnemyAI(dt, e, me);
-      else if (e.alive) { e.pose = 'idle'; e.telegraph = 0; }  // frozen: drop any windup, stand still
+      else if (e.alive) { e.pose = 'idle'; e.telegraph = 0; e._windT = 0; e._windKind = null; }  // frozen: drop any windup, stand still
     }
 
     // ---- 对波: opposing projectiles clash mid-field (signature 羁绊之旅 feel) ----
@@ -5922,9 +5930,25 @@ class CaptureBattle {
     for (let s = 0; s < (e.rotation ? e.rotation.length : 0); s++) {
       if ((e.skillCd[s] || 0) > 0) e.skillCd[s] -= dt;
     }
+    // Human pace C2 (PA ruling 12-25, spec v2 C2: every enemy attack is telegraphed >= 1 s before it can hurt): a rotation
+    // skill and a basic shot both wind up ENEMY_WIND_S under the 「！」 (warnCue: e._windT > 0) before they fire. The wind-up
+    // comes out of the attack's own cooldown: a skill keeps its cycle, a basic shot's cycle is max(1.65 s, its cd) (0.6 s of quiet).
+    const ENEMY_WIND_S = 1.05;
+    let windDone = null;
+    if (e._windT > 0) return;                                 // still winding up (counted down every frame with _castSlow): the 「！」 stays, nothing fires
+    if (e._windKind != null) { windDone = e._windKind; e._windKind = null; }   // wound up: this frame's attack fires (or is dropped)
+    // One 「！」 at a time, each its own read: a new wind-up waits while a claw is (or is about to be) under the cue, and
+    // for 1.0 s after any cue ends (the drawn 「！」 is held 0.6 s, so 0.4 s shows no cue), so the cue never runs on and the
+    // fight-3 lesson (step back on the 「！」) holds.
+    const cueNow = this.warnCue(e, me);
+    if (cueNow) e._cueOffT = this.t;
+    const clawBand = this.readFight ? 260 : this.firstBattleManual ? 200 : 170;
+    const clawSoon = e.swipeCd != null && e.swipeCd > 0 && e.swipeCd < 1.0 + ENEMY_WIND_S + 0.6 && dist < clawBand;
+    const windOk = !cueNow && !clawSoon && this.t - (e._cueOffT ?? -99) >= 1.0;
     if (e.rotReady <= 0 && e.telegraph <= 0 && !(e._castSlow > 0) && e.rotation && e.rotation.length) {
       for (let s = 0; s < e.rotation.length; s++) {
         if ((e.skillCd[s] || 0) > 0) continue;
+        if (windDone != null && windDone !== s) continue;       // the wound-up attack fires first
         const sk = e.rotation[s];
         if (!sk) continue;
         const reach = this.skillEngageReach(sk, 169);          // SAME reach gate the player uses
@@ -5932,9 +5956,10 @@ class CaptureBattle {
         // never fire a reflectable shot into a cat's reflect wall (bounces back as self-damage)
         if ((sk.kind === 'projectile' || sk.kind === 'beam' || sk.kind === 'chain') &&
             (this.reflectCovers(me, e.x, e.y) || this.wallBlockingLine(e.x, e.y, me.x, me.y, 'wild'))) continue;
+        if (windDone !== s) { if (!windOk) break; e._windT = ENEMY_WIND_S; e._windKind = s; return; }   // C2: wind up first (one cue at a time)
         this.castEnemySkill(e, me, sk);
         e._lastAttackT=this.t;
-        e.skillCd[s] = Math.max(2.4, sk.cd || 3)/(e.status?.suppress>0?.6:1);              // honour the skill's own cd, floored
+        e.skillCd[s] = Math.max(1.4, Math.max(2.4, sk.cd || 3)/(e.status?.suppress>0?.6:1) - ENEMY_WIND_S);  // the skill's own cd (floored), less its wind-up
         // Owner 2026-11-28 fix B (A+B+C): wild Q/E recovery was 0.6s floor; pair with
         // player close-range 1.0s floor (fix A at :2919) so both sides share the same
         // readable cadence. Match the player's kind-gate: only melee/dash/pounce/leap
@@ -5952,7 +5977,8 @@ class CaptureBattle {
     // normal aimed fire — only within effective range, with a cadence floor so a
     // wounded enemy can't machine-gun. Predictively led.
     e.fireCd -= dt;
-    if (e.fireCd <= 0 && dist < 340) {
+    if (e.fireCd <= 0 && dist < 340 && windDone == null) { if (windOk) { e._windT = ENEMY_WIND_S; e._windKind = 'shot'; } return; }   // C2: wind up first (one cue at a time)
+    if (e.fireCd <= 0 && dist < 340 && windDone === 'shot') {
       // Manual play is harder than letting the AI dodge for you, so give a human
       // pilot ~25% more breathing room between enemy shots (auto mode stays brisk).
       // Within-fight pressure tapers that ease away and speeds fire as a stomp drags.
@@ -5990,7 +6016,7 @@ class CaptureBattle {
       const fireRateMul = e._fireRateMult || 1;
       const rawCd = e.fireRate * (1 - e.aggro * 0.35) * (e.slowed ? 1.8 : 1) * manualEase
         / (pressureBoost * closingFireBoost) / (e.status?.suppress>0?.6:1) / fireRateMul;
-      e.fireCd = Math.max(0.95, rawCd);   // HARD floor last; 感电降攻速
+      e.fireCd = Math.max(0.6, Math.max(0.95, rawCd) - ENEMY_WIND_S);   // HARD floor last; 感电降攻速; less the C2 wind-up (cycle max(1.65 s, cd))
       // Lead at the ACTUAL projectile speed so the intercept solution matches flight.
       const shotSpeed = 200 + e.rIdx * 34;
       let lead = this.leadAngle(e, me, shotSpeed);

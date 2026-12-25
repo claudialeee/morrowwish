@@ -219,7 +219,7 @@ function play(policy, secs = 15, rangeGap = 80, f1 = false) {
   const css = fs.readFileSync(DIR + 'css/style.css', 'utf8');
   check(/html\.cb-f1-attack-only #mv-basic,html\.cb-f1-attack-only #mv-q,html\.cb-f1-attack-only #mv-e,html\.cb-f1-attack-only #ult-btn,html\.cb-f1-attack-only #ult-wrap\{visibility:hidden!important;pointer-events:none!important\}/.test(css), 'the CSS hides #mv-basic (毛球出击), #mv-q, #mv-e, #ult-btn and #ult-wrap (not dimmed) under that class');
   check(/html\.cb-f1-attack-only #battle-ui \.move-bar\{pointer-events:none!important\}/.test(css) && /#mv-lock,html\.cb-f1-attack-only #battle-ui \.move-bar>#mv-dodge\{pointer-events:auto!important\}/.test(css), 'fight 1: touches on the hidden cells pass through the bar to the canvas (attack); Lock and Dodge stay tappable');
-  check(/battle\.js\?v=vip3-pace-20261225/.test(fs.readFileSync(DIR + 'index.html', 'utf8')), 'the battle.js cache tag is bumped (vip3-day14a, then vip3-pace for the human-pace timing)');
+  check(/battle\.js\?v=vip3-pace3-20261225/.test(fs.readFileSync(DIR + 'index.html', 'utf8')), 'the battle.js cache tag is bumped (vip3-day14a, then vip3-pace for the human-pace timing)');
   const me = b.me(); me.cd.q = 0; me.cd.e = 0; b.ultCd = 0;
   check(b.skillQ() === false && b.skillE() === false && b.ultimate() === false && me.cd.q === 0 && me.cd.e === 0, 'fight 1: Q, E and R (keys or buttons) do nothing; no cooldown starts');
   check(b.coach.steps.every(st => !st.hl || !/^mv-(basic|q|e)$|^ult-btn$/.test(st.hl)), `fight 1's coach points at no hidden button (${b.coach.steps.map(st => st.key + ':' + st.hl).join(', ')})`);
@@ -563,7 +563,7 @@ for (const style of ['range', 'mash', 'read']) for (let r = 0; r < 3; r++) {
 // over 3 s with my cat held staggered (and no input from me) the partner deals no damage; without the stagger it does.
 {
   const partnerDmg = stag => {
-    const b = fight(2, { species: 'xuewa', team: ['tangyuan', 'doudou'] }); b._f1LessonDone = true; b._read2Done = true; toStep(b, 'finish');
+    const b = F3({ species: 'xuewa', team: ['tangyuan', 'doudou'] }); b._f1LessonDone = true;   // one wild cat (pace C2: a second cat's contact claw now winds up 1.05 s, which moved the partner's target) b._read2Done = true; toStep(b, 'finish');
     const K = game.keys = game.keys || {}; for (const k in K) K[k] = false; game.mouse = { x: 0, y: 0, down: false };
     const e = b.liveEnemies()[0], me = b.me(); e.maxhp = e.hp = 1e6; me.x = e.x - 330; me.y = e.y;
     const pt = b.team.find(f => f !== me); const h0 = e.hp;

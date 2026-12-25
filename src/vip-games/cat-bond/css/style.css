@@ -5368,6 +5368,11 @@ html.cb-no-dodge #battle-ui .move-bar>#mv-dodge,html.cb-no-dodge #mv-dodge{visib
  html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-name{font-size:11px!important;line-height:1.18!important;letter-spacing:-.02em;max-height:none!important}
  html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-icon{font-size:16px!important}
  html:not(.cb-cg) #stage #battle-ui .move-bar #mv-lock .mv-k{font-size:11px!important;line-height:1.1!important}
+ /* zh 锁定 (scorer C at cfb481ccf: 10 px at 320/360/390): the Chinese fallback font makes the name's line box taller
+    than line-height, the flex column squeezed the name, and fitSkillNames stepped it down. Lock's two short lines keep
+    their full height (no squeeze, no clip) and its icon line is 2 px shorter, so both fit the 52 px cell at 11 px. */
+ html:not(.cb-cg) #stage #battle-ui .move-bar #mv-lock .mv-name,html:not(.cb-cg) #stage #battle-ui .move-bar #mv-lock .mv-k{flex:0 0 auto!important;overflow:visible!important;-webkit-line-clamp:unset!important;display:block!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar #mv-lock .mv-icon{font-size:14px!important;line-height:1!important}
  html:not(.cb-cg) #stage #battle-ui .move-bar #mv-q{grid-column:1!important;grid-row:1!important}
  html:not(.cb-cg) #stage #battle-ui .move-bar #mv-e{grid-column:2!important;grid-row:1!important}
  html:not(.cb-cg) #stage #battle-ui .move-bar #mv-lock{grid-column:1!important;grid-row:2!important}

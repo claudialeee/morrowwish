@@ -35,7 +35,20 @@ ok(/const word=window\.VFX\?\.isWordCallout\?\.\(text\)/.test(battle) && /const 
   'A3: a battle word floater lives its reading time and rises slowly; number floaters keep .62 s');
 ok(/this\._ultResultBanner=txt\?Math\.max\(\.9,\(window\.Game\?\.readMs\?\.\(txt\)\|\|900\)\/1000\):0; this\._ultResultText=txt; this\._ultResultColor=color;/.test(battle), 'A3: the Ultimate result banner stays its reading time and still gets its text (code review: a comment had swallowed the text)');
 ok(/findIndex\(fl=>!fl\.prio&&!fl\.word\)/.test(battle), 'A3: when the floater cap is full, numbers are dropped before words');
-ok(/if\(!important&&now-\(this\._lastCombatNoticeAt\|\|0\)<2500\)return;/.test(game), 'A3: a routine battle notice is not replaced before 2.5 s');
+ok(/if\(!fromQueue&&!important&&now-\(this\._lastCombatNoticeAt\|\|0\)<2500\)return;/.test(game), 'A3: a routine battle notice is not replaced before 2.5 s');
+// ---- PA 12-25 (scorer B NOT SHIP at cfb481ccf): no text line is cut early by a newer one; it queues or merges ----
+ok(/el\._minEnd=performance\.now\(\)\+Game\.readMs\(message\)/.test(game) && /liveToasts\(wrap\)\{/.test(game) && /queueToast\(msg,battle,front\)\{/.test(game) && /flushToasts\(\)\{/.test(game),
+  'A3: every toast records its reading time; a newer one waits in a queue (at most 3) until it is reached');
+ok(/if\(live\.length\)\{if\(\/⚠\/\.test\(message\)\)\{if\(live\.length>=2\)/.test(game) && /else return this\.queueToast\(msg,true,!!fromQueue\);\}/.test(game) && /if\(front\)q\.unshift\(it\)/.test(game) && /el\._src=msg;/.test(game) && /toastKey\(t\._src\)===key/.test(game),
+  'A3/C2: in a fight a newer notice queues oldest-first (a blocked one goes back to the head); a ⚠️ telegraph never waits; duplicates are keyed on the source text, not the translated one (野猫在蓄力大招！ was cut at 0.39 s)');
+ok(/if\(this\.liveToasts\(wrap\)\.length\)return this\.queueToast\(msg,false,!!fromQueue\);wrap\.replaceChildren\(\);/.test(game), 'A3: a yard or map toast is not replaced inside its reading time (开始探索「樱花林」 was cut at 0.52 s)');
+ok(/if\(slot&&\(slot\._minEnd\|\|0\)>performance\.now\(\)\)return this\.queueToast\(msg,false,!!fromQueue\);/.test(game), 'A3: the result-card notice slot is not overwritten inside its reading time');
+ok(/this\.clearToastsKeepLive\(\);/.test(game) && !/document\.getElementById\('toasts'\)\?\.replaceChildren\(\);\n\s*this\.scene = 'map';/.test(game), 'A3: going to the map shows a notice still inside its reading time again (Perfect! It trusts you completely was cut at 1.61 s)');
+ok(/steerRead=!!steer&&!steer\.hidden&&steer\._battle===b&&steerNow-\(steer\._shownAt\|\|0\)</.test(befriend) && /const hide=!want&&!steerRead;/.test(befriend), 'A3: the battle steer line (险险躲开 → 想玩) stays at least its reading time before it is swapped or hidden');
+ok(/if \(!e\._clawArmed\) \{ e\._clawArmed = true; e\.swipeCd = 1\.1; break; \}/.test(battle) && /e\.swipeCd = 1\.1; this\.vfx\.slash/.test(battle) && /e\.swipeCd > 0 && e\.swipeCd < 1\.1 &&\n/.test(battle) && !/e\.swipeCd = 0\.8; this\.vfx\.slash/.test(battle),
+  'C2: the later-fight contact claw winds up 1.1 s, all of it under the 「！」 (warnCue < 1.1), before every claw (was 0.8 s, and the first claw was instant)');
+const html = REF ? execFileSync('git', ['show', REF + ':src/vip-games/cat-bond/index.html'], { encoding: 'utf8' }) : fs.readFileSync('src/vip-games/cat-bond/index.html', 'utf8');
+ok(/html\.cb-lang-pending #intro\{visibility:hidden\}/.test(html) && /d\.classList\.add\('cb-lang-pending'\)/.test(html), 'A7: an English load never shows the Chinese title first (it was up 0.31 s)');
 // C1: decision text stays until it no longer applies
 ok(/const coachOn = !!this\.coach\?\.steps\?\.\[this\.coach\.i\]\?\.key \|\| \(!!this\.readFight && !this\._read2Done\);/.test(battle) && /this\._captureBanner = \(this\.captureReady && !this\.captureSeq && !coachOn\) \? Math\.max\(this\._captureBanner, 1\.2\)/.test(battle), 'C1: "Keep attacking to tame it!" stays while the cat can be tamed, never over a coach step (code review: it hid the fight-3 dodge line)');
 
@@ -56,6 +69,18 @@ ok(/if\(id==='c1_note'\)setTimeout\(showPlay,CARD_GAP_MS\+50\);/.test(story), 'A
 ok(/panel\.addEventListener\('click',e=>\{if\(Date\.now\(\)-resAt<CARD_GUARD_MS/.test(story), 'A2: a result card ignores taps in its first 0.5 s');
 ok(/const storyOpen = !!document\.querySelector\('\.cbs-backdrop'\);\n\s*if \(!panelOpen && !storyOpen\) WorldMap\.update\(dt\);/.test(game), 'A4: the overworld pauses while a story card shows');
 ok(/function flush\(\)\{\n const g=game\(\),v=V\(\);if\(!g\|\|!v\|\|card\|\|document\.hidden\|\|g\.battle/.test(story), 'A4: no story card during a fight');
+
+// ---- C2 (PA ruling 12-25): a rotation skill and a basic shot wind up >= 1 s under the 「！」 before they fire ----
+ok(/const ENEMY_WIND_S = 1\.05;/.test(battle) && /e\.telegraph > 0 \|\| e\._windT > 0 \|\|/.test(battle), 'C2: an enemy wind-up (1.05 s) shows the 「！」 at any distance (warnCue)');
+ok(/if \(windDone !== s\) \{ if \(!windOk\) break; e\._windT = ENEMY_WIND_S; e\._windKind = s; return; \}[^\n]*\n\s*this\.castEnemySkill\(e, me, sk\);/.test(battle), 'C2: a rotation skill is cast only after its wind-up');
+ok(/const windOk = !cueNow && !clawSoon && this\.t - \(e\._cueOffT \?\? -99\) >= 1\.0;/.test(battle), 'C2: one 「！」 at a time: no wind-up while a claw cue is up or due, and 1 s after any cue (each cue is its own read)');
+ok(/if \(e\.fireCd <= 0 && dist < 340 && windDone == null\) \{ if \(windOk\) \{ e\._windT = ENEMY_WIND_S; e\._windKind = 'shot'; \} return; \}/.test(battle) && /if \(e\.fireCd <= 0 && dist < 340 && windDone === 'shot'\) \{/.test(battle), 'C2: a basic shot fires only after its wind-up');
+ok(/if \(e\._windT > 0\) return;/.test(battle) && /if \(e\._windT > 0\) e\._windT = Math\.max\(0, e\._windT - dt\);/.test(battle) && /e\.telegraph = 0; e\._windT = 0; e\._windKind = null; \}/.test(battle), 'C2: nothing fires during a wind-up (counted down every frame); a coach hold or a freeze drops it');
+
+// ---- Touch fix (scorer C at cfb481ccf): zh 锁定 rendered at 10 px at 320/360/390; every phone skill name is >= 11 px ----
+const css = REF ? execFileSync('git', ['show', REF + ':src/vip-games/cat-bond/css/style.css'], { encoding: 'utf8', maxBuffer: 1 << 26 }) : fs.readFileSync('src/vip-games/cat-bond/css/style.css', 'utf8');
+ok(/for\(const n of document\.querySelectorAll\('#battle-ui \.move-bar \.move:not\(#mv-lock\) \.mv-name'\)\)/.test(game), 'Touch: fitSkillNames never steps the Lock name (锁定) below the CSS 11 px');
+ok(/#mv-lock \.mv-name,html:not\(\.cb-cg\) #stage #battle-ui \.move-bar #mv-lock \.mv-k\{flex:0 0 auto!important;overflow:visible!important/.test(css), 'Touch: the Lock name and its Next line keep their full height in the 52 px phone cell (no squeeze)');
 
 console.log(fails ? `cat-bond vip pace: FAIL ${fails}` : 'cat-bond vip pace: ok');
 process.exit(fails ? 1 : 0);
