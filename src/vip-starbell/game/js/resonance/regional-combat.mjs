@@ -739,6 +739,7 @@ function install(){
  }
  const end=GP.endBattle;
  GP.endBattle=function(){
+  window.SBPace?.carryNow?.();/* pace r5 (scan: a battle line removed by an end-of-battle wrapper waited for the keeper's next tick, 163 ms gap): carry every line still owed reading time first, in this task */
   const b=this.battle,ruins=b?.postgameRuins,host=window.CatBondResonance;
   if(b?.libraryEncounter){
    const f=b.libraryEncounter,root=window.State.S,valid=f.root===root&&host?.isCurrentAction?.(f.token),win=b.done&&b.result==="win"&&f.cleared,recovery={mode:window.State.difficulty(),fromMap:true,team:[]};let saved=false;

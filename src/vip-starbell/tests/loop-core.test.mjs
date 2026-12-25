@@ -16,7 +16,7 @@ check('wiring: the pick opens at <=12% in wild fight 2 only; idle 6 s names the 
 check('wiring: the Chimes on the ring are the Chimes banked; Ultimate finish is XP x1.5',()=>{
  assert.match(lc,/f\.n=keepOf\(b\.ult\);/);assert.match(lc,/if\(!fp\.choice\)\{fp\.choice="hand";fp\.n=keepOf\(this\.ult\);\}/);assert.match(lc,/bank=keepOf\(this\.ult\);if\(R\.bench==="go"\)bank\+=BENCH\.go;/);/* story-1: wild fight 2 hides the Ultimate and banks its energy; the pick is in wild fight 3 */assert.match(lc,/if\(loop===2\)\{bank=keepOf\(this\._vipW2Energy\|0\);why="bank";/);/* supervisor r3 #1: wild fight 2 charges no Ultimate */assert.match(lc,/BP\.gainUlt=function\(\.\.\.a\)\{if\(this\._vipWild===2\)return;/);assert.match(lc,/if\(!this\._vipPickFight\|\|!e\?\.maxhp/);assert.match(lc,/BP\.ultimate=function\(\.\.\.a\)\{if\(this\._vipWild===2\)return false;/);
  assert.match(gj,/\* \(b\._vipXpMult \|\| 1\)\);/);assert.match(lc,/f\.choice="ult";f\.n=0;this\._vipXpMult=PICK\.xp;/);
- assert.match(html,/<script type="module" src="js\/rpg\/loop-core\.mjs\?v=vip-pace-13"><\/script>/);});
+ assert.match(html,/<script type="module" src="js\/rpg\/loop-core\.mjs\?v=vip-pace-14"><\/script>/);});
 check('wiring: wild fight 3 banks its unspent energy, +1 for Go now; HP carries from wild fight 2',()=>{
  /* story-1: wild fight 3 banks by its finish pick */assert.match(lc,/else if\(loop===3\)\{bank=keepOf\(this\.ult\);if\(R\.bench==="go"\)bank\+=BENCH\.go;/);assert.match(lc,/R\.carry\[f\.cat\.uid\]=/);assert.match(lc,/b\._vipGentle\?Math\.max\(\.7,enterHp/);});
 const wc=src('js/rpg/win-card.mjs'),nw=src('js/resonance/npc-world.mjs'),bs=src('js/resonance/bell-score.mjs');

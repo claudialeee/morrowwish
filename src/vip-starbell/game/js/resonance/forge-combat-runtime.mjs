@@ -1,5 +1,5 @@
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
-import {createForgeState,tickForgeState,useForgeSupport,forgeDamageScale,FORGE_ENCOUNTER} from "./forge-combat-rules.mjs?v=vip-pace-13";
+import {createForgeState,tickForgeState,useForgeSupport,forgeDamageScale,FORGE_ENCOUNTER} from "./forge-combat-rules.mjs?v=vip-pace-14";
 (() => {
 "use strict";
 if(!window.Battle?.CaptureBattle||!window.Game)return;
@@ -347,6 +347,7 @@ function finishEncounter(game,b){
 }
 const originalEnd=GP.endBattle;
 GP.endBattle=function(){
+  window.SBPace?.carryNow?.();/* pace r5 (scan: a battle line removed by an end-of-battle wrapper waited for the keeper's next tick, 163 ms gap): carry every line still owed reading time first, in this task */
   const b=this.battle;if(!b?.forgeState)return originalEnd.call(this);
   return finishEncounter(this,b);
 };

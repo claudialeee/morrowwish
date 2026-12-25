@@ -6,7 +6,7 @@
 // (SBPace.textLog) marks short. It also keeps the probe's story checks (A1 A2 A6).
 // Needs a local VIP server: SB_ORIGIN=http://127.0.0.1:<port> VIP_LOCAL_CODE_FILE=<file with the code> (the code is never printed).
 // Usage: node pace-slot-scan.mjs <view 320|390|1280> <lang zh|en> <opening seconds> <outdir> [seconds per chapter]
-import fs from 'node:fs';
+import fs from 'node:fs';import {poiseCheck} from './pace-gloss-rule.mjs';
 const {chromium}=await import(new URL('../../../node_modules/playwright/index.mjs',import.meta.url).href);
 const [view='390',lang='zh',secs='150',out='/var/tmp/sbpace/probe']=process.argv.slice(2);fs.mkdirSync(out,{recursive:true});
 const tag=view+'-'+lang,L=out+'/scan-'+tag+'.log';fs.writeFileSync(L,'');const log=(...a)=>{const s=a.join(' ');fs.appendFileSync(L,s+'\n');console.log(s);};
@@ -111,13 +111,10 @@ try{
     if(story.test(e.kind)){const input=W.inputs.some(x=>x.scene===e.scene&&x.t>=e.at&&x.t<=e.end+60&&x.t>=e.end-1000);if(!input)fails.push(`A1 ${e.kind} left with no input after ${Math.round(dur)} ms: ${e.text.slice(0,60)}`);}
     /* scorer B r1: lunge warnings and the poise label must stay their RT unless an input made while they were up changed them */
     /* PA ruling 07:5xZ: STATE SLOTS - the poise label's state words (韧性 / 虚弱 / 破防 / 恢复中, POISE / Staggered / Guard Broken / Recovering) follow live state and end when it ends; not timed text. The poise TEACHING GLOSS (打空它会虚弱 / empty it to stagger) is a hint: it may end only on its action (a stagger or guard break) and never shows again for that foe once its action is done */
-    const GLOSS=/打空它会虚弱|empty it to stagger/,ACT=/虚弱|破防|Staggered|Guard Broken/;
-    if(e.kind==='poise'){stateSlots.add(e.text.replace(/^.*· /,''));if(!GLOSS.test(e.text))continue;const name=e.text.split(' · ')[0];
-      const nxt=W.events.filter(x=>x.kind==='poise'&&x.scene===e.scene&&x.at>=e.end-60&&x.at<=e.end+200).sort((a,b)=>a.at-b.at)[0];
-      if(W.events.some(x=>x.kind==='poise'&&x.scene===e.scene&&x.at<e.at&&ACT.test(x.text)&&x.text.split(' · ')[0]===name))fails.push(`T20 teaching gloss shown again after its action (${Math.round(dur)} ms): ${e.text.slice(0,60)}`);
-      else if(dur+120<RT(e.text)&&!(nxt&&ACT.test(nxt.text)))fails.push(`A3 teaching gloss ${Math.round(dur)} ms < RT ${Math.round(RT(e.text))}, not ended by its action: ${e.text.slice(0,60)}`);continue;}
+    if(e.kind==='poise')continue;/* pace r5: poise state slots and the teaching gloss are checked by pace-gloss-rule.mjs below */
     if(/^(lunge|finwarn|castpanel|forgeobj)$/.test(e.kind)&&!(e.kind==='lunge'&&/^✓/.test(e.text))&&dur+120<RT(e.text)&&!W.inputs.some(x=>x.scene===e.scene&&x.t>=e.at&&x.t<=e.end+60))fails.push(`A3 ${e.kind} up ${Math.round(dur)} ms < RT ${Math.round(RT(e.text))} with no input: ${e.text.slice(0,60)}`);
     if(selfHide.test(e.kind)&&dur+120<RT(e.text))fails.push(`A3 ${e.kind} up ${Math.round(dur)} ms < RT ${Math.round(RT(e.text))}: ${e.text.slice(0,60)}`);}
+  {const g=poiseCheck(W.events,RT);fails.push(...g.fails);for(const w of g.states)stateSlots.add(w);}
   if(W.over.length)fails.push(`A6 more than 2 blocks ${W.over.length} samples, e.g. ${JSON.stringify(W.over[0]).slice(0,200)}`);
   log('state slots (exempt, follow live state)',JSON.stringify([...stateSlots]));
   log('slots scanned',JSON.stringify(slots),'keeper lines',(ALL.keeper||[]).length,'carried',W.events.filter(e=>e.carried).length);

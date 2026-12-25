@@ -1788,6 +1788,7 @@ class Game {
   endBattle() {
     const b = this.battle;
     if (!b) return;
+    window.SBPace?.carryNow?.();/* pace r5 (scan: a battle line removed by an end-of-battle wrapper waited for the keeper's next tick, 163 ms gap): carry every line still owed reading time first, in this task */
     window.MorrowwishMusic?.switchScene?.('yard');                 // already ended (loop may call this once on finish)
     const win = b.result === 'win';
     if(b._firstDuoShowcase&&b.duoUses>0){
@@ -2033,7 +2034,7 @@ class Game {
       if(active==='zh'||active==='en')return active;
       return (document.documentElement.lang||'en').toLowerCase().startsWith('zh')?'zh':'en';
     };
-    const battle=this.scene==='battle';
+    const battle=this.scene==='battle'&&!this.battle?.done;/* pace r5 (scan A6: toast + carried line + win card): a toast raised once the fight is over (reward, chimes) is not a fight notice; it queues, waits for any carried line and survives the scene change */
     /* starbell-10 (scorer B 9d en 054, D5): one banner at a time; while the lunge warning is up no toast is drawn over it */if(battle&&this.battle?._vipLungeOpen){this.battle._sbHeldToast=msg;return;}/* starbell-10c item 4: held, shown when the banner closes */
     const message=localized
       ?String(currentLocale()==='zh'?(msg.zh??msg.en??''):(msg.en??msg.zh??''))
@@ -2081,7 +2082,7 @@ class Game {
     while(q.length&&((q[0].battle&&this.scene!=='battle')||performance.now()-q[0].at>(danger(q[0])?1500:q[0].battle?6000:12000)))q.shift();
     const item=q[0];if(!item)return;
     const gap=P?P.wait():0;if(gap>0)return later(gap);
-    if(item.battle&&this.battle?._vipLungeOpen)return later(250);if(this.scene==='battle'&&performance.now()-(this.battle?._sbLungePending||-1e9)<300)return later(250);if(!danger(item)&&document.getElementById('sb-carry')?.childElementCount)return later(250);/* review 2 #3: a danger warning never waits for a carried line (two blocks) *//* scorer B pace r3 (slot scan A6): a carried line finishes before a new toast shows, so a win card, a carried line and a toast never make three *//* review r3 #3: a time stamp refreshed each frame the lunge waits, so a stale flag never holds toasts *//* scorer B pace r3: a lunge waiting for the shown toast goes first; no new toast starts meanwhile */
+    if(item.battle&&this.battle?._vipLungeOpen)return later(250);if(this.scene==='battle'&&performance.now()-(this.battle?._sbLungePending||-1e9)<300)return later(250);if(!danger(item)&&this.scene==='battle'&&this.battle?.done)return later(250);/* pace r5: the fight is over and its lines are about to be carried; wait for that */if(!danger(item)&&document.getElementById('sb-carry')?.childElementCount)return later(250);/* review 2 #3: a danger warning never waits for a carried line (two blocks) *//* scorer B pace r3 (slot scan A6): a carried line finishes before a new toast shows, so a win card, a carried line and a toast never make three *//* review r3 #3: a time stamp refreshed each frame the lunge waits, so a stale flag never holds toasts *//* scorer B pace r3: a lunge waiting for the shown toast goes first; no new toast starts meanwhile */
     if(P&&item.battle&&P.holder()==='vfx-word'&&/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(item.message))this.battle?.vfx?.dropWords?.();
     if(P){const held=P.holder();if(held&&held!=='toast')return later(Math.min(250,P.busy()));}/* review: poll, so an early release is seen at once *//* A6: never over a battle line, banner or reward popup */
     q.shift();

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';import {fileURLToPath} from 'node:url';
 const game=new URL('../game/',import.meta.url),read=rel=>fs.readFileSync(fileURLToPath(new URL(rel,game)),'utf8');
 let n=0;const fails=[];const check=(name,fn)=>{try{fn();n++;}catch(e){fails.push(name+': '+e.message.split('\n')[0]);}};
-const gj=read('js/game.js'),rc=read('js/resonance/regional-combat.mjs'),fin=read('js/resonance/finale-combat.mjs'),forge=read('js/resonance/forge-combat-runtime.mjs');
+const nw=read('js/resonance/npc-world.mjs'),gj=read('js/game.js'),rc=read('js/resonance/regional-combat.mjs'),fin=read('js/resonance/finale-combat.mjs'),forge=read('js/resonance/forge-combat-runtime.mjs');
 
 // A fake page: timers run when the test advances time; elements can be hidden (a panel, a duel) or removed.
 function world(){
@@ -112,5 +112,20 @@ check('T20j (PA ruling): a state slot is never logged short; carryNow carries a 
   const w=world();const el=w.mk('span');w.body.appendChild(el);w.P.label(el,'铃舌兽 · 虚弱',{slot:'poise',state:true,now:true});w.fake.advance(300);w.P.label(el,'铃舌兽 · 韧性',{slot:'poise',state:true,now:true});w.fake.advance(100);
   assert.ok(!w.P.textLog().some(r=>r.short),'state words follow the state');
   const w2=world();const d=w2.mk('div');w2.body.appendChild(d);d.textContent='它累坏了：打倒它！';w2.P.keep(d,{slot:'pline'});w2.fake.advance(1000);w2.P.carryNow();assert.deepEqual(w2.carried(),['它累坏了：打倒它！'],'carried at once, no drop-out');
+});
+check('T20k (scan r5: a line cut at battle end 163 ms before its carry; toast + carry + win card): every end-of-battle path carries first, and a post-fight toast waits for the carry',()=>{
+  for(const [name,src,re] of [['regional',rc,/GP\.endBattle=function\(\)\{\s*window\.SBPace\?\.carryNow\?\.\(\);/],['finale',fin,/GP\.endBattle=function\(\)\{\s*window\.SBPace\?\.carryNow\?\.\(\);/],['forge',forge,/GP\.endBattle=function\(\)\{\s*window\.SBPace\?\.carryNow\?\.\(\);/],['base',gj,/endBattle\(\) \{\s*const b = this\.battle;\s*if \(!b\) return;\s*window\.SBPace\?\.carryNow\?\.\(\);/]])
+    assert.match(src,re,name+' endBattle carries every owed line before it removes anything');
+  assert.match(gj,/const battle=this\.scene==='battle'&&!this\.battle\?\.done;/,'a toast raised after the fight is not a fight notice');
+  assert.match(gj,/if\(!danger\(item\)&&this\.scene==='battle'&&this\.battle\?\.done\)return later\(250\);/,'the pump holds it while the battle end runs');
+  const w=world();const d=w.mk('div');w.body.appendChild(d);d.textContent='它累坏了：打倒它！';w.P.keep(d,{slot:'pline'});w.fake.advance(1200);w.P.carryNow();d.remove();w.fake.advance(60);
+  assert.deepEqual(w.carried(),['它累坏了：打倒它！'],'removed right after carryNow: one copy, no gap');assert.ok(!w.P.textLog().some(r=>r.short),'not logged short');
+});
+check('T20l (scan r5 A1: the opening card stayed painted 0.7-1.4 s after Fight it): the card closes and the stage darkens in the tap task; the map is built after the next paint',()=>{
+  const fn=nw.slice(nw.indexOf('function fightFirstGo(){'),nw.indexOf('function openingEncounter('));
+  assert.ok(fn.indexOf('h.dataset.sbFightCurtain="1"')>=0,'curtain at once');
+  assert.match(fn,/requestAnimationFrame\(\(\)=>setTimeout\(go,0\)\);setTimeout\(go,250\);/,'map built after a paint, with a fallback');
+  assert.doesNotMatch(fn.replace(/const go=\(\)=>\{[^}]*\};/,''),/g\.openWorldMap\("harbor"\)/,'never built in the tap task');
+  assert.match(nw,/const r=api\.meetTraveler\(token\);if\(r\.ok\|\|api\.view\(\)\.openingMet\)\{dispose\(\);if\(!window\.State\.S\?\.vipRpg\?\.firstWin\)fightFirstGo\(\);\}/,'the card is disposed before the fight is set up');
 });
 if(fails.length){console.error('pace-keeper FAILED '+fails.length+':\n- '+fails.join('\n- '));process.exitCode=1;}else console.log('pace-keeper: '+n+' checks passed');
