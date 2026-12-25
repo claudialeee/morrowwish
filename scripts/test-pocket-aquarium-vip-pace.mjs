@@ -130,8 +130,8 @@ try{
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
   // ---- Day 3: the taught pause and the out-of-food offer (its line shows, and the day still gives the full 8 s after it shows) ----
   if(!only1){const {ctx,page,errors}=await newPage({save:GS([3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
-   const s3=await startDay(page,2);if(s3!=="playing")throw new Error("Day 3 did not start: "+s3);await botPlay(page,lang,{ms:30000});
-   await page.evaluate(()=>window.__PA_FEAT__.growDays.setRun({stock:0}));const t0=Date.now();let seenAt=null,c="";
+   const s3=await startDay(page,2);if(s3!=="playing")throw new Error("Day 3 did not start: "+s3);await botPlay(page,lang,{ms:6000});
+   await page.evaluate(()=>window.__PA_FEAT__.growDays.setRun({stock:0}));/* out of food early, while spares can still be swapped (as the grow suite does on Day 3) */const t0=Date.now();let seenAt=null,c="";
    while(Date.now()-t0<9000){c=await coachNow(page);if(/换|spare fish/i.test(c)&&seenAt==null)seenAt=Date.now()-t0;if(await page.evaluate(()=>window.__PA_DEBUG__.state())!=="playing")break;await page.waitForTimeout(100);}
    const st=await page.evaluate(()=>window.__PA_DEBUG__.state());
    check(`${tag}: Day 3 out of food: the swap offer line shows and the day is still running 8 s in`,seenAt!=null&&(st==="playing"||Date.now()-t0-seenAt>=7800),JSON.stringify({seenAt,st,c}));
