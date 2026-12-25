@@ -16,7 +16,10 @@
 //   P6  on any other day, a box readable (on the belt, or from SCAN for a ? box) less than 1 s before the first switch
 //       it must be sorted at (C2);
 //   P7  the 600 ms player does not finish Day 1 (C3);
-//   P8  the Day 1 NEXT NOW coach never shows (onboarding must survive the slower belt, A7).
+//   P8  the Day 1 NEXT NOW coach never shows (onboarding must survive the slower belt, A7);
+//   P9  a lane line hidden on a phone before its R while it still has life (a split showing is a short showing, A3);
+//   P11 the result card opening over a lane line that has not had its R (A3);
+//   P10 the result card's click guard does not drop a press in its first 0.5 s (A2; source check of upgrade.js).
 // Prints the distinct lines seen per text path (C5 coverage).
 // Usage: node scripts/check-parcel-panic-vip-pace.mjs [repo root]
 import fs from "node:fs";import vm from "node:vm";
@@ -34,7 +37,7 @@ function makeCtx({w,h,lang,rectW}){
   box(){},txt(x,y,str){rec.texts.push(String(str));},line(){},circ(){},glow(){},bg(){}};
  ctx.window=ctx;return{ctx,rec};}
 function load(ctx){vm.createContext(ctx);for(const f of ["parcel-track-maps.js","parcel-track-sim.js","parcel-track-board.js"])vm.runInContext(fs.readFileSync(dir+f,"utf8"),ctx,{filename:f});return ctx.MWParcelTrack;}
-const fails=[],notes=[],cover={};const fail=(k,m)=>{if(fails.filter(f=>f.startsWith(k)).length<8)fails.push(k+" "+m);};
+const fails=[],notes=[],cover={};const fail=(k,m)=>{if(fails.filter(f=>f.startsWith(k+" ")).length<8)fails.push(k+" "+m);};
 const DT=1/30,REACT=0.6,ONLY1=process.env.PACE_DAY1==="1"; // PACE_DAY1=1: Day 1 only (a quick run)
 const mapOf=(T,day,seed)=>day<T.MAPS.length?T.MAPS[day]:day===T.MAPS.length?T.dailyMap(seed):T.overtimeMap();
 const dayName=(T,day)=>day<T.MAPS.length?"day "+(day+1):day===T.MAPS.length?"daily":"overtime";
@@ -68,11 +71,11 @@ for(const [w,h,rectW,lang] of [[540,960,390,"zh-CN"],[960,720,1280,"en"]]){
  for(let day=0;day<(ONLY1?1:nDays+2);day++)for(let sd=0;sd<(day===nDays+1?1:3);sd++){
  const zh=/^zh/.test(lang),{ctx,rec}=makeCtx({w,h,lang,rectW});const T=load(ctx),tag=(zh?"390 zh":"1280 en")+" "+dayName(T,day)+" seed "+sd;
  T.selected=day;T.store={record(){},stars:()=>3,unlocked:()=>true,bestScore:()=>0};
- const api={seed:"2026-12-2"+sd,events:[],event(){},tone(){},vibrate(){},burst(){},finish(){},add(){},info(){},shake(){},flash(){}};
+ let finished=false;const api={seed:"2026-12-2"+sd,events:[],event(){},tone(){},vibrate(){},burst(){},finish(){finished=true;const ln=(mode.__pops||[]).find(q=>q.lane);if(ln&&ln.on+1e-6<R(ln.text,zh))fail("P11",tag+": the result card opened over 「"+ln.text+"」 after "+ln.on.toFixed(2)+" s < R "+R(ln.text,zh).toFixed(2)+" s");},add(){},info(){},shake(){},flash(){}};
  const mode=T.createMode(api);mode.init(1);const s=mode.sim.state,m=mapOf(T,day,api.seed),tip=m.tip?(zh?m.tip.zh:m.tip.en):"";
  const seen=new Map(),phone=h>w,reach=reachFn(m,s),cap=day===nDays+1?150:240;let tipShown=0,tipEarly=false,tipSeen=false,laneEmpty=0,callSeen=false,gd=null,gdAt=0,gdActed=false,t=0;
  const add=(k,x)=>(cover[k]=cover[k]||new Set()).add(String(x).replace(/\d+(\.\d+)?/g,"N"));
- while(t<cap&&s.phase==="play"){
+ while(t<cap&&(s.phase==="play"||!finished&&t<cap)){
   // the 600 ms player: taps a coach target once it has read the line (R) and reacted; otherwise sorts by itself
   const g=mode.guide;
   if(g!==gd){if(gd&&!gdActed){const life=t-gdAt,p=gd.pid!=null?s.parcels.find(q=>q.id===gd.pid):null,still=gd.pid==null||(p&&p.to===gd.id&&p.len-p.d>0.3);
@@ -87,7 +90,7 @@ for(const [w,h,rectW,lang] of [[540,960,390,"zh-CN"],[960,720,1280,"en"]]){
   const ins=(mode.instr||[]).filter(x=>String(x).trim());for(const x of ins)add("instruction",x);
   if(phone&&ins.length>2)fail("P4",tag+" t "+s.t.toFixed(1)+": "+ins.length+" instruction texts: "+ins.join(" | "));
   const pops=mode.__pops||[],nk=mode.nowKind;
-  for(const q of pops){if(q.lane&&phone&&nk!=="lane")continue;const e=seen.get(q)||{text:q.text,on:0,lane:!!q.lane};e.on+=DT;e.text=q.text;seen.set(q,e);}
+  for(const q of pops){const e0=seen.get(q);if(q.lane&&phone&&nk!=="lane"){if(e0&&e0.vis&&e0.on+1e-6<R(e0.text,zh))fail("P9",tag+": 「"+e0.text+"」 hidden after "+e0.on.toFixed(2)+" s < R "+R(e0.text,zh).toFixed(2)+" s (now slot: "+nk+")");if(e0)e0.vis=false;continue;}const e=e0||{text:q.text,on:0,lane:!!q.lane};e.on+=DT;e.vis=true;e.text=q.text;seen.set(q,e);}
   for(const [q,e] of seen)if(!pops.includes(q)){seen.delete(q);add(e.lane?"lane":"callout",e.text);
    if(e.on+1e-6<R(e.text,zh))fail("P1",tag+": 「"+e.text+"」 on screen "+e.on.toFixed(2)+" s < R "+R(e.text,zh).toFixed(2)+" s");
   }
@@ -100,7 +103,8 @@ for(const [w,h,rectW,lang] of [[540,960,390,"zh-CN"],[960,720,1280,"en"]]){
   if(!callSeen)fail("P8",tag+": the Day 1 NEXT NOW coach never showed");
   if(s.phase!=="done")fail("P7",tag+": the 600 ms player did not finish Day 1 (phase "+s.phase+", "+(s.delivered|0)+"/"+(s.total|0)+")");}
  else if(s.phase==="play")notes.push(tag+": still playing at "+s.t.toFixed(0)+" s (cap)");}}
+{const up=fs.readFileSync(dir+"upgrade.js","utf8");if(!(/pressAt:e\.timeStamp,early=cardAt!=null&&at-cardAt<500/.test(up)&&/cardAt=evNow\(\)/.test(up)))fail("P10","upgrade.js: no 0.5 s guard on the result card (a press within 500 ms of the card opening must not press its buttons)");}
 for(const n of notes)console.log(n);
 for(const k of Object.keys(cover))console.log("C5 "+k+" ("+cover[k].size+"): "+[...cover[k]].join(" | "));
 if(fails.length){console.log("FAIL "+fails.length+"\n"+fails.join("\n"));process.exit(1);}
-console.log("PASS check-parcel-panic-vip-pace (P1-P8; Days 1-8, the daily route and Overtime; 390 zh and 1280 en)");
+console.log("PASS check-parcel-panic-vip-pace (P1-P11; Days 1-8, the daily route and Overtime; 390 zh and 1280 en)");
