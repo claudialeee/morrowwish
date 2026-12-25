@@ -26,7 +26,7 @@ function boot({tutorial=false,windup=false,rules='base',seed=null,lang='en',widt
  let current=lang;const i18n={get:()=>current,set:l=>{current=l;i18n.setTo=l}};
  const window={MorrowwishI18n:i18n,arcadeMetric:(name,payload)=>metrics.push([name,payload]),innerWidth:width,innerHeight:height,addEventListener(name,handler){listeners[name]=handler}};
  let frames=0;
- vm.runInNewContext(source,{PAWSIBLY_PACE:Number(process.env.PAWSIBLY_PACE||1)/* logic checks at pace 1; test-pawsibly-vip-pace.mjs checks the shipped pace */,window,document,performance:{now:()=>1000},navigator:{language:navLang},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
+ vm.runInNewContext(source,{PAWSIBLY_PACE:Number(process.env.PAWSIBLY_PACE||1),PAWSIBLY_PEN_WARN:Number(process.env.PAWSIBLY_PEN_WARN||0)/* logic checks at pace 1; test-pawsibly-vip-pace.mjs checks the shipped pace */,window,document,performance:{now:()=>1000},navigator:{language:navLang},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
   localStorage:{getItem:key=>saved[key]??null,setItem:(key,value)=>saved[key]=value,removeItem:key=>delete saved[key]},
   requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:(fn,ms)=>timers.push({fn,ms}),clearTimeout:nop},{timeout:2500});
  const test=window.__PAWSIBLY_TEST__;if(rules==='base'&&test.stage<=1){Object.assign(test.cfg,BASE_RULES);if(test.stage===0)test.reset()}if(!tutorial)test.skipTutorial();if(!windup)test.cfg.windup=0;
