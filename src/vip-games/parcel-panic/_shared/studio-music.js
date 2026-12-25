@@ -26,54 +26,60 @@
   for(const a of ch)for(let k=0;k<x;k++){const t=(k+.5)/x*Math.PI/2;a[e-x+k]=a[e-x+k]*Math.cos(t)+a[s+k]*Math.sin(t);}
   return buffer.mwSeam={start:s/sr,loopStart:(s+x)/sr,loopEnd:e/sr};
  }
- // mw-seam-voice v2: the <audio> element stays the player (autoplay rules, events, volume, ducking); while it plays,
+ // mw-seam-voice v3: the <audio> element stays the player (autoplay rules, events, volume, ducking); while it plays,
  // this Web Audio voice plays the same file as a gapless loop (mwSeamLoop) and the element is muted.
- // It only takes a blob: URL or a same-origin file of at most 60 s (the VIP host sends no-store, so fetching a longer
- // file again would cost real data; such a file keeps the element). Any failure (no Web Audio, fetch or decode error, a context that is not
- // running) leaves the element audible, as before. Apple touch devices keep the element only (silent-switch rules).
+ // It only takes a blob: URL or a same-origin file of at most 60 s (or, when the element cannot tell its length, of at
+ // most 1.5 MB by Content-Length): the VIP host sends no-store, so fetching a longer file again would cost real data.
+ // Any failure (no Web Audio, fetch or decode error, a context that is not running) leaves the element audible, as
+ // before. Apple touch devices keep the element only (silent-switch rules).
  function mwSeamVoice(el){
   const AC=window.AudioContext||window.webkitAudioContext,U=window.URL;
   if(!el||!AC||!U||navigator.maxTouchPoints>1&&/Mac|iP(hone|ad|od)/.test(navigator.platform||navigator.userAgent))return null;
-  let ctx=null,gain=null,url='',buf=null,src=null,fade=null,failed='',ctl=null,t0=0,at=0,pos=null,handover=0;
+  let ctx=null,gain=null,url='',buf=null,src=null,fade=null,seam=null,failed='',ctl=null,t0=0,at=0,handover=0;
   const own=u=>{try{const p=new U(u,location.href);return p.protocol==='blob:'||p.origin===location.origin}catch{return false}};
   const audible=on=>{if(el.muted!==!on)el.muted=!on};
-  function stop(){
+  // Stops the voice and unmutes the element; handBack also moves the element to where the listener stopped hearing it.
+  function stop(handBack){
    clearTimeout(handover);
    if(src){
-    const d=buf.mwSeam,p=at+Math.max(0,ctx.currentTime-t0),len=d.loopEnd-d.loopStart;
-    pos=p<d.loopEnd?p:d.loopStart+(p-d.loopEnd)%len; // where the listener stopped hearing it
+    const p=at+Math.max(0,ctx.currentTime-t0),len=seam.loopEnd-seam.loopStart,q=p<seam.loopEnd?p:seam.loopStart+(p-seam.loopEnd)%len;
     try{src.stop()}catch{}src.disconnect();fade.disconnect();src=null;
+    if(handBack)try{el.currentTime=q}catch{}
    }
    audible(true);
   }
+  function drop(){url='';buf=null;ctl?.abort();ctl=null;stop(false)}
   function load(u){
-   url=u;buf=null;pos=null;stop();ctl?.abort();ctl=null;
+   drop();
    if(!u||failed===u||!own(u))return;
-   if(!u.startsWith('blob:')&&!(el.duration<=60)){failed=u;return}
-   const ab=ctl=new AbortController();
-   fetch(u,{credentials:'same-origin',signal:ab.signal}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
-    .then(d=>new Promise((ok,no)=>{const p=ctx.decodeAudioData(d,ok,no);p?.catch?.(()=>{})}))
+   const blob=u.startsWith('blob:'),d=el.duration;
+   if(!blob&&d>60&&d<Infinity){failed=u;return}
+   if(!blob&&!(d>0)&&el.readyState<1)return; // length not known yet: decide at the next media event
+   url=u;const ab=ctl=new AbortController(),sized=blob||d>0&&d<=60;
+   fetch(u,{credentials:'same-origin',signal:ab.signal}).then(r=>{
+     const n=r.headers.get('Content-Length');if(!r.ok||!sized&&!(n&&+n<=1.5e6))throw Error('skip');return r.arrayBuffer()})
+    .then(b=>new Promise((ok,no)=>{const p=ctx.decodeAudioData(b,ok,no);p?.catch?.(()=>{})}))
     .then(b=>{if(url!==u)return;if(!mwSeamLoop(b))throw Error('short');buf=b;sync()})
-    .catch(()=>{if(url===u){ab.abort();failed=u;buf=null;stop()}});
+    .catch(()=>{if(url===u&&ctl===ab){ab.abort();ctl=null;failed=u;buf=null;stop(false)}});
   }
   function sync(){
    const u=el.currentSrc||el.getAttribute('src')||'',on=!el.paused&&!el.ended;
    if(on&&!ctx){try{ctx=new AC();gain=ctx.createGain();gain.connect(ctx.destination);ctx.onstatechange=sync}catch{ctx=null;return}}
    if(!ctx)return;
-   if(u!==url){if(on)load(u);else{url='';buf=null;pos=null;stop()}}
+   if(u!==url){if(on)load(u);else drop()}
    gain.gain.value=el.volume;
-   if(!on||!buf){stop();if(!on&&ctx.state==='running')ctx.suspend().catch(()=>{});return}
-   if(ctx.state!=='running'){stop();ctx.resume().then(()=>{},()=>{});return}
+   if(!on||!buf){stop(!on);if(!on&&ctx.state==='running')ctx.suspend().catch(()=>{});return}
+   if(ctx.state!=='running'){stop(true);ctx.resume().then(()=>{},()=>{});return}
    if(src)return;
-   const d=buf.mwSeam,t=pos??el.currentTime??0;at=t<d.loopEnd?Math.max(d.start,t):d.loopStart;pos=null;
-   src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=d.loopStart;src.loopEnd=d.loopEnd;
+   seam=buf.mwSeam;const t=el.currentTime||0;at=t<seam.loopEnd?Math.max(seam.start,t):seam.loopStart;
+   src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=seam.loopStart;src.loopEnd=seam.loopEnd;
    // A 30 ms fade-in (starting mid-song at full level would click); the element is muted only once the voice is heard.
    t0=ctx.currentTime;fade=ctx.createGain();fade.gain.setValueAtTime(0,t0);fade.gain.linearRampToValueAtTime(1,t0+.03);
    src.connect(fade);fade.connect(gain);src.start(0,at);
    const mine=src;handover=setTimeout(()=>{if(src===mine)audible(false)},40+1000*(ctx.outputLatency||ctx.baseLatency||0));
   }
-  for(const ev of ['playing','pause','ended','volumechange','emptied','loadstart'])el.addEventListener(ev,sync);
-  el.addEventListener('error',()=>{failed=url;buf=null;stop()});
+  for(const ev of ['playing','pause','ended','volumechange','emptied','loadstart','loadedmetadata','durationchange'])el.addEventListener(ev,sync);
+  el.addEventListener('error',()=>{const u=url;drop();failed=u||failed});
   // A context created during autoplay starts suspended; the player's next tap or key resumes it.
   for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,()=>{if(ctx&&ctx.state!=='running'&&!el.paused)ctx.resume().then(()=>{},()=>{})},true);
   sync();

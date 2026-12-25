@@ -62,40 +62,58 @@ for(const [game,file] of Object.entries(PLAYERS)){
 }
 
 // The seam voice on an <audio> element (mocked DOM and Web Audio): it mutes the element only while its own loop plays,
-// and every failure leaves the element audible.
-async function voiceRun({duration=17,src='/g/_shared/audio/loop.ogg',state='running',resume='ok',decode='ok',apple=false}={}){
-  const player=fs.readFileSync(PLAYERS.pawsibly,'utf8');
-  const fetched=[];let ctxRef=null;
-  const listeners={};const el={paused:true,ended:false,muted:false,volume:.16,currentTime:0,duration,currentSrc:src,
-    getAttribute:()=>src,addEventListener:(t,f)=>(listeners[t]||=[]).push(f),fire(t){for(const f of listeners[t]||[])f();}};
-  class AC{constructor(){ctxRef=this;this.state=state;this.currentTime=0;this.baseLatency=0;}
+// every failure leaves the element audible, and it can always be stopped.
+function voiceRig({duration=17,readyState=4,src='/g/_shared/audio/loop.ogg',state='running',resume='ok',decode='ok',apple=false,len='181701'}={}){
+  const player=fs.readFileSync(PLAYERS.pawsibly,'utf8'),fetched=[];let ctx=null;
+  const listeners={};const el={paused:true,ended:false,muted:false,volume:.16,currentTime:0,duration,readyState,currentSrc:src,
+    getAttribute(){return this.currentSrc},addEventListener:(t,f)=>(listeners[t]||=[]).push(f),fire(t){for(const f of listeners[t]||[])f();}};
+  class AC{constructor(){ctx=this;this.state=state;this.currentTime=0;this.baseLatency=0;this.sources=[];}
     createGain(){return {gain:{value:1,setValueAtTime(){},linearRampToValueAtTime(){}},connect(){},disconnect(){}};}
-    createBufferSource(){return {start(){this.started=true;},stop(){this.stopped=true;},connect(){},disconnect(){}};}
+    createBufferSource(){const s={start(w,o){s.offset=o;},stop(){s.stopped=true;},connect(){},disconnect(){}};this.sources.push(s);return s;}
     decodeAudioData(d,ok,no){if(decode!=='ok')no(Error('bad'));else ok(fake(madeLoop()));}
     resume(){if(resume==='ok'){this.state='running';this.onstatechange?.();return Promise.resolve();}return new Promise(()=>{});}
-    suspend(){this.state='suspended';return Promise.resolve();}}
-  const win={AudioContext:AC,URL};const g={window:win,URL,AbortController,Math,Error,Promise,setTimeout,clearTimeout,
+    suspend(){this.state='suspended';this.onstatechange?.();return Promise.resolve();}}
+  const g={window:{AudioContext:AC,URL},URL,AbortController,Math,Error,Promise,setTimeout,clearTimeout,Infinity,
     navigator:apple?{maxTouchPoints:5,platform:'iPhone',userAgent:'iPhone'}:{maxTouchPoints:0,platform:'Linux x86_64',userAgent:'X11'},
     location:{href:'http://game.test/g/',origin:'http://game.test'},document:{addEventListener(){}},
-    fetch:(u)=>{fetched.push(u);return Promise.resolve({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)});}};
+    fetch:(u)=>{fetched.push(u);return Promise.resolve({ok:true,headers:{get:k=>k==='Content-Length'?len:null},arrayBuffer:async()=>new ArrayBuffer(8)});}};
   vm.createContext(g);vm.runInContext(fnText(player,'mwSeamLoop')+'\n'+fnText(player,'mwSeamVoice')+';this.voice=mwSeamVoice;',g);
-  const v=g.voice(el);if(!v)return {v,el,fetched};
-  el.paused=false;el.fire('playing');
-  const tick=()=>new Promise(r=>setTimeout(r,80));await tick();
-  return {v,el,fetched,ctx:ctxRef,tick};
+  const v=g.voice(el),wait=()=>new Promise(r=>setTimeout(r,80));
+  return {v,el,fetched,wait,ctx:()=>ctx,play:async()=>{el.paused=false;el.fire('playing');await wait();}};
 }
 {
-  let r=await voiceRun();
+  let r=voiceRig();await r.play();
   assert.equal(r.el.muted,true,'voice playing: element muted');assert.equal(r.v.status().engine,'webaudio-seam');
-  r.ctx.state='interrupted';r.ctx.onstatechange();assert.equal(r.el.muted,false,'context interrupted: element audible again');
-  r=await voiceRun();r.el.paused=true;r.el.fire('pause');assert.equal(r.el.muted,false,'paused: element unmuted');assert.equal(r.ctx.state,'suspended','paused: context suspended');
-  r.el.paused=false;r.el.fire('playing');await r.tick();assert.equal(r.el.muted,true,'resumed: voice back');
-  r=await voiceRun({duration:116});assert.equal(r.fetched.length,0,'a file over 60 s is not fetched again');assert.equal(r.el.muted,false);
-  r=await voiceRun({duration:116,src:'blob:http://game.test/x'});assert.equal(r.fetched.length,1,'a blob is used whatever its length');assert.equal(r.el.muted,true);
-  r=await voiceRun({src:'https://en.freepd.cn/api/music/x'});assert.equal(r.fetched.length,0,'no other host is fetched');assert.equal(r.el.muted,false);
-  r=await voiceRun({state:'suspended',resume:'never'});assert.equal(r.el.muted,false,'suspended context: element audible');
-  r=await voiceRun({decode:'fail'});assert.equal(r.el.muted,false,'decode error: element audible');
-  r=await voiceRun({apple:true});assert.equal(r.v,null,'Apple touch devices keep the element');
+  // Pause hands the position back to the element, so the next start continues where the listener stopped.
+  r.ctx().currentTime=2.5;r.el.paused=true;r.el.fire('pause');
+  assert.equal(r.el.muted,false,'paused: element unmuted');assert.equal(r.ctx().state,'suspended','paused: context suspended');
+  assert.ok(Math.abs(r.el.currentTime-2.5)<.01,'paused: element moved to the heard position '+r.el.currentTime);
+  await r.play();assert.equal(r.el.muted,true,'resumed: voice back');
+  r.ctx().currentTime=2.5+4;r.el.paused=true;r.el.fire('pause');assert.ok(Math.abs(r.el.currentTime-(2.5+4-4.37))<.01,'a position past the loop end wraps into the loop');assert.ok(Math.abs(r.ctx().sources.at(-1).offset-2.5)<.01,'resumed at the heard position');
+  // An interrupted context that stays interrupted leaves the element audible at the heard position.
+  r=voiceRig({resume:'never'});await r.play();r.ctx().currentTime=3;r.ctx().state='interrupted';r.ctx().onstatechange();
+  assert.equal(r.el.muted,false,'context interrupted: element audible');assert.ok(Math.abs(r.el.currentTime-3)<.01,'interrupted: element at the heard position');
+  // A media error mid-play, then pause: the voice stops, the element is audible, nothing throws.
+  r=voiceRig();await r.play();r.el.fire('error');r.el.paused=true;r.el.fire('pause');
+  assert.equal(r.el.muted,false,'error mid-play: element audible');assert.equal(r.ctx().sources[0].stopped,true,'error mid-play: voice stopped');
+  // A source change mid-play stops the old loop and loads the new file.
+  r=voiceRig();await r.play();r.el.currentSrc='/g/_shared/audio/other.ogg';r.el.fire('loadstart');await r.wait();
+  assert.equal(r.ctx().sources[0].stopped,true,'src change: old loop stopped');assert.deepEqual([...r.fetched],['/g/_shared/audio/loop.ogg','/g/_shared/audio/other.ogg']);
+  assert.equal(r.el.muted,true,'src change: new loop playing');
+  // A fallback switch calls play() at once: emptied and loadstart arrive before the length is known (Flip Dash, Parcel).
+  r=voiceRig({duration:NaN,readyState:0});r.el.paused=false;r.el.fire('emptied');r.el.fire('loadstart');await r.wait();
+  assert.equal(r.fetched.length,0,'length unknown: not decided yet');
+  r.el.duration=17.44;r.el.readyState=1;r.el.fire('loadedmetadata');r.el.fire('playing');await r.wait();
+  assert.equal(r.fetched.length,1,'length known: fetched');assert.equal(r.el.muted,true,'fallback gets the seam voice');
+  // An element that reports no finite length: Content-Length decides.
+  r=voiceRig({duration:Infinity});await r.play();assert.equal(r.el.muted,true,'infinite duration, 181 KB: voice');
+  r=voiceRig({duration:Infinity,len:null});await r.play();assert.equal(r.el.muted,false,'infinite duration, no length: element');
+  r=voiceRig({duration:116});await r.play();assert.equal(r.fetched.length,0,'a file over 60 s is not fetched again');assert.equal(r.el.muted,false);
+  r=voiceRig({duration:116,src:'blob:http://game.test/x'});await r.play();assert.equal(r.fetched.length,1,'a blob is used whatever its length');assert.equal(r.el.muted,true);
+  r=voiceRig({src:'https://en.freepd.cn/api/music/x'});await r.play();assert.equal(r.fetched.length,0,'no other host is fetched');assert.equal(r.el.muted,false);
+  r=voiceRig({state:'suspended',resume:'never'});await r.play();assert.equal(r.el.muted,false,'suspended context: element audible');
+  r=voiceRig({decode:'fail'});await r.play();assert.equal(r.el.muted,false,'decode error: element audible');
+  r=voiceRig({apple:true});assert.equal(r.v,null,'Apple touch devices keep the element');
 }
 // Elsewhere: per-track gains bring the five files (measured BS.1770, decoded) to one level within 0.5 LU.
 {
