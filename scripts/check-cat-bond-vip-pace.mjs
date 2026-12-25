@@ -24,7 +24,7 @@ ok(readMs('🐟 +5 fish') >= 2500, 'A3: emoji are not counted as words, the floo
 // toasts: every toast uses the reading time; a long battle notice (it teaches an action) stays until the player acts
 ok(/const readMs=Game\.readMs\(shownText\);/.test(game) && /Game\.holdLine\(el,shownText\);/.test(game), 'A3: game.js toast() holds the text it shows through Game.holdLine');
 ok(/dataset\.untilActed='1'/.test(game), 'A3: a long battle notice stays until the player acts (untilActed)');
-ok(/Math\.max\(6000,window\.Game\?\.readMs\?\.\(tip\.textContent\)\|\|0\)/.test(befriend), 'A3: the befriend tip stays at least its reading time');
+ok(/Math\.max\(6000,\(window\.Game\?\.readMs\?\.\(tip\.textContent\)\|\|0\)\+300\)/.test(befriend), 'A3: the befriend tip stays at least its reading time');
 // word callouts (vfx text and battle floaters) get reading time; damage numbers keep their short life (PA ruling 4)
 const wc = /VFX\.isWordCallout=function\(s\)\{[^\n]*\};/.exec(vfx);
 ok(!!wc, 'A3: VFX.isWordCallout tells word callouts from numbers');
@@ -33,7 +33,7 @@ if (wc) { const ctx = { VFX: {} }; vm.runInNewContext(wc[0], ctx); const f = ctx
 ok(/const word=VFX\.isWordCallout\(clean\)/.test(vfx) && /Math\.max\(2\.5/.test(vfx), 'A3: a vfx word callout lives at least 2.5 s (its reading time)');
 ok(/const word=window\.VFX\?\.isWordCallout\?\.\(text\)/.test(battle) && /const life=word\?Math\.max\(2\.5,/.test(battle) && /fl\.y-=\(fl\.word\?12:40\)\*floaterDt/.test(battle),
   'A3: a battle word floater lives its reading time and rises slowly; number floaters keep .62 s');
-ok(/this\._ultResultBanner=txt\?Math\.max\(\.9,\(window\.Game\?\.readMs\?\.\(txt\)\|\|900\)\/1000\):0; this\._ultResultText=txt; this\._ultResultColor=color;/.test(battle), 'A3: the Ultimate result banner stays its reading time and still gets its text (code review: a comment had swallowed the text)');
+ok(/this\._ultResultBanner=txt\?Math\.max\(\.9,\(\(window\.Game\?\.readMs\?\.\(txt\)\|\|900\)\+300\)\/1000\):0; this\._ultResultText=txt; this\._ultResultColor=color;/.test(battle), 'A3: the Ultimate result banner stays its reading time and still gets its text (code review: a comment had swallowed the text)');
 ok(/findIndex\(fl=>!fl\.prio&&!fl\.word\)/.test(battle), 'A3: when the floater cap is full, numbers are dropped before words');
 ok(/if\(!fromQueue&&!important&&now-\(this\._lastCombatNoticeAt\|\|0\)<2500\)return;/.test(game), 'A3: a routine battle notice is not replaced before 2.5 s');
 // ---- PA 12-25 (scorer B NOT SHIP at cfb481ccf): no text line is cut early by a newer one; it queues or merges ----
@@ -130,7 +130,7 @@ ok(/slot\.textContent=message;slot\._src=msg;slot\._srcText=message;slot\._onEnd
 ok(/clearToastsKeepLive\(\)\{\n    const wrap=document\.getElementById\('toasts'\);if\(!wrap\)return;const now=performance\.now\(\);\n    for\(const t of \[\.\.\.wrap\.children\]\)if\(!\(\(t\._minEnd\|\|0\)>now\)\)t\.remove\(\);/.test(game) && /\/\/ clear the yard toasts that are done[^\n]*\n    this\.clearToastsKeepLive\(\);/.test(game) && !/document\.getElementById\('toasts'\)\.innerHTML = '';/.test(game),
   'hand-over: the map and a fight start carry a line inside its reading time (same element), only finished lines are cleared (开始探索 was cut at 2.18 s)');
 
-ok(/steerText=s=>s\?\.querySelector\?\.\('\.bs-full'\)\?\.textContent/.test(befriend) && /steerNeed=s=>window\.Game\?\.readMs\?\.\(steerText\(s\)\)/.test(befriend) && /const need=steerNeed\(steer\)/.test(befriend), 'the steer\'s reading time is the words line (.bs-full), not the icon line too (en was 7.0 s instead of 3.67 s)');
+ok(/steerText=s=>s\?\.querySelector\?\.\('\.bs-full'\)\?\.textContent/.test(befriend) && /steerNeed=s=>\(window\.Game\?\.readMs\?\.\(steerText\(s\)\)\|\|2500\)\+300,/.test(befriend) && /const need=steerNeed\(steer\)/.test(befriend), 'the steer\'s reading time is the words line (.bs-full), not the icon line too (en was 7.0 s instead of 3.67 s)');
 ok(/dt=Math\.min\(250,now-last\),tabOn=!\(typeof document!=='undefined'&&document\.hidden\)/.test(game) && /steer\._readShown=\(steer\._readShown\|\|0\)\+dt;/.test(befriend) && /dt=Math\.min\(250,steerNow-\(steer\._readLast\?\?steerNow\)\)/.test(befriend), 'holdLine and the steer: a hidden tab does not use up reading time (on-screen time, 250 ms at most per step)');
 ok(/if\(!keep&&card\.classList\.contains\('cr-tightest'\)\)card\.classList\.add\('cr-nodex'\);/.test(src('ui.js')) && /#panel>\.card\.cr-split\.cr-nodex \.cr-dex>small\{display:none\}/.test(css2) && !/\.cr-tightest \.cr-dex>small\{display:none\}/.test(css2),
   'r11: a notice arriving in the result card never hides a card line (the dex line went at 0.29 s); only the opening fit may drop it');
@@ -157,6 +157,17 @@ ok(/set\('max-height',Math\.max\(1,Math\.min\(3,wrap\.children\.length\)\)\*44\+
 const css = REF ? execFileSync('git', ['show', REF + ':src/vip-games/cat-bond/css/style.css'], { encoding: 'utf8', maxBuffer: 1 << 26 }) : fs.readFileSync('src/vip-games/cat-bond/css/style.css', 'utf8');
 ok(/for\(const n of document\.querySelectorAll\('#battle-ui \.move-bar \.move:not\(#mv-lock\) \.mv-name'\)\)/.test(game), 'Touch: fitSkillNames never steps the Lock name (锁定) below the CSS 11 px');
 ok(/#mv-lock \.mv-name,html:not\(\.cb-cg\) #stage #battle-ui \.move-bar #mv-lock \.mv-k\{flex:0 0 auto!important;overflow:visible!important/.test(css), 'Touch: the Lock name and its Next line keep their full height in the 52 px phone cell (no squeeze)');
+
+// r17 (v16 scan zh 390 at 4062968d6: the steer line stayed 3499 ms of its 3500): every timed text that is not held by
+// Game.holdLine / holdText (which add the 0.3 s fade-in) adds the same 0.3 s margin to its reading time, never the bare one.
+{ const sites = { 'vip-befriend.js': befriend, 'battle.js': battle, 'vfx.js': vfx };
+  let n = 0, bare = [];
+  for (const [f, s] of Object.entries(sites)) for (const m of s.matchAll(/window\.Game\?\.readMs\?\.\([^()]*(?:\([^()]*\))?[^()]*\)(\|\|\d+)?\)?(\+300)?/g)) { n++; if (!m[2]) bare.push(f + ' 「' + m[0] + '」'); }
+  ok(n === 5 && !bare.length, `r17: all ${n} timed text sites outside holdLine (steer, befriend tip, Ultimate banner, battle and vfx word floaters) add the 0.3 s margin${bare.length ? '; bare: ' + bare.join(', ') : ''}`); }
+{ const ctx = { window: { Game: { readMs: () => 3500 } } };
+  const m = /steerText=s=>[^,]*\|\|'',steerNeed=s=>[^,]*,/.exec(befriend);
+  let need = 0; if (m) { vm.runInNewContext('var ' + m[0].slice(0, -1) + '; this.need = steerNeed({});', ctx); need = ctx.need; }
+  ok(need === 3800, `r17: a steer line with a 3.5 s reading time is held 3.8 s on screen (got ${need} ms)`); }
 
 console.log(fails ? `cat-bond vip pace: FAIL ${fails}` : 'cat-bond vip pace: ok');
 process.exit(fails ? 1 : 0);

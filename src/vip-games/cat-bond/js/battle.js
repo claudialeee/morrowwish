@@ -4482,7 +4482,7 @@ class CaptureBattle {
     // so a lesson-held cast shows no centre banner at all (bar B: the coach card is the one lesson line).
     if(Math.round(total)<1&&this.coach?.short&&this._coachHeldAt!=null)txt='';
     if(kos>0) txt+=(en?'   KO ×':'   收服×')+kos;
-    this._ultResultBanner=txt?Math.max(.9,(window.Game?.readMs?.(txt)||900)/1000):0; this._ultResultText=txt; this._ultResultColor=color;   // human pace A3: a word banner stays its reading time
+    this._ultResultBanner=txt?Math.max(.9,((window.Game?.readMs?.(txt)||900)+300)/1000):0; this._ultResultText=txt; this._ultResultColor=color;   // human pace A3: a word banner stays its reading time
     // Consequence-scaled juice + cinematic pacing.
     const big=kos>=2|| (hits>=3);
     this.shakeT=Math.max(this.shakeT, big?0.75:hits>0?0.5:0.3);
@@ -4807,7 +4807,7 @@ class CaptureBattle {
       this.floaters.splice(i<0?0:i,1);
     }
     const word=window.VFX?.isWordCallout?.(text)||false;   // human pace (A3): a word floater stays its reading time
-    const life=word?Math.max(2.5,(window.Game?.readMs?.(text)||2500)/1000):.62;
+    const life=word?Math.max(2.5,((window.Game?.readMs?.(text)||2500)+300)/1000):.62;   // r17: + the 0.3 s holdLine margin
     this.floaters.push({x,y,text,color,life,max:life,word,
       size:Math.min(22,size||12),prio:!!prio});
   }
