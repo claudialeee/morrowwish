@@ -25,7 +25,7 @@ const LOGGER=()=>{const L=window.__paceLog={pausedPops:0,pops:[],coach:[],minus:
  let last=performance.now();const tick=()=>{const now=performance.now(),s=st(),dt=now-last;last=now;L.frames++;const held=s==='paused';
   const ov=document.getElementById("overlay");if(ov){const h=ov.hidden;if(ovHidden===false&&h)L.hides.push(now);ovHidden=h;}
   // HTML pops and the scoop marker: from the frame they show to the frame they are gone
-  const seen=new Set();for(const e of document.querySelectorAll("#tank .pop, .scoop-minus")){if(!vis(e))continue;seen.add(e);let r=live.get(e);if(!r){r={t:tg.call(e),start:now,end:now,paused:0,minus:e.classList.contains("scoop-minus")};live.set(e,r);}if(held)r.paused+=dt;r.t=tg.call(e);r.end=now;r.endState=s;}
+  const seen=new Set();for(const e of document.querySelectorAll("#tank .pop, .scoop-minus")){if(!vis(e))continue;seen.add(e);let r=live.get(e);if(!r){r={t:tg.call(e),start:now,end:now,paused:0,minus:e.classList.contains("scoop-minus")};live.set(e,r);}if(held){r.paused+=dt;if(!r.minus)L.pausedPops++;}r.t=tg.call(e);r.end=now;r.endState=s;}
   for(const [e,r] of live)if(!seen.has(e)){(r.minus?L.minus:L.pops).push({...r,goneState:s,kind:"html"});live.delete(e);}
   // pops drawn on a fish (Grow & Show)
   const g=window.__PA_FEAT__&&window.__PA_FEAT__.growCore,cp=g&&(s==="playing"||held)?g.state().pops:[];const ck=new Set();
