@@ -80,7 +80,7 @@ for(const c of CFG)for(const lang of ["en","zh"]){
   // savour, ST.commit), then the savoured toast must keep the steering chip (arrow and tiles) on its right
   {const cdp=c.m?await ctx.newCDPSession(page):null;
    // phones hold with a real touch (touchStart ... touchEnd), as a thumb does
-   const act=async(down)=>{if(c.m){const g=await page.locator('#nzAct[data-hold="act"]').boundingBox();if(!g)return false;const x=g.x+g.width/2,y=g.y+g.height/2;
+   const act=async(down)=>{if(c.m){if(!down){await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});return true}const g=await page.locator('#nzAct[data-hold="act"]').boundingBox();if(!g)return false;const x=g.x+g.width/2,y=g.y+g.height/2;
        await cdp.send('Input.dispatchTouchEvent',down?{type:'touchStart',touchPoints:[{x,y}]}:{type:'touchEnd',touchPoints:[]});return true}
      if(down)await page.keyboard.down("Space");else await page.keyboard.up("Space");return true};
    const mode=()=>page.evaluate(()=>{const U=window.LongWayStrollUI,S=U.state,v=window.LongWayStroll.view(S,U.progress);const sv=v.savour;
@@ -97,8 +97,8 @@ for(const c of CFG)for(const lang of ["en","zh"]){
    // the queued 「★ …」 toast waits its turn (director: one message at a time; pumpToasts holds it behind the coach line
    // and a fresh tip), so allow 40 s; while it shows, the cue line with its steering stays uncovered (5144db241)
    let got=null;for(let i=0;i<200&&!got;i++){await page.waitForTimeout(200);got=await page.evaluate(()=>{const t=document.querySelector('.lw-toast.catch:not(.out)');if(!t)return null;const a=t.getBoundingClientRect(),ce=document.getElementById('nzCue'),b=ce&&!ce.hidden?ce.getBoundingClientRect():null;
-     const cov=!!b&&b.width>0&&Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2;/* 79a36617d (tt-10 bar B): one line at a time, so the cue line yields its slot (nz-lean-off) while the toast is up; the action button keeps the way */const btn=((document.querySelector('#nzAct .l')||{}).textContent||'').trim();
-     return {text:t.querySelector('.nz-ttext').textContent,cueShown:!!b&&b.width>0&&getComputedStyle(ce).visibility!=='hidden',cueYields:!!ce&&ce.classList.contains('nz-lean-off'),btn,cueCovered:cov,cue:ce?ce.innerText.replace(/\s+/g,' ').slice(0,60):''}})}
+     const cov=!!b&&b.width>0&&Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2;/* 79a36617d (tt-10 bar B): one line at a time, so the cue line yields its slot (nz-lean-off) while the toast is up; the action button keeps the way */const ab=document.querySelector('#nzAct'),btn=((ab&&ab.querySelector('.l')||{}).textContent||'').trim(),mode=ab&&ab.dataset.mode||'';
+     return {text:t.querySelector('.nz-ttext').textContent,cueShown:!!b&&b.width>0&&getComputedStyle(ce).visibility!=='hidden',cueYields:!!ce&&ce.classList.contains('nz-lean-off'),btn,mode,cueCovered:cov,cue:ce?ce.innerText.replace(/\s+/g,' ').slice(0,60):''}})}
    // after the release the gaze is off, and before Day 6 (chain taught, tt-13) the chain chip stays empty; it never spills
    await page.waitForTimeout(400);const after=await page.evaluate(()=>{const U=window.LongWayStrollUI,S=U.state;const ch=document.querySelector('.nz-combo'),bt=document.querySelector('.nz-hud-btns'),hd=document.querySelector('.nz-hud');let clash=false;if(ch&&ch.textContent){const a=ch.getBoundingClientRect(),b=bt.getBoundingClientRect(),h=hd.getBoundingClientRect();clash=(a.right>b.left+1&&a.bottom>b.top+1&&a.top<b.bottom-1)||a.right>h.right+1||a.bottom>h.bottom+1||ch.scrollWidth>ch.clientWidth+1||a.height>2*parseFloat(getComputedStyle(ch).lineHeight)+4}return {gazing:!!S.gazing,chip:(ch||{}).textContent||'',next:S.savour?S.savour.id:null,clash,caught:S.caught.length,day:U.progress.dayIndex}});
    {const chipOk=after.day<5?after.chip==='':(after.next?/kept|保持|×/.test(after.chip)||after.chip==='':/min|分钟/.test(after.chip));
@@ -106,8 +106,10 @@ for(const c of CFG)for(const lang of ["en","zh"]){
     rows.push(`${ok2?"PASS":"FAIL"} ${tag} savour by hold and release: Go presses ${walked}, held ${held}, released at ${rel?Math.round(100*rel.sv.got/rel.sv.need)+'% of '+rel.sv.id+' ('+rel.sv.kind+')':'never (bar did not fill)'}, savoured ${c0} -> ${after.caught}, gazing after ${after.gazing}, next savour here ${after.next||"-"}, chain chip "${after.chip}" (day ${after.day+1}) overlaps buttons or spills ${after.clash}`)}
    await page.screenshot({path:path.join(out,`art-${tag}-savoured-toast.png`)});
    {const nm=got?got.text.replace(/^★\s*/,'').split(' · ')[0].trim():'';
-    const ok=!!got&&!!nm&&/^(Savoured: |品好了：)/.test(flash)&&flash.includes(nm)&&got.cueShown&&!got.cueCovered&&got.cueYields&&!!got.btn;if(!ok)bad++;
-    rows.push(`${ok?"PASS":"FAIL"} ${tag} savoured feedback: button flash ${JSON.stringify(flash)}, then toast ${JSON.stringify(got)} (cue line shown, uncovered and yielding its slot; action button names the way)`)}}
+    // the button is back from the release flash to a real next action (renderAct mode); a Go names its place (actGo: 「Go → place」 / 「去place →」)
+    const nextOk=g=>!!g.btn&&!/^(Savoured: |品好了：)/.test(g.btn)&&/^(go|walking|home|walkHome|wait|savour|bake|drift)$/.test(g.mode)&&(g.mode!=='go'||/^Go → \S|^去\S+ →/.test(g.btn));
+    const ok=!!got&&!!nm&&/^(Savoured: |品好了：)/.test(flash)&&flash.includes(nm)&&got.cueShown&&!got.cueCovered&&got.cueYields&&nextOk(got);if(!ok)bad++;
+    rows.push(`${ok?"PASS":"FAIL"} ${tag} savoured feedback: button flash ${JSON.stringify(flash)}, then toast ${JSON.stringify(got)} (cue line shown, uncovered and yielding its slot; action button back on a real next action, a Go names its place)`)}}
   // Q2b: at every place the resting walker leaves the place name readable (glyph-only places included); shots of four of them
   {const U0=await page.evaluate(()=>{const U=window.LongWayStrollUI,S=U.state;const ids=Object.keys(U.map.places);return {ids,back:{x:S.pos.x,y:S.pos.y}}});
    const worst=[];let maxCov=0,measured=0,openN=0;
@@ -186,11 +188,11 @@ for(const c of CFG)for(const lang of ["en","zh"]){
    await page.evaluate(()=>{const S=window.LongWayStrollUI.state,M=window.LongWayStrollUI.map;S.pos={x:M.home.x,y:M.home.y-3};S.t=S.ctx.sunset+10});await page.waitForTimeout(500);
    // 4839f8dbd (days 1-2 cannot be lost): on Day 2 the lanterns stay lit until you are home, so away from home there is no End
    for(let k=0;k<4;k++){const c2=page.locator('#lwModalRoot [data-act="inviteYes"], #lwModalRoot [data-act="closeModal"]');if(!(await c2.count()))break;await page.waitForTimeout(CARD_MS);await c2.last().click();await page.waitForTimeout(500)}
-   {const d2=await page.evaluate(()=>{const U=window.LongWayStrollUI;return {day:U.progress.dayIndex,modal:U.modal?U.modal.type||'?':null,can:window.LongWayStroll.canEnd(U.state)}});
+   {const d2=await page.evaluate(()=>{const U=window.LongWayStrollUI;return {day:U.progress.dayIndex,modal:U.modal||null,can:window.LongWayStroll.canEnd(U.state)}});
     const n2=await page.locator('[data-act="end"]').count();
     // control: the same Day 2 at home after noon does show End (so a missing End above is the lantern rule, not a stale line)
     await page.evaluate(()=>{const S=window.LongWayStrollUI.state,M=window.LongWayStrollUI.map;S.path=[];S.step=null;S.dir=null;S.pos={x:M.home.x,y:M.home.y};S.t=780});await page.waitForTimeout(500);
-    const nc=await page.locator('[data-act="end"]').count();
+    await answerCards(page,tag,'day2-control');const nc=await page.locator('[data-act="end"]').count();
     const ok2=d2.day===1&&d2.modal===null&&d2.can===false&&n2===0&&nc===1;if(!ok2)bad++;
     rows.push(`${ok2?"PASS":"FAIL"} ${tag} day-2 after sunset away: no End (lanterns wait until home): day index ${d2.day}, card open ${d2.modal}, canEnd ${d2.can}, End buttons ${n2}; control at home 13:00: End buttons ${nc}`)}
    // walk the clock on to Day 3 (end Day 2 at home), where the race home starts and End after sunset away asks first
@@ -200,7 +202,7 @@ for(const c of CFG)for(const lang of ["en","zh"]){
    await page.waitForTimeout(CARD_MS);await page.locator('#lwModalRoot [data-act="next"]').click();await page.waitForTimeout(300);
    for(let k=0;k<4;k++){const c3=page.locator('#lwModalRoot [data-act="inviteYes"], #lwModalRoot [data-act="closeModal"]');if(!(await c3.count()))break;await page.waitForTimeout(CARD_MS);await c3.last().click();await page.waitForTimeout(300)}
    await page.evaluate(()=>{const S=window.LongWayStrollUI.state,M=window.LongWayStrollUI.map;S.pos={x:M.home.x,y:M.home.y-3};S.t=S.ctx.sunset+10});await page.waitForTimeout(500);
-   const d3=await page.evaluate(()=>window.LongWayStrollUI.progress.dayIndex);if(d3!==2){bad++;rows.push(`FAIL ${tag} could not reach Day 3 (day index ${d3})`);await ctx.close();continue}
+   const d3=await page.evaluate(()=>window.LongWayStrollUI.progress.dayIndex);if(d3!==2){bad++;rows.push(`FAIL ${tag} could not reach Day 3 (day index ${d3})`);if(errs.length)rows.push(`FAIL ${tag} page errors: ${errs.join(" | ")}`);if(http.length)rows.push(`FAIL ${tag} HTTP: ${http.slice(0,5).join(" | ")}`);await ctx.close();continue}
    await endDiag(page,tag,'after-sunset-away');await page.locator('[data-act="end"]').click();await page.waitForTimeout(200);
    const asked=await page.locator('.lw-dialog.endq').count(),txt=asked?(await page.locator('.lw-dialog.endq').innerText()).replace(/\s+/g," "):"";
    await page.screenshot({path:path.join(out,`art-${tag}-end-away-confirm.png`)});
