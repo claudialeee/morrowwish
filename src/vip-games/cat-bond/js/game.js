@@ -2462,6 +2462,9 @@ class Game {
 // (Game.readMs of the text actually shown), counted only while it is visible (not under another card, not inside a
 // scene change); the 0.3 s fade-in is added and the fade-out comes after. el._minEnd tracks the real end, so a newer
 // line queues behind it. A line kept hidden for 6 s past its time is dropped, so it never blocks the queue.
+// r20 (v18 zh 1280: the Tips card opened over 开始探索 in the map card's notice slot, and came back over 「✓ 完成 2 个羁绊任务」):
+// a timed line is being read when a toast or a card notice is inside its reading time. Every story card waits on this.
+Game.lineBeingRead=function(){return !!(typeof document!=='undefined'&&document.querySelector?.('#toasts .toast.cb-live,.card-toast.cb-live'));};
 Game.storyCardUp=function(){const c=typeof document!=='undefined'&&document.querySelector?.('.cbs-card');return !!(c&&!c.hidden&&c.isConnected&&c.getClientRects?.().length);};
 Game.lineVisible=function(el){try{return el.checkVisibility?el.checkVisibility({opacityProperty:true,visibilityProperty:true}):true;}catch(_){return true;}};
 Game.holdLine=function(el,text,{fadeIn=300,fadeOut=400,cap=30000,done,keepWhile,minMs=0}={}){

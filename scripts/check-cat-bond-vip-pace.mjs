@@ -136,9 +136,9 @@ ok(/if\(!keep&&card\.classList\.contains\('cr-tightest'\)\)card\.classList\.add\
   'r11: a notice arriving in the result card never hides a card line (the dex line went at 0.29 s); only the opening fit may drop it');
 ok(/const want=\(catches\(\)>=3\|\|sGoal\)&&!b\.masteryChallenge&&!b\.done&&!b\.befriendResult&&!b\.captureSeq,/.test(befriend),
   'r12: after a pick befriends it the steer does not come back (it came back and the fight end cut it at 1.43 s)');
-ok(/if\(document\.querySelector\('#toasts \.toast\.cb-live'\)\)return null;/.test(story), 'r13: no story card opens over a toast still being read (the c1 note card covered 开始探索 at 1.2 s)');
+ok(/if\(lineRead\(\)\)return null;/.test(story), 'r13: no story card opens over a toast still being read (the c1 note card covered 开始探索 at 1.2 s)');
 ok(/if\(Game\.storyCardUp\(\)\)return this\.queueToast\(msg,battle,!!fromQueue\);/.test(game) && /Game\.storyCardUp=function\(\)\{/.test(game), 'r14: a new line waits while a story card is up (the map toast was shown under the c1 note card)');
-ok(/if\(!calm\(\)\|\|document\.querySelector\('#toasts \.toast\.cb-live'\)\)\{calmFor=0;return;\}/.test(story) && /if\(!v\|\|!TEXT\.play\|\|v\.seen\.c1_play\|\|!v\.playDue\)return false;\n if\(document\.querySelector\('#toasts \.toast\.cb-live'\)\)return false;/.test(story), 'r15: no auto card (Tips, beats, lore, hints) opens over a toast being read (the Tips card covered 开始探索 0.4 s in)');
+ok(/if\(!calm\(\)\|\|lineRead\(\)\)\{calmFor=0;return;\}/.test(story) && /if\(!v\|\|!TEXT\.play\|\|v\.seen\.c1_play\|\|!v\.playDue\)return false;\n if\(lineRead\(\)\)return false;/.test(story), 'r15: no auto card (Tips, beats, lore, hints) opens over a toast being read (the Tips card covered 开始探索 0.4 s in)');
 ok(/if\(card\?\.classList\.contains\('cr-split'\)\)return this\.queueToast\(msg,false,!!fromQueue\);/.test(game), 'r16: a new notice waits while a result card is open (it pushed the S-rank line off screen 0.31 s in)');
 // ---- r9 (review of r8 + the slot scan at 672e854eb): every hand-over waits for or carries a line still being read ----
 ok(/body\.cb-befriend-open #toasts \.toast:not\(\.cb-live\)\{visibility:hidden\}/.test(css2) && /body:has\(#cb-befriend\) #battle-steer:not\(\.cb-live\),body:has\(#cb-befriend\) #battle-coach-card:not\(\.cb-live\),body:has\(#cb-befriend\) #toasts \.toast-battle:not\(\.cb-live\)\{visibility:hidden\}/.test(css2) && !/body\.cb-befriend-open #toasts\{visibility:hidden\}/.test(css2),
@@ -200,6 +200,23 @@ ok(/#mv-lock \.mv-name,html:not\(\.cb-cg\) #stage #battle-ui \.move-bar #mv-lock
     let froze = false; while (timers.length && now < 20000) { timers.sort((x, y) => x.at - y.at); const t = timers.shift(); now = t.at; if (!froze && now >= 200) { froze = true; now += 700; } t.fn(); }
     ok(goneAt >= need + 650, `r19: a 700 ms main-thread freeze counts at most 100 ms (a ${need} ms line gone at ${goneAt} ms, needs >= ${need + 650}; 250 ms steps gave ${need + 550})`); }
   else ok(false, 'r19: holdLine freeze test could not load holdLine'); }
+
+// r20 (v18 scan zh 1280 at 99dc2cfaf: the Tips card opened over 开始探索 in the map card's notice slot and came back over
+// 「✓ 完成 2 个羁绊任务」): every story card goes out through one exit, held while a timed line is being read.
+{ ok(/Game\.lineBeingRead=function\(\)\{return !!\(typeof document!=='undefined'&&document\.querySelector\?\.\('#toasts \.toast\.cb-live,\.card-toast\.cb-live'\)\);\};/.test(game),
+    'r20: Game.lineBeingRead covers a toast and a card notice (.card-toast) inside its reading time');
+  ok(/bd\.hidden=cardBlocked\(true\);bd\._shownAt=bd\.hidden\?0:Date\.now\(\);/.test(story) && /const early=\(\)=>!bd\._shownAt\|\|Date\.now\(\)-bd\._shownAt<CARD_GUARD_MS;/.test(story),
+    'r20: showCard (the one exit) holds a new card hidden while a line is being read; its tap guard starts when it shows');
+  ok(/if\(card\)\{const hide=cardBlocked\(card\.hidden\);if\(card\.hidden&&!hide\)card\._shownAt=Date\.now\(\);card\.hidden=hide;return;\}/.test(story),
+    'r20: a held card comes back only once no line is being read (and never over a fight, a panel or the befriend card)');
+  const direct = (story.match(/#toasts \.toast\.cb-live/g) || []).length, uses = (story.match(/lineRead\(\)/g) || []).length;
+  ok(direct === 0 && uses >= 4, `r20: no story path checks the toast layer on its own (direct ${direct}); showPlay, the calm tick, flush and the exit use lineRead (${uses})`);
+  const cb = /const lineRead=\(\)=>[^\n]*\nfunction cardBlocked\(notShown\)\{[^\n]*\}/.exec(story);
+  if (cb) { const dom = { panel: false, live: false }; const ctx = { window: { Game: { lineBeingRead: () => dom.live } }, document: { querySelector: q => dom.panel ? {} : null }, game: () => ({ scene: 'map' }) };
+    vm.runInNewContext(cb[0] + ';this.cardBlocked=cardBlocked;', ctx);
+    dom.live = true; const heldNew = ctx.cardBlocked(true), keepShown = !ctx.cardBlocked(false); dom.live = false; const freeNow = !ctx.cardBlocked(true); dom.panel = true; const underPanel = ctx.cardBlocked(false);
+    ok(heldNew && keepShown && freeNow && underPanel, `r20: a new card waits while a line is read (${heldNew}), a shown card stays (${keepShown}), it shows once read (${freeNow}), never under a panel (${underPanel})`); }
+  else ok(false, 'r20: cardBlocked not found in vip-story.js'); }
 
 console.log(fails ? `cat-bond vip pace: FAIL ${fails}` : 'cat-bond vip pace: ok');
 process.exit(fails ? 1 : 0);

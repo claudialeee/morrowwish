@@ -1807,11 +1807,14 @@ function showCard(b,opts={}){
  // A backdrop takes every tap while the card is up, so no tap under it starts a fight. (The map itself only pauses
  // for #panel; calm() and flush() wait for the cat to stand still before a card shows.)
  const bd=document.createElement('div');bd.className='cbs-backdrop';bd.appendChild(el);
+ // r20: the one exit. A card that comes due while a line is being read (or in a fight, or under a panel) is held
+ // hidden; the tick shows it once that line has had its reading time, and its tap guard starts then.
+ bd.hidden=cardBlocked(true);bd._shownAt=bd.hidden?0:Date.now();
  (document.getElementById('stage')||document.body).appendChild(bd);
  // Human pace A2: a tap in the first 0.5 s after the card shows does not close it (a tap meant for the game).
  // C4: on a card with one Continue button, a tap anywhere on the card or its backdrop continues (no extra confirm);
  // a card with a choice waits for a choice button.
- const shownAt=Date.now(),early=()=>Date.now()-shownAt<CARD_GUARD_MS;
+ const early=()=>!bd._shownAt||Date.now()-bd._shownAt<CARD_GUARD_MS;
  const ok=()=>{if(early()||card!==bd)return;closeCard();opts.done?.();};
  el.querySelector('.cbs-ok')?.addEventListener('click',e=>{e.stopPropagation();ok();});
  if(!opts.choice)bd.addEventListener('click',ok);
@@ -1820,6 +1823,10 @@ function showCard(b,opts={}){
 }
 // Human pace A2/A5: the tap guard on a new card, and the quiet gap after a card or result panel closes before the next card.
 const CARD_GUARD_MS=500,CARD_GAP_MS=600;let lastClose=0;
+// r20: a story card is held while a fight runs, a panel or the befriend card is open, or (for a card not yet shown) a
+// timed line is being read. A card already on screen is never hidden by a new line (toasts queue while it is up).
+const lineRead=()=>!!window.Game?.lineBeingRead?.();
+function cardBlocked(notShown){const g=game();return !!(g&&(g.scene==='battle'||g.battle))||!!document.querySelector('#panel.open,#cb-befriend')||(!!notShown&&lineRead());}
 function closeCard(){if(card)lastClose=Date.now();card?.remove();card=null;}
 function chapterName(ch){const c=TEXT.chapters.find(x=>x.id===ch);return c?L(c).name:'';}
 // The card for a beat after the save's own variants (key cat already home, the chapter-2 slip in chapter 4).
@@ -1835,7 +1842,7 @@ function beatFor(id){
  return beat;
 }
 function showPlay(){const v=V();if(!v||!TEXT.play||v.seen.c1_play||!v.playDue)return false;
- if(document.querySelector('#toasts .toast.cb-live'))return false;   // r15: the calm tick shows it once the line is read
+ if(lineRead())return false;   // r15/r20: the calm tick shows it once the line is read
  v.seen.c1_play=Date.now();delete v.playDue;save();
  showCard(TEXT.play,{id:'c1_play',chapter:en()?'Tips':'提示',done:()=>{save();refreshAll();}});return true;}
 function playBeat(id){
@@ -2040,8 +2047,8 @@ function tick(){
   if(rid){const want=wantCat(rid);if(want)try{window.WorldMap?.ensureStoryCat?.(want);}catch(e){}
    if(cuedAt!==rid&&!card&&cueLore(rid)&&!document.querySelector('#panel.open,#cb-befriend')){cuedAt=rid;g.toast?.({zh:'✨ 这里有个发光的东西：走过去捡起来，看看外婆藏了什么。',en:'✨ Something here is glowing: walk over and pick it up to find Grandma\'s secret.'});}}
  }else if(g&&g.scene==='yard')cuedAt=null;
- if(card){card.hidden=!!(g&&(g.scene==='battle'||g.battle))||!!document.querySelector('#panel.open,#cb-befriend');return;}
- if(!calm()||document.querySelector('#toasts .toast.cb-live')){calmFor=0;return;}   // r15: a toast being read is not calm (Tips opened over 开始探索)
+ if(card){const hide=cardBlocked(card.hidden);if(card.hidden&&!hide)card._shownAt=Date.now();card.hidden=hide;return;}   // r20: a held card comes back only once no line is being read
+ if(!calm()||lineRead()){calmFor=0;return;}   // r15/r20: a line being read is not calm (Tips opened over 开始探索)
  calmFor+=dt;if(calmFor<1.2)return;
  if(showPlay()){calmFor=0;return;}
  if(endingCheck(false))return;
@@ -2060,7 +2067,7 @@ function flush(){
  if(Date.now()-lastClose<CARD_GAP_MS)return null;   // A5: at least 0.6 s of quiet after a card or result closes
  const intro=document.getElementById('intro');if(intro&&!intro.classList.contains('hide'))return null;
  if(document.querySelector('#panel.open,#cb-befriend'))return null;
- if(document.querySelector('#toasts .toast.cb-live'))return null;   // r13: never over a toast being read
+ if(lineRead())return null;   // r13/r20: never over a line being read
  // Supervisor (story-6 r2): never show a card mid-walk, the walk can end in an encounter under the card (calm()'s rule).
  if(g.scene==='map'){const w=window.WorldMap?.view;if(!w||w.target)return null;
   const moved=flushPos&&Math.hypot(w.px-flushPos.x,w.py-flushPos.y)>0.5;flushPos={x:w.px,y:w.py};if(moved)return null;}
