@@ -13,7 +13,9 @@ const origin=(process.env.PA_ORIGIN||"http://127.0.0.1:18744").replace(/\/$/,"")
 const page0=origin+"/pocket-aquarium/";
 const results=[];const check=(id,ok,detail="")=>{results.push({id,ok:!!ok});console.log((ok?"PASS ":"FAIL ")+id+(detail?" — "+detail:""));};
 const SAVEKEY="mwvip:mw:pocket-aquarium:journey-v1";
-const GS=(days=[])=>({v:1,days:{},open:0,daily:{date:"",best:0},met:[],shells:0,x:{grow:{days,album:[]}}});
+/* from Day 4 a place opens at 2 / 5 / 9 album fish (gLock): a save with 3+ cleared days carries 9, so Days 4, 7, 9 and 12 really open */
+const ALBUM9=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+const GS=(days=[])=>({v:1,days:{},open:0,daily:{date:"",best:0},met:[],shells:0,x:{grow:{days,album:days.length>=3?ALBUM9:[]}}});
 const readS=(t,lang)=>{t=String(t||"").trim();if(!t)return 0;return lang==="zh"?Math.max(2.5,1+[...t.replace(/\s/g,"")].length/6):Math.max(2.5,1+t.split(/\s+/).filter(Boolean).length/3);};
 const norm=t=>String(t).replace(/\d+/g,"#");
 const browser=await chromium.launch({headless:true});
@@ -25,7 +27,7 @@ const LOGGER=()=>{const L=window.__paceLog={pausedPops:0,pops:[],coach:[],minus:
  let last=performance.now();const tick=()=>{const now=performance.now(),s=st(),dt=now-last;last=now;L.frames++;const held=s==='paused';
   const ov=document.getElementById("overlay");if(ov){const h=ov.hidden;if(ovHidden===false&&h)L.hides.push(now);ovHidden=h;}
   // HTML pops and the scoop marker: from the frame they show to the frame they are gone
-  const seen=new Set();for(const e of document.querySelectorAll("#tank .pop, .scoop-minus")){if(!vis(e))continue;seen.add(e);let r=live.get(e);if(!r){r={t:tg.call(e),start:now,end:now,paused:0,minus:e.classList.contains("scoop-minus")};live.set(e,r);}if(held)r.paused+=dt;r.t=tg.call(e);r.end=now;r.endState=s;}
+  const seen=new Set();for(const e of document.querySelectorAll("#tank .pop, .scoop-minus")){if(!vis(e))continue;seen.add(e);let r=live.get(e);if(!r){r={t:tg.call(e),start:now,end:now,paused:0,minus:e.classList.contains("scoop-minus")};live.set(e,r);}if(held){r.paused+=dt;if(!r.minus)L.pausedPops++;}r.t=tg.call(e);r.end=now;r.endState=s;}
   for(const [e,r] of live)if(!seen.has(e)){(r.minus?L.minus:L.pops).push({...r,goneState:s,kind:"html"});live.delete(e);}
   // pops drawn on a fish (Grow & Show)
   const g=window.__PA_FEAT__&&window.__PA_FEAT__.growCore,cp=g&&(s==="playing"||held)?g.state().pops:[];const ck=new Set();
@@ -52,10 +54,10 @@ async function newPage({save=null,query="",viewport,lang}){
 const feedTo=async(q,i,stage)=>{for(let k=0;k<12;k++){const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if(!p||(p.fish[i].stage|0)>=stage)break;await q.evaluate(i=>{const g=window.__PA_FEAT__.growCore;g.hungry(i);g.feedFish(i);},i);await q.waitForTimeout(150);}};
 // Open day i from the map: pick order cards until Start takes a tap (Day 2 and later boards), then Start.
 async function startDay(page,i){if(i!=null)await page.click(`#overlay .gday[data-i='${i}']`).catch(()=>{});await page.waitForTimeout(400);
- for(let k=0;k<4;k++){const st=await page.evaluate(()=>{const b=document.getElementById("growStart");return b?(b.disabled?"off":"on"):"none";});
+ for(let k=0;k<4;k++){const st=await page.evaluate(()=>{const b=document.getElementById("growStart");return window.__PA_DEBUG__.state()==="playing"?"none":b?(b.disabled?"off":"on"):"none";});/* the day may start from the map tap itself */
   if(st==="on"){await page.click("#growStart",{timeout:2000}).catch(()=>page.evaluate(()=>document.getElementById("growStart").click()));break;}if(st==="none")break;
   const cards=page.locator("#overlay .g-board:not(.grey) .g-card:not(.on):not(.picked)");if(await cards.count())await cards.first().click().catch(()=>{});else await page.locator("#overlay .g-card").first().click().catch(()=>{});await page.waitForTimeout(300);}
- await page.waitForTimeout(300);return page.evaluate(()=>window.__PA_DEBUG__.state());}
+ await page.waitForTimeout(300);return page.evaluate(i=>{const p=window.__PA_DEBUG__.peek(),s=window.__PA_DEBUG__.state();return i!=null&&p&&p.index!==i?"wrong day (index "+p.index+")":s;},i);}/* a locked day must not pass as another day */
 const peek=p=>p.evaluate(()=>window.__PA_DEBUG__.peek());
 const coachNow=p=>p.evaluate(()=>{const c=document.getElementById("coach");return c?Object.getOwnPropertyDescriptor(Node.prototype,"textContent").get.call(c).trim():"";});
 // C3: a person-paced bot. It reads each new coach line (R(text)), then taps just ahead of the hungriest fish it can feed, then waits 600 ms.
@@ -75,7 +77,7 @@ const log=p=>p.evaluate(()=>{const L=window.__paceLog;return JSON.parse(JSON.str
 // A3/A5/A6/C2 over one page's log. tag names the path; needSulk: the page idled long enough that a sulk must have been seen.
 function judge(tag,L,lang,{needSulk=false,grow=true}={}){
  const short=[];const slack=150;
- for(const r of L.pops){if(r.goneState!=="playing"||r.endState!=="playing")continue;const need=readS(r.t,lang)*1000;if(r.end-r.start-(r.paused||0)<need-slack)short.push(r.kind+" '"+r.t+"' "+Math.round(r.end-r.start)+"/"+Math.round(need));}
+ for(const r of L.pops){if(r.goneState==="paused"){short.push(r.kind+" '"+r.t+"' went while paused");continue;}if(r.goneState!=="playing"||r.endState!=="playing")continue;const need=readS(r.t,lang)*1000;if(r.end-r.start-(r.paused||0)<need-slack)short.push(r.kind+" '"+r.t+"' "+Math.round(r.end-r.start)+"/"+Math.round(need));}
  check(`${tag}: A3 every pop and banner stays its reading time (${L.pops.length} seen)`,L.pops.length>0&&!short.length,short.slice(0,6).join("; "));
  const ms=[];for(const r of L.minus){if(r.goneState!=="playing")continue;if(r.end-r.start-(r.paused||0)<2500-slack)ms.push("'"+r.t+"' "+Math.round(r.end-r.start));}
  check(`${tag}: A3 the scoop marker stays 2.5 s (${L.minus.length} seen)`,!ms.length,ms.slice(0,4).join("; "));
@@ -103,10 +105,12 @@ try{
    await page.click("#growNext");await page.waitForTimeout(300);const c1=await cardText();
    // a real tap at 0.3 s does nothing (A2); the card is still the silhouette after 6 s untouched (A1)
    await page.locator("#growNext").click({force:true,timeout:500}).catch(()=>{});await page.waitForTimeout(6000);const c1b=await cardText();
-   await page.click("#growNext");await page.waitForTimeout(300);const c2=await cardText();await page.waitForTimeout(400);const c2b=await cardText();
+   // C4: a tap on the card itself (its title, not the button) advances it; and on the next card a tap at 0.2 s does not (the same guard)
+   await page.click("#overlay .g-tale-card .kicker");await page.waitForTimeout(200);const c2=await cardText();await page.click("#overlay .g-tale-card .kicker");await page.waitForTimeout(100);const c2a=await cardText();await page.waitForTimeout(400);const c2b=await cardText();
+   check(`${tag}: C4 a tap anywhere on the story card advances it (after the 0.5 s guard), not only CONTINUE`,c1b.sil&&c2.note&&!c2.sil&&c2a.note&&!c2a.map,JSON.stringify({c2,c2a}));
    check(`${tag}: A1/A2 story cards: CONTINUE shows, the button takes no tap in its first 0.5 s, nothing advances by itself`,
     c1.sil&&c1.dis&&c1.btn===(lang==="zh"?"继续":"CONTINUE")&&c1b.sil&&!c1b.note&&!c1b.dis&&c2.note&&c2.dis&&!c2b.dis,JSON.stringify({c1,c1b,c2,c2b}));
-   await page.click("#growNext");await page.waitForTimeout(500);
+   await page.click("#overlay .g-tale-card .kicker");await page.waitForTimeout(500);
    const d2=await startDay(page,1);
    await botPlay(page,lang,{ms:40000});
    const L1=await log(page);judge(`${tag} Day 1-2 first play`,L1,lang);
@@ -130,8 +134,8 @@ try{
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
   // ---- Day 3: the taught pause and the out-of-food offer (its line shows, and the day still gives the full 8 s after it shows) ----
   if(!only1){const {ctx,page,errors}=await newPage({save:GS([3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
-   const s3=await startDay(page,2);if(s3!=="playing")throw new Error("Day 3 did not start: "+s3);await botPlay(page,lang,{ms:30000});
-   await page.evaluate(()=>window.__PA_FEAT__.growDays.setRun({stock:0}));const t0=Date.now();let seenAt=null,c="";
+   const s3=await startDay(page,2);if(s3!=="playing")throw new Error("Day 3 did not start: "+s3);await botPlay(page,lang,{ms:6000});
+   await page.evaluate(()=>window.__PA_FEAT__.growDays.setRun({stock:0}));/* out of food early, while spares can still be swapped (as the grow suite does on Day 3) */const t0=Date.now();let seenAt=null,c="";
    while(Date.now()-t0<9000){c=await coachNow(page);if(/换|spare fish/i.test(c)&&seenAt==null)seenAt=Date.now()-t0;if(await page.evaluate(()=>window.__PA_DEBUG__.state())!=="playing")break;await page.waitForTimeout(100);}
    const st=await page.evaluate(()=>window.__PA_DEBUG__.state());
    check(`${tag}: Day 3 out of food: the swap offer line shows and the day is still running 8 s in`,seenAt!=null&&(st==="playing"||Date.now()-t0-seenAt>=7800),JSON.stringify({seenAt,st,c}));
@@ -140,8 +144,8 @@ try{
   if(!only1){const {ctx,page,errors}=await newPage({save:GS([3,3,3,3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
    const s7=await startDay(page,6);if(s7!=="playing")throw new Error("Day 7 did not start: "+s7);await botPlay(page,lang,{ms:20000});
    // pause with a pop up: it keeps its reading time across the pause
-   for(let k=0;k<40;k++){const n=await page.evaluate(()=>document.querySelectorAll("#tank .pop").length+((window.__PA_FEAT__.growCore.state().pops||[]).length));if(n)break;await page.evaluate(()=>{const g=window.__PA_FEAT__.growCore;g.hungry(0);g.feedFish(0);});await page.waitForTimeout(250);}
-   await page.waitForTimeout(400);await page.click("#pause",{timeout:2000}).catch(()=>page.evaluate(()=>document.getElementById("pause").click()));await page.waitForTimeout(3000);await page.click("#resume",{timeout:2000}).catch(()=>page.evaluate(()=>document.getElementById("resume").click()));await page.waitForTimeout(300);
+   for(let k=0;k<40;k++){const n=await page.evaluate(()=>document.querySelectorAll("#tank .pop").length+((window.__PA_FEAT__.growCore.state().pops||[]).length));if(n)break;await page.evaluate(k=>{const g=window.__PA_FEAT__.growCore,i=k%Math.max(1,window.__PA_DEBUG__.peek().fish.length);g.hungry(i);g.feedFish(i);},k);await page.waitForTimeout(250);}
+   await page.waitForTimeout(150);await page.click("#pause",{timeout:2000}).catch(()=>page.evaluate(()=>document.getElementById("pause").click()));await page.waitForTimeout(3000);await page.click("#resume",{timeout:2000}).catch(()=>page.evaluate(()=>document.getElementById("resume").click()));await page.waitForTimeout(300);
    await botPlay(page,lang,{ms:20000});const L7=await log(page);judge(`${tag} Day 7 (with a pause mid-pop)`,L7,lang);
    check(`${tag}: Day 7 a pop was up during the pause (the A3 check above counts its time across it)`,L7.pausedPops>0,String(L7.pausedPops));check(`${tag}: Day 7 no page errors`,!errors.length,errors.join("; "));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
