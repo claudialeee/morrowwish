@@ -1995,7 +1995,7 @@ hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playin
  let urg=false,wantU=null;gCoachShift=d2=>{at+=d2;};
  const G2=()=>run&&run.mode==='grow'&&run.ext.growDays;
  const rankOf=v=>{const e=G2(),u=wantU??el.classList.contains('urgent');if(v&&e&&e.swapOffer&&u)return 3;if(v&&(e&&v===e.twistMsg&&run.t<e.twistUntil||v===gPlaceMsg&&run.placeNote>0))return 2;return v&&u?1:0;};
- const put=(v,rk)=>{d.set.call(el,v);at=performance.now();rank=rk;urg=wantU??el.classList.contains('urgent');el.classList.toggle('urgent',urg);if(v===gPlaceMsg){gPlaceShown=true;run.placeNote=Math.max(run.placeNote,readS(v));}if(rk===3){const e=G2();if(e&&e.outAt!=null)e.outAt=run.t;}/* the offer's 8 s start when it shows */const e=G2();if(rk===2&&e&&v===e.twistMsg){const s=readS(v);e.twistUntil=Math.max(e.twistUntil,run.t+s);run.intro=Math.max(run.intro||0,s);}};
+ const put=(v,rk)=>{d.set.call(el,v);at=performance.now();rank=rk;urg=wantU??el.classList.contains('urgent');el.classList.toggle('urgent',urg);if(v&&run&&v===gPlaceMsg){gPlaceShown=true;run.placeNote=Math.max(run.placeNote,readS(v));}if(rk===3){const e=G2();if(e&&e.outAt!=null)e.outAt=run.t;}/* the offer's 8 s start when it shows */const e=G2();if(rk===2&&e&&v===e.twistMsg){const s=readS(v);e.twistUntil=Math.max(e.twistUntil,run.t+s);run.intro=Math.max(run.intro||0,s);}};
  const commit=fromTimer=>{try{commit0(fromTimer);}finally{if(want===null)wantU=null;}};/* wantU: the waiting line's colour, kept while it waits */
  const commit0=fromTimer=>{queued=false;if(want===null)return;const v=want,cur=d.get.call(el);
   if(state!=='playing'){want=null;if(!fromTimer)put(v,0);return;}/* a stale held line is not put under a card */
@@ -2004,7 +2004,7 @@ hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playin
   if(norm(v)===norm(cur)){want=null;d.set.call(el,v);rank=Math.max(rank,rk);return;}
   const now=performance.now(),left=at+readS(cur)*1000-now;
   if(left<=0&&(!v||!(rank===2&&act<at&&rk<2))){want=null;wantU=null;put(v,rk);return;}/* no line is cut short; a blank waits readS only */
-  if(rk===2&&v===gPlaceMsg)run.placeNote=Math.max(run.placeNote,.5);
+  if(rk===2&&v&&v===gPlaceMsg)run.placeNote=Math.max(run.placeNote,.5);
   const e=G2();if(rk>=2&&e&&v===e.twistMsg){const s2=Math.max(0,left)/1000+readS(v);e.twistUntil=Math.max(e.twistUntil,run.t+s2);run.intro=Math.max(run.intro||0,s2);}/* a rule waiting behind another stays alive until it has shown */
   if(!tm)tm=setTimeout(()=>{tm=0;commit(true);},Math.max(left,250)+5);};
  if(PACE)Object.defineProperty(el,'textContent',{configurable:true,get(){return want!==null?want:d.get.call(el);},set(v){want=String(v??'');if(!queued){queued=true;queueMicrotask(()=>commit(false));}}});
