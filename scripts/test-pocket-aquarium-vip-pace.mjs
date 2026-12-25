@@ -111,9 +111,12 @@ try{
    check(`${tag}: A1/A2 story cards: CONTINUE shows, the button takes no tap in its first 0.5 s, nothing advances by itself`,
     c1.sil&&c1.dis&&c1.btn===(lang==="zh"?"继续":"CONTINUE")&&c1b.sil&&!c1b.note&&!c1b.dis&&c2.note&&c2.dis&&!c2b.dis,JSON.stringify({c1,c1b,c2,c2b}));
    await page.click("#overlay .g-tale-card .kicker");await page.waitForTimeout(500);
-   const d2=await startDay(page,1);
+   const n1=(await log(page)).pops.length;const d2=await startDay(page,1);
+   await feedTo(page,0,2);/* checker F line 2: an Adult! pop raised as Day 2 opens (the map card just closed) */
    await botPlay(page,lang,{ms:40000});
    const L1=await log(page);judge(`${tag} Day 1-2 first play`,L1,lang);
+   {const adT=lang==="zh"?/成年了/:/Adult!/,d2p=L1.pops.slice(n1).filter(r=>r.kind==="canvas"&&adT.test(r.t)),hd=r=>L1.hides.filter(h=>h<=r.start).pop()||0;
+    check(`${tag}: Day 2 an Adult! pop raised as the map card closes shows only after the card is gone (+0.6 s) and stays its full reading time`,d2p.length>0&&d2p.every(r=>r.start-hd(r)>=550&&r.end-r.start-(r.paused||0)>=readS(r.t,lang)*1000-120),JSON.stringify(d2p.map(r=>({t:r.t,afterClose:Math.round(r.start-hd(r)),ms:Math.round(r.end-r.start),gone:r.goneState}))));}
    const tutT=lang==="zh"?["点气泡就行","再点下一个气泡"]:["Tap the bubble: food picks itself","Tap the next bubble"];
    check(`${tag}: A7 the Day 1 lesson lines still show (${tutT.join(" / ")})`,tutT.every(t=>L1.coach.some(r=>r.t.startsWith(t))),JSON.stringify(L1.coach.map(r=>r.t.slice(0,24)).slice(0,12)));check(`${tag}: Day 2 starts from the map after the story cards; no page errors`,d2==="playing"&&!errors.length,JSON.stringify({d2,errors}));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
@@ -136,9 +139,9 @@ try{
   if(!only1){const {ctx,page,errors}=await newPage({save:GS([3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
    const s3=await startDay(page,2);if(s3!=="playing")throw new Error("Day 3 did not start: "+s3);await botPlay(page,lang,{ms:6000});
    await page.evaluate(()=>window.__PA_FEAT__.growDays.setRun({stock:0}));/* out of food early, while spares can still be swapped (as the grow suite does on Day 3) */const t0=Date.now();let seenAt=null,c="";
-   while(Date.now()-t0<9000){c=await coachNow(page);if(/换|spare fish/i.test(c)&&seenAt==null)seenAt=Date.now()-t0;if(await page.evaluate(()=>window.__PA_DEBUG__.state())!=="playing")break;await page.waitForTimeout(100);}
-   const st=await page.evaluate(()=>window.__PA_DEBUG__.state());
-   check(`${tag}: Day 3 out of food: the swap offer line shows and the day is still running 8 s in`,seenAt!=null&&(st==="playing"||Date.now()-t0-seenAt>=7800),JSON.stringify({seenAt,st,c}));
+   while(Date.now()-t0<(seenAt==null?9000:seenAt+7500)){c=await coachNow(page);if(/换|spare fish/i.test(c)&&seenAt==null)seenAt=Date.now()-t0;if(await page.evaluate(()=>window.__PA_DEBUG__.state())!=="playing")break;await page.waitForTimeout(100);}
+   const st=await page.evaluate(()=>window.__PA_DEBUG__.state()),held=Date.now()-t0-(seenAt||0);/* the offer's 8 s count from when its line shows */
+   check(`${tag}: Day 3 out of food: the swap offer line shows and the day is still running 7.5 s after it shows (its 8 s start when it shows)`,seenAt!=null&&st==="playing"&&held>=7500,JSON.stringify({seenAt,held,st,c}));
    judge(`${tag} Day 3`,await log(page),lang);check(`${tag}: Day 3 no page errors`,!errors.length,errors.join("; "));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
   if(!only1){const {ctx,page,errors}=await newPage({save:GS([3,3,3,3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
