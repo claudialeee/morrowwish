@@ -9,7 +9,9 @@ const fail=m=>{throw Error('Elsewhere VIP thread: '+m)};
 const WANT=['amalfi','paris','tokyo','moon','maldives'];
 const store=new Map();
 const localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
-const ctx={console,setTimeout,clearTimeout,requestAnimationFrame:f=>f(),document:{addEventListener(){}},localStorage,window:null,Date};
+// The end card reads the real clock (no `now` from the engine), so the test sets it: NOW is the scenario's day, never today's date.
+let NOW=null;class TDate extends Date{constructor(...a){super(...(a.length?a:[NOW??Date.now()]))}static now(){return NOW??Date.now()}}
+const ctx={console,setTimeout,clearTimeout,requestAnimationFrame:f=>f(),document:{addEventListener(){}},localStorage,window:null,Date:TDate};
 ctx.window=ctx;vm.createContext(ctx);
 const page=fs.readFileSync(dir+'index.html','utf8');
 const srcs=[...page.matchAll(/<script\b[^>]*\bsrc="\/elsewhere\/([^"?]+)(\?v=[^"]+)?"/g)].map(m=>({f:m[1],v:m[2]}));
@@ -31,31 +33,31 @@ if(TH.LETTERS.length!==10)fail('ten letters');for(const id of WANT){const ls=TH.
  const src=fs.readFileSync(dir+'life-'+id+'.js','utf8');for(const x of ls)if(!src.includes(x.from[0].replace('太太','')))fail(x.id+' must come from someone in '+id)}
 const day=(n,h=12)=>new Date(2026,11,24+n,h);
 const finish=id=>{const lf=ctx.ELSEWHERE_LIVES[id];const k='elsewhere_life_'+id+'_v1';const d=JSON.parse(store.get(k)||'{"v":1,"found":[],"secret":false,"runs":0,"run":null}');d.found.push(lf.endings[lf.endings.length-1].id);d.runs++;store.set(k,JSON.stringify(d))};
-const endCard=id=>{const lf=ctx.ELSEWHERE_LIVES[id];const k='elsewhere_life_'+id+'_v1';const s=E._.use(id,JSON.parse(store.get(k)));const at=Object.keys(lf.scenes).find(x=>lf.scenes[x].kind==='end');s.at=at;s.ending=lf.endings[lf.endings.length-1].id;return E._.html()};
+const endCard=(id,when)=>{NOW=+when;const lf=ctx.ELSEWHERE_LIVES[id];const k='elsewhere_life_'+id+'_v1';const s=E._.use(id,JSON.parse(store.get(k)));const at=Object.keys(lf.scenes).find(x=>lf.scenes[x].kind==='end');s.at=at;s.ending=lf.endings[lf.endings.length-1].id;return E._.html()};
 // A fresh player: 0 / 5, the question, five blanks, no letter yet but the promise of one, and a button to a life.
 let h=TH.lobbyHtml('zh',day(0));
 if(!/信上浮现 0 \/ 5 行/.test(h)||!h.includes('谁把这五种人生寄给了你？')||(h.match(/is-locked/g)||[]).length!==5)fail('a new lobby shows the empty letter and its question');
 if(h.includes('今日来信')||h.includes(TH.UI.mailNone[0])||!h.includes('data-world="amalfi"'))fail('a new lobby has no letter yet (the promise is said once, under the buttons) and opens the first life');
 if(TH.todayLine('en',day(0))!==TH.UI.mailNone[1])fail('the line under the lobby buttons promises the letters');
 // Day 0: finish the Moon. The end card shows its line, says a letter waits, and opens the next unlived life.
-finish('moon');let end=endCard('moon');
+finish('moon');let end=endCard('moon',day(0));
 if(!end.includes('ew-thread-end')||!end.includes(TH.LINE.moon[1].replace(/'/g,'&#39;'))||!end.includes(TH.UI.first[1].replace(/'/g,'&#39;'))||!end.includes('data-world="amalfi"'))fail('the Moon end card: its line, a letter waiting, the next life');
 // Back in the lobby: Ella's letter arrived at once, its P.S. names tomorrow's writer (Mrs. Bell, the other Moon letter).
 h=TH.lobbyHtml('zh',day(0));if(!h.includes('今日来信 · 艾拉（月球）')||!h.includes('来信 1 / 10')||!h.includes('明天贝尔太太（月球）会来信')||!h.includes(TH.NOTES[0][0])||!h.includes('同一个笔迹'))fail('first letter at once, and its P.S. names tomorrow: '+h.slice(0,400));
 if(!/信上浮现 1 \/ 5 行/.test(h)||!h.includes(TH.LINE.moon[0]))fail('the Moon line is on the letter');
 // The same day: no second letter, even after another life; the end card now says people will write from tomorrow.
 finish('paris');h=TH.lobbyHtml('zh',day(0,20));if(!h.includes('艾拉')||!h.includes('来信 1 / 10'))fail('one letter a day');
-end=endCard('paris');if(!end.includes(TH.UI.writes[1].replace(/'/g,'&#39;')))fail('after today\'s letter, the end card promises tomorrow');
+end=endCard('paris',day(0,20));if(!end.includes(TH.UI.writes[1].replace(/'/g,'&#39;')))fail('after today\'s letter, the end card promises tomorrow');
 // Day 1: the next letter is Mrs. Bell (as promised); its P.S. names Paris's Thomas.
 h=TH.lobbyHtml('en',day(1));if(!h.includes("TODAY&#39;S LETTER · Mrs. Bell (the Moon)")||!h.includes('Tomorrow Thomas (Paris) writes'))fail('day 2 brings the promised writer: '+h.slice(0,300));
 // Day 2 Thomas, day 3 Jacques; then nothing left from lived lives: the P.S. sends you to the next life.
 TH.lobbyHtml('en',day(2));h=TH.lobbyHtml('zh',day(3));if(!h.includes('老雅克')||!h.includes('过完【阿马尔菲】，那里的人也会给你写信'))fail('with every letter from lived lives read, the P.S. sends you to a new life: '+h.slice(0,500));
 // Day 4: no lived life has a letter left, so nothing arrives; finish Amalfi that day and Gino writes at once.
 h=TH.lobbyHtml('zh',day(4));if(h.includes('今日来信'))fail('no letter on a day with none to send');
-finish('amalfi');end=endCard('amalfi');if(!end.includes(TH.UI.first[1].replace(/'/g,'&#39;')))fail('a letter waits after a newly lived life');
+finish('amalfi');end=endCard('amalfi',day(4));if(!end.includes(TH.UI.first[1].replace(/'/g,'&#39;')))fail('a letter waits after a newly lived life');
 h=TH.lobbyHtml('zh',day(4));if(!h.includes('今日来信 · 吉诺（阿马尔菲）'))fail('the newly lived life writes the same day');
 // All five: the letter is signed, its title changes, the end card signs too; ten letters over the following days.
-finish('tokyo');finish('maldives');end=endCard('maldives');h=TH.lobbyHtml('en',day(4));
+finish('tokyo');finish('maldives');end=endCard('maldives',day(4));h=TH.lobbyHtml('en',day(4));
 if(!end.includes(TH.SIGN[1][1])||!h.includes(TH.SIGN[1][1])||!h.includes(TH.UI.letterSigned[1])||h.includes('Who mailed you')||end.includes('ew-go'))fail('all five lives sign the letter');
 for(let n=5;n<12;n++){TH.lobbyHtml('en',day(n));if(n===9&&!TH.lobbyHtml('en',day(n)).includes(TH.NOTES[9][1].replace(/'/g,'&#39;')))fail('the tenth letter carries the last note')}
 if(TH.NOTES.length!==10)fail('ten notes, one per letter');h=TH.lobbyHtml('en',day(12));if(!h.includes('Letters 10 / 10')||!h.includes(TH.UI.allIn[1])||TH.todayLine('en',day(12))!==TH.UI.allIn[1])fail('ten letters in all: '+h.slice(0,300));
