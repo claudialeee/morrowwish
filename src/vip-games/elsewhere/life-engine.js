@@ -240,9 +240,9 @@ let artGrow={},readFor={},view="title",painted={key:"",n:0},newEls=[],fadeEnd=0,
 const FADE=300;
 // Human pace (SPEC-human-pace A2-A5): a tap in the first 0.5 s after new lines never advances, fresh choices wait 0.6 s,
 // and a decision clock waits for the A3 reading time of what is on screen: max(2.5 s, 1 s + chars/6 s) in zh,
-// max(2.5 s, 1 s + words/3 s) in en, at most 20 s.
+// max(2.5 s, 1 s + words/3 s) in en, with no cap (the longest, a Moon duel in en, waits about 28 s).
 const PACE={beatGuard:500,choiceGuard:600,
- readPause:t=>{const zh=/[一-鿿]/.test(t),n=zh?(t.match(/[一-鿿]/g)||[]).length:t.split(/\s+/).filter(Boolean).length;return Math.min(20000,Math.ceil(Math.max(2500,1000+(zh?n/6:n/3)*1000)))}};
+ readPause:t=>{const zh=/[一-鿿]/.test(t),n=zh?(t.match(/[一-鿿]/g)||[]).length:t.split(/\s+/).filter(Boolean).length;return Math.ceil(Math.max(2500,1000+(zh?n/6:n/3)*1000))}};
 // Short screens (320 px): when choices continue below the fold, a pinned cue says so; a tap scrolls to them, and it goes
 // away once the last choice is on screen.
 const lastChoice=()=>{const ch=root?[...root.querySelectorAll(".lf-actions .lf-choice")]:[];return ch.length>1?ch[ch.length-1]:null};
@@ -276,7 +276,7 @@ function render(){
   // A re-render (language switch, notes) keeps the clock already running instead of restarting it.
   // ...and only after the new lines have finished fading in; a short cue and a tick say the clock has started.
   // The clock counts deciding time, not reading time: it waits first for a reading pause sized to the text on screen
-  // (PACE.readPause, the A3 reading time: at least 2.5 s, 1 s plus 1/6 s per zh character or 1/3 s per en word, at most 20 s).
+  // (PACE.readPause, the A3 reading time: at least 2.5 s, 1 s plus 1/6 s per zh character or 1/3 s per en word, no cap).
   // Counted: the story text, the claim and the option labels (not the cue or the sheet's heading); kept across re-renders.
   const seen=[".lf-body",".lf-claim",".lf-actions [data-lf]"].map(q=>[...root.querySelectorAll(q)].map(e=>e.textContent).join(" ")).join(" "),zhR=/[一-鿿]/.test(seen);
   const rk=choiceKey+"|"+(s.runs||0);if(readFor.at!==at||readFor.key!==rk)readFor={at,key:rk,until:settled+PACE.readPause(seen)};
@@ -360,9 +360,9 @@ const hold=e=>{if(Date.now()>=choiceGuard)return false;const b=e.target.closest?
  if(b){b.dataset.again=U("again1");b.classList.add("is-again","is-pulse");setTimeout(()=>b.classList.remove("is-pulse"),160)}return true};
 function onClick(e){
  let b=e.target.closest?.("[data-lf]");
- // A tap anywhere on the dialogue (the story text, its picture or the hint under it) continues, the same as the Continue
- // button in the bar below it: no extra confirm, no long-press (SPEC-human-pace C4).
- if(!b&&view==="play"&&root?.contains(e.target)&&e.target.closest?.(".lf-body,.lf-art,.lf-coach"))b=root.querySelector('.lf-bar [data-lf="beat"],.lf-bar [data-lf="next"]');
+ // A tap anywhere on the dialogue (the story text or its picture) continues, the same as the Continue button in the bar
+ // below it: no extra confirm, no long-press (SPEC-human-pace C4). A tap on a hint does not: the hint stays until its action (A3).
+ if(!b&&view==="play"&&root?.contains(e.target)&&e.target.closest?.(".lf-body,.lf-art"))b=root.querySelector('.lf-bar [data-lf="beat"],.lf-bar [data-lf="next"]');
  if(!b||!root?.contains(b))return;
  const k=b.dataset.lf,v=b.dataset.v;
  // A tap while new lines are still fading in, or in their first 0.5 s, only finishes the fade: the tap that closed one line

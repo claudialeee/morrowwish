@@ -411,7 +411,7 @@ if(fs.readFileSync('public/elsewhere/index.html','utf8').includes('life-engine')
  for(const id of ['dock','screen','office','suite9']){const ls=JSON.stringify(LIFE.scenes[id].lines(st));if(!/三样/.test(ls)||!/摆设/.test(ls)||!/three things/.test(ls)||!/scenery/.test(ls))fail('entering '+id+' must give the look count and say some things are only scenery')}
  for(const n of [1,2,3]){const d=LIFE.scenes['duel'+n];if(typeof d.claim!=='function'||!Array.isArray(d.claim(st))||!LIFE.people[d.claim(st)[0]])fail('duel round '+n+' must restate Crane\'s claim above the clue sheet')}
  if(!/class="lf-claim"/.test(eng))fail('the clue sheet shows the claim');}
-if(!/A tap on the story text continues/.test(eng)||!/closest\?\.\("\.lf-body"\)/.test(eng))fail('a tap on the story text must continue');
+if(!/A tap anywhere on the dialogue \(the story text or its picture\) continues/.test(eng)||!/closest\?\.\("\.lf-body,\.lf-art"\)/.test(eng))fail('a tap on the story text must continue');
 {const lobby=Object.entries(LIFE.scenes).filter(([,x])=>typeof x.place==='string'&&x.place==='lobby').map(([k])=>k);
  if(lobby.length>1)fail('the lobby picture is reused by '+lobby.join(','));
  for(const k of ['map','screen','lobbyNight']){const f=LIFE.art[k];if(!f||!fs.existsSync(dir+'life/'+f+'.svg')||!fs.readFileSync(dir+'life/PROMPTS.md','utf8').includes('**'+f+'.svg**'))fail('new art slot '+k+' needs a placeholder and a PROMPTS.md prompt')}}

@@ -17,7 +17,8 @@ const need=t=>{const zh=/[一-鿿]/.test(t);const n=zh?(t.match(/[一-鿿]/g)||[
 for(const id of LIVES)if(ctx.ELSEWHERE_LIVES[id].autoAdvance===true)fail(id+' must not auto-advance lines');
 if(!/life\.autoAdvance===true&&beatPending/.test(eng))fail('auto-advance stays opt-in');
 // C4: a tap anywhere on the dialogue advances, with no extra confirm or long-press.
-if(!/e\.target\.closest\?\.\("\.lf-body,\.lf-art,\.lf-coach"\)\)b=root\.querySelector\('\.lf-bar \[data-lf="beat"\],\.lf-bar \[data-lf="next"\]'\)/.test(eng)||/contextmenu|pointerdown[^\n]*setTimeout|longpress/i.test(eng))fail('a tap on the story text, picture or hint must continue, with no long-press');
+if(!/e\.target\.closest\?\.\("\.lf-body,\.lf-art"\)\)b=root\.querySelector\('\.lf-bar \[data-lf="beat"\],\.lf-bar \[data-lf="next"\]'\)/.test(eng)||/contextmenu|pointerdown[^\n]*setTimeout|longpress/i.test(eng))fail('a tap on the story text or picture must continue, with no long-press');
+if(/closest\?\.\("[^"]*lf-coach[^"]*"\)\)b=root/.test(eng))fail('a tap on a hint must not continue: the hint stays until its action');
 // A2: the tap that closed one line cannot skip the next.
 if(!(P.beatGuard>=500))fail('a tap in the first 0.5 s after new lines must not advance (beatGuard '+P.beatGuard+')');
 if(!/Date\.now\(\)<Math\.max\(fadeEnd,beatGuard\)/.test(eng)||!/beatGuard=newEls\.length\?Date\.now\(\)\+PACE\.beatGuard:0/.test(eng))fail('the beat guard must be armed on new lines and checked on Continue taps');
@@ -26,6 +27,8 @@ if(!(P.choiceGuard>=600)||!/choiceGuard=Date\.now\(\)\+PACE\.choiceGuard;/.test(
 // A4: a decision clock waits for the A3 reading time of what is on screen.
 for(const t of ['你按了一下。铃飘走了。','克兰说：「第七条写得很清楚，今晚出了事故，这家酒店就归我。你要是不服，就拿出证据来，别只会站在那儿发愣。」 出示哪条线索？ 艾拉的观测笔记 前台的值班表 九号套房的钥匙','Crane says the clause is clear: an incident tonight and the hotel is his. Show me proof.','Hi.'])
  {const got=P.readPause(t);if(got<need(t))fail('reading pause '+got+' ms is under the reading time '+need(t)+' ms for: '+t)}
+// No cap: a 120-word screen still gets its full reading time.
+{const long=Array(120).fill('word').join(' ');if(P.readPause(long)<need(long))fail('the reading pause must not be capped below A3');const lz='字'.repeat(200);if(P.readPause(lz)<need(lz))fail('the zh reading pause must not be capped below A3')}
 if(!/until:settled\+PACE\.readPause\(seen\)/.test(eng))fail('the decision clock must use the reading pause');
 // C2: every timed decision (Moon duel rounds, crack, hold, flicker; Amalfi kitchen) gives at least 7 s to choose after the
 // reading pause, in every state and on the first night; before the clock runs the cue says it is timed and for how long.
@@ -37,7 +40,7 @@ if(!/wait:\["限时 %n 秒 · 读完后开始","Timed: %n s · starts after read
 // A3: the lobby toast stays its reading time.
 const dreams=fs.readFileSync(dir+'dreams.js','utf8');const m=/function toastMs\(msg\)\{[^\n]*\}/.exec(dreams);if(!m)fail('dreams.js must size the toast with toastMs');
 const toastMs=vm.runInNewContext('('+m[0]+')');
-for(const t of ['已复制分享文案和链接','Share link copied','https://morrowwish.vercel.app/vip/content/elsewhere/ — 有人把五种人生，寄给了你。信没有署名，每一种人生只有一天。','The letter is unsigned. Each life lasts one day and hides a secret, and the people there remember your choices.'])
+for(const t of ['已复制分享文案和链接','Share link copied','https://morrowwish.vercel.app/vip/content/elsewhere/ — 有人把五种人生，寄给了你。信没有署名，每一种人生只有一天。','The letter is unsigned. Each life lasts one day and hides a secret, and the people there remember your choices.','https://morrowwish.vercel.app/vip/content/elsewhere/?ref=share-copy-fallback'])
  if(toastMs(t)<need(t))fail('toast '+toastMs(t)+' ms under '+need(t)+' ms for: '+t);
 if(!/hidden=true\},toastMs\(msg\)\)/.test(dreams))fail('toast() must hide after toastMs(msg)');
 // A6: no screen shows more than 2 text blocks (story box, coach hint, claim sheet), zh and en, on random runs of every life.

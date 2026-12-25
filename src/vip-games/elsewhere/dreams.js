@@ -520,7 +520,8 @@ async function share(){
  try{await navigator.clipboard.writeText(message+" "+url);toast(lang==="zh"?"已复制分享文案和链接":"Share link copied")}catch{toast(url)}
 }
 // A toast stays its reading time (SPEC-human-pace A3): max(2.5 s, 1 s + chars/6 s) zh, max(2.5 s, 1 s + words/3 s) en.
-function toastMs(msg){const t=String(msg),zh=/[一-鿿]/.test(t),n=zh?(t.match(/[一-鿿]/g)||[]).length:t.split(/\s+/).filter(Boolean).length;return Math.ceil(Math.max(2500,1000+(zh?n/6:n/3)*1000))}
+// A long unbroken string (the share URL when copying fails) counts one word per 6 characters, so it stays long enough to copy.
+function toastMs(msg){const t=String(msg),zh=/[一-鿿]/.test(t),n=zh?(t.match(/[一-鿿]/g)||[]).length:Math.max(t.split(/\s+/).filter(Boolean).length,Math.ceil(t.length/6));return Math.ceil(Math.max(2500,1000+(zh?n/6:n/3)*1000))}
 function toast(msg){
  $("#toast").textContent=msg;$("#toast").hidden=false;clearTimeout(toast.t);toast.t=window.setTimeout(()=>{$("#toast").hidden=true},toastMs(msg));
 }
