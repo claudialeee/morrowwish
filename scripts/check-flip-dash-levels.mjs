@@ -162,7 +162,10 @@ function replay(index,flips,portrait,lang){
  const byTick=process.env.FD_REPLAY_MODE==='tick';
  let tick=0,j=0;const max=Math.ceil(160/STEP);
  while(sb.ctx.running&&tick<max){const done=byTick?tick:Math.round((sb.api.state?.t||0)/STEP);
-  if(j<flips.length&&flips[j]<=done){sb.game.down();j++;}sb.game.tick(STEP);if(tick%5===0)sb.game.draw();tick++;}
+  // Pace hold: on a guided level the game holds the run at the last step a tap still saves and waits for the tap; a
+  // flip the path makes within the next 4 steps is pressed there (a player taps the held prompt).
+  const held=!byTick&&sb.api.state&&sb.api.state.hold&&j<flips.length&&flips[j]<=done+4;
+  if(j<flips.length&&(flips[j]<=done||held)){sb.game.down();j++;}sb.game.tick(STEP);if(tick%5===0)sb.game.draw();tick++;}
  sb.game.draw();
  const endEv=sb.events.find(e=>e[0]==='level-end');
  if(process.env.FD_REPLAY_LOG)console.log('  replay',(byTick?'tick':'step'),'L'+String(index+1).padStart(2,'0'),portrait?'upright':'sideways',lang,'stars',JSON.stringify(endEv&&endEv[1]&&endEv[1].stars),'cleared',!!(endEv&&endEv[1]&&endEv[1].cleared));
@@ -228,11 +231,12 @@ if(!usingDemo){const guidedLv=lv=>!!lv&&!lv.daily&&(Array.isArray(lv.guide)||lv.
    while(sb.ctx.running&&t<120){if(pol(n))sb.game.down();sb.game.tick(dt);t+=dt;n++;}
    const e=sb.events.find(x=>x[0]==='level-end');
    if(!e||!e[1].cleared){bad++;fail(id,'guided level lost or stuck: a player tapping '+name+' at '+Math.round(1/dt)+' fps '+(e?'ended it ('+(sb.finishes[0]?sb.finishes[0].msg:'no finish')+')':'had not cleared after 120 s'));}
-   // A never-tap run is always rewound; its taps no longer replay from the start, so it must not set the ghost (the
-   // run has a profile to save one in).
-   else if(name==='never'&&e[1].ghostNew){bad++;fail(id,'a rewound guided run (never tapping) set the best-run ghost');}
-   // ... and level-end says it was rewound, so the level UI keeps its (shortened) time out of the best time and SHARE.
-   else if(name==='never'&&e[1].rewound!==true){bad++;fail(id,'level-end of a rewound guided run (never tapping) does not say rewound:true');}
+   // A rewound run's taps no longer replay from the start, so it must not set the ghost (the run has a profile to save
+   // one in). Pace: a never-tap run is now held at each guide point and auto flipped (no crash, no rewind); it must say
+   // helped:true (its auto flips are steps in its tap list, so its ghost replays) and on a rule level earn star 1 only.
+   else if(e[1].rewound&&e[1].ghostNew){bad++;fail(id,'a rewound guided run ('+name+') set the best-run ghost');}
+   else if(name==='never'&&!e[1].rewound&&e[1].helped!==true){bad++;fail(id,'a never-tap guided run was neither rewound nor auto flipped (helped)');}
+   else if(name==='never'&&!e[1].rewound&&lv.rule&&!lv.daily&&(e[1].stars||[])[1]){bad++;fail(id,'an auto-flipped never-tap run earned more than star 1');}
    // Rule B2 (fd-8 levels): the time limit and the 1.5 s crash cost only withhold the TIME star; a slow or crashed run
    // still clears with star 1.
    else if(lv.rule&&!(e[1].stars&&e[1].stars[0]===1)){bad++;fail(id,'B2: a cleared run tapping '+name+' did not earn star 1 ('+JSON.stringify(e[1].stars)+')');}

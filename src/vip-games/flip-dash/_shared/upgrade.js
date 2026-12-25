@@ -791,7 +791,7 @@ tick(dt){
   if(holdT>=4.2&&pending===0){holdT=0;hold=false;pending=1;
   // On a rule level (L01) it is the same auto flip as after a rewind: it caps the level at 1 star, and says so.
   if(W.lv.rule&&!W.lv.daily){S.af=1;if(toast&&toast.wn)toast=null;say("AUTO FLIP: 1 STAR MAX THIS LEVEL","自动翻转：这一关最多 1 星",1.8).wn=1;}else say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}}else holdT=0;
- while(acc>=STEP-1e-9&&!ended){if(guided&&guideOn&&pending===0){const T=clone(S);step(T,W,STEP,false,null);if(T.dead||!flipSafeIn(T,W,3,24)){hold=true;acc=0;break;}}hold=false;acc-=STEP;let f=pending>0;const o1=f;if(f){ownN++;ownX=PX+S.dist;if(teachWait){teachWait=false;if(toast&&toast.tw)toast=null;}}
+ while(acc>=STEP-1e-9&&!ended){if(guided&&guideOn&&pending===0){const T=clone(S);step(T,W,STEP,false,null);if(T.dead||!flipSafeIn(T,W,3,24)&&doomAt(T,W,90)){hold=true;acc=0;break;}}hold=false;acc-=STEP;let f=pending>0;const o1=f;if(f){ownN++;ownX=PX+S.dist;if(teachWait){teachWait=false;if(toast&&toast.tw)toast=null;}}
   // fd-8: which railed fork boosts this run touched (forkTap); missedForks() adds the gold side.
   {let j=0;const RXk=PX+S.dist;for(const b of W.boosts){if(!b.rail)continue;if(RXk>=b.x&&RXk<=b.x+b.w&&S.g===b.rail&&!forkTap[j])forkTap[j]=RXk;j++;}}
   // After a rewind: the rescue flip, k steps on, unless the player taps first.
