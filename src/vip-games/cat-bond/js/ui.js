@@ -3342,8 +3342,11 @@ const UI = {
   fitResultCard(keep=false){
     const card=document.querySelector('#panel .card.cr-split'),body=card?.querySelector(':scope > .cr-body');if(!body)return;
     const over=()=>body.scrollHeight>body.clientHeight+1;
-    if(!keep)card.classList.remove('cr-tight','cr-tighter','cr-tightest');
+    if(!keep)card.classList.remove('cr-tight','cr-tighter','cr-tightest','cr-nodex');
     for(const c of ['cr-tight','cr-tighter','cr-tightest'])if(over())card.classList.add(c);
+    // r11 (PA ruling 12-25, slot scan: 「还有 31 种猫等你交朋友」 hidden 0.29 s in when a notice came): only the fit made as the
+    // card opens may drop the dex line; a later refit (a notice arriving, keep) tightens spacing but never hides text.
+    if(!keep&&card.classList.contains('cr-tightest'))card.classList.add('cr-nodex');
     const cue=()=>body.classList.toggle('cr-more',body.scrollTop+body.clientHeight<body.scrollHeight-4);
     cue();if(!body._crCue){body._crCue=true;body.addEventListener('scroll',cue,{passive:true});}
   },

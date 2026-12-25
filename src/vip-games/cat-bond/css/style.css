@@ -5294,7 +5294,7 @@ html.cb-no-dodge #battle-ui .move-bar>#mv-dodge,html.cb-no-dodge #mv-dodge{visib
 #panel>.card.cr-split.cr-tighter .cr-sil-row{display:none}
 #panel>.card.cr-split.cr-tightest #cr{width:88px!important;height:66px!important}
 #panel>.card.cr-split.cr-tightest h2{margin:2px 0!important;font-size:19px}
-#panel>.card.cr-split.cr-tightest .cr-dex>small{display:none}
+#panel>.card.cr-split.cr-nodex .cr-dex>small{display:none}
 #panel>.card.cr-split.cr-tightest>.card-toast{margin:0 0 4px;padding:4px 10px;font-size:12px}
 #panel>.card.cr-split.cr-tightest .duo-unlock p,#panel>.card.cr-split.cr-tightest .first-adventure-tip{margin:3px 0;font-size:12px;line-height:1.35}
 /* Still too tall (very short phones): a soft fade and a small bouncing chevron at the body's foot say "scroll". */
