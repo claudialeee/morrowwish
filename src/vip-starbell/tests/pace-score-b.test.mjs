@@ -4,12 +4,11 @@ const game=new URL('../game/',import.meta.url),read=rel=>fs.readFileSync(fileURL
 let n=0;const fails=[];const check=(name,fn)=>{try{fn();n++;}catch(e){fails.push(name+': '+String(e.message).split('\n')[0]);}};
 const gj=read('js/game.js'),rc=read('js/resonance/regional-combat.mjs');
 const ctx={window:{}};vm.createContext(ctx);vm.runInContext(read('js/vip-pace.js'),ctx);const P=ctx.window.SBPace;
-check('1: a toast counts its reading time from the first painted frame (two animation frames), not from insertion',()=>{
-  assert.match(gj,/const begin=\(\)=>\{if\(this\._paceToastCur!==cur\)return;const shownAt=performance\.now\(\);/);
-  assert.match(gj,/if\(raf\)raf\(\(\)=>raf\(begin\)\);else begin\(\);/);
+check('1: a toast counts its reading time from when it is on screen, not from insertion (pace r3: the text keeper, pace-keeper.test.mjs)',()=>{
+  assert.match(gj,/P\.keep\(el,\{slot:'toast',min:ms\}\)/);assert.match(gj,/const step=\(\)=>\{if\(this\._paceToastCur!==cur\)return;const left=P\.left\(el\);/);
 });
 check('2: a newer centre line never cuts a shown one; it waits the shown line\'s time left',()=>{
-  assert.match(rc,/if\(cur\?\.classList\.contains\("sb-on"\)&&cur\._sbPair&&cur\._sbPair\[0\]\?\.\[0\]!==pair\[0\]\)\{const left=\(cur\._sbLeft\|\|0\)-\(performance\.now\(\)-\(cur\._sbAt\|\|0\)\);if\(left>40\)\{b\._sbPend=\[pair,ms,resume\];/);
+  assert.match(rc,/if\(cur\?\.classList\.contains\("sb-on"\)&&cur\._sbPair&&cur\._sbPair\[0\]\?\.\[0\]!==pair\[0\]\)\{const left=P\?\.left\?P\.left\(cur\):\(cur\._sbLeft\|\|0\)-\(performance\.now\(\)-\(cur\._sbAt\|\|0\)\);[^\n]*?if\(left>40\)\{b\._sbPend=\[pair,ms,resume\];/);
 });
 check('2: a raised lunge warning no longer hides the centre line',()=>{
   assert.doesNotMatch(rc,/pl\.classList\.remove\("sb-on"\)/);
@@ -29,9 +28,9 @@ check('4: the poise label has no ticking seconds and holds a state the player di
 });
 const fin=read('js/resonance/finale-combat.mjs'),forge=read('js/resonance/forge-combat-runtime.mjs');
 check('5 (class): every finale HUD warning stretches its cast to its reading time the first time it shows (B-01 pulse, B-03 red circle, B-02 tether/pulse/central)',()=>{
-  assert.match(fin,/function paceCast\(f,text\)\{if\(!f\.cast\|\|f\.cast\._paced\|\|!text\)return;f\.cast\._paced=true;const P=window\.SBPace;if\(!P\?\.rt\)return;const need=P\.rt\(text\)\/1000\+\.1;if\(f\.cast\.remaining<need\)f\.cast\.remaining=need;\}/);
-  assert.equal((fin.match(/paceCast\(f,warning\.textContent\);/g)||[]).length,3,'all three warning sites');
-  const ctx2={window:{SBPace:P}};vm.createContext(ctx2);vm.runInContext(fin.match(/function paceCast\(f,text\)\{[^\n]*\}/)[0]+';globalThis.pc=paceCast;',ctx2);
+  assert.match(fin,/function paceCast\(f,text,el\)\{if\(el&&text\)window\.SBPace\?\.keep\?\.\(el,\{slot:"finale"\}\);[^\n]*?if\(!f\.cast\|\|f\.cast\._paced\|\|!text\)return;f\.cast\._paced=true;const P=window\.SBPace;if\(!P\?\.rt\)return;const need=P\.rt\(text\)\/1000\+\.1;if\(f\.cast\.remaining<need\)f\.cast\.remaining=need;\}/);
+  assert.equal((fin.match(/paceCast\(f,warning\.textContent,warning\);/g)||[]).length,3,'all three warning sites');
+  const ctx2={window:{SBPace:P}};vm.createContext(ctx2);vm.runInContext(fin.match(/function paceCast\(f,text,el\)\{[^\n]*\}/)[0]+';globalThis.pc=paceCast;',ctx2);
   for(const [t,k] of [['Bell pulse incoming — leave the red circle!','en'],['铃光将爆发，离开红圈！','zh'],['Dodge the red circle!','en']]){const f={cast:{remaining:1.05}};ctx2.window.SBPace={rt:x=>P.rt(x,k)};ctx2.pc(f,t);assert.ok(f.cast.remaining>=P.rt(t,k)/1000,t);ctx2.pc(f,t);}
   const f={cast:{remaining:9}};ctx2.pc(f,'x');assert.equal(f.cast.remaining,9,'never shortened');
 });

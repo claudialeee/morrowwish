@@ -52,7 +52,7 @@ check('T2: the battle centre line (pLine) lasts at least its reading time and sh
 });
 check('T2/R3: a rising lunge banner pauses the centre line with its time left, and "Dodged!" stays its reading time',()=>{
  const lc0=rc.slice(rc.indexOf('function lungeCall('),rc.indexOf('function lungeCall(')+2600);
- assert.match(lc0,/_sbLeft|left=/,'remaining time kept');assert.match(lc0,/_sbSafeAt|safeAt/,'the Dodged text keeps its reading time');
+ assert.match(lc0,/_sbLeft|left=|P\.left\(/,'remaining time kept');/* pace r3: the text keeper's time left */assert.match(lc0,/_sbSafeAt|safeAt/,'the Dodged text keeps its reading time');
 });
 check('T4: canvas banners last at least their reading time, one at a time, through one queue',()=>{
  assert.match(bj,/_sbBanner\(/,'one banner helper');assert.doesNotMatch(bj,/this\._captureBanner = 1\.2;/);assert.doesNotMatch(bj,/this\._ultReadyBanner = 1\.4;/);

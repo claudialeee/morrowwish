@@ -2058,13 +2058,14 @@ class Game {
     while(q.length>3)q.pop();
     this._paceToastPump();
   }
-  /* the live lunge warning takes the one battle text slot: the shown toast leaves now and returns, with its full time, once the warning has closed (its text is not cut short) */
+  /* fallback only (a lunge now waits for a toast on screen, regional-combat textBusy): a toast not yet read steps aside and
+     comes back whole after the warning; one read in part stays whole, carried over by the text keeper beside the warning */
   _paceToastYield() {
-    const wrap=document.getElementById('toasts');if(!wrap||!this._paceToastBusy||!this._paceToastCur)return;
-    const cur=this._paceToastCur;this._paceToastCur=null;cur.el.remove();this._paceToastBusy=false;window.SBPace?.release('toast');
-    (this._paceToastQ||(this._paceToastQ=[])).unshift({...cur.item,at:performance.now()});
+    const wrap=document.getElementById('toasts');if(!wrap||!this._paceToastBusy||!this._paceToastCur)return;const P=window.SBPace;
+    const cur=this._paceToastCur,read=P?.seen?P.seen(cur.el)>=100:false;this._paceToastCur=null;if(P?.drop)P.drop(cur.el);else cur.el.remove();this._paceToastBusy=false;P?.release('toast');
+    if(!read)(this._paceToastQ||(this._paceToastQ=[])).unshift({...cur.item,at:performance.now()});
     if(this.battle)this.battle._sbHeldToast=null;
-    this._paceToastPump();/* it polls until the warning has closed, then shows the line again */
+    this._paceToastPump();
   }
   _paceToastSceneSwitch() {
     if(this._paceToastQ)this._paceToastQ.length=0;
@@ -2078,7 +2079,7 @@ class Game {
     while(q.length&&((q[0].battle&&this.scene!=='battle')||performance.now()-q[0].at>(danger(q[0])?1500:q[0].battle?6000:12000)))q.shift();
     const item=q[0];if(!item)return;
     const gap=P?P.wait():0;if(gap>0)return later(gap);
-    if(item.battle&&this.battle?._vipLungeOpen)return later(250);
+    if(item.battle&&this.battle?._vipLungeOpen)return later(250);if(this.scene==='battle'&&this.battle?._sbLungePending)return later(250);/* scorer B pace r3: a lunge waiting for the shown toast goes first; no new toast starts meanwhile */
     if(P&&item.battle&&P.holder()==='vfx-word'&&/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(item.message))this.battle?.vfx?.dropWords?.();
     if(P){const held=P.holder();if(held&&held!=='toast')return later(Math.min(250,P.busy()));}/* review: poll, so an early release is seen at once *//* A6: never over a battle line, banner or reward popup */
     q.shift();
@@ -2103,18 +2104,18 @@ class Game {
       }
     }
     el.textContent=item.message;wrap.appendChild(el);this._paceToastBusy=true;const cur=this._paceToastCur={el,item};
-    /* probe r2 (A3): the page's translator can swap the text after it shows; once it has run, time the words on screen
-       (a longer translation gets its own reading time, never the source string's) */
-    /* scorer B pace r1 (sampler 02:15Z): on a fresh load the toast is added before the page paints and sits at opacity 0
-       for ~0.6 s; its reading time is counted from the first painted frame, not from insertion */
-    const begin=()=>{if(this._paceToastCur!==cur)return;const shownAt=performance.now();
-    setTimeout(()=>{if(this._paceToastCur!==cur)return;
-      const hold=Math.max(ms,P?P.rt(el.textContent,k):0),left=Math.max(0,hold-(performance.now()-shownAt));if(P)P.claim('toast',left+350);
-      setTimeout(()=>{if(this._paceToastCur===cur&&el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},left);
-      setTimeout(()=>{if(this._paceToastCur!==cur)return;this._paceToastCur=null;el.remove();this._paceToastBusy=false;if(P)P.release('toast');this._paceToastPump();},left+350);
-    },60);};
-    const raf=typeof window.requestAnimationFrame==='function'?window.requestAnimationFrame.bind(window):null;
-    if(raf)raf(()=>raf(begin));else begin();
+    /* scorer B pace r3 (PA structural ruling): the toast is held by the one text keeper (SBPace.keep). Its reading time
+       counts only while it is really on screen, so a toast added under the 迎战 panel or a scene curtain starts its clock
+       when it shows; a translated text gets its own time; a scene change or duel start that takes it away carries it over */
+    const fade=()=>{if(this._paceToastCur!==cur)return;if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}
+      setTimeout(()=>{if(this._paceToastCur!==cur)return;this._paceToastCur=null;el.remove();this._paceToastBusy=false;if(P)P.release('toast');this._paceToastPump();},350);};
+    if(!P?.keep){setTimeout(fade,ms);return;}
+    P.keep(el,{slot:'toast',min:ms});const born=performance.now();
+    /* it holds the slot only while it is seen, so a toast hidden by a duel never blocks the battle lines; one never seen in 12 s goes unread */
+    const step=()=>{if(this._paceToastCur!==cur)return;const left=P.left(el);
+      if(left>0&&el.isConnected&&!(P.seen(el)<100&&performance.now()-born>12000)){if(P.shown(el))P.claim('toast',Math.min(left,400)+350);setTimeout(step,80);return;}
+      fade();};
+    setTimeout(step,80);
   }
 }
 
