@@ -36,7 +36,7 @@ check('5 (class): every finale HUD warning stretches its cast to its reading tim
 });
 check('5 (class): the regional boss cast panel holds still (no ticking seconds) and stretches its cast to its reading time',()=>{
   assert.doesNotMatch(rc,/"Incoming attack · "\+warning\+"s"/);
-  assert.match(rc,/if\(r\.cast&&!r\.cast\._paced\)\{r\.cast\._paced=true;const P=window\.SBPace,t=panel\.querySelector\("span"\)\?\.textContent;if\(P\?\.rt&&t\)\{const need=P\.rt\(t\)\/1000\+\.1;if\(r\.cast\.remaining<need\)/);
+  assert.match(rc,/if\(r\.cast&&!r\.cast\._paced(?:&&r\._sbPanelShows)?\)\{r\.cast\._paced=true;const P=window\.SBPace,t=panel\.querySelector\("span"\)\?\.textContent;if\(P\?\.rt&&t\)\{const need=P\.rt\(t\)\/1000\+\.1;if\(r\.cast\.remaining<need\)/);
 });
 check('5 (class): forge wind-ups last at least the longer of the warning toast and the objective line, and the open-core line holds still',()=>{
   assert.match(forge,/const need=Math\.max\(P\.rt\(\{zh:line\[0\],en:line\[1\]\}\),P\.rt\(\{zh:\(FORGE_OBJECTIVE\[event\.cast\.kind\]\|\|line\)\[0\],en:\(FORGE_OBJECTIVE\[event\.cast\.kind\]\|\|line\)\[1\]\}\)\)\/1000\+\.1;if\(live\.remaining<need\)\{live\.remaining=need;/);

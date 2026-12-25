@@ -44,7 +44,10 @@ check('T20a: every timed text slot goes through the one keeper (toast, centre li
   assert.match(rc,/a\.textContent=tr\(DODGED\);window\.SBPace\?\.keep\?\.\(a,\{slot:"lunge"\}\)/,'Dodged');
   assert.match(rc,/P\?\.keep\?\.\(a,\{slot:"lunge",prompt:true\}\)/,'lunge warning (a live prompt)');
   assert.match(fin,/function paceCast\(f,text,el\)\{if\(el&&text\)window\.SBPace\?\.keep\?\.\(el,\{slot:"finale"\}\)/,'finale warnings');assert.equal((fin.match(/paceCast\(f,warning\.textContent,warning\)/g)||[]).length,3);
-  assert.match(rc,/window\.SBPace\?\.keep\?\.\(sp,\{slot:"castpanel"\}\)/,'cast panel');assert.match(forge,/window\.SBPace\?\.keep\?\.\(objective,\{slot:"forgeobj"\}\)/,'forge objective');
+  assert.match(rc,/if\(sp\.textContent!==next&&!\(P\?\.left&&sp\.textContent&&P\.left\(sp\)>0\)\)sp\.textContent=next;if\(sp\.textContent\)P\?\.keep\?\.\(sp,\{slot:"castpanel"\}\);r\._sbPanelShows=sp\.textContent===next;/,'cast panel: a label is replaced only once read');
+  assert.match(rc,/if\(r\._sbPanelShows!==false\|\|r\.cast\.echo\)r\.cast\.remaining-=dt;/,'the cast clock waits while its warning waits');assert.match(rc,/if\(r&&r\._sbPanelShows===false\)paintHud\(b\);/,'re-tried each frame (no stall)');
+  assert.match(rc,/if\(r\.cast&&!r\.cast\._paced&&r\._sbPanelShows\)\{/,'the cast is stretched from when its warning shows');
+  assert.match(gj,/if\(document\.getElementById\('sb-carry'\)\?\.childElementCount\)return later\(250\);/,'a new toast waits for a carried line (two blocks at most)');assert.match(forge,/window\.SBPace\?\.keep\?\.\(objective,\{slot:"forgeobj"\}\)/,'forge objective');
 });
 check('T20b (scorer B line 1, main path): the companion toast raised under the 迎战 panel starts its clock when it shows, so it gets its full reading time on screen',()=>{
   const w=world();const G=toaster(w,'map');w.wrap.hiddenBy='panel';G.toast(COMPANION);

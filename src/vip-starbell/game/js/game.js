@@ -2079,7 +2079,7 @@ class Game {
     while(q.length&&((q[0].battle&&this.scene!=='battle')||performance.now()-q[0].at>(danger(q[0])?1500:q[0].battle?6000:12000)))q.shift();
     const item=q[0];if(!item)return;
     const gap=P?P.wait():0;if(gap>0)return later(gap);
-    if(item.battle&&this.battle?._vipLungeOpen)return later(250);if(this.scene==='battle'&&performance.now()-(this.battle?._sbLungePending||-1e9)<300)return later(250);/* review r3 #3: a time stamp refreshed each frame the lunge waits, so a stale flag never holds toasts *//* scorer B pace r3: a lunge waiting for the shown toast goes first; no new toast starts meanwhile */
+    if(item.battle&&this.battle?._vipLungeOpen)return later(250);if(this.scene==='battle'&&performance.now()-(this.battle?._sbLungePending||-1e9)<300)return later(250);if(document.getElementById('sb-carry')?.childElementCount)return later(250);/* scorer B pace r3 (slot scan A6): a carried line finishes before a new toast shows, so a win card, a carried line and a toast never make three *//* review r3 #3: a time stamp refreshed each frame the lunge waits, so a stale flag never holds toasts *//* scorer B pace r3: a lunge waiting for the shown toast goes first; no new toast starts meanwhile */
     if(P&&item.battle&&P.holder()==='vfx-word'&&/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(item.message))this.battle?.vfx?.dropWords?.();
     if(P){const held=P.holder();if(held&&held!=='toast')return later(Math.min(250,P.busy()));}/* review: poll, so an early release is seen at once *//* A6: never over a battle line, banner or reward popup */
     q.shift();
