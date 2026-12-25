@@ -470,7 +470,7 @@ let guided=false,guideOn=false,helpN=0,helpUntil=-1,snaps=[],autoK=-1,crashX=-1,
 // for the card; wallXs: the level's wall positions in order (a wall of 2-4 blocks is one wall).
 let crash=null,crashes=[],wallXs=[],lastStars=0;
 // crashShow: wall seconds the crash flash stays up (the 0.5 s freeze and 1 s of the rewound run), so it is seen.
-let crashShow=0,crashY=0,qT=null,tBack=null,dlg=null,calm=0,hold=false,holdT=0;const narSeen=new Set();
+let crashShow=0,crashY=0,qT=null,tBack=[],dlg=null,calm=0,hold=false,holdT=0;const narSeen=new Set();
 // preR: the rescue worked out at the hit (rewind uses it); hitCost: the hit takes 2 stars (1: the game's flip, 2: a pass-through) when the rewound run will
 // pass through or the game's flip comes in the rewind's own step (no time to tap first), so the cap 3 -> 1 is said at
 // the hit (director 21:01Z line 2: 「撞了：-2★」). A later game flip is warned with its cost when the run rewinds.
@@ -586,7 +586,9 @@ const lineT=(en,cn,life)=>Math.max(life||1.4,readT(en)+.1,readT(cn)+.1);
 // say(..., then): then = the line now up means "cut in": the new line shows at once and the cut line comes back after
 // it with its time left (it is put aside, not re-read); any other then is the line to follow it.
 function say(en,cn,life,then){const pr=(life||0)>=9,cut=!!then&&then===toast,nt={en,cn,life:pr?life:lineT(en,cn,life),then:cut?null:then||null,pr};
- if(toast&&toast.life>1e-6&&!toast.pr){if(!pr&&!cut){qT={t:nt,age:0};return nt;}if(!tBack)tBack=toast;}
+ // A prompt (pr) on screen is never cut: another line waits behind it (a new prompt replaces it). Cut lines are put
+ // aside newest first (2 at most).
+ if(toast&&toast.life>1e-6){if(toast.pr){if(!pr){qT={t:nt,age:0};return nt;}}else{if(!pr&&!cut){qT={t:nt,age:0};return nt;}tBack.push(toast);if(tBack.length>2)tBack.shift();}}
  toast=nt;return nt;}
 // The crash line (beside the runner): its words, and its time (A3: at least its reading time in either language).
 function crashLab(Lf){const lz=crashes.length&&crashes[crashes.length-1].laser;return deathLab?deathLab:W.lv.rule&&!W.lv.daily?(hitCost?(hitCost===1?Lf("HIT: -2★ · AUTO FLIP","撞了：-2★ · 自动翻转"):Lf("HIT: -2★ · PASS-THROUGH","撞了：-2★ · 穿过去")):lz?Lf("LASER HIT · REWIND · +1.5s","被激光打中 · 倒带 · +1.5 秒"):Lf("HIT A BLOCK · REWIND · +1.5s","撞到方块 · 倒带 · +1.5 秒")):Lf("CRASH · REWIND","撞到了！倒带");}
@@ -600,7 +602,8 @@ function tToast(dt){const fz=!!toast&&(hold&&(toast.pr||toast.wn)||crashShow>0&&
  if(qT&&!fz){qT.age+=dt;if(qT.age>3)qT=null;}
  if(toast&&!fz){toast.life-=dt;
   while(toast&&toast.life<=1e-6){const n=toast.then;toast=n?(n.pr?n:{...n,life:lineT(n.en,n.cn,n.life)}):null;}}
- if(!(toast&&toast.life>1e-6)){if(tBack){toast=tBack;tBack=null;}else if(qT){toast=qT.t;qT=null;}}}
+ // Next: a waiting line first (it may be a cost warning), then a put-aside one that still has 0.3 s or more.
+ if(!(toast&&toast.life>1e-6)){if(qT){toast=qT.t;qT=null;}else{while(tBack.length&&!(toast&&toast.life>=.3))toast=tBack.pop();if(toast&&toast.life<.3)toast=null;}}}
 // R20-2: a lost-star line never cuts into a cue the player needs now (fork prompt, AGAIN, NOW, the rewind's cost
 // warning): it is queued after it. goldGone: the gold goal can no longer be met from this state. untap: fork rails
 // at or after x are no longer touched (the run went back before them, R20-5).
@@ -716,7 +719,7 @@ return API={init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=forceIdx>=0?forceIdx:l>1&&lastIdx>=0?lastIdx+1:want;forceIdx=-1;autoR=null;deathLab="";tgtY=null;idleW=null;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;tried=false;
- W=prep(all[idx]);S=fresh(W);forkTap=[];lostG=false;lostT=false;nowOn=false;fork=null;teachRep=null;teachWait=false;acc=0;pending=0;ended=false;toast=null;qT=null;tBack=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;preR=null;hitCost=0;lostA=false;stepSaid=false;stepOff=false;stepHits=0;offSaid=false;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
+ W=prep(all[idx]);S=fresh(W);forkTap=[];lostG=false;lostT=false;nowOn=false;fork=null;teachRep=null;teachWait=false;acc=0;pending=0;ended=false;toast=null;qT=null;tBack=[];combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;preR=null;hitCost=0;lostA=false;stepSaid=false;stepOff=false;stepHits=0;offSaid=false;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
@@ -792,7 +795,8 @@ tick(dt){
  if(hold){const h0=holdT;holdT+=dt0;
   // Rule level, before its first auto flip: 0.4 s into the hold the cost is said (as the rewind does, H3); it has had
   // its reading time (3.4 s en, 3.8 s zh) when the flip comes at 4.2 s; it stays while the hold waits (C1).
-  if(W.lv.rule&&!W.lv.daily&&!S.af&&h0<.4&&holdT>=.4)say("TAP TO FLIP · OR AUTO FLIP: -2★","点一下翻转 · 不然自动翻转：-2★",1.6).wn=1;
+  // The warning takes the held prompt's place (its words say TAP TO FLIP too).
+  if(W.lv.rule&&!W.lv.daily&&!S.af&&h0<.4&&holdT>=.4){if(toast&&toast.pr)toast=null;say("TAP TO FLIP · OR AUTO FLIP: -2★","点一下翻转 · 不然自动翻转：-2★",1.6).wn=1;}
   if(holdT>=4.2&&pending===0){holdT=0;hold=false;pending=1;
   // On a rule level (L01) it is the same auto flip as after a rewind: it caps the level at 1 star, and says so.
   if(W.lv.rule&&!W.lv.daily){S.af=1;if(toast&&toast.wn)toast=null;say("AUTO FLIP: 1 STAR MAX THIS LEVEL","自动翻转：这一关最多 1 星",1.8).wn=1;}else say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}}else holdT=0;
@@ -806,7 +810,7 @@ tick(dt){
   // tap point opens a new window.
   // Director 19:01Z item 1: while teaching, a second tap before the window is not used (no flip); the cue says so and
   // GET READY stays. A late tap, or none, replays the step (teachRep) until one in-window tap succeeds, at most 3 misses.
-  if(o1&&win&&!teachOK&&teachN<3&&PX+S.dist<win.a-1){f=false;say("TOO EARLY · WAIT FOR NOW","太早 · 等「就是现在」",.9);nowT=null;win.inW=false;}
+  if(o1&&win&&!teachOK&&teachN<3&&PX+S.dist<win.a-1){f=false;if(toast&&toast.pr)toast=null;say("TOO EARLY · WAIT FOR NOW","太早 · 等「就是现在」",.9);nowT=null;win.inW=false;}
   const hadWin=!!win;if(o1&&f&&win){if(PX+S.dist>=win.a-1&&PX+S.dist<=win.b+1)teachOK=true;else{teachN++;if(teachN<3)teachRep={t:win.t0,x:win.x0};}win=null;if(toast===nowT)toast=null;nowOn=false;}
   step(S,W,STEP,f,ev);
   if(o1&&!win&&!hadWin&&Array.isArray(W.lv.guide)&&arcT&&arcT[1]&&PX+S.dist>=arcX1-40&&PX+S.dist<arcT[1][0]){win=tapWin(S);if(win){win.t0=S.t;win.x0=PX+S.dist;}}
@@ -820,7 +824,7 @@ tick(dt){
     if(W.lv.step&&!stepOff&&RXd>=W.lv.step.x&&++stepHits>=3)stepOff=true;
     crashes.push({pct:Math.min(99,Math.floor(S.dist/W.length*100)),laser:S.dead==="laser",n,of:wallXs.length});
     preR=rescue(S);{const pt=preR.k<0||(Math.abs(S.dist-crashX)<40?crashN+1:1)>=3;hitCost=W.lv.rule&&!W.lv.daily&&!S.af&&(pt||preR.k===0)?(pt?2:1):0;}
-    crash={t:.5,x:RXd,y:S.y};tgtY=null;crashShow=crashT();crashY=S.y;acc=0;pending=0;guideOn=false;hold=false;if(toast&&toast.pr)toast=null;break;}}
+    crash={t:.5,x:RXd,y:S.y};tgtY=null;crashShow=crashT();crashY=S.y;acc=0;pending=0;guideOn=false;hold=false;tBack=[];if(toast&&toast.pr)toast=null;break;}}
   if(midCp&&!S.cp&&!S.dead&&!S.cleared&&!(cpSave&&cpSave.idx===idx)&&S.dist>=W.length*.5){cpSave={idx,S:clone(S)};say("CHECKPOINT","检查点",1.1);}
   if(S.dead||S.cleared)end();}
  // A notice that ends hands over to the one it cut into; one with no time left is skipped, never drawn at alpha 0.
