@@ -94,12 +94,12 @@ function createMode(api){
  // waiting) instead of replacing each other. The day tip is held (C1): once it has had its R it lends the lane to a new
  // line and waits at the front of the queue to come back, until the first box has reached a truck. A full queue drops
  // its oldest line that is not held. Returns the line (shown or queued).
- function say(text,col,life,o){const item=Object.assign({text,col:col||COL[1],lane:true,on:0,min:readT(text)},o||{});item.life=Math.max(item.min,(life||1.6)/1.1)+.1; // +.1: a phone shows the lane from the next drawn frame
+ function say(text,col,life,o){const item=Object.assign({text,col:col||COL[1],lane:true,on:0,min:readT(text)},o||{});item.life=Math.max(item.min,(life||1.6)/1.1)+.2; // +.2: a phone shows the lane from the next drawn frame (and the slot can switch)
   const cur=pops.find(q=>q.lane);if(cur&&(cur.text===text||cur.ck&&item.ck)){cur.text=text;cur.cool=item.cool;cur.min=Math.max(cur.min,item.min);cur.life=Math.max(cur.life,item.min);return cur;}
   const dup=laneQ.findIndex(q=>q.text===text||q.ck&&item.ck);if(dup>=0){laneQ[dup]=item;return item;}
-  if(cur&&cur.hold&&cur.hold()&&cur.on>=cur.min&&!laneQ.length){pops=pops.filter(q=>q!==cur);cur.on=0;cur.life=cur.min+.1;cur.back=true;laneQ.unshift(cur);pops.push(item);return item;}
-  if(cur&&(cur.on<cur.min||cur.hold&&cur.hold())||laneQ.length){laneQ.push(item);
-   if(laneQ.length>2){const k=laneQ.findIndex(q=>!q.hold);laneQ.splice(k<0?0:k,1);}if(cur)cur.life=Math.min(cur.life,Math.max(.1,cur.min-cur.on+.1));return item;}
+  if(cur&&cur.hold&&cur.hold()&&cur.on>=cur.min+.1&&!laneQ.length){pops=pops.filter(q=>q!==cur);cur.on=0;cur.life=cur.min+.1;cur.back=true;laneQ.unshift(cur);pops.push(item);return item;}
+  if(cur&&(cur.on<cur.min+.1||cur.hold&&cur.hold())||laneQ.length){ /* +.1: the screen runs a frame behind this count */laneQ.push(item);
+   if(laneQ.length>2){const k=laneQ.findIndex(q=>!q.hold);laneQ.splice(k<0?0:k,1);}if(cur)cur.life=Math.min(cur.life,Math.max(.1,cur.min-cur.on+.2));return item;}
   pops=pops.filter(q=>!q.lane);pops.push(item);return item;}
  function pop(text,x,y,col,size){const dur=readT(text);for(let k=0;k<4&&pops.some(q=>!q.lane&&q.life>.5&&Math.abs(q.x-x)<90&&Math.abs(q.y-(1-q.life/q.dur)*27-y)<24);k++)y-=26;
   pops.push({text,x,y,col,life:dur+.05,dur,size});const fl=pops.filter(q=>!q.lane);if(fl.length>12)pops.splice(pops.indexOf(fl[0]),1);} // 12: a memory guard only, so a callout keeps its read time (A3)
@@ -109,7 +109,7 @@ function createMode(api){
  // parcel-9 bar B (PLAN.md, jxianhua 21:38 PST): while playing on a phone, at most 2 instruction texts show at once, each at
  // most 20 Han characters (12 English words): the goal line (or the coach box in its place) and ONE "now" line, which is,
  // in order, a lock tag, a lane line, the status line, or the NEXT NOW preview. instr lists this frame's texts (tests).
- let instr=[],nowKind="",laneQ=[],laneGap=0,laneWas=false;const shortOk=str=>!!str&&(/[\u4e00-\u9fff]/.test(str)?(str.match(/[\u4e00-\u9fff]/g)||[]).length<=20:str.trim().split(/\s+/).length<=12);
+ let instr=[],nowKind="",laneQ=[],laneGap=0,laneWas=false,endWait=0;const shortOk=str=>!!str&&(/[\u4e00-\u9fff]/.test(str)?(str.match(/[\u4e00-\u9fff]/g)||[]).length<=20:str.trim().split(/\s+/).length<=12);
  let minTxt=0;const txt=(x,y,str,size,...r)=>window.txt(x,y,str,Math.max(size==null?20:+size,minTxt),...r);
  function fit(x,y,str,size,col,maxW,align){txt(x,y,str,fitSize(str,size,maxW),col,align||"center");}
  // A long status line wraps onto two lines at full size instead of shrinking (board text stays >= 14 CSS px at 390).
@@ -545,7 +545,9 @@ function createMode(api){
   c.globalAlpha=1-p.d/.8*.6;c.beginPath();c.roundRect(x-r,y-r,2*r,2*r,10);c.stroke();c.restore();}}
  // Director 16:55Z fix 1: the lock line sits beside its switch, on a side free of belts and boxes, and only while that
  // switch is locked (its box is still through it). No free side: it falls back to the hint lane under the board.
- function pickNow(g){const st0=g.P?status(g):"";nowKind=!g.P?"":lockTag&&lockTag.life>0?"lock":pops.some(q=>q.lane)?"lane":shortOk(st0)?"status":"prev";}
+ // Human pace (A3, scorer 01:44Z): a lane line already showing keeps the phone's now slot until it has had its read
+ // time; the lock tag (state-bound, beside its switch) waits for it.
+ function pickNow(g){const st0=g.P?status(g):"";nowKind=!g.P?"":lockTag&&lockTag.life>0&&sim.state.phase==="play"&&!pops.some(q=>q.lane&&q.on>0&&q.on<q.min+.1)?"lock":pops.some(q=>q.lane)?"lane":shortOk(st0)?"status":"prev";}
  function drawLockTag(g){lockRect=null;lockMiss=null;if(!lockTag)return;const s=sim.state,id=lockTag.id;
   if(lockTag.life<=0){lockTag=null;pickNow(g);return;}
   if(!(sim.lockedBy?sim.lockedBy(id):s.parcels.some(q=>q.from===id&&q.from!==q.to&&q.d<.8))){lockTag=null;lockClears++;say(t().lockClear,COL[1],1.3);pickNow(g);return;}
@@ -577,7 +579,7 @@ function createMode(api){
   const g=G();instr=[];
   pickNow(g);
   bg();
-  findNeed();drawBayStrip(g);drawBelts(g);drawScans(g);drawChutes(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawArrows(g);drawClosed(g,0);drawParcels(g);drawLockTag(g);drawTruckLabels(g);drawClosed(g,1);drawScanLabels(g);drawTap();hud(g);drawHint(g);drawGuide(g);if(guide)nextRow(g);
+  findNeed();drawBayStrip(g);drawBelts(g);drawScans(g);drawChutes(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawArrows(g);drawClosed(g,0);drawParcels(g);if(!(g.P&&lockTag&&nowKind==="lane"))drawLockTag(g);drawTruckLabels(g);drawClosed(g,1);drawScanLabels(g);drawTap();hud(g);drawHint(g);drawGuide(g);if(guide)nextRow(g);
   for(const q of pops){if(q.lane)continue;const size=q.size||g.pl.pop;c.font=font(size);const hw=c.measureText(q.text).width/2+8,x=Math.max(hw,Math.min(g.w-hw,q.x));
    txt(x,q.y-(1-q.life/(q.dur||1))*27,q.text,size,q.col);}
  }
@@ -684,7 +686,7 @@ function createMode(api){
    edges=sim.edges();
    const ids=Object.keys(map.nodes),ty=k=>ids.filter(id=>map.nodes[id].type===k);
    swIds=ty("switch");sdIds=ty("siding");trIds=ty("truck");spIds=(map.spawns&&map.spawns.length?map.spawns:ty("spawn")).slice();
-   pops=[];laneQ=[];laneGap=0;laneWas=false;outWhy={};callShown=false;callBtn=null;callBtns={};callRing={};lockTag=null;lockRect=null;lockClears=0;waitSaid=-9;hintY=930;lastScore=0;infoT=0;hudAt=null;guide=null;guideOff=0;lastGuide=null;guideSince=0;heldFor=0;tapFx=null;needNow=null;holdT=0;starWas=3;starFx=0;gDone={};riskArm=0;ended=false;truckOuts=0;holds=0;mysteryOk=0;maxStreak=0;
+   pops=[];laneQ=[];laneGap=0;laneWas=false;endWait=0;outWhy={};callShown=false;callBtn=null;callBtns={};callRing={};lockTag=null;lockRect=null;lockClears=0;waitSaid=-9;hintY=930;lastScore=0;infoT=0;hudAt=null;guide=null;guideOff=0;lastGuide=null;guideSince=0;heldFor=0;tapFx=null;needNow=null;holdT=0;starWas=3;starFx=0;gDone={};riskArm=0;ended=false;truckOuts=0;holds=0;mysteryOk=0;maxStreak=0;
    if(sim.on)sim.on(onEvent);
    // Human pace: the day tip opens the lane 0.6 s after the day starts (A5) and stays its reading time (A3).
    // spec v2 C1: the tip is the day's sorting rule, so it also stays until the first box has reached a truck.
@@ -716,9 +718,11 @@ function createMode(api){
     if(s.delivered>=5&&!s.returns)m.clean5=1;if(s.delivered>=10&&!s.returns)m.clean10=1;}
    {const vis=!G().P||nowKind==="lane";for(const q of pops){if(q.lane){if(!vis)continue;q.on+=dt;if(q.cool){const ci=sim.callIn?sim.callIn():0;q.text=ci>0?t().coolN(Math.ceil(ci)):t().coolDone;}}q.life-=dt;if(q.lane&&q.hold&&q.hold()&&q.life<.1)q.life=.1;}
     pops=pops.filter(q=>q.life>0);if(laneGap>0)laneGap-=dt;
-    {const h=pops.find(q=>q.lane&&q.hold&&q.hold()&&q.on>=q.min);if(h&&laneQ.length){pops=pops.filter(q=>q!==h);h.on=0;h.life=h.min+.1;h.back=true;const n=laneQ.shift();laneQ.unshift(h);pops.push(n);}} /* spec v2 C1: the held tip lends the lane to a waiting line */if(!pops.some(q=>q.lane)&&laneQ.length){if(laneWas)laneGap=.6;laneWas=false;if(laneGap<=0){let n=laneQ.shift();while(n&&n.back&&!n.hold())n=laneQ.shift();if(n)pops.push(n);}}else laneWas=pops.some(q=>q.lane);}for(const k in flash)flash[k]-=dt;if(tapFx)tapFx.life-=dt;if(lockTag)lockTag.life-=dt;
+    {const h=pops.find(q=>q.lane&&q.hold&&q.hold()&&q.on>=q.min+.1);if(h&&laneQ.length){pops=pops.filter(q=>q!==h);h.on=0;h.life=h.min+.1;h.back=true;const n=laneQ.shift();laneQ.unshift(h);pops.push(n);}} /* spec v2 C1: the held tip lends the lane to a waiting line */if(!pops.some(q=>q.lane)&&laneQ.length){if(laneWas)laneGap=.6;laneWas=false;if(laneGap<=0){let n=laneQ.shift();while(n&&n.back&&!n.hold())n=laneQ.shift();if(n)pops.push(n);}}else laneWas=pops.some(q=>q.lane);}for(const k in flash)flash[k]-=dt;if(tapFx)tapFx.life-=dt;if(lockTag&&(!G().P||nowKind==="lock"))lockTag.life-=dt; /* a lock tag waiting behind a lane line keeps its time */
    infoT-=dt;if(infoT<=0){infoT=0.1;api.info(live(s));} // the footer keeps step with the board HUD
-   if(s.phase==="done"||s.phase==="over")end();
+   // Human pace (A3, scorer 01:44Z): the result card waits (at most 12 s) until the lane line the last box raised,
+    // and any line queued behind it, has had its read time, so the card never covers one early.
+    if(s.phase==="done"||s.phase==="over"){endWait+=dt;const ln=pops.find(q=>q.lane);if(!((ln&&ln.on<ln.min+.1||laneQ.length||laneGap>0)&&endWait<12))end();}
   },
   draw,
   down(x,y){
@@ -745,7 +749,7 @@ function createMode(api){
   get sim(){return sim;},
   get guide(){return guide;},get instr(){return instr;},get nowKind(){return nowKind;},
   __setGuide(q){guide=q;}, // test hook (test-track-board.mjs)
-  get __pops(){return pops;}, // test hook (test-track-board.mjs)
+  get __pops(){return pops;},get __laneQ(){return laneQ;}, // test hook (test-track-board.mjs)
   __goal:()=>sim?goalText():"", // test hooks (parcel-7)
   get __callBtn(){return callBtn;},
   get __callRing(){return callRing;},
