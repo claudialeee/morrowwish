@@ -149,6 +149,12 @@ const PLAY={
           if(res.approach!==want||res.right!==true)throw new Error(`vip befriend: mood ${res.mood} picked ${res.approach} right=${res.right}`);
           card.right=true;
         }else if(!st.open&&!st.res){
+          // Desktop aims at the mouse (battle.js readInput; touch auto-aims), and fight 1 says "Hold left-click to attack":
+          // a player keeps the pointer on the wild cat. Without this the pointer stayed where #cp-go was clicked, the yarn
+          // flew one fixed way, and a wild cat parked off that line took no hits until the 85 s cap (release lead, 12-25).
+          if(!touch){const pt=await page.evaluate(()=>{const b=__game.battle,e=(b?.enemies||[]).find(x=>x.alive),r=document.querySelector("#scene").getBoundingClientRect();
+            return e?{x:r.left+e.x*r.width/(b.W||r.width),y:r.top+e.y*r.height/(b.H||r.height)}:null;});
+            if(pt)await page.mouse.move(pt.x,pt.y);}
           await hold(true);
           if(await atk.count())await (touch?atk.tap({timeout:2000}):atk.click({timeout:2000})).catch(()=>{});
         }
