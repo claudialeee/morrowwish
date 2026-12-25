@@ -287,7 +287,7 @@
     cardEl.innerHTML = '<div class="tf-modal" role="dialog" aria-modal="true" aria-label="' + esc(tr(o.title || TX.chapter)) + '"><div class="lw-dialog tf-dialog">' +
       (o.eyebrow ? '<p class="lw-eyebrow">' + esc(tr(o.eyebrow)) + '</p>' : '') + (o.title ? '<h2>' + esc(tr(o.title)) + '</h2>' : '') +
       (o.face ? '<div class="tf-face">' + art(o.face, '') + '</div>' : '') + steps +
-      '<div class="lw-row end tf-btns"' + (stepsLeft() ? ' hidden' : '') + '>' + b + '</div></div></div>';
+      '<div class="lw-row end tf-btns"' + (/<p class="nz-step"[^>]*hidden/.test(steps) ? ' hidden' : '') + '>' + b + '</div></div></div>';
     cardEl._o = o; cardEl._at = now();
     var first = cardEl.querySelector('.tf-btns .lw-btn, .nz-step-more'); if (first) try { first.focus({ preventScroll: true }); } catch (_) {}
   }
