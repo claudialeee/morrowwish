@@ -591,8 +591,9 @@ function say(en,cn,life,then,wait){const pr=(life||0)>=9,nt={en,cn,life:pr?life:
  // and then shows for its own full time. Only a timing prompt (NOW, GET READY, a fork) still cuts in; the cut line
  // is put aside and comes back after it.
  const busy=toast&&toast.life>1e-6,cOn=cHon();
- // A new prompt replaces a prompt on screen (as before).
- if(!pr&&(busy||cOn)||pr&&wait&&(busy&&!toast.pr||cOn)){if(pr)qP=nt;else{qT.push({t:nt,age:0});if(qT.length>3)qT.shift();}return nt;}
+ // A new prompt replaces a prompt on screen (as before). A line that used to cut in (then = the line up) waits at the
+ // front instead.
+ if(!pr&&(busy||cOn)||pr&&wait&&(busy&&!toast.pr||cOn)){if(pr)qP=nt;else{if(then&&then===toast)qT.unshift({t:nt,age:0});else qT.push({t:nt,age:0});if(qT.length>3)qT.pop();}return nt;}
  if(busy&&!toast.pr){tBack.push(toast);if(tBack.length>2)tBack.shift();}
  toast=nt;return nt;}
 // The crash line (beside the runner): its words, and its time (A3: at least its reading time in either language).
@@ -605,7 +606,8 @@ function crashT(){return Math.max(1.5,readT(crashLab((e,c)=>e)),readT(crashLab((
 // A waiting line ages only while the line in front counts down, and is dropped after 3 s of that (nothing stale shows).
 // Any line stays up beside the crash line (2 texts, A6; it is never hidden early).
 function tToast(dt){const fz=!!toast&&hold&&(toast.pr||toast.hw);
- // A waiting line ages while it waits and is dropped after 3 s of that (nothing stale shows), but a rule line (wn) waits.
+ // A waiting line ages while it waits (behind a line or a coach line) and is dropped after 3 s of that, so nothing
+ // stale shows (a BOOST after its boost); a rule line (wn) always waits and shows.
  for(const q of qT)q.age+=dt;qT=qT.filter(q=>q.t.wn||q.age<=3);
  if(toast&&!fz){toast.life-=dt;
   while(toast&&toast.life<=1e-6){const n=toast.then;toast=n?(n.pr?n:{...n,life:lineT(n.en,n.cn,n.life)}):null;}}
@@ -800,7 +802,7 @@ tick(dt){
  // Human pace (A3): a guided prompt is not withdrawn for a slow tap any more: at the last step a tap still saves,
  // the run holds (nothing moves) until the tap. hold: the run is held there.
  // A player who never taps is not stuck: after 4 s of hold (the prompt was up all along) the game flips for them once.
- if(hold){const h0=holdT;if(!(toast&&toast.life>1e-6&&!toast.pr&&!toast.hw)&&!cHon())holdT+=dt0;
+ if(hold){const h0=holdT,up=toast&&toast.life>1e-6;if(up?toast.pr||toast.hw:!cHon())holdT+=dt0;
   // Rule level, before its first auto flip: 0.4 s into the hold the cost is said (as the rewind does, H3); it has had
   // its reading time (3.4 s en, 3.8 s zh) when the flip comes at 4.3 s; it stays while the hold waits (C1).
   // The warning takes the held prompt's place (its words say TAP TO FLIP too).
