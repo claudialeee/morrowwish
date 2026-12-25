@@ -1444,7 +1444,7 @@ function postcardHTML(pc){
 const btn=(act,label,cls,extra)=>'<button type="button" class="lw-btn'+(cls?' '+cls:'')+'" data-act="'+act+'"'+(extra||'')+'>'+esc(label)+'</button>';
 function dialog(inner,label,cls){return '<div class="lw-modal" role="dialog" aria-modal="true" aria-label="'+esc(label||'')+'"><div class="lw-dialog'+(cls?' '+cls:'')+'">'+inner+'</div></div>'}
 function clearToasts(keep){const back=keep&&toastRoot?[...toastRoot.querySelectorAll('.lw-toast:not(.out)')].filter(e=>e._q&&((e._seen||0)<(e._need||0)||e._rule&&actAt<=e._born)).map(e=>e._q):[];
-  toastQ.length=0;if(!keep)ruleBack.length=0;if(toastRoot)toastRoot.innerHTML='';toastLive=0;if(back.length)toastQ.push(...back)}
+  const wait=keep?toastQ.slice():[];toastQ.length=0;if(!keep)ruleBack.length=0;if(toastRoot)toastRoot.innerHTML='';toastLive=0;if(back.length)toastQ.push(...back);if(wait.length)toastQ.push(...wait)} /* pace A3: a card never drops a waiting toast */
 let modalAt=0,lastDownAt=0;
 // stranger 678c5dd7 (zh 3, en 2/4): a card acts on the first touch; only a press that began before the card opened is a ghost
 ['pointerdown','touchstart','mousedown'].forEach(k=>document.addEventListener(k,()=>{lastDownAt=performance.now()},{passive:true,capture:true}));
