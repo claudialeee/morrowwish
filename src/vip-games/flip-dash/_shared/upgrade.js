@@ -965,9 +965,6 @@ draw(){
  const hintOn=tOn||crashShow>0||!!coach,tn=tries[W.lv.id||"#"+idx]||1,sty=W.lv.story,narW=false;
  // Two hint lines up at once (the crash line and a prompt or rule warning): no labels, so at most 2 texts (A6).
  let bud=dlg||tOn&&(crashShow>0||!!coach)?0:hintOn?1:2;
- // Human pace (A3): the status line is the first 6 s instruction only (the old "KEEP MOVING" filler flashed between hint
- // lines); with no hint line up it comes before the board labels.
- const stOn=!hintOn&&bud>0&&sec<6;if(stOn)bud--;
  if(lmk.length&&bud>=lmk.length)for(const q of lmk){lshow.add(q);bud--;}
  for(const q of [...lkind("t"),...lkind("f")])if(bud>0){lshow.add(q);bud--;}
  const narOn=narW&&bud>0;if(narOn)bud--;
@@ -995,9 +992,8 @@ draw(){
  // The public status line, in its public slot.
  // One hint line at a time (director 19:01Z item 6, scorer E zh: "stacked on top of each other"): a toast first, then
  // the crash line (shown at once: a crash clears the toast), then the coach line; the status line only when none is up.
- const stLine=L("TAP TO FLIP GRAVITY","点击翻转重力");
- if(stOn){if(P)txt(270,46,stLine,19,"#f2eaff");
- else txt(480,36,stLine,20,"#e0faff");}
+ // Human pace (A3): no status line on the levels board: "KEEP MOVING" flashed between hint lines, and "TAP TO FLIP
+ // GRAVITY" never found a free slot in the first 6 s (the story line, the opener and the start card teach the tap).
  // Plan (e): the coach line for what is coming sits in its own row off the lanes, from 700 px before its x (or its own from:) until 200
  // px after it (its target sits about 130 px after it): upright between the status row and the lane tops (y 70),
  // sideways under the floor rail (y 505). It is shrunk to fit (500 px upright, 900 sideways; 12 px at the least).
