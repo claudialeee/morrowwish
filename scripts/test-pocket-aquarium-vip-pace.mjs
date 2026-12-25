@@ -53,7 +53,7 @@ const feedTo=async(q,i,stage)=>{for(let k=0;k<12;k++){const p=await q.evaluate((
 // Open day i from the map: pick order cards until Start takes a tap (Day 2 and later boards), then Start.
 async function startDay(page,i){if(i!=null)await page.click(`#overlay .gday[data-i='${i}']`).catch(()=>{});await page.waitForTimeout(400);
  for(let k=0;k<4;k++){const st=await page.evaluate(()=>{const b=document.getElementById("growStart");return b?(b.disabled?"off":"on"):"none";});
-  if(st==="on"){await page.click("#growStart");break;}if(st==="none")break;
+  if(st==="on"){await page.click("#growStart",{timeout:2000}).catch(()=>page.evaluate(()=>document.getElementById("growStart").click()));break;}if(st==="none")break;
   const cards=page.locator("#overlay .g-board:not(.grey) .g-card:not(.on):not(.picked)");if(await cards.count())await cards.first().click().catch(()=>{});else await page.locator("#overlay .g-card").first().click().catch(()=>{});await page.waitForTimeout(300);}
  await page.waitForTimeout(300);return page.evaluate(()=>window.__PA_DEBUG__.state());}
 const peek=p=>p.evaluate(()=>window.__PA_DEBUG__.peek());
@@ -141,7 +141,7 @@ try{
    const s7=await startDay(page,6);if(s7!=="playing")throw new Error("Day 7 did not start: "+s7);await botPlay(page,lang,{ms:20000});
    // pause with a pop up: it keeps its reading time across the pause
    for(let k=0;k<40;k++){const n=await page.evaluate(()=>document.querySelectorAll("#tank .pop").length+((window.__PA_FEAT__.growCore.state().pops||[]).length));if(n)break;await page.evaluate(()=>{const g=window.__PA_FEAT__.growCore;g.hungry(0);g.feedFish(0);});await page.waitForTimeout(250);}
-   await page.waitForTimeout(400);await page.click("#pause");await page.waitForTimeout(3000);await page.click("#resume");await page.waitForTimeout(300);
+   await page.waitForTimeout(400);await page.click("#pause",{timeout:2000}).catch(()=>page.evaluate(()=>document.getElementById("pause").click()));await page.waitForTimeout(3000);await page.click("#resume",{timeout:2000}).catch(()=>page.evaluate(()=>document.getElementById("resume").click()));await page.waitForTimeout(300);
    await botPlay(page,lang,{ms:20000});const L7=await log(page);judge(`${tag} Day 7 (with a pause mid-pop)`,L7,lang);
    check(`${tag}: Day 7 a pop was up during the pause (the A3 check above counts its time across it)`,L7.pausedPops>0,String(L7.pausedPops));check(`${tag}: Day 7 no page errors`,!errors.length,errors.join("; "));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}

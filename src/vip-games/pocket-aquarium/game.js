@@ -244,6 +244,7 @@ let gCallEnd=0,gCallQ=[],gCallTm=0,gQuietUntil=0,gCoachShift=null,gPlaceMsg='',g
 /* aquarium-12: a cause pop says why a scoop was wasted or a fish sulked. A danger pop (bad), a cause pop and a tank-wide event go ahead of praise in the queue */
 function causePop(t){const l=L();return [l.gWasteFull,l.gWasteSpare,l.gStrayFed,l.gSulkCause,l.overfed].includes(t)||!!l.gMissPop&&String(t).startsWith(l.gMissPop.split('{')[0]);}
 function addPop(x,y,text,bad,wide){text=String(text??'');if(!text)return;
+ if(PACE&&!wide&&run&&run.noRefill&&state!=='playing')return;/* a fish's pop raised while a day is set up (off play) never flashes on the first frame */
  const f=!wide&&run&&run.noRefill&&growPopFish?growPopFish(x,y):null,it={x,y,text,bad:!!bad,wide:!!wide,f,r0:run,hi:!!bad||!!wide||causePop(text)},now=performance.now();
  if(!PACE){if(wide&&run&&run.noRefill){const at=Math.max(now,gWideAt+1000),r0=run;gWideAt=at;if(at>now){const go=()=>{if(run!==r0||r0.ended)return;if(state==='paused'){setTimeout(go,250);return;}popShow(it);};setTimeout(go,at-now);return;}}popShow(it);return;}/* pa_pace=0: the old timing */
  if(!gCallQ.length&&now>=gCallEnd&&now>=gQuietUntil){popShow(it);return;}
@@ -1992,12 +1993,12 @@ hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playin
    kept alive so it is not lost. */
 {const el=$('coach'),d=Object.getOwnPropertyDescriptor(Node.prototype,'textContent'),norm=t=>String(t).replace(/\d+/g,'#');let at=0,rank=0,want=null,queued=false,tm=0,act=0;
  const acted=ev=>{if(state==='playing'&&(ev.type==='keydown'?!overlay.contains(ev.target):ev.target?.closest?.('#tank,.food,#tradeBtn,#showBtn')))act=performance.now();};addEventListener('pointerdown',acted,true);addEventListener('keydown',acted,true);/* a tap or key in play, not on a card */
- let urg=false,wantU=null;gCoachShift=d2=>{at+=d2;};
+ let urg=false,wantU=null,ruleReq=null;const shownRules=new Set();gCoachShift=d2=>{at+=d2;};
  const G2=()=>run&&run.mode==='grow'&&run.ext.growDays;
  const rankOf=v=>{const e=G2(),u=wantU??el.classList.contains('urgent');if(v&&e&&e.swapOffer&&u)return 3;if(v&&(e&&v===e.twistMsg&&run.t<e.twistUntil||v===gPlaceMsg&&run.placeNote>0))return 2;return v&&u?1:0;};
- const put=(v,rk)=>{d.set.call(el,v);at=performance.now();rank=rk;urg=wantU??el.classList.contains('urgent');el.classList.toggle('urgent',urg);if(v&&run&&v===gPlaceMsg){gPlaceShown=true;run.placeNote=Math.max(run.placeNote,readS(v));}if(rk===3){const e=G2();if(e&&e.outAt!=null)e.outAt=run.t;}/* the offer's 8 s start when it shows */const e=G2();if(rk===2&&e&&v===e.twistMsg){const s=readS(v);e.twistUntil=Math.max(e.twistUntil,run.t+s);run.intro=Math.max(run.intro||0,s);}};
+ const put=(v,rk)=>{d.set.call(el,v);at=performance.now();rank=rk;if(rk===2)shownRules.add(v);urg=wantU??el.classList.contains('urgent');el.classList.toggle('urgent',urg);if(v&&run&&v===gPlaceMsg){gPlaceShown=true;run.placeNote=Math.max(run.placeNote,readS(v));}if(rk===3){const e=G2();if(e&&e.outAt!=null)e.outAt=run.t;}/* the offer's 8 s start when it shows */const e=G2();if(rk===2&&e&&v===e.twistMsg){const s=readS(v);e.twistUntil=Math.max(e.twistUntil,run.t+s);run.intro=Math.max(run.intro||0,s);}};
  const commit=fromTimer=>{try{commit0(fromTimer);}finally{if(want===null)wantU=null;}};/* wantU: the waiting line's colour, kept while it waits */
- const commit0=fromTimer=>{queued=false;if(want===null)return;const v=want,cur=d.get.call(el);
+ const commit0=fromTimer=>{queued=false;if(want===null){ruleReq=null;return;}if(ruleReq&&ruleReq!==want&&state==='playing'&&rankOf(want)<2)want=ruleReq;/* a rule line not yet shown beats a hint a later hook wrote over it */ruleReq=null;const v=want,cur=d.get.call(el);
   if(state!=='playing'){want=null;if(!fromTimer)put(v,0);return;}/* a stale held line is not put under a card */
   if(v===cur){want=null;return;}
   const rk=rankOf(v);if(!cur){want=null;put(v,rk);wantU=null;return;}
@@ -2007,8 +2008,8 @@ hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||state!=='playin
   if(rk===2&&v&&v===gPlaceMsg)run.placeNote=Math.max(run.placeNote,.5);
   const e=G2();if(rk>=2&&e&&v===e.twistMsg){const s2=Math.max(0,left)/1000+readS(v);e.twistUntil=Math.max(e.twistUntil,run.t+s2);run.intro=Math.max(run.intro||0,s2);}/* a rule waiting behind another stays alive until it has shown */
   if(!tm)tm=setTimeout(()=>{tm=0;commit(true);},Math.max(left,250)+5);};
- if(PACE)Object.defineProperty(el,'textContent',{configurable:true,get(){return want!==null?want:d.get.call(el);},set(v){want=String(v??'');if(!queued){queued=true;queueMicrotask(()=>commit(false));}}});
- hook('newRun',()=>{want=null;wantU=null;clearTimeout(tm);tm=0;at=0;rank=0;});
+ if(PACE)Object.defineProperty(el,'textContent',{configurable:true,get(){return want!==null?want:d.get.call(el);},set(v){want=String(v??'');if(want&&state==='playing'&&rankOf(want)===2&&!shownRules.has(want))ruleReq=want;if(!queued){queued=true;queueMicrotask(()=>commit(false));}}});
+ hook('newRun',()=>{want=null;wantU=null;ruleReq=null;shownRules.clear();clearTimeout(tm);tm=0;at=0;rank=0;});
  /* registered last of the hud hooks: the colour hud() gave the waiting line is kept for it, the shown line keeps its own */
  if(PACE)hook('hud',()=>{if(state!=='playing')return;if(want!==null){wantU=el.classList.contains('urgent');el.classList.toggle('urgent',urg);}});
  if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{pace:{readS,pace:PACE,coach:()=>({shown:d.get.call(el),want,rank,at,act}),calls:()=>({q:gCallQ.map(o=>o.text),end:gCallEnd,quiet:gQuietUntil})}});}
