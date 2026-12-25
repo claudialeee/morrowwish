@@ -25,7 +25,7 @@
   <link rel="icon" type="image/svg+xml" href="/cat-bond/_shared/icons/cat-bond.svg" />
   <script src="js/platform.js?v=gamepix-hosted-sync-v1"></script>
   <script src="js/gamepix-hosted.js?v=2" defer></script>
-  <link rel="stylesheet" href="css/style.css?v=vip3-pace2-20261225" />
+  <link rel="stylesheet" href="css/style.css?v=vip3-pace4-20261225" />
   <script src="/cat-bond/_shared/lang.js" defer></script>
   <script src="/cat-bond/_shared/studio-audio.js?v=gamepix-hosted-sync-v1" defer></script>
   <script src="/cat-bond/_shared/studio-music.js?v=vip3-fix-20261222" defer></script>
@@ -44,12 +44,12 @@ html[data-mw-fullscreen-game="cat-bond"] #stage:has(#battle-ui.on) #cb-header-ac
 #battle-help .battle-help-skill-row p{margin:3px 0 0!important;font-size:11.5px;line-height:1.45}
 </style>
 <!-- Human pace A7 (scorer B C-2/C-13): an English load showed the Chinese title for ~0.3 s before the language pass ran.
-     The title stays hidden until the language is known and the page text matches it (at most 2 s), then shows. -->
-<style>html.cb-lang-pending #intro{visibility:hidden}</style>
+     Scorer B at aa40dfaba: 「开始冒险 🐱」 and 「🏡 庭院」 still showed 0.35-0.44 s from document start. The whole page now stays
+     transparent until i18n.js has rendered the page in its language (cb-i18n-ready, at most 2.5 s), then shows. -->
+<style>html.cb-lang-pending body{opacity:0!important}</style>
 <script>(function(){var d=document.documentElement;d.classList.add('cb-lang-pending');var t0=Date.now();
 function done(){d.classList.remove('cb-lang-pending');}
-function tick(){var I=window.MorrowwishI18n,L=I&&I.get&&I.get(),b=document.getElementById('intro-start');
- if(Date.now()-t0>2000||(L&&b&&(L==='zh'||!/[\u3400-\u9fff]/.test(b.textContent))))return done();setTimeout(tick,16);}
+function tick(){if(Date.now()-t0>2500||d.classList.contains('cb-i18n-ready'))return done();setTimeout(tick,16);}
 tick();})();</script></head>
 <body>
   <a class="cb-home" href="/" id="cb-home" aria-label="返回 Morrow Wish">← Morrow Wish 首页</a>
@@ -251,10 +251,10 @@ tick();})();</script></head>
   <script src="js/battle-draw.js?v=vip3-day4b-20261222"></script>
   <script src="js/duo-bond.js?v=native-portrait-20261127"></script>
   <script src="js/ui.js?v=vip3-story6c-20261224"></script>
-  <script src="js/game.js?v=vip3-pace2-20261225"></script>
-<script src="js/vip-befriend.js?v=vip3-pace3-20261225"></script>
+  <script src="js/game.js?v=vip3-pace4-20261225"></script>
+<script src="js/vip-befriend.js?v=vip3-pace4-20261225"></script>
 <script src="js/vip-journal.js?v=vip3-day4c-20261222"></script>
-<script src="js/vip-story.js?v=vip3-pace-20261225"></script>
+<script src="js/vip-story.js?v=vip3-pace4-20261225"></script>
   <script src="js/main.js?v=vip3-firstplay-20261224"></script>
   <script src="js/gold-coins.js?v=gold-i18n-coordination-20261123-v2"></script>
   <!-- Morrow Wish bilingual display layer (ZH->EN); loads after game so it can translate rendered text. -->

@@ -351,6 +351,16 @@ function fishChip(b){
   bar.appendChild(steer);
  }
  if(steer){const hide=!want&&!steerRead;if(steer.hidden&&!hide)steer._shownAt=steerNow;steer.hidden=hide;}
+ // Scorer B at aa40dfaba (the steer left after 0.06-2.37 s in auto fights): a battle notice used to hide it at once
+ // (style.css: a notice takes the steer line's place). Now the steer keeps its reading time first (.bs-reading: a notice
+ // waits, a ⚠️ shows beside it), and a steer that comes back after a notice or the befriend card covered it starts a
+ // new reading time.
+ if(steer){const need=window.Game?.readMs?.(steer.textContent)||2500;
+  const covered=!steer.hidden&&(!!document.querySelector?.('#cb-befriend')||(!!document.querySelector?.('#toasts .toast-battle')&&!steer.classList?.contains?.('bs-reading')));
+  if(steer._covered&&!covered&&!steer.hidden)steer._shownAt=steerNow;
+  steer._covered=covered;
+  const reading=!steer.hidden&&!covered&&steerNow-(steer._shownAt||0)<need;
+  steer.classList?.toggle?.('bs-reading',reading);steer._readEnd=reading?(steer._shownAt||0)+need:0;}
  layoutHud(b,bar,chip,steer);
 }
 // Both sit in the free space of the top HUD (fit probe at 390: the party cards, the Ultimate meter and the Duo panel

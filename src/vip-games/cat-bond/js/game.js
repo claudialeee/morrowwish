@@ -2310,7 +2310,8 @@ class Game {
   scheduleToastFlush(){
     if(!(this._toastQ||[]).length)return;
     const wrap=document.getElementById('toasts'),slot=document.querySelector('#panel.open .card > .card-toast');
-    const ends=[...this.liveToasts(wrap),...(slot?[slot]:[])].map(t=>t._minEnd||0).filter(t=>t>performance.now());
+    const steer=document.getElementById('battle-steer');
+    const ends=[...this.liveToasts(wrap),...(slot?[slot]:[])].map(t=>t._minEnd||0).concat(steer?._readEnd||0).filter(t=>t>performance.now());
     const wait=Math.max(60,(ends.length?Math.min(...ends):performance.now())-performance.now()+40);
     clearTimeout(this._toastQT);this._toastQT=setTimeout(()=>this.flushToasts(),wait);
   }
@@ -2340,6 +2341,10 @@ class Game {
     const message=localized
       ?String(currentLocale()==='zh'?(msg.zh??msg.en??''):(msg.en??msg.zh??''))
       :String(msg);
+    // Scorer B at aa40dfaba: on an en page a zh source line is shown in English (i18n), so its reading time is the
+    // English one ("The wild cat is charging a big move!" needs 3.67 s, not the 2.5 s of 「野猫在蓄力大招！」).
+    const shownText=!localized&&currentLocale()==='en'&&window.CatBondI18n?.toEnglish?String(window.CatBondI18n.toEnglish(message)||message):message;
+    const readMs=Game.readMs(shownText);
     if(battle){
       // Ordinary attack/skill/chain messages have their own animations and
       // counters. Repeating each name as a toast hid the cats and hit points.
@@ -2355,7 +2360,9 @@ class Game {
       if(live.some(t=>t._src!=null&&this.toastKey(t._src)===key))return;
       // A ⚠️ telegraph never waits (it must show before its hit): beside the line on screen, or in place of the oldest
       // line that is not a telegraph when two are up.
-      if(live.length){if(/⚠/.test(message)){if(live.length>=2)(live.find(t=>!/⚠/.test(t._srcText||''))||live[0]).remove();}else return this.queueToast(msg,true,!!fromQueue);}
+      // The mood steer line inside its reading time counts as a line on screen too (scorer B at aa40dfaba).
+      const steerEl=document.getElementById('battle-steer'),steerReading=!!steerEl&&!steerEl.hidden&&!!steerEl.classList?.contains('bs-reading');
+      if(live.length||steerReading){if(/⚠/.test(message)){if(live.length&&live.length+(steerReading?1:0)>=2)(live.find(t=>!/⚠/.test(t._srcText||''))||live[0]).remove();}else return this.queueToast(msg,true,!!fromQueue);}
       else wrap.replaceChildren(); // never stack battle text across the battlefield
       this._lastCombatNoticeAt=now;
     }
@@ -2383,14 +2390,14 @@ class Game {
         if(slot&&(slot._minEnd||0)>performance.now())return this.queueToast(msg,false,!!fromQueue);   // no cut before its reading time
         if(!slot){slot=document.createElement('div');slot.className='card-toast';slot.setAttribute('role','status');
           const close=card.querySelector(':scope > .card-close');close?close.after(slot):card.prepend(slot);}
-        slot.textContent=message;slot._src=msg;slot._minEnd=performance.now()+Game.readMs(message);clearTimeout(this._cardToastT);this._cardToastT=setTimeout(()=>{slot.remove();window.UI?.fitResultCard?.();},Game.readMs(message));   // A3 reading time   // refit from scratch once it goes
+        slot.textContent=message;slot._src=msg;slot._minEnd=performance.now()+readMs+300;clearTimeout(this._cardToastT);this._cardToastT=setTimeout(()=>{slot.remove();window.UI?.fitResultCard?.();},readMs+300);   // A3 reading time   // refit from scratch once it goes
         window.UI?.fitResultCard?.(true);   // C #021/#057: the toast takes room from the result card's body
         wrap.replaceChildren();return;}}
     // One toast at a time everywhere, and a repeat of the one on screen is dropped (stranger at 0546cf38: stacked hints).
     if(!battle){if(wrap.lastElementChild?.textContent===message)return;if(this.liveToasts(wrap).length)return this.queueToast(msg,false,!!fromQueue);wrap.replaceChildren();}
     // Never on top of the guide banner (stranger at fe2be84e: the two stacked at the top): sit just below it.
     if(!battle)for(const k of ['top','left','right','transform','width','max-height'])wrap.style.removeProperty(k);
-    el.textContent=message;el._src=msg;el._srcText=message;el._minEnd=performance.now()+Game.readMs(message);wrap.appendChild(el);
+    el.textContent=message;el._src=msg;el._srcText=message;el._minEnd=performance.now()+readMs+300;wrap.appendChild(el);
     if(!battle){this.placeYardToast(wrap);requestAnimationFrame(()=>this.placeYardToast(wrap));setTimeout(()=>this.placeYardToast(wrap),350);}
     if(battle)this.placeBattleToast(wrap);
     const long=battle&&this._battleToastLong;this._battleToastLong=false;
@@ -2398,13 +2405,20 @@ class Game {
     // max(2.5 s, 1 s + words/3 s) in en. A battle notice the next pick depends on (mood changed, not quite, flinched,
     // new move) does not time out while the fight runs: it stays its reading time and then until the player has acted
     // on it (a tap or key in the battle after it showed), the next battle notice replaces it, or the fight ends.
-    if(long){el.dataset.untilActed='1';const t0=performance.now(),need=Game.readMs(message);let acted=false;
+    if(long){el.dataset.untilActed='1';const t0=performance.now(),need=readMs+300;let acted=false;
       const act=()=>{if(performance.now()-t0>500)acted=true;};document.addEventListener('pointerdown',act,true);document.addEventListener('keydown',act,true);
       const gone=()=>{if(!el.isConnected||this.scene!=='battle'||(acted&&performance.now()-t0>=need)){el.remove();document.removeEventListener('pointerdown',act,true);document.removeEventListener('keydown',act,true);return;}setTimeout(gone,250);};
       setTimeout(gone,need);return;}
-    const ms=Game.readMs(message);
-    setTimeout(()=>{if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},ms-400);
-    setTimeout(()=>el.remove(),ms);
+    // Scorer B at aa40dfaba (2.18-2.44 s for 2.5-3.67 s lines): the reading time counts only while the notice is on screen
+    // (not under the befriend card, not inside a scene change), the 0.3 s fade-in is added to it, and the 0.4 s fade-out
+    // comes after it. _minEnd moves with it, so the queue waits for the real end.
+    const need=readMs+300,born=performance.now();let shown=0,last=born;
+    const onScreen=()=>{try{return el.checkVisibility?el.checkVisibility({opacityProperty:true,visibilityProperty:true}):true;}catch(_){return true;}};
+    const step=()=>{if(!el.isConnected)return;const now=performance.now();if(onScreen())shown+=now-last;last=now;el._minEnd=now+Math.max(0,need-shown);
+      if(now-born>need+6000){el.remove();return;}   // hidden that long (the scene moved on): it no longer holds the queue
+      if(shown>=need){el.style.transition='opacity .4s';el.style.opacity='0';setTimeout(()=>el.remove(),420);return;}
+      setTimeout(step,100);};
+    setTimeout(step,100);
   }
 }
 

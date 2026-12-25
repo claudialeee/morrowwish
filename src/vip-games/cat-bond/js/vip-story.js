@@ -1887,7 +1887,11 @@ function letterState(){
  const done=!!def&&(def.kind==='fight'?battles()>l.start.battles:(S().catchCount|0)>l.start.catch);
  return {idx,def,done,claimed:!!l.claimed,all};
 }
+// Scorer B at aa40dfaba (zh 390 late run: a letter opened from the Story panel during a fight was hidden after 0.2-0.67 s,
+// because a card never shows over a fight, A4): the letter button is not offered while a fight runs.
+function inFight(){const g=game();return !!(g&&(g.battle||g.scene==='battle'));}
 function claimLetter(){
+ if(inFight())return;
  const st=letterState();if(!st||!st.def||!st.done||st.claimed)return;
  const v=V();v.letters.claimed=true;const s=S();s.fish=(s.fish|0)+LETTER_FISH;
  const t=L(st.def);
@@ -1965,7 +1969,7 @@ function openStory(){
   return '<li class="'+(done?'done':open?'now':'locked')+'"><b>'+st+' '+esc(L(c).name)+'</b><span>'+(open||n===cur?esc(L(c).want):(E?'Locked: finish the chapter before it':'未解锁：先读完上一章'))+'</span></li>';}).join('');
  const ends=['B','A','C'].map(e=>{const got=v.endings?.[e];return '<li class="'+(got?'done':'locked')+'"><b>'+(got?'✓ '+esc(L(TEXT.endings[e]).title):'🔒 ？？？')+'</b></li>';}).join('');
  const st=letterState();
- const letter=st?.all?'<p>'+esc(letterLine())+'</p>':'<p>'+esc(letterLine())+'</p>'+(st?.done&&!st.claimed?'<button type="button" class="btn gold" id="cbs-open-letter">'+(E?'Open today\'s letter 🐠+'+LETTER_FISH:'拆开今天的信 🐠+'+LETTER_FISH)+'</button>':'');
+ const letter=st?.all?'<p>'+esc(letterLine())+'</p>':'<p>'+esc(letterLine())+'</p>'+(st?.done&&!st.claimed&&!inFight()?'<button type="button" class="btn gold" id="cbs-open-letter">'+(E?'Open today\'s letter 🐠+'+LETTER_FISH:'拆开今天的信 🐠+'+LETTER_FISH)+'</button>':'');
  UI.panel('<span class="card-close">×</span><h2>📖 '+(E?'Story':'故事')+' <span class="tiny">VIP</span></h2>'+
   '<p class="sub">'+(E?'Cats in the yard: <b>'+k+'/'+GOAL+'</b> by mid-autumn, or the yard is sold. Kittens born in the warm nest count too.':'院里的猫：<b>'+k+'/'+GOAL+'</b> 种。中秋前住不满，院子就要卖掉。暖窝里生的小猫也算。')+'</p>'+
   '<section class="cbs-letters"><h3>'+(E?'Grandma\'s letters':'外婆的信')+' <span class="tiny">'+Math.min(TEXT.letters.length,(v.letters.opened|0)+(v.letters.claimed?1:0))+'/'+TEXT.letters.length+'</span></h3>'+letter+'</section>'+
@@ -1974,7 +1978,7 @@ function openStory(){
     return '<li class="'+(got?'done':'locked')+'"><b>'+(got?'✓ '+esc(L(TEXT.lore[r]).title):'🔒 '+esc(place)+(E?': find the glowing ✨ thing on its map':'：去它的地图上找发光的 ✨'))+'</b></li>';}).join('')+'</ul></section>'+
   '<section class="cbs-chapters"><h3>'+(E?'Chapters':'章节')+'</h3><ol>'+rows+'</ol></section>'+
   '<section class="cbs-endings"><h3>'+(E?'Endings':'结局')+'</h3><ul>'+ends+'</ul></section>');
- document.getElementById('cbs-open-letter')?.addEventListener('click',()=>{UI.closeAll?.();claimLetter();});
+ document.getElementById('cbs-open-letter')?.addEventListener('click',()=>{if(inFight())return;UI.closeAll?.();claimLetter();});
 }
 function save(){if(!window.__CAT_BOND_STARTED__)return;try{window.State?.save?.();}catch(e){}}
 function refreshAll(){try{titleBlock();pill();}catch(e){}}
