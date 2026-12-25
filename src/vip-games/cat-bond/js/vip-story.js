@@ -1808,11 +1808,19 @@ function showCard(b,opts={}){
  // for #panel; calm() and flush() wait for the cat to stand still before a card shows.)
  const bd=document.createElement('div');bd.className='cbs-backdrop';bd.appendChild(el);
  (document.getElementById('stage')||document.body).appendChild(bd);
- el.querySelector('.cbs-ok')?.addEventListener('click',()=>{closeCard();opts.done?.();});
- el.querySelectorAll('[data-pick]').forEach(btn=>btn.addEventListener('click',()=>{closeCard();opts.done?.(btn.dataset.pick);}));
+ // Human pace A2: a tap in the first 0.5 s after the card shows does not close it (a tap meant for the game).
+ // C4: on a card with one Continue button, a tap anywhere on the card or its backdrop continues (no extra confirm);
+ // a card with a choice waits for a choice button.
+ const shownAt=Date.now(),early=()=>Date.now()-shownAt<CARD_GUARD_MS;
+ const ok=()=>{if(early()||card!==bd)return;closeCard();opts.done?.();};
+ el.querySelector('.cbs-ok')?.addEventListener('click',e=>{e.stopPropagation();ok();});
+ if(!opts.choice)bd.addEventListener('click',ok);
+ el.querySelectorAll('[data-pick]').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();if(early()||card!==bd)return;closeCard();opts.done?.(btn.dataset.pick);}));
  card=bd;
 }
-function closeCard(){card?.remove();card=null;}
+// Human pace A2/A5: the tap guard on a new card, and the quiet gap after a card or result panel closes before the next card.
+const CARD_GUARD_MS=500,CARD_GAP_MS=600;let lastClose=0;
+function closeCard(){if(card)lastClose=Date.now();card?.remove();card=null;}
 function chapterName(ch){const c=TEXT.chapters.find(x=>x.id===ch);return c?L(c).name:'';}
 // The card for a beat after the save's own variants (key cat already home, the chapter-2 slip in chapter 4).
 function beatFor(id){
@@ -1986,7 +1994,7 @@ function hintFor(ch,i){let h=TEXT.hints[ch][i];const k=keyNew(ch)&&TEXT.hintFoun
  const swap=(b,kk)=>({...b,...(kk.title?{title:kk.title}:{}),...(kk.next?{next:kk.next}:{}),lines:b.lines.map((l,j)=>kk.lines&&kk.lines[j]?{...l,text:kk.lines[j]}:l)});
  return {...h,zh:swap(h.zh,k.zh),en:swap(h.en,k.en)};}
 function showHint(ch,i,chain){const v=V(),k=ch+'_'+i;v.hint=v.hint||{};v.hint[k]=Date.now();
- showCard(hintFor(ch,i),{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();if(chain){flushPos=null;flush();}}});save();}
+ showCard(hintFor(ch,i),{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();if(chain)setTimeout(()=>{flushPos=null;flush();},CARD_GAP_MS+50);}});save();}
 // A chapter that ends before its clue cards were seen (the key cat befriended right after the reveal) plays the unseen
 // clue cards first, one per card, then the end card. The key cat is never held back, so no chapter can stall.
 function cluesFirst(id){
@@ -2044,6 +2052,7 @@ let flushPos=null;
 const mapPos=()=>{const g=game(),w=g&&g.scene==='map'&&window.WorldMap?.view;return w?{x:w.px,y:w.py}:null;};
 function flush(){
  const g=game(),v=V();if(!g||!v||card||document.hidden||g.battle||(g.scene!=='yard'&&g.scene!=='map'))return null;
+ if(Date.now()-lastClose<CARD_GAP_MS)return null;   // A5: at least 0.6 s of quiet after a card or result closes
  const intro=document.getElementById('intro');if(intro&&!intro.classList.contains('hide'))return null;
  if(document.querySelector('#panel.open,#cb-befriend'))return null;
  // Supervisor (story-6 r2): never show a card mid-walk, the walk can end in an encounter under the card (calm()'s rule).
@@ -2063,8 +2072,11 @@ function watchResult(){
  let result=false;
  const tryFlush=last=>{if(!result||panel.classList.contains('open'))return;const r=flush();if(r===true||(last&&r===false))result=false;};
  let wasOpen=false;
- new MutationObserver(()=>{if(panel.classList.contains('open')){wasOpen=true;if(panel.querySelector('#cr-ok,#battle-recovery-ok'))result=true;}
-  else if(wasOpen){wasOpen=false;if(!result)return;flushPos=mapPos();tryFlush(false);if(result){setTimeout(()=>tryFlush(false),400);setTimeout(()=>tryFlush(false),1200);setTimeout(()=>tryFlush(true),2500);}}})
+ // Human pace A2: a result card's buttons ignore taps in its first 0.5 s (the last battle tap must not close it unread).
+ let resBtn=null,resAt=0;
+ panel.addEventListener('click',e=>{if(Date.now()-resAt<CARD_GUARD_MS&&e.target?.closest?.('button')){e.preventDefault();e.stopImmediatePropagation();}},true);
+ new MutationObserver(()=>{if(panel.classList.contains('open')){wasOpen=true;const rb=panel.querySelector('#cr-ok,#battle-recovery-ok');if(rb){result=true;if(rb!==resBtn){resBtn=rb;resAt=Date.now();}}}
+  else if(wasOpen){wasOpen=false;lastClose=Date.now();if(!result)return;flushPos=mapPos();if(result){setTimeout(()=>tryFlush(false),CARD_GAP_MS+50);setTimeout(()=>tryFlush(false),1200);setTimeout(()=>tryFlush(true),2500);}}})
   .observe(panel,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
 }
 const style=document.createElement('style');

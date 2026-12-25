@@ -46,7 +46,7 @@ ok(/#cr-ok,#battle-recovery-ok/.test(src), 'a due beat shows when a win, loss or
 { const bad = []; const walk = (o, at) => { if (Array.isArray(o)) o.forEach((x, i) => walk(x, at + '[' + i + ']')); else if (o && typeof o === 'object') { if (typeof o.who === 'string' && o.who && typeof o.text === 'string' && o.text.startsWith(o.who)) bad.push(at); for (const k of Object.keys(o)) walk(o[k], at + '.' + k); } };
   walk(T, 'T'); ok(bad.length === 0 && T.hints.c2[2].zh.lines[0].who === '' && T.hints.c2[2].en.lines[0].who === '', 'no narration line wears a speaker tag: ' + bad.join(', ')); }
 // Director run 3 #8: the watch stays armed past a blocked flush (the new-friend chain) and retries on later closes.
-ok(/const tryFlush=last=>\{if\(!result\|\|panel\.classList\.contains\('open'\)\)return;const r=flush\(\);if\(r===true\|\|\(last&&r===false\)\)result=false;\};/.test(src) && /setTimeout\(\(\)=>tryFlush\(false\),400\);setTimeout\(\(\)=>tryFlush\(false\),1200\);setTimeout\(\(\)=>tryFlush\(true\),2500\)/.test(src) && /if\(document\.querySelector\('#panel\.open,#cb-befriend'\)\)return null;/.test(src), 'a blocked flush keeps the result watch armed and retries');
+ok(/const tryFlush=last=>\{if\(!result\|\|panel\.classList\.contains\('open'\)\)return;const r=flush\(\);if\(r===true\|\|\(last&&r===false\)\)result=false;\};/.test(src) && /setTimeout\(\(\)=>tryFlush\(false\),CARD_GAP_MS\+50\);setTimeout\(\(\)=>tryFlush\(false\),1200\);setTimeout\(\(\)=>tryFlush\(true\),2500\)/.test(src) && /if\(document\.querySelector\('#panel\.open,#cb-befriend'\)\)return null;/.test(src), 'a blocked flush keeps the result watch armed and retries');
 ok(/isSlip\?TEXT\.choice2/.test(src) && /id==='c4_reveal'&&v\.slip/.test(src), 'the chapter-2 choice is asked and echoed in chapter 4');
 
 T.letters.forEach((l, i) => ok(['befriend', 'fight'].includes(l.kind) && l.zh.body && l.zh.task && l.en.body && l.en.task, 'letter ' + (i + 1) + ' has a body, a task and a kind'));
@@ -188,8 +188,8 @@ if (API) {
     && /if\(id==='c1_note'&&TEXT\.play&&!v\.seen\.c1_play\)v\.playDue=1;/.test(src) && /if\(id==='c1_note'\)showPlay\(\);/.test(src) && /calmFor\+=dt;if\(calmFor<1\.2\)return;\s*if\(showPlay\(\)\)\{calmFor=0;return;\}/.test(src)
     && !ORDER.includes('c1_play'), 'c1_play shows once, right after the c1_note card (or at the next calm moment after a reload under c1_note), as a 提示/Tips card that is not a story beat');
   ok(/let flushPos=null;\s*const mapPos=\(\)=>\{const g=game\(\),w=g&&g\.scene==='map'&&window\.WorldMap\?\.view;return w\?\{x:w\.px,y:w\.py\}:null;\};\s*function flush\(\)\{/.test(src) && /function flush\(\)\{[\s\S]{0,700}if\(g\.scene==='map'\)\{const w=window\.WorldMap\?\.view;if\(!w\|\|w\.target\)return null;[\s\S]{0,160}if\(moved\)return null;\}/.test(src)
-    && /else if\(wasOpen\)\{wasOpen=false;if\(!result\)return;flushPos=mapPos\(\);tryFlush\(false\);/.test(src), 'the result-card flush never shows a card while the cat walks (a target, or moved since the close or the last try)');
-  ok(/if\(chain\)\{flushPos=null;flush\(\);\}/.test(src), 'a clue chain shows its next card right after 继续 (no stale walk position from an earlier try)');
+    && /else if\(wasOpen\)\{wasOpen=false;lastClose=Date\.now\(\);if\(!result\)return;flushPos=mapPos\(\);if\(result\)\{setTimeout\(\(\)=>tryFlush\(false\),CARD_GAP_MS\+50\);/.test(src), 'the result-card flush never shows a card while the cat walks (a target, or moved since the close or the last try)');
+  ok(/if\(chain\)setTimeout\(\(\)=>\{flushPos=null;flush\(\);\},CARD_GAP_MS\+50\)/.test(src), 'a clue chain shows its next card 0.65 s after 继续 (human pace A5 gap; no stale walk position from an earlier try)');
   ok(/yard/.test(T.beats.c1_open.en.lines[0].text) && !/buys it/.test(T.beats.c1_open.en.lines[0].text), 'c1_open en line 1 names the yard');
   ok(/hide\(intro\.querySelector\(':scope > p:not\(\[id\]\)'\),true\)/.test(tb), 'the title paragraph is gone');
   const main = fs.readFileSync(path.join(dir, 'js/main.js'), 'utf8');
@@ -199,7 +199,7 @@ if (API) {
   ok(/@media \(min-width:701px\) and \(min-height:531px\) and \(pointer:fine\)\{\s*html:not\(\.cb-cg\) #battle-ui \.move-bar \.move\{width:auto;min-width:62px\}\s*html:not\(\.cb-cg\) #battle-ui \.move-bar \.move \.mv-name\{width:auto!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important/.test(css), 'desktop skill buttons grow to their whole name (scorer C: "Emb…" at en 1280)');
   const uiJs = fs.readFileSync(path.join(dir, 'js/ui.js'), 'utf8'), gameJs = fs.readFileSync(path.join(dir, 'js/game.js'), 'utf8');
   ok(/this\.game\.battle\.vipGaveUp = true; this\.game\.battle\.finish\(false\);/.test(uiJs) && /battle\?\.vipGaveUp\?\(exploring\?\(en\?"You stepped back\. It's still watching you\.":'你先撤了，它还在原地看着你。'\)\s*:\(en\?'You stepped back\. It slipped away\. Tap 🌿 to look for another cat\.':'你先撤了。它溜回草丛深处了，点 🌿 再找一只吧。'\)\)/.test(uiJs)
-    && /else if\(b\.vipGaveUp\)\{[^}]*\n\s*(?:if\(!cardSays\))?this\.toast\(backToMap\?\(zh\?'🏳️ 你先撤了，它还在原地看着你。'[^\n]*\n\s*:\(zh\?'🏳️ 你先撤了。它溜回草丛深处了，点 🌿 再找一只吧。'/.test(gameJs) && /js\/ui\.js\?v=vip3-story6c-20261224/.test(html) && /js\/game\.js\?v=vip3-story6e-20261224/.test(html),
+    && /else if\(b\.vipGaveUp\)\{[^}]*\n\s*(?:if\(!cardSays\))?this\.toast\(backToMap\?\(zh\?'🏳️ 你先撤了，它还在原地看着你。'[^\n]*\n\s*:\(zh\?'🏳️ 你先撤了。它溜回草丛深处了，点 🌿 再找一只吧。'/.test(gameJs) && /js\/ui\.js\?v=vip3-story6c-20261224/.test(html) && /js\/game\.js\?v=vip3-pace-20261225/.test(html),
     '🏳️ give-up says the player stepped back, not that the cat ran off (director run 4 #3c): on the map it stays, in the yard it is gone (supervisor 6c r1); a wipe keeps its line');
   ok(/@media \(pointer:coarse\) and \(orientation:portrait\) and \(min-width:701px\),\(pointer:coarse\) and \(orientation:landscape\) and \(min-height:531px\)\{\s*#stage #battle-ui \.move-bar \.move:not\(#mv-lock\) \.mv-k\{display:none!important\}\s*#stage #battle-ui \.move-bar \.move \.mv-name\{\s*white-space:normal!important;text-overflow:clip!important/.test(css),
     'touch tablets get the two-line skill names too (scorer C at 6b: "Emb…" on a 1280 touch screen)');
@@ -220,7 +220,7 @@ if (API) {
   ok(/"韧性": "Poise",/.test(fs.readFileSync(path.join(dir, 'js/i18n.js'), 'utf8')), 'the arena word under the cat reads Poise in en, the word the HUD and its gloss use');
   ok(/function glossLine\(b\)/.test(bf) && /catches\(\)<=1/.test(bf) && /'：打空就能交朋友'/.test(bf) && /'：打破它会虚弱'/.test(bf) && /': 0 = befriend'/.test(bf) && /': 0 = stagger'/.test(bf) && /glossLine\(this\);/.test(bf)
     && /#battle-spirit-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css) && /#battle-poise-label\[data-gloss\]::after\{content:attr\(data-gloss\)/.test(css), 'fights 1-2 gloss 斗志 and 韧性 on their labels');
-  ok(/css\/style\.css\?v=vip3-tablet-icons-20261224/.test(html) && /vip-befriend\.js\?v=vip3-story6b-20261224/.test(html) && /vip-story\.js\?v=vip3-story6b-20261224/.test(html) && /i18n\.js\?v=vip3-story6b-20261224/.test(html) && /main\.js\?v=vip3-firstplay-20261224/.test(html), "story-6 and first-play cache tags");
+  ok(/css\/style\.css\?v=vip3-pace-20261225/.test(html) && /vip-befriend\.js\?v=vip3-pace-20261225/.test(html) && /vip-story\.js\?v=vip3-pace-20261225/.test(html) && /i18n\.js\?v=vip3-story6b-20261224/.test(html) && /main\.js\?v=vip3-firstplay-20261224/.test(html), "story-6 and first-play cache tags");
 }
 if (fail) { console.error(fail + ' story check(s) failed'); process.exit(1); }
 console.log('cat-bond vip story: ok');
