@@ -1670,8 +1670,9 @@ class Game {
       poiseTrack.setAttribute('aria-valuenow',String(Math.round(percentage)));
       poiseTrack.classList.toggle('is-staggered',!!b.staggerShown(enemy));
       /* scorer B pace r1 (A3): a label state the player did not cause (recovering, back to poise) waits until the shown one has had its reading time; a stagger or guard break the player caused shows at once */
-      if(poiseLabel.textContent!==label){const P=window.SBPace,now=performance.now(),own=b.staggerShown(enemy)||(enemy&&current<=0);
-        if(own||!P?.rt||!poiseLabel._sbAt||now-poiseLabel._sbAt>=P.rt(poiseLabel.textContent)){poiseLabel.textContent=label;poiseLabel._sbAt=now;}}
+      if(poiseLabel.textContent!==label){const P=window.SBPace,now=performance.now(),gloss=poiseLabel._sbGloss;
+        /* supervisor r2 #6: only the POISE teaching gloss is held; a state that has really changed (stagger over, recovering) shows at once, never a false state */
+        if(!gloss||!P?.rt||now-poiseLabel._sbAt>=P.rt(poiseLabel.textContent)||b.staggerShown(enemy)||(enemy&&current<=0)){poiseLabel.textContent=label;poiseLabel._sbAt=now;poiseLabel._sbGloss=status===(en?'POISE':'韧性');}}
     }
     document.getElementById('ult-bar').style.width = b.ult + '%';
     document.getElementById('ult-btn').classList.toggle('ready',b.canUltimate()&&!b.coach&&!b._vipLungeOpen);/* director 17686126 #3: no Ultimate-ready pulse before the lessons end */
