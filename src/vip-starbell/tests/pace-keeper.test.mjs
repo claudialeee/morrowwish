@@ -116,7 +116,8 @@ check('T20j (PA ruling): a state slot is never logged short; carryNow carries a 
 check('T20k (scan r5: a line cut at battle end 163 ms before its carry; toast + carry + win card): every end-of-battle path carries first, and a post-fight toast waits for the carry',()=>{
   for(const [name,src,re] of [['regional',rc,/GP\.endBattle=function\(\)\{\s*window\.SBPace\?\.carryNow\?\.\(\);/],['finale',fin,/GP\.endBattle=function\(\)\{\s*window\.SBPace\?\.carryNow\?\.\(\);/],['forge',forge,/GP\.endBattle=function\(\)\{\s*window\.SBPace\?\.carryNow\?\.\(\);/],['base',gj,/endBattle\(\) \{\s*const b = this\.battle;\s*if \(!b\) return;\s*window\.SBPace\?\.carryNow\?\.\(\);/]])
     assert.match(src,re,name+' endBattle carries every owed line before it removes anything');
-  assert.match(gj,/const battle=this\.scene==='battle'&&!this\.battle\?\.done;/,'a toast raised after the fight is not a fight notice');
+  assert.match(gj,/const post=battle&&!!this\.battle\?\.done&&!\/⚠\|危险\|\[Dd\]anger\|重击\|\[Hh\]eavy\|蓄力\|\[Cc\]harg\/\.test\(message\);\n    const item=\{msg,localized,message,battle:battle&&!post,/,'a non-warning toast raised after the fight is not a fight notice; a warning stays one (dropped with the fight scene)');
+  {const w=world();const t=w.mk('div');w.wrap.appendChild(t);t.textContent='+2 铃音';w.P.keep(t,{slot:'toast'});w.fake.advance(500);w.P.carryNow();assert.deepEqual(w.carried(),[],'carryNow never copies a toast (it stays on screen)');}
   assert.match(gj,/if\(!danger\(item\)&&this\.scene==='battle'&&this\.battle\?\.done\)return later\(250\);/,'the pump holds it while the battle end runs');
   const w=world();const d=w.mk('div');w.body.appendChild(d);d.textContent='它累坏了：打倒它！';w.P.keep(d,{slot:'pline'});w.fake.advance(1200);w.P.carryNow();d.remove();w.fake.advance(60);
   assert.deepEqual(w.carried(),['它累坏了：打倒它！'],'removed right after carryNow: one copy, no gap');assert.ok(!w.P.textLog().some(r=>r.short),'not logged short');

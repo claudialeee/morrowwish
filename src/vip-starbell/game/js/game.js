@@ -2034,7 +2034,7 @@ class Game {
       if(active==='zh'||active==='en')return active;
       return (document.documentElement.lang||'en').toLowerCase().startsWith('zh')?'zh':'en';
     };
-    const battle=this.scene==='battle'&&!this.battle?.done;/* pace r5 (scan A6: toast + carried line + win card): a toast raised once the fight is over (reward, chimes) is not a fight notice; it queues, waits for any carried line and survives the scene change */
+    const battle=this.scene==='battle';
     /* starbell-10 (scorer B 9d en 054, D5): one banner at a time; while the lunge warning is up no toast is drawn over it */if(battle&&this.battle?._vipLungeOpen){this.battle._sbHeldToast=msg;return;}/* starbell-10c item 4: held, shown when the banner closes */
     const message=localized
       ?String(currentLocale()==='zh'?(msg.zh??msg.en??''):(msg.en??msg.zh??''))
@@ -2054,7 +2054,9 @@ class Game {
     /* human pace (SPEC A3 A5 A6): one toast at a time, each shown for its reading time in the current language; a newer
        toast waits its turn instead of cutting the shown one, and nothing shows in the first 0.6 s after a dialogue closes */
     const q=this._paceToastQ||(this._paceToastQ=[]);
-    const item={msg,localized,message,battle,at:performance.now()};
+    /* pace r5 (scan A6: toast + carried line + win card): a toast raised once the fight is over (reward, chimes) is not a fight notice: it queues, waits for any carried line and survives the scene change. A warning raised then stays a fight notice (review r5 #1: dropped when the fight scene goes) */
+    const post=battle&&!!this.battle?.done&&!/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(message);
+    const item={msg,localized,message,battle:battle&&!post,at:performance.now()};
     /* review C2-4: an attack warning goes ahead of queued routine toasts (after any earlier warning), so it shows while it is still true; the 1.5 s age drop in the pump keeps a late one off screen */
     if(/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(message)){let i=0;while(i<q.length&&/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(q[i].message))i++;q.splice(i,0,item);}
     else q.push(item);
