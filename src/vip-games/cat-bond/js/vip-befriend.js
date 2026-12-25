@@ -133,7 +133,7 @@ P.dodge=function(f,...a){const me=this.me?.(),who=f||me,before=this.perfectDodge
  // Plan rev 5 §1 move 2 (copy only): a dodge at a 「！」 is graded with a word over my cat, the same frame. 「刚好！」 is
  // the cue's last 0.25 s before the swipe lands (or the telegraph fires); any other counted dodge is 「闪开了」.
  // battle.js's own 完美闪避 (a shot within 40 px) keeps its line, so no second word is drawn over it.
- const left=threat?Math.min(...(this.enemies||[]).filter(e=>this.warnCue(e,who)).map(e=>e.telegraph>0?e.telegraph:e.swipeCd)):null;
+ const left=threat?Math.min(...(this.enemies||[]).filter(e=>this.warnCue(e,who)).map(e=>e.telegraph>0?e.telegraph:e._windT>0?e._windT:e.swipeCd)):null;
  const r=dodge?dodge.call(this,f,...a):false;
  if(r!==false&&threat&&(this.perfectDodges||0)===before){const best=left<=.25;this._dodgeWord=best?'best':'ok';
   this.vfx?.text?.(who.x,who.y-66,best?(en()?'Perfect!':'刚好！'):(en()?'Dodged':'闪开了'),best?'#ffd65c':'#bfe8ff',best?20:16);}

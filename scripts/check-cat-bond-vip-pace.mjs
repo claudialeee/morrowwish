@@ -70,6 +70,13 @@ ok(/panel\.addEventListener\('click',e=>\{if\(Date\.now\(\)-resAt<CARD_GUARD_MS/
 ok(/const storyOpen = !!document\.querySelector\('\.cbs-backdrop'\);\n\s*if \(!panelOpen && !storyOpen\) WorldMap\.update\(dt\);/.test(game), 'A4: the overworld pauses while a story card shows');
 ok(/function flush\(\)\{\n const g=game\(\),v=V\(\);if\(!g\|\|!v\|\|card\|\|document\.hidden\|\|g\.battle/.test(story), 'A4: no story card during a fight');
 
+// ---- C2 (PA ruling 12-25): a rotation skill and a basic shot wind up >= 1 s under the 「！」 before they fire ----
+ok(/const ENEMY_WIND_S = 1\.05;/.test(battle) && /e\.telegraph > 0 \|\| e\._windT > 0 \|\|/.test(battle), 'C2: an enemy wind-up (1.05 s) shows the 「！」 at any distance (warnCue)');
+ok(/if \(windDone !== s\) \{ if \(!windOk\) break; e\._windT = ENEMY_WIND_S; e\._windKind = s; return; \}[^\n]*\n\s*this\.castEnemySkill\(e, me, sk\);/.test(battle), 'C2: a rotation skill is cast only after its wind-up');
+ok(/const windOk = !cueNow && !clawSoon && this\.t - \(e\._cueOffT \?\? -99\) >= 1\.0;/.test(battle), 'C2: one 「！」 at a time: no wind-up while a claw cue is up or due, and 1 s after any cue (each cue is its own read)');
+ok(/if \(e\.fireCd <= 0 && dist < 340 && windDone == null\) \{ if \(windOk\) \{ e\._windT = ENEMY_WIND_S; e\._windKind = 'shot'; \} return; \}/.test(battle) && /if \(e\.fireCd <= 0 && dist < 340 && windDone === 'shot'\) \{/.test(battle), 'C2: a basic shot fires only after its wind-up');
+ok(/if \(e\._windT > 0\) return;/.test(battle) && /if \(e\._windT > 0\) e\._windT = Math\.max\(0, e\._windT - dt\);/.test(battle) && /e\.telegraph = 0; e\._windT = 0; e\._windKind = null; \}/.test(battle), 'C2: nothing fires during a wind-up (counted down every frame); a coach hold or a freeze drops it');
+
 // ---- Touch fix (scorer C at cfb481ccf): zh 锁定 rendered at 10 px at 320/360/390; every phone skill name is >= 11 px ----
 const css = REF ? execFileSync('git', ['show', REF + ':src/vip-games/cat-bond/css/style.css'], { encoding: 'utf8', maxBuffer: 1 << 26 }) : fs.readFileSync('src/vip-games/cat-bond/css/style.css', 'utf8');
 ok(/for\(const n of document\.querySelectorAll\('#battle-ui \.move-bar \.move:not\(#mv-lock\) \.mv-name'\)\)/.test(game), 'Touch: fitSkillNames never steps the Lock name (锁定) below the CSS 11 px');
