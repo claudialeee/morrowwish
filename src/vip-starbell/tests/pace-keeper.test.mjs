@@ -4,12 +4,13 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';import {fileURLToPath} from 'node:url';
 const game=new URL('../game/',import.meta.url),read=rel=>fs.readFileSync(fileURLToPath(new URL(rel,game)),'utf8');
 let n=0;const fails=[];const check=(name,fn)=>{try{fn();n++;}catch(e){fails.push(name+': '+e.message.split('\n')[0]);}};
-const gj=read('js/game.js'),rc=read('js/resonance/regional-combat.mjs'),fin=read('js/resonance/finale-combat.mjs'),forge=read('js/resonance/forge-combat-runtime.mjs');
+const nw=read('js/resonance/npc-world.mjs'),gj=read('js/game.js'),rc=read('js/resonance/regional-combat.mjs'),fin=read('js/resonance/finale-combat.mjs'),forge=read('js/resonance/forge-combat-runtime.mjs');
 
 // A fake page: timers run when the test advances time; elements can be hidden (a panel, a duel) or removed.
 function world(){
   let t=10000;const timers=[];const fake={now:()=>t,
     setTimeout(fn,ms){timers.push({at:t+Math.max(0,ms|0),fn});return timers.length;},clearTimeout(){},
+    jump(ms){t+=ms;},/* time passing inside one task: no timer runs */
     advance(ms){const end=t+ms;for(;;){timers.sort((a,b)=>a.at-b.at);const x=timers[0];if(!x||x.at>end)break;timers.shift();t=x.at;x.fn();}t=end;}};
   const mk=tag=>{const el={tag,nodeType:1,children:[],style:{},dataset:{},className:'',_t:'',isConnected:false,parentElement:null,hiddenBy:null,
     get textContent(){return this._t;},set textContent(v){this._t=String(v);},
@@ -44,10 +45,10 @@ check('T20a: every timed text slot goes through the one keeper (toast, centre li
   assert.match(rc,/a\.textContent=tr\(DODGED\);window\.SBPace\?\.keep\?\.\(a,\{slot:"lunge"\}\)/,'Dodged');
   assert.match(rc,/P\?\.keep\?\.\(a,\{slot:"lunge",prompt:true\}\)/,'lunge warning (a live prompt)');
   assert.match(fin,/function paceCast\(f,text,el\)\{if\(el&&text\)window\.SBPace\?\.keep\?\.\(el,\{slot:"finale"\}\)/,'finale warnings');assert.equal((fin.match(/paceCast\(f,warning\.textContent,warning\)/g)||[]).length,3);
-  assert.match(rc,/if\(sp\.textContent!==next&&!\(P\?\.left&&sp\.textContent&&P\.left\(sp\)>0\)\)sp\.textContent=next;if\(sp\.textContent\)P\?\.keep\?\.\(sp,\{slot:"castpanel"\}\);r\._sbPanelShows=sp\.textContent===next;/,'cast panel: a label is replaced only once read');
+  assert.match(rc,/if\(P\?\.label\)P\.label\(sp,next,\{slot:"castpanel"\}\);else sp\.textContent=next;r\._sbPanelShows=sp\.textContent===next;/,'cast panel: a label is replaced only once read');assert.match(gj,/window\.SBPace\.label\(poiseLabel,label,\{slot:'poise',hide:'pause',state:true/,'poise label (a state slot)');assert.match(forge,/window\.SBPace\.label\(objective,ft,\{slot:"forgeobj"\}\)/,'forge objective');
   assert.match(rc,/\{const sp=document\.querySelector\("#cb-region-combat span"\),P=window\.SBPace;if\(sp&&P\?\.left&&P\.shown\(sp\)&&P\.left\(sp\)>0\)return;\}\n   const t=target\(b\);/,'a new cast waits for the label on screen (only while it is shown: a hidden panel never stalls a fight)');assert.match(rc,/const before=r\.cast\.remaining;r\.cast\.remaining-=dt;/,'the cast clock itself is never held');assert.match(rc,/if\(r&&r\._sbPanelShows===false\)paintHud\(b\);/,'re-tried each frame (no stall)');
   assert.match(rc,/if\(r\.cast&&!r\.cast\._paced&&r\._sbPanelShows\)\{/,'the cast is stretched from when its warning shows');
-  assert.match(gj,/if\(!danger\(item\)&&document\.getElementById\('sb-carry'\)\?\.childElementCount\)return later\(250\);/,'a new toast waits for a carried line (two blocks at most)');assert.match(forge,/window\.SBPace\?\.keep\?\.\(objective,\{slot:"forgeobj"\}\)/,'forge objective');
+  assert.match(gj,/if\(!danger\(item\)&&document\.getElementById\('sb-carry'\)\?\.childElementCount\)return later\(250\);/,'a new toast waits for a carried line (two blocks at most)');
 });
 check('T20b (scorer B line 1, main path): the companion toast raised under the 迎战 panel starts its clock when it shows, so it gets its full reading time on screen',()=>{
   const w=world();const G=toaster(w,'map');w.wrap.hiddenBy='panel';G.toast(COMPANION);
@@ -98,5 +99,54 @@ check('T20h (review 2): a carried copy cut by new text is logged short; a HUD la
   const w=world();const el=w.mk('div');w.body.appendChild(el);el.textContent='铃声把它引来了！';w.P.keep(el,{slot:'pline'});w.fake.advance(800);el.hiddenBy='duel';w.fake.advance(100);assert.equal(w.carried().length,1);
   el.textContent='新的一句';w.fake.advance(100);const r=w.P.textLog().find(x=>x.text==='铃声把它引来了！');assert.ok(r&&r.short,'the cut copy shows in the log: '+JSON.stringify(r));
   const w2=world();const sp=w2.mk('span');w2.body.appendChild(sp);sp.textContent='星蚀幻灵 · 暗属性';w2.P.keep(sp,{slot:'castpanel'});w2.fake.advance(1000);sp.remove();w2.fake.advance(100);assert.deepEqual(w2.carried(),[],'no label copy over the win card');
+});
+check('T20i (checker B 390 zh, class: a state label flips as fast as the state): SBPace.label never lets a label flicker; a hidden label changes freely',()=>{
+  const w=world();const el=w.mk('span');w.body.appendChild(el);const L=t=>w.P.label(el,t,{slot:'poise',hide:'pause'});
+  const A='铃舌兽 · 虚弱',B='铃舌兽 · 韧性 · 打空它会虚弱';L(A);w.fake.advance(1700);
+  const flips=[];for(let t=0;t<6000;t+=50){L(t<100||t>=100&&t<150?B:(t<200?A:(t%900<450?B:A)));flips.push(el.textContent);w.fake.advance(50);}
+  const runs=[];let cur=null,n=0;for(const x of flips){if(x===cur)n++;else{if(cur!=null)runs.push([cur,n*50]);cur=x;n=1;}}
+  for(const [t,ms] of runs.slice(1))assert.ok(ms>=w.P.rt(t)-60,'shown '+ms+' ms: '+t);
+  assert.ok(!w.P.textLog(true).some(r=>r.short&&r.end!=='live'),'no short label in the log');
+  el.hiddenBy='bar';L(B);assert.equal(el.textContent,B,'hidden: changes at once');
+});
+check('T20j (PA ruling): a state slot is never logged short; carryNow carries a read-in-part line before a scene change hides it',()=>{
+  const w=world();const el=w.mk('span');w.body.appendChild(el);w.P.label(el,'铃舌兽 · 虚弱',{slot:'poise',state:true,now:true});w.fake.advance(300);w.P.label(el,'铃舌兽 · 韧性',{slot:'poise',state:true,now:true});w.fake.advance(100);
+  assert.ok(!w.P.textLog().some(r=>r.short),'state words follow the state');
+  const w2=world();const d=w2.mk('div');w2.body.appendChild(d);d.textContent='它累坏了：打倒它！';w2.P.keep(d,{slot:'pline'});w2.fake.advance(1000);w2.P.carryNow();assert.deepEqual(w2.carried(),['它累坏了：打倒它！'],'carried at once, no drop-out');
+});
+check('T20k (scan r5: a line cut at battle end 163 ms before its carry; toast + carry + win card): every end-of-battle path carries first, and a post-fight toast waits for the carry',()=>{
+  for(const [name,src,re] of [['regional',rc,/GP\.endBattle=function\(\)\{\s*window\.SBPace\?\.carryNow\?\.\(\);/],['finale',fin,/GP\.endBattle=function\(\)\{\s*window\.SBPace\?\.carryNow\?\.\(\);/],['forge',forge,/GP\.endBattle=function\(\)\{\s*window\.SBPace\?\.carryNow\?\.\(\);/],['base',gj,/endBattle\(\) \{\s*const b = this\.battle;\s*if \(!b\) return;\s*window\.SBPace\?\.carryNow\?\.\(\);/]])
+    assert.match(src,re,name+' endBattle carries every owed line before it removes anything');
+  assert.match(gj,/const post=battle&&!!this\.battle\?\.done&&!\/⚠\|危险\|\[Dd\]anger\|重击\|\[Hh\]eavy\|蓄力\|\[Cc\]harg\/\.test\(message\);\n    const item=\{msg,localized,message,battle:battle&&!post,/,'a non-warning toast raised after the fight is not a fight notice; a warning stays one (dropped with the fight scene)');
+  {const w=world();const t=w.mk('div');w.wrap.appendChild(t);t.textContent='+2 铃音';w.P.keep(t,{slot:'toast'});w.fake.advance(500);w.P.carryNow();assert.deepEqual(w.carried(),[],'carryNow never copies a toast (it stays on screen)');}
+  assert.match(gj,/if\(!danger\(item\)&&this\.scene==='battle'&&this\.battle\?\.done\)return later\(250\);/,'the pump holds it while the battle end runs');
+  const w=world();const d=w.mk('div');w.body.appendChild(d);d.textContent='它累坏了：打倒它！';w.P.keep(d,{slot:'pline'});w.fake.advance(1200);w.P.carryNow();d.remove();w.fake.advance(60);
+  assert.deepEqual(w.carried(),['它累坏了：打倒它！'],'removed right after carryNow: one copy, no gap');assert.ok(!w.P.textLog().some(r=>r.short),'not logged short');
+});
+check('T20l (scan r5 A1: the opening card stayed painted 0.7-1.4 s after Fight it): the card closes and the stage darkens in the tap task; the map is built after the next paint',()=>{
+  const fn=nw.slice(nw.indexOf('function fightFirstGo(){'),nw.indexOf('function openingEncounter('));
+  assert.ok(fn.indexOf('h.dataset.sbFightCurtain="1"')>=0,'curtain at once');
+  assert.match(fn,/requestAnimationFrame\(\(\)=>setTimeout\(go,0\)\);setTimeout\(go,250\);/,'map built after a paint, with a fallback');
+  assert.doesNotMatch(fn.replace(/const go=\(\)=>\{[^}]*\};/,''),/g\.openWorldMap\("harbor"\)/,'never built in the tap task');
+  assert.match(nw,/const r=api\.meetTraveler\(token\);if\(r\.ok\|\|api\.view\(\)\.openingMet\)\{dispose\(\);if\(!window\.State\.S\?\.vipRpg\?\.firstWin\)fightFirstGo\(\);\}/,'the card is disposed before the fight is set up');
+});
+check('T20m (gate r5b: castpanel logged short 0-41 ms at battle end): a label set in the same task as carryNow (never painted) is not counted as seen and not logged short; a read line is still carried',()=>{
+  const w=world();const line=w.mk('div');w.body.appendChild(line);line.textContent='它累坏了：打倒它！';w.P.keep(line,{slot:'pline'});w.fake.advance(1200);
+  const panel=w.mk('div');w.body.appendChild(panel);w.P.label(panel,'风铃镇 · 铃舌兽',{slot:'castpanel'});w.fake.jump(5);w.P.carryNow();w.fake.jump(40);w.P.carryNow();/* the wrapper's call, its save work, then the base endBattle's call */panel.remove();line.remove();w.fake.advance(120);
+  assert.ok(!w.P.textLog().some(r=>r.short),'nothing logged short: '+JSON.stringify(w.P.textLog().filter(r=>r.short).map(r=>r.slot+' '+r.seen)));assert.deepEqual(w.carried(),['它累坏了：打倒它！']);
+});
+check('T20n (PA ruling, pace-starbell-5): a cast panel cut by the fight end is state-ended, tied to the fight-over stamp; one cut with no fight end, or after an earlier fight end, still fails',()=>{
+  const run=(between)=>{const w=world();const p=w.mk('div');w.body.appendChild(p);w.P.label(p,'风铃镇 · 古根巨兽',{slot:'castpanel'});w.fake.advance(300);between(w);p.remove();w.fake.advance(120);return w.P.textLog().filter(r=>r.slot==='castpanel');};
+  const cut=run(()=>{});assert.equal(cut.length,1);assert.ok(cut[0].short&&!cut[0].fightEnd,'cut short with no fight end: short');
+  const won=run(w=>w.P.fightEnd({done:true,result:'win'}));assert.ok(!won[0].short,'cut by the win: not short');
+  assert.equal(won[0].fightEnd.result,'win');assert.ok(won[0].fightEnd.at<=won[0].fightEnd.goneAt&&won[0].fightEnd.goneAt-won[0].fightEnd.at<=1000,'stamp at or before the panel left, logged');
+  const notDone=run(w=>w.P.fightEnd({done:false,result:''}));assert.ok(notDone[0].short,'no stamp while the fight is not over');
+  {const w=world();w.P.fightEnd({done:true,result:'win'});w.fake.advance(2000);const p=w.mk('div');w.body.appendChild(p);w.P.label(p,'风铃镇 · 铃舌兽',{slot:'castpanel'});w.fake.advance(300);p.remove();w.fake.advance(120);
+    assert.ok(w.P.textLog().find(r=>r.slot==='castpanel').short,'an earlier fight end does not excuse a later panel');}
+  {const w=world();const p=w.mk('div');w.body.appendChild(p);w.P.label(p,'风铃镇 · 铃舌兽',{slot:'castpanel'});w.fake.advance(300);p.remove();w.fake.advance(1500);w.P.fightEnd({done:true,result:'win'});w.fake.advance(100);
+    assert.ok(w.P.textLog().find(r=>r.slot==='castpanel').short,'a panel gone before the fight end still fails');}
+  {const w=world();const t=w.mk('div');w.body.appendChild(t);t.textContent='它累坏了：打倒它！';w.P.keep(t,{slot:'pline'});w.fake.advance(300);w.P.fightEnd({done:true,result:'win'});w.P.carryNow();t.remove();w.fake.advance(3000);
+    assert.ok(!w.P.textLog().some(r=>r.slot==='pline'&&(r.short||r.fightEnd)),'other slots are never state-ended: a line is carried instead');}
+  for(const [name,src] of [['base',gj],['regional',rc],['finale',fin],['forge',forge]])assert.match(src,/window\.SBPace\?\.carryNow\?\.\(\);\/\*[^*]*\*\/window\.SBPace\?\.fightEnd\?\.\(this\.battle\);/,name+' endBattle stamps the fight end');
 });
 if(fails.length){console.error('pace-keeper FAILED '+fails.length+':\n- '+fails.join('\n- '));process.exitCode=1;}else console.log('pace-keeper: '+n+' checks passed');

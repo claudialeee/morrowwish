@@ -20,14 +20,20 @@
   const marks=new Map(),slot={id:null,until:0};let lastClose=-1e9;
   /* the text keeper (see keep below) */
   const kept=new Map(),ledger=[];let timer=0,lastInput=-1e9;
+  /* PA ruling (pace-starbell-5): a cast panel for a fight that has just ended describes a state that no longer exists; it is
+     state-ended, not short, only when the fight-over transition (fightEnd, stamped at endBattle while battle.done) came after the
+     panel was set and at or before it left the screen, within 1 s. A panel cut with no fight end is still short. */
+  const fe={at:-1e9,result:'',b:null};
   const shown=el=>{if(!el||!el.isConnected)return false;
     if(el.checkVisibility){if(!el.checkVisibility({opacityProperty:true,visibilityProperty:true,contentVisibilityAuto:true}))return false;}
     else if(typeof getComputedStyle==='function'){const cs=getComputedStyle(el)||{};if(cs.visibility==='hidden'||cs.display==='none'||el.hidden)return false;}
     if(el.style&&el.style.opacity==='0')return false;if(typeof el.getBoundingClientRect!=='function')return true;/* a bare test page */
     const r=el.getBoundingClientRect(),H=window.innerHeight||1e9,Wd=window.innerWidth||1e9;if(r.width<2||r.height<2||r.bottom<=0||r.right<=0||r.top>=H||r.left>=Wd)return false;
     let o=1;for(let n=el;n&&n.nodeType===1;n=n.parentElement){const op=parseFloat(getComputedStyle(n).opacity);o*=isNaN(op)?1:op;if(o<.5)return false;}return true;};
-  const rec=(e,end)=>{const input=e.input||lastInput>=e.at;return {slot:e.slot,text:e.text,need:e.need,seen:Math.round(e.seen),carried:Math.round(e.carried),prompt:e.prompt,input,end,
-    short:e.seen>0&&e.seen+e.carried<e.need-60&&!(e.prompt&&input)};};
+  const rec=(e,end)=>{const input=e.input||lastInput>=e.at;
+    const ended=e.slot==='castpanel'&&e.goneAt!=null&&fe.at>=e.at&&fe.at<=e.goneAt&&e.goneAt-fe.at<=1000?{result:fe.result,at:Math.round(fe.at),goneAt:Math.round(e.goneAt)}:null;
+    return {slot:e.slot,text:e.text,need:e.need,seen:Math.round(e.seen),carried:Math.round(e.carried),prompt:e.prompt,input,end,
+    short:!e.state&&!ended&&e.seen>0&&e.seen+e.carried<e.need-60&&!(e.prompt&&input),state:!!e.state,fightEnd:ended};};/* PA ruling: a state slot follows live state and is never short */
   const fin=(e,end)=>{if(e.text&&(e.seen>0||end==='replaced'))ledger.push(rec(e,end));if(ledger.length>400)ledger.shift();};
   const layer=()=>{let d=document.getElementById('sb-carry');if(!d){d=document.createElement('div');d.id='sb-carry';d.setAttribute('aria-hidden','true');/* the original was already announced */
     d.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2147483000';document.body.appendChild(d);}return d;};
@@ -45,10 +51,10 @@
     for(const e of [...kept.values()]){const dt=Math.min(200,t-e.last);e.last=t;const el=e.el,text=String(el.textContent||'');
       if(el.isConnected&&text!==e.text){uncarry(e);fin(e,'replaced');/* review 2 #2: what the copy really used is logged */if(!text){kept.delete(el);continue;}e.text=text;e.need=Math.max(e.min,rt(text));e.seen=0;e.carried=0;e.input=false;e.at=t;e.vis=false;}
       const v=shown(el);
-      if(v){if(e.carry)uncarry(e);if(e.vis)e.seen+=dt;e.vis=true;if(lastInput>=e.at)e.input=true;
+      if(v){if(e.carry)uncarry(e);if(e.vis)e.seen+=dt;e.vis=true;e.goneAt=null;if(lastInput>=e.at)e.input=true;
         if(typeof el.getBoundingClientRect==='function'){const r=el.getBoundingClientRect(),cs=getComputedStyle(el);e.box={x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};
         e.style={font:cs.font,color:cs.color,bg:cs.backgroundColor,pad:cs.padding,rad:cs.borderRadius,sh:cs.boxShadow};}}
-      else e.vis=false;
+      else{if(e.vis)e.goneAt=t;e.vis=false;}/* when it left the screen (PA fight-end ruling) */
       const owed=e.need-e.seen-e.carried,answered=e.prompt&&(e.input||lastInput>=e.at);
       if(!el.isConnected){kept.delete(el);if(owed>0&&e.seen>0&&!answered&&e.hide!=='pause')carry(e);fin(e,'removed');continue;}/* review 2 #5: a HUD label removed with its fight (battle end) is not carried onto the win screen */
       /* hidden while still on the page: unread text waits (its clock is paused); read-in-part text is carried over at once,
@@ -85,8 +91,19 @@
       if(had&&had.text!==text){uncarry(had);fin(had,'replaced');}/* review r3 #1: the old line is logged as it was (prompt, input) before the new one is set */
       if(!text){if(had)kept.delete(el);return el;}
       const e=had&&had.text===text?had:{el,seen:0,input:false,carried:0,text,at:now(),last:now(),vis:false};
-      e.slot=o.slot||e.slot||'text';e.prompt=!!o.prompt;e.min=o.min|0;e.hide=o.hide||(/^(finale|castpanel|forgeobj)$/.test(e.slot)?'pause':'carry');
+      e.slot=o.slot||e.slot||'text';e.prompt=!!o.prompt;e.state=!!o.state;e.min=o.min|0;e.hide=o.hide||(/^(finale|castpanel|forgeobj|poise)$/.test(e.slot)?'pause':'carry');
       e.need=Math.max(e.min,rt(text));kept.set(el,e);run();return el;},/* calling it again with the same text (each frame) changes nothing */
+    /* scorer B pace r4 (class: a HUD label that mirrors live game state flips as fast as the state does): label(el,text,o)
+       sets a state label only once the label on screen has had its reading time; until then it returns false and the
+       caller (which paints every frame) tries again, so a label never flickers. o.now forces it (the fight is over). */
+    label(el,text,o){if(!el)return false;text=String(text??'');if(el.textContent===text){if(text)P.keep(el,o);return true;}
+      /* a label nobody can see right now (bar hidden, cinematic) changes freely: no reader loses a word */
+      if(!shown(el)){const e=kept.get(el);if(e){uncarry(e);kept.delete(el);}el.textContent=text;if(text)P.keep(el,o);return true;}
+      if(!(o&&o.now)&&el.textContent&&P.left(el)>0)return false;el.textContent=text;if(text)P.keep(el,o);return true;},
+    /* pace r4 (scan: a line cut at battle end came back 240 ms later): carry every read-in-part text at once, before a
+       scene change hides it, instead of on the keeper's next 50 ms tick (which a long battle-end task can delay) */
+    carryNow(){/* gate r5b (T20 castpanel 0-41 ms): no tick here, so a label set earlier in this same task (never painted) is not counted as seen; lines are carried as of the last tick */for(const e of kept.values()){if(!e.vis||e.hide==='pause'||e.slot==='toast')continue;/* review r5 #2: a toast is not in the fight UI and stays on screen; copying it would count its time twice */const owed=e.need-e.seen-e.carried,ans=e.prompt&&(e.input||lastInput>=e.at);if(owed>0&&e.seen>0&&!ans)carry(e);}},
+    fightEnd(b){if(!b||!b.done||b===fe.b)return;fe.b=b;fe.at=now();fe.result=String(b.result||'over');},/* the fight-over transition, once per battle */
     seen(el){const e=el&&kept.get(el);return e?e.seen:0;},
     left(el){const e=el&&kept.get(el);if(!e)return 0;return Math.max(0,e.need-e.seen-e.carried);},
     shown(el){return shown(el);},

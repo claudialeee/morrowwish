@@ -1,7 +1,7 @@
 // Canonical NPC presence and companion presentation adapter.
 // Does not duplicate quest, trust, region progression, or the Luna arc.
 import {campaign} from "./campaign.mjs?v=vip-story-45";
-import {hasPendingDialogue} from "./dialogue-ui.mjs?v=vip-pace-11";
+import {hasPendingDialogue} from "./dialogue-ui.mjs?v=vip-pace-17";
 import {homeConversation,mountHomeConversation,mountTrustConversation,skyChapterVisitors} from "./home-conversations.mjs?v=vip-story-45";
 import {gardenTrustReady,gardenFeaturedVisitor,gardenTrustEligible,gardenSmallTalk} from "./garden-trust.mjs";
 const root=new URL("../../assets/npc/",import.meta.url);
@@ -27,7 +27,7 @@ function drawResident(ctx,id,{x,y,scale=1,time=0,uniformHeight=false}){
 /* starbell-8 line 0: after the warning line the cat goes straight to the beast (Windchime's bell-house arena), no exit walk. */
 /* director 17:15Z on ad429686f: the garden bell card stayed over the fight HUD (joystick, 闪避); it is closed as fight 1 starts. */
 function closeBellCard(){window.CatBondTitlePrologue?.dispose?.();document.getElementById("cb-player-first-intro")?.remove();}/* review r3 #1: the owner's dispose stops its timers and listeners first */
-function fightFirstGo(){const g=window.__game;closeBellCard();if(g?.scene==="yard"&&typeof g.openWorldMap==="function"){/* story-1 (director 08:4xZ, FUN-CHECK r7, 3 of 3: "Fight it opened a map"): the town map stays hidden until fight 1 starts; the motive box shows on a dark stage, then the fight. wild-loop clears it at every battle start; 15 s failsafe */const h=document.documentElement;h.dataset.sbFightCurtain="1";clearTimeout(window.__sbCurtainT);window.__sbCurtainT=setTimeout(()=>h.removeAttribute("data-sb-fight-curtain"),15000);/* verify r8 #5: one timer, long enough to read the motive box */g.openWorldMap("harbor");}}
+function fightFirstGo(){const g=window.__game;closeBellCard();if(g?.scene==="yard"&&typeof g.openWorldMap==="function"){/* story-1 (director 08:4xZ, FUN-CHECK r7, 3 of 3: "Fight it opened a map"): the town map stays hidden until fight 1 starts; the motive box shows on a dark stage, then the fight. wild-loop clears it at every battle start; 15 s failsafe */const h=document.documentElement;h.dataset.sbFightCurtain="1";clearTimeout(window.__sbCurtainT);window.__sbCurtainT=setTimeout(()=>h.removeAttribute("data-sb-fight-curtain"),15000);/* verify r8 #5: one timer, long enough to read the motive box *//* pace r5 (scan A1: the card stayed painted 0.7-1.4 s after "Fight it" while the map was built in the same task): the card is gone and the stage dark at once; the map is built after that paint */let went=false;const owner=window.State?.S;const go=()=>{if(went)return;went=true;if(g.scene==="yard"&&window.State?.S===owner)g.openWorldMap("harbor");else h.removeAttribute("data-sb-fight-curtain");};requestAnimationFrame(()=>setTimeout(go,0));setTimeout(go,250);}}
 function openingEncounter(api){
  const owner=window.State.S,token=api.captureAction(),stage=document.getElementById("stage");if(!stage||api.view().current?.id!=="prologue:P-05"||api.view().openingMet||window.__game?.scene!=="yard")return false;
  if(document.getElementById("cb-traveler-encounter"))return true;

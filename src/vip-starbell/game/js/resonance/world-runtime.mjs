@@ -8,7 +8,7 @@ import {puzzleRating,compassPaint,hintKey,hintStep,lunaHint,mirrorHint,climbRung
 import {chaseArt,drawPortraitChase,portraitChaseTap} from "./portrait-chase.mjs";
 import {portraitAsset,projectPortrait,unprojectPortrait,projectFarwindLandscape,unprojectFarwindLandscape,projectWideGround,unprojectWideGround} from "./portrait-map.mjs?v=library-stairs-20261128";
 import {paintArt} from "./canon22-art.mjs";
-import {hasPendingDialogue,hasDialogueChoice} from "./dialogue-ui.mjs?v=vip-pace-11";
+import {hasPendingDialogue,hasDialogueChoice} from "./dialogue-ui.mjs?v=vip-pace-17";
 import {mirrorInputAt} from "./canon22-mirror.mjs?v=direct-mirror-20261128";
 import { openFinaleLatch } from "./finale-latch.mjs";
 import { createWorldBridge } from "./world-bridge.mjs?v=vip-story-14h";

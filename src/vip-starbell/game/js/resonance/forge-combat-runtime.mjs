@@ -1,5 +1,5 @@
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
-import {createForgeState,tickForgeState,useForgeSupport,forgeDamageScale,FORGE_ENCOUNTER} from "./forge-combat-rules.mjs?v=vip-pace-11";
+import {createForgeState,tickForgeState,useForgeSupport,forgeDamageScale,FORGE_ENCOUNTER} from "./forge-combat-rules.mjs?v=vip-pace-17";
 (() => {
 "use strict";
 if(!window.Battle?.CaptureBattle||!window.Game)return;
@@ -260,7 +260,7 @@ function renderHud(game,b){
   if(button){button.disabled=s.supportCharges<=0||open;button.textContent=open?(en?"CORE EXPOSED":"炉心暴露中"):en?("VENT · "+s.supportCharges):("协力泄压 · "+s.supportCharges);}
   set("[data-forge-support-title]",en?"Ember & Pip":"烬婆与小栗");
   p.dataset.assist=s.assist;p.dataset.exposed=String(open);p.dataset.pressureAlert=String(s.pressure>=75&&!open);set("[data-forge-support-note]",s.assist==="xiaomao"?(en?"Pip · extra pressure relief":"小栗 · 额外泄压"):(en?"Ember · extra cooling":"烬婆 · 额外冷却"));
-  const objective=p.querySelector("[data-forge-objective]");if(objective)objective.textContent=open?(en?"Core exposed — strike now!":"炉心暴露，立即攻击！")/* scorer B pace r2: no ticking seconds */:s.cast?(FORGE_OBJECTIVE[s.cast.kind]?.[en?1:0]||""):(en?"Protect the test rig. Vent before striking the core.":"保护试验炉，先泄压再攻击炉心。");if(objective?.textContent)window.SBPace?.keep?.(objective,{slot:"forgeobj"});/* scorer B pace r3: timed by the text keeper */
+  const objective=p.querySelector("[data-forge-objective]");if(objective){const ft=open?(en?"Core exposed — strike now!":"炉心暴露，立即攻击！")/* scorer B pace r2: no ticking seconds */:s.cast?(FORGE_OBJECTIVE[s.cast.kind]?.[en?1:0]||""):(en?"Protect the test rig. Vent before striking the core.":"保护试验炉，先泄压再攻击炉心。");if(window.SBPace?.label)window.SBPace.label(objective,ft,{slot:"forgeobj"});else objective.textContent=ft;}/* scorer B pace r4: a state label, changed only once read (text keeper) */
 }
 function removeHud(){document.getElementById("cb-forge-hud")?.remove();}
 function showResult(game,b,outcome,returnToMap){
@@ -347,6 +347,7 @@ function finishEncounter(game,b){
 }
 const originalEnd=GP.endBattle;
 GP.endBattle=function(){
+  window.SBPace?.carryNow?.();/* pace r5 (scan: a battle line removed by an end-of-battle wrapper waited for the keeper's next tick, 163 ms gap): carry every line still owed reading time first, in this task */window.SBPace?.fightEnd?.(this.battle);
   const b=this.battle;if(!b?.forgeState)return originalEnd.call(this);
   return finishEncounter(this,b);
 };

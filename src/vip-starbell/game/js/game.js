@@ -1659,20 +1659,21 @@ class Game {
       let enemyName=enemy?(enemy.combatName?.[en?1:0]||window.CatBondI18n?.translate?.(enemy.sp?.name)||
         enemy.sp?.name|| (en?'Enemy':'野猫')):'';
       if(en&&/[\u3400-\u9fff]/.test(enemyName))enemyName='Wild cat';
+      if(b.staggerShown(enemy)||(enemy&&current<=0))b._sbPoiseTaught=true;/* PA ruling 07:5xZ: the gloss is a teaching hint; its action (empty the poise) is done at the first stagger, so it never shows again this fight and the label is a plain state word from then on (no gloss to flicker between two staggers) */
       const status=b.staggerShown(enemy)
         ?(en?'Staggered':'虚弱')/* scorer B pace r1: no ticking seconds in the label (the bar shows the window), so the words hold still */
         :enemy&&current<=0?(en?'Guard Broken':'破防')
         :enemy?.poiseRecovering?(en?'Recovering':'恢复中')
         :(en?'POISE':'韧性');
-      const label=(enemyName?(status===(en?'POISE':'韧性')&&(window.innerWidth||999)<=360/* round 2: at 320 the gloss left the track short, so the name (already in the boss bar title) drops while the gloss shows */?'':enemyName+' · '):'')+status+(status===(en?'POISE':'韧性')?(en?' · empty it to stagger':' · 打空它会虚弱'):'');/* first-play fix S3: 韧性 says what it is for, in the words 虚弱 / Staggered that show when it empties */
+      const label=(enemyName?(status===(en?'POISE':'韧性')&&!b._sbPoiseTaught&&(window.innerWidth||999)<=360/* round 2: at 320 the gloss left the track short, so the name (already in the boss bar title) drops while the gloss shows */?'':enemyName+' · '):'')+status+(status===(en?'POISE':'韧性')&&!b._sbPoiseTaught?(en?' · empty it to stagger':' · 打空它会虚弱'):'');/* first-play fix S3: 韧性 says what it is for, in the words 虚弱 / Staggered that show when it empties */
       poiseFill.style.width=percentage.toFixed(1)+'%';
       poiseTrack.setAttribute('aria-label',(en?'Poise: ':'韧性：')+enemyName);
       poiseTrack.setAttribute('aria-valuenow',String(Math.round(percentage)));
       poiseTrack.classList.toggle('is-staggered',!!b.staggerShown(enemy));
       /* scorer B pace r1 (A3): a label state the player did not cause (recovering, back to poise) waits until the shown one has had its reading time; a stagger or guard break the player caused shows at once */
       /* probe r3: the gloss's reading time counts from the first frame it is visible, not from when it was set behind a hidden bar */
-      if(poiseLabel._sbAt==null&&poiseLabel.getClientRects().length)poiseLabel._sbAt=performance.now();
-      if(poiseLabel.textContent!==label){const P=window.SBPace,now=performance.now(),gloss=poiseLabel._sbGloss;
+      if(window.SBPace?.label){window.SBPace.label(poiseLabel,label,{slot:'poise',hide:'pause',state:true,now:true});/* PA ruling: a state label follows its state at once (showing it longer shows a false state); the teaching gloss ends only on its own action (the stagger) */}/* scorer B pace r4 (checker B 390 zh: 「韧性」 up 100 ms between two staggers): the label changes only once the one on screen has been read, every transition; this supersedes the r2 "real state shows at once" rule (the poise bar still moves at once) */
+      else if(poiseLabel.textContent!==label){const P=window.SBPace,now=performance.now(),gloss=poiseLabel._sbGloss;
         /* supervisor r2 #6: only the POISE teaching gloss is held; a state that has really changed (stagger over, recovering) shows at once, never a false state */
         if(!gloss||!P?.rt||(poiseLabel._sbAt!=null&&now-poiseLabel._sbAt>=P.rt(poiseLabel.textContent)+400/* probe r4: the bar fades in, so 0.4 s more than its reading time */)||b.staggerShown(enemy)||(enemy&&current<=0)){poiseLabel.textContent=label;poiseLabel._sbAt=poiseLabel.getClientRects().length?now:null;poiseLabel._sbGloss=status===(en?'POISE':'韧性');}}
     }
@@ -1787,6 +1788,7 @@ class Game {
   endBattle() {
     const b = this.battle;
     if (!b) return;
+    window.SBPace?.carryNow?.();/* pace r5 (scan: a battle line removed by an end-of-battle wrapper waited for the keeper's next tick, 163 ms gap): carry every line still owed reading time first, in this task */window.SBPace?.fightEnd?.(this.battle);
     window.MorrowwishMusic?.switchScene?.('yard');                 // already ended (loop may call this once on finish)
     const win = b.result === 'win';
     if(b._firstDuoShowcase&&b.duoUses>0){
@@ -1817,6 +1819,7 @@ class Game {
       if(recovery.mode==='casual')State.healAllCats();
     }catch(e){console.error('Battle recovery error',e);}
     this._battleRecovery=recovery;
+    window.SBPace?.carryNow?.();/* pace r4: battle lines still owed reading time carry over before the battle UI goes */
     document.getElementById('battle-ui').classList.remove('on');
     const duoButton=document.getElementById('duo-burst');if(duoButton)duoButton.hidden=true;
     this.setBattleHelpVisible(false);
@@ -2051,7 +2054,9 @@ class Game {
     /* human pace (SPEC A3 A5 A6): one toast at a time, each shown for its reading time in the current language; a newer
        toast waits its turn instead of cutting the shown one, and nothing shows in the first 0.6 s after a dialogue closes */
     const q=this._paceToastQ||(this._paceToastQ=[]);
-    const item={msg,localized,message,battle,at:performance.now()};
+    /* pace r5 (scan A6: toast + carried line + win card): a toast raised once the fight is over (reward, chimes) is not a fight notice: it queues, waits for any carried line and survives the scene change. A warning raised then stays a fight notice (review r5 #1: dropped when the fight scene goes) */
+    const post=battle&&!!this.battle?.done&&!/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(message);
+    const item={msg,localized,message,battle:battle&&!post,at:performance.now()};
     /* review C2-4: an attack warning goes ahead of queued routine toasts (after any earlier warning), so it shows while it is still true; the 1.5 s age drop in the pump keeps a late one off screen */
     if(/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(message)){let i=0;while(i<q.length&&/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(q[i].message))i++;q.splice(i,0,item);}
     else q.push(item);
@@ -2079,7 +2084,7 @@ class Game {
     while(q.length&&((q[0].battle&&this.scene!=='battle')||performance.now()-q[0].at>(danger(q[0])?1500:q[0].battle?6000:12000)))q.shift();
     const item=q[0];if(!item)return;
     const gap=P?P.wait():0;if(gap>0)return later(gap);
-    if(item.battle&&this.battle?._vipLungeOpen)return later(250);if(this.scene==='battle'&&performance.now()-(this.battle?._sbLungePending||-1e9)<300)return later(250);if(!danger(item)&&document.getElementById('sb-carry')?.childElementCount)return later(250);/* review 2 #3: a danger warning never waits for a carried line (two blocks) *//* scorer B pace r3 (slot scan A6): a carried line finishes before a new toast shows, so a win card, a carried line and a toast never make three *//* review r3 #3: a time stamp refreshed each frame the lunge waits, so a stale flag never holds toasts *//* scorer B pace r3: a lunge waiting for the shown toast goes first; no new toast starts meanwhile */
+    if(item.battle&&this.battle?._vipLungeOpen)return later(250);if(this.scene==='battle'&&performance.now()-(this.battle?._sbLungePending||-1e9)<300)return later(250);if(!danger(item)&&this.scene==='battle'&&this.battle?.done)return later(250);/* pace r5: the fight is over and its lines are about to be carried; wait for that */if(!danger(item)&&document.getElementById('sb-carry')?.childElementCount)return later(250);/* review 2 #3: a danger warning never waits for a carried line (two blocks) *//* scorer B pace r3 (slot scan A6): a carried line finishes before a new toast shows, so a win card, a carried line and a toast never make three *//* review r3 #3: a time stamp refreshed each frame the lunge waits, so a stale flag never holds toasts *//* scorer B pace r3: a lunge waiting for the shown toast goes first; no new toast starts meanwhile */
     if(P&&item.battle&&P.holder()==='vfx-word'&&/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(item.message))this.battle?.vfx?.dropWords?.();
     if(P){const held=P.holder();if(held&&held!=='toast')return later(Math.min(250,P.busy()));}/* review: poll, so an early release is seen at once *//* A6: never over a battle line, banner or reward popup */
     q.shift();
