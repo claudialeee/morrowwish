@@ -37,16 +37,16 @@ ok(/this\._ultResultBanner=txt\?Math\.max\(\.9,\(window\.Game\?\.readMs\?\.\(txt
 ok(/findIndex\(fl=>!fl\.prio&&!fl\.word\)/.test(battle), 'A3: when the floater cap is full, numbers are dropped before words');
 ok(/if\(!fromQueue&&!important&&now-\(this\._lastCombatNoticeAt\|\|0\)<2500\)return;/.test(game), 'A3: a routine battle notice is not replaced before 2.5 s');
 // ---- PA 12-25 (scorer B NOT SHIP at cfb481ccf): no text line is cut early by a newer one; it queues or merges ----
-ok(/el\._minEnd=performance\.now\(\)\+Game\.readMs\(message\)/.test(game) && /liveToasts\(wrap\)\{/.test(game) && /queueToast\(msg,battle\)\{/.test(game) && /flushToasts\(\)\{/.test(game),
+ok(/el\._minEnd=performance\.now\(\)\+Game\.readMs\(message\)/.test(game) && /liveToasts\(wrap\)\{/.test(game) && /queueToast\(msg,battle,front\)\{/.test(game) && /flushToasts\(\)\{/.test(game),
   'A3: every toast records its reading time; a newer one waits in a queue (at most 3) until it is reached');
-ok(/if\(live\.length\)\{if\(\/⚠\/\.test\(message\)&&live\.length<2\)\{\/\* stack under it \*\/\}else return this\.queueToast\(msg,true\);\}/.test(game),
-  'A3/C2: in a fight a newer notice queues; a ⚠️ telegraph shows at once as a second line (野猫在蓄力大招！ was cut at 0.39 s)');
-ok(/if\(this\.liveToasts\(wrap\)\.length\)return this\.queueToast\(msg,false\);wrap\.replaceChildren\(\);/.test(game), 'A3: a yard or map toast is not replaced inside its reading time (开始探索「樱花林」 was cut at 0.52 s)');
-ok(/if\(slot&&\(slot\._minEnd\|\|0\)>performance\.now\(\)\)return this\.queueToast\(msg,false\);/.test(game), 'A3: the result-card notice slot is not overwritten inside its reading time');
+ok(/if\(live\.length\)\{if\(\/⚠\/\.test\(message\)\)\{if\(live\.length>=2\)/.test(game) && /else return this\.queueToast\(msg,true,!!fromQueue\);\}/.test(game) && /if\(front\)q\.unshift\(it\)/.test(game) && /el\._src=msg;/.test(game) && /toastKey\(t\._src\)===key/.test(game),
+  'A3/C2: in a fight a newer notice queues oldest-first (a blocked one goes back to the head); a ⚠️ telegraph never waits; duplicates are keyed on the source text, not the translated one (野猫在蓄力大招！ was cut at 0.39 s)');
+ok(/if\(this\.liveToasts\(wrap\)\.length\)return this\.queueToast\(msg,false,!!fromQueue\);wrap\.replaceChildren\(\);/.test(game), 'A3: a yard or map toast is not replaced inside its reading time (开始探索「樱花林」 was cut at 0.52 s)');
+ok(/if\(slot&&\(slot\._minEnd\|\|0\)>performance\.now\(\)\)return this\.queueToast\(msg,false,!!fromQueue\);/.test(game), 'A3: the result-card notice slot is not overwritten inside its reading time');
 ok(/this\.clearToastsKeepLive\(\);/.test(game) && !/document\.getElementById\('toasts'\)\?\.replaceChildren\(\);\n\s*this\.scene = 'map';/.test(game), 'A3: going to the map shows a notice still inside its reading time again (Perfect! It trusts you completely was cut at 1.61 s)');
 ok(/steerRead=!!steer&&!steer\.hidden&&steer\._battle===b&&steerNow-\(steer\._shownAt\|\|0\)</.test(befriend) && /const hide=!want&&!steerRead;/.test(befriend), 'A3: the battle steer line (险险躲开 → 想玩) stays at least its reading time before it is swapped or hidden');
-ok(/if \(!e\._clawArmed\) \{ e\._clawArmed = true; e\.swipeCd = 1\.05; break; \}/.test(battle) && /e\.swipeCd = 1\.05; this\.vfx\.slash/.test(battle) && !/e\.swipeCd = 0\.8; this\.vfx\.slash/.test(battle),
-  'C2: the later-fight contact claw winds up 1.05 s under the 「！」 before every claw (was 0.8 s, and the first claw was instant)');
+ok(/if \(!e\._clawArmed\) \{ e\._clawArmed = true; e\.swipeCd = 1\.1; break; \}/.test(battle) && /e\.swipeCd = 1\.1; this\.vfx\.slash/.test(battle) && /e\.swipeCd > 0 && e\.swipeCd < 1\.1 &&\n/.test(battle) && !/e\.swipeCd = 0\.8; this\.vfx\.slash/.test(battle),
+  'C2: the later-fight contact claw winds up 1.1 s, all of it under the 「！」 (warnCue < 1.1), before every claw (was 0.8 s, and the first claw was instant)');
 const html = REF ? execFileSync('git', ['show', REF + ':src/vip-games/cat-bond/index.html'], { encoding: 'utf8' }) : fs.readFileSync('src/vip-games/cat-bond/index.html', 'utf8');
 ok(/html\.cb-lang-pending #intro\{visibility:hidden\}/.test(html) && /d\.classList\.add\('cb-lang-pending'\)/.test(html), 'A7: an English load never shows the Chinese title first (it was up 0.31 s)');
 // C1: decision text stays until it no longer applies
