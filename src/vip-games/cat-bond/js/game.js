@@ -1165,7 +1165,9 @@ class Game {
     // Not gated on touch (jxianhua, three builds: "Ultimat/e" still broke; a narrow window without touch skipped this).
     if(typeof document==='undefined'||!document.querySelectorAll)return;
     const over=n=>n.scrollWidth>n.clientWidth+0.5||n.scrollHeight>n.clientHeight+1;
-    for(const n of document.querySelectorAll('#battle-ui .move-bar .move .mv-name')){
+    // Lock's name is one short word over its Next line (Lock / 锁定) and is sized by CSS; it is never stepped down
+    // (scorer C at cfb481ccf: zh 锁定 at 10 px).
+    for(const n of document.querySelectorAll('#battle-ui .move-bar .move:not(#mv-lock) .mv-name')){
       for(const k of ['font-size','overflow-wrap','white-space','word-break'])n.style.removeProperty(k);
       if(!n.clientWidth)continue;
       // Only the phone layouts wrap names; the desktop/tablet one-line ellipsis is left alone.

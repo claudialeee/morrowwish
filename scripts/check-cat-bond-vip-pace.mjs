@@ -70,5 +70,10 @@ ok(/panel\.addEventListener\('click',e=>\{if\(Date\.now\(\)-resAt<CARD_GUARD_MS/
 ok(/const storyOpen = !!document\.querySelector\('\.cbs-backdrop'\);\n\s*if \(!panelOpen && !storyOpen\) WorldMap\.update\(dt\);/.test(game), 'A4: the overworld pauses while a story card shows');
 ok(/function flush\(\)\{\n const g=game\(\),v=V\(\);if\(!g\|\|!v\|\|card\|\|document\.hidden\|\|g\.battle/.test(story), 'A4: no story card during a fight');
 
+// ---- Touch fix (scorer C at cfb481ccf): zh 锁定 rendered at 10 px at 320/360/390; every phone skill name is >= 11 px ----
+const css = REF ? execFileSync('git', ['show', REF + ':src/vip-games/cat-bond/css/style.css'], { encoding: 'utf8', maxBuffer: 1 << 26 }) : fs.readFileSync('src/vip-games/cat-bond/css/style.css', 'utf8');
+ok(/for\(const n of document\.querySelectorAll\('#battle-ui \.move-bar \.move:not\(#mv-lock\) \.mv-name'\)\)/.test(game), 'Touch: fitSkillNames never steps the Lock name (锁定) below the CSS 11 px');
+ok(/#mv-lock \.mv-name,html:not\(\.cb-cg\) #stage #battle-ui \.move-bar #mv-lock \.mv-k\{flex:0 0 auto!important;overflow:visible!important/.test(css), 'Touch: the Lock name and its Next line keep their full height in the 52 px phone cell (no squeeze)');
+
 console.log(fails ? `cat-bond vip pace: FAIL ${fails}` : 'cat-bond vip pace: ok');
 process.exit(fails ? 1 : 0);
