@@ -4,6 +4,61 @@
  * https://en.freepd.cn/music — CC0 / commercial use permitted.
  * Existing game sound effects are separate; no synthesised one-note music. */
 (()=>{'use strict';
+ // mw-seam v1: gapless, click-free loop. Trims the silence (under -60 dBFS) at both ends via loop points and bakes an
+ // equal-power crossfade of the tail into the head, in place in the decoded buffer (the file itself is untouched).
+ // Play from .start once, then loop [.loopStart,.loopEnd). A file with no edge silence (a made loop or a hard cut)
+ // gets a 30 ms blend so its rhythm is kept; a song that fades out gets 0.6 s.
+ function mwSeamLoop(buffer){
+  if(buffer.mwSeam!==undefined)return buffer.mwSeam;
+  const sr=buffer.sampleRate,n=buffer.length,ch=[];for(let c=0;c<buffer.numberOfChannels;c++)ch.push(buffer.getChannelData(c));
+  let s=n,e=0;for(const a of ch){let i=0;while(i<n&&!(Math.abs(a[i])>=.001))i++;let j=n;while(j>i&&!(Math.abs(a[j-1])>=.001))j--;if(i<s)s=i;if(j>e)e=j;}
+  if(e-s<sr*2){buffer.mwSeam=null;return null;}
+  const x=Math.min(Math.round((s+n-e<sr*.05?.03:.6)*sr),Math.floor((e-s)/4));
+  for(const a of ch)for(let k=0;k<x;k++){const t=(k+.5)/x*Math.PI/2;a[e-x+k]=a[e-x+k]*Math.cos(t)+a[s+k]*Math.sin(t);}
+  return buffer.mwSeam={start:s/sr,loopStart:(s+x)/sr,loopEnd:e/sr};
+ }
+ // mw-seam-voice v1: the <audio> element stays the player (autoplay rules, events, volume, ducking); while it plays,
+ // this Web Audio voice plays the same same-origin file as a gapless loop (mwSeamLoop) and the element is muted.
+ // Any failure (no Web Audio, fetch or decode error, a context the browser keeps suspended) leaves the element
+ // audible, as before. Apple touch devices keep the element only: Web Audio there follows the silent switch.
+ function mwSeamVoice(el){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!el||!AC||navigator.maxTouchPoints>1&&/Mac|iP(hone|ad|od)/.test(navigator.platform||navigator.userAgent))return null;
+  let ctx=null,gain=null,url='',buf=null,src=null,fade=null,failed='';
+  const own=u=>{try{const p=new URL(u,location.href);return p.protocol==='blob:'||p.origin===location.origin}catch{return false}};
+  const audible=on=>{if(el.muted!==!on)el.muted=!on};
+  function stop(){if(src){try{src.stop()}catch{}src.disconnect();fade.disconnect();src=null}audible(true)}
+  function load(u){
+   url=u;buf=null;stop();
+   if(!u||failed===u||!own(u))return;
+   fetch(u,{credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
+    .then(d=>new Promise((ok,no)=>{const p=ctx.decodeAudioData(d,ok,no);p?.catch?.(()=>{})}))
+    .then(b=>{if(url!==u)return;if(!mwSeamLoop(b))throw Error('short');buf=b;sync()})
+    .catch(()=>{if(url===u){failed=u;buf=null;stop()}});
+  }
+  function sync(){
+   const u=el.currentSrc||el.getAttribute('src')||'';
+   if(!el.paused&&!el.ended&&!ctx){try{ctx=new AC();gain=ctx.createGain();gain.connect(ctx.destination)}catch{ctx=null;return}}
+   if(!ctx)return;
+   if(u!==url)load(u);
+   gain.gain.value=el.volume;
+   if(el.paused||el.ended||!buf){stop();return}
+   if(ctx.state!=='running'){stop();ctx.resume().then(sync,()=>{});return}
+   if(src)return;
+   const s=buf.mwSeam,t=el.currentTime||0,at=t<s.loopEnd?Math.max(s.start,t):s.loopStart;
+   src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=s.loopStart;src.loopEnd=s.loopEnd;
+   // A 30 ms fade-in: starting mid-song at full level would click.
+   const t0=ctx.currentTime;fade=ctx.createGain();fade.gain.setValueAtTime(0,t0);fade.gain.linearRampToValueAtTime(1,t0+.03);
+   src.connect(fade);fade.connect(gain);src.start(0,at);audible(false);
+  }
+  for(const ev of ['playing','pause','ended','volumechange','emptied','loadstart'])el.addEventListener(ev,sync);
+  el.addEventListener('error',()=>{failed=url;stop()});
+  // A context created during autoplay starts suspended; the player's next tap or key resumes it.
+  for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,()=>{if(ctx&&ctx.state!=='running'&&!el.paused)ctx.resume().then(sync,()=>{})},true);
+  sync();
+  return {status:()=>({engine:src?'webaudio-seam':'element',seam:buf?.mwSeam||null,failed:!!failed})};
+ }
+ let voice=null;
  const pathParts=['pocket-aquarium'];
  const vipIndex=pathParts.indexOf('content');
  const slug=vipIndex>=0?(pathParts[vipIndex+1]||''):(pathParts[0]||'');
@@ -81,6 +136,7 @@
    }
    unavailable=true;blocked=false;sync();
   });
+  voice=mwSeamVoice(audio);
   return audio;
  }
  function play(){
@@ -163,6 +219,6 @@
  if(enabled)play(); // Attempt immediately; browsers may require first user gesture.
  window.MorrowwishMusic={start:play,stop:pause,toggle,sync,switchScene,duckFor,status:()=>({scene,volume:audio?.volume??active().volume,
   game:slug,enabled,playing:!!audio&&!audio.paused,blocked,unavailable,source:audio?.currentSrc||audio?.src||track.url,
-  track:active().title,currentTime:audio?.currentTime||0,loop:audio?.loop===true
+  track:active().title,currentTime:audio?.currentTime||0,loop:audio?.loop===true,seam:voice?.status()||null
  })};
 })();

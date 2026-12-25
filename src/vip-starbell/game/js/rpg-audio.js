@@ -17,8 +17,19 @@ let manifestTask=null;const recordedIds=new Set();
   const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=buffer;gain.gain.value=.56*prefs.fx;source.connect(gain);gain.connect(ctx.destination);qualityNodes.add(source);source.onended=()=>{qualityNodes.delete(source);source.disconnect();gain.disconnect();};source.start();
   duckUntil=Math.max(duckUntil,now()+Math.max(.65,buffer.duration+.1));mix();return true;
  }
-// Preserve loop duration while removing the small discontinuity at the decoded MP3 join.
-function smoothLoop(buffer){const edge=Math.min(Math.round(buffer.sampleRate*.008),Math.floor(buffer.length/4));if(edge<2)return;for(let c=0;c<buffer.numberOfChannels;c++){const a=buffer.getChannelData(c),last=a.length-1,middle=(a[0]+a[last])*.5;const firstDelta=middle-a[0];for(let i=0;i<edge;i++){const weight=.5+.5*Math.cos(Math.PI*i/(edge-1));a[i]+=firstDelta*weight;}const delta=middle-a[last];for(let i=0;i<edge;i++){const weight=.5+.5*Math.cos(Math.PI*i/(edge-1));a[last-i]+=delta*weight;}}}
+// mw-seam v1: gapless, click-free loop. Trims the silence (under -60 dBFS) at both ends via loop points and bakes an
+// equal-power crossfade of the tail into the head, in place in the decoded buffer (the file itself is untouched).
+// Play from .start once, then loop [.loopStart,.loopEnd). A file with no edge silence (a made loop or a hard cut)
+// gets a 30 ms blend so its rhythm is kept; a song that fades out gets 0.6 s.
+function mwSeamLoop(buffer){
+ if(buffer.mwSeam!==undefined)return buffer.mwSeam;
+ const sr=buffer.sampleRate,n=buffer.length,ch=[];for(let c=0;c<buffer.numberOfChannels;c++)ch.push(buffer.getChannelData(c));
+ let s=n,e=0;for(const a of ch){let i=0;while(i<n&&!(Math.abs(a[i])>=.001))i++;let j=n;while(j>i&&!(Math.abs(a[j-1])>=.001))j--;if(i<s)s=i;if(j>e)e=j;}
+ if(e-s<sr*2){buffer.mwSeam=null;return null;}
+ const x=Math.min(Math.round((s+n-e<sr*.05?.03:.6)*sr),Math.floor((e-s)/4));
+ for(const a of ch)for(let k=0;k<x;k++){const t=(k+.5)/x*Math.PI/2;a[e-x+k]=a[e-x+k]*Math.cos(t)+a[s+k]*Math.sin(t);}
+ return buffer.mwSeam={start:s/sr,loopStart:(s+x)/sr,loopEnd:e/sr};
+}
 function assetManifest(){return manifestTask??=(fetch(new URL('manifest.json',assetRoot),{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null));}
 function premiumManifest(){return premiumManifestTask??=fetch(new URL('premium-manifest.json',qualityRoot),{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);}
 async function loadPremium(id){
@@ -31,12 +42,12 @@ async function loadPremium(id){
  const mobile=window.matchMedia?.('(pointer:coarse)')?.matches,rate=mobile?32000:44100;
  const b=await new O(2,1,rate).decodeAudioData(await r.arrayBuffer());
  if(b.duration<40||Math.abs(b.duration-e.seconds)>1)throw Error('premium duration mismatch');
- smoothLoop(b);premiumIds.set(id,name);recordedIds.add(id);return b;
+ mwSeamLoop(b);premiumIds.set(id,name);recordedIds.add(id);return b;
  }catch{premiumIds.delete(id);return null;}
 }
 async function loadRecorded(id){const premium=await loadPremium(id);if(premium)return premium;
- if(id==='forest'&&!forestOriginal){try{const b=await decodeQuality('enchanted-valley');smoothLoop(b);recordedIds.add(id);return b;}catch{}}
- const manifest=await assetManifest(),entry=manifest?.tracks?.[id==='title'?'garden':id];if(!entry)return null;try{const response=await fetch(new URL(entry.file,assetRoot));if(!response.ok)throw Error('Audio HTTP '+response.status);const bytes=await response.arrayBuffer();const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;const decoder=new O(2,1,24000);const decoded=await decoder.decodeAudioData(bytes);const samples=Math.min(decoded.length,Math.round(entry.seconds*decoded.sampleRate));const trim=decoder.createBuffer(decoded.numberOfChannels,samples,decoded.sampleRate);for(let c=0;c<decoded.numberOfChannels;c++)trim.copyToChannel(decoded.getChannelData(c).subarray(0,samples),c);if(!id.startsWith('song-'))smoothLoop(trim);recordedIds.add(id);return trim;}catch{return null;}}
+ if(id==='forest'&&!forestOriginal){try{const b=await decodeQuality('enchanted-valley');mwSeamLoop(b);recordedIds.add(id);return b;}catch{}}
+ const manifest=await assetManifest(),entry=manifest?.tracks?.[id==='title'?'garden':id];if(!entry)return null;try{const response=await fetch(new URL(entry.file,assetRoot));if(!response.ok)throw Error('Audio HTTP '+response.status);const bytes=await response.arrayBuffer();const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;const decoder=new O(2,1,24000);const decoded=await decoder.decodeAudioData(bytes);const samples=Math.min(decoded.length,Math.round(entry.seconds*decoded.sampleRate));const trim=decoder.createBuffer(decoded.numberOfChannels,samples,decoded.sampleRate);for(let c=0;c<decoded.numberOfChannels;c++)trim.copyToChannel(decoded.getChannelData(c).subarray(0,samples),c);if(!id.startsWith('song-'))mwSeamLoop(trim);recordedIds.add(id);return trim;}catch{return null;}}
 
 const key='starbell-vip-rpg-audio-v1',/* the VIP name the Worker already served this under (vip-access.js), so existing choices stay */clamp=n=>Math.max(0,Math.min(1,Number(n)||0));
 let prefs={enabled:true,music:.65,fx:.8};
@@ -110,9 +121,9 @@ function select(id){
   if(token!==serial)return;if(desired!==id||!prefs.enabled||hidden||paused||stopped){pending=null;return;}
   pending=null;const old=active;
   const source=ctx.createBufferSource(),gain=ctx.createGain(),switchTime=now(),t=switchTime;
-  source.buffer=buffer;source.loop=!id.startsWith('song-');gain.gain.setValueAtTime(0,t);if(id==='title'){gain.gain.linearRampToValueAtTime(.52,t+.5);}else gain.gain.linearRampToValueAtTime(1,t+.65);const filters=connectMusic(source,gain,id);
+  source.buffer=buffer;source.loop=!id.startsWith('song-');const seam=source.loop?buffer.mwSeam:null;if(seam){source.loopStart=seam.loopStart;source.loopEnd=seam.loopEnd;}gain.gain.setValueAtTime(0,t);if(id==='title'){gain.gain.linearRampToValueAtTime(.52,t+.5);}else gain.gain.linearRampToValueAtTime(1,t+.65);const filters=connectMusic(source,gain,id);
   const next={id,source,gain,buffer,filters,started:t,stopping:false};musicSources.add(next);source.onended=()=>{musicSources.delete(next);if(retiring===next)retiring=null;source.disconnect();gain.disconnect();for(const filter of filters)filter.disconnect();if(active===next){active=null;if(ceremony?.id===id){if(ceremony.visual&&ceremony.root===root)performedVisual.add(ceremony.region);ceremony=null;}tick();}trimCache(desired);};
-  if(retiring&&retiring!==old){try{retiring.gain.gain.setValueAtTime(0,now());retiring.source.stop(now());}catch{}}try{source.start(t);}catch(e){musicSources.delete(next);source.disconnect();gain.disconnect();for(const f of filters)f.disconnect();throw e;}active=next;retiring=old;dispose(old,id==='title'?1.4:.65,switchTime);blocked=ctx.state!=='running';unavailable=false;
+  if(retiring&&retiring!==old){try{retiring.gain.gain.setValueAtTime(0,now());retiring.source.stop(now());}catch{}}try{source.start(t,seam?seam.start:0);}catch(e){musicSources.delete(next);source.disconnect();gain.disconnect();for(const f of filters)f.disconnect();throw e;}active=next;retiring=old;dispose(old,id==='title'?1.4:.65,switchTime);blocked=ctx.state!=='running';unavailable=false;
   if(ceremony?.id===id)ceremony.started=true;
  }).catch(()=>{if(token===serial){pending=null;unavailable=true;lastErrorAt=Date.now();}});
 }

@@ -9,6 +9,23 @@ const ROOT="/elsewhere/music/";
 const tracks={home:"carefree.mp3",amalfi:"bossa-antigua.mp3",paris:"easy-lemon.mp3",
  tokyo:"life-of-riley.mp3",iceland:"porch-swing-days-slower.mp3",
  maldives:"carefree.mp3",swiss:"bossa-antigua.mp3",moon:"porch-swing-days-slower.mp3",monday:"life-of-riley.mp3"};
+// Per-track gain to one level: the files differ by 8.5 LU (BS.1770 integrated, measured on the decoded files:
+// Carefree -25.5, Bossa Antigua -26.0, Easy Lemon -19.5, Life of Riley -22.2, Porch Swing Days -17.4 LUFS), so each
+// is set to Life of Riley's -22.2 LUFS (the middle one) before the shared .12 music gain.
+const trackGain={"carefree.mp3":1.46,"bossa-antigua.mp3":1.55,"easy-lemon.mp3":0.73,"life-of-riley.mp3":1.0,"porch-swing-days-slower.mp3":0.58};
+// mw-seam v1: gapless, click-free loop. Trims the silence (under -60 dBFS) at both ends via loop points and bakes an
+// equal-power crossfade of the tail into the head, in place in the decoded buffer (the file itself is untouched).
+// Play from .start once, then loop [.loopStart,.loopEnd). A file with no edge silence (a made loop or a hard cut)
+// gets a 30 ms blend so its rhythm is kept; a song that fades out gets 0.6 s.
+function mwSeamLoop(buffer){
+ if(buffer.mwSeam!==undefined)return buffer.mwSeam;
+ const sr=buffer.sampleRate,n=buffer.length,ch=[];for(let c=0;c<buffer.numberOfChannels;c++)ch.push(buffer.getChannelData(c));
+ let s=n,e=0;for(const a of ch){let i=0;while(i<n&&!(Math.abs(a[i])>=.001))i++;let j=n;while(j>i&&!(Math.abs(a[j-1])>=.001))j--;if(i<s)s=i;if(j>e)e=j;}
+ if(e-s<sr*2){buffer.mwSeam=null;return null;}
+ const x=Math.min(Math.round((s+n-e<sr*.05?.03:.6)*sr),Math.floor((e-s)/4));
+ for(const a of ch)for(let k=0;k<x;k++){const t=(k+.5)/x*Math.PI/2;a[e-x+k]=a[e-x+k]*Math.cos(t)+a[s+k]*Math.sin(t);}
+ return buffer.mwSeam={start:s/sr,loopStart:(s+x)/sr,loopEnd:e/sr};
+}
 const read=(key,defaultOn)=>{try{let v=localStorage.getItem(key);return v===null?defaultOn:v==="1"}catch{return defaultOn}};
 let musicOn=read(KEY,true),fxOn=read(FX_KEY,true),world="home",blocked=false,unavailable=false,retried=false,retryTimer=0,ctx=null;
 // The host answers Range requests with a full 200, which iOS media elements reject, so each track is fetched whole
@@ -47,7 +64,7 @@ function decodeTrack(file){
  decoding=file;
  // decodeAudioData detaches its input, so it gets a copy; old WebKit only has the callback form.
  new Promise((ok,no)=>{const p=c.decodeAudioData(raw.get(file).slice(0),ok,no);p?.catch?.(()=>{})})
-  .then(buf=>{if(tracks[world]!==file)return;decoded={file,buf};if(musicOn)play()})
+  .then(buf=>{if(tracks[world]!==file)return;mwSeamLoop(buf);decoded={file,buf};if(musicOn)play()})
   .catch(()=>{raw.delete(file);if(tracks[world]===file)failed()})
   .finally(()=>{decoding=null;const f=tracks[world];if(f!==file&&musicOn&&raw.has(f))decodeTrack(f)});
 }
@@ -90,7 +107,10 @@ function play(){
  if(!buf){fetchTrack(file);return}
  if(current!==file){
   stopSource();
-  source=c.createBufferSource();source.buffer=buf;source.loop=true;source.connect(gain);source.start();current=file;
+  const seam=buf.mwSeam;gain.gain.value=.12*(trackGain[file]||1);
+  source=c.createBufferSource();source.buffer=buf;source.loop=true;
+  if(seam){source.loopStart=seam.loopStart;source.loopEnd=seam.loopEnd;}
+  source.connect(gain);source.start(0,seam?seam.start:0);current=file;
   retried=false;
  }
  if(c.state==="running"){blocked=false;sync()}
