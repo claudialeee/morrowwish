@@ -223,7 +223,7 @@ const T={
   tCue:{en:'{g} {h}',zh:'{g} {h}'},
   loadError:{en:'Something went wrong. Reload to continue.',zh:'出了点问题，刷新一下就好。'},
   // evening
-  eveTitle:{en:'Evening · day {d}',zh:'傍晚 · 第 {d} 天'},storyNext:{en:'Tap for the next line',zh:'点一下看下一句'},storyCh:{en:'Chapter {n} · {c}',zh:'第 {n} 章 · {c}'},storyMorning:{en:'Morning · day {d}',zh:'早晨 · 第 {d} 天'},
+  eveTitle:{en:'Evening · day {d}',zh:'傍晚 · 第 {d} 天'},storyNext:{en:'Tap for the next line',zh:'点一下看下一句'},storyMore:{en:'Continue ▸',zh:'继续 ▸'},storyCh:{en:'Chapter {n} · {c}',zh:'第 {n} 章 · {c}'},storyMorning:{en:'Morning · day {d}',zh:'早晨 · 第 {d} 天'},
   eveHomeL:{en:'Home under the lanterns ✓',zh:'踩着灯笼光到家 ✓'},eveHomeNo:{en:'Not home under the lanterns ✗',zh:'没赶上灯笼光 ✗'},eveHomeShort:{en:'Home under the lanterns, but no bonus: savour {n} moments first',zh:'踩着灯笼光到家，但没有奖励：先品味 {n} 个时刻'},
   eveLate:{en:'The night caught you out. You doze off where you are.',zh:'夜深了，你就地打了个盹。'},
   points:{en:'points',zh:'分'},eveSavoured:{en:'Savoured today',zh:'今天品味到的'},eveNone:{en:'Nothing savoured today. Tomorrow smells different.',zh:'今天什么也没品到。明天的味道会不一样。'},
@@ -392,9 +392,16 @@ function lean(x){let o=LEAN_SEP(String(x||'').replace(/\s+/g,' ').trim());if(!o)
   return o}
 function toast(text,cls,fixed,now,ok,fn){if(!toastRoot||!text)return;if(view==='game')text=lean(text);
   // now: an answer to the player's own input (a bump, a chip tap) shows at once, taking the oldest slot
-  if(now){toastQ.unshift({text,cls,fixed:!!fixed,now:true});const old=toastRoot.querySelector(phoneUI()?'.lw-toast:not(.out)':'.lw-toast:not(.out):not(.fixed)');if(old&&toastLive>=(innerHeight<700||phoneUI()?1:2)){old._gone=true;old.remove();toastLive=Math.max(0,toastLive-1)}}
-  else toastQ.push({text,cls,fixed:!!fixed,ok,fn});if(toastQ.length>4)toastQ.splice(now?4:0,toastQ.length-4);pumpToasts()}
-let lineSteer='';const TOAST_MS=2200;
+  if(now){toastQ.unshift({text,cls,fixed:!!fixed,now:true});const old=toastRoot.querySelector(phoneUI()?'.lw-toast:not(.out)':'.lw-toast:not(.out):not(.fixed)');if(old&&toastLive>=(innerHeight<700||phoneUI()?1:2)){if((old._seen||0)<(old._need||0)&&old._q)toastQ.splice(1,0,old._q);old._gone=true;old.remove();toastLive=Math.max(0,toastLive-1)}}
+  else{if(toastQ.some(q=>q.text===text)||ruleBack.some(q=>q.text===text)||[...toastRoot.querySelectorAll('.lw-toast:not(.out)')].some(e=>e._q&&e._q.text===text))return;toastQ.push({text,cls,fixed:!!fixed,ok,fn})} /* pace: no repeat of a toast already waiting or showing */while(toastQ.length>4){const i=toastQ.findIndex((q,j)=>!(now&&j===0)&&!q.fixed&&!/^(sunset|warn)$/.test(q.cls||''));if(i<0)break;toastQ.splice(i,1)}pumpToasts()}
+let lineSteer='';
+// pace (SPEC-human-pace A3): text that hides on its own stays max(2.5 s, 1 s + Han/6 s) in zh, max(2.5 s, 1 s + words/3 s) in en;
+// a toast's clock only runs while it is on screen (not under a card, not set aside by leanSlot, not in a hidden tab)
+function readMs(x){const s=String(x||''),han=(s.match(/[\u4e00-\u9fff]/g)||[]).length;if(han)return Math.max(2500,1000+han/6*1000);const w=s.split(/\s+/).filter(q=>/[A-Za-z0-9]/.test(q)).length;return Math.max(2500,1000+w/3*1000)}
+const PACE_GAP=600; // A5: after a card closes, nothing new for 0.6 s
+let closedAt=0,gapT=0,actAt=0,ruleBack=[];['pointerdown','touchstart','mousedown','keydown'].forEach(k=>document.addEventListener(k,()=>{actAt=performance.now()},{passive:true,capture:true}));document.addEventListener('click',e=>{if(!e.detail)actAt=performance.now()},{passive:true,capture:true}); /* pace C1 */
+const ruleToast=c=>/^(hint|warn|sunset)$/.test(c||'');function inGap(){return performance.now()-closedAt<PACE_GAP}
+function afterGap(f){const w=PACE_GAP-(performance.now()-closedAt);if(w>0){setTimeout(f,w+20);return true}return false}
 // a toast in the cue-line slot keeps the steering (arrow and tiles, or the savour bar) visible on its right
 function steerToast(){if(!toastRoot||!toastRoot.classList.contains('inline'))return;const txt=EMOJI?lineSteer:deEmoji(lineSteer);
   toastRoot.querySelectorAll('.nz-tsteer').forEach(e=>{if(e.textContent!==txt)e.textContent=txt;e.hidden=!txt})}
@@ -422,6 +429,7 @@ function placeToasts(){
 }
 function pumpToasts(){
   if(modal||view!=='game')return;
+  if(inGap()){if(!gapT)gapT=setTimeout(()=>{gapT=0;pumpToasts()},PACE_GAP-(performance.now()-closedAt)+20);return}
   // director 20:33Z: one message at a time; nothing covers the map mid-walk (an answer to the player's own input still shows)
   if(S&&toastQ.length&&!toastQ[0].now&&!/^(sunset|warn)$/.test(toastQ[0].cls||'')){const co=document.getElementById('nzCoach');if(arr(S.path).length||S.step||(hintNow&&performance.now()-hintSince<10000)||(co&&!co.hidden&&co.textContent))return} // checker 02f3b693: never over a card's header or Back (tt-8: nor over the Journal)
   placeToasts();
@@ -429,18 +437,20 @@ function pumpToasts(){
   // an answer to input gets one slot above the cap when every live toast is a one-shot it may not push out
   while(toastQ.length&&(toastLive<cap||(!phoneUI()&&toastQ[0].now&&toastLive<cap+1))){
     if(S&&!toastQ[0].now&&!/^(sunset|warn)$/.test(toastQ[0].cls||'')){const co=document.getElementById('nzCoach');if(arr(S.path).length||S.step||(hintNow&&performance.now()-hintSince<10000)||(co&&!co.hidden&&co.textContent))break}
-    const {text,cls,fixed,ok,fn,now}=toastQ.shift();if(ok&&!ok())continue;toastLive++;
-    const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'')+(fixed?' fixed':'');if(now)el.dataset.now='1';else el._q={text,cls,fixed,ok,fn};
+    const {text,cls,fixed,ok,fn,now,seen}=toastQ.shift();if(ok&&!ok())continue;toastLive++;
+    const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'')+(fixed?' fixed':'');if(now)el.dataset.now='1';el._q={text,cls,fixed,ok,fn}; /* seen is carried by clearToasts */ /* pace A3: an answer covered by a card comes back too */
     const tx=document.createElement('span');tx.className='nz-ttext';tx.textContent=EMOJI?text:deEmoji(text);el.appendChild(tx);if(fn){tx._fn=fn}else if(/[←→↑↓↖↗↘↙]/.test(text)&&S&&S.pos)tx._at=S.pos.x+','+S.pos.y
     // a fixed toast carries its own arrow, so it gets no live steering chip beside it
     if(!fixed){const sv=document.createElement('b');sv.className='nz-tsteer';el.appendChild(sv)}toastRoot.appendChild(el);leanSlot();steerToast();
-    setTimeout(()=>{if(el._gone)return;el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)},TOAST_MS);
+    el._need=readMs(text);el._seen=Math.min(+seen||0,Math.max(0,readMs(text)-1000)); /* pace A3: time already read counts; at least 1 s more on screen */el._t=performance.now();el._born=el._t;el._rule=ruleToast(cls);
+    const tk=()=>{if(el._gone||!el.isConnected)return;const n=performance.now(),on=!modal&&!document.hidden&&!el.classList.contains('nz-lean-off');if(on)el._seen+=n-el._t;el._t=n;
+      if(el._seen>=el._need&&(!el._rule||actAt>el._born||pendingModal&&el._q&&(ruleBack.some(q=>q.text===el._q.text)||ruleBack.push(el._q)))){el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)}else setTimeout(tk,200)};setTimeout(tk,200);
   }
 }
 
 /* ---------- hints (first visit, in context) ---------- */
 let hintNow=0,hintSince=0;
-function showHint(n){if(U.hints[n]||P&&P.days>0&&n!==0)return;
+function showHint(n){if(U.hints[n]||P&&P.days>0&&n!==0)return;if(afterGap(()=>showHint(n)))return;
   // tt-9 (lw-tt8d T red on abd34fff3): the first tile-tap pointer gets its own moment; a tip card waits for it (it ends on a tile tap or 12 s)
   if(n!==0&&tileCoachDue&&!U.hints.tileTaught&&performance.now()<tileCoachDue+20000){const c0=S?arr(S.caught).length:0;setTimeout(()=>{if(n===2&&S&&arr(S.caught).length>c0)return;showHint(n)},1500);return} /* failsafe: never waits more than 20 s */if((n===1||n===2)&&tutOn())return;if(hintNow===n)return;hintNow=n;hintSince=performance.now();renderHint()}
 function doneHint(n){if(!n)return;U.hints[n]=1;if(hintNow===n){hintNow=0;renderHint()}store.write(UKEY,U)}
@@ -898,7 +908,9 @@ function d1Auto(){return !!(P&&P.dayIndex===0)}
 function hold(k,on){
   if(!S||view!=='game'||modal)return;
   /* tt-12 (scorer A 08:52Z, rule H): during the 1 s release flash (「品好了」) the act button is a label, not a press */
-  if(k==='act'&&relFlash&&performance.now()<relFlash.until)return;
+  if(k==='act'&&relFlash&&performance.now()<relFlash.lock)return;
+  if(k==='act'&&on&&tileCoachSince&&!U.hints.tileTaught){U.hints.tileTaught=1;persist();tileCoachDue=0} /* pace C1: the tile coach ends when the player acts */
+  if(k==='act'&&on&&relFlash){relFlash=null;const b0=document.getElementById('nzAct');if(b0)b0._k=''}
   // tt-10 bar A (DIFFICULTY.md, scorer A 05:41Z): Day 1 teaches one thing, go and hold; the hold is the slow savour, no pick to choose
   if(k==='act'&&d1Auto()){const v0=vw(),ch=arr(v0.raw&&v0.raw.choices),is=ch.findIndex(c=>c.k==='share'),i=is>=0?is:ch.findIndex(c=>c.k==='slow');
     if(on&&i>=0&&!S.savour&&!actHeld&&actMode().m==='savour')return hold('pick'+i,true);
@@ -1045,7 +1057,7 @@ function actMode(){const v=vw(),pos=v.pos;if(!S||!pos)return {m:'wait'};
 function renderAct(){const b=document.getElementById('nzAct');if(!b)return;if(relFlash&&S&&(S.step||arr(S.path).length))relFlash=null;/* round 2 (item 5): walking off ends the 「品好了」 flash */actM=actMode();const cost=actHeld&&gazeBtn&&S&&actM.m!=='savour'?Math.round(S.t-actHeld.t0):0;const vb=vw(),brk=!!(actM.c&&vb.comboLive&&vb.lastSense&&actM.c.sense===vb.lastSense&&vb.combo>1);const wb=waitBrk(vb,actM),left=wb?Math.max(0,Math.ceil(vb.comboLeft)):0;const k=actM.m+'|'+(actM.p||'')+(actM.n||'')+(actM.ph?'ph':'')+lang()+'|'+cost+'|'+(actM.m==='go'?goLabel(vb,actM):'')+'|'+brk+'|'+peakTeach+'|'+left+'|'+(U.hints.peakTaught?1:0)+'|'+(actM.m==='drift'&&driftBrk(vb)?1:0)+'|'+(relFlash&&performance.now()<relFlash.until?relFlash.txt:'')+'|'+(actHeld&&vb.savour&&vb.savour.id&&(+vb.savour.got||0)/(+vb.savour.need||40)>=peakOf(vb.savour).p0?1:0);
   if(b._k!==k){b._k=k;const sv0=vb.savour&&vb.savour.id?vb.savour:null,pastArc=!!(actHeld&&actM.m==='savour'&&sv0&&(()=>{const q=peakOf(sv0),f=(+sv0.got||0)/(+sv0.need||40);return f>=q.p0&&f<=q.p1})()),fl=relFlash&&performance.now()<relFlash.until?relFlash.txt:'';
     const L=fl?fl:peakTeach||pastArc?t('actLetGo'):cost>0?(wb?fmt('actCostBrk',{n:cost,m:left}):fmt('actCost',{n:cost})):{go:actM.ph?phoneGoLabel(vb):goLabel(vb,actM),walking:fmt('actWalking',{p:actM.p}),savour:t(actM.p==='home'?'actSavourHome':brk?'actBreak':!U.hints.peakTaught?'actSavourArc':'actSavour'),wait:actM.p==='rest'?t('actRest'):actM.c&&actM.c.phase==='coming'?fmt('actWaitCome',{e:hm(actM.c.from!=null?Math.max(+vb.t||0,+actM.c.from):+vb.t||0)})+(chainFate(vb,actM.c)==='late'?t('goLate'):''):actM.p==='invite'?fmt('actWaitInv',{p:actM.who,e:endAt(vb,actM.n)}):wb?fmt('actWaitBrk',{e:hm((+vb.t||0)+(+left||0))}):t('actWait'),bake:fmt('actBake',{p:actM.p}),home:homeGoLabel(vb),walkHome:t('actHome'),drift:fmt(driftBrk(vb)?'actDriftBrk':'actDrift',{h:driftH()})}[actM.m];
-    const l=b.querySelector('.l'),L2=lean(L);if(l)l.textContent=EMOJI?L2:deEmoji(L2);b.dataset.mode=actM.m;b.classList.toggle('nz-act-flash',!!fl);if(fl)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled')}
+    const l=b.querySelector('.l'),L2=lean(L);if(l)l.textContent=EMOJI?L2:deEmoji(L2);b.dataset.mode=actM.m;b.classList.toggle('nz-act-flash',!!fl);if(fl&&performance.now()<relFlash.lock)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled')}
   renderPicks();renderCoach()}
 function renderCoach(){const co=document.getElementById('nzCoach'),tg=document.getElementById('nzTut');if(!co||!tg)return;
   // tt-9 option C: the detour moment glows softly on the map (the same glyph as its slot) until it is collected or closes
@@ -1055,7 +1067,7 @@ function renderCoach(){const co=document.getElementById('nzCoach'),tg=document.g
   // director 20:33Z: the first tile tap is taught once, with a pointer on a real tile (gone after a tile tap or 12 s on screen)
   if(!txt&&!modal&&tileCoachDue&&!U.hints.tileTaught&&performance.now()>=tileCoachDue&&S&&!S.ended&&!hintNow){const v=vw();if(!actHeld&&!(v.savour&&v.savour.id)&&!(v.raw&&v.raw.choice&&arr(v.raw.choices).length)){ /* tt-9 (lw-tt8d T): also while walking, when a tap re-routes */const hn=document.getElementById('nzHint'),hr=hn&&!hn.hidden?hn.getBoundingClientRect():null,vv=document.getElementById('nzView'),vr=vv&&vv.getBoundingClientRect(),wr=el.world&&el.world.getBoundingClientRect(),inV=q=>!(hr&&hr.height&&wr&&wr.top+(q.y+1)*tile>hr.top-4&&wr.top+q.y*tile<hr.bottom)&&!!(vr&&wr&&vr.height)&&wr.left+q.x*tile>=vr.left+4&&wr.left+(q.x+1)*tile<=vr.right-4&&wr.top+q.y*tile>=vr.top+4&&wr.top+(q.y+1)*tile<=vr.bottom-4;
     // (lw-tt8d T red on ec3421f5f): the lit tile is one you can see and tap; an off-screen target never gets the pointer
-    const t0=topCue(),pos=S.pos,c=t0&&inV(t0)?t0:cueList.find(q=>q.catchable!==false&&q.reachable!==false&&q.inTime!==false&&q.strength>=0.3&&!(pos&&q.x===pos.x&&q.y===pos.y)&&inV(q));let c2=c&&c.reachable!==false?c:null;if(!c2&&pos){/* tt-9b (lw-tt8d T, diag 05:08Z): standing in a wait with no lit tile in view, the pointer goes to the glowing detour, else the nearest open place you can see */const d=jOn()&&S.jset&&S.jset.detour,ok=q=>q&&inV(q)&&!(q.x===pos.x&&q.y===pos.y);if(ok(d)&&!arr(S.jSet).includes(d.sense))c2=d;else{const oz=openZoneSet();c2=Object.values(map.places||{}).filter(q=>ok(q)&&oz.has(q.zone)).sort((a,b)=>(Math.abs(a.x-pos.x)+Math.abs(a.y-pos.y))-(Math.abs(b.x-pos.x)+Math.abs(b.y-pos.y)))[0]||null}}if(c2){txt=t('coachTile');x=c2.x;y=c2.y;const n=performance.now();if(!tileCoachSince)tileCoachSince=n;else if(n-tileCoachSince>12000){U.hints.tileTaught=1;persist();tileCoachDue=0}}}}
+    const t0=topCue(),pos=S.pos,c=t0&&inV(t0)?t0:cueList.find(q=>q.catchable!==false&&q.reachable!==false&&q.inTime!==false&&q.strength>=0.3&&!(pos&&q.x===pos.x&&q.y===pos.y)&&inV(q));let c2=c&&c.reachable!==false?c:null;if(!c2&&pos){/* tt-9b (lw-tt8d T, diag 05:08Z): standing in a wait with no lit tile in view, the pointer goes to the glowing detour, else the nearest open place you can see */const d=jOn()&&S.jset&&S.jset.detour,ok=q=>q&&inV(q)&&!(q.x===pos.x&&q.y===pos.y);if(ok(d)&&!arr(S.jSet).includes(d.sense))c2=d;else{const oz=openZoneSet();c2=Object.values(map.places||{}).filter(q=>ok(q)&&oz.has(q.zone)).sort((a,b)=>(Math.abs(a.x-pos.x)+Math.abs(a.y-pos.y))-(Math.abs(b.x-pos.x)+Math.abs(b.y-pos.y)))[0]||null}}if(c2){txt=t('coachTile');x=c2.x;y=c2.y;const n=performance.now();if(!tileCoachSince)tileCoachSince=n;else if(S&&(arr(S.path).length||S.step)){U.hints.tileTaught=1;persist();tileCoachDue=0}}}}
   if(!txt&&tutOn()&&!modal){const st=U.hints.tut||0;if(st===0&&a.c){txt=t('coachGo');x=a.c.x;y=a.c.y}else if(st===1&&a.m==='savour'){txt=t('coachHold');if(a.c){x=a.c.x;y=a.c.y}}}
   // tt-8b (lw-tt8d M red on 8b1bc6e12): one message at a time: the coach line (on the real control) wins; a live hint toast goes back to the queue
   if(txt&&toastRoot)[...toastRoot.querySelectorAll('.lw-toast:not(.out):not([data-now])')].reverse().forEach(e=>{if(!e._q||/^(sunset|warn)$/.test(e._q.cls||''))return;e._gone=true;e.remove();toastLive=Math.max(0,toastLive-1);toastQ.unshift(e._q)});
@@ -1092,7 +1104,8 @@ function eveRow(v){if(!S||!P||P.dayIndex!==0||S.ended||S.drifted||v.t>=((S.ctx||
   return n>1?fmt('eveIn',{n}):n===1?t('eveIn1'):S.driftAsked?t('eveReady'):''}
 // a scene card waits until the toasts on screen have been read (openModal clears them)
 let pendingModal=null,comboT=0;
-function modalBeat(){if(!pendingModal||modal||actHeld)return; // supervisor 20:20Z: a queued card never cuts a hold
+function modalBeat(){if(!pendingModal&&!modal&&ruleBack.length){toastQ.unshift(...ruleBack.splice(0));pumpToasts()} /* pace C1: the card was dropped, the tip comes back */
+  if(!pendingModal||modal||actHeld||inGap())return; // supervisor 20:20Z: a queued card never cuts a hold
   if(pendingModal.s!==S||!S||S.ended){pendingModal=null;return}
   if(pendingModal.type==='dusk'&&!driftOk(vw())){pendingModal=null;return}
   {const v=vw();if((v.savour&&v.savour.id)||v.moving||arr(S.path).length||S.stepLeft>0)return}
@@ -1186,7 +1199,7 @@ function pickRelease(h){if(!S)return;S.holdOpen=false;const sv=S.savour;if(!sv||
   // a press shorter than a tap never commits, whatever the ring reached (a snap fills in about half a second)
   let r=null;if(h&&performance.now()-(+h.at||0)<PICK_TAP_MS){S.savour=null;r={cancel:true}}else{try{r=ST.commit(S,P,grade)}catch(_){r=null}}peakTeach=false;peakFreezeUntil=0;
   // a tap is never dead: the button it was on says to hold it (and nothing was spent)
-  if(!r||r.cancel){tapFlash={i:h.pick,txt:t(sv.kind==='snap'?'tapHoldSnap':'tapHold')+' · '+t('relCancel'),until:performance.now()+1400};box_k();renderCues();updateHUD();return}
+  if(!r||r.cancel){{const tx0=t(sv.kind==='snap'?'tapHoldSnap':'tapHold')+' · '+t('relCancel');tapFlash={i:h.pick,txt:tx0,until:performance.now()+Math.max(1400,readMs(tx0))}}box_k();renderCues();updateHUD();return}
   if(!U.hints.pickTaught){U.hints.pickTaught=1}if(grade==='best'&&!U.hints.peakTaught)U.hints.peakTaught=1;
   const n=Math.round(+r.points||0),nf=sv.kind!=='snap'?savFlash(r.events):null;flashAct(nf||(grade==='best'?fmt('relBest2',{n}):grade==='early'?fmt('relEarly',{n}):sv.kind==='snap'?fmt('relSnap',{n}):fmt('relLate',{n})),nf?1600:0);
   for(const e of arr(r.events))onEvent(e);cueList=cuesNow();renderCues();updateHUD();persist()}
@@ -1239,7 +1252,7 @@ let relFlash=null;
 // round 2 (item 5): while no points show (tmOff) the 「品好了」 flash names the moment; day 1 also counts toward the lantern goal
 function savFlash(evs){const se=arr(evs).find(e=>e&&e.kind==='savoured'),mm=se&&MOM[se.id];if(!tmOff()||!mm||!S)return null;const nm=tr(mm.name);if(!nm)return null;
   if(P&&P.dayIndex===0){const n=ST.outSavours?ST.outSavours(S):arr(S.caught).length,g=ST.LANTERN_MIN_SAVOURS||2;if(n<=g)return fmt('relNamedN',{m:nm,n,g})}return fmt('relNamed',{m:nm})}
-function flashAct(txt,ms){relFlash={txt,until:performance.now()+(ms||1000)};const b=document.getElementById('nzAct');if(b)b._k='';renderAct()}
+function flashAct(txt,ms){const n0=performance.now();const u0=n0+(ms||1000);relFlash={txt,lock:u0,until:u0};if(ms>1000)setTimeout(()=>{if(S&&view==='game')toast(txt,'catch')},ms); /* pace A3: a named line gets its reading time as a toast */const b=document.getElementById('nzAct');if(b)b._k='';renderAct()}
 function evPts(evs){let n=0;for(const e of evs)if(e&&(e.kind==='savoured'||e.kind==='best'))n+=+e.points||0;return n}
 function peakRelease(h){const v=vw(),sv=v.savour;if(S)S.holdOpen=false;if(!S||!sv||!sv.id||!h||h.a.m!=='savour')return false;const pk=peakOf(sv),f=(+sv.got||0)/(+sv.need||40);
   // tt-7 (director): one honest rule. A release always ends the hold and says how it went: in the arc 最佳！, before it 早了一点, after it (or at full) 晚了一点
@@ -1261,7 +1274,7 @@ function loop(now){
     let evs=[];if(!tutFrozen()&&!(performance.now()<peakFreezeUntil))try{evs=arr(ST.tick(S,P,dt))}catch(e){console.error(e)}slipBeat();
     for(const e of evs)onEvent(e);
     if(view==='game'&&el.walker&&document.body.contains(el.walker)){
-      frameView(dt);if(relFlash&&performance.now()>=relFlash.until){relFlash=null;const b=document.getElementById('nzAct');if(b)b._k=''}{const hn=document.getElementById('nzHint');if(hn)hn.classList.toggle('nz-under',phoneUI()&&!!(toastRoot&&toastRoot.querySelector('.lw-toast:not(.out)')))}actHoldBeat();updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);if(toastLive)placeToasts();leanSlot();{const b=document.body;if(b&&b.classList.contains('nz-tmoff')!==tmOff())b.classList.toggle('nz-tmoff',tmOff())}if(S.inviteHeldEv){if(!ihT)ihT=now;else if(now-ihT>20000){const e2=S.inviteHeldEv;S.inviteHeldEv=null;onEvent(e2)}}
+      frameView(dt);if(relFlash&&!relFlash.open&&performance.now()>=relFlash.lock){relFlash.open=1;const b1=document.getElementById('nzAct');if(b1)b1._k=''}if(relFlash&&performance.now()>=relFlash.until){relFlash=null;const b=document.getElementById('nzAct');if(b)b._k=''}{const hn=document.getElementById('nzHint');if(hn)hn.classList.toggle('nz-under',phoneUI()&&!!(toastRoot&&toastRoot.querySelector('.lw-toast:not(.out)')))}actHoldBeat();updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);if(toastLive)placeToasts();leanSlot();{const b=document.body;if(b&&b.classList.contains('nz-tmoff')!==tmOff())b.classList.toggle('nz-tmoff',tmOff())}if(S.inviteHeldEv){if(!ihT)ihT=now;else if(now-ihT>20000){const e2=S.inviteHeldEv;S.inviteHeldEv=null;onEvent(e2)}}
       cueTimer+=dt;if(cueTimer>=250||evs.length){cueTimer=0;renderCues()}else renderCueLine();
       if(hintNow===3&&now-hintSince>14000)doneHint(3);
     }
@@ -1362,7 +1375,7 @@ function finishDay(){
 function nextDay(){lastInput=0;if(P&&P.phone&&!P.phone.gone){P.phone.gone=true;P.phone.drawer=true;P.phone.day=0} // scorer F r5: the phone ends with day 1
   
   try{S=ST.newDay(P)}catch(e){toast(t('loadError'),'warn');return}
-  modal=null;eve=null;U.eve=null;view='game';persist();render();
+  closedAt=performance.now();ruleBack.length=0;modal=null;eve=null;U.eve=null;view='game';persist();render();
 }
 
 /* ---------- journal ---------- */
@@ -1430,12 +1443,13 @@ function postcardHTML(pc){
 /* ---------- modals ---------- */
 const btn=(act,label,cls,extra)=>'<button type="button" class="lw-btn'+(cls?' '+cls:'')+'" data-act="'+act+'"'+(extra||'')+'>'+esc(label)+'</button>';
 function dialog(inner,label,cls){return '<div class="lw-modal" role="dialog" aria-modal="true" aria-label="'+esc(label||'')+'"><div class="lw-dialog'+(cls?' '+cls:'')+'">'+inner+'</div></div>'}
-function clearToasts(){toastQ.length=0;if(toastRoot)toastRoot.innerHTML='';toastLive=0}
+function clearToasts(keep){const back=keep&&toastRoot?[...toastRoot.querySelectorAll('.lw-toast:not(.out)')].filter(e=>e._q&&((e._seen||0)<(e._need||0)||e._rule&&actAt<=e._born)).map(e=>Object.assign(e._q,{seen:e._seen||0})):[];
+  const wait=keep?toastQ.slice():[];toastQ.length=0;if(!keep)ruleBack.length=0;if(toastRoot)toastRoot.innerHTML='';toastLive=0;if(back.length)toastQ.push(...back);if(wait.length)toastQ.push(...wait)} /* pace A3: a card never drops a waiting toast */
 let modalAt=0,lastDownAt=0;
 // stranger 678c5dd7 (zh 3, en 2/4): a card acts on the first touch; only a press that began before the card opened is a ghost
 ['pointerdown','touchstart','mousedown'].forEach(k=>document.addEventListener(k,()=>{lastDownAt=performance.now()},{passive:true,capture:true}));
-function openModal(m){releaseAll();clearToasts();modal=m;modalAt=performance.now();renderModal();}
-function closeModal(){const was=modal;modal=null;renderModal();pumpToasts();if(was&&was.type==='invite'&&view==='game'&&!U.hints[1])showHint(1)}
+function openModal(m){releaseAll();clearToasts(true);modal=m;modalAt=performance.now();renderModal();}
+function closeModal(){const was=modal;modal=null;closedAt=performance.now();renderModal();if(ruleBack.length){toastQ.unshift(...ruleBack.splice(0))}pumpToasts();if(was&&was.type==='invite'&&view==='game'&&!U.hints[1]){const h1=()=>{if(view!=='game'||U.hints[1])return;if(modal){setTimeout(h1,800);return}showHint(1)};setTimeout(h1,PACE_GAP)}}
 function stripName(txt,name){if(name&&txt.indexOf(name)===0)return txt.slice(name.length).replace(/^\s*[:：]\s*/,'');return txt}
 /* story (story.js): a short chapter tag and one to four short lines; text only */
 // appeal: story helpers that may or may not be there yet (story.js); every call is guarded
@@ -1450,7 +1464,7 @@ function storyHTML(sy){if(!sy||!arr(sy.lines).length)return '';
     storySteps(arr(sy.lines).map(l=>tr(l)))+'</div>'}
 // tt-10 bar B: story text one sentence at a time; a tap on the card shows the next one (the card's buttons work at any point)
 function storySteps(ls){const ss=[];for(const l of ls){const m=String(l||'').match(/.*?(?:[。！？]+[”"’」]?|(?<!\b(?:Mr|Mrs|Ms|Dr))[.!?]+[”"’]?(?=\s+["“‘A-Z]|\s*$))\s*|.+$/g)||[l];for(const q of m){const x=q.trim();if(x)ss.push(x)}}
-  if(!ss.length)return '';return '<div class="nz-steps" data-act="storyNext" aria-live="polite">'+ss.map((x,i)=>'<p class="nz-step" style="margin:0 0 4px;line-height:1.4;font-size:16px"'+(i?' hidden':'')+'>'+esc(x)+'</p>').join('')+(ss.length>1?'<button type="button" class="nz-step-more" data-act="storyNext" aria-label="'+esc(t('storyNext'))+'">▸</button>':'')+'</div>'}
+  if(!ss.length)return '';return '<div class="nz-steps" data-act="storyNext" aria-live="polite">'+ss.map((x,i)=>'<p class="nz-step" style="margin:0 0 4px;line-height:1.4;font-size:16px"'+(i?' hidden':'')+'>'+esc(x)+'</p>').join('')+(ss.length>1?'<button type="button" class="nz-step-more" data-act="storyNext" aria-label="'+esc(t('storyNext'))+'">'+esc(t('storyMore'))+'</button>':'')+'</div>'}
 function inviteHTML(){
   const inv=S&&S.invite;if(!inv)return '';
   const am=modal&&modal.first?storyHTML(storyOf('morning',P)):'';
@@ -1522,7 +1536,7 @@ function howHTML(){
 // (sound, music, language, full screen, share) shows inside the ☰ menu and goes back to the header when the menu closes
 function toolsHome(){const tl=document.querySelector('.lw-top-actions'),hd=document.querySelector('.lw-header');if(tl&&hd&&tl.parentNode!==hd)hd.appendChild(tl)}
 function toolsToMenu(){const tl=document.querySelector('.lw-top-actions'),slot=document.getElementById('nzMenuTools');if(tl&&slot)slot.appendChild(tl)}
-function renderModal(){
+function renderModal(){if(!modal&&renderModal.was)closedAt=performance.now();renderModal.was=!!modal; /* pace A5: every way a card closes */
   toolsHome();let h='';
   if(modal){
     if(modal.type==='menu')h=dialog(menuHTML(),t('menuLabel'));
@@ -1573,11 +1587,12 @@ function render(){
   schedule();
 }
 function onClick(ev){
-  const b=ev.target.closest&&ev.target.closest('[data-act]');
+  let b=ev.target.closest&&ev.target.closest('[data-act]');
+  if(!b&&modal&&modalRoot&&modalRoot.contains(ev.target)&&!(ev.target.closest&&ev.target.closest('a,button,input,select,textarea,label,summary')))b=modalRoot.querySelector('.nz-step-more'); /* pace C4: tap anywhere on the card */
   if(!b||b.disabled)return;
   if(!root.contains(b)&&!modalRoot.contains(b))return;
   // stranger 6b5a77f0 (en 6): the release of a hold that ended the day must not tap the card that just opened
-  if(modalRoot.contains(b)&&(ev.detail>0?lastDownAt<modalAt:performance.now()-modalAt<500))return;
+  if(modalRoot.contains(b)&&(performance.now()-modalAt<500||ev.detail>0&&lastDownAt<modalAt))return; /* pace A2: every card button */
   const act=b.dataset.act;
   switch(act){
     case 'start':if(eve){nextDay();break}startGame();break;
@@ -1586,7 +1601,7 @@ function onClick(ev){
     // stranger 6b5a77f0 (en 5): the warning offers the way to keep the lantern bonus, not only a way back
     case 'endRest':{closeModal();if(!S||!P||!isHome())break;const ss=(S.ctx&&S.ctx.sunset)||1170;let evs=[];if(vw().t<ss){try{evs=arr(ST.drift(S,P,ss))}catch(_){evs=[]}}for(const e of evs)onEvent(e);if(S&&!S.ended)doEnd(true);break}
     case 'endHome':{closeModal();if(S&&map&&map.home)actGo({x:map.home.x,y:map.home.y});break}
-    case 'storyNext':{const box=(ev&&ev.target&&ev.target.closest)?ev.target.closest('.nz-steps'):document.querySelector('.nz-steps');if(box&&modal)modal._step=(modal._step||0)+1;if(box){const ps=[...box.querySelectorAll('.nz-step')],i=ps.findIndex(p=>!p.hidden);if(i>=0&&i<ps.length-1){ps[i].hidden=true;ps[i+1].hidden=false;if(i+1===ps.length-1){const m=box.querySelector('.nz-step-more');if(m)m.remove()}}}break}
+    case 'storyNext':{const box=(b&&b.closest&&b.closest('.nz-steps'))||document.querySelector('#lwModalRoot .nz-steps')||document.querySelector('.nz-steps');if(box&&performance.now()-Math.max(box._at||0,modalAt)<500)break;if(box)box._at=performance.now();if(box&&modal)modal._step=(modal._step||0)+1;if(box){const ps=[...box.querySelectorAll('.nz-step')],i=ps.findIndex(p=>!p.hidden);if(i>=0&&i<ps.length-1){ps[i].hidden=true;ps[i+1].hidden=false;if(i+1===ps.length-1){const m=box.querySelector('.nz-step-more');if(m)m.remove()}}}break}
     case 'next':nextDay();break;
     case 'invite':if(S)S.inviteSeen=true;openModal({type:'invite'});break;
     case 'journal':parked=modal&&modal.type==='evening'?modal:null;releaseAll();modal=null;view='journal';render();try{G.scrollTo({top:0})}catch(_){}break;
