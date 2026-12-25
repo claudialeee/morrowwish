@@ -437,12 +437,12 @@ function pumpToasts(){
   // an answer to input gets one slot above the cap when every live toast is a one-shot it may not push out
   while(toastQ.length&&(toastLive<cap||(!phoneUI()&&toastQ[0].now&&toastLive<cap+1))){
     if(S&&!toastQ[0].now&&!/^(sunset|warn)$/.test(toastQ[0].cls||'')){const co=document.getElementById('nzCoach');if(arr(S.path).length||S.step||(hintNow&&performance.now()-hintSince<10000)||(co&&!co.hidden&&co.textContent))break}
-    const {text,cls,fixed,ok,fn,now}=toastQ.shift();if(ok&&!ok())continue;toastLive++;
-    const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'')+(fixed?' fixed':'');if(now)el.dataset.now='1';el._q={text,cls,fixed,ok,fn}; /* pace A3: an answer covered by a card comes back too */
+    const {text,cls,fixed,ok,fn,now,seen}=toastQ.shift();if(ok&&!ok())continue;toastLive++;
+    const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'')+(fixed?' fixed':'');if(now)el.dataset.now='1';el._q={text,cls,fixed,ok,fn}; /* seen is carried by clearToasts */ /* pace A3: an answer covered by a card comes back too */
     const tx=document.createElement('span');tx.className='nz-ttext';tx.textContent=EMOJI?text:deEmoji(text);el.appendChild(tx);if(fn){tx._fn=fn}else if(/[←→↑↓↖↗↘↙]/.test(text)&&S&&S.pos)tx._at=S.pos.x+','+S.pos.y
     // a fixed toast carries its own arrow, so it gets no live steering chip beside it
     if(!fixed){const sv=document.createElement('b');sv.className='nz-tsteer';el.appendChild(sv)}toastRoot.appendChild(el);leanSlot();steerToast();
-    el._need=readMs(text);el._seen=0;el._t=performance.now();el._born=el._t;el._rule=ruleToast(cls);
+    el._need=readMs(text);el._seen=Math.min(+seen||0,Math.max(0,readMs(text)-1000)); /* pace A3: time already read counts; at least 1 s more on screen */el._t=performance.now();el._born=el._t;el._rule=ruleToast(cls);
     const tk=()=>{if(el._gone||!el.isConnected)return;const n=performance.now(),on=!modal&&!document.hidden&&!el.classList.contains('nz-lean-off');if(on)el._seen+=n-el._t;el._t=n;
       if(el._seen>=el._need&&(!el._rule||actAt>el._born||pendingModal&&el._q&&(ruleBack.some(q=>q.text===el._q.text)||ruleBack.push(el._q)))){el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)}else setTimeout(tk,200)};setTimeout(tk,200);
   }
@@ -1443,7 +1443,7 @@ function postcardHTML(pc){
 /* ---------- modals ---------- */
 const btn=(act,label,cls,extra)=>'<button type="button" class="lw-btn'+(cls?' '+cls:'')+'" data-act="'+act+'"'+(extra||'')+'>'+esc(label)+'</button>';
 function dialog(inner,label,cls){return '<div class="lw-modal" role="dialog" aria-modal="true" aria-label="'+esc(label||'')+'"><div class="lw-dialog'+(cls?' '+cls:'')+'">'+inner+'</div></div>'}
-function clearToasts(keep){const back=keep&&toastRoot?[...toastRoot.querySelectorAll('.lw-toast:not(.out)')].filter(e=>e._q&&((e._seen||0)<(e._need||0)||e._rule&&actAt<=e._born)).map(e=>e._q):[];
+function clearToasts(keep){const back=keep&&toastRoot?[...toastRoot.querySelectorAll('.lw-toast:not(.out)')].filter(e=>e._q&&((e._seen||0)<(e._need||0)||e._rule&&actAt<=e._born)).map(e=>Object.assign(e._q,{seen:e._seen||0})):[];
   const wait=keep?toastQ.slice():[];toastQ.length=0;if(!keep)ruleBack.length=0;if(toastRoot)toastRoot.innerHTML='';toastLive=0;if(back.length)toastQ.push(...back);if(wait.length)toastQ.push(...wait)} /* pace A3: a card never drops a waiting toast */
 let modalAt=0,lastDownAt=0;
 // stranger 678c5dd7 (zh 3, en 2/4): a card acts on the first touch; only a press that began before the card opened is a ghost
