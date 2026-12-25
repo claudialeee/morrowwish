@@ -59,14 +59,14 @@ async function botPlay(page,lang,{ms=60000,show=true}={}){const t0=Date.now();le
   if(show&&await page.locator("#showBtn").isVisible().catch(()=>false)){await page.waitForTimeout(600);await page.click("#showBtn").catch(()=>{});await page.waitForTimeout(600);continue;}
   const p=await peek(page);if(!p)return "none";
   const f=p.fish.filter(f=>f.hunger>=0&&f.sulk<=0&&!f.stray).sort((a,b)=>b.hunger-a.hunger)[0];
-  if(f){if(p.choice!==f.want){await page.evaluate(k=>document.querySelector(`.food[data-food="${k}"]`)?.click(),f.want);await page.waitForTimeout(600);continue;}
+  if(f){if(p.choice!==f.want){await page.click(`.food[data-food="${f.want}"]`,{timeout:1500}).catch(()=>{});await page.waitForTimeout(600);continue;}
    const box=await page.locator("#sea").boundingBox();const x=Math.max(10,Math.min(p.W-10,f.x+Math.sign(f.vx||1)*20)),y=Math.max(10,f.y-25);
    await page.mouse.click(box.x+x,box.y+y);}
   await page.waitForTimeout(600);}
  return "timeout";}
 const log=p=>p.evaluate(()=>{const L=window.__paceLog;return JSON.parse(JSON.stringify(L));});
-// A3/A5/A6/C2 over one page's log. tag names the path.
-function judge(tag,L,lang){
+// A3/A5/A6/C2 over one page's log. tag names the path; needSulk: the page idled long enough that a sulk must have been seen.
+function judge(tag,L,lang,{needSulk=false,grow=true}={}){
  const short=[];const slack=150;
  for(const r of L.pops){if(r.goneState!=="playing"||r.endState!=="playing")continue;const need=readS(r.t,lang)*1000;if(r.end-r.start<need-slack)short.push(r.kind+" '"+r.t+"' "+Math.round(r.end-r.start)+"/"+Math.round(need));}
  check(`${tag}: A3 every pop and banner stays its reading time (${L.pops.length} seen)`,L.pops.length>0&&!short.length,short.slice(0,6).join("; "));
@@ -77,7 +77,8 @@ function judge(tag,L,lang){
  check(`${tag}: A6 one callout at a time, at most 2 text blocks with the coach line`,L.maxCall<=1&&L.maxBlocks<=2,JSON.stringify({maxCall:L.maxCall,maxBlocks:L.maxBlocks,worst:L.worst}));
  const early=[];for(const h of L.hides)for(const r of L.pops)if(r.start>=h&&r.start<h+600-30)early.push("'"+r.t+"' +"+Math.round(r.start-h));
  check(`${tag}: A5 nothing pops in the 0.6 s after a card closes (${L.hides.length} closes)`,!early.length,early.slice(0,4).join("; "));
- const fast=L.hunger.filter(h=>h.ms<1000);check(`${tag}: C2 a bubble shows at least 1 s before its fish can sulk (${L.hunger.length} sulks)`,!fast.length,JSON.stringify(fast.slice(0,4)));
+ const fast=L.hunger.filter(h=>h.ms<1000);check(`${tag}: C2 a bubble shows at least 1 s before its fish can sulk (${L.hunger.length} sulks; earliest ${Math.round(Math.min(...L.hunger.map(h=>h.ms)))} ms)`,(!needSulk||L.hunger.length>0)&&!fast.length,JSON.stringify(fast.slice(0,4)));
+ if(grow){const daily=L.coach.filter(r=>/^One tide a day|^每天一片潮水/.test(r.t));check(`${tag}: a Grow day never shows the classic Daily Tide line`,!daily.length,JSON.stringify(daily.slice(0,2)));}
 }
 const VIEWS={zh:{width:390,height:844},en:{width:1280,height:900}};
 try{
@@ -102,7 +103,9 @@ try{
    await page.click("#overlay .gday[data-i='1']").catch(()=>{});await page.waitForTimeout(400);if(await page.locator("#growStart").isVisible().catch(()=>false))await page.click("#growStart");
    await page.waitForTimeout(200);const d2=await page.evaluate(()=>window.__PA_DEBUG__.state());
    await botPlay(page,lang,{ms:40000});
-   judge(`${tag} Day 1-2 first play`,await log(page),lang);check(`${tag}: Day 2 starts from the map after the story cards; no page errors`,d2==="playing"&&!errors.length,JSON.stringify({d2,errors}));
+   const L1=await log(page);judge(`${tag} Day 1-2 first play`,L1,lang);
+   const tutT=lang==="zh"?["点气泡就行","再点下一个气泡"]:["Tap the bubble: food picks itself","Tap the next bubble"];
+   check(`${tag}: A7 the Day 1 lesson lines still show (${tutT.join(" / ")})`,tutT.every(t=>L1.coach.some(r=>r.t.startsWith(t))),JSON.stringify(L1.coach.map(r=>r.t.slice(0,24)).slice(0,12)));check(`${tag}: Day 2 starts from the map after the story cards; no page errors`,d2==="playing"&&!errors.length,JSON.stringify({d2,errors}));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
   // ---- Day 4: the current rule stays until the player taps (C1), then play with the twist ----
   {const {ctx,page,errors}=await newPage({save:GS([3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
@@ -110,7 +113,10 @@ try{
    await page.waitForTimeout(800);const rule=await page.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.twistMsg||"");const c0=await coachNow(page);
    await page.waitForTimeout(9500);const c1=await coachNow(page);
    check(`${tag}: C1 the Day 4 rule line (${rule.slice(0,30)}) is still up 10 s in with no tap`,!!rule&&c0===rule&&c1===rule,JSON.stringify({rule,c0,c1}));
-   await botPlay(page,lang,{ms:45000});judge(`${tag} Day 4`,await log(page),lang);check(`${tag}: Day 4 no page errors`,!errors.length,errors.join("; "));
+   // no tap for 8 s more: fish get hungry and sulk (C2 lead time); then one real tap in the tank lets the rule line go within 2 s
+   await page.waitForTimeout(8000);const box=await page.locator("#sea").boundingBox();await page.mouse.click(box.x+box.width/2,box.y+box.height*.5);await page.waitForTimeout(2500);const c2=await coachNow(page);
+   check(`${tag}: C1 after a tap the rule line gives way to the next line`,c2!==rule,JSON.stringify({c2}));
+   await botPlay(page,lang,{ms:35000});judge(`${tag} Day 4`,await log(page),lang,{needSulk:true});check(`${tag}: Day 4 no page errors`,!errors.length,errors.join("; "));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
   // ---- Day 9 (trade day) ----
   {const {ctx,page,errors}=await newPage({save:GS([3,3,3,3,3,3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
@@ -120,7 +126,7 @@ try{
   // ---- classic Day 1: score pops, wave, new fish ----
   {const ctx=await browser.newContext({viewport});const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));await ctx.addInitScript(LOGGER);try{page.setDefaultTimeout(5000);
    await page.goto(page0+"?pa_mode=classic&lang="+lang+"&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(600);await page.click("#start");
-   await botPlay(page,lang,{ms:40000,show:false});const L=await log(page);judge(`${tag} classic`,L,lang);check(`${tag}: classic no page errors`,!errors.length,errors.join("; "));
+   await botPlay(page,lang,{ms:40000,show:false});const L=await log(page);judge(`${tag} classic`,L,lang,{grow:false});check(`${tag}: classic no page errors`,!errors.length,errors.join("; "));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
  }
 }finally{await browser.close();}
