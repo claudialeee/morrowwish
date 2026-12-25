@@ -97,7 +97,7 @@ await check('T8: one event\'s party/trust/garden notices go out as at most 2 toa
 const te=read('js/resonance/title-entry.mjs');
 await check('D8: the title/prologue cards never turn by themselves (no AUTO timer, no fuse bar); Play ignores a tap in its first 0.5 s',()=>{
  assert.doesNotMatch(te,/const AUTO=\[[^\]]*[1-9]/);assert.doesNotMatch(te,/play\.onclick\(\);\},ms\)/);assert.doesNotMatch(te,/fuseFill\.animate/);
- assert.match(te,/play\.onclick=\(\)=>\{if\(!paceOk\(\)\)return;/);assert.match(te,/render\(\);play\.focus\(\);ringHint\(\);\},1100\);/,'the card-2 bell answer is unchanged');
+ assert.match(te,/play\.onclick=\(\)=>\{if\(!paceOk\(\)\)return;/);assert.doesNotMatch(te,/\},1100\)/,'supervisor r1 #1: no timer turns the bell card');assert.doesNotMatch(te,/One ring is enough/,'no 0.7 s line on the bell tap');assert.match(te,/Someone far off rang back"\);label\.textContent=tr\("是谁？","Who was it\?"\);heard=true;busy=false;play\.disabled=false;shownAt=performance\.now\(\);/,'the far answer waits for a tap, with the 0.5 s guard');assert.match(te,/if\(heard\)\{answered=true;render\(\);/);assert.doesNotMatch(te,/autoT|autoAnim/,'no dead auto timer');
 });
 const sc=read('js/story-cloud.js');
 await check('D9 + D10: story-cloud pages, Q&A, boss gate and choice cards ignore a tap in their first 0.5 s; done() comes at least 0.6 s after the close',()=>{
@@ -152,7 +152,7 @@ await check('C4: the sixth-bell card and the ending film (captions and its title
  assert.match(nh,/ending\.addEventListener\("click",e=>\{if\(e\.target\.closest\?\.\("button,a,input,select,textarea"\)\)return;if\(!finished\)\{if\(!next\.hidden\)next\.onclick\?\.\(\);\}else if\(!card\.hidden&&!button\.hidden\)button\.onclick\(\);\}\)/);
 });
 await check('C4: title/prologue cards advance on a tap anywhere, except the bell card, which waits for the bell',()=>{
- assert.match(te,/root\.addEventListener\("click",e=>\{if\(e\.target\.closest\?\.\("button,a"\)\)return;if\(!answered&&step===2\)return;play\.onclick\(\);\}\)/);
+ assert.match(te,/root\.addEventListener\("click",e=>\{if\(e\.target\.closest\?\.\("button,a"\)\)return;if\(!answered&&step===2&&!heard\)return;play\.onclick\(\);\}\)/);
 });
 await check('C4 + C1: story-cloud pages and the non-choice steps of its Q&A cards advance on a tap anywhere; choice cards never pick on a stray tap',()=>{
  assert.match(sc,/function paceTap\(overlay,beat,pick\)/);

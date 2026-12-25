@@ -30,7 +30,7 @@ check('B fix 5: the cats stay in the garden under the opening warning line (they
  assert.match(sg,/const warning=!!document\.getElementById\('cb-traveler-encounter'\);if\(!narrativeAdapter\|\|\(game\.worldDialogueOpen\?\.\(\)&&!warning\)\)return;/);
  assert.match(sg,/if\(!warning\)for\(const \{npc,x,y,scale,cell\} of talkPositions\)syncTalkMarker/);});
 check('B fix 5: one bell tap is the whole shake; the card says so and names the answer',()=>{
- assert.match(te,/body\.textContent=tr\("叮——（摇一下就够了）","Ding! \(One ring is enough\)"\);label\.textContent=tr\("听……","Listen…"\);/);
+ /* human pace (supervisor r1 #1): the 0.7 s "One ring is enough" line is gone; one tap is still the whole shake (the button is disabled and says Listen until the answer) */assert.match(te,/busy=true;play\.disabled=true;[\s\S]{0,400}label\.textContent=tr\("听……","Listen…"\);/);
  assert.match(te,/body\.textContent=tr\("叮——！远处有谁回了一声","Ding! Someone far off rang back"\);/);});
 const gj=src('js/game.js');
 check('B look: a button name in 「」 in the practice card never breaks mid-word',()=>{

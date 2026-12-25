@@ -30,7 +30,7 @@ function openContext(owner){
  const label=document.createElement("span");play.append(label);
  // GAMEPLAY-PLAN (b): the first screen is the playable bell (verb 1 on a glowing target, about 1 s after Play).
  // The two lore cards (0, 1) are not shown in the first minute; their lines stay here for the story book.
- let step=0/* story-1 OPENING-30S (director 06:30Z): the two story cards come back first, so the title promise is kept by 0:06 */,answered=false,busy=false,disposed=false,timers=[],autoT=0,autoAnim=null,glow=null,hintEl=null;
+ let step=0/* story-1 OPENING-30S (director 06:30Z): the two story cards come back first, so the title promise is kept by 0:06 */,answered=false,busy=false,disposed=false,timers=[],heard=false,glow=null,hintEl=null;
  /* human pace (SPEC A1, PA 12-24; replaces starbell-10 plan row 1): no card turns by itself. Each one waits for a tap on its button, and a tap in the
     first 0.5 s after a card shows does not count (A2), so the tap that turned one card cannot skip the next */let shownAt=0;const paceOk=()=>performance.now()-shownAt>=(window.SBPace?.GUARD??500);
  const later=(fn,ms)=>timers.push(window.setTimeout(()=>{if(!disposed&&owner===window.State.S)fn();},ms));
@@ -53,17 +53,17 @@ function openContext(owner){
  /* starbell-10 item 13 (scorer B 9d zh 003): the faint ring where the answer came from gets a hand and 「点它」; tapping it goes on, like the button */
  function ringHint(){if(disposed||stage.querySelector(".sb-ring-hint"))return;const h=document.createElement("button");h.type="button";h.className="sb-ring-hint";h.textContent="👆 "+tr("点它","Tap it");h.style.cssText="position:absolute;left:72%;top:46%;transform:translate(-30%,30%);z-index:61;min-width:44px;min-height:44px;padding:6px 12px;border-radius:22px;border:2px solid #e9b96b;background:#fff8e9;color:#443b2d;font:700 15px/1.2 inherit;box-shadow:0 2px 8px #0004";h.animate?.([{transform:"translate(-30%,30%) scale(1)"},{transform:"translate(-30%,30%) scale(1.08)"},{transform:"translate(-30%,30%) scale(1)"}],{duration:1000,iterations:Infinity});h.onclick=()=>{h.remove();finish();};stage.append(h);hintEl=h;}
  play.onclick=()=>{if(!paceOk())return;if(answered){finish();return;}if(busy||disposed)return;
+  /* supervisor r1 #1 (A1): the far answer is a beat of its own; it stays until the player taps on, then the last card shows */if(heard){answered=true;render();play.focus();ringHint();return;}
   if(step<2){step++;render();play.focus();return;}
   busy=true;play.disabled=true;glow?.cancel?.();
   // One shake, two notes: the near call, then the far answer from across the garden. The card answers at once.
-  /* starbell-9c (scorer B 9b fix 5): one tap is the whole shake; the button says so and the card names the answer when it comes */body.hidden=false;body.textContent=tr("叮——（摇一下就够了）","Ding! (One ring is enough)");label.textContent=tr("听……","Listen…");play.animate?.([{transform:"scale(1)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],{duration:260});
+  /* starbell-9c (scorer B 9b fix 5): one tap is the whole shake; the button says so and the card names the answer when it comes */label.textContent=tr("听……","Listen…");/* supervisor r1 #1: no 0.7 s line here any more; the button says Listen while the far note comes */play.animate?.([{transform:"scale(1)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],{duration:260});
   window.MorrowwishAudio?.note?.(392,.26,.13);pulse(46,62,"#e9b96b");pulse(46,62,"#fff3dc");
-  later(()=>{window.MorrowwishAudio?.note?.(523.25,.3,.12);pulse(72,46,"#a5d6d6");body.textContent=tr("叮——！远处有谁回了一声","Ding! Someone far off rang back");},700);
-  later(()=>{answered=true;busy=false;play.disabled=false;render();play.focus();ringHint();},1100);
+  later(()=>{window.MorrowwishAudio?.note?.(523.25,.3,.12);pulse(72,46,"#a5d6d6");body.hidden=false;body.textContent=tr("叮——！远处有谁回了一声","Ding! Someone far off rang back");label.textContent=tr("是谁？","Who was it?");heard=true;busy=false;play.disabled=false;shownAt=performance.now();play.focus();},700);
  };
  skip.onclick=finish;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();finish();}};
  /* human pace v2 C4: a tap anywhere on a story card turns it, like its button (same 0.5 s guard); the bell card (step 2, not yet answered) waits for the bell itself */
- root.addEventListener("click",e=>{if(e.target.closest?.("button,a"))return;if(!answered&&step===2)return;play.onclick();});
+ root.addEventListener("click",e=>{if(e.target.closest?.("button,a"))return;if(!answered&&step===2&&!heard)return;play.onclick();});
  stage.append(root);active={dispose};window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();play.focus();
 }
 export async function startCanonicalOpening(game,{onWorld}={}){

@@ -5892,7 +5892,8 @@ class CaptureBattle {
     W.t += dt;
     if (!me || !me.alive) me = this.nearestEnemyTeamCat(e);
     if (!me) { e._wind = null; return false; }
-    const flight = W.speed ? Math.hypot(me.x - e.x, me.y - e.y) / W.speed : 0;
+    /* supervisor r1 #4: only the real flight counts: the shot spawns at the muzzle (e.r+4 out) and hits at its radius 7 + 0.7 x the cat radius */
+    const flight = W.speed ? Math.max(0, Math.hypot(me.x - e.x, me.y - e.y) - ((e.r || 18) + 4) - (7 + (me.r || 20) * 0.7)) / W.speed : 0;
     if (W.t >= ENEMY_TELL - flight) { e._wind = null; W.fire(me); return false; }
     return true;
   }

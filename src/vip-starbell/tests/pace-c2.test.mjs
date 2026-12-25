@@ -38,8 +38,8 @@ await check('behaviour: the real releaseEnemyWind lets a basic shot or a skill h
     e._wind={t:0,kind,speed,fire:()=>{fired=t;}};const dt=1/60;
     if(!ctx.B.releaseEnemyWind(e,me,0))fired=fired??0;
     while(fired==null&&t<5){t+=dt;me.x-=targetSpeed*dt;ctx.B.releaseEnemyWind(e,me,dt);}
-    const flight=speed?Math.max(0,me.x)/speed:0;return {fired,lead:fired+flight};};
-  for(const [kind,speed,dist] of [['basic',200,60],['basic',200,100],['basic',268,180],['basic',200,320],['skill',0,40],['skill',0,300]]){
+    /* supervisor r1 #4: real flight, muzzle (e.r 18 + 4) to the hit radius (7 + 0.7 x 20) */const flight=speed?Math.max(0,me.x-22-21)/speed:0;return {fired,lead:fired+flight};};
+  for(const [kind,speed,dist] of [['basic',200,30],['basic',200,60],['basic',200,120],['basic',200,100],['basic',268,180],['basic',200,320],['skill',0,40],['skill',0,300]]){
     const r=run(kind,speed,dist);assert.ok(r.lead>=1-1/60-1e-9,kind+' at '+dist+' px: tell+flight '+r.lead.toFixed(3)+' s');}
   const fast=run('skill',0,100);assert.ok(fast.fired>=1-1/60-1e-9,'a beam or claw waits the full second');
 });
