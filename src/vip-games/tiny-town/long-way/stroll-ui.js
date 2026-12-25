@@ -438,7 +438,7 @@ function pumpToasts(){
   while(toastQ.length&&(toastLive<cap||(!phoneUI()&&toastQ[0].now&&toastLive<cap+1))){
     if(S&&!toastQ[0].now&&!/^(sunset|warn)$/.test(toastQ[0].cls||'')){const co=document.getElementById('nzCoach');if(arr(S.path).length||S.step||(hintNow&&performance.now()-hintSince<10000)||(co&&!co.hidden&&co.textContent))break}
     const {text,cls,fixed,ok,fn,now}=toastQ.shift();if(ok&&!ok())continue;toastLive++;
-    const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'')+(fixed?' fixed':'');if(now)el.dataset.now='1';else el._q={text,cls,fixed,ok,fn};
+    const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'')+(fixed?' fixed':'');if(now)el.dataset.now='1';el._q={text,cls,fixed,ok,fn}; /* pace A3: an answer covered by a card comes back too */
     const tx=document.createElement('span');tx.className='nz-ttext';tx.textContent=EMOJI?text:deEmoji(text);el.appendChild(tx);if(fn){tx._fn=fn}else if(/[←→↑↓↖↗↘↙]/.test(text)&&S&&S.pos)tx._at=S.pos.x+','+S.pos.y
     // a fixed toast carries its own arrow, so it gets no live steering chip beside it
     if(!fixed){const sv=document.createElement('b');sv.className='nz-tsteer';el.appendChild(sv)}toastRoot.appendChild(el);leanSlot();steerToast();
@@ -1252,7 +1252,7 @@ let relFlash=null;
 // round 2 (item 5): while no points show (tmOff) the 「品好了」 flash names the moment; day 1 also counts toward the lantern goal
 function savFlash(evs){const se=arr(evs).find(e=>e&&e.kind==='savoured'),mm=se&&MOM[se.id];if(!tmOff()||!mm||!S)return null;const nm=tr(mm.name);if(!nm)return null;
   if(P&&P.dayIndex===0){const n=ST.outSavours?ST.outSavours(S):arr(S.caught).length,g=ST.LANTERN_MIN_SAVOURS||2;if(n<=g)return fmt('relNamedN',{m:nm,n,g})}return fmt('relNamed',{m:nm})}
-function flashAct(txt,ms){const n0=performance.now();const u0=n0+(ms||1000);relFlash={txt,lock:u0,until:u0};if(ms>1000)setTimeout(()=>{if(S&&view==='game')toast(txt,'catch',false,true)},ms); /* pace A3: a named line gets its reading time as a toast */const b=document.getElementById('nzAct');if(b)b._k='';renderAct()}
+function flashAct(txt,ms){const n0=performance.now();const u0=n0+(ms||1000);relFlash={txt,lock:u0,until:u0};if(ms>1000)setTimeout(()=>{if(S&&view==='game')toast(txt,'catch')},ms); /* pace A3: a named line gets its reading time as a toast */const b=document.getElementById('nzAct');if(b)b._k='';renderAct()}
 function evPts(evs){let n=0;for(const e of evs)if(e&&(e.kind==='savoured'||e.kind==='best'))n+=+e.points||0;return n}
 function peakRelease(h){const v=vw(),sv=v.savour;if(S)S.holdOpen=false;if(!S||!sv||!sv.id||!h||h.a.m!=='savour')return false;const pk=peakOf(sv),f=(+sv.got||0)/(+sv.need||40);
   // tt-7 (director): one honest rule. A release always ends the hold and says how it went: in the arc 最佳！, before it 早了一点, after it (or at full) 晚了一点
