@@ -342,13 +342,16 @@ async function playStarbellFirst(page,touch){
   }};
 }
 // VIP Elsewhere opens on the Moon life: tap the ringed target or the bar's primary button, else a choice, until an ending.
+// Human pace (SPEC-human-pace A1/A2): a line waits for its tap, a tap in its first 0.5 s only finishes the fade, and new
+// choices ignore taps for 0.6 s, so the run is bounded by time (3 min), not by a count of taps.
 async function playElsewhereMoon(page,touch){
   // elsewhere-story-3: the lobby's main button follows the story thread (the first unlived life), so the Moon life is
   // opened from its own life card when the main button points elsewhere.
   await tap(page,page.locator('#home .big-btn[data-world="moon"], #home .life-card[data-world="moon"]').first(),touch);
   await page.locator("#life .lf").first().waitFor({state:"visible",timeout:20000});
   const end=page.locator("#life .lf-end");
-  for(let step=0;step<400&&!await end.count();step++){
+  const t0=Date.now(),deadline=t0+180000;
+  for(let step=0;Date.now()<deadline&&!await end.count();step++){
     const pick=await page.evaluate(n=>{const q=s=>document.querySelector(s);document.querySelectorAll("[data-vip-bot]").forEach(e=>e.removeAttribute("data-vip-bot"));
       let el=q("#life .is-ring");if(el&&(el.tagName==="SUMMARY"||el.tagName==="DIV"))el=null;
       el=el||q("#life .lf-bar .big-btn");
@@ -359,7 +362,7 @@ async function playElsewhereMoon(page,touch){
   }
   await end.first().waitFor({state:"visible",timeout:15000});
   const raw=await page.evaluate(()=>localStorage.getItem("elsewhere_life_moon_v1"));const found=JSON.parse(raw||"{}").found||[];
-  return {key:"elsewhere_life_moon_v1",progress:{found},async restored(p){
+  return {key:"elsewhere_life_moon_v1",progress:{found,ms:Date.now()-t0},async restored(p){
     // After the reload the home page lists the Moon in the album with the ending just found.
     const home=p.locator("[data-home]").first();if(await home.isVisible().catch(()=>false))await tap(p,home,touch);
     await p.locator("#home [data-world]").first().waitFor({timeout:20000});
