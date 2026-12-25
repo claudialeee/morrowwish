@@ -104,7 +104,7 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
  .food{flex-wrap:nowrap;gap:4px;padding:0 3px;min-height:44px}.food .food-label{flex-basis:auto;font-size:11px}.food .dot{width:13px;height:13px}
  .under{margin-top:3px}
 }
-@media(prefers-reduced-motion:reduce){.pop{animation:fade .9s ease-out forwards}.pop.long{animation:fadeLong 2.2s ease-out forwards}@keyframes fadeLong{0%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}@keyframes fade{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}.pop.hold{animation:none;opacity:1;transform:translate(-50%,0)}.pop.hold.out{animation:fade .4s ease-in forwards}span.scoop-minus{animation:aqMinusRM 2.5s linear forwards}@keyframes aqMinusRM{0%,84%{opacity:1}100%{opacity:0}}}
+@media(prefers-reduced-motion:reduce){.pop{animation:fade .9s ease-out forwards}.pop.long{animation:fadeLong 2.2s ease-out forwards}@keyframes fadeLong{0%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}@keyframes fade{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}.pop.hold{animation:none;opacity:1;transform:translate(-50%,0)}.pop.hold.out{animation:fade .4s ease-in forwards}span.scoop-minus{animation:aqMinusRM 2.9s linear forwards}@keyframes aqMinusRM{0%,86%{opacity:1}100%{opacity:0}}}
 /* ==== feature: gear ==== */
 /* Each item: its name and effect on one row, then its state and its button. */
 .gear-list li{flex-wrap:wrap;align-items:center;padding:6px 0}
@@ -209,8 +209,8 @@ html body #mw-game-settings button[class]{width:auto!important;min-width:44px!im
 #stock.g-scoops{font-size:15px;font-weight:950;color:#0b4f5c;padding-bottom:6px;background:linear-gradient(#e7a33a,#e7a33a) 0 100%/var(--scoop,100%) 5px no-repeat,linear-gradient(#0b4f5c22,#0b4f5c22) 0 100%/100% 5px no-repeat}
 #stock.g-scoops.one-order{animation:aqChipPulse .9s ease-in-out infinite alternate;color:#b4442f}
 @keyframes aqChipPulse{from{opacity:1}to{opacity:.55}}
-.scoop-minus{position:absolute;left:8px;top:-10px;font-weight:950;font-size:17px;color:#b4442f;pointer-events:none;animation:aqMinus 2.5s ease-out forwards}
-@keyframes aqMinus{0%,84%{transform:translateY(0);opacity:1}100%{transform:translateY(-18px);opacity:0}}
+.scoop-minus{position:absolute;left:8px;top:-10px;font-weight:950;font-size:17px;color:#b4442f;pointer-events:none;animation:aqMinus 2.9s ease-out forwards}
+@keyframes aqMinus{0%,86%{transform:translateY(0);opacity:1}100%{transform:translateY(-18px);opacity:0}}
 .g-board-food{margin:0;font-weight:950;font-size:17px;color:#ffd86b}
 .g-board-stake{margin:0;opacity:.95}
 .g-board-bet{width:100%;box-sizing:border-box;text-align:left;margin:0 0 4px;font-weight:900;padding:6px 10px;border-radius:10px;background:#1d5a4f;border:1px solid #a8f0c0}
