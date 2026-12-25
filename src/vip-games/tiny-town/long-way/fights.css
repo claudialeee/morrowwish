@@ -1,0 +1,210 @@
+/* Tiny Town VIP · 辞职那天 / Quit Day fights (fights.js). Flat pastel, rounded, no outlines on art.
+   Sits above the stroll cards (.lw-modal 2147483100) and below toasts (2147483200). */
+body.tf-on{overflow:hidden}
+.tf-root{position:fixed;inset:0;z-index:2147483150;font:inherit;color:#2e3335;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.tf-stage{position:absolute;inset:0;overflow:hidden;background:#f4f0e6}
+.tf-art{display:block;width:100%;height:100%}
+.tf-art>svg,.tf-art>img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.tf-bg{position:absolute;inset:0}
+.tf-bg>svg,.tf-bg>img{object-fit:cover}
+.tf-play{position:absolute;inset:0}
+
+/* text slots: at most two blocks (#tfSay + #tfCoach) */
+.tf-hud{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;display:flex;gap:8px;z-index:5;pointer-events:none}
+.tf-hi{display:flex;align-items:center;gap:5px;background:rgba(255,244,218,.92);border-radius:999px;padding:4px 10px 4px 6px;font-weight:700;font-size:15px;box-shadow:0 2px 8px rgba(46,51,53,.08)}
+.tf-hi i{display:block;width:22px;height:20px}.tf-hi svg{width:100%;height:100%}
+.tf-say{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 44px);left:50%;transform:translateX(-50%);margin:0;max-width:min(440px,86vw);background:#fff;border-radius:16px;padding:9px 15px;font-size:17px;font-weight:700;line-height:1.35;text-align:center;box-shadow:0 4px 16px rgba(46,51,53,.12);z-index:6;pointer-events:none}
+.tf-coach{position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 92px);transform:translateX(-50%);margin:0;max-width:min(420px,88vw);background:#2f6f8f;color:#fff;border-radius:14px;padding:8px 14px;font-size:16px;font-weight:700;line-height:1.35;text-align:center;z-index:6;pointer-events:none;animation:tfPulse 1.4s ease-in-out infinite}
+.tf-say[hidden],.tf-coach[hidden],.tf-replies[hidden],.tf-act[hidden],.tf-btns[hidden]{display:none!important}
+.tf-replies{position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 10px);transform:translateX(-50%);width:min(440px,92vw);display:flex;flex-direction:column;gap:10px;z-index:7}
+.tf-reply{min-height:52px;text-align:left;font-size:16px;line-height:1.3;white-space:normal}
+.tf-reply b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff4da;color:#2f6f8f;margin-right:6px;font-size:13px}
+.tf-sign{display:inline-block;background:#fff4da;color:#2e3335;border-radius:8px;padding:2px 8px;font-size:14px;font-weight:700;white-space:nowrap;line-height:1.3;box-shadow:0 2px 6px rgba(46,51,53,.1)}
+
+.tf-pause{position:absolute;top:max(8px,env(safe-area-inset-top));right:10px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,244,218,.92);display:flex;align-items:center;justify-content:center;gap:5px;z-index:9;cursor:pointer;box-shadow:0 2px 8px rgba(46,51,53,.08)}
+.tf-pause i{display:block;width:5px;height:16px;border-radius:3px;background:#2f6f8f}
+.tf-pause:focus-visible{outline:3px solid #2f6f8f;outline-offset:2px}
+/* the one action button (tap or hold) */
+.tf-act{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);min-width:180px;min-height:68px;padding:0 28px;border:0;border-radius:999px;background:#d99a14;color:#fff;font:inherit;font-size:20px;font-weight:800;box-shadow:0 6px 0 #b07a0c,0 8px 18px rgba(46,51,53,.18);z-index:8;cursor:pointer;touch-action:none;overflow:hidden}
+.tf-act .l{position:relative;z-index:1}
+.tf-act.down{transform:translateX(-50%) translateY(4px);box-shadow:0 2px 0 #b07a0c,0 4px 10px rgba(46,51,53,.18)}
+.tf-act.miss{animation:tfNo .2s}
+.tf-act:focus-visible{outline:3px solid #2f6f8f;outline-offset:3px}
+.tf-ring{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,rgba(255,255,255,.38) calc(var(--f,0)*100%),transparent 0);pointer-events:none}
+.tf-act[data-mode=hold]{background:#2f6f8f;box-shadow:0 6px 0 #1f5068,0 8px 18px rgba(46,51,53,.18)}
+.tf-act[data-mode=hold].down{box-shadow:0 2px 0 #1f5068,0 4px 10px rgba(46,51,53,.18)}
+
+/* foes */
+.tf-foe{position:absolute;right:7%;bottom:26%;width:clamp(96px,22vmin,170px);height:clamp(125px,28.6vmin,221px);transform-origin:50% 100%;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .5s}
+.tf-foe.hit{animation:tfHit .25s}
+.tf-foe.flat{transform:scale(1.35,.12);transition:transform .18s ease-in}
+.tf-foe.flatimg,.tf-ma.flatimg{transform:none}
+.tf-foe.gone,.tf-gone{opacity:0}
+.tf-foe.buried{transform:scale(1,.5) translateY(30%)}
+.tf-foe.rolled{transform:scale(.9,.75)}
+.tf-foe.big{right:50%;margin-right:calc(clamp(110px,30vmin,220px)/-2);width:clamp(110px,30vmin,220px);height:clamp(143px,39vmin,286px);bottom:34%;transform:scale(var(--s,1))}
+.tf-foe.far{right:50%;margin-right:calc(clamp(70px,15vmin,110px)/-2);width:clamp(70px,15vmin,110px);height:clamp(91px,19.5vmin,143px);bottom:auto;top:13%}
+.tf-foe.chase{right:auto;left:8%;bottom:20%}
+.tf-foe.blow{transform:translate(60vw,-70vh) rotate(540deg) scale(1.35,.12);opacity:0;transition:transform 1s ease-in,opacity 1s}
+
+/* Qin: woks fly at you; tap in the gold ring */
+.tf-wok{position:absolute;width:clamp(58px,15vmin,92px);height:clamp(34px,8.5vmin,52px);transform:translate(-50%,-50%) scale(var(--r,1));z-index:3}
+.tf-wl{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-size:12px;padding:1px 6px}
+.tf-goldring{position:absolute;left:50%;top:50%;width:150%;height:250%;transform:translate(-50%,-50%) scale(1.5);border-radius:50%;box-shadow:0 0 0 4px rgba(217,154,20,.35);opacity:.6;transition:transform .15s,opacity .15s,box-shadow .15s}
+.tf-wok.gold .tf-goldring{transform:translate(-50%,-50%) scale(1);opacity:1;box-shadow:0 0 0 6px #d99a14,0 0 22px 6px rgba(217,154,20,.55)}
+.tf-wok.back{transition:left .5s ease-out,top .5s ease-out,transform .5s;left:86%!important;top:56%!important;transform:translate(-50%,-50%) scale(.8) rotate(-300deg)}
+.tf-wok.landed{transition:transform .3s,opacity .5s;transform:translate(-50%,-10%) scale(1.1,.8);opacity:.25}
+.tf-wok-giant{position:absolute;right:calc(7% - 5vmin);bottom:26%;width:clamp(150px,34vmin,260px);height:clamp(70px,15.6vmin,120px);transform:translateY(-160%);transition:transform .45s cubic-bezier(.6,0,.9,.4);z-index:4}
+.tf-wok-giant.slam{transform:translateY(20%)}
+.tf-wok-giant.lift{transform:translateY(-40%) rotate(8deg);opacity:0;transition:transform .6s,opacity .6s}
+.tf-bin,.tf-cart{position:absolute;right:9%;bottom:24%;width:clamp(70px,16vmin,110px);height:clamp(78px,18vmin,122px);display:flex;flex-direction:column;align-items:center;animation:tfPop .4s cubic-bezier(.3,1.6,.5,1)}
+.tf-bin .tf-sign,.tf-cart .tf-sign{position:absolute;top:-24px}
+.tf-cart.roll{animation:tfPop .4s,tfRollOut 1.2s .6s ease-in forwards}
+
+/* Lisa: four sheets; tap the one her hand-shadow is reaching for */
+.tf-sheets{position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 24px);transform:translateX(-62%);display:grid;grid-template-columns:repeat(4,clamp(60px,15vmin,96px));gap:12px;z-index:4}
+.tf-sheet{position:relative;height:clamp(76px,19vmin,122px);border-radius:10px;cursor:pointer;transition:transform .15s}
+.tf-sheet .tf-art{pointer-events:none}
+.tf-hand{position:absolute;inset:-6px;border-radius:14px;background:radial-gradient(circle at 70% 0,rgba(220,111,134,.55) 0,rgba(220,111,134,.0) calc(20% + var(--g,0)*90%));opacity:0;pointer-events:none;transition:opacity .15s}
+.tf-sheet.reach .tf-hand{opacity:1}
+.tf-sheet.reach{animation:tfTug .5s ease-in-out infinite;box-shadow:0 0 0 calc(2px + var(--g,0)*5px) rgba(220,111,134,.75)}
+.tf-sheet.saved{transform:translateY(-10px) scale(1.06);box-shadow:0 0 0 5px #d99a14}
+.tf-sheet.stolen{opacity:.35;transform:translateY(-14px) rotate(-6deg)}
+.tf-tower{position:absolute;right:calc(7% + clamp(96px,22vmin,170px));bottom:26%;width:clamp(56px,12vmin,90px);display:flex;flex-direction:column-reverse;transform-origin:50% 100%;transition:transform .6s,opacity .5s}
+/* her tower of copied reports: one pink sheet per floor, seen edge-on */
+.tf-floor{height:clamp(10px,2.4vmin,16px);margin-top:3px;border-radius:3px;background:#ffd6e0;box-shadow:inset 0 -3px 0 #f2b5c4}
+.tf-floor .tf-art{display:none}
+.tf-tower.wobble{animation:tfWobble .35s ease-in-out 2}
+.tf-tower.fall{transform:rotate(58deg) translateX(30%)}
+.tf-tower.gone{opacity:0}
+.tf-projector{position:absolute;left:6%;bottom:30%;width:clamp(90px,20vmin,140px);height:clamp(52px,11.6vmin,82px);animation:tfPop .4s;transition:opacity .5s}
+.tf-projector.dim{opacity:.4}
+.tf-screen{position:absolute;left:50%;top:22%;transform:translateX(-50%) scaleY(0);transform-origin:50% 0;width:min(320px,64vw);padding:22px 10px;background:#fff;border-radius:12px;text-align:center;box-shadow:0 6px 18px rgba(46,51,53,.14);transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.tf-screen.on{transform:translateX(-50%) scaleY(1)}
+.tf-credit{font-size:22px;background:#ffdb8d}
+.tf-stage.look .tf-foe-lisa{animation:tfHit .3s 2}
+
+/* Zhuo: hold to fill the clock-out bar; let go before a real throw lands */
+.tf-clock{position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 150px);transform:translateX(-50%);width:min(320px,72vw);height:18px;border-radius:999px;background:rgba(46,51,53,.12);overflow:hidden;z-index:4}
+.tf-fill{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#6cbb91,#d99a14)}
+.tf-task{position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 70px);width:120px;height:80px;margin-left:-60px;pointer-events:none;z-index:7}
+.tf-task .tf-shadow{position:absolute;left:50%;bottom:0;width:calc(40% + var(--g,0)*80%);height:calc(10px + var(--g,0)*16px);transform:translateX(-50%);border-radius:50%;background:rgba(181,83,47,calc(.25 + var(--g,0)*.45))}
+.tf-task.fake .tf-shadow{width:calc(30% + var(--g,0)*36%);background:transparent;box-shadow:inset 0 0 0 3px rgba(181,83,47,.55);border:0;background-image:repeating-linear-gradient(90deg,rgba(181,83,47,.35) 0 6px,transparent 6px 12px)}
+.tf-bang{position:absolute;left:50%;top:calc(-70px + var(--g,0)*40px);transform:translateX(-50%);width:34px;height:34px;border-radius:50%;background:#b5532f;color:#fff;font-style:normal;font-weight:900;font-size:22px;line-height:34px;text-align:center}
+.tf-task.fake .tf-bang{background:#cdbb9c}
+.tf-task.land{animation:tfThud .35s forwards}
+.tf-task.short{opacity:.3;transition:opacity .4s}
+.tf-ding{position:absolute;left:50%;top:22%;transform:translateX(-50%);animation:tfPop .4s}
+.tf-ding .tf-sign{font-size:22px;background:#6cbb91;color:#fff}
+.tf-scroll{position:absolute;left:30%;bottom:30%;width:clamp(90px,20vmin,140px);height:clamp(52px,11.6vmin,82px);transition:left .7s,bottom .7s,transform .6s,opacity .5s;z-index:3}
+.tf-scroll.wrap{left:auto;right:7%;bottom:30%}
+.tf-scroll.roll,.tf-foe.roll{transform:rotate(-90deg) translateY(10%)}
+.tf-scroll.flat{transform:scale(1.3,.12)}
+.tf-scroll.gone{opacity:0}
+.tf-roller{position:absolute;left:-60%;bottom:22%;width:clamp(150px,34vmin,250px);height:clamp(82px,18.7vmin,138px);transition:left 1.3s ease-in;z-index:5}
+.tf-roller.go{left:110%}
+.tf-road{position:absolute;right:6%;bottom:22%;animation:tfPop .4s}
+.tf-road .tf-sign{font-size:18px;background:#fff}
+
+/* boss P1: Ma guards the door; shove him while his back is turned */
+.tf-ma{position:absolute;left:50%;bottom:28%;width:clamp(110px,26vmin,190px);height:clamp(143px,33.8vmin,247px);margin-left:calc(clamp(110px,26vmin,190px)/-2);transform-origin:50% 100%;cursor:pointer;z-index:4;transition:transform .2s,opacity .5s}
+.tf-ma::after{content:'';position:absolute;left:50%;top:-14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#6cbb91;opacity:0;transition:opacity .15s}
+.tf-ma.turning{animation:tfTurn .5s ease-in-out infinite}
+.tf-ma.turning::after{opacity:1;background:#d99a14}
+.tf-ma.back{transform:scaleX(-1) translateX(14%) rotate(-6deg)}
+.tf-ma.back::after{opacity:1;background:#6cbb91;width:30px;height:30px;margin-left:-15px;top:-20px}
+.tf-ma.shoved{transform:translateX(calc(20px + var(--n,0)*14px)) rotate(10deg)}
+.tf-ma.block{animation:tfNo .3s}
+.tf-ma.block::after{opacity:1;background:#b5532f}
+.tf-ma.slide{transform:translateX(30%)}
+.tf-ma.flat{transform:translateX(30%) scale(1.3,.12);transition:transform .18s}
+.tf-ma.gone{opacity:0}
+.tf-p1 .tf-foe-huang{right:10%;bottom:40%;opacity:.85;transform:scale(.8)}
+.tf-banner{position:absolute;left:50%;top:-50%;width:clamp(100px,24vmin,170px);height:clamp(125px,30vmin,212px);transform:translateX(-20%);transition:top .45s cubic-bezier(.6,0,.9,.4),opacity .5s;z-index:5}
+.tf-banner.fall{top:calc(72% - clamp(125px,30vmin,212px))}
+.tf-banner.gone{opacity:0}
+.tf-bt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);writing-mode:vertical-rl;background:transparent;box-shadow:none;color:#fff4da;font-size:clamp(13px,3.4vmin,20px);letter-spacing:2px;padding:0}
+.tf-root[data-lang=en] .tf-bt{writing-mode:horizontal-tb;font-size:15px;letter-spacing:0;white-space:normal;text-align:center;width:80%}
+
+/* boss P2: his words stop in front of you; pick the comeback (no clock) */
+.tf-bubble{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);background:#fff;border-radius:16px;padding:9px 15px;font-weight:700;font-size:17px;white-space:nowrap;box-shadow:0 4px 16px rgba(46,51,53,.12);z-index:6;pointer-events:none}
+.tf-bubble.in{animation:tfDrift 1.2s ease-out}
+.tf-hitback{position:absolute;left:50%;bottom:44%;transform:translateX(-50%);max-width:86vw;background:#d99a14;color:#fff;border-radius:16px;padding:9px 15px;font-weight:800;font-size:17px;text-align:center;z-index:6;animation:tfShoot .9s ease-out forwards;pointer-events:none}
+.tf-p2 .tf-say{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 136px)}
+.tf-p2 .tf-coach{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 198px)}
+
+/* boss P3: two lanes to his desk; switch away from each telegraphed throw */
+.tf-lanes{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr}
+.tf-lanes i{display:block;cursor:pointer}
+.tf-lanes i:first-child{background:linear-gradient(90deg,transparent 30%,rgba(255,244,218,.55) 30% 70%,transparent 70%)}
+.tf-lanes i:last-child{background:linear-gradient(90deg,transparent 30%,rgba(255,244,218,.55) 30% 70%,transparent 70%)}
+.tf-me{position:absolute;left:25%;bottom:calc(120px + var(--p,0)*(100% - 120px - 30%));width:44px;height:44px;margin-left:-22px;transition:left .18s ease-out;z-index:5;pointer-events:none}
+.tf-me.r{left:75%}
+.tf-me i{display:block;width:100%;height:100%;border-radius:50% 50% 46% 46%;background:#2f6f8f;box-shadow:0 0 0 5px rgba(255,244,218,.9)}
+.tf-throw{position:absolute;bottom:calc(120px + var(--p,0)*(100% - 120px - 30%));width:96px;height:60px;margin-left:-48px;pointer-events:none;z-index:6}
+.tf-throw.l{left:25%}.tf-throw.r{left:75%}
+.tf-throw .tf-art{position:absolute;left:50%;width:36px;height:36px;margin-left:-18px;top:calc(-120px + var(--g,0)*110px);opacity:calc(.4 + var(--g,0)*.6)}
+.tf-throw .tf-shadow{position:absolute;left:50%;bottom:0;width:calc(40% + var(--g,0)*60%);height:calc(10px + var(--g,0)*14px);transform:translateX(-50%);border-radius:50%;background:rgba(181,83,47,calc(.25 + var(--g,0)*.45))}
+.tf-throw .tf-bang{top:-34px;width:28px;height:28px;line-height:28px;font-size:18px}
+.tf-throw.land{animation:tfThud .35s forwards}
+.tf-street .tf-bg{filter:hue-rotate(-20deg) saturate(1.2) brightness(1.04)}
+.tf-street{background:linear-gradient(#90cee7,#e2eace)}
+.tf-street .tf-bg{opacity:.35}
+.tf-bus{position:absolute;right:-80%;bottom:16%;width:clamp(220px,52vmin,380px);height:clamp(103px,24.4vmin,178px);transition:right .6s ease-in;z-index:5}
+.tf-stage.out .tf-bus{right:-20%}
+.tf-bus.go{right:70%;transition:right .7s ease-in}
+.tf-bus.stop{right:28%;transition:right .9s cubic-bezier(.2,.8,.3,1)}
+.tf-bs{position:absolute;left:50%;top:10%;transform:translateX(-50%);background:#ffdb8d}
+
+/* stage effects */
+.tf-stage.shake{animation:tfShake .4s}
+.tf-stage.ouch::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 60px 20px rgba(181,83,47,.45);pointer-events:none;z-index:9}
+
+/* cards (scene, finisher, retry, pause): the shared storySteps markup inside a stroll dialog */
+.tf-cardroot{position:absolute;inset:0;pointer-events:none;z-index:20}
+.tf-modal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(46,51,53,.36);pointer-events:auto}
+.tf-dialog{position:relative}
+.tf-face{width:72px;height:94px;margin:2px auto 6px}
+.tf-dialog h2{text-align:center}
+
+@keyframes tfPulse{50%{transform:translateX(-50%) scale(1.04)}}
+@keyframes tfNo{25%{translate:-6px 0}75%{translate:6px 0}}
+@keyframes tfHit{40%{transform:translateX(10px) rotate(6deg)}}
+@keyframes tfPop{from{transform:scale(.4);opacity:0}}
+@keyframes tfRollOut{to{transform:translateX(70vw)}}
+@keyframes tfTug{50%{transform:translate(3px,-3px) rotate(2deg)}}
+@keyframes tfWobble{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+@keyframes tfThud{40%{transform:scale(1.2,.8)}to{opacity:0}}
+@keyframes tfTurn{50%{transform:rotate(-8deg) scaleX(.92)}}
+@keyframes tfDrift{from{left:78%;top:30%;opacity:.3;transform:translate(-50%,-50%) scale(.7)}}
+@keyframes tfShoot{to{bottom:62%;opacity:0;transform:translateX(-50%) scale(.8)}}
+@keyframes tfShake{20%{transform:translate(-6px,3px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-4px,2px)}80%{transform:translate(4px,-1px)}}
+
+/* phones (390) and the narrowest screens (320) */
+@media (max-width:799px),(pointer:coarse){
+  .tf-foe{right:5%;bottom:34%}
+  .tf-say{font-size:16px}
+  .tf-sheets{grid-template-columns:repeat(2,clamp(62px,19vw,84px));transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 92px)}
+  .tf-lisa .tf-coach{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 92px + 2*clamp(78px,24vw,106px) + 22px)}
+  .tf-sheet{height:clamp(78px,24vw,106px)}
+  .tf-tower{bottom:34%;right:calc(5% + clamp(96px,22vmin,170px))}
+  .tf-ma{bottom:34%}
+  .tf-banner.fall{top:calc(66% - clamp(125px,30vmin,212px))}
+}
+@media (max-width:340px){
+  .tf-hi{font-size:13px;padding:3px 8px 3px 5px}
+  .tf-say,.tf-coach,.tf-reply,.tf-bubble,.tf-hitback{font-size:14px}
+  .tf-act{min-width:150px;min-height:60px;font-size:18px}
+  .tf-coach{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 82px)}
+  .tf-clock{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 134px)}
+  .tf-sheets{gap:8px;grid-template-columns:repeat(2,60px)}
+  .tf-sheet{height:74px}
+  .tf-lisa .tf-coach{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 92px + 156px + 14px)}
+  .tf-bubble{white-space:normal;max-width:84vw;text-align:center}
+}
+@media (prefers-reduced-motion:reduce){
+  .tf-stage.shake,.tf-coach,.tf-sheet.reach,.tf-ma.turning,.tf-tower.wobble{animation:none}
+}
+/* the title line and the Journal entry for saves that began before Quit Day (stroll-ui) */
+.nz-quit-new{font-weight:700;color:#2f6f8f}
+.nz-quit-j{margin:8px 0}

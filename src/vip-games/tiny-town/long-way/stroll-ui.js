@@ -107,6 +107,8 @@ const T={
   sub:{en:'Nobody needs you anywhere, ever again.',zh:'再也没人需要你去哪儿了。'},
   classic:{en:'Classic town',zh:'经典小镇'},sunday:{en:'Forever Sunday',zh:'永远的星期天'},
   stakeGo:{en:'Head out',zh:'出门走走'},
+  /* fights (DESIGN-FIGHTS rev 4): Day 0 · Quit Day before Day 1; old saves get the title line and the Journal entry */
+  stakeQuit:{en:'Go hand in the letter',zh:'去交辞职信'},quitNew:{en:'New chapter: on the day you quit, you still had scores to settle.',zh:'新篇：辞职那天，你还有几笔账没算。'},quitJ:{en:'Quit Day',zh:'辞职那天'},
   // first-play fix round 2 (item 5): on days 1-4 the release flash names the moment; on day 1 it also counts toward today's two
   relNamed:{en:'Savoured: {m}',zh:'品好了：{m}'},relNamedN:{en:'Savoured: {m} ({n}/{g} today)',zh:'品好了：{m}（今天 {n}/{g}）'},
   // round 2 (item 7): the day-1 evening says the start card's goal was met
@@ -301,14 +303,23 @@ function boot(){loadSlots();
   const u=store.read(UKEY);if(isObj(u))U=Object.assign({hints:{},eve:null},u);if(!isObj(U.hints))U.hints={};
   const p=store.read(PKEY);P=validP(p)?p:null;
   if(P){const s=store.read(SKEY);S=validS(s,P)&&!s.ended?s:null;}
-  if(P&&S)view='game';
+  if(P&&S){view='game';if(quitDue())modal={type:P.quit.started?'quit':'stake'}}
   else if(P&&U.eve&&U.eve.day===P.dayIndex-1){eve=U.eve;modal={type:'evening'}}
 }
+/* Day 0 · Quit Day (fights.js): P.quit is the real Day 0 (fresh games); P.quitMem is the Journal replay (old saves, or a replay) */
+function newQuit(flash){return {won:[],bp:0,loss:{},assist:{},done:false,started:false,flash:!!flash}}
+const quitDue=()=>!!(G.LongWayFights&&P&&isObj(P.quit)&&!P.quit.done);
+const quitOld=()=>!!(G.LongWayFights&&P&&!isObj(P.quit)&&!(isObj(P.quitMem)&&P.quitMem.done));
+function runQuit(){const F=G.LongWayFights;if(!F||F.active()||!modal||modal.type!=='quit'||!P)return;
+  const key=modal.mem?'quitMem':'quit';if(!isObj(P[key]))return;
+  F.start({lang,readMs,storySteps,esc,state:P[key],save:s=>{P[key]=s;persist()},
+    done:()=>{if(key==='quitMem'){modal=null;view='journal';render()}else closeModal()},
+    rest:()=>{modal=null;view='title';render()}})}
 function startGame(){
   const fresh=!P; // tt-story F1 (scorer A): a fresh day 1 opens on the stake card
-  if(!P)P=ST.newGame(seedOf());
+  if(!P){P=ST.newGame(seedOf());if(G.LongWayFights)P.quit=newQuit(false)}
   if(!S)S=ST.newDay(P);
-  view='game';modal=fresh&&G.LongWayStory&&G.LongWayStory.arcLines?{type:'stake'}:null;eve=null;U.eve=null;persist();render();
+  view='game';modal=fresh&&G.LongWayStory&&G.LongWayStory.arcLines?{type:'stake'}:quitDue()?{type:P.quit.started?'quit':'stake'}:null;eve=null;U.eve=null;persist();render();
 }
 function wipe(){store.remove(PKEY);store.remove(SKEY);U={hints:{},eve:null};store.write(UKEY,U);P=null;S=null;modal=null;eve=null;view='title';render()}
 
@@ -936,7 +947,7 @@ function hold(k,on){
 function releaseAll(){heldDirs.length=0;actHeld=null;gazeKey=false;gazeBtn=false;gazeLock=false;document.querySelectorAll('[data-hold].held').forEach(b=>b.classList.remove('held'));if(S){try{ST.setDir(S,null)}catch(_){}try{ST.setGaze(S,false)}catch(_){}}}
 const KEYDIR={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',W:'up',s:'down',S:'down',a:'left',A:'left',d:'right',D:'right'};
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&modal&&modal.type!=='evening'){closeModal();return}
+  if(e.key==='Escape'&&modal&&modal.type!=='evening'&&modal.type!=='quit'&&!(modal.type==='stake'&&quitDue())){closeModal();return}
   if(view!=='game'||modal||!S||e.ctrlKey||e.metaKey||e.altKey)return;
   const d=KEYDIR[e.key];
   if(d){e.preventDefault();if(!e.repeat)hold(d,true);return}
@@ -1388,6 +1399,7 @@ function renderJournal(){
   const found=Object.keys(p.moments||{}).filter(id=>MOM[id]).length;
   let h='<div class="lw-bar"><span class="lw-bar-title">'+esc(t('jTitle'))+'</span><span class="lw-bar-btns">'+btn('jBack',t('back'))+'</span></div>'+
     '<div class="lw-stats">'+[[t('jDays'),p.days||0],...(chOff()?[]:[[t('jBest'),p.best||0]]),[t('jFound'),found+'/'+MOMENTS.length],...(chOff()?[]:[[t('jPcs'),arr(p.postcards).length]])].map(([k,v])=>'<div class="lw-stat"><span class="k">'+esc(k)+'</span><span class="v">'+esc(v)+'</span></div>').join('')+'</div>'+
+    (G.LongWayFights&&P&&(!isObj(P.quit)||P.quit.done)?'<div class="lw-row nz-quit-j">'+btn('quitMem',t('quitJ'))+'</div>':'')+
     '<div class="lw-tabs" role="tablist">'+['moments','people','gear'].concat(chOff()?[]:['postcards']).map(id=>'<button type="button" role="tab" class="lw-tab" data-act="jTab" data-id="'+id+'" aria-selected="'+(jTab===id)+'">'+esc(t('j'+id[0].toUpperCase()+id.slice(1)))+'</button>').join('')+'</div>';
   h+='<section class="lw-panel">';
   const open=openZoneSet();
@@ -1551,10 +1563,11 @@ function renderModal(){if(!modal&&renderModal.was)closedAt=performance.now();ren
     else if(modal.type==='endConfirm')h=S?dialog('<h2>'+esc(t(modal.away?'endQAway':'endQ'))+'</h2><p>'+esc(modal.away?fmt('endQAwayText',{t:hm(((S.ctx&&S.ctx.sunset)||1170)+(ST.LANTERN_MIN||90))}):fmt('endQText',{t:hm((S.ctx&&S.ctx.sunset)||1170)}))+'</p><div class="lw-row end">'+btn('closeModal',t('endKeep'))+(modal.away?btn('endHome',t('endHome'),'primary'):isHome()?btn('endRest',t('endRest'),'primary'):'')+btn('endAnyway',t('endAnyway'),'warn')+'</div>',t(modal.away?'endQAway':'endQ'),'endq'):'';
     else if(modal.type==='invite')h=S&&S.invite?dialog(inviteHTML(),t('inviteTitle'),'invite'):'';
     else if(modal.type==='dusk')h=S?dialog(duskHTML(),t('duskQ'),'invite'):'';
-    else if(modal.type==='stake')h=S&&G.LongWayStory?dialog(storyHTML({chapter:storyCall('chapter',0),lines:G.LongWayStory.arcLines(0,P).am})+'<div class="lw-row end">'+btn('closeModal',t('stakeGo'),'primary')+'</div>',t('title'),'invite'):'';
+    else if(modal.type==='stake')h=S&&G.LongWayStory?dialog(storyHTML({chapter:storyCall('chapter',0),lines:G.LongWayStory.arcLines(0,P).am})+'<div class="lw-row end">'+btn(quitDue()?'quitGo':'closeModal',t(quitDue()?'stakeQuit':'stakeGo'),'primary')+'</div>',t('title'),'invite'):'';
+    else if(modal.type==='quit'){h='';if(G.LongWayFights&&P){if(!G.LongWayFights.active())setTimeout(runQuit,0)}else modal=null} /* fights.js draws its own layer */
     else if(modal.type==='bake')h=S?dialog(bakeHTML(),t('bakeEye'),'invite'):'';
     else if(modal.type==='evening')h=dialog(eveningHTML(),fmt('eveTitle',{d:((eve&&eve.day)||0)+1}),'evening');
-    if(!h)modal=null;
+    if(!h&&modal&&modal.type!=='quit')modal=null;
   }
   modalRoot.innerHTML=EMOJI?h:deEmoji(h);leanCard();if(modal&&modal.type==='menu')toolsToMenu();
   document.body.classList.toggle('lw-modal-open',!!h);
@@ -1566,6 +1579,7 @@ function renderTitle(){
   return '<section class="lw-panel lw-hero nz-hero"><img class="lw-backdrop" src="'+SCENE+'" alt="" aria-hidden="true"><div class="lw-hero-in">'+
     (P&&G.LongWayStory?'<p class="lw-eyebrow">'+esc(tr(G.LongWayStory.title(P)))+'</p>':'')+
     '<h2>'+esc(t('heroTitle'))+'</h2><p>'+esc((()=>{/* story rev 2: a returning player sees tomorrow\'s open question (the last evening\'s cliffhanger) */const q=P&&G.LongWayStory&&G.LongWayStory.tease?G.LongWayStory.tease(P):null;return q?tr(q):t(P?'heroBack':'heroOne')})())+'</p>'+
+    (quitOld()?'<p class="nz-quit-new">'+esc(t('quitNew'))+'</p>':'')+
     (P?'':'<p class="nz-hero-goal"><b>'+(lang()==='zh'?esc(t('heroGoal')).split('，').map((q,i,a)=>'<span class="nz-nw">'+q+(i<a.length-1?'，':'')+'</span>').join(''):esc(t('heroGoal')))+'</b></p>')+
     '<div class="lw-actions">'+btn('start',P?fmt('cont',{d:P.dayIndex+1}):t('start'),'primary')+(P?btn('journal',t('journalBtn')):'')+'</div></div></section>'+
     /* tt-10 fix round (bar B, screen 001): the start page keeps one line; the how-a-day box and the sense goal are gone */
@@ -1619,6 +1633,8 @@ function onClick(ev){
     // the answer to the invitation is kept, so the evening says what the player really chose
     case 'inviteYes':case 'inviteNo':if(S&&!S.inviteDone)S.inviteAnswer=act==='inviteYes'?'yes':'no';if(S)S.inviteCardDue=false;closeModal();break;
     case 'closeModal':closeModal();break;
+    case 'quitGo':if(quitDue()){P.quit.started=true;persist();modal={type:'quit'};modalAt=performance.now();render()}else closeModal();break;
+    case 'quitMem':if(G.LongWayFights&&P){if(!isObj(P.quitMem)||P.quitMem.done)P.quitMem=newQuit(true);P.quitMem.started=true;persist();modal={type:'quit',mem:true};modalAt=performance.now();render()}break;
     case 'drift':doDrift();break;
     case 'walkBrkGo':{const a=modal&&modal.a;closeModal();if(a)actGo(a);break}
     case 'driftAsk':openModal({type:'dusk'});break;
