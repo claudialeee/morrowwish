@@ -1835,6 +1835,7 @@ function beatFor(id){
  return beat;
 }
 function showPlay(){const v=V();if(!v||!TEXT.play||v.seen.c1_play||!v.playDue)return false;
+ if(document.querySelector('#toasts .toast.cb-live'))return false;   // r15: the calm tick shows it once the line is read
  v.seen.c1_play=Date.now();delete v.playDue;save();
  showCard(TEXT.play,{id:'c1_play',chapter:en()?'Tips':'提示',done:()=>{save();refreshAll();}});return true;}
 function playBeat(id){
@@ -2040,7 +2041,7 @@ function tick(){
    if(cuedAt!==rid&&!card&&cueLore(rid)&&!document.querySelector('#panel.open,#cb-befriend')){cuedAt=rid;g.toast?.({zh:'✨ 这里有个发光的东西：走过去捡起来，看看外婆藏了什么。',en:'✨ Something here is glowing: walk over and pick it up to find Grandma\'s secret.'});}}
  }else if(g&&g.scene==='yard')cuedAt=null;
  if(card){card.hidden=!!(g&&(g.scene==='battle'||g.battle))||!!document.querySelector('#panel.open,#cb-befriend');return;}
- if(!calm()){calmFor=0;return;}
+ if(!calm()||document.querySelector('#toasts .toast.cb-live')){calmFor=0;return;}   // r15: a toast being read is not calm (Tips opened over 开始探索)
  calmFor+=dt;if(calmFor<1.2)return;
  if(showPlay()){calmFor=0;return;}
  if(endingCheck(false))return;
