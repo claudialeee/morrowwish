@@ -25,8 +25,8 @@ const RECORDER=()=>{
   setInterval(()=>{const now=performance.now(),seen=new Set();
     for(const [kind,sel] of Object.entries(SEL))for(const e of document.querySelectorAll(sel)){if(!vis(e))continue;const text=(e.innerText||'').replace(/\s+/g,' ').trim().slice(0,160);/* innerText only: a card whose box still waits hidden has no visible text (textContent would count its hidden Details) */if(!text)continue;const key=kind+'|'+text;seen.add(key);if(!W.live.has(key))W.live.set(key,{kind,text,at:now});}
     for(const [key,x] of W.live)if(!seen.has(key)){W.live.delete(key);W.events.push({...x,end:now});}
-    W.maxBlocks=Math.max(W.maxBlocks||0,[...W.live.values()].filter(x=>x.kind!=='hint'&&x.kind!=='lunge'&&x.kind!=='poise'&&x.kind!=='forgeobj'&&x.kind!=='castpanel').length);
-    const blocks=[...W.live.values()].filter(x=>x.kind!=='hint'&&x.kind!=='lunge'&&x.kind!=='poise'&&x.kind!=='forgeobj'&&x.kind!=='castpanel');if(blocks.length>2)(W.over=W.over||[]).push({at:now,kinds:blocks.map(b=>b.kind+':'+b.text.slice(0,30))});
+    /* one line matched by two selectors (a dialogue line inside a story overlay) is one block */const uniq=a=>[...new Map(a.map(b=>[b.text,b])).values()];W.maxBlocks=Math.max(W.maxBlocks||0,uniq([...W.live.values()].filter(x=>x.kind!=='hint'&&x.kind!=='lunge'&&x.kind!=='poise'&&x.kind!=='forgeobj'&&x.kind!=='castpanel')).length);
+    const blocks=uniq([...W.live.values()].filter(x=>x.kind!=='hint'&&x.kind!=='lunge'&&x.kind!=='poise'&&x.kind!=='forgeobj'&&x.kind!=='castpanel'));if(blocks.length>2)(W.over=W.over||[]).push({at:now,kinds:blocks.map(b=>b.kind+':'+b.text.slice(0,30))});
   },50);
 };
 const browser=await chromium.launch();let fails=[];

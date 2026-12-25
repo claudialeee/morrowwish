@@ -2110,7 +2110,7 @@ class Game {
     const fade=()=>{if(this._paceToastCur!==cur)return;if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}
       setTimeout(()=>{if(this._paceToastCur!==cur)return;this._paceToastCur=null;el.remove();this._paceToastBusy=false;if(P)P.release('toast');this._paceToastPump();},350);};
     if(!P?.keep){setTimeout(fade,ms);return;}
-    P.keep(el,{slot:'toast',min:ms});const born=performance.now();
+    P.keep(el,{slot:'toast',min:ms});const born=el._sbBorn=performance.now();
     /* it holds the slot only while it is seen, so a toast hidden by a duel never blocks the battle lines; one never seen in 12 s goes unread */
     const step=()=>{if(this._paceToastCur!==cur)return;const left=P.left(el);
       if(left>0&&el.isConnected&&!(P.seen(el)<100&&performance.now()-born>12000)){if(P.shown(el))P.claim('toast',Math.min(left,400)+350);setTimeout(step,80);return;}

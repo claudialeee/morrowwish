@@ -79,6 +79,7 @@ check('T20e (scorer B line 2): "Dodged!" is never cut by the lunge timer: the ba
   const w=world();const fn=rc.match(/function textBusy\(b\)\{[^\n]*\}/)[0];
   const box=w.mk('div');w.body.appendChild(box);const a=w.mk('b');box.appendChild(a);a.textContent='✓ 躲开了！等它扑空';box._sbSafeAt=1;box.querySelector=()=>a;
   w.ctx.document.getElementById=id=>id==='sb-lunge-call'?box:null;w.ctx.window.__game={};vm.runInContext(fn+';globalThis.tb=textBusy;',w.ctx);
+  {const t=w.mk('div');w.body.appendChild(t);t.textContent='Luna protects You';t._sbBorn=w.fake.now();t.style.opacity='0';w.P.keep(t,{slot:'toast'});w.ctx.window.__game={_paceToastCur:{el:t}};assert.equal(w.ctx.tb({}),true,'a toast still fading in holds the lunge (slot scan 1280 en: it flashed 56 ms)');w.ctx.window.__game={};}
   w.P.keep(a,{slot:'lunge'});w.fake.advance(1000);assert.equal(w.ctx.tb({}),true,'busy while Dodged owes time');w.fake.advance(1700);assert.equal(w.ctx.tb({}),false,'free once read');
 });
 check('T20f (review r3): a prompt replaced by "Dodged!" right after the Dodge tap is logged answered, not short; an emptied text leaves the keeper',()=>{
