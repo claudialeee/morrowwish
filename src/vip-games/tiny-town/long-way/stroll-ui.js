@@ -897,7 +897,7 @@ function applyGaze(){if(!S)return;if(!gazeKey&&!gazeBtn)gazeLock=false;const on=
 function leanSlot(){if(view!=='game'||modal)return;const vis=e=>!!e&&!e.hidden&&!!e.textContent.trim()&&e.getBoundingClientRect().height>0;
   const co=document.getElementById('nzCoach'),hn=document.getElementById('nzHint'),cu=document.getElementById('nzCue'),ts=toastRoot?[...toastRoot.querySelectorAll('.lw-toast:not(.out)')]:[];
   const order=[...ts.filter(e=>e.dataset.now||/(^|\s)(warn|sunset)(\s|$)/.test(e.className)),co,...ts.filter(e=>!(e.dataset.now||/(^|\s)(warn|sunset)(\s|$)/.test(e.className))),hn,cu];let won=false;
-  for(const e of order){if(!e)continue;const ve=e===cu?vis(e.querySelector('.nz-cue-in')):vis(e);if(!won&&ve){won=true;e.classList.remove('nz-lean-off')}else e.classList.add('nz-lean-off')}}
+  for(const e of order){if(!e)continue;const ve=e===cu?vis(e.querySelector('.nz-cue-in')):vis(e);if(!won&&ve){won=true;e.classList.remove('nz-lean-off')}else{e.classList.add('nz-lean-off');if(e===co)tileCoachSince=0}}} /* pace A3: a hidden tile coach starts fresh */
 // tt-10 bar B: the in-play cards (a walk that breaks a chain, the bake, dusk, the chain card, end-of-day) say one short line each;
 // the evening result card and the journal keep their full text (scores belong on the result screen)
 function leanCard(){if(!modal||!/^(walkBrk|bake|dusk|chain|endConfirm|invite)$/.test(modal.type))return;const d=modalRoot.querySelector('.lw-dialog');if(!d)return;
@@ -1113,7 +1113,9 @@ function modalBeat(){if(!pendingModal&&!modal&&ruleBack.length){toastQ.unshift(.
   {const v=vw();if((v.savour&&v.savour.id)||v.moving||arr(S.path).length||S.stepLeft>0)return}
   if(pendingModal.type==='bake'&&P.bake){pendingModal=null;return}
   if(pendingModal.type==='invite'&&(S.inviteAnswer||S.inviteDone||!S.invite)){pendingModal=null;return}
-  if(pendingModal.type==='bake'){const iv=S.invite,v=vw();if(iv&&v.pos&&!(v.pos.x===iv.x&&v.pos.y===iv.y)){if(!S.bakeAway){S.bakeAway=true;{const f=()=>fmt('tBakeAway',{p:personName('baker'),a:way({x:iv.x,y:iv.y})});toast(f(),'meet',false,false,null,f)}}return}}if(toastLive||toastQ.length)return;const m={type:pendingModal.type};pendingModal=null;openModal(m)}
+  if(pendingModal.type==='bake'){const iv=S.invite,v=vw();if(iv&&v.pos&&!(v.pos.x===iv.x&&v.pos.y===iv.y)){if(!S.bakeAway){S.bakeAway=true;{const f=()=>fmt('tBakeAway',{p:personName('baker'),a:way({x:iv.x,y:iv.y})});toast(f(),'meet',false,false,null,f)}}return}}if(toastLive||toastQ.length)return;if(coachReading())return;const m={type:pendingModal.type};pendingModal=null;openModal(m)}
+/* pace A3 (review): a coach line that is up keeps its reading time before a queued card covers it (bounded: readMs from when it showed) */
+function coachReading(){const n=performance.now();return !!((tileCoachSince&&n-tileCoachSince<readMs(t('coachTile')))||(coachHoldAt&&n-coachHoldAt<readMs(t('coachHold'))))}
 function eveBeat(){modalBeat();if(toastQ.length&&!toastLive)pumpToasts();
   if(S&&P&&arr(S.caught).length&&!(P.dayFirst&&P.dayFirst.day===(P.dayIndex||0))){const m=MOM[S.caught[0]];if(m){P.dayFirst={day:P.dayIndex||0,place:m.place};persist()}}
   // director 17:43Z: the postman's invite stays until it is answered (day 1: its card after the first moment)
@@ -1450,7 +1452,7 @@ function clearToasts(keep){const back=keep&&toastRoot?[...toastRoot.querySelecto
 let modalAt=0,lastDownAt=0;
 // stranger 678c5dd7 (zh 3, en 2/4): a card acts on the first touch; only a press that began before the card opened is a ghost
 ['pointerdown','touchstart','mousedown'].forEach(k=>document.addEventListener(k,()=>{lastDownAt=performance.now()},{passive:true,capture:true}));
-function openModal(m){releaseAll();clearToasts(true);modal=m;modalAt=performance.now();renderModal();}
+function openModal(m){releaseAll();clearToasts(true);tileCoachSince=0;modal=m;modalAt=performance.now();renderModal();}
 function closeModal(){const was=modal;modal=null;closedAt=performance.now();renderModal();if(ruleBack.length){toastQ.unshift(...ruleBack.splice(0))}pumpToasts();if(was&&was.type==='invite'&&view==='game'&&!U.hints[1]){const h1=()=>{if(view!=='game'||U.hints[1])return;if(modal){setTimeout(h1,800);return}showHint(1)};setTimeout(h1,PACE_GAP)}}
 function stripName(txt,name){if(name&&txt.indexOf(name)===0)return txt.slice(name.length).replace(/^\s*[:：]\s*/,'');return txt}
 /* story (story.js): a short chapter tag and one to four short lines; text only */
