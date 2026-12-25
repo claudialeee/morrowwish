@@ -135,4 +135,18 @@ check('T20m (gate r5b: castpanel logged short 0-41 ms at battle end): a label se
   const panel=w.mk('div');w.body.appendChild(panel);w.P.label(panel,'风铃镇 · 铃舌兽',{slot:'castpanel'});w.fake.jump(5);w.P.carryNow();w.fake.jump(40);w.P.carryNow();/* the wrapper's call, its save work, then the base endBattle's call */panel.remove();line.remove();w.fake.advance(120);
   assert.ok(!w.P.textLog().some(r=>r.short),'nothing logged short: '+JSON.stringify(w.P.textLog().filter(r=>r.short).map(r=>r.slot+' '+r.seen)));assert.deepEqual(w.carried(),['它累坏了：打倒它！']);
 });
+check('T20n (PA ruling, pace-starbell-5): a cast panel cut by the fight end is state-ended, tied to the fight-over stamp; one cut with no fight end, or after an earlier fight end, still fails',()=>{
+  const run=(between)=>{const w=world();const p=w.mk('div');w.body.appendChild(p);w.P.label(p,'风铃镇 · 古根巨兽',{slot:'castpanel'});w.fake.advance(300);between(w);p.remove();w.fake.advance(120);return w.P.textLog().filter(r=>r.slot==='castpanel');};
+  const cut=run(()=>{});assert.equal(cut.length,1);assert.ok(cut[0].short&&!cut[0].fightEnd,'cut short with no fight end: short');
+  const won=run(w=>w.P.fightEnd({done:true,result:'win'}));assert.ok(!won[0].short,'cut by the win: not short');
+  assert.equal(won[0].fightEnd.result,'win');assert.ok(won[0].fightEnd.at<=won[0].fightEnd.goneAt&&won[0].fightEnd.goneAt-won[0].fightEnd.at<=1000,'stamp at or before the panel left, logged');
+  const notDone=run(w=>w.P.fightEnd({done:false,result:''}));assert.ok(notDone[0].short,'no stamp while the fight is not over');
+  {const w=world();w.P.fightEnd({done:true,result:'win'});w.fake.advance(2000);const p=w.mk('div');w.body.appendChild(p);w.P.label(p,'风铃镇 · 铃舌兽',{slot:'castpanel'});w.fake.advance(300);p.remove();w.fake.advance(120);
+    assert.ok(w.P.textLog().find(r=>r.slot==='castpanel').short,'an earlier fight end does not excuse a later panel');}
+  {const w=world();const p=w.mk('div');w.body.appendChild(p);w.P.label(p,'风铃镇 · 铃舌兽',{slot:'castpanel'});w.fake.advance(300);p.remove();w.fake.advance(1500);w.P.fightEnd({done:true,result:'win'});w.fake.advance(100);
+    assert.ok(w.P.textLog().find(r=>r.slot==='castpanel').short,'a panel gone before the fight end still fails');}
+  {const w=world();const t=w.mk('div');w.body.appendChild(t);t.textContent='它累坏了：打倒它！';w.P.keep(t,{slot:'pline'});w.fake.advance(300);w.P.fightEnd({done:true,result:'win'});w.P.carryNow();t.remove();w.fake.advance(3000);
+    assert.ok(!w.P.textLog().some(r=>r.slot==='pline'&&(r.short||r.fightEnd)),'other slots are never state-ended: a line is carried instead');}
+  for(const [name,src] of [['base',gj],['regional',rc],['finale',fin],['forge',forge]])assert.match(src,/window\.SBPace\?\.carryNow\?\.\(\);\/\*[^*]*\*\/window\.SBPace\?\.fightEnd\?\.\(this\.battle\);/,name+' endBattle stamps the fight end');
+});
 if(fails.length){console.error('pace-keeper FAILED '+fails.length+':\n- '+fails.join('\n- '));process.exitCode=1;}else console.log('pace-keeper: '+n+' checks passed');

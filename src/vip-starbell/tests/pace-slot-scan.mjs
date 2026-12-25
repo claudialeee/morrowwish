@@ -104,6 +104,8 @@ try{
   const stateSlots=new Set();
   const slotKinds=/^(toast|line|reward|lunge|finwarn|castpanel|forgeobj)$/;const slots={};
   for(const e of W.events){if(slotKinds.test(e.kind))slots[e.kind]=(slots[e.kind]||0)+1;}
+  /* PA ruling (pace-starbell-5): a cast panel the fight's end took away is state-ended; the keeper ties it to the fight-over stamp (fight end at or before the panel left the screen, within 1 s). Each one is logged; any other short panel fails below */
+  const stateEnded=(ALL.keeper||[]).filter(k=>k.fightEnd);for(const k of stateEnded)log(`state-ended ${k.slot} in ${k.scene}: fight end (${k.fightEnd.result}) at ${k.fightEnd.at} ms, panel gone at ${k.fightEnd.goneAt} ms, shown ${k.seen} ms of ${k.need}: ${String(k.text).slice(0,60)}`);
   for(const k of ALL.keeper||[])if(k.short&&k.end!=="live")fails.push(`T20 keeper marks ${k.slot} short in ${k.scene}: ${k.seen}+${k.carried} ms < ${k.need}: ${String(k.text).slice(0,60)}`);
   for(const e of W.events){if(e.end==null||e.kind==='carry')continue;const dur=e.end-e.at;
     /* T20: "Dodged!" is a confirmation, never a prompt: it needs its full reading time with or without input */
@@ -117,6 +119,7 @@ try{
   {const g=poiseCheck(W.events,RT);fails.push(...g.fails);for(const w of g.states)stateSlots.add(w);}
   if(W.over.length)fails.push(`A6 more than 2 blocks ${W.over.length} samples, e.g. ${JSON.stringify(W.over[0]).slice(0,200)}`);
   log('state slots (exempt, follow live state)',JSON.stringify([...stateSlots]));
+  log('state-ended castpanel lines (fight end)',stateEnded.length);
   log('slots scanned',JSON.stringify(slots),'keeper lines',(ALL.keeper||[]).length,'carried',W.events.filter(e=>e.carried).length);
   log('events',W.events.length,'inputs',W.inputs.length,'maxBlocks',W.maxBlocks,'pageerrors',JSON.stringify(errs));
   for(const e of W.events)log(' ',e.scene,e.kind,Math.round(e.at),e.end==null?'(still up)':Math.round(e.end-e.at)+'ms',e.text.slice(0,90));
