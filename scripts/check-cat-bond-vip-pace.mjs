@@ -136,6 +136,7 @@ ok(/if\(!keep&&card\.classList\.contains\('cr-tightest'\)\)card\.classList\.add\
   'r11: a notice arriving in the result card never hides a card line (the dex line went at 0.29 s); only the opening fit may drop it');
 ok(/const want=\(catches\(\)>=3\|\|sGoal\)&&!b\.masteryChallenge&&!b\.done&&!b\.befriendResult&&!b\.captureSeq,/.test(befriend),
   'r12: after a pick befriends it the steer does not come back (it came back and the fight end cut it at 1.43 s)');
+ok(/if\(document\.querySelector\('#toasts \.toast\.cb-live'\)\)return null;/.test(story), 'r13: no story card opens over a toast still being read (the c1 note card covered 开始探索 at 1.2 s)');
 // ---- r9 (review of r8 + the slot scan at 672e854eb): every hand-over waits for or carries a line still being read ----
 ok(/body\.cb-befriend-open #toasts \.toast:not\(\.cb-live\)\{visibility:hidden\}/.test(css2) && /body:has\(#cb-befriend\) #battle-steer:not\(\.cb-live\),body:has\(#cb-befriend\) #battle-coach-card:not\(\.cb-live\),body:has\(#cb-befriend\) #toasts \.toast-battle:not\(\.cb-live\)\{visibility:hidden\}/.test(css2) && !/body\.cb-befriend-open #toasts\{visibility:hidden\}/.test(css2),
   'hand-over: the befriend card never covers a line still being read (豆豆 斗志耗尽！ went at 1.93 s, the goal line at 0.80 s)');

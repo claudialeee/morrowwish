@@ -2059,6 +2059,7 @@ function flush(){
  if(Date.now()-lastClose<CARD_GAP_MS)return null;   // A5: at least 0.6 s of quiet after a card or result closes
  const intro=document.getElementById('intro');if(intro&&!intro.classList.contains('hide'))return null;
  if(document.querySelector('#panel.open,#cb-befriend'))return null;
+ if(document.querySelector('#toasts .toast.cb-live'))return null;   // r13: never over a toast being read
  // Supervisor (story-6 r2): never show a card mid-walk, the walk can end in an encounter under the card (calm()'s rule).
  if(g.scene==='map'){const w=window.WorldMap?.view;if(!w||w.target)return null;
   const moved=flushPos&&Math.hypot(w.px-flushPos.x,w.py-flushPos.y)>0.5;flushPos={x:w.px,y:w.py};if(moved)return null;}
