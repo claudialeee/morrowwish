@@ -24,7 +24,23 @@ check('3: the wind-up lasts at least the warning words\' reading time before the
 });
 check('4: the poise label has no ticking seconds and holds a state the player did not cause for its reading time',()=>{
   assert.doesNotMatch(gj,/enemy\.staggerT\.toFixed\(1\)\+'s'/);
-  assert.match(gj,/if\(!gloss\|\|!P\?\.rt\|\|\(poiseLabel\._sbAt!=null&&now-poiseLabel\._sbAt>=P\.rt\(poiseLabel\.textContent\)\)\|\|b\.staggerShown\(enemy\)\|\|\(enemy&&current<=0\)\)\{poiseLabel\.textContent=label;/,'only the POISE gloss is held; a real state change shows at once (supervisor r2 #6)');
+  assert.match(gj,/if\(!gloss\|\|!P\?\.rt\|\|\(poiseLabel\._sbAt!=null&&now-poiseLabel\._sbAt>=P\.rt\(poiseLabel\.textContent\)\+400\/\*[^*]*\*\/\)\|\|b\.staggerShown\(enemy\)\|\|\(enemy&&current<=0\)\)\{poiseLabel\.textContent=label;/,'only the POISE gloss is held; a real state change shows at once (supervisor r2 #6)');
   assert.match(gj,/if\(poiseLabel\._sbAt==null&&poiseLabel\.getClientRects\(\)\.length\)poiseLabel\._sbAt=performance\.now\(\);/,'the gloss time counts from its first visible frame (probe r3)');
+});
+const fin=read('js/resonance/finale-combat.mjs'),forge=read('js/resonance/forge-combat-runtime.mjs');
+check('5 (class): every finale HUD warning stretches its cast to its reading time the first time it shows (B-01 pulse, B-03 red circle, B-02 tether/pulse/central)',()=>{
+  assert.match(fin,/function paceCast\(f,text\)\{if\(!f\.cast\|\|f\.cast\._paced\|\|!text\)return;f\.cast\._paced=true;const P=window\.SBPace;if\(!P\?\.rt\)return;const need=P\.rt\(text\)\/1000\+\.1;if\(f\.cast\.remaining<need\)f\.cast\.remaining=need;\}/);
+  assert.equal((fin.match(/paceCast\(f,warning\.textContent\);/g)||[]).length,3,'all three warning sites');
+  const ctx2={window:{SBPace:P}};vm.createContext(ctx2);vm.runInContext(fin.match(/function paceCast\(f,text\)\{[^\n]*\}/)[0]+';globalThis.pc=paceCast;',ctx2);
+  for(const [t,k] of [['Bell pulse incoming — leave the red circle!','en'],['铃光将爆发，离开红圈！','zh'],['Dodge the red circle!','en']]){const f={cast:{remaining:1.05}};ctx2.window.SBPace={rt:x=>P.rt(x,k)};ctx2.pc(f,t);assert.ok(f.cast.remaining>=P.rt(t,k)/1000,t);ctx2.pc(f,t);}
+  const f={cast:{remaining:9}};ctx2.pc(f,'x');assert.equal(f.cast.remaining,9,'never shortened');
+});
+check('5 (class): the regional boss cast panel holds still (no ticking seconds) and stretches its cast to its reading time',()=>{
+  assert.doesNotMatch(rc,/"Incoming attack · "\+warning\+"s"/);
+  assert.match(rc,/if\(r\.cast&&!r\.cast\._paced\)\{r\.cast\._paced=true;const P=window\.SBPace,t=panel\.querySelector\("span"\)\?\.textContent;if\(P\?\.rt&&t\)\{const need=P\.rt\(t\)\/1000\+\.1;if\(r\.cast\.remaining<need\)/);
+});
+check('5 (class): forge wind-ups last at least the longer of the warning toast and the objective line, and the open-core line holds still',()=>{
+  assert.match(forge,/const need=Math\.max\(P\.rt\(\{zh:line\[0\],en:line\[1\]\}\),P\.rt\(\{zh:\(FORGE_OBJECTIVE\[event\.cast\.kind\]\|\|line\)\[0\],en:\(FORGE_OBJECTIVE\[event\.cast\.kind\]\|\|line\)\[1\]\}\)\)\/1000\+\.1;if\(live\.remaining<need\)\{live\.remaining=need;/);
+  assert.doesNotMatch(forge,/Math\.ceil\(s\.ventOpen\)\+"s/);assert.match(forge,/FORGE_OBJECTIVE\[s\.cast\.kind\]\?\.\[en\?1:0\]/);
 });
 if(fails.length){console.error('pace-score-b FAILED '+fails.length+':\n- '+fails.join('\n- '));process.exitCode=1;}else console.log('pace-score-b: '+n+' checks passed');

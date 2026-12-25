@@ -1,5 +1,5 @@
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
-import {createForgeState,tickForgeState,useForgeSupport,forgeDamageScale,FORGE_ENCOUNTER} from "./forge-combat-rules.mjs?v=vip-pace-4";
+import {createForgeState,tickForgeState,useForgeSupport,forgeDamageScale,FORGE_ENCOUNTER} from "./forge-combat-rules.mjs?v=vip-pace-6";
 (() => {
 "use strict";
 if(!window.Battle?.CaptureBattle||!window.Game)return;
@@ -11,6 +11,7 @@ for(const [key,file] of Object.entries({background:"emberforge-painted.webp",gua
 }
 const tr=(zh,en)=>window.MorrowwishI18n?.get?.()==="zh"?zh:en;
 const toast=(game,zh,en)=>game?.toast?.({zh,en});
+const FORGE_OBJECTIVE={hammerfall:["重锤锁定 · 躲开标记区域","Hammerfall · dodge the marked impact"],"slag-fan":["熔渣扇击 · 横向闪避","Slag fan · move sideways"],"steam-vents":["蒸汽喷口 · 远离标记区域","Steam vents · escape the marked zones"]};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function bossSpecies(){
   const base=window.GameData?.speciesById?.("jinwu");
@@ -64,6 +65,8 @@ function processEvents(b,e,events){
       };
       const line=labels[event.cast.kind]||labels["hammerfall"];
       toast(b.game,line[0],line[1]);
+      /* scorer B pace r2 (class fix): the wind-up label and the objective line live as long as the cast; the live cast lasts at least the longer reading time + 0.1 s (never shortened, so the 1 s telegraph stays) */
+      {const P=window.SBPace,live=b.forgeState?.cast;if(P?.rt&&live){const need=Math.max(P.rt({zh:line[0],en:line[1]}),P.rt({zh:(FORGE_OBJECTIVE[event.cast.kind]||line)[0],en:(FORGE_OBJECTIVE[event.cast.kind]||line)[1]}))/1000+.1;if(live.remaining<need){live.remaining=need;if(e.forgeCast)e.forgeCast.remaining=need;}}}
       window.MorrowwishAudio?.effect?.("combat_hurt");
     }else if(event.type==="release"){
       e.forgeCast=null;releaseAttack(b,e,event.cast);
@@ -257,7 +260,7 @@ function renderHud(game,b){
   if(button){button.disabled=s.supportCharges<=0||open;button.textContent=open?(en?"CORE EXPOSED":"炉心暴露中"):en?("VENT · "+s.supportCharges):("协力泄压 · "+s.supportCharges);}
   set("[data-forge-support-title]",en?"Ember & Pip":"烬婆与小栗");
   p.dataset.assist=s.assist;p.dataset.exposed=String(open);p.dataset.pressureAlert=String(s.pressure>=75&&!open);set("[data-forge-support-note]",s.assist==="xiaomao"?(en?"Pip · extra pressure relief":"小栗 · 额外泄压"):(en?"Ember · extra cooling":"烬婆 · 额外冷却"));
-  const objective=p.querySelector("[data-forge-objective]");if(objective)objective.textContent=open?(en?"Core exposed · "+Math.ceil(s.ventOpen)+"s — strike now!":"炉心暴露 · "+Math.ceil(s.ventOpen)+"秒，立即攻击！"):s.cast?(en?({hammerfall:"Hammerfall · dodge the marked impact", "slag-fan":"Slag fan · move sideways", "steam-vents":"Steam vents · escape the marked zones"}[s.cast.kind]):({hammerfall:"重锤锁定 · 躲开标记区域", "slag-fan":"熔渣扇击 · 横向闪避", "steam-vents":"蒸汽喷口 · 远离标记区域"}[s.cast.kind])):(en?"Protect the test rig. Vent before striking the core.":"保护试验炉，先泄压再攻击炉心。");
+  const objective=p.querySelector("[data-forge-objective]");if(objective)objective.textContent=open?(en?"Core exposed — strike now!":"炉心暴露，立即攻击！")/* scorer B pace r2: no ticking seconds */:s.cast?(FORGE_OBJECTIVE[s.cast.kind]?.[en?1:0]||""):(en?"Protect the test rig. Vent before striking the core.":"保护试验炉，先泄压再攻击炉心。");
 }
 function removeHud(){document.getElementById("cb-forge-hud")?.remove();}
 function showResult(game,b,outcome,returnToMap){
