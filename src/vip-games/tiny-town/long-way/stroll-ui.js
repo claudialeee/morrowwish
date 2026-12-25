@@ -1252,7 +1252,7 @@ let relFlash=null;
 // round 2 (item 5): while no points show (tmOff) the 「品好了」 flash names the moment; day 1 also counts toward the lantern goal
 function savFlash(evs){const se=arr(evs).find(e=>e&&e.kind==='savoured'),mm=se&&MOM[se.id];if(!tmOff()||!mm||!S)return null;const nm=tr(mm.name);if(!nm)return null;
   if(P&&P.dayIndex===0){const n=ST.outSavours?ST.outSavours(S):arr(S.caught).length,g=ST.LANTERN_MIN_SAVOURS||2;if(n<=g)return fmt('relNamedN',{m:nm,n,g})}return fmt('relNamed',{m:nm})}
-function flashAct(txt,ms){const n0=performance.now();const u0=n0+(ms||1000);relFlash={txt,lock:u0,until:u0};if(ms>1000)setTimeout(()=>{if(S&&view==='game')toast(txt,'catch')},ms); /* pace A3: a named line gets its reading time as a toast */const b=document.getElementById('nzAct');if(b)b._k='';renderAct()}
+function flashAct(txt,ms){const n0=performance.now();const u0=n0+(ms||1000);relFlash={txt,lock:u0,until:u0};if(ms>1000)setTimeout(()=>{if(S&&view==='game')toast(txt,'catch',false,true)},ms); /* pace A3: a named line gets its reading time as a toast */const b=document.getElementById('nzAct');if(b)b._k='';renderAct()}
 function evPts(evs){let n=0;for(const e of evs)if(e&&(e.kind==='savoured'||e.kind==='best'))n+=+e.points||0;return n}
 function peakRelease(h){const v=vw(),sv=v.savour;if(S)S.holdOpen=false;if(!S||!sv||!sv.id||!h||h.a.m!=='savour')return false;const pk=peakOf(sv),f=(+sv.got||0)/(+sv.need||40);
   // tt-7 (director): one honest rule. A release always ends the hold and says how it went: in the arc 最佳！, before it 早了一点, after it (or at full) 晚了一点
@@ -1536,7 +1536,7 @@ function howHTML(){
 // (sound, music, language, full screen, share) shows inside the ☰ menu and goes back to the header when the menu closes
 function toolsHome(){const tl=document.querySelector('.lw-top-actions'),hd=document.querySelector('.lw-header');if(tl&&hd&&tl.parentNode!==hd)hd.appendChild(tl)}
 function toolsToMenu(){const tl=document.querySelector('.lw-top-actions'),slot=document.getElementById('nzMenuTools');if(tl&&slot)slot.appendChild(tl)}
-function renderModal(){
+function renderModal(){if(!modal&&renderModal.was)closedAt=performance.now();renderModal.was=!!modal; /* pace A5: every way a card closes */
   toolsHome();let h='';
   if(modal){
     if(modal.type==='menu')h=dialog(menuHTML(),t('menuLabel'));
