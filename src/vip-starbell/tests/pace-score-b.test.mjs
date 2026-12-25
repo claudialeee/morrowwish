@@ -30,7 +30,7 @@ check('4: the poise label has no ticking seconds and holds a state the player di
 const fin=read('js/resonance/finale-combat.mjs'),forge=read('js/resonance/forge-combat-runtime.mjs');
 check('5 (class): every finale HUD warning stretches its cast to its reading time the first time it shows (B-01 pulse, B-03 red circle, B-02 tether/pulse/central)',()=>{
   assert.match(fin,/function paceCast\(f,text,el\)\{if\(el&&text\)window\.SBPace\?\.keep\?\.\(el,\{slot:"finale"\}\);[^\n]*?if\(!f\.cast\|\|f\.cast\._paced\|\|!text\)return;f\.cast\._paced=true;const P=window\.SBPace;if\(!P\?\.rt\)return;const need=P\.rt\(text\)\/1000\+\.1;if\(f\.cast\.remaining<need\)f\.cast\.remaining=need;\}/);
-  assert.equal((fin.match(/paceCast\(f,warning\.textContent,warning\);/g)||[]).length,3,'all three warning sites');
+  assert.equal((fin.match(/paintWarning\(f,warning,/g)||[]).length,3,'all three warning sites');assert.match(fin,/function paintWarning\(f,el,text\)\{\s*if\(f\.cast&&text\)\{[^}]*\}el\.hidden=false;if\(el\.textContent!==text\)el\.textContent=text;paceCast\(f,text,el\);return;\}/,'each goes through paceCast');/* pace r6: the warnings paint through paintWarning (pace-keeper T20o) */
   const ctx2={window:{SBPace:P}};vm.createContext(ctx2);vm.runInContext(fin.match(/function paceCast\(f,text,el\)\{[^\n]*\}/)[0]+';globalThis.pc=paceCast;',ctx2);
   for(const [t,k] of [['Bell pulse incoming — leave the red circle!','en'],['铃光将爆发，离开红圈！','zh'],['Dodge the red circle!','en']]){const f={cast:{remaining:1.05}};ctx2.window.SBPace={rt:x=>P.rt(x,k)};ctx2.pc(f,t);assert.ok(f.cast.remaining>=P.rt(t,k)/1000,t);ctx2.pc(f,t);}
   const f={cast:{remaining:9}};ctx2.pc(f,'x');assert.equal(f.cast.remaining,9,'never shortened');

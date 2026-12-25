@@ -18,7 +18,7 @@ const base=origin+'/vip/content/starbell/';
 // In-page recorder: every 50 ms, the visible text of each known text block; every input with its time.
 const RECORDER=()=>{
   const SEL={dialogue:'.res-dialogue .res-line,.res-dialogue p:not(.res-history p)',cinematic:'.cbcp-subtitle',story:'.cb-story-overlay.is-visible .cb-story-page,.cb-story-overlay.is-visible p',
-    card:'#sb-rpg-card',title:'#cb-player-first-intro p,.sb-title-card,.res-title-card',toast:'#toasts .toast',line:'#sb-pounce-line.sb-on',lunge:'#sb-lunge-call b',carry:'#sb-carry .sb-carried',reward:'.rw-reward-popup',panel:'#panel.open .card',hint:'#battle-hint',poise:'#battle-poise-label',finwarn:'#cb-finale-hud [data-finale-warning]:not([hidden])',castpanel:'#cb-region-combat span',forgeobj:'[data-forge-objective]'};
+    card:'#sb-rpg-card',title:'#cb-player-first-intro p,.sb-title-card,.res-title-card',toast:'#toasts .toast',line:'#sb-pounce-line.sb-on',lunge:'#sb-lunge-call b',carry:'#sb-carry .sb-carried',reward:'.rw-reward-popup',panel:'#panel.open .card',hint:'#battle-hint',poise:'#battle-poise-label',finwarn:'#cb-finale-hud [data-finale-warning]:not([hidden]):not([data-sb-resolution])',finres:'#cb-finale-hud [data-finale-warning][data-sb-resolution]:not([hidden])',castpanel:'#cb-region-combat span',forgeobj:'[data-forge-objective]'};
   const vis=e=>{if(!e||!e.isConnected)return false;const s=getComputedStyle(e);if(s.display==='none'||s.visibility==='hidden'||+s.opacity<.05)return false;const r=e.getBoundingClientRect();return r.width>2&&r.height>2;};
   const W=window.__pace={events:[],inputs:[],live:new Map()};
   for(const t of ['pointerdown','keydown','touchstart'])addEventListener(t,()=>W.inputs.push(performance.now()),true);
@@ -102,7 +102,7 @@ try{
   const carries=W.events.filter(e=>e.kind==='carry');
   for(const e of W.events){if(e.kind==='carry'||e.end==null)continue;const c=carries.find(c=>c.scene===e.scene&&c.text===e.text&&c.at>=e.end-150&&c.at<=e.end+150);if(c){e.end=c.end??e.end;e.carried=true;}}
   const stateSlots=new Set();
-  const slotKinds=/^(toast|line|reward|lunge|finwarn|castpanel|forgeobj)$/;const slots={};
+  const slotKinds=/^(toast|line|reward|lunge|finwarn|finres|castpanel|forgeobj)$/;const slots={};
   for(const e of W.events){if(slotKinds.test(e.kind))slots[e.kind]=(slots[e.kind]||0)+1;}
   /* PA ruling (pace-starbell-5): a cast panel the fight's end took away is state-ended; the keeper ties it to the fight-over stamp (fight end at or before the panel left the screen, within 1 s). Each one is logged; any other short panel fails below */
   const stateEnded=(ALL.keeper||[]).filter(k=>k.fightEnd);for(const k of stateEnded)log(`state-ended ${k.slot} in ${k.scene}: fight end (${k.fightEnd.result}) at ${k.fightEnd.at} ms, panel gone at ${k.fightEnd.goneAt} ms, shown ${k.seen} ms of ${k.need}: ${String(k.text).slice(0,60)}`);
@@ -114,6 +114,9 @@ try{
     /* scorer B r1: lunge warnings and the poise label must stay their RT unless an input made while they were up changed them */
     /* PA ruling 07:5xZ: STATE SLOTS - the poise label's state words (韧性 / 虚弱 / 破防 / 恢复中, POISE / Staggered / Guard Broken / Recovering) follow live state and end when it ends; not timed text. The poise TEACHING GLOSS (打空它会虚弱 / empty it to stagger) is a hint: it may end only on its action (a stagger or guard break) and never shows again for that foe once its action is done */
     if(e.kind==='poise')continue;/* pace r5: poise state slots and the teaching gloss are checked by pace-gloss-rule.mjs below */
+    /* pace r6 (PA): a fight warning whose cast was cancelled may end early only when a resolution line (finres) takes its place within 150 ms; the resolution line itself must stay its reading time (checked below) */
+    if(e.kind==='finwarn'&&W.events.some(x=>x.kind==='finres'&&x.scene===e.scene&&x.at>=e.end-60&&x.at<=e.end+150))continue;
+    if(e.kind==='finres'&&dur+120<RT(e.text))fails.push(`A3 finres up ${Math.round(dur)} ms < RT ${Math.round(RT(e.text))}: ${e.text.slice(0,60)}`);
     if(/^(lunge|finwarn|castpanel|forgeobj)$/.test(e.kind)&&!(e.kind==='lunge'&&/^✓/.test(e.text))&&dur+120<RT(e.text)&&!W.inputs.some(x=>x.scene===e.scene&&x.t>=e.at&&x.t<=e.end+60))fails.push(`A3 ${e.kind} up ${Math.round(dur)} ms < RT ${Math.round(RT(e.text))} with no input: ${e.text.slice(0,60)}`);
     if(selfHide.test(e.kind)&&dur+120<RT(e.text))fails.push(`A3 ${e.kind} up ${Math.round(dur)} ms < RT ${Math.round(RT(e.text))}: ${e.text.slice(0,60)}`);}
   {const g=poiseCheck(W.events,RT);fails.push(...g.fails);for(const w of g.states)stateSlots.add(w);}
