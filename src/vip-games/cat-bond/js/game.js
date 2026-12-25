@@ -1064,6 +1064,9 @@ class Game {
     document.getElementById('hud').classList.add('hidden');
     // clear the yard toasts that are done; one still inside its reading time is carried into the fight (PA ruling 12-25)
     this.clearToastsKeepLive();
+    {const w=document.getElementById('toasts');for(const t of [...(w?.children||[])])t.classList.add('toast-battle');
+     // r9 review: the coach card's held line belongs to the fight it was shown in
+     const cc=document.getElementById('battle-coach-card');if(cc){cc._htText='';cc._htShown=0;cc._htNeed=0;cc._lastLesson='';cc._lastStepI=-1;cc._lastShow=false;cc._lastUrg='';cc.classList.remove('cb-live');cc.textContent='';cc.hidden=true;}}
     document.getElementById('wild-name').textContent =
       `野生 ${GameData.speciesName(wildSpecies)} · Lv.${this.battle.wildLevel} · ${wildSpecies.rarity}`;
     this.buildTeamSlots();
@@ -1798,7 +1801,13 @@ class Game {
       // r9 (PA ruling 12-25; the scan: 「Empty its spirit, then pick by its mood」 0.80 s): a goal line once shown stays its
       // reading time on screen before the next goal line or a hide takes its place. A freeze lesson or a coach step is a
       // decision line for this moment (C1) and shows at once; the help card, opened by a tap, still hides it.
-      const shownLine=this.battleHelpOpen&&!lesson?(Game.holdText(coachCard,''),''):Game.holdText(coachCard,want,!!(lesson||(!wantHidden&&(step||showcase))));
+      const stepI=step?coach.i:-1,isNew=(!!lesson&&lesson!==coachCard._lastLesson)||(!wantHidden&&((stepI>=0&&stepI!==coachCard._lastStepI)||(!!showcase&&!coachCard._lastShow)));
+      // a held or too-far line inside a step is a decision line too (it says what just went wrong); back to the step line waits
+      const urg=step&&coach.short&&!wantHidden?(b._coachFarLine||b._coachHeldLine||''):'';
+      const isNow=isNew||(!!urg&&urg!==coachCard._lastUrg);
+      coachCard._lastLesson=lesson||'';coachCard._lastStepI=stepI;coachCard._lastShow=!!showcase;coachCard._lastUrg=urg;
+      const pickOpen=!!b.befriendPick;   // the befriend card is the only new text (cb-8 line 8)
+      const shownLine=pickOpen?Game.holdText(coachCard,''):(this.battleHelpOpen&&!lesson)?(Game.holdText(coachCard,''),''):Game.holdText(coachCard,want,isNow);
       coachCard.hidden=!shownLine;
       if(shownLine){
         if(coachCard.textContent!==shownLine)coachCard.textContent=shownLine;
@@ -2276,10 +2285,11 @@ class Game {
       const r=el.getBoundingClientRect();
       if(r.height&&r.top-base.top<base.height*.3&&r.bottom-base.top<base.height*.45)low=Math.max(low,r.bottom-base.top);
     }
-    if(!low)return;
     const set=(k,v)=>wrap.style.setProperty(k,v,'important');
+    set('max-height',Math.max(1,Math.min(3,wrap.children.length))*44+'px');   // r9 review: a ⚠️ beside a live line gets its own row
+    if(!low)return;
     set('top',Math.round(low+6)+'px');set('left','50%');set('right','auto');set('transform','translateX(-50%)');
-    set('width','min(calc(100% - 24px),340px)');set('max-height','44px');
+    set('width','min(calc(100% - 24px),340px)');
   }
   // Yard toasts: just below the guide card, and over the tab bar while a panel is open, so they never cover a panel title
   // (scorer A at 72dbbc75: the bond-task toast sat on the guide card edge, the found-cat toast on the prep title).
@@ -2320,7 +2330,7 @@ class Game {
     const wrap=document.getElementById('toasts'),slot=document.querySelector('#panel.open .card > .card-toast');
     const steer=document.getElementById('battle-steer');
     const ends=[...this.liveToasts(wrap),...(slot?[slot]:[])].map(t=>t._minEnd||0).concat(steer?._readEnd||0).filter(t=>t>performance.now());
-    const wait=Math.max(document.getElementById('cb-befriend')?300:60,(ends.length?Math.min(...ends):performance.now())-performance.now()+40);
+    const wait=Math.max(this.battle?.befriendPick?300:60,(ends.length?Math.min(...ends):performance.now())-performance.now()+40);
     clearTimeout(this._toastQT);this._toastQT=setTimeout(()=>this.flushToasts(),wait);
   }
   // Oldest first: a queued notice that is still blocked goes back to the head of the queue, not the tail.
@@ -2336,7 +2346,7 @@ class Game {
     const wrap=document.getElementById('toasts'),card=document.querySelector('#panel.open .card');if(!wrap||!card)return;
     for(const t of this.liveToasts(wrap)){if(card.querySelector(':scope > .card-toast'))break;
       t.className='card-toast';t.setAttribute('role','status');for(const k of ['opacity','transition'])t.style.removeProperty(k);
-      t._onEnd=(f=>()=>{f?.();window.UI?.fitResultCard?.();})(t._onEnd);
+      t._onEnd=(f=>()=>{f?.();window.UI?.fitResultCard?.();})(t._onEnd);t.style.animation='none';
       const close=card.querySelector(':scope > .card-close');close?close.after(t):card.prepend(t);window.UI?.fitResultCard?.(true);}
     const now=performance.now();for(const t of [...wrap.children])if(!((t._minEnd||0)>now))t.remove();   // a second live line stays where it is
   }
@@ -2347,7 +2357,7 @@ class Game {
   carryCardToastsOut(card){
     const wrap=document.getElementById('toasts');card=card||document.querySelector('#panel .card');if(!wrap||!card)return;const now=performance.now();
     for(const t of [...card.querySelectorAll(':scope > .card-toast')]){if(!((t._minEnd||0)>now))continue;
-      const live=t.classList.contains('cb-live');t.className='toast'+(this.scene==='battle'?' toast-battle':'');if(live)t.classList.add('cb-live');t.removeAttribute('role');wrap.prepend(t);}
+      const live=t.classList.contains('cb-live');t.className='toast'+(this.scene==='battle'?' toast-battle':'');if(live)t.classList.add('cb-live');t.removeAttribute('role');t.style.animation='none';wrap.prepend(t);}
     if(wrap.children.length)this.scene==='battle'?this.placeBattleToast(wrap):this.placeYardToast(wrap);
   }
   clearToastsKeepLive(){
@@ -2370,7 +2380,7 @@ class Game {
     // English one ("The wild cat is charging a big move!" needs 3.67 s, not the 2.5 s of 「野猫在蓄力大招！」).
     const shownText=!localized&&currentLocale()==='en'&&window.CatBondI18n?.toEnglish?String(window.CatBondI18n.toEnglish(message)||message):message;
     const readMs=Game.readMs(shownText);
-    if(document.getElementById('cb-befriend'))return this.queueToast(msg,battle,!!fromQueue);   // cb-8 line 8: lines wait for the pick
+    if(this.battle?.befriendPick)return this.queueToast(msg,battle,!!fromQueue);   // cb-8 line 8: lines wait for the pick
     if(battle){
       // Ordinary attack/skill/chain messages have their own animations and
       // counters. Repeating each name as a toast hid the cats and hit points.
@@ -2456,7 +2466,7 @@ Game.holdLine=function(el,text,{fadeIn=300,fadeOut=400,cap=30000,done,keepWhile}
   const tok={},need=Game.readMs(text)+fadeIn;el._hold=tok;let shown=0,lost=0,last=performance.now();
   el._minEnd=last+need;el.classList?.add?.('cb-live');
   const end=()=>{if(el._hold!==tok)return;el._hold=null;el.classList?.remove?.('cb-live');(done||(()=>el.remove()))();el._onEnd?.();};
-  const step=()=>{if(el._hold!==tok)return;if(!el.isConnected){el._hold=null;return;}
+  const step=()=>{if(el._hold!==tok)return;if(!el.isConnected){el._hold=null;el._onEnd?.();return;}
     const now=performance.now(),dt=Math.min(250,now-last),tabOn=!(typeof document!=='undefined'&&document.hidden);last=now;
     if(tabOn){if(Game.lineVisible(el))shown+=dt;else lost+=dt;}
     el._minEnd=now+Math.max(0,need-shown);

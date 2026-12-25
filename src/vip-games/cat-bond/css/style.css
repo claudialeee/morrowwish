@@ -1614,6 +1614,7 @@ html[data-mw-fullscreen-game="cat-bond"] #stage #battle-ui #ult-wrap{
 }
 
 
+#stage:has(#battle-ui.on) #toasts > .toast{flex-shrink:0}   /* r9 review: a second line gets its own row, never a squeezed one */
 /* Combat text is an unobtrusive SINGLE-LINE ticker beneath the top HUD,
    never a stack of skill labels hiding cats, enemy HP, or touch controls. */
 #stage:has(#battle-ui.on) #toasts{

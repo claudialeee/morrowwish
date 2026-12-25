@@ -333,7 +333,7 @@ function fishChip(b){
  // Human pace (PA 12-25, scorer B at cfb481ccf: the line left after 0.29-1.04 s): once shown, the steer line stays at
  // least its reading time before it is swapped or hidden.
  const steerNow=typeof performance!=='undefined'?performance.now():Date.now(),steerText=s=>s?.querySelector?.('.bs-full')?.textContent||s?.textContent||'',steerNeed=s=>window.Game?.readMs?.(steerText(s))||2500,steerRead=!!steer&&!steer.hidden&&steer._battle===b&&(steer._readShown||0)<steerNeed(steer);   // r9: on-screen time with the tab visible, not wall time   // the words line, not the icon line (review: its 满 made en 7 s)
- if(want&&(!steer||steer.dataset.lang!==key)&&!steerRead){
+ if(want&&(!steer||steer.dataset.lang!==key)&&!steerRead&&!b.befriendPick){   // r9 review: no new steer over the befriend card
   steer?.remove();steer=document.createElement('div');steer.id='battle-steer';steer.dataset.lang=key;steer._readShown=0;steer._readLast=steerNow;steer._battle=b;
   const ic=n=>window.CBIcons?.html?.(n,'')||'';
   // The 🙈 is the shy mood icon, the same one the pips use (an emoji font may lack 🙈).

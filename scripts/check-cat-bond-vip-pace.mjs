@@ -135,12 +135,15 @@ ok(/dt=Math\.min\(250,now-last\),tabOn=!\(typeof document!=='undefined'&&documen
 // ---- r9 (review of r8 + the slot scan at 672e854eb): every hand-over waits for or carries a line still being read ----
 ok(/body\.cb-befriend-open #toasts \.toast:not\(\.cb-live\)\{visibility:hidden\}/.test(css2) && /body:has\(#cb-befriend\) #battle-steer:not\(\.cb-live\),body:has\(#cb-befriend\) #battle-coach-card:not\(\.cb-live\),body:has\(#cb-befriend\) #toasts \.toast-battle:not\(\.cb-live\)\{visibility:hidden\}/.test(css2) && !/body\.cb-befriend-open #toasts\{visibility:hidden\}/.test(css2),
   'hand-over: the befriend card never covers a line still being read (豆豆 斗志耗尽！ went at 1.93 s, the goal line at 0.80 s)');
-ok(/if\(document\.getElementById\('cb-befriend'\)\)return this\.queueToast\(msg,battle,!!fromQueue\);/.test(game), 'hand-over: a new line waits while the befriend card is open (the card is the only new text, cb-8 line 8)');
+ok(/if\(this\.battle\?\.befriendPick\)return this\.queueToast\(msg,battle,!!fromQueue\);/.test(game) && /if\(want&&\(!steer\|\|steer\.dataset\.lang!==key\)&&!steerRead&&!b\.befriendPick\)\{/.test(befriend), 'hand-over: a new line waits while the befriend card is open (the card is the only new text, cb-8 line 8)');
 ok(/carryCardToastsOut\(card\)\{/.test(game) && /if\(document\.getElementById\('panel'\)\?\.classList\.contains\('open'\)\)this\.game\?\.carryCardToastsOut\?\.\(\);/.test(src('ui.js')) && /const liveSlot=p\.classList\.contains\('open'\)\?/.test(src('ui.js')),
   'hand-over: closing or re-rendering a card gives its live notice back to the toast layer (Go on the fight prep card, the gambit editor)');
 ok(/Game\.holdLine\(el,shownText,\{keepWhile:\(\)=>el\.isConnected&&this\.scene==='battle'&&!el\._acted\}\);return;\}/.test(game) && /if\(\(t\._minEnd\|\|0\)>performance\.now\(\)\)t\._acted=true;else t\.remove\(\);/.test(befriend),
   'one rule: the until-acted notices (Mood changed, Not quite, flinched, New move) go through Game.holdLine; a pick ends them only once read');
-ok(/Game\.holdText\(coachCard,want,!!\(lesson\|\|\(!wantHidden&&\(step\|\|showcase\)\)\)\)/.test(game), 'one rule: the coach card\'s goal line is held its reading time on screen (Game.holdText)');
+ok(/const shownLine=pickOpen\?Game\.holdText\(coachCard,''\):\(this\.battleHelpOpen&&!lesson\)\?\(Game\.holdText\(coachCard,''\),''\):Game\.holdText\(coachCard,want,isNow\);/.test(game) && /const pickOpen=!!b\.befriendPick;/.test(game) && /cc\._htText='';cc\._htShown=0;/.test(game),
+  'one rule: the coach card\'s line is held its reading time on screen (Game.holdText); only a new lesson, step or Duo showcase takes over at once; nothing new over the befriend card; a fight starts with no held line');
+ok(/set\('max-height',Math\.max\(1,Math\.min\(3,wrap\.children\.length\)\)\*44\+'px'\);/.test(game) && /#stage:has\(#battle-ui\.on\) #toasts > \.toast\{flex-shrink:0\}/.test(css2) && /if\(!el\.isConnected\)\{el\._hold=null;el\._onEnd\?\.\(\);return;\}/.test(game),
+  'r9 review: a second fight line gets its own row (never squeezed); a line removed from outside still runs its end hook (listeners)');
 
 // ---- Touch fix (scorer C at cfb481ccf): zh 锁定 rendered at 10 px at 320/360/390; every phone skill name is >= 11 px ----
 const css = REF ? execFileSync('git', ['show', REF + ':src/vip-games/cat-bond/css/style.css'], { encoding: 'utf8', maxBuffer: 1 << 26 }) : fs.readFileSync('src/vip-games/cat-bond/css/style.css', 'utf8');

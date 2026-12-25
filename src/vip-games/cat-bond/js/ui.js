@@ -1278,6 +1278,7 @@ const UI = {
     // r9 (PA ruling 12-25, review of r8): a notice inside its reading time survives a re-render as the same element.
     const liveSlot=p.classList.contains('open')?[...(before?.querySelectorAll?.(':scope > .card-toast')||[])].filter(t=>(t._minEnd||0)>performance.now()):[];
     p.innerHTML = `<div class="card">${html}</div><button type="button" class="panel-dismiss" aria-label="关闭面板 / Close panel" title="关闭 / Close">×</button>`;
+    for(const t of liveSlot)t.style.animation='none';   // the same line, not a new one: no second fade-in
     if(liveSlot.length){const card=p.querySelector(':scope > .card'),close=card?.querySelector(':scope > .card-close');
       if(card){if(close)close.after(...liveSlot);else card.prepend(...liveSlot);}}
     if(preserveScroll){
