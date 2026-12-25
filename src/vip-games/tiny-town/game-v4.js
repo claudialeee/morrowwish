@@ -333,7 +333,7 @@ function runAnomaly(){
  S.hadRevolt=true;overlays.push({kind:'revolt'});send('town_social_crisis',{week:S.day});
 }
 function relocate(pos){
- if(overlays.length||selected!=='relocate'||S.relocateUsed)return; /* pace A5: no input in the gap between cards */
+ if(overlays.length&&!$('storyModal').classList.contains('show')&&ovNext||selected!=='relocate'||S.relocateUsed)return; /* pace A5: no input in the gap between cards */
  if(S.relocateFrom===null){
   const existing=S.places.find(q=>q.pos===pos);
   if(!existing)return;
@@ -600,7 +600,7 @@ function preview(pos){
 }
 function news(en,zh){S.news.unshift({en,zh});S.news=S.news.slice(0,2);}
 function place(pos){
- if(overlays.length||!S.started||S.ended|| /* pace A5 */!selected||HOME.includes(pos)||pos===CENTER||S.places.some(q=>q.pos===pos))return;
+ if(overlays.length&&!$('storyModal').classList.contains('show')&&ovNext||!S.started||S.ended|| /* pace A5 */!selected||HOME.includes(pos)||pos===CENTER||S.places.some(q=>q.pos===pos))return;
  const card=byId[selected],matches=newPairs(card.id,pos),effect=wishEffect(card);
  S.places.push({id:card.id,pos});S.lastBuilt=pos;S.highlight=-1;
  S.wonder+=effect.wonder;
@@ -738,7 +738,7 @@ function chooseEvent(decision){
  else{S.peace=Math.max(0,S.peace-2);S.wonder+=24;news('The celebration filled every street!','热闹的庆典占满了整条街！');}
  send('town_event_decided',{week:S.day});nextOverlay();
 }
-function nextOverlay(){overlays.shift();ovClosed=performance.now();$('storyModal').classList.remove('show');if(overlays.length){clearTimeout(ovNext);render();ovNext=setTimeout(()=>{if(overlays.length&&!$('storyModal').classList.contains('show'))showOverlay()},600)}else if(S.advanceAfterOverlay){S.advanceAfterOverlay=false;advance();}else render();}
+function nextOverlay(){overlays.shift();ovClosed=performance.now();$('storyModal').classList.remove('show');if(overlays.length){clearTimeout(ovNext);render();ovNext=setTimeout(()=>{ovNext=0;if(overlays.length&&!$('storyModal').classList.contains('show'))showOverlay()},600)}else if(S.advanceAfterOverlay){S.advanceAfterOverlay=false;advance();}else render();}
 // Legendary builds draw crowds: each one costs harmony every night after it is built (shown on the card).
 const LEGEND_UPKEEP=1;
 const upkeepNote=()=>t('🌙 Then harmony −'+LEGEND_UPKEEP+' every night','🌙 之后每晚 友爱 −'+LEGEND_UPKEEP);
@@ -763,7 +763,7 @@ function finish(){
  '<span class="end-centerpiece">'+(['flight','coast','roaming'].includes(S.ending)?eicon:(S.celebration||eicon))+'</span><div class="end-stamp">NO<br>MORE<br>MONDAYS</div><div class="end-memories">'+
  S.journeys.map(j=>'<span>'+(window.TownFreedom?.DATA?.[j]?.icon||'✦')+' '+esc(t(window.TownFreedom?.DATA?.[j]?.en||j,window.TownFreedom?.DATA?.[j]?.zh||j))+'</span>').concat(S.memories.map(m=>'<span>'+m.icon+'</span>')).join('')+'</div><div class="end-sky-portal">'+(window.TownFreedom?.svg?.(({flight:'train',coast:'sea',roaming:'train'})[S.ending]||S.scenic)||'')+'</div>'+endingDiorama()+'</div>'+
  '<div hidden>'+illustrate(S.ending)+'</div>';
- endingText();S.albumRecord=recordAlbum();$('endLegacy').innerHTML=endingAchievements()+albumMarkup(S.albumRecord);{const w=600-(performance.now()-ovClosed),sh=()=>{$('end').classList.add('show');endAt=performance.now()};if(w>0)setTimeout(sh,w);else sh()}renderAlbumIntro(); /* pace A5 + A2 */
+ endingText();S.albumRecord=recordAlbum();$('endLegacy').innerHTML=endingAchievements()+albumMarkup(S.albumRecord);{const S0=S,w=600-(performance.now()-ovClosed),sh=()=>{if(S!==S0||!S.ended)return;$('end').classList.add('show');endAt=performance.now()};if(w>0)setTimeout(sh,w);else sh()}renderAlbumIntro(); /* pace A5 + A2 */
  $('feedbackQuestion').hidden=false;$('feedbackThanks').hidden=true;render();
 }
 

@@ -393,13 +393,13 @@ function lean(x){let o=LEAN_SEP(String(x||'').replace(/\s+/g,' ').trim());if(!o)
 function toast(text,cls,fixed,now,ok,fn){if(!toastRoot||!text)return;if(view==='game')text=lean(text);
   // now: an answer to the player's own input (a bump, a chip tap) shows at once, taking the oldest slot
   if(now){toastQ.unshift({text,cls,fixed:!!fixed,now:true});const old=toastRoot.querySelector(phoneUI()?'.lw-toast:not(.out)':'.lw-toast:not(.out):not(.fixed)');if(old&&toastLive>=(innerHeight<700||phoneUI()?1:2)){if((old._seen||0)<(old._need||0)&&old._q)toastQ.splice(1,0,old._q);old._gone=true;old.remove();toastLive=Math.max(0,toastLive-1)}}
-  else toastQ.push({text,cls,fixed:!!fixed,ok,fn});while(toastQ.length>4){const i=toastQ.findIndex((q,j)=>!(now&&j===0)&&!q.fixed&&!/^(sunset|warn)$/.test(q.cls||''));if(i<0)break;toastQ.splice(i,1)}pumpToasts()}
+  else{if(toastQ.some(q=>q.text===text)||[...toastRoot.querySelectorAll('.lw-toast:not(.out)')].some(e=>e._q&&e._q.text===text))return;toastQ.push({text,cls,fixed:!!fixed,ok,fn})} /* pace: no repeat of a toast already waiting or showing */while(toastQ.length>4){const i=toastQ.findIndex((q,j)=>!(now&&j===0)&&!q.fixed&&!/^(sunset|warn)$/.test(q.cls||''));if(i<0)break;toastQ.splice(i,1)}if(toastQ.length>6)toastQ.splice(now?1:0,toastQ.length-6);pumpToasts()}
 let lineSteer='';
 // pace (SPEC-human-pace A3): text that hides on its own stays max(2.5 s, 1 s + Han/6 s) in zh, max(2.5 s, 1 s + words/3 s) in en;
 // a toast's clock only runs while it is on screen (not under a card, not set aside by leanSlot, not in a hidden tab)
 function readMs(x){const s=String(x||''),han=(s.match(/[\u4e00-\u9fff]/g)||[]).length;if(han)return Math.max(2500,1000+han/6*1000);const w=s.split(/\s+/).filter(q=>/[A-Za-z0-9]/.test(q)).length;return Math.max(2500,1000+w/3*1000)}
 const PACE_GAP=600; // A5: after a card closes, nothing new for 0.6 s
-let closedAt=0,gapT=0,actAt=0;['pointerdown','touchstart','mousedown','keydown'].forEach(k=>document.addEventListener(k,()=>{actAt=performance.now()},{passive:true,capture:true})); /* pace C1 */
+let closedAt=0,gapT=0,actAt=0,ruleBack=[];['pointerdown','touchstart','mousedown','keydown','click'].forEach(k=>document.addEventListener(k,()=>{actAt=performance.now()},{passive:true,capture:true})); /* pace C1 */
 const ruleToast=c=>/^(hint|warn|sunset)$/.test(c||'');function inGap(){return performance.now()-closedAt<PACE_GAP}
 function afterGap(f){const w=PACE_GAP-(performance.now()-closedAt);if(w>0){setTimeout(f,w+20);return true}return false}
 // a toast in the cue-line slot keeps the steering (arrow and tiles, or the savour bar) visible on its right
@@ -444,7 +444,7 @@ function pumpToasts(){
     if(!fixed){const sv=document.createElement('b');sv.className='nz-tsteer';el.appendChild(sv)}toastRoot.appendChild(el);leanSlot();steerToast();
     el._need=readMs(text);el._seen=0;el._t=performance.now();el._born=el._t;el._rule=ruleToast(cls);
     const tk=()=>{if(el._gone||!el.isConnected)return;const n=performance.now(),on=!modal&&!document.hidden&&!el.classList.contains('nz-lean-off');if(on)el._seen+=n-el._t;el._t=n;
-      if(el._seen>=el._need&&(!el._rule||actAt>el._born)){el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)}else setTimeout(tk,200)};setTimeout(tk,200);
+      if(el._seen>=el._need&&(!el._rule||actAt>el._born||pendingModal&&el._q&&ruleBack.push(el._q))){el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)}else setTimeout(tk,200)};setTimeout(tk,200);
   }
 }
 
@@ -1251,7 +1251,7 @@ let relFlash=null;
 // round 2 (item 5): while no points show (tmOff) the 「品好了」 flash names the moment; day 1 also counts toward the lantern goal
 function savFlash(evs){const se=arr(evs).find(e=>e&&e.kind==='savoured'),mm=se&&MOM[se.id];if(!tmOff()||!mm||!S)return null;const nm=tr(mm.name);if(!nm)return null;
   if(P&&P.dayIndex===0){const n=ST.outSavours?ST.outSavours(S):arr(S.caught).length,g=ST.LANTERN_MIN_SAVOURS||2;if(n<=g)return fmt('relNamedN',{m:nm,n,g})}return fmt('relNamed',{m:nm})}
-function flashAct(txt,ms){const n0=performance.now();const u0=n0+Math.max(ms||1000,readMs(txt));relFlash={txt,lock:u0,until:u0};const b=document.getElementById('nzAct');if(b)b._k='';renderAct()}
+function flashAct(txt,ms){const n0=performance.now();const u0=n0+(ms||1000);relFlash={txt,lock:u0,until:u0};if(ms>1000)setTimeout(()=>{if(S&&view==='game')toast(txt,'catch')},ms); /* pace A3: a named line gets its reading time as a toast */const b=document.getElementById('nzAct');if(b)b._k='';renderAct()}
 function evPts(evs){let n=0;for(const e of evs)if(e&&(e.kind==='savoured'||e.kind==='best'))n+=+e.points||0;return n}
 function peakRelease(h){const v=vw(),sv=v.savour;if(S)S.holdOpen=false;if(!S||!sv||!sv.id||!h||h.a.m!=='savour')return false;const pk=peakOf(sv),f=(+sv.got||0)/(+sv.need||40);
   // tt-7 (director): one honest rule. A release always ends the hold and says how it went: in the arc 最佳！, before it 早了一点, after it (or at full) 晚了一点
@@ -1448,7 +1448,7 @@ let modalAt=0,lastDownAt=0;
 // stranger 678c5dd7 (zh 3, en 2/4): a card acts on the first touch; only a press that began before the card opened is a ghost
 ['pointerdown','touchstart','mousedown'].forEach(k=>document.addEventListener(k,()=>{lastDownAt=performance.now()},{passive:true,capture:true}));
 function openModal(m){releaseAll();clearToasts(true);modal=m;modalAt=performance.now();renderModal();}
-function closeModal(){const was=modal;modal=null;closedAt=performance.now();renderModal();pumpToasts();if(was&&was.type==='invite'&&view==='game'&&!U.hints[1]){const h1=()=>{if(view!=='game'||U.hints[1])return;if(modal){setTimeout(h1,800);return}showHint(1)};setTimeout(h1,PACE_GAP)}}
+function closeModal(){const was=modal;modal=null;closedAt=performance.now();renderModal();if(ruleBack.length){toastQ.unshift(...ruleBack.splice(0))}pumpToasts();if(was&&was.type==='invite'&&view==='game'&&!U.hints[1]){const h1=()=>{if(view!=='game'||U.hints[1])return;if(modal){setTimeout(h1,800);return}showHint(1)};setTimeout(h1,PACE_GAP)}}
 function stripName(txt,name){if(name&&txt.indexOf(name)===0)return txt.slice(name.length).replace(/^\s*[:：]\s*/,'');return txt}
 /* story (story.js): a short chapter tag and one to four short lines; text only */
 // appeal: story helpers that may or may not be there yet (story.js); every call is guarded
@@ -1600,7 +1600,7 @@ function onClick(ev){
     // stranger 6b5a77f0 (en 5): the warning offers the way to keep the lantern bonus, not only a way back
     case 'endRest':{closeModal();if(!S||!P||!isHome())break;const ss=(S.ctx&&S.ctx.sunset)||1170;let evs=[];if(vw().t<ss){try{evs=arr(ST.drift(S,P,ss))}catch(_){evs=[]}}for(const e of evs)onEvent(e);if(S&&!S.ended)doEnd(true);break}
     case 'endHome':{closeModal();if(S&&map&&map.home)actGo({x:map.home.x,y:map.home.y});break}
-    case 'storyNext':{const box=(ev&&ev.target&&ev.target.closest)?ev.target.closest('.nz-steps'):document.querySelector('.nz-steps');if(box&&performance.now()-Math.max(box._at||0,modalAt)<500)break;if(box)box._at=performance.now();if(box&&modal)modal._step=(modal._step||0)+1;if(box){const ps=[...box.querySelectorAll('.nz-step')],i=ps.findIndex(p=>!p.hidden);if(i>=0&&i<ps.length-1){ps[i].hidden=true;ps[i+1].hidden=false;if(i+1===ps.length-1){const m=box.querySelector('.nz-step-more');if(m)m.remove()}}}break}
+    case 'storyNext':{const box=(b&&b.closest&&b.closest('.nz-steps'))||document.querySelector('#lwModalRoot .nz-steps')||document.querySelector('.nz-steps');if(box&&performance.now()-Math.max(box._at||0,modalAt)<500)break;if(box)box._at=performance.now();if(box&&modal)modal._step=(modal._step||0)+1;if(box){const ps=[...box.querySelectorAll('.nz-step')],i=ps.findIndex(p=>!p.hidden);if(i>=0&&i<ps.length-1){ps[i].hidden=true;ps[i+1].hidden=false;if(i+1===ps.length-1){const m=box.querySelector('.nz-step-more');if(m)m.remove()}}}break}
     case 'next':nextDay();break;
     case 'invite':if(S)S.inviteSeen=true;openModal({type:'invite'});break;
     case 'journal':parked=modal&&modal.type==='evening'?modal:null;releaseAll();modal=null;view='journal';render();try{G.scrollTo({top:0})}catch(_){}break;
