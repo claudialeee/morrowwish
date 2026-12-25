@@ -247,7 +247,7 @@
     active = false; cancelAnimationFrame(raf); raf = 0;
     document.removeEventListener('keydown', onKey, true); document.removeEventListener('keyup', onKeyUp, true); document.removeEventListener('visibilitychange', onVis);
     if (rootEl && rootEl.parentNode) rootEl.parentNode.removeChild(rootEl);
-    rootEl = stage = playEl = sayEl = coachEl = repliesEl = actEl = hudEl = cardEl = null; cur = null; seq = []; sayQ = []; sayLeft = 0; pendCoach = null;
+    rootEl = stage = playEl = sayEl = coachEl = repliesEl = actEl = hudEl = cardEl = null; cur = null; seq = []; caps = []; sayQ = []; sayLeft = 0; pendCoach = null;
     document.body.classList.remove('tf-on');
   }
   function onVis() { last = 0; }
@@ -350,6 +350,7 @@
     if (!cardOpen && sayLeft !== Infinity && !sayEl.hidden) { sayLeft -= dt; if (sayLeft <= 0) { sayEl.hidden = true; sayEl.textContent = ''; if (pendCoach != null) freeLine(); else nextSay(); } }
     var gap = now() - closedAt < 600; /* pace A5: nothing new for 0.6 s after a card closes */
     if (!cardOpen && !gap && !frozen) { /* guided pauses and cards freeze every fight clock and timeline (PA ruling 1) */
+      for (var c = 0; c < caps.length; c++) caps[c] -= dt;
       for (var i = 0; i < seq.length; i++) { var s = seq[i]; s.t -= dt; if (s.t <= 0) { seq.splice(i--, 1); s.fn(); } }
       if (cur && !cur.lost) { fightT += dt; cur.update(dt); }
     }
@@ -357,6 +358,12 @@
     raf = requestAnimationFrame(tick);
   }
   function after(ms, fn) { seq.push({ t: ms, fn: fn }); } /* timeline step: runs on fight time, paused with the loop */
+  /* SPEC-human-pace v2 A3 for the fight layer: hold(ms, fn) runs fn after ms AND once every text on the stage has been up for its
+     reading time (the shared readMs): the foe line in #tfSay and every caption sign. Every step that covers, removes or replaces
+     fight text goes through here (cards after a loss or a finisher, the ding sign leaving, the banner fading). */
+  var caps = [];
+  function textBusy() { if (sayEl && !sayEl.hidden && sayLeft !== Infinity && sayLeft > 0) return true; for (var i = 0; i < caps.length; i++) if (caps[i] > 0) return true; return false; }
+  function hold(ms, fn) { after(ms, function wait() { if (textBusy()) after(100, wait); else fn(); }); }
   function guide(o, until) { frozen = true; cur.guide = until; coach(o); }
   function unguide() { if (!cur) return; cur.guide = null; frozen = false; coach(null); }
 
@@ -380,14 +387,14 @@
     cur = (id === 'qin' ? Qin : id === 'lisa' ? Lisa : id === 'zhuo' ? Zhuo : [Ma, Words, Desk][st.bp])(a);
     cur.id = id; fightT = 0; frozen = false; cur.setup();
   }
-  function clearPlay() { if (playEl) playEl.innerHTML = ''; seq = []; sayQ = []; sayEl.hidden = true; sayEl.textContent = ''; sayLeft = 0; coach(null); repliesEl.hidden = true; repliesEl.innerHTML = ''; setAct(null); hudEl.innerHTML = ''; stage.className = 'tf-stage'; press(false); }
+  function clearPlay() { if (playEl) playEl.innerHTML = ''; seq = []; caps = []; sayQ = []; sayEl.hidden = true; sayEl.textContent = ''; sayLeft = 0; coach(null); repliesEl.hidden = true; repliesEl.innerHTML = ''; setAct(null); hudEl.innerHTML = ''; stage.className = 'tf-stage'; press(false); }
   function lose() {
     if (cur.lost) return; var id = cur.id, key = id + (id === 'huang' ? st.bp : ''); cur.over = true; cur.lost = true; press(false);
     st.loss[key] = (st.loss[key] || 0) + 1; save();
     var btns = [{ label: TX.again, fn: function () { begin(id); } }];
     if (st.loss[key] >= 2 && !st.assist[key]) btns.push({ label: TX.easier, fn: function () { st.assist[key] = true; save(); begin(id); } });
     btns.push({ label: TX.rest, fn: rest });
-    after(700, function () { card({ title: TX.retryTitle, lines: [TX.retry], buttons: btns }); });
+    hold(700, function () { card({ title: TX.retryTitle, lines: [TX.retry], buttons: btns }); });
   }
   function markWon(id) { if (st.won.indexOf(id) < 0) { if (id === 'huang') st.bp = 0; st.won.push(id); save(); } }
   function won(id, finLines, then) {
@@ -405,7 +412,8 @@
 
   /* ---------- helpers for fights ---------- */
   function el(cls, html, attrs) { var d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; if (attrs) Object.keys(attrs).forEach(function (k) { d.setAttribute(k, attrs[k]); }); playEl.appendChild(d); return d; }
-  function sign(o, cls) { return '<span class="tf-sign ' + (cls || '') + '">' + esc(tr(o)) + '</span>'; }
+  /* a caption sign starts its reading clock when it is made; wok tags (tf-wl) are labels that travel with their object */
+  function sign(o, cls) { if (cls !== 'tf-wl') caps.push(readMs(tr(o))); return '<span class="tf-sign ' + (cls || '') + '">' + esc(tr(o)) + '</span>'; }
   function flatten(node, key) { if (SLOTS[key + '_flat']) { node.innerHTML = art(key + '_flat'); node.classList.add('flatimg'); } node.classList.add('flat'); }
   function hearts(n) { return { k: 'heart', label: TX.hearts, v: String(Math.max(0, n)) }; }
 
@@ -469,7 +477,7 @@
         g.classList.add('slam'); after(450, function () { stage.classList.add('shake'); flatten(foe, 'foe_qin'); });
         after(1100, function () { g.classList.add('lift'); playEl.appendChild(Object.assign(document.createElement('div'), { className: 'tf-bin', innerHTML: art('fx_bin') + sign(TX.bin) })); });
         after(1900, function () { foe.classList.add('gone'); stage.classList.remove('shake'); });
-        after(2500, function () { won('qin', FOE.qin.fin); });
+        hold(2500, function () { won('qin', FOE.qin.fin); });
       }
     }
     return f;
@@ -538,7 +546,7 @@
         after(1400, function () { tower.classList.add('wobble'); });
         after(2100, function () { tower.classList.add('fall'); foe.classList.add('buried'); stage.classList.add('shake'); });
         after(2900, function () { stage.classList.remove('shake'); var c = el('tf-cart', art('fx_bin') + sign(TX.bin)); c.classList.add('roll'); foe.classList.add('gone'); tower.classList.add('gone'); pj.classList.add('dim'); });
-        after(3700, function () { won('lisa', FOE.lisa.fin); });
+        hold(3700, function () { won('lisa', FOE.lisa.fin); });
       };
     }
     return f;
@@ -582,7 +590,7 @@
       cur.update = function () {};
       var dg = el('tf-ding', sign(TX.ding)), sc = el('tf-scroll', art('fx_scroll'));
       after(700, function () { sc.classList.add('wrap'); foe.classList.add('rolled'); });
-      after(1500, function () {
+      hold(1500, function () {
         if (dg.parentNode) dg.parentNode.removeChild(dg); setAct(FOE.zhuo.finAct, 'tap'); coach(FOE.zhuo.finCoach);
         cur.act = function (on) {
           if (!on) return; cur.act = null; coach(null); setAct(null);
@@ -591,7 +599,7 @@
           after(900, function () { r.classList.add('go'); });
           after(1600, function () { flatten(foe, 'foe_zhuo'); sc.classList.add('flat'); stage.classList.add('shake'); });
           after(2400, function () { stage.classList.remove('shake'); el('tf-road', sign(TX.road)); foe.classList.add('gone'); sc.classList.add('gone'); });
-          after(3100, function () { won('zhuo', FOE.zhuo.fin); });
+          hold(3100, function () { won('zhuo', FOE.zhuo.fin); });
         };
       });
     }
@@ -631,9 +639,9 @@
     function finisher() {
       st.bp = 1; save(); cur.update = function () {}; cur.act = null; cur.tap = null; setAct(null);
       ma.classList.add('slide'); var b = el('tf-banner', art('fx_banner') + sign(TX.banner, 'tf-bt'));
-      after(800, function () { b.classList.add('fall'); }); after(1200, function () { flatten(ma, 'foe_ma'); stage.classList.add('shake'); });
-      after(1900, function () { stage.classList.remove('shake'); ma.classList.add('gone'); b.classList.add('gone'); });
-      after(2500, function () { card({ title: FOE.huang.name, lines: FOE.huang.maFin.concat([FOE.huang.p2Coach]), buttons: [{ label: TX.next, fn: function () { begin('huang'); } }] }); });
+      after(800, function () { b.classList.add('fall'); caps.push(readMs(tr(TX.banner))); }); /* the banner caption is read from when it drops into view */ after(1200, function () { flatten(ma, 'foe_ma'); stage.classList.add('shake'); });
+      after(1900, function () { stage.classList.remove('shake'); });
+      hold(1900, function () { ma.classList.add('gone'); b.classList.add('gone'); after(600, function () { card({ title: FOE.huang.name, lines: FOE.huang.maFin.concat([FOE.huang.p2Coach]), buttons: [{ label: TX.next, fn: function () { begin('huang'); } }] }); }); });
     }
     return f;
   }
@@ -711,7 +719,7 @@
     function finisher() {
       live.forEach(function (th) { if (th.node.parentNode) th.node.parentNode.removeChild(th.node); }); live = [];
       markWon('huang'); cur.update = function () {}; cur.tap = null; cur.key = null; setAct(null);
-      card({ title: FOE.huang.name, lines: [TX.quit], buttons: [{ label: TX.next, fn: walkOut }] });
+      hold(300, function () { card({ title: FOE.huang.name, lines: [TX.quit], buttons: [{ label: TX.next, fn: walkOut }] }); });
     }
     function walkOut() {
       clearPlay(); frozen = false; stage.classList.add('tf-boss', 'tf-street');
@@ -724,7 +732,7 @@
         after(1600, function () { bus.classList.add('go'); });
         after(2200, function () { flatten(h, 'foe_huang'); stage.classList.add('shake'); });
         after(2900, function () { stage.classList.remove('shake'); h.classList.add('blow'); bus.classList.add('stop'); });
-        after(3900, function () { won('huang', FOE.huang.fin); });
+        hold(3900, function () { won('huang', FOE.huang.fin); });
       } };
     }
     return f;
