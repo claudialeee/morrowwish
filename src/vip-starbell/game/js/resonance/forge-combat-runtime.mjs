@@ -1,5 +1,5 @@
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
-import {createForgeState,tickForgeState,useForgeSupport,forgeDamageScale,FORGE_ENCOUNTER} from "./forge-combat-rules.mjs?v=vip-pace-12";
+import {createForgeState,tickForgeState,useForgeSupport,forgeDamageScale,FORGE_ENCOUNTER} from "./forge-combat-rules.mjs?v=vip-pace-13";
 (() => {
 "use strict";
 if(!window.Battle?.CaptureBattle||!window.Game)return;

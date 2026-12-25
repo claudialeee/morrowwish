@@ -23,7 +23,9 @@ check('3: the wind-up lasts at least the warning words\' reading time before the
 });
 check('4: the poise label has no ticking seconds and holds a state the player did not cause for its reading time',()=>{
   assert.doesNotMatch(gj,/enemy\.staggerT\.toFixed\(1\)\+'s'/);
-  assert.match(gj,/if\(window\.SBPace\?\.label\)\{window\.SBPace\.label\(poiseLabel,label,\{slot:'poise',hide:'pause',now:!!\(enemy&&current<=0&&!b\.liveEnemies\?\.\(\)\.length\)\}\);\}/,'pace r4: every label change waits until the shown label was read (SBPace.label, pace-keeper T20i); supersedes supervisor r2 #6');
+  assert.match(gj,/window\.SBPace\.label\(poiseLabel,label,\{slot:'poise',hide:'pause',state:true,now:true\}\)/,'PA ruling 07:5xZ: the poise label is a state slot and follows its state at once');
+  assert.match(gj,/if\(b\.staggerShown\(enemy\)\|\|\(enemy&&current<=0\)\)b\._sbPoiseTaught=true;/,'the teaching gloss ends on its action (the first stagger or guard break)');
+  assert.match(gj,/status===\(en\?'POISE':'韧性'\)&&!b\._sbPoiseTaught\?\(en\?' · empty it to stagger'/,'and never shows again that fight, so it cannot flash between two staggers (checker B 390 zh 100 ms, 1280 zh 362 ms, 390 en 56 ms, New Adventure 118.1 s 294 ms)');
 });
 const fin=read('js/resonance/finale-combat.mjs'),forge=read('js/resonance/forge-combat-runtime.mjs');
 check('5 (class): every finale HUD warning stretches its cast to its reading time the first time it shows (B-01 pulse, B-03 red circle, B-02 tether/pulse/central)',()=>{

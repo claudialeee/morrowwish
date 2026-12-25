@@ -1659,19 +1659,20 @@ class Game {
       let enemyName=enemy?(enemy.combatName?.[en?1:0]||window.CatBondI18n?.translate?.(enemy.sp?.name)||
         enemy.sp?.name|| (en?'Enemy':'野猫')):'';
       if(en&&/[\u3400-\u9fff]/.test(enemyName))enemyName='Wild cat';
+      if(b.staggerShown(enemy)||(enemy&&current<=0))b._sbPoiseTaught=true;/* PA ruling 07:5xZ: the gloss is a teaching hint; its action (empty the poise) is done at the first stagger, so it never shows again this fight and the label is a plain state word from then on (no gloss to flicker between two staggers) */
       const status=b.staggerShown(enemy)
         ?(en?'Staggered':'虚弱')/* scorer B pace r1: no ticking seconds in the label (the bar shows the window), so the words hold still */
         :enemy&&current<=0?(en?'Guard Broken':'破防')
         :enemy?.poiseRecovering?(en?'Recovering':'恢复中')
         :(en?'POISE':'韧性');
-      const label=(enemyName?(status===(en?'POISE':'韧性')&&(window.innerWidth||999)<=360/* round 2: at 320 the gloss left the track short, so the name (already in the boss bar title) drops while the gloss shows */?'':enemyName+' · '):'')+status+(status===(en?'POISE':'韧性')?(en?' · empty it to stagger':' · 打空它会虚弱'):'');/* first-play fix S3: 韧性 says what it is for, in the words 虚弱 / Staggered that show when it empties */
+      const label=(enemyName?(status===(en?'POISE':'韧性')&&!b._sbPoiseTaught&&(window.innerWidth||999)<=360/* round 2: at 320 the gloss left the track short, so the name (already in the boss bar title) drops while the gloss shows */?'':enemyName+' · '):'')+status+(status===(en?'POISE':'韧性')&&!b._sbPoiseTaught?(en?' · empty it to stagger':' · 打空它会虚弱'):'');/* first-play fix S3: 韧性 says what it is for, in the words 虚弱 / Staggered that show when it empties */
       poiseFill.style.width=percentage.toFixed(1)+'%';
       poiseTrack.setAttribute('aria-label',(en?'Poise: ':'韧性：')+enemyName);
       poiseTrack.setAttribute('aria-valuenow',String(Math.round(percentage)));
       poiseTrack.classList.toggle('is-staggered',!!b.staggerShown(enemy));
       /* scorer B pace r1 (A3): a label state the player did not cause (recovering, back to poise) waits until the shown one has had its reading time; a stagger or guard break the player caused shows at once */
       /* probe r3: the gloss's reading time counts from the first frame it is visible, not from when it was set behind a hidden bar */
-      if(window.SBPace?.label){window.SBPace.label(poiseLabel,label,{slot:'poise',hide:'pause',now:!!(enemy&&current<=0&&!b.liveEnemies?.().length)});}/* scorer B pace r4 (checker B 390 zh: 「韧性」 up 100 ms between two staggers): the label changes only once the one on screen has been read, every transition; this supersedes the r2 "real state shows at once" rule (the poise bar still moves at once) */
+      if(window.SBPace?.label){window.SBPace.label(poiseLabel,label,{slot:'poise',hide:'pause',state:true,now:true});/* PA ruling: a state label follows its state at once (showing it longer shows a false state); the teaching gloss ends only on its own action (the stagger) */}/* scorer B pace r4 (checker B 390 zh: 「韧性」 up 100 ms between two staggers): the label changes only once the one on screen has been read, every transition; this supersedes the r2 "real state shows at once" rule (the poise bar still moves at once) */
       else if(poiseLabel.textContent!==label){const P=window.SBPace,now=performance.now(),gloss=poiseLabel._sbGloss;
         /* supervisor r2 #6: only the POISE teaching gloss is held; a state that has really changed (stagger over, recovering) shows at once, never a false state */
         if(!gloss||!P?.rt||(poiseLabel._sbAt!=null&&now-poiseLabel._sbAt>=P.rt(poiseLabel.textContent)+400/* probe r4: the bar fades in, so 0.4 s more than its reading time */)||b.staggerShown(enemy)||(enemy&&current<=0)){poiseLabel.textContent=label;poiseLabel._sbAt=poiseLabel.getClientRects().length?now:null;poiseLabel._sbGloss=status===(en?'POISE':'韧性');}}
@@ -1817,6 +1818,7 @@ class Game {
       if(recovery.mode==='casual')State.healAllCats();
     }catch(e){console.error('Battle recovery error',e);}
     this._battleRecovery=recovery;
+    window.SBPace?.carryNow?.();/* pace r4: battle lines still owed reading time carry over before the battle UI goes */
     document.getElementById('battle-ui').classList.remove('on');
     const duoButton=document.getElementById('duo-burst');if(duoButton)duoButton.hidden=true;
     this.setBattleHelpVisible(false);

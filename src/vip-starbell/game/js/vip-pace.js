@@ -27,7 +27,7 @@
     const r=el.getBoundingClientRect(),H=window.innerHeight||1e9,Wd=window.innerWidth||1e9;if(r.width<2||r.height<2||r.bottom<=0||r.right<=0||r.top>=H||r.left>=Wd)return false;
     let o=1;for(let n=el;n&&n.nodeType===1;n=n.parentElement){const op=parseFloat(getComputedStyle(n).opacity);o*=isNaN(op)?1:op;if(o<.5)return false;}return true;};
   const rec=(e,end)=>{const input=e.input||lastInput>=e.at;return {slot:e.slot,text:e.text,need:e.need,seen:Math.round(e.seen),carried:Math.round(e.carried),prompt:e.prompt,input,end,
-    short:e.seen>0&&e.seen+e.carried<e.need-60&&!(e.prompt&&input)};};
+    short:!e.state&&e.seen>0&&e.seen+e.carried<e.need-60&&!(e.prompt&&input),state:!!e.state};};/* PA ruling: a state slot follows live state and is never short */
   const fin=(e,end)=>{if(e.text&&(e.seen>0||end==='replaced'))ledger.push(rec(e,end));if(ledger.length>400)ledger.shift();};
   const layer=()=>{let d=document.getElementById('sb-carry');if(!d){d=document.createElement('div');d.id='sb-carry';d.setAttribute('aria-hidden','true');/* the original was already announced */
     d.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2147483000';document.body.appendChild(d);}return d;};
@@ -85,7 +85,7 @@
       if(had&&had.text!==text){uncarry(had);fin(had,'replaced');}/* review r3 #1: the old line is logged as it was (prompt, input) before the new one is set */
       if(!text){if(had)kept.delete(el);return el;}
       const e=had&&had.text===text?had:{el,seen:0,input:false,carried:0,text,at:now(),last:now(),vis:false};
-      e.slot=o.slot||e.slot||'text';e.prompt=!!o.prompt;e.min=o.min|0;e.hide=o.hide||(/^(finale|castpanel|forgeobj|poise)$/.test(e.slot)?'pause':'carry');
+      e.slot=o.slot||e.slot||'text';e.prompt=!!o.prompt;e.state=!!o.state;e.min=o.min|0;e.hide=o.hide||(/^(finale|castpanel|forgeobj|poise)$/.test(e.slot)?'pause':'carry');
       e.need=Math.max(e.min,rt(text));kept.set(el,e);run();return el;},/* calling it again with the same text (each frame) changes nothing */
     /* scorer B pace r4 (class: a HUD label that mirrors live game state flips as fast as the state does): label(el,text,o)
        sets a state label only once the label on screen has had its reading time; until then it returns false and the
@@ -94,6 +94,9 @@
       /* a label nobody can see right now (bar hidden, cinematic) changes freely: no reader loses a word */
       if(!shown(el)){const e=kept.get(el);if(e){uncarry(e);kept.delete(el);}el.textContent=text;if(text)P.keep(el,o);return true;}
       if(!(o&&o.now)&&el.textContent&&P.left(el)>0)return false;el.textContent=text;if(text)P.keep(el,o);return true;},
+    /* pace r4 (scan: a line cut at battle end came back 240 ms later): carry every read-in-part text at once, before a
+       scene change hides it, instead of on the keeper's next 50 ms tick (which a long battle-end task can delay) */
+    carryNow(){tick();for(const e of kept.values()){if(!e.vis||e.hide==='pause')continue;const owed=e.need-e.seen-e.carried,ans=e.prompt&&(e.input||lastInput>=e.at);if(owed>0&&e.seen>0&&!ans)carry(e);}},
     seen(el){const e=el&&kept.get(el);return e?e.seen:0;},
     left(el){const e=el&&kept.get(el);if(!e)return 0;return Math.max(0,e.need-e.seen-e.carried);},
     shown(el){return shown(el);},

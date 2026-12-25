@@ -225,7 +225,7 @@ function install(){
  const labels={surge:["铃光横扫，避开预警光带！","Bell sweep: leave marked lanes!"],roots:["根须正在锁定你的位置！","Roots are locking onto your position!"],embers:["影火即将落下，避开预警区域！","Shadow sparks: leave the marks!"],gale:["风切线即将贯穿战场，注意侧风推移！","Gale shear! Fight the drift!"],mirror:["镜影将复制你的落点！","Mirror echoes hit both marks!"],orbit:["星轨即将落下，离开标记圆圈！","Orbit strike: leave the circles!"]};
  function mount(game,b){
   document.getElementById("cb-region-combat")?.remove();
-  const host=document.getElementById("battle-ui");if(!host)return;
+  const host=document.getElementById("battle-ui");if(!host)return;if(guidedFirst(b)&&!host.dataset.sbFirst)host.dataset.sbFirst="1";/* pace r4 (frame-exact scan: the panel showed 4 frames at the start of fight 1): fight 1 hides it from its first frame */
   const panel=document.createElement("div");panel.id="cb-region-combat";panel.className="cb-region-combat";panel.dataset.region=b.regionalCombat.region;
   if(b.libraryEncounter?.bossId)panel.dataset.guardian="true";
   const label=document.createElement("span"),button=document.createElement("button");button.type="button";

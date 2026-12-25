@@ -33,6 +33,6 @@ check('the Belltongue rematch for ●●● is an optional harbor fight at the b
 check('the module is loaded once, stays out of the opt-in duel build, and draws no art',()=>{
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/rpg/wild-loop.mjs',import.meta.url)),'utf8');
  assert.match(src,/get\("ringback"\)==="1"/);assert.doesNotMatch(src,/innerHTML|getContext\(/);
- const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');assert.equal(html.split('js/rpg/wild-loop.mjs?v=vip-pace-12').length,2);
+ const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');assert.equal(html.split('js/rpg/wild-loop.mjs?v=vip-pace-13').length,2);
 });
 console.log(`VIP Starbell wild loop: ${n} checks passed (Gran's request, fights 2-3, slot 2, gentle retry, the ●●● rematch).`);

@@ -44,7 +44,7 @@ check('T20a: every timed text slot goes through the one keeper (toast, centre li
   assert.match(rc,/a\.textContent=tr\(DODGED\);window\.SBPace\?\.keep\?\.\(a,\{slot:"lunge"\}\)/,'Dodged');
   assert.match(rc,/P\?\.keep\?\.\(a,\{slot:"lunge",prompt:true\}\)/,'lunge warning (a live prompt)');
   assert.match(fin,/function paceCast\(f,text,el\)\{if\(el&&text\)window\.SBPace\?\.keep\?\.\(el,\{slot:"finale"\}\)/,'finale warnings');assert.equal((fin.match(/paceCast\(f,warning\.textContent,warning\)/g)||[]).length,3);
-  assert.match(rc,/if\(P\?\.label\)P\.label\(sp,next,\{slot:"castpanel"\}\);else sp\.textContent=next;r\._sbPanelShows=sp\.textContent===next;/,'cast panel: a label is replaced only once read');assert.match(gj,/window\.SBPace\.label\(poiseLabel,label,\{slot:'poise'/,'poise label');assert.match(forge,/window\.SBPace\.label\(objective,ft,\{slot:"forgeobj"\}\)/,'forge objective');
+  assert.match(rc,/if\(P\?\.label\)P\.label\(sp,next,\{slot:"castpanel"\}\);else sp\.textContent=next;r\._sbPanelShows=sp\.textContent===next;/,'cast panel: a label is replaced only once read');assert.match(gj,/window\.SBPace\.label\(poiseLabel,label,\{slot:'poise',hide:'pause',state:true/,'poise label (a state slot)');assert.match(forge,/window\.SBPace\.label\(objective,ft,\{slot:"forgeobj"\}\)/,'forge objective');
   assert.match(rc,/\{const sp=document\.querySelector\("#cb-region-combat span"\),P=window\.SBPace;if\(sp&&P\?\.left&&P\.shown\(sp\)&&P\.left\(sp\)>0\)return;\}\n   const t=target\(b\);/,'a new cast waits for the label on screen (only while it is shown: a hidden panel never stalls a fight)');assert.match(rc,/const before=r\.cast\.remaining;r\.cast\.remaining-=dt;/,'the cast clock itself is never held');assert.match(rc,/if\(r&&r\._sbPanelShows===false\)paintHud\(b\);/,'re-tried each frame (no stall)');
   assert.match(rc,/if\(r\.cast&&!r\.cast\._paced&&r\._sbPanelShows\)\{/,'the cast is stretched from when its warning shows');
   assert.match(gj,/if\(!danger\(item\)&&document\.getElementById\('sb-carry'\)\?\.childElementCount\)return later\(250\);/,'a new toast waits for a carried line (two blocks at most)');
@@ -107,5 +107,10 @@ check('T20i (checker B 390 zh, class: a state label flips as fast as the state):
   for(const [t,ms] of runs.slice(1))assert.ok(ms>=w.P.rt(t)-60,'shown '+ms+' ms: '+t);
   assert.ok(!w.P.textLog(true).some(r=>r.short&&r.end!=='live'),'no short label in the log');
   el.hiddenBy='bar';L(B);assert.equal(el.textContent,B,'hidden: changes at once');
+});
+check('T20j (PA ruling): a state slot is never logged short; carryNow carries a read-in-part line before a scene change hides it',()=>{
+  const w=world();const el=w.mk('span');w.body.appendChild(el);w.P.label(el,'铃舌兽 · 虚弱',{slot:'poise',state:true,now:true});w.fake.advance(300);w.P.label(el,'铃舌兽 · 韧性',{slot:'poise',state:true,now:true});w.fake.advance(100);
+  assert.ok(!w.P.textLog().some(r=>r.short),'state words follow the state');
+  const w2=world();const d=w2.mk('div');w2.body.appendChild(d);d.textContent='它累坏了：打倒它！';w2.P.keep(d,{slot:'pline'});w2.fake.advance(1000);w2.P.carryNow();assert.deepEqual(w2.carried(),['它累坏了：打倒它！'],'carried at once, no drop-out');
 });
 if(fails.length){console.error('pace-keeper FAILED '+fails.length+':\n- '+fails.join('\n- '));process.exitCode=1;}else console.log('pace-keeper: '+n+' checks passed');
