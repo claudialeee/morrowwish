@@ -55,3 +55,4 @@ Re-check 1 fixes (83741b3a4 re-check, D1-D7; the truth is unchanged):
 - D7 K9: 甲3 says why the horse was shot rather than killed or led off: 「马要是死在路边，或是守在路边，远远一瞅就能找着人；这马认主，生人也牵不走它」.
 - Also from the suggestions: 「只剩拴褡裢的两截带子」.
 - Re-check 1, round-9 readers (2 fresh readers, 12/12 each): 甲2 now says why nobody entered the kiln on 初六. The 巡官 believed the Harbin story, and 大伙 thought his men had already searched it, as he said on 初三. The 巡官's men 「你问他们话也不理」 replaces 「不许你跟谁搭话」, which had contradicted 古长青's whisper. Also: 「把古长青拦着不让进砖窑的事」, 「要了一把铅子儿」, the repeated 勃朗宁 clause cut, and 「眼下还舍不得扔」.
+- Round-10 reader wording: 「大伙路过镇外三里县道边的旧砖窑」 (the sentence had no subject) and 「派去县城查问杜伯年是不是搭火车去了哈尔滨的」 (no 那句话 pointing back).

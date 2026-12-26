@@ -77,3 +77,14 @@ Truth, culprit, motive, trick and all 12 answers are unchanged; the keys were di
   - 甲 identity: 「到今夜以前你谁也没告诉过」.
   - The act-3 threat stays scene-only (shared narration). No 乙 question uses it.
 - Checks: pack (4 length warnings, all on cards that were already over; the 一乙2 key is the single longest, pre-existing), content check pass (all 12), option-length pass (c12 L=1), k7.mjs (only the known 「这条巷子」 false positive).
+
+Re-check 2 fixes (83741b3a4 re-check, D1-D8; the truth is unchanged):
+- D1 K2: 甲3-1 option B is now 「巧儿在堂上说过，他在堂下听来的」. 甲3 rules it out with 「咬人这事，你在堂上没提过」.
+- D2 K9: 甲3 adds 「巷里进了贼，打更的倒不敲锣，头一个挨问的就是打更的」. That is why 秦二 sounds the gong.
+- D3: the lead asks about the man 「在巧儿窗下自称秀才」, not about the shoe, which nobody had told the court about.
+- D4 K3: 「邢先生偏说是狗咬的，差役就把他锁走了」.
+- D5 K7: 「就是认了扯鞋那夜他就在冯家隔壁」.
+- D6 K3: 「就在你家后院墙根下留了一个人守夜。人蹲在墙里，墙外的人瞧不见他」.
+- D7 K4: 「秦二又嚷」 (was 却嚷).
+- D8 K7: every needs string is now the full card sentence it comes from (scripted, verbatim, packer-checked).
+- Round-10 readers (2 fresh, 12/12 each). One tier-1 K9 item: how a hand through the window could reach her foot. 甲1 now adds 「你坐在窗根下的炕沿上，脚就蹬着窗台」.
