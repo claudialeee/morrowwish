@@ -69,7 +69,7 @@ const LOGGER=({longFrame=0,every=1,atPause=false}={})=>{const L=window.__paceLog
   // HTML pops and the scoop marker: from the frame they show to the frame they are gone
   const seen=new Set();for(const e of document.querySelectorAll("#tank .pop, .scoop-minus")){if(!vis(e))continue;seen.add(e);let r=live.get(e);if(!r){r={t:tg.call(e),start:now,before:prevNow,end:now,paused:0,minus:e.classList.contains("scoop-minus")};live.set(e,r);}if(held){r.paused+=dt;if(prevHeld)r.pz=(r.pz||0)+dt;if(!r.minus)L.pausedPops++;}r.t=tg.call(e);r.end=now;r.endState=s;}
   /* removed with an ancestor (no removal record of its own); an up pop the player cannot see (past its 0.2 s pop-in, before out) */
-  const busy=e=>e.getAnimations().some(a=>a.pending||a.playState==="running");/* pop-in still running (or not started) */
+  const busy=e=>e.getAnimations().some(a=>a.pending||a.playState==="running"&&(a.currentTime??0)<250);/* inside its 0.2 s pop-in (or not started) */
   const mid=e=>{const a=e.getAnimations()[0];return !!a&&!a.pending&&a.currentTime>=300&&a.currentTime<=2350;};/* marker: inside its 2.9 s hold */
   for(const [e,h] of hpop){if(!e.isConnected){hRec(e,h,now,s);continue;}
    if(s==="playing"&&!h.hidden&&!e.classList.contains("out")&&!busy(e)){if(vis(e))h.miss=0;else if(++h.miss>=2)h.hidden=Math.round(now-h.add);}}
@@ -78,11 +78,12 @@ const LOGGER=({longFrame=0,every=1,atPause=false}={})=>{const L=window.__paceLog
   /* HTML pops and markers are recorded by the observer when the game removes them; one it never saw falls back to frames */
   for(const [e,r] of live)if(!seen.has(e)&&!e.isConnected&&!hpop.has(e)&&!mpop.has(e)){live.delete(e);const rec={...r,goneState:s,kind:"html",wallMs:r.end-r.start-(r.paused||0),ms:r.end-r.start-(r.paused||0),clock:"frames"};(r.minus?L.minus:L.pops).push(rec);}
   // pops drawn on a fish (Grow & Show)
-  const g=window.__PA_FEAT__&&window.__PA_FEAT__.growCore,cp=g&&(s==="playing"||held)?g.state().pops:[];const ck=new Set();
-  for(const p of cp){const k=p.t+"|"+p.k;ck.add(k);let r=cpop.get(k);if(!r){r={t:p.t,start:p.t0??now,seen:now,end:now,paused:0,t00:p.t0};cpop.set(k,r);}if(held){r.paused+=dt;if(prevHeld)r.pz=(r.pz||0)+dt;L.pausedPops++;}r.end=now;r.endState=held?"playing":s;r.t0=p.t0;r.life=p.life;}
+  const g=window.__PA_FEAT__&&window.__PA_FEAT__.growCore,gs=g&&(s==="playing"||held)?g.state():null,cp=gs?gs.pops:[];const ck=new Set();
+  for(const p of cp){const k=p.t+"|"+(p.id??"k"+p.k);/* keyed by its fish's id: another fish leaving does not split it */ck.add(k);let r=cpop.get(k);if(!r){r={t:p.t,start:p.t0??now,seen:now,end:now,paused:0,t00:p.t0};cpop.set(k,r);}if(held){r.paused+=dt;if(prevHeld)r.pz=(r.pz||0)+dt;L.pausedPops++;}r.end=now;r.endState=held?"playing":s;r.t0=p.t0;r.life=p.life;r.id=p.id;}
   /* gone: from its creation t0 to r.end, the last tick it was in the state; that tick reads the frame before, so r.end is
      at or after the frame that dropped it.  The game keeps it to life + fade on its clock, so this never undercounts life. */
-  for(const [k,r] of cpop)if(!ck.has(k)){const fk=k.split("|").pop();L.pops.push({...r,goneState:s,kind:"canvas",goneAt:now,sameFish:cp.filter(p=>String(p.k)===fk).map(p=>p.t),fishN:(window.__PA_DEBUG__.peek()||{fish:[]}).fish.length,wallMs:r.end-r.seen-(r.paused||0),...(r.t00!=null&&r.life!=null?{ms:Math.min(r.life,Math.max(0,r.end-r.t00-(r.pz||0))),clock:"timer"}:{ms:r.end-r.seen-(r.paused||0),clock:"frames"})});cpop.delete(k);}
+    /* left: its fish left the tank (shown, traded, swapped out); the game's pop goes with its fish by design */
+  for(const [k,r] of cpop)if(!ck.has(k)){L.pops.push({...r,goneState:s,kind:"canvas",goneAt:now,left:!!(gs&&r.id!=null&&!gs.fish.includes(r.id)),sameFish:cp.filter(p=>p.id===r.id).map(p=>p.t),wallMs:r.end-r.seen-(r.paused||0),...(r.t00!=null&&r.life!=null?{ms:Math.min(r.life,Math.max(0,r.end-r.t00-(r.pz||0))),clock:"timer"}:{ms:r.end-r.seen-(r.paused||0),clock:"frames"})});cpop.delete(k);}
   // the coach line (digits ticking in the same line keep one run)
   const c=document.getElementById("coach"),ct=c&&vis(c)?tg.call(c).trim():"";
   const pc=window.__PA_FEAT__&&window.__PA_FEAT__.pace,at=pc&&pc.coach?pc.coach().at:null;/* the shown line's start on the game clock (moved on by pauses) */
@@ -127,15 +128,16 @@ async function botPlay(page,lang,{ms=60000,show=true,trade=false}={}){const t0=D
 const log=p=>p.evaluate(()=>{const L=window.__paceLog;return JSON.parse(JSON.stringify(L));});
 // A3/A5/A6/C2 over one page's log. tag names the path; needSulk: the page idled long enough that a sulk must have been seen.
 function judge(tag,L,lang,{needSulk=false,grow=true}={}){
- const short=[];const slack=150;
+ const short=[],left=[];const slack=150;
  if(KNOBS.longFrame||KNOBS.shorten||KNOBS.dropHold||process.env.PA_PACE_INFO){/* red-first (PA_PACE_INFO=1: print it on any run): what the old frame-sampled measure would say about the same pops */
   const old=L.pops.filter(r=>r.goneState==="playing"&&r.endState==="playing"&&r.wallMs<readS(r.t,lang)*1000-slack).map(r=>r.kind+" '"+r.t+"' "+Math.round(r.wallMs)+"/"+Math.round(readS(r.t,lang)*1000));
   if(process.env.PA_PACE_DEBUG)for(const r of L.pops)if(r.wallMs<readS(r.t,lang)*1000-slack)console.log("DEBUG old-short "+JSON.stringify(r));
   console.log(`INFO ${tag}: old frame-sampled A3 would ${old.length?"FAIL ("+old.length+"): "+old.slice(0,4).join("; "):"pass"}; frames ${L.frames}`);}
  for(const r of L.pops){if(r.hidden){short.push(r.kind+" '"+r.t+"' not visible "+r.hidden+" ms after it showed, before its time");continue;}
+  if(r.left){left.push(r.t);continue;}/* left with its fish: not a reading-time cut */
   if(r.goneState==="paused"){short.push(r.kind+" '"+r.t+"' went while paused");continue;}if(r.goneState!=="playing"||r.endState!=="playing")continue;const need=readS(r.t,lang)*1000;
   if(!Number.isFinite(r.ms)||r.ms<need-slack){if(process.env.PA_PACE_DEBUG)console.log("DEBUG short "+JSON.stringify(r));short.push(r.kind+" '"+r.t+"' "+Math.round(r.ms)+"/"+Math.round(need)+" ("+r.clock+")");}}
- check(`${tag}: A3 every pop and banner stays its reading time (${L.pops.length} seen)`,L.pops.length>0&&!short.length,short.slice(0,6).join("; "));
+ check(`${tag}: A3 every pop and banner stays its reading time (${L.pops.length} seen${left.length?", "+left.length+" left with their fish":""})`,L.pops.length>0&&!short.length,short.slice(0,6).join("; "));
  const ms=[];for(const r of L.minus){if(r.hidden){ms.push("'"+r.t+"' not visible "+r.hidden+" ms after it showed");continue;}if(r.goneState!=="playing")continue;if(!Number.isFinite(r.ms)||r.ms<2500-slack)ms.push("'"+r.t+"' "+Math.round(r.ms));}
  check(`${tag}: A3 the scoop marker stays 2.5 s (${L.minus.length} seen)`,!ms.length,ms.slice(0,4).join("; "));
  const cs=[];for(const r of L.coach){if(r.goneState!=="playing"||r.state!=="playing")continue;const need=readS(r.t,lang)*1000;if(!Number.isFinite(r.ms)||r.ms<need-slack)cs.push("'"+r.t.slice(0,40)+"' "+Math.round(r.ms)+"/"+Math.round(need)+" ("+r.clock+")");}
