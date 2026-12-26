@@ -57,19 +57,21 @@
   el.addEventListener('error',()=>{if(d===cur&&d.blob){unavailable=true;blocked=false;sync()}});
   decks.push(d);return d;
  }
+ // A deck that is silent and paused, or a new one (at most three: one heard, one fading out, one fading in).
+ const free=()=>decks.find(x=>x!==cur&&x.el.paused)||(decks.length<3?deck():decks.find(x=>x!==cur&&x.gain===Math.min(...decks.filter(y=>y!==cur).map(y=>y.gain))));
  const level=d=>Math.max(0,Math.min(1,(d.track?.vol||0)*d.gain*duck));
  const apply=d=>{const v=level(d);if(Math.abs(d.el.volume-v)>1e-4)d.el.volume=v;};
- // Equal-power crossfade from cur to d over sec seconds; the old deck pauses at the end.
+ // Equal-power crossfade to d over sec seconds: every other deck still heard (cur, or one still fading out from an
+ // earlier change) fades from its own level to silence and pauses at the end, so nothing is cut off mid-sound.
  function crossfade(d,sec){
-  const from=cur,t0=performance.now();cur=d;
+  const t0=performance.now(),n0=d.gain;cur=d;
   if(fade)clearInterval(fade.timer);
-  for(const x of decks)if(x!==d&&x!==from&&!x.el.paused){x.el.pause();x.gain=0;}
-  const g0=from&&from!==d?from.gain:0,n0=d.gain;
+  const outs=decks.filter(x=>x!==d&&!x.el.paused).map(x=>[x,x.gain]);
   const step=()=>{
    const p=Math.min(1,(performance.now()-t0)/(sec*1000)),a=p*Math.PI/2;
    d.gain=Math.max(n0,Math.sin(a));apply(d);
-   if(from&&from!==d){from.gain=g0*Math.cos(a);apply(from);}
-   if(p>=1){clearInterval(fade.timer);fade=null;if(from&&from!==d){from.el.pause();from.gain=0;}}
+   for(const [x,g0] of outs){x.gain=g0*Math.cos(a);apply(x);}
+   if(p>=1){clearInterval(fade.timer);fade=null;for(const [x] of outs){x.el.pause();x.gain=0;}}
   };
   fade={timer:setInterval(step,30)};step();
  }
@@ -85,7 +87,7 @@
  setInterval(()=>{
   const d=cur;if(!d||!d.track||d.track.made||d.el.paused||fade)return;
   const t=d.track;if(d.el.currentTime<t.end-XF)return;
-  const o=decks.find(x=>x!==d)||deck();startOn(o,t,d.blob,t.start);crossfade(o,Math.max(.2,t.end-d.el.currentTime));
+  const o=free();startOn(o,t,d.blob,t.start);crossfade(o,Math.max(.2,t.end-d.el.currentTime));
  },50);
  function show(){
   // Plays the current scene's track: crossfades from what is heard, or starts it on the first deck.
@@ -103,7 +105,7 @@
    if(!enabled||document.hidden||trackOf(scene)!==t)return;
    if(cur&&cur.track===t){if(cur.el.paused)cur.el.play()?.catch?.(()=>{});return;}
    const heard=cur&&!cur.el.paused;
-   const d=decks.find(x=>x!==cur&&x.el.paused)||(decks.length<2?deck():decks.find(x=>x!==cur));
+   const d=free();
    startOn(d,t,url,t.start);
    if(heard)crossfade(d,SWAP);else{if(cur&&cur!==d){cur.el.pause();cur.gain=0;}cur=d;d.gain=1;apply(d);}
   },()=>{
@@ -226,7 +228,7 @@
   // Muted, as iOS ignores volume; startOn unmutes it.
   const prime=d=>{d.el.muted=true;d.el.play()?.then?.(()=>{if(d!==cur)d.el.pause()},()=>{});};
   for(const d of decks)if(d!==cur&&d.el.paused&&d.blob)prime(d);
-  if(decks.length<2&&cur&&cur.blob){const d=deck();d.el.src=cur.blob;d.blob=cur.blob;d.track=cur.track;prime(d);}
+  while(cur&&cur.blob&&decks.length<3){const d=deck();d.el.src=cur.blob;d.blob=cur.blob;d.track=cur.track;prime(d);}
   if(enabled&&(!cur||cur.el.paused))play();
  }
  document.addEventListener('pointerdown',unlock,{capture:true,passive:true});

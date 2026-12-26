@@ -40,8 +40,12 @@ const played=(ch,seam)=>seam?ch.map(a=>a.subarray(Math.round(seam.loopStart*sr),
 assert.ok(meter(song()).gapMs>1900,'meter sees the silent hole of a plain loop');
 assert.ok(meter(madeLoop()).click>2,'meter sees the wrap tick of a plain loop');
 
+// Cat Bond, Flip Dash and Parcel Panic play long self-hosted songs per scene on two <audio> decks, with the points
+// mwSeamLoop finds stored per track (a 5-minute song is not decoded); scripts/test-vip-scene-music.mjs checks them.
+const SCENE_PLAYERS=new Set(['cat-bond','flip-dash','parcel-panic']);
 let first=null;
 for(const [game,file] of Object.entries(PLAYERS)){
+  if(SCENE_PLAYERS.has(game))continue;
   const src=fs.readFileSync(file,'utf8'),fn=fnText(src,'mwSeamLoop');
   assert.ok(fn,game+': the player must loop through mwSeamLoop ('+file+')');
   first??=fn;assert.equal(fn,first,game+': mwSeamLoop must be the same text in every VIP player');
@@ -115,36 +119,4 @@ function voiceRig({duration=17,readyState=4,src='/g/_shared/audio/loop.ogg',stat
   r=voiceRig({decode:'fail'});await r.play();assert.equal(r.el.muted,false,'decode error: element audible');
   r=voiceRig({apple:true});assert.equal(r.v,null,'Apple touch devices keep the element');
 }
-// Flip Dash and Parcel: a stream that starts and then hangs (waiting/stalled, no data for 8 s) falls back to the local
-// recording too, not only a refused one. Runs the real player with a mocked page, element and clock.
-async function hangRun(game){
-  let now=0,seq=0;const timers=new Map();
-  const at=(f,ms)=>{const id=++seq;timers.set(id,{f,t:now+(+ms||0)});return id;};
-  const advance=ms=>{const end=now+ms;for(;;){let nx=null;for(const [id,x] of timers)if(x.t<=end&&(!nx||x.t<nx[1].t))nx=[id,x];if(!nx)break;timers.delete(nx[0]);now=nx[1].t;nx[1].f();}now=end;};
-  const on=()=>{const l={};return {l,addEventListener:(t,f)=>(l[t]||=[]).push(f),fire(t){for(const f of l[t]||[])f({type:t,target:{closest:()=>null}});}};};
-  let el=null;const node=()=>({style:{},classList:{toggle(){},add(){}},setAttribute(){},appendChild(){},addEventListener(){},dataset:{}});
-  const doc={...on(),readyState:'complete',hidden:false,documentElement:{lang:'en'},head:{appendChild(){}},body:{appendChild(){}},querySelector:()=>null,
-    createElement:tag=>{if(tag!=='audio')return node();const e={...node(),...on(),paused:true,ended:false,error:null,readyState:0,volume:1,loop:false,muted:false,_src:'',
-      get src(){return this._src},set src(v){this._src=v;this.readyState=0;},get currentSrc(){return this._src},getAttribute(){return this._src},load(){},
-      play(){this.paused=false;return Promise.resolve();},pause(){this.paused=true;}};return el=e;}};
-  const g={document:doc,window:{...on()},navigator:{maxTouchPoints:0,platform:'Linux',userAgent:'X11'},location:{href:'http://game.test/'+game+'/'},
-    localStorage:{getItem:()=>null,setItem(){}},setTimeout:at,clearTimeout:id=>timers.delete(id),Promise,Math,Error,console,URL,AbortController};
-  g.window.addEventListener=()=>{};vm.createContext(g);vm.runInContext(fs.readFileSync(PLAYERS[game],'utf8'),g);
-  await Promise.resolve();
-  const stream=el.src;assert.match(stream,/^https:\/\/en\.freepd\.cn\//,game+': starts on its stream');
-  el.readyState=4;el.fire('playing');                         // the stream starts...
-  advance(20000);assert.equal(el.src,stream,game+': a playing stream is kept');
-  el.readyState=2;el.fire('waiting');advance(3000);el.fire('stalled');advance(3000);
-  assert.equal(el.src,stream,game+': a short rebuffer is not a hang');
-  advance(3000);                                              // ...then delivers nothing for over 8 s
-  assert.equal(el.src,'/'+game+'/_shared/audio/cat-happy-clappy.ogg',game+': a stream that hangs after starting falls back');
-}
-for(const game of ['flip-dash','parcel-panic'])await hangRun(game);
-// Flip Dash and Parcel Panic stream from a host that refuses this site: each falls back to a recording in its own folder.
-for(const game of ['flip-dash','parcel-panic']){
-  const src=fs.readFileSync(PLAYERS[game],'utf8'),url=src.match(/const localTrack=\{[^}]*url:'([^']+)'/)?.[1];
-  assert.equal(url,'/'+game+'/_shared/audio/cat-happy-clappy.ogg',game+' local fallback');
-  assert.ok(fs.statSync('src/vip-games'+url).size>100000,game+' fallback file is in the game folder');
-  assert.match(src,/if\(useLocal\(\)\)return;/,game+' falls back on a stream error');
-}
-console.log('VIP music seams passed: mwSeamLoop in 8 players (song and made-loop shapes gapless, click-free, made loops keep length), seam voice mute/fallback cases, Flip Dash and Parcel fall back on a refused or hung stream.');
+console.log('VIP music seams passed: mwSeamLoop in 5 players (song and made-loop shapes gapless, click-free, made loops keep length), seam voice mute/fallback cases; the 3 scene players are checked by test-vip-scene-music.');
