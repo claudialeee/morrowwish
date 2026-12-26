@@ -83,7 +83,7 @@ const LOGGER=({longFrame=0,every=1,atPause=false}={})=>{const L=window.__paceLog
   /* gone: from its creation t0 to r.end, the last tick it was in the state; that tick reads the frame before, so r.end is
      at or after the frame that dropped it.  The game keeps it to life + fade on its clock, so this never undercounts life. */
     /* left: its fish left the tank (shown, traded, swapped out); the game's pop goes with its fish by design */
-  for(const [k,r] of cpop)if(!ck.has(k)){L.pops.push({...r,goneState:s,kind:"canvas",goneAt:now,left:!!(gs&&r.id!=null&&!gs.fish.includes(r.id)),sameFish:cp.filter(p=>p.id===r.id).map(p=>p.t),wallMs:r.end-r.seen-(r.paused||0),...(r.t00!=null&&r.life!=null?{ms:Math.min(r.life,Math.max(0,r.end-r.t00-(r.pz||0))),clock:"timer"}:{ms:r.end-r.seen-(r.paused||0),clock:"frames"})});cpop.delete(k);}
+  for(const [k,r] of cpop)if(!ck.has(k)){L.pops.push({...r,goneState:s,kind:"canvas",goneAt:now,left:!!(gs&&r.id!=null&&!gs.fish.includes(r.id)&&r.t00!=null&&r.end-r.t00-(r.pz||0)<r.life),sameFish:cp.filter(p=>p.id===r.id).map(p=>p.t),wallMs:r.end-r.seen-(r.paused||0),...(r.t00!=null&&r.life!=null?{ms:Math.min(r.life,Math.max(0,r.end-r.t00-(r.pz||0))),clock:"timer"}:{ms:r.end-r.seen-(r.paused||0),clock:"frames"})});cpop.delete(k);}
   // the coach line (digits ticking in the same line keep one run)
   const c=document.getElementById("coach"),ct=c&&vis(c)?tg.call(c).trim():"";
   const pc=window.__PA_FEAT__&&window.__PA_FEAT__.pace,at=pc&&pc.coach?pc.coach().at:null;/* the shown line's start on the game clock (moved on by pauses) */
