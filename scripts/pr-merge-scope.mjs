@@ -11,6 +11,9 @@ export function prScope(paths,catQA=null){
   if(m){mini.add(m);continue;}
   if(/^(public\/(index\.html|hub\.css)|scripts\/language-browser-smoke\.mjs)$/.test(p)){out.home=true;continue;}
   if(/^(public\/studio-insights\/|scripts\/test-dashboard-)/.test(p)){out.dashboard=true;continue;}
+  // Private-route sources outside the analytics handler's imports (VIP game copies, VIP Starbell, the case collection,
+  // the VIP gate) never select the dashboard or analytics suites; every other src/ path still does, worker.js included.
+  if(/^src\/(vip-games\/|vip-starbell\/|casefiles-[\w-]+\.js$|vip-access\.js$)/.test(p))continue;
   if(/^(src\/|public\/telemetry\.js$|promotion\/social-metrics-snapshot\.json$|scripts\/test-(analytics|promotion-metrics|social-refresh|social-overlay-count|youtube-native|instagram-native|tiktok-native|bluesky-native))/.test(p)){out.dashboard=out.analytics=true;continue;}
   if(/^(public\/|package(-lock)?\.json$|scripts\/(build-pages|stage-cat-media|stage-starbell-production|discovery|fetch-cat-music|render-social-cards)\.|scripts\/starbell-production-pin\.json$|cloudflare-pages\/wrangler\.jsonc$)/.test(p)){out.full=true;continue;}
   if(/^scripts\/(cat-bond-|check-cat-bond|test-cat-bond)/.test(p)){out.policy=true;continue;}

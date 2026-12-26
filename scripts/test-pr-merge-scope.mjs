@@ -50,6 +50,16 @@ console.log('Exact 24 casebook cover slots remain on the protected-route PR gate
 // A VIP game copy edit never pulls public game QA into scope.
 const vipCopy=prScope(['src/vip-games/cat-bond/js/battle.js']);
 assert.ok(!vipCopy.full&&vipCopy.cat==='none'&&vipCopy.paw==='none'&&!vipCopy.mini.length,'a VIP copy edit never widens public game QA');
+// VIP game copies, the VIP Starbell copy, the case collection and the VIP gate are private routes that the analytics
+// handler never imports (src/analytics.js imports only its checkpoint, social and native modules): they never select the
+// dashboard or analytics suites, alone or beside docs. A dashboard, analytics or worker path still selects them.
+for(const paths of [['src/vip-games/cat-bond/js/battle.js'],['src/vip-games/pocket-aquarium/game.js','src/vip-games/tiny-town/css/style.css'],['src/vip-games/flip-dash/game.js','README.md','docs/x.md'],['src/vip-starbell/game/js/rpg-audio.js','MUSIC_LICENSES.md'],['src/casefiles-payload-15.js','src/casefiles-access.js','docs/casefiles12/c22/c22.json'],['src/vip-access.js','README.md']]){
+ const v=prScope(paths);assert.equal(v.dashboard,false,paths.join(' '));assert.equal(v.analytics,false,paths.join(' '));
+}
+for(const [paths,analytics] of [[['public/studio-insights/index.html'],false],[['src/analytics.js'],true],[['src/vip-games/cat-bond/js/battle.js','src/analytics.js'],true],[['src/worker.js','README.md'],true],[['src/social-native.js','src/vip-games/tiny-town/game.js'],true],[['src/new-module.js'],true]]){
+ const v=prScope(paths);assert.equal(v.dashboard,true,paths.join(' '));assert.equal(v.analytics,analytics,paths.join(' '));
+}
+console.log('PR scope: VIP, Starbell, casefiles and VIP-gate paths skip the dashboard/analytics suites; dashboard, analytics and worker paths keep them.');
 // Always-on: VIP copies stay self-contained and isolated from public on every PR (no dependencies needed).
 await import('./test-vip-isolation.mjs');
 // Casefiles browser QA narrows to changed twelve-case payloads only; shared files, art, renames and legacy payloads replay all.
