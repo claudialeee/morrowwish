@@ -56,7 +56,7 @@
  function deck(){
   const el=document.createElement('audio');el.preload='auto';el.setAttribute('playsinline','');el.setAttribute('aria-hidden','true');
   const d={el,blob:'',track:null,gain:0};
-  el.addEventListener('playing',()=>{if(d===cur){blocked=false;unavailable=false;sync()}});
+  el.addEventListener('playing',()=>{d.live=true;if(d===cur){blocked=false;unavailable=false;sync()}});
   // A pause the player did not ask for (the browser stopped it) asks for a tap; stop() and crossfades do not.
   el.addEventListener('pause',()=>{if(d===cur&&enabled&&!held&&!document.hidden&&!el.ended&&!fade&&!el.error){blocked=true;sync()}});
   el.addEventListener('error',()=>{if(d===cur&&d.blob){unavailable=true;blocked=false;sync()}});
@@ -77,7 +77,14 @@
  function crossfade(d,sec){
   const t0=performance.now(),n0=d.gain;cur=d;
   if(fade){clearInterval(fade.timer);fade=null;}
-  if(FIXED){for(const x of decks)if(x!==d){if(!x.el.paused)x.el.pause();x.gain=0;}d.gain=1;apply(d);return;}
+  if(FIXED){
+   // The outgoing deck stops only once the incoming one is heard (a loop's tail is under -45 dBFS by then), so a
+   // deck still loading its file leaves no silent hole.
+   d.gain=1;apply(d);const outs=[];for(const x of decks)if(x!==d&&!x.el.paused)outs.push(x);
+   const cut=()=>{for(const x of outs)if(x!==cur&&!x.el.paused){x.el.pause();x.gain=0;}};
+   if(d.live)cut();else{d.el.addEventListener('playing',cut,{once:true});setTimeout(cut,2500);}
+   return;
+  }
   const outs=[];for(const x of decks)if(x!==d&&!x.el.paused)outs.push([x,x.gain]);
   const step=()=>{
    const p=Math.min(1,(performance.now()-t0)/(sec*1000)),a=p*Math.PI/2;
@@ -91,7 +98,7 @@
   if(d.blob!==url){d.el.src=url;d.blob=url;}
   d.track=t;d.el.loop=!!t.made;d.el.muted=false;
   try{d.el.currentTime=at}catch{}
-  d.gain=0;apply(d);
+  d.gain=0;apply(d);d.live=false;
   const r=d.el.play();
   if(r&&r.then)r.then(()=>{if(d===cur){blocked=false;sync()}},e=>{if(d===cur&&enabled){blocked=e?.name==='NotAllowedError'||e?.name==='AbortError';sync()}});
  }
@@ -106,6 +113,7 @@
   if(window.__CAT_BOND_HOSTED_PAUSED__||window.__MW_GAMEPIX_PAUSED__||!enabled||document.hidden)return false;
   const t=trackOf(scene);
   if(cur&&cur.track===t&&!fade){
+   if(want){abortLoads(urlOf(t));want=null;} // back to the heard track before another scene's file arrived
    if(cur.el.paused){const r=cur.el.play();r?.then?.(()=>{blocked=false;sync()},e=>{blocked=e?.name==='NotAllowedError';sync()});}
    return true;
   }
@@ -161,21 +169,22 @@
   if(!enabled||document.hidden)return false;
   held=false;unavailable=false;return show();
  }
- function pause(){
-  // A crossfade cut short ends at its target: the incoming deck at full level, the others silent.
-  held=true;want=null;abortLoads();if(fade){clearInterval(fade.timer);fade=null;}
+ function pause(drop){
+  // A crossfade cut short ends at its target: the incoming deck at full level, the others silent. A hidden page or a
+  // hosted pause lets a download finish into the cache; only turning music off (drop) stops it.
+  held=true;want=null;if(drop)abortLoads();if(fade){clearInterval(fade.timer);fade=null;}
   for(const d of decks){if(!d.el.paused)d.el.pause();d.gain=d===cur?1:0;apply(d);}
   blocked=false;sync();
  }
  function setEnabled(on){
   enabled=!!on;
   try{localStorage.setItem(KEY,enabled?'1':'0')}catch{}
-  if(enabled){unavailable=false;failures=0;play()}else pause();
+  if(enabled){unavailable=false;failures=0;play()}else pause(true);
   sync();return enabled;
  }
  function toggle(){
   // Music on but not heard (refused autoplay, or never started) plays; on and heard, or still downloading, turns off.
-  if(enabled&&(blocked||(cur?cur.el.paused:!want)))return play();
+  if(enabled&&(blocked||(!want&&(!cur||cur.el.paused))))return play();
   return setEnabled(!enabled);
  }
  function switchScene(next){
@@ -268,7 +277,7 @@
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
  try{scene=resolve()||FIRST}catch{}
  if(enabled)play(); // Attempt immediately; browsers may require first user gesture.
- window.MorrowwishMusic={start:play,stop:pause,toggle,sync,switchScene,duckFor,status:()=>({scene,game:slug,enabled,
+ window.MorrowwishMusic={start:play,stop:()=>pause(),toggle,sync,switchScene,duckFor,status:()=>({scene,game:slug,enabled,
   playing:!!cur&&!cur.el.paused,blocked,unavailable,source:cur?.el.currentSrc||'',file:cur?.track?.file||'',sceneFile:trackOf(scene).file,
   track:(cur?.track||trackOf(scene)).title,volume:cur?.el.volume??0,currentTime:cur?.el.currentTime||0,loop:cur?.el.loop===true,
   fading:!!fade,decks:decks.map(d=>({file:d.track?.file||'',paused:d.el.paused,volume:d.el.volume,time:d.el.currentTime}))

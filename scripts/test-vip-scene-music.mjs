@@ -39,7 +39,7 @@ for(const [game,picks] of Object.entries(PICKS)){
 
 // The player on a mocked page.
 function rig(game,{state={},lang='en',fail=0,slow=false,fixedVolume=false}={}){
-  let release=()=>{};
+  let release=()=>{};const aborted=[];
   let now=0,seq=0;const timers=new Map(),fetched=[],els=[];
   const at=(f,ms,rep)=>{const id=++seq;timers.set(id,{f,t:now+Math.max(1,+ms||0),rep:rep?Math.max(1,+ms||0):0});return id;};
   const advance=ms=>{const end=now+ms;for(;;){let nx=null;for(const [id,x] of timers)if(x.t<=end&&(!nx||x.t<nx[1].t))nx=[id,x];if(!nx)break;
@@ -65,12 +65,14 @@ function rig(game,{state={},lang='en',fail=0,slow=false,fixedVolume=false}={}){
     performance:{now:()=>now},Promise,Math,Error,console,JSON,Set,Map,WeakSet,Object,AbortController,
     Blob:class{constructor(p,o){this.type=o?.type||'';}},URL:{createObjectURL:()=>'blob:http://game.test/'+(++blobs),revokeObjectURL(){}},
     btoa:x=>Buffer.from(x,'binary').toString('base64'),
-    fetch:u=>{fetched.push(u);if(fail>0){fail--;return Promise.resolve({ok:false,status:503});}const res={ok:true,blob:async()=>({type:'audio/mpeg',size:5e6})};
-      if(slow)return new Promise(ok=>{release=()=>ok(res)});return Promise.resolve(res);}};
+    fetch:(u,o)=>{fetched.push(u);if(fail>0){fail--;return Promise.resolve({ok:false,status:503});}const res={ok:true,blob:async()=>({type:'audio/mpeg',size:5e6})};
+      if(slow&&(slow===true||slow(u)))return new Promise((ok,no)=>{const prev=release;release=()=>{prev();ok(res)};
+        o?.signal?.addEventListener('abort',()=>{aborted.push(u);no(Object.assign(Error('aborted'),{name:'AbortError'}));});});
+      return Promise.resolve(res);}};
   if(state.mode)g.mode=state.mode;
   vm.createContext(g);vm.runInContext(fs.readFileSync(file(game),'utf8'),g);
   const flush=async()=>{for(let i=0;i<30;i++)await Promise.resolve();};
-  return {g,win,els,fetched,state,home,creditsOf,tickEls,flush,release:()=>release(),api:()=>win.MorrowwishMusic,tap:()=>doc.fire('pointerdown')};
+  return {g,win,doc,els,fetched,aborted,state,home,creditsOf,tickEls,flush,release:()=>release(),api:()=>win.MorrowwishMusic,tap:()=>doc.fire('pointerdown')};
 }
 const vol=(game,key)=>table(fs.readFileSync(file(game),'utf8'),'TRACKS')[key];
 
@@ -129,6 +131,19 @@ const vol=(game,key)=>table(fs.readFileSync(file(game),'utf8'),'TRACKS')[key];
   const r=rig('flip-dash',{state:{html:[],win:{}},slow:true});await r.flush();
   r.api().toggle();assert.equal(r.api().status().enabled,false,'off while downloading');r.release();await r.flush();r.tickEls(200);
   assert.equal(r.api().status().playing,false,'nothing starts after it arrives');
+}
+{ // Back to the heard scene before another scene's file arrives: that download stops and nothing is left pending.
+  const r=rig('flip-dash',{state:{html:[],win:{}},slow:u=>/simulacra/.test(u)});await r.flush();r.tickEls(200);
+  r.state.html=['fd-running'];Object.assign(r.win,{__fdModeName:()=>'levels',FD_LEVELS:[{boss:true}],__flipDashLevels:{state:{index:0}}});
+  r.tickEls(450);assert.equal(r.api().status().scene,'boss');r.state.html=[];r.tickEls(450);await r.flush();
+  assert.equal(r.api().status().scene,'map');assert.deepEqual(r.aborted.map(u=>u.split('?')[0]),['/flip-dash/music/simulacra.mp3'],'the boss download is aborted');
+  assert.equal(r.api().status().unavailable,false);assert.equal(r.api().status().file,'pinball-spring-160.mp3');
+  // Hidden page: a download in flight is kept (no-store host: it would restart from zero).
+  r.state.html=['fd-running'];r.tickEls(450);r.doc.hidden=true;r.doc.fire('visibilitychange');assert.equal(r.aborted.length,1,'hiding keeps the download');
+  r.doc.hidden=false;r.doc.fire('visibilitychange');
+  // Music on, deck paused, the scene's file still downloading: the button turns music off.
+  r.api().stop();r.api().start();assert.equal(r.api().status().playing,false);r.api().toggle();assert.equal(r.api().status().enabled,false,'off while the new scene downloads');
+  assert.equal(r.aborted.length,2,'turning music off stops the download');
 }
 { // A song whose deck ended (the loop timer ran late) starts again at its first sound.
   const r=rig('flip-dash',{state:{html:[],win:{}}});await r.flush();r.tickEls(100);
