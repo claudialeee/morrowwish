@@ -11,6 +11,7 @@ const PLAYERS={
   elsewhere:'src/vip-games/elsewhere/dream-audio.js',
   pawsibly:'src/vip-games/pawsibly-innocent/cat-music.js',
   'tiny-town':'src/vip-games/tiny-town/_shared/studio-music.js',
+  'tiny-town-sunday':'src/vip-games/tiny-town/sunday/sunday.js',
   'pocket-aquarium':'src/vip-games/pocket-aquarium/_shared/studio-music.js',
   'cat-bond':'src/vip-games/cat-bond/_shared/studio-music.js',
   'flip-dash':'src/vip-games/flip-dash/_shared/studio-music.js',
@@ -60,7 +61,7 @@ for(const [game,file] of Object.entries(PLAYERS)){
     assert.ok(m.click<2,game+' '+shape+': wrap tick x'+m.click.toFixed(2));
   }
   // The player has to use the points: Web Audio players set them on the source, element players run the seam voice.
-  if(game==='starbell'||game==='elsewhere')assert.match(src,/source\.loopStart=seam\.loopStart;source\.loopEnd=seam\.loopEnd;/,game+' sets loop points');
+  if(game==='starbell'||game==='elsewhere'||game==='tiny-town-sunday')assert.match(src,/source\.loopStart=seam\.loopStart;source\.loopEnd=seam\.loopEnd;/,game+' sets loop points');
   else{assert.equal(src.split('mwSeamVoice(audio)').length,2,game+' starts one seam voice on its <audio> element');
     assert.equal(fnText(src,'mwSeamVoice'),fnText(fs.readFileSync(PLAYERS.pawsibly,'utf8'),'mwSeamVoice'),game+': same seam voice text');}
 }
@@ -119,4 +120,4 @@ function voiceRig({duration=17,readyState=4,src='/g/_shared/audio/loop.ogg',stat
   r=voiceRig({decode:'fail'});await r.play();assert.equal(r.el.muted,false,'decode error: element audible');
   r=voiceRig({apple:true});assert.equal(r.v,null,'Apple touch devices keep the element');
 }
-console.log('VIP music seams passed: mwSeamLoop in 5 players (song and made-loop shapes gapless, click-free, made loops keep length), seam voice mute/fallback cases; the 3 scene players are checked by test-vip-scene-music-cat-flip-parcel.');
+console.log('VIP music seams passed: mwSeamLoop in 6 players (song and made-loop shapes gapless, click-free, made loops keep length), seam voice mute/fallback cases; the 3 scene players are checked by test-vip-scene-music-cat-flip-parcel.');
