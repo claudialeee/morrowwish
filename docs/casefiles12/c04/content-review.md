@@ -43,4 +43,4 @@ Input: the frozen case-logic checklist K1-K9, plus 7 rounds of fresh readers (an
 
 Review round 2: the vet is in the county town on 初四-初五, so 乙3 now says his 徒弟 watched the horse day and night those two days ("从没离过人"); the 三甲2 explain and needs follow. Two needs no longer open with 这/那: 「舅舅这趟出门，一个字也没捎回来」 (1甲) and 「劫大车的胡子扛的都是长枪」 (1乙).
 
-Review round 3: from 初六 the 徒弟 guards the body at night, so the horse was not watched every night. 乙3 now has the vet lock the stable each night and keep the key (「每晚亲手锁上马棚，钥匙揣在身上」), with the reason 「马身上的伤是凶手的把柄，你怕有人对它下手」. 三甲2 rules out the 巡官 option on that line. 1甲 now says 舅舅 once (「这一回却连一个字也没捎回来」).
+Review round 3: from 初六 the 徒弟 guards the body at night, so the horse was not watched every night. 乙3 now has the vet lock the stable after every dressing and keep the key (「每回换完药就亲手锁上马棚，钥匙揣在身上」; 刘三 waits for him to unlock it, review round 4), with the reason 「马身上的伤是凶手的把柄，你怕有人对它下手」. 三甲2 rules out the 巡官 option on that line. 1甲 now says 舅舅 once (「这一回却连一个字也没捎回来」).
