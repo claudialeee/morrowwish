@@ -16,3 +16,27 @@ Input: split-reader play-test c09-p1/p2. Every pair settled on the 十方舍 own
 Checks: pack OK (warnings: act1.A.q2 key single longest, which predates this pass; act3.A card body about 500 chars against the 450 guide, up from 456). Content check: all 12 shards pass. Option length: c09 pass (L=1, S=1).
 
 Not re-measured with fresh readers in this pass.
+
+## Logic pass (cf-logic-g1, 2026-12-25)
+
+Against the frozen checklist K1-K6 (jxianhua's case-1 feedback). Full chains per question and the line that rules out each wrong option are in the task's CHAINS-c09.md.
+
+- 一-甲 card: the four dates are now plainly the days the pigs were hit ("叫车轧着的日子是…；猪都是头天半夜里才丢的"), so 乙1's "every Saturday night" step is on the card. 乙1 stem limits the match to the listed options ("下面B町的事").
+- 一-乙 card: 杉本 adds "猪再大，轧上去车头颠都不颠一下", which rules out the 三-甲2 option "替丰她娘报仇，要444号翻车偿命" (before, only the explain said a pig cannot derail a freight engine).
+- 二-甲 card: he ties the pig with one straw rope; 444 comes half an hour after the night train; the cakes carry nothing but the 莽草 fruit; "猪回回都没跑，他回回都得用" replaces the unsupported "回回都用". These rule out 二-乙1 "火车来得太快" / "绳子拴了好几道" / "蒙汗药" from card lines, not common sense.
+- 二-乙 card: even the B町 temple buys its 贴菓子 in H, and B町 has had no funeral for two months (rules out 二-甲1 temple and funeral-household options); the owner pours the ground leaves into the 抹香 jar.
+- 二-乙2 re-asked about the person (does the 十方舍 owner have what the pig-tier used?) rather than naming a material; the tea option is ruled out by the 抹香 jar, 曼陀罗 by "饼子本身没掺东西".
+- 二-甲2 wrong option "铁路得赔一笔收尸的钱" (odd wording) became "铁路得赔他一笔钱"; the explain cites 444's twenty-odd deaths in ten years to rule out the "撤下长泉" / "停开" options.
+- 三-甲 card: the neighbours hear the owner snatch the bamboo frame and 丰 cry "还给我" before the thud, so 失手 is visible on the card and "存心扎的" / "寻了短见" are ruled out by a line. Ending updated to match.
+
+Checks: pack OK (same two warnings as before: 一-甲2 key single longest, 三-甲 card 500 chars). Content check and option-length check pass for c09 (L=1, S=1).
+
+## Logic pass round 2: K7 and fresh readers (cf-logic-g1, 2026-12-26)
+
+Two fresh readers given only the two books answered 12/12. Fixes from their doubts and from checklist K7, which says every term is explained on the card that uses it and every clue sentence stands alone:
+- Terms glossed where used: 贴菓子 and 抹香 (乙二, 甲二), 上行 and the shared track with the night train (乙一).
+- Clue sentences that opened with 那/这/他/她 now name the thing: 弯道, 长泉, 牵猪的人, 大白猪, 贴菓子, 十方舍老板, 丰. Every needs list was re-pointed at the self-standing spans.
+- Wording: 吉冈 is a 机务段办事员 (not 伙计); 陆桥→天桥, 农蚕学校→蚕桑学校, 制丝厂→缫丝厂, 保线员→养路工, D50型444号, 两公里来地; the stray 「贴着假胡子」 is gone. design-card.md is renamed to match.
+- Lines added so that wrong options are ruled out on a card: the 巡查's finding on the stab angle (三甲1 存心); 丰 asking 长泉 whether every victim gets a wreath (三乙2 grudge); the drag marks and handprints from the shop's back door to the bridge (how 丰 got there); the act-3 scene now says why 片山 watched the curve (the two shops were not yet told apart).
+
+Checks: content check and option-length check pass for c09 (L=1, S=1). Pack warnings: 一甲2 key single longest (unchanged); act-3 cards 545 and 541 chars against the 450 guide.

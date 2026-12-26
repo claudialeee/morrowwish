@@ -17,3 +17,16 @@ Play-test: both pairs cleared 邢三 in act 2 (孙嫂's full-night alibi, the lo
   - 第三幕甲本 card: the last paragraph now says that once the 拶子 is out in court, she cannot hide that she was awake anyway. Saying it no longer costs her anything extra.
   - 第三幕乙本 card: the 井台 story itself now shows the trait: "他一急，扯着嗓子就把你屋里的事嚷了出来". The trait now rides on the story players already pass on aloud. D still depends on that 乙本 line. The explain and needs are updated to match.
 - Round 3: took the 差役's "好声好气问他…只推说天黑记不清" line back off the 第三幕甲本 card, because with it 甲 alone could rule out C. C stays possible from 甲's book. Only 孙嫂's account (秦二 blurts when angry, and begging makes him grip tighter) settles D over C. The explain is updated to match.
+
+## Logic pass (cf-logic-g1, 2026-12-25)
+
+Checked every question against the frozen checklist K1-K6 (chains in the worker's CHAINS-c12.md). Truth, culprit (秦二), motive and the 《胭脂》 plot are unchanged.
+
+- 第三幕甲本 card: states that 秦二's round passes 冯家 every 更 and the 梆子 is heard inside, so "no 梆子 after 二更" proves his "正敲着三更" false. Adds that 秦二's voice tonight sounds like the 东屋 window voice, which she dares not swear to. This gives the ending's 「那是你的嗓子」 and the act-3 甲 key a card basis, and rules out the "bought the shoe" option.
+- 第三幕乙本 card: only the watchman carries a 梆子 in this lane, and 孙嫂 has not spoken to 秦二 since the 井台 slap (rules out "孙嫂跟他说的").
+- 第二幕乙本 card title 「墙根下的喘气声」 → 「锣响那会儿」 (the breathing is on the act-3 card).
+- 第二幕 scene: 巧儿 means to tell everything in court at dawn and 孙嫂 holds on to her (she was not leaving the house).
+- 第一幕甲本 Q2 key now names 邢三. The explains for 二乙1, 二乙2, 三甲1 and 三乙2 cite the line that breaks each wrong option.
+- Round 2 (K7 and fresh-reader findings): every `needs` clue now names its subject in its own sentence (邢三, 裴秀才, 秦二, 冯家丫头那只红绣鞋, 冯家丫头咬我这事), with no opening 这/那/他 pointing back. Terms are glossed on the card that uses them: 拶子 (夹手指), 打更 (夜里敲着梆子报时辰), 班房 (衙门班房); 传票 is gone (差役上冯家传了话); 府里来的吴大人.
+- Wrong options that no line ruled out: 一甲2 「巷子里另一个识字的」 → 「你爹的熟人」 (巧儿 never told anyone); 一乙1 野狗 (乙一: the bite is a human's, a dog cannot leave it); 二甲2 now offers 邢三 claims he never made (扔进冯家后院 / 还给了巧儿); 二乙1 (甲二: 冯老汉 searched the yard and the wall foot after the 扯鞋 night); 二乙2 (甲二: no moon, a build but no face); 三甲1 (甲三: 邢三 tells everyone it was a dog); 三乙1 (乙三: 邢三 never mentioned the sleeve or the wall foot, so overhearing him cannot give it); 三乙2 泼皮 → 孙嫂 (乙二: she was asleep and woke at the gong).
+- Visible reasons: 秦二 blurts the bite and the sleeve because the 差役 tell him he has no proof (his "一急就嚷" trait); 邢三 shakes in bed because the outer room was cold and the gong startled him; the act-2 scene has 孙嫂 tell 巧儿 that 邢三 was in her house (the 二甲1 stem); the act-3 voice at the back wall is named as 秦二, and the threat says which night.
