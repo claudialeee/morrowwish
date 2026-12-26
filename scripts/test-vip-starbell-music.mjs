@@ -20,6 +20,8 @@ const PICKS={
  betrayal:['Phase Shift','premium-phase-shift.mp3','5b05e101737b7ebc'],
 };
 for(const r of ['harbor','forest','forge','sky','library','starfall'])PICKS['boss-'+r]=['Rites of Passage','premium-rites-of-passage.mp3','b7c05f20329781f9'];
+// Source pages from LICENSES.md where the slug differs from the file name.
+const SLUG={'Monomyth – The Restoration':'the-restoration'};
 // Scenes jxianhua kept: the track they play today.
 const KEPT={opening:'childhood',atlas:'concerning-hobbits',harbor:'morning',forest:'enchanted-valley',forge:'an-unexpected-party',sky:'discovery',
  library:'reverie',starfall:'golden-hour',battle:'jubilee',finale1:'into-the-wilds',finale2:'call-to-adventure',finale3:'where-stars-fall'};
@@ -28,6 +30,7 @@ for(const [scene,key] of Object.entries(KEPT))if(manifest.scenes[scene]!==key)fa
 for(const [scene,[title,file,sha]] of Object.entries(PICKS)){
  const key=manifest.scenes[scene],t=manifest.tracks[key];
  if(!t||t.title!==title||t.file!==file||t.author!=='Scott Buckley'||t.license!=='CC BY 4.0')fail(`${scene} must play "${title}" by Scott Buckley from ${file} (has ${key}: ${t?.title}/${t?.file})`);
+ if(t.source!==`https://www.scottbuckley.com.au/library/${SLUG[title]||file.slice(8,-4)}/`)fail(`${key}.source must be the LICENSES.md page, has ${t.source}`);
  if(!t.scenes.includes(scene))fail(`${key}.scenes must list ${scene}`);
  const bytes=fs.readFileSync(path.join(audio,file)),hash=createHash('sha256').update(bytes).digest('hex');
  if(!hash.startsWith(sha)||hash!==t.sha256||hash!==t.sourceSha256||bytes.length!==t.bytes)fail(`${file} is not the original download (sha256 ${hash.slice(0,16)}, ${bytes.length} bytes)`);
@@ -36,7 +39,7 @@ for(const [scene,[title,file,sha]] of Object.entries(PICKS)){
  if(!(t.seconds>=40&&t.seconds<=480))fail(`${key} seconds out of the player's range`);
  if(!t.attribution?.startsWith(`"${title}" by Scott Buckley`)||!t.attribution.includes('https://creativecommons.org/licenses/by/4.0/'))fail(`${key} attribution text missing`);
  const html=t.attribution.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
- if(!credits.includes(html)||!credits.includes(`src="${file}"`))fail(`music-credits.html must credit ${title} and offer ${file}`);
+ if(!credits.includes(html)||!credits.includes(`href="${t.source}"`)||!credits.includes(`src="${file}"`))fail(`music-credits.html must credit ${title} and offer ${file}`);
 }
 for(const [key,t] of Object.entries(manifest.tracks)){
  const used=Object.entries(manifest.scenes).filter(([,k])=>k===key).map(([s])=>s).sort();
