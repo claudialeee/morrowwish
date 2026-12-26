@@ -29,6 +29,9 @@ export const LETTERS=Object.freeze({
    [P("以后的信，换我来写。明天还有一封。","From now on, I'll write the letters. Another tomorrow.")]]})
 });
 export const LATE=P("这封信晚到了。远帆说，那几天你走得太快，他追不上。","This letter is late. Finn says you moved too fast those days; he couldn't catch up.");
+// Scorer B: Finn is met in S-01 and shown as the courier in S-03; before S-03 is done (and before the ending) the late line names no one.
+export const COURIER_SCENE="sky:S-03";
+export const LATE_EARLY=P("这封信晚到了。送信的说，那几天你走得太快，他追不上。","This letter is late. The courier says you moved too fast those days; he couldn't catch up.");
 export const SIGN=P("——暮铃","Luna");
 // After L7: Luna writes the Echoes the player did not hear (first person), then the days since.
 export const ECHO_LETTERS=Object.freeze({
@@ -74,15 +77,15 @@ export function upcoming(S){const st=letterState(S);if(!st||!st.got.includes("L0
  for(const id of CHAIN){if(st.got.includes(id))continue;return done.has(LETTERS[id].end);}return false;}
 // Pages of a delivered letter: [{lines:[[zh,en],...]}], plus intro, art, signature and replies.
 export function compose(S,d,heardIds=[]){const st=letterState(S);if(!d||!st)return null;
- if(d.id!=="D")return letterOf(d.id,d.late,moreAfter(S,d.id));
+ if(d.id!=="D"){const done=new Set(S.resonance?.completed||[]);return letterOf(d.id,d.late&&(done.has(ENDING_SCENE)||done.has(COURIER_SCENE)?"finn":true),moreAfter(S,d.id));}
  const heard=new Set(heardIds||[]),echo=Object.keys(ECHO_LETTERS).find(k=>!heard.has(k)&&!st.told.includes(k));
  const pages=echo?ECHO_LETTERS[echo]:DAY_LETTERS[Math.max(0,d.n-Object.keys(ECHO_LETTERS).filter(k=>!heard.has(k)).length)%DAY_LETTERS.length];
  return {id:"D",n:d.n,echo:echo||null,luna:true,art:"luna-letter",intro:null,pages:pages.map((pg,i)=>i===pages.length-1?[...pg,P("明天还有一封。","Another tomorrow.")]:pg),seal:null,sign:SIGN,replies:REPLIES};}
-// One fixed letter (L0-L7) as composed for the overlay; late adds the "this letter is late" line.
+// One fixed letter (L0-L7) as composed for the overlay; late adds the "this letter is late" line (late==="finn" names Finn, any other truthy late stays neutral).
 // Whether another letter will come on a later morning once this one is read (review r2 #3: a letter says "another tomorrow" only then).
 export function moreAfter(S,id){const st=letterState(S);if(!st)return false;const done=new Set(S.resonance?.completed||[]);if(done.has(ENDING_SCENE))return true;const got=new Set([...st.got,id]);
  for(const c of CHAIN){if(got.has(c))continue;return done.has(LETTERS[c].end);}return false;}
-export function letterOf(id,late=false,more=true){const L=LETTERS[id];if(!L)return null;const pages=more?L.pages:L.pages.map(pg=>pg.filter(p=>p!==TOMORROW)).filter(pg=>pg.length);return {id,luna:!!L.luna,art:L.art||(L.luna?"luna-letter":"morning-letter"),intro:late?LATE:(L.intro||null),pages,seal:L.seal||null,sign:L.luna?SIGN:null};}
+export function letterOf(id,late=false,more=true){const L=LETTERS[id];if(!L)return null;const pages=more?L.pages:L.pages.map(pg=>pg.filter(p=>p!==TOMORROW)).filter(pg=>pg.length);return {id,luna:!!L.luna,art:L.art||(L.luna?"luna-letter":"morning-letter"),intro:late?(late==="finn"?LATE:LATE_EARLY):(L.intro||null),pages,seal:L.seal||null,sign:L.luna?SIGN:null};}
 // Marks a composed letter opened today.
 export function markOpened(S,c,today=dayKey()){const st=letterState(S);if(!st||!c)return;if(c.id==="D"){st.luna++;if(c.echo&&!st.told.includes(c.echo))st.told.push(c.echo);}else if(!st.got.includes(c.id))st.got.push(c.id);
  if(c.id!=="L6"&&c.id!=="L0")st.day=today;}
