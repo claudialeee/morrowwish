@@ -19,35 +19,62 @@ const GS=(days=[])=>({v:1,days:{},open:0,daily:{date:"",best:0},met:[],shells:0,
 const readS=(t,lang)=>{t=String(t||"").trim();if(!t)return 0;return lang==="zh"?Math.max(2.5,1+[...t.replace(/\s/g,"")].length/6):Math.max(2.5,1+t.split(/\s+/).filter(Boolean).length/3);};
 const norm=t=>String(t).replace(/\d+/g,"#");
 const browser=await chromium.launch({headless:true});
+// Reading times (A3) are measured on the game's own timers, never on sampled frames: a long frame (host load) would
+// otherwise see a pop late and lose it early, so the span looked short (12-26: 2267/2500 ms at load 15-21, passed alone).
+//   HTML pop:   its banner timer e._out (the game moves it on by any pause), with add/out/remove times from a MutationObserver;
+//   canvas pop: its t0/life from the debug state (t0 moves on by any pause); coach line: the game's pace.coach().at.
+//   The scoop marker has no game timer: it is bracketed by the frame before it shows and the frame it is gone, so load
+//   can only lengthen it.  Each record keeps the old frame span as wallMs, for comparison.
+// Red-first knobs (the result is still judged on the game clock):
+//   PA_PACE_LONG_FRAME_MS=<ms>  every frame busy-waits <ms> (a forced long frame; host load without the host);
+//   PA_PACE_SHORTEN=<factor>    serves game.js with every pop's reading time multiplied by <factor> (a really shortened banner).
+const KNOBS={longFrame:Number(process.env.PA_PACE_LONG_FRAME_MS)||0,shorten:Number(process.env.PA_PACE_SHORTEN)||0};
+// PA_PACE_SHORTEN: the served game.js gives every pop (HTML and canvas) factor x its reading time.
+async function shorten(ctx){await ctx.route(/\/pocket-aquarium\/game\.js/,async route=>{const r=await route.fetch();const b=await r.text(),from="life=PACE?readS(it.text)*1000:";
+ if(!b.includes(from))throw new Error("PA_PACE_SHORTEN: popShow's life line not found");await route.fulfill({response:r,body:b.replace(from,"life=PACE?readS(it.text)*1000*"+KNOBS.shorten+":")});});}
 // The page logger: runs from the first script, before the game.
-const LOGGER=()=>{const L=window.__paceLog={pausedPops:0,pops:[],coach:[],minus:[],hides:[],hunger:[],maxCall:0,maxBlocks:0,worst:null,frames:0};
+const LOGGER=({longFrame=0}={})=>{const L=window.__paceLog={pausedPops:0,pops:[],coach:[],minus:[],hides:[],hunger:[],maxCall:0,maxBlocks:0,worst:null,frames:0};
  const tg=Object.getOwnPropertyDescriptor(Node.prototype,"textContent").get,live=new Map(),cpop=new Map();let coachRun=null,ovHidden=null,fishSeen=new Map(),n=0;
  const st=()=>window.__PA_DEBUG__?window.__PA_DEBUG__.state():"";
  const vis=e=>{if(!e||!e.isConnected)return false;const s=getComputedStyle(e),b=e.getBoundingClientRect();return s.display!=="none"&&s.visibility!=="hidden"&&b.width>0&&Number(s.opacity)>0.05;};
+ if(longFrame){const spin=()=>{const t=performance.now();while(performance.now()-t<longFrame);requestAnimationFrame(spin);};requestAnimationFrame(spin);}
+ // HTML pops on the game's banner timer: added (e._out set by then: the observer runs after popShow's task), out, removed.
+ const hpop=new Map();
+ new MutationObserver(ms=>{const now=performance.now(),s=st();for(const m of ms){
+  if(m.type==="childList"){for(const e of m.addedNodes)if(e.nodeType===1&&e.classList.contains("pop")&&e.parentElement&&e.parentElement.id==="tank"&&!hpop.has(e))hpop.set(e,{add:now,out0:e._out,outAt:null});
+   for(const e of m.removedNodes){const h=hpop.get(e);if(!h)continue;hpop.delete(e);const end=h.outAt??now,shift=(e._out??h.out0)-h.out0,life=h.out0-h.add;
+    const r=live.get(e)||{t:tg.call(e),start:h.add,end:now,paused:0,minus:false};live.delete(e);
+    L.pops.push({...r,kind:"html",start:h.add,goneState:s,wallMs:r.end-r.start-(r.paused||0),ms:Math.max(0,Math.min(life,end-h.add-shift)),clock:"game"});}}
+  else if(m.type==="attributes"){const h=hpop.get(m.target);if(h&&h.outAt==null&&m.target.classList.contains("out"))h.outAt=now;}}})
+  .observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
+ let prevNow=performance.now();
  let last=performance.now();const tick=()=>{const now=performance.now(),s=st(),dt=now-last;last=now;L.frames++;const held=s==='paused';
   const ov=document.getElementById("overlay");if(ov){const h=ov.hidden;if(ovHidden===false&&h)L.hides.push(now);ovHidden=h;}
   // HTML pops and the scoop marker: from the frame they show to the frame they are gone
-  const seen=new Set();for(const e of document.querySelectorAll("#tank .pop, .scoop-minus")){if(!vis(e))continue;seen.add(e);let r=live.get(e);if(!r){r={t:tg.call(e),start:now,end:now,paused:0,minus:e.classList.contains("scoop-minus")};live.set(e,r);}if(held){r.paused+=dt;if(!r.minus)L.pausedPops++;}r.t=tg.call(e);r.end=now;r.endState=s;}
-  for(const [e,r] of live)if(!seen.has(e)){(r.minus?L.minus:L.pops).push({...r,goneState:s,kind:"html"});live.delete(e);}
+  const seen=new Set();for(const e of document.querySelectorAll("#tank .pop, .scoop-minus")){if(!vis(e))continue;seen.add(e);let r=live.get(e);if(!r){r={t:tg.call(e),start:now,before:prevNow,end:now,paused:0,minus:e.classList.contains("scoop-minus")};live.set(e,r);}if(held){r.paused+=dt;if(!r.minus)L.pausedPops++;}r.t=tg.call(e);r.end=now;r.endState=s;}
+  for(const [e,r] of live)if(!seen.has(e)){if(r.minus){L.minus.push({...r,goneState:s,kind:"html",wallMs:r.end-r.start-(r.paused||0),ms:now-r.before-(r.paused||0),clock:"bracket"});live.delete(e);}
+   else if(!hpop.has(e)&&!e.isConnected){live.delete(e);}}/* HTML pops are recorded by the observer when the game removes them */
   // pops drawn on a fish (Grow & Show)
   const g=window.__PA_FEAT__&&window.__PA_FEAT__.growCore,cp=g&&(s==="playing"||held)?g.state().pops:[];const ck=new Set();
-  for(const p of cp){const k=p.t+"|"+p.k;ck.add(k);let r=cpop.get(k);if(!r){r={t:p.t,start:now,end:now,paused:0};cpop.set(k,r);}if(held){r.paused+=dt;L.pausedPops++;}r.end=now;r.endState=held?"playing":s;}
-  for(const [k,r] of cpop)if(!ck.has(k)){L.pops.push({...r,goneState:s,kind:"canvas"});cpop.delete(k);}
+  for(const p of cp){const k=p.t+"|"+p.k;ck.add(k);let r=cpop.get(k);if(!r){r={t:p.t,start:p.t0??now,seen:now,end:now,paused:0};cpop.set(k,r);}if(held){r.paused+=dt;L.pausedPops++;}r.end=now;r.endState=held?"playing":s;r.t0=p.t0;r.life=p.life;}
+  /* gone: the game drew it until its own clock (t0, moved on by pauses) passed life + fade; now - t0 never undercounts that */
+  for(const [k,r] of cpop)if(!ck.has(k)){L.pops.push({...r,goneState:s,kind:"canvas",wallMs:r.end-r.seen-(r.paused||0),...(r.t0!=null&&r.life!=null?{ms:Math.max(0,Math.min(r.life,now-r.t0)),clock:"game"}:{ms:r.end-r.seen-(r.paused||0),clock:"frames"})});cpop.delete(k);}
   // the coach line (digits ticking in the same line keep one run)
   const c=document.getElementById("coach"),ct=c&&vis(c)?tg.call(c).trim():"";
-  if(coachRun&&(norm(ct)!==norm(coachRun.t))){coachRun.goneState=s;L.coach.push(coachRun);coachRun=null;}
-  if(ct&&!coachRun)coachRun={t:ct,start:now,end:now,state:s};if(coachRun){coachRun.end=now;coachRun.t=ct;}
+  const pc=window.__PA_FEAT__&&window.__PA_FEAT__.pace,at=pc&&pc.coach?pc.coach().at:null;/* the shown line's start on the game clock (moved on by pauses) */
+  if(coachRun&&(norm(ct)!==norm(coachRun.t))){coachRun.goneState=s;const g=coachRun.at!=null&&at!=null&&at>=coachRun.at;coachRun.wallMs=coachRun.end-coachRun.start;coachRun.ms=g?at-coachRun.at:coachRun.wallMs;coachRun.clock=g?"game":"frames";L.coach.push(coachRun);coachRun=null;}
+  if(ct&&!coachRun)coachRun={t:ct,start:now,end:now,state:s,at};if(coachRun){coachRun.end=now;coachRun.t=ct;if(coachRun.at!=null&&at!=null&&at<coachRun.at)coachRun.at=at;}
   const calls=[...seen].filter(e=>!e.classList.contains("scoop-minus")).length+(held?0:cp.length),blocks=calls+(ct&&s==="playing"?1:0);
   if(s==="playing"){if(calls>L.maxCall)L.maxCall=calls;if(blocks>L.maxBlocks){L.maxBlocks=blocks;L.worst={coach:ct,pops:[...seen].map(e=>tg.call(e)).concat(cp.map(p=>p.t))};}}
   // hunger bubble -> sulk (every 6th frame)
   if(++n%6===0&&s==="playing"){const p=window.__PA_DEBUG__.peek();if(p)p.fish.forEach((f,i)=>{const k=i;const r=fishSeen.get(k);
    if(f.hunger>=0&&f.sulk<=0&&!r)fishSeen.set(k,{at:now});else if(f.sulk>0&&r){L.hunger.push({k,ms:now-r.at,day:p.index});fishSeen.delete(k);}else if(f.hunger<0&&f.sulk<=0)fishSeen.delete(k);});}
-  requestAnimationFrame(tick);};
+  prevNow=now;requestAnimationFrame(tick);};
  const norm=t=>String(t).replace(/\d+/g,"#");requestAnimationFrame(tick);};
 async function newPage({save=null,query="",viewport,lang}){
  const ctx=await browser.newContext({viewport});const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));
  await ctx.addInitScript(([k,s])=>{if(sessionStorage.getItem("seeded"))return;sessionStorage.setItem("seeded","1");if(s)localStorage.setItem(k,JSON.stringify(s));},[SAVEKEY,save]);
- await ctx.addInitScript(LOGGER);
+ await ctx.addInitScript(LOGGER,KNOBS);if(KNOBS.shorten)await shorten(ctx);
  await page.goto(page0+"?lang="+lang+"&pa_debug=1&pa_idle=0&pa_freetap=0"+query,{waitUntil:"load"});await page.waitForTimeout(500);
  return {ctx,page,errors};
 }
@@ -77,11 +104,14 @@ const log=p=>p.evaluate(()=>{const L=window.__paceLog;return JSON.parse(JSON.str
 // A3/A5/A6/C2 over one page's log. tag names the path; needSulk: the page idled long enough that a sulk must have been seen.
 function judge(tag,L,lang,{needSulk=false,grow=true}={}){
  const short=[];const slack=150;
- for(const r of L.pops){if(r.goneState==="paused"){short.push(r.kind+" '"+r.t+"' went while paused");continue;}if(r.goneState!=="playing"||r.endState!=="playing")continue;const need=readS(r.t,lang)*1000;if(r.end-r.start-(r.paused||0)<need-slack)short.push(r.kind+" '"+r.t+"' "+Math.round(r.end-r.start)+"/"+Math.round(need));}
+ if(KNOBS.longFrame||KNOBS.shorten){/* red-first: what the old frame-sampled measure would say about the same pops */
+  const old=L.pops.filter(r=>r.goneState==="playing"&&r.endState==="playing"&&r.wallMs<readS(r.t,lang)*1000-slack).map(r=>r.kind+" '"+r.t+"' "+Math.round(r.wallMs)+"/"+Math.round(readS(r.t,lang)*1000));
+  console.log(`INFO ${tag}: old frame-sampled A3 would ${old.length?"FAIL ("+old.length+"): "+old.slice(0,4).join("; "):"pass"}; frames ${L.frames}`);}
+ for(const r of L.pops){if(r.goneState==="paused"){short.push(r.kind+" '"+r.t+"' went while paused");continue;}if(r.goneState!=="playing"||r.endState!=="playing")continue;const need=readS(r.t,lang)*1000;if(r.ms<need-slack)short.push(r.kind+" '"+r.t+"' "+Math.round(r.ms)+"/"+Math.round(need)+" ("+r.clock+")");}
  check(`${tag}: A3 every pop and banner stays its reading time (${L.pops.length} seen)`,L.pops.length>0&&!short.length,short.slice(0,6).join("; "));
- const ms=[];for(const r of L.minus){if(r.goneState!=="playing")continue;if(r.end-r.start-(r.paused||0)<2500-slack)ms.push("'"+r.t+"' "+Math.round(r.end-r.start));}
+ const ms=[];for(const r of L.minus){if(r.goneState!=="playing")continue;if(r.ms<2500-slack)ms.push("'"+r.t+"' "+Math.round(r.ms));}
  check(`${tag}: A3 the scoop marker stays 2.5 s (${L.minus.length} seen)`,!ms.length,ms.slice(0,4).join("; "));
- const cs=[];for(const r of L.coach){if(r.goneState!=="playing"||r.state!=="playing")continue;const need=readS(r.t,lang)*1000;if(r.end-r.start<need-slack)cs.push("'"+r.t.slice(0,40)+"' "+Math.round(r.end-r.start)+"/"+Math.round(need));}
+ const cs=[];for(const r of L.coach){if(r.goneState!=="playing"||r.state!=="playing")continue;const need=readS(r.t,lang)*1000;if(r.ms<need-slack)cs.push("'"+r.t.slice(0,40)+"' "+Math.round(r.ms)+"/"+Math.round(need)+" ("+r.clock+")");}
  check(`${tag}: A3 every coach line stays its reading time before another replaces it (${L.coach.length} lines)`,L.coach.length>0&&!cs.length,cs.slice(0,6).join("; "));
  check(`${tag}: A6 one callout at a time, at most 2 text blocks with the coach line`,L.maxCall<=1&&L.maxBlocks<=2,JSON.stringify({maxCall:L.maxCall,maxBlocks:L.maxBlocks,worst:L.worst}));
  const early=[];for(const h of L.hides)for(const r of L.pops)if(r.start>=h&&r.start<h+600-30)early.push("'"+r.t+"' +"+Math.round(r.start-h));
@@ -89,11 +119,13 @@ function judge(tag,L,lang,{needSulk=false,grow=true}={}){
  const fast=L.hunger.filter(h=>h.ms<1000);check(`${tag}: C2 a bubble shows at least 1 s before its fish can sulk (${L.hunger.length} sulks; earliest ${Math.round(Math.min(...L.hunger.map(h=>h.ms)))} ms)`,(!needSulk||L.hunger.length>0)&&!fast.length,JSON.stringify(fast.slice(0,4)));
  if(grow){const daily=L.coach.filter(r=>/^One tide a day|^每天一片潮水/.test(r.t));check(`${tag}: a Grow day never shows the classic Daily Tide line`,!daily.length,JSON.stringify(daily.slice(0,2)));}
 }
-const RUNS=[["zh",{width:390,height:844},false],["en",{width:1280,height:900},false],["zh",{width:320,height:568},true]];/* zh 320: Day 1 first play only */
+const RUNS=[["zh",{width:390,height:844},false],["en",{width:1280,height:900},false],["zh",{width:320,height:568},true]].filter(([l,v])=>!process.env.PA_PACE_RUNS||process.env.PA_PACE_RUNS.split(",").includes(l+" "+v.width));/* zh 320: Day 1 first play only */
+// PA_PACE_RUNS="en 1280" and PA_PACE_SECTIONS=day1,day4,day9,day3,day7,day12,classic narrow a by-hand run (red-first, a re-run); unset runs all.
+const want=sec=>!process.env.PA_PACE_SECTIONS||process.env.PA_PACE_SECTIONS.split(",").includes(sec);
 try{
  for(const [lang,viewport,only1] of RUNS){const tag=lang+" "+viewport.width;
   // ---- Day 1 first play: the lessons, the result card, the two story cards; then Day 2 from the map ----
-  {const {ctx,page,errors}=await newPage({save:GS([]),lang,viewport,query:"&pa_tut=1&pa_tale=1"});try{page.setDefaultTimeout(5000);
+  if(want("day1")){const {ctx,page,errors}=await newPage({save:GS([]),lang,viewport,query:"&pa_tut=1&pa_tale=1"});try{page.setDefaultTimeout(5000);
    await page.click("#growStart");const end=await botPlay(page,lang,{ms:70000});
    // then finish the order the way the story test does (two adults), and Show
    const pk0=await peek(page);const tut0=pk0&&pk0.ext&&pk0.ext.tut;
@@ -116,12 +148,12 @@ try{
    await botPlay(page,lang,{ms:40000});
    const L1=await log(page);judge(`${tag} Day 1-2 first play`,L1,lang);
    {const adT=lang==="zh"?/成年了/:/Adult!/,d2p=L1.pops.slice(n1).filter(r=>r.kind==="canvas"&&adT.test(r.t)),hd=r=>L1.hides.filter(h=>h<=r.start).pop()||0;
-    check(`${tag}: Day 2 an Adult! pop raised as the map card closes shows only after the card is gone (+0.6 s) and stays its full reading time`,d2p.length>0&&d2p.every(r=>r.start-hd(r)>=550&&r.end-r.start-(r.paused||0)>=readS(r.t,lang)*1000-120),JSON.stringify(d2p.map(r=>({t:r.t,afterClose:Math.round(r.start-hd(r)),ms:Math.round(r.end-r.start),gone:r.goneState}))));}
+    check(`${tag}: Day 2 an Adult! pop raised as the map card closes shows only after the card is gone (+0.6 s) and stays its full reading time`,d2p.length>0&&d2p.every(r=>r.start-hd(r)>=550&&r.ms>=readS(r.t,lang)*1000-120),JSON.stringify(d2p.map(r=>({t:r.t,afterClose:Math.round(r.start-hd(r)),ms:Math.round(r.ms),gone:r.goneState}))));}
    const tutT=lang==="zh"?["点气泡就行","再点下一个气泡"]:["Tap the bubble: food picks itself","Tap the next bubble"];
    check(`${tag}: A7 the Day 1 lesson lines still show (${tutT.join(" / ")})`,tutT.every(t=>L1.coach.some(r=>r.t.startsWith(t))),JSON.stringify(L1.coach.map(r=>r.t.slice(0,24)).slice(0,12)));check(`${tag}: Day 2 starts from the map after the story cards; no page errors`,d2==="playing"&&!errors.length,JSON.stringify({d2,errors}));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
   // ---- Day 4: the current rule stays until the player taps (C1), then play with the twist ----
-  if(!only1){const {ctx,page,errors}=await newPage({save:GS([3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
+  if(!only1&&want("day4")){const {ctx,page,errors}=await newPage({save:GS([3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
    const s4=await startDay(page,3);if(s4!=="playing")throw new Error("Day 4 did not start: "+s4);await page.waitForTimeout(500);const rule=await page.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.twistMsg||"");const c0=await coachNow(page);
    await page.waitForTimeout(9500);const c1=await coachNow(page);
    const L4=await log(page),placeT=lang==="zh"?/上游/:/upstream/,isPlace=t=>placeT.test(t);
@@ -132,11 +164,11 @@ try{
    await botPlay(page,lang,{ms:35000});judge(`${tag} Day 4`,await log(page),lang,{needSulk:true});check(`${tag}: Day 4 no page errors`,!errors.length,errors.join("; "));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
   // ---- Day 9 (trade day) ----
-  if(!only1){const {ctx,page,errors}=await newPage({save:GS([3,3,3,3,3,3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
+  if(!only1&&want("day9")){const {ctx,page,errors}=await newPage({save:GS([3,3,3,3,3,3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
    const s9=await startDay(page,8);if(s9!=="playing")throw new Error("Day 9 did not start: "+s9);await page.waitForTimeout(300);await botPlay(page,lang,{ms:40000,trade:true});judge(`${tag} Day 9`,await log(page),lang);check(`${tag}: Day 9 no page errors`,!errors.length,errors.join("; "));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
   // ---- Day 3: the taught pause and the out-of-food offer (its line shows, and the day still gives the full 8 s after it shows) ----
-  if(!only1){const {ctx,page,errors}=await newPage({save:GS([3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
+  if(!only1&&want("day3")){const {ctx,page,errors}=await newPage({save:GS([3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
    const s3=await startDay(page,2);if(s3!=="playing")throw new Error("Day 3 did not start: "+s3);await botPlay(page,lang,{ms:6000});
    await page.evaluate(()=>window.__PA_FEAT__.growDays.setRun({stock:0}));/* out of food early, while spares can still be swapped (as the grow suite does on Day 3) */const t0=Date.now();let seenAt=null,c="";
    while(Date.now()-t0<(seenAt==null?9000:seenAt+7500)){c=await coachNow(page);if(/换|spare fish/i.test(c)&&seenAt==null)seenAt=Date.now()-t0;if(await page.evaluate(()=>window.__PA_DEBUG__.state())!=="playing")break;await page.waitForTimeout(100);}
@@ -144,7 +176,7 @@ try{
    check(`${tag}: Day 3 out of food: the swap offer line shows and the day is still running 7.5 s after it shows (its 8 s start when it shows)`,seenAt!=null&&st==="playing"&&held>=7500,JSON.stringify({seenAt,held,st,c}));
    judge(`${tag} Day 3`,await log(page),lang);check(`${tag}: Day 3 no page errors`,!errors.length,errors.join("; "));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
-  if(!only1){const {ctx,page,errors}=await newPage({save:GS([3,3,3,3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
+  if(!only1&&want("day7")){const {ctx,page,errors}=await newPage({save:GS([3,3,3,3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
    const s7=await startDay(page,6);if(s7!=="playing")throw new Error("Day 7 did not start: "+s7);await botPlay(page,lang,{ms:20000});
    // pause with a pop up: it keeps its reading time across the pause
    for(let k=0;k<40;k++){const n=await page.evaluate(()=>document.querySelectorAll("#tank .pop").length+((window.__PA_FEAT__.growCore.state().pops||[]).length));if(n)break;await page.evaluate(k=>{const g=window.__PA_FEAT__.growCore,i=k%Math.max(1,window.__PA_DEBUG__.peek().fish.length);g.hungry(i);g.feedFish(i);},k);await page.waitForTimeout(250);}
@@ -152,16 +184,17 @@ try{
    await botPlay(page,lang,{ms:20000});const L7=await log(page);judge(`${tag} Day 7 (with a pause mid-pop)`,L7,lang);
    check(`${tag}: Day 7 a pop was up during the pause (the A3 check above counts its time across it)`,L7.pausedPops>0,String(L7.pausedPops));check(`${tag}: Day 7 no page errors`,!errors.length,errors.join("; "));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
-  if(!only1){const {ctx,page,errors}=await newPage({save:GS([3,3,3,3,3,3,3,3,3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
+  if(!only1&&want("day12")){const {ctx,page,errors}=await newPage({save:GS([3,3,3,3,3,3,3,3,3,3,3]),lang,viewport,query:"&pa_tut=0&pa_tale=0"});try{page.setDefaultTimeout(5000);
    const s12=await startDay(page,11);if(s12!=="playing")throw new Error("Day 12 did not start: "+s12);await botPlay(page,lang,{ms:12000});
    await page.evaluate(()=>window.__PA_FEAT__.growDays.setRun({time:17}));await botPlay(page,lang,{ms:25000});
    const L12=await log(page);judge(`${tag} Day 12 (finale)`,L12,lang);check(`${tag}: Day 12 no page errors`,!errors.length,errors.join("; "));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
   // ---- classic Day 1: score pops, wave, new fish ----
-  if(!only1){const ctx=await browser.newContext({viewport});const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));await ctx.addInitScript(LOGGER);try{page.setDefaultTimeout(5000);
+  if(!only1&&want("classic")){const ctx=await browser.newContext({viewport});const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));await ctx.addInitScript(LOGGER,KNOBS);if(KNOBS.shorten)await shorten(ctx);try{page.setDefaultTimeout(5000);
    await page.goto(page0+"?pa_mode=classic&lang="+lang+"&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(600);await page.click("#start");
    await botPlay(page,lang,{ms:40000,show:false});const L=await log(page);judge(`${tag} classic`,L,lang,{grow:false});check(`${tag}: classic no page errors`,!errors.length,errors.join("; "));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
  }
 }finally{await browser.close();}
+if(!results.length){console.log("no checks ran (PA_PACE_RUNS / PA_PACE_SECTIONS matched nothing)");process.exit(2);}
 const fail=results.filter(r=>!r.ok).length;console.log(`\n${results.length-fail} passed, ${fail} failed`);process.exit(fail?1:0);
