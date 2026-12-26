@@ -78,7 +78,7 @@ en:{title:'Pocket Aquarium',home:'MORROW WISH',goal:'GOAL',score:'SCORE',scoreWo
  shellsWon:'+{n} shells',shellsHave:'Shells: {n}',hungry:'Hungry!',quick:'Quick!',miss:'Wasted',sulk:'Sulking',wave:'Feeding time!',newFish:'A new fish joins!',hungryFood:'Hungry! {f}!',saveFood:'Food is short today: feed the fish shouting “Hungry!” first.',combo:'Combo',emptyPop:'Out of food!',coachUrgent:'A fish wants {f} now. Feed it before it sulks!',gSpareHungry:'A fish with no order is hungry: no need to feed it',gSpareNoFood:'Food only covers the order: skip the fish with no order',coachLow:'Food is running low and refills slowly. Make each drop count.',placeNow:'{p}: ',currentBack:'The current is back.',failHintFood:'The tray ran empty, so hungry fish went without. Food refills slowly: save it for the fish shouting “Hungry!”.',journeyTitle:'Journey complete!',journeyText:'You looked after the tank for all twelve days. Three stars on Day 12 brings the reef festival. Open Tank and Daily Tide are always waiting.',foodGroup:'Food',
  codexTitle:'Logbook',codexUnknown:'Not met yet',bestOpen:'Open Tank best: {n}',bestDaily:'Today’s tide best: {n}',
  fish:[['Orange fish','Steady swimmer. Eats shrimp.'],['Green fish','Slow grazer that stays full longer. Eats algae.'],['Pink fish','Quick, and soon hungry again. Eats plankton.']],
- credit:'Music: Connecting Rainbows · FreePD (CC0)',tankLabel:'Aquarium: tap to drop food'},
+ credit:'Music: Connecting Rainbows · FreePD (CC0)\n"Enchanted Journey" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/\n"Aquarium" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/\n"Cicadas" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/\n"Luminance" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/',tankLabel:'Aquarium: tap to drop food'},
 zh:{title:'口袋水族箱',home:'MORROW WISH',goal:'目标',score:'得分',scoreWord:'得分',time:'时间',hearts:'心情',water:'水质',best:'最高',food:'鱼食 {n}/{m}',restart:'重开本天',pause:'暂停',
  foods:['虾粒','海藻','浮游生物'],colorA:['橙色','绿色','粉色'],
  places:['潮池','海藻流','浅滩','大潮'],
@@ -100,7 +100,7 @@ zh:{title:'口袋水族箱',home:'MORROW WISH',goal:'目标',score:'得分',scor
  shellsWon:'+{n} 枚贝壳',shellsHave:'贝壳：{n}',hungry:'饿坏了！',quick:'及时！',miss:'浪费了',sulk:'闹脾气',wave:'开饭啦！',newFish:'来了一条新鱼！',hungryFood:'饿坏了！要{f}',saveFood:'今天鱼食紧张：先喂喊“饿坏了”的鱼。',combo:'连击',emptyPop:'鱼食用完了！',coachUrgent:'有条鱼急着要{f}，快喂，不然要闹脾气了！',gSpareHungry:'没点单的鱼饿了：不喂也行',gSpareNoFood:'鱼食只够订单了：没点单的鱼先别喂',coachLow:'鱼食快没了，补得很慢，每一颗都要投准。',placeNow:'{p}：',currentBack:'水流又来了。',failHintFood:'鱼食用光了，饿着的鱼没得吃。鱼食补得很慢，先留给喊“饿坏了”的鱼。',journeyTitle:'十二天旅程完成！',journeyText:'这十二天你都把鱼缸照顾好了。第 12 天拿到三颗星，还能看到海底庆典。自由鱼缸和每日潮汐随时等你。',foodGroup:'鱼食',
  codexTitle:'图鉴',codexUnknown:'还没遇见',bestOpen:'自由鱼缸最高：{n}',bestDaily:'今日潮汐最高：{n}',
  fish:[['橙色小鱼','游得稳稳当当，爱吃虾粒。'],['绿色小鱼','慢悠悠的，吃饱能撑很久，爱吃海藻。'],['粉色小鱼','游得快，饿得也快，爱吃浮游生物。']],
- credit:'音乐：《Connecting Rainbows》· FreePD（CC0）',tankLabel:'鱼缸：点击投放鱼食'}};
+ credit:'音乐：《Connecting Rainbows》· FreePD（CC0）\n"Enchanted Journey" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/\n"Aquarium" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/\n"Cicadas" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/\n"Luminance" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/',tankLabel:'鱼缸：点击投放鱼食'}};
 
 // ---------- save ----------
 function fin(v){v=typeof v==='number'||typeof v==='string'?Number(v):0;return Number.isFinite(v)&&v>0?Math.floor(v):0;}
@@ -445,9 +445,20 @@ function guardCard(){const g=!!screen?.guard,on=g&&performance.now()<guardUntil;
  overlay.querySelectorAll('button').forEach(b=>{if(on&&!b.disabled){b.disabled=true;b.dataset.guard='1';b.classList.add('guarded');}else if(!on&&b.dataset.guard){b.disabled=false;delete b.dataset.guard;b.classList.remove('guarded');}});}
 function guardTick(){const left=guardUntil-performance.now();if(left>0){guardTimer=setTimeout(guardTick,left+5);return;}guardCard();}
 new MutationObserver(()=>{if(screen?.guard&&performance.now()<guardUntil)guardCard();}).observe(overlay,{childList:true,subtree:true});
+// Scene music (studio-music.js switchScene): the festival result, Mina's story cards and showcase results, the tank by its
+// place while a day runs (still water = tank, current / shy shallows / big tide = currents), else the journey map.
+// Screens defined further down may not exist yet while the page boots, hence the try.
+function musicScene(){try{
+ const s=screen;
+ if(s&&s===resultScreen)return result?.ending==='festival'?'festival':'story';
+ if(s&&s===growResultScreen)return run?.cfg?.finale&&result?.stars>0?'festival':'story';
+ if(s&&(s===growTaleScreen||s===growAlbumScreen))return 'story';
+ if(run&&!run.ended&&(state==='playing'||s===pauseScreen||s===confirmScreen))return run.place>0?'currents':'tank';
+}catch(e){}return 'menu';}
+function musicFollow(){try{window.MorrowwishMusic?.switchScene?.(musicScene());}catch(e){}}
 function show(s){screen=s;overlay.hidden=false;growUi(!!s.grow||(!!run&&run.mode==='grow'&&!run.ended));if(s.guard&&!s.noGuard?.()){guardUntil=performance.now()+GUARD_MS;clearTimeout(guardTimer);guardTimer=setTimeout(guardTick,GUARD_MS+5);}
- s.render();guardCard();overlay.scrollTop=0;overlay.querySelector(s.guard||s===resultScreen?'h2':'.play,button:not([disabled])')?.focus({preventScroll:true});}
-function hide(){if(screen&&PACE)gQuietUntil=Math.max(gQuietUntil,performance.now()+600);/* human pace A5 */overlay.hidden=true;screen=null;growUi(!!run&&run.mode==='grow');}
+ s.render();guardCard();overlay.scrollTop=0;overlay.querySelector(s.guard||s===resultScreen?'h2':'.play,button:not([disabled])')?.focus({preventScroll:true});musicFollow();}
+function hide(){if(screen&&PACE)gQuietUntil=Math.max(gQuietUntil,performance.now()+600);/* human pace A5 */overlay.hidden=true;screen=null;growUi(!!run&&run.mode==='grow');musicFollow();}
 // Grow & Show screens and runs hide the classic-only HUD bits (mood, score/best) and relabel the rest (see the days hud hook).
 function growUi(on){if(document.body.classList.contains('grow-ui')===on)return;document.body.classList.toggle('grow-ui',on);hud();}
 const starText=n=>tr(L().starsOf,{n});

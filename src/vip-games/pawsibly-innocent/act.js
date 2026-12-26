@@ -163,7 +163,7 @@ const actSave=()=>{const a=save.act&&typeof save.act==="object"?save.act:{};a.be
 function saveGame(){const cur=readSave();cur.act=actSave();try{localStorage.setItem(SAVE_KEY,JSON.stringify(cur))}catch{}}
 function metric(name,p={}){if(name==='game_start'&&window.PawsiblyGamePixHosted)window.dispatchEvent(new Event('pawsibly-hosted-start'));window.arcadeMetric?.(name,p)}
 // The stage: its layout and, on Day 2, the warier owner. The telemetry level stays the classic room number + 1.
-function setStage(i){STAGE=Math.max(0,Math.min(STAGES.length-1,Math.floor(Number(i))||0));const st=STAGES[STAGE];ROOM=st.room;CHORES=st.chores;SHELF=st.shelf;FLOOR_ITEMS=st.floor;LEVEL=ROOM+1;
+function setStage(i){STAGE=Math.max(0,Math.min(STAGES.length-1,Math.floor(Number(i))||0));const st=STAGES[STAGE];{const b=typeof document!=="undefined"&&document.body;if(b&&b.dataset)b.dataset.day=String(st.day)}/* cat-music.js plays the Day 1 or Day 2 track */ROOM=st.room;CHORES=st.chores;SHELF=st.shelf;FLOOR_ITEMS=st.floor;LEVEL=ROOM+1;
  for(const k of Object.keys(CFG))delete CFG[k];Object.assign(CFG,BASE_CFG,st.day===2?DAY2:{},st.tune||{});CAT_TRAITS[actCat()](CFG);pace(CFG);needBase=CFG.need}
 var needBase=3;
 // Cats (Q3 appeal, replay): the classic's five cats, each with a trait that changes play, unlocked by badges earned
@@ -263,7 +263,7 @@ const paw=(()=>{
 // ignores JS volume writes (reads always return 1), so on iPhone there is no duck and the bed plays at full volume, as in
 // the public game (cat-music.js sets .16 the same way). Not verified on a real iPhone; see FINDINGS.md.
 let duckT=null,duckBase=null;
-function duck(){const m=$("catRecordedMusic");if(!m||m.paused!==false)return;if(duckBase===null)duckBase=m.volume;m.volume=duckBase*.35;clearTimeout(duckT);duckT=setTimeout(()=>{if(duckBase!==null)m.volume=duckBase;duckBase=null},1200)}
+function duck(){if(globalThis.MorrowwishCatMusic?.duck){globalThis.MorrowwishCatMusic.duck(.35,1200);return}/* scene music ducks whichever deck plays */const m=$("catRecordedMusic");if(!m||m.paused!==false)return;if(duckBase===null)duckBase=m.volume;m.volume=duckBase*.35;clearTimeout(duckT);duckT=setTimeout(()=>{if(duckBase!==null)m.volume=duckBase;duckBase=null},1200)}
 const asked={};
 function audio(type){asked[type]=(asked[type]||0)+1;if(type==="spotted"||type==="huh"||type==="caught")duck();if(!paw.play(type))window.MorrowwishAudio?.effect(type)}
 // ---- verbatim from classic/game.js: draw helpers and sprites ------------------------------------------------------------
