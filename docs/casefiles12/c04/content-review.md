@@ -40,3 +40,5 @@ Input: the frozen case-logic checklist K1-K9, plus 7 rounds of fresh readers (an
   - the banquet is the one moment 古长青 cannot reach his pistol;
   - 刘三 hides his day work for fear of being let go.
 - Card lengths are now 548-930 characters. The pack warns about this, but it is not a check.
+
+Review round 2: the vet is in the county town on 初四-初五, so 乙3 now says his 徒弟 watched the horse day and night those two days ("从没离过人"); the 三甲2 explain and needs follow. Two needs no longer open with 这/那: 「舅舅这趟出门，一个字也没捎回来」 (1甲) and 「劫大车的胡子扛的都是长枪」 (1乙).

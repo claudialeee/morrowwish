@@ -132,3 +132,5 @@ The truth and the answer keys are unchanged. Checks: the content check passes fo
 The truth and answers are unchanged, and all three checks pass.
 
 Round 6-7 (K9 background): 甲一 now says why the B町 households left their pigs unguarded (屋后矮栏，夜里没人守；四回是四户) and why the railway only checked the curve after the fourth kill (头三回只当是猪自己跑上了铁轨). 甲三 now mentions 长泉's week of fever before 「病好了」. The round-7 reader got 12/12 with no tier-1 K9 defects. The truth and answers are unchanged.
+
+Review round 2: 十方舍老板 fled the curve on foot about 4:45 and the curve is several kilometres from H, so he now gets home 「十一日一早」 rather than before dawn (甲三 and the 三乙1 explain). The act-3 人物 line ties 丰她娘 to 「三年前在天桥底下叫444号轧死的疯女人」, so the person keeps one identity across acts.
