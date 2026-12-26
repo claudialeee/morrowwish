@@ -177,9 +177,11 @@ const vol=(game,key)=>table(fs.readFileSync(file(game),'utf8'),'TRACKS')[key];
   r.win.__MWMiniActive=false;assert.equal(s(),'hub');
 }
 { // Cat Bond: title, yard, map, regions, story and ending cards, battle, and the finale (duo move or SSR foe).
-  const game={scene:'yard',battle:null},W={mode:'map',currentRegion:'home'};
-  const r=rig('cat-bond',{state:{intro:true,win:{UI:{game},WorldMap:W}}});await r.flush();const s=()=>{r.tickEls(450);return r.api().status().scene;};
-  assert.equal(r.api().status().scene,'intro');r.state.intro=false;assert.equal(s(),'yard');
+  const game={scene:'yard',battle:null},W={mode:'map',currentRegion:'home'},story={next:'c1_open'};
+  const r=rig('cat-bond',{state:{intro:true,win:{UI:{game},WorldMap:W,CBStory:{nextBeat:()=>story.next}}}});await r.flush();const s=()=>{r.tickEls(450);return r.api().status().scene;};
+  assert.equal(r.api().status().scene,'intro');r.state.intro=false;
+  // First run: the calm yard before the opening card keeps the title music (no yard flash, no title restart).
+  assert.equal(s(),'intro','first-run yard waits for c1_open on the title music');story.next='c1_note';assert.equal(s(),'yard');
   game.scene='map';assert.equal(s(),'map');W.mode='region';for(const id of ['sakura','creek','volcano','ruins']){W.currentRegion=id;assert.equal(s(),id);}
   W.currentRegion='home';assert.equal(s(),'yard','Sunlit Garden region plays the yard music');
   const card=beat=>[{hidden:false,querySelector:()=>({dataset:{beat}})}];

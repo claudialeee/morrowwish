@@ -237,6 +237,8 @@
    if(W.mode==='map')return 'map';
    const r=W.currentRegion;if(r==='sakura'||r==='creek'||r==='volcano'||r==='ruins')return r;
   }
+  // First run: the yard waits (calm, 2-3 s) before the opening card c1_open; the title music carries on through it.
+  try{if(g?.scene!=='map'&&window.CBStory?.nextBeat?.()==='c1_open')return 'intro';}catch{}
   return 'yard';
  }
  setInterval(tick,400);
