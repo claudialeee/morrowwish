@@ -18,7 +18,7 @@ check('fight 2 opens slot 2 with the Lv.3 skill early, and never replaces a lear
  assert.equal(L.slot2Skill(null,Skills),null);
 });
 check("Gran's request carries the contradiction (forgets home, remembers the mist) and every line is bilingual",()=>{
- assert.match(L.GRAN.meet[0],/想不起来/);assert.match(L.GRAN.meet[0],/铃穗/);assert.doesNotMatch(L.GRAN.meet[0],/铃舌/);/* story-1 (director 07:46Z c, d): Gran met on screen; her doorbell part is never a second tongue */
+ assert.match(L.GRAN.meet[0],/想不起来/);/* story build: the tassel is the doorbell clapper in the final text */assert.match(L.GRAN.meet[0],/铃锤/);assert.doesNotMatch(L.GRAN.meet[0],/铃舌/);/* story-1 (director 07:46Z c, d): Gran met on screen; her doorbell part is never a second tongue */
  for(const p of [L.GRAN.meet,L.GRAN.done,L.GRAN.goal(1),L.SLOT2.toast('x'),L.SLOT2.did('x'),L.RISK,L.LOSS.tip,L.LOSS.kept,L.LOSS.retry])assert.ok(p.length===2&&p[0]&&p[1]);
  assert.match(L.GRAN.goal(1)[0],/1\/2/);
 });
@@ -33,6 +33,6 @@ check('the Belltongue rematch for ●●● is an optional harbor fight at the b
 check('the module is loaded once, stays out of the opt-in duel build, and draws no art',()=>{
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/rpg/wild-loop.mjs',import.meta.url)),'utf8');
  assert.match(src,/get\("ringback"\)==="1"/);assert.doesNotMatch(src,/innerHTML|getContext\(/);
- const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');assert.equal(html.split('js/rpg/wild-loop.mjs?v=vip-pace-19').length,2);
+ const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');assert.equal(html.split('js/rpg/wild-loop.mjs?v=vip-letters-1').length,2);
 });
 console.log(`VIP Starbell wild loop: ${n} checks passed (Gran's request, fights 2-3, slot 2, gentle retry, the ●●● rematch).`);

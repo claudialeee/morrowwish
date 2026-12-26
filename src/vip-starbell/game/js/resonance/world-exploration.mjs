@@ -1,5 +1,5 @@
 import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=vip-story-45";
-import { campaign } from "./campaign.mjs?v=vip-story-45";
+import { campaign } from "./campaign.mjs?v=vip-letters-1";
 import {newNeighborTrial,advanceNeighborTrial,neighborTrialProof} from "./canon22-neighbor-trial.mjs";
 import {mirrorProof} from "./canon22-mirror.mjs";
 import {newSpatial,spatialInput,spatialProof,tickSpatial,spatialKind,startBridgeWalk,advanceBridgeWalk,animateStarPlatforms} from "./canon22-spatial.mjs?v=vip-p2-1";

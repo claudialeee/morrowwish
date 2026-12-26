@@ -1,6 +1,6 @@
-import {campaign} from "./campaign.mjs?v=vip-story-45";
-import {makeEngine} from "./engine.mjs?v=vip-story-45";
-import {layouts,storyNpcPoint} from "./world-exploration.mjs?v=vip-story-45";
+import {campaign} from "./campaign.mjs?v=vip-letters-1";
+import {makeEngine} from "./engine.mjs?v=vip-letters-1";
+import {layouts,storyNpcPoint} from "./world-exploration.mjs?v=vip-letters-1";
 import {storyPartyPatch} from "./story-party.mjs";
 import {validReplyProof} from "./canon22-finale-replies.mjs";
 const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
@@ -20,7 +20,8 @@ export function createSlotRuntime(State,{notify=()=>{}}={}){
  function subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn)}
  // Duel results that feed story beats (engine STORY_BEATS): best bells of each region's own guardian, read only from
  // the root save S.vipDuels (duel-integration recordDuel). A missing or malformed record reads as none: default text.
- function storyContext(){const d=State.S?.vipDuels,bells=d&&typeof d==="object"&&d.v===1&&d.bells&&typeof d.bells==="object"?d.bells:{},guardianBells={};for(const r of campaign.regions){const n=Number(bells["guardian:"+r]);if(Number.isFinite(n)&&n>0)guardianBells[r]=Math.min(3,Math.floor(n));}return {guardianBells}}
+ // Opened morning letters (engine LETTER_BEATS) come from S.vipLetters.got (morning-letters.mjs); missing reads as none.
+ function storyContext(){const d=State.S?.vipDuels,bells=d&&typeof d==="object"&&d.v===1&&d.bells&&typeof d.bells==="object"?d.bells:{},guardianBells={};for(const r of campaign.regions){const n=Number(bells["guardian:"+r]);if(Number.isFinite(n)&&n>0)guardianBells[r]=Math.min(3,Math.floor(n));}const lt=State.S?.vipLetters,letters=lt&&typeof lt==="object"&&Array.isArray(lt.got)?lt.got.filter(x=>typeof x==="string"):[];return {guardianBells,letters}}
  function view(){const e=read(),v=e.view(storyContext()),s=e.snapshot();return {...v,...(globalThis.window?.__STARBELL_DEVELOPER__?{regions:[...campaign.regions]}:{}),completed:s.completed,trust:s.trust,links:s.links,sanctuaries:s.sanctuaries,melodies:s.melodies,returned:s.returned,postgame:s.postgame,ruins:s.ruins,ambientDone:s.ambientDone,gardenInvited:s.gardenInvited,gardenSecrets:s.gardenSecrets,revision:s.revision}}
  // The optional physical side effect is part of the same local save as story
  // evidence. World ownership remains with the caller; only these fields may

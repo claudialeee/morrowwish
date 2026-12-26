@@ -1,5 +1,5 @@
-import {campaign} from "./campaign.mjs?v=vip-story-45";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-45";
+import {campaign} from "./campaign.mjs?v=vip-letters-1";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-letters-1";
 import {mountResonanceCinematics,starfallReleaseReady,buildCanonicalScene} from "../resonance-cinematic.mjs?v=vip-pace-19";
 const paceInteractive=(t,stop)=>{for(let x=t;x&&x!==stop;x=x.parentNode)if(/^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY|DETAILS|LABEL)$/.test(x.tagName||""))return true;return false;};
 
@@ -112,7 +112,7 @@ async function play(sceneId){
     while(current()&&runtime.view().cursor<s.lines.length){
      const v=runtime.view(),line=s.lines[v.cursor],actor=campaign.cast[line.speaker];
      if(!v.lineReady)throw Error("dialogue-awaits-gameplay");
-     const name={zh:line.speaker==="player"?"你":actor?.name?.zh||s.title.zh,en:line.speaker==="player"?"You":actor?.name?.en||s.title.en};
+     const name=line.narration?{zh:s.title.zh,en:s.title.en}/* review r1 #5: a narration line is headed by the scene title, as in dialogue-ui, never "You" */:{zh:line.speaker==="player"?"你":actor?.name?.zh||s.title.zh,en:line.speaker==="player"?"You":actor?.name?.en||s.title.en};
      if(sceneId==='starfall:F-05'&&v.cursor===0){if(!await acknowledge({zh:'歪耳灯',en:'The crooked-ear lantern'},{zh:'小灯在你爪边轻轻晃动。',en:'The little lantern sways beside your paw.'},{zh:'看看歪耳灯',en:'Examine the crooked-ear lantern'},{prop:'canon22-final-art/garden-lantern.webp'}))return;}
      if(sceneId==='starfall:F-05'&&v.cursor===1&&!root.dataset.memoryFlash){root.dataset.memoryFlash='true';const memory=await loadPainting(portrait?'mobile-portrait/story-lantern-entrustment.webp':'story-art/lantern-entrustment.jpg')||(portrait?await loadPainting('story-art/lantern-entrustment.jpg'):null);if(!current())return;if(memory){const flash=document.createElement('div');flash.setAttribute('aria-hidden','true');flash.dataset.memoryRecall='true';flash.style.cssText='position:absolute;inset:0;z-index:19;pointer-events:none;background:#191b29;display:grid;place-items:center';memory.style.cssText='width:100%;height:100%;object-fit:cover';flash.append(memory);root.append(flash);const fade=flash.animate?.([{opacity:0},{opacity:1,offset:.22},{opacity:1,offset:.56},{opacity:0}],{duration:1800,fill:'forwards'});if(fade)await fade.finished.catch(()=>{});flash.remove();if(!current())return;}}const lastReunion=sceneId==="finale:B-04"&&v.cursor===s.lines.length-1;if(!await acknowledge(name,line.text,lastReunion?{zh:"和暮铃回家",en:"Go home with Luna"}:{zh:"继续",en:"Continue"}))return;
      if(!current())return;

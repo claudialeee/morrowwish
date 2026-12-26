@@ -55,14 +55,14 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
 
 // 3. A dialogue that names the fight opens it at once.
 {
-  const {campaign}=await import(base+'campaign.mjs?v=vip-story-45');
+  const {campaign}=await import(base+'campaign.mjs?v=vip-letters-1');
   const at=id=>campaign.scenes.find(s=>s.id===id);
   ok(/mist is gathering/.test(at('harbor:H-03').lines.at(-1).text.en)&&at('harbor:H-04').requires[0]==='battle:chime-beast','H-03 ends naming the mist; H-04 opens with its duel');
   const chain=rt.slice(rt.indexOf(' const chainScenes='),rt.indexOf(' // Navigate to the next authored scene'));
   const {CHAIN_FROM,chainArms}=await import(base+'vip-wayfinding.mjs');
   ok(JSON.stringify(CHAIN_FROM)==='{"harbor:H-04":"harbor:H-03","forge:E-03":"forge:E-02","finale:B-01":"finale:B-01","finale:B-03":"finale:B-02"}','the chained scenes are the ones whose dialogue names the fight');
   for(const [id,from] of Object.entries(CHAIN_FROM)){ok(at(id).requires.some(op=>op.startsWith('battle:')),id+' has a duel');ok(id===from||at(id).previous===from,from+' comes right before '+id);}
-  ok(/mist is gathering/.test(at('harbor:H-03').lines.at(-1).text.en)&&/huge shadow/.test(at('forge:E-02').lines.at(-1).text.en)&&/You ring, and I'll answer/.test(at('finale:B-02').lines.at(-1).text.en),'each namer\'s last line names the fight');
+  ok(/mist is gathering/.test(at('harbor:H-03').lines.at(-1).text.en)&&/huge shadow/.test(at('forge:E-02').lines.at(-1).text.en)&&/The mist speaks/.test(at('finale:B-02').lines.at(-2).text.en)/* story build: B-02 ends on the Devourer speaking in your forgotten words, right before the fight */,'each namer\'s last line names the fight');
   // Arming is behaviour, not text: only the frame where the story moved on from the naming dialogue, in the same save.
   const S1={},S2={},f=(owner,id,pend)=>({owner,id,pend});
   ok(chainArms(f(S1,'harbor:H-03',true),f(S1,'harbor:H-04',false)),'H-03 closing into H-04 arms the mist duel');
@@ -83,7 +83,7 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
 
 // 4. E-02 Gran's letter in the world bridge: "space" holds the repair spot, "help" pays the letter reward once.
 {
-  const {campaign}=await import(base+'campaign.mjs?v=vip-story-45');
+  const {campaign}=await import(base+'campaign.mjs?v=vip-letters-1');
   const {makeEngine,GRAN_LETTER}=await import(base+'engine.mjs');
   const {developerCheckpoint}=await import(base+'developer-preview.mjs');
   const {createSlotRuntime}=await import(base+'slot-runtime.mjs');

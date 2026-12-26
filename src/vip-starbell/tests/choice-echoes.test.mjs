@@ -22,10 +22,10 @@ for(const [scene,line,from,pick,text] of CHOICE_ECHOES){
  n++;
 }
 // Every choice in M-03, M-04 and B-01 changes something later or keeps the default on purpose; different picks give different lines.
-for(const [scene,line,from] of [['finale:B-01',7,'library:M-04'],['finale:B-02',2,'finale:B-01'],['finale:B-04',3,'library:M-03']]){
+for(const [scene,line,from] of [['finale:B-01',9,'library:M-04'],['finale:B-02',6,'finale:B-01'],['finale:B-04',7,'library:M-03']]){/* story build (morning letters, final text read by fresh readers): the line moved; same check on its new index */
  const texts=byId[from].choices.map(c=>at(scene,{[from]:c.id}).lines[line].text.en);
  assert.equal(new Set(texts).size,texts.length,scene+': each '+from+' choice reads differently');n++;
 }
 const plain=at('finale:B-04',{'library:M-03':'details'});
-assert.deepEqual(plain.lines[3].text,byId['finale:B-04'].lines[3].text,'the details choice keeps the default line');n++;
+assert.deepEqual(plain.lines[7].text,byId['finale:B-04'].lines[7].text,'the details choice keeps the default line');n++;
 console.log('VIP Starbell choice echo tests passed ('+n+' checks).');

@@ -9,17 +9,19 @@ const WHO={yahe:["芽禾 · 眠根林的小园丁","Fern · Rootsleep's little g
 // The scene that ends each chapter, in story order; lit = bells awake after it.
 export const CHAPTERS=Object.freeze([
  Object.freeze({id:"forest",end:"forest:R-04",lit:2,title:["第二章 眠根林 · 第二座古铃醒了","Chapter 2 · Rootsleep · the second bell wakes"],
-  answer:P(WHO.yahe,"摇一下，回一声。以前，你的小铃和暮铃的铃坠，就是这样说话的。","One ring, one answer. That is how your little bell and Luna's pendant used to talk."),
+  answer:P(WHO.yahe,"摇一下，回一声。……七年前，林子里也有两只猫这样说话。","One ring, one answer. ...Seven years ago, two cats in these woods talked like that too."),/* story build: Fern does not know you (R-01), so she remembers two cats, not you */
   reveal:P(WHO.muling,"……我的铃坠？它就爱跟着响。别问了，走吧。","…My pendant? It just likes to ring along. Don't ask. Let's go."),/* director live 04:29Z #8: R-04 already speaks the seven-years line */
-  question:["说到七年前，暮铃就停住了。她的铃坠，为什么总跟你的小铃一起响？","Luna stops whenever seven years ago comes up. Why does her pendant always ring with your little bell?"]}),
+  question:["说到七年前，暮铃就停住了。她的铃坠，为什么总跟你的小铃一起响？","Luna stops whenever seven years ago comes up. Why does her pendant always ring with your little bell?"],
+  letterQ:Object.freeze({id:"L1",question:["七年前，有只猫知道小苔的名字，也认识暮铃。它为什么不自己来见你？","Seven years ago, a cat knew Mossy's name, and knew Luna too. Why doesn't that cat come and see you?"]})}),
  Object.freeze({id:"forge",end:"forge:E-04",lit:3,title:["第三章 千灯城 · 第三座古铃醒了","Chapter 3 · Lantern City · the third bell wakes"],
   answer:P(WHO.jinpo,"当年有只猫提着一盏灯，灯一晃就叮当响，把影子全叫了回来。我记得那声音，记不得那张脸。","Years ago a cat carried a lantern that chimed when it swung, and it called every shadow home. I remember the sound, not the face."),
   reveal:P(WHO.jinpo2,"那只提灯的猫离城前，在月镜书库借过书。借阅簿上该有名字。","Before that lantern cat left, it borrowed a book from the Moonmirror Library. The ledger should have a name."),
-  question:["灯一晃就叮当响——跟你爪子里的小铃，是同一个声音。那只提灯的猫，会是你吗？","A lantern that chimed when it swung: the same sound as the little bell in your paw. Could that lantern cat have been you?"]}),
+  question:["灯一晃就叮当响——跟你爪子里的小铃，是同一个声音。那只提灯的猫，会是你吗？","A lantern that chimed when it swung: the same sound as the little bell in your paw. Could that lantern cat have been you?"],
+  letterQ:Object.freeze({id:"L2",question:["写信的就是那只提灯的猫。七年前，它去了哪里？","The cat who writes the letters is the lantern cat. Where did it go, seven years ago?"]})}),
  Object.freeze({id:"sky",end:"sky:S-05",lit:4,title:["第四章 云脊群岛 · 第四座古铃醒了","Chapter 4 · Skyspine · the fourth bell wakes"],
   answer:P(WHO.baikan,"七年前的冬天，两只猫借过同一本封印旧谱。前些天，又有只披斗篷的猫把它借走了。","Seven years ago, in winter, two cats borrowed the same old seal score. A few days ago, a cat in a cloak borrowed it again."),
   reveal:P(WHO.player,"所以这次的黑雾，不是自己冒出来的？","So this mist didn't just rise on its own?"),
-  question:["斗篷底下是谁？答案在月镜书库的借阅簿里。","Who is under the cloak? The answer is in the Moonmirror Library's ledger."]}),
+  question:["七年前的你，早就料到会有「她不在的那天」。她为什么会不在？","Seven years ago, you already knew there would be a day when she wasn't here. Why won't she be?"]}),/* story build: Finn's envelope (S-03) is the chapter's new question */
  Object.freeze({id:"library",end:"library:M-05",lit:5,title:["第五章 月镜书库 · 第五座古铃醒了","Chapter 5 · Moonmirror · the fifth bell wakes"],
   answer:P(WHO.muling,"提着那盏灯的是你，陪你借旧谱的是我。那晚，你拿自己的记忆当锁，把噬忆兽关进了星铃。","The cat with the lantern was you. The one who borrowed the score with you was me. That night you used your own memories as the lock and shut the Memory Devourer inside the Star Bell."),
   reveal:P(WHO.baikan2,"……暮铃？原来是你。斗篷换了，铃坠没换。","…Luna? So it was you. A new cloak, the same pendant."),
@@ -27,12 +29,12 @@ export const CHAPTERS=Object.freeze([
  Object.freeze({id:"starfall",end:"starfall:F-05",lit:6,title:["第六章 星坠原 · 六座古铃都醒了","Chapter 6 · Starfall · all six bells are awake"],
   answer:P(WHO.lunaNight,"这铃坠七年没响过。……直到你回来那天。","This pendant didn't ring for seven years… until the day you came back."),
   reveal:P(WHO.note,"用六地所有猫的记忆，换回封印里你的那一份。别来找我。这次换我替你选。","Trade the memories of every cat in the six lands for yours, locked in the seal. Don't come after me. This time I choose for you."),
-  question:["暮铃已经去了中央星铃——她要拿所有猫的记忆，换回你的。赶在星铃响起之前，追上她。","Luna has gone to the central Star Bell to trade every cat's memories for yours. Catch her before the bell rings."]}),
+  question:["七年前你替她选了一次，这次她要替你选——赶在星铃响起之前，追上她。","Seven years ago you chose for her. This time she means to choose for you. Catch her before the Star Bell rings."]}),
  Object.freeze({id:"finale",end:"finale:B-04",lit:7,title:["终章 星铃 · 两半铃舌一起响了","Finale · the Star Bell · both halves ring together"],
   answer:P(WHO.muling,"封印是我松开的。我只想把你拉出来。……我们回家。","I loosened the seal. I only wanted to pull you out… Let's go home."),
-  reveal:P(WHO.player,"一人一半，走散了也找得到。以后谁都不替谁选。","One half each, so we can always find each other. From now on, nobody chooses for anybody."),
-  after:Object.freeze([["两半铃舌一起响的那一刻，噬忆兽像雾一样散开，再也没聚起来。","The moment both halves of the tongue rang, the Memory Devourer scattered like mist and never gathered again."],["被它吃掉的记忆，全都回到了六地的猫身上，也回到了你身上。","Every memory it had eaten went back to the cats of the six lands, and back to you."],["暮铃收回了铃坠。交换停在了最后一刻，谁的记忆都没少。","Luna took her pendant back. The trade stopped at the last moment, and nobody lost a single memory."],["暮铃：「对不起。这七年，我一个人守着这个秘密。」","Luna: \"I'm sorry. For seven years I kept this secret alone.\""],["你：「以后，两个人守。」","You: \"From now on, we keep it together.\""]]),
-  question:["回到花园，暮铃停在门外，不敢进来：「以后……我还能来这里吗？」","Back at the garden, Luna stops outside the gate, afraid to come in. \"Can I… still come here?\""]})
+  reveal:P(WHO.player,"一人一半，走散了也找得到。","One half each, so we can always find each other."),
+  after:Object.freeze([["两半铃舌一起响的那一刻，噬忆兽像雾一样散开，再也没聚起来。","The moment both halves of the tongue rang, the Memory Devourer scattered like mist and never gathered again."],["被它吃掉的记忆，回到了六地的猫身上，你这一路的记忆也回来了。","Every memory it had eaten went back to the cats of the six lands, and your memories of this journey came back too."],["只有七年前锁住的那些，跟着锁一起散了。","Only the ones locked away seven years ago went with the lock."],/* story build: B-04 says the seven-year-old memories are gone */["暮铃：「对不起。这七年，我一个人守着这个秘密。」","Luna: \"I'm sorry. For seven years I kept this secret alone.\""],["你：「以后，两个人守。」","You: \"From now on, we keep it together.\""]]),
+  question:["回到花园，暮铃停在门外——迟迟不敢进来。","Back at the garden, Luna stops outside the gate and can't bring herself to come in."]})/* story build: E-03 asks "can I still come here", so the card no longer does */
 ]);
 // Chapter 1 (director live 04:29Z #1): Windchime ends at H-05 on its own card. Alder's twist and Luna's "the wind" are spoken in H-04,
 // so the card plays Skye's question, then her answer to the player's pick, then the strip and the hook.
@@ -40,16 +42,19 @@ const SKYE_ECHO=Object.freeze({draw:P(["栖蓝","Skye"],"你陪我画的那一�
  go:P(["栖蓝","Skye"],"你信我，我就一步都没绕——下回也一样！","You trusted me, and I didn't take one wrong turn. Next time too!")});
 export const CH1=Object.freeze({id:"harbor",end:"harbor:H-05",lit:1,title:["第一章 风铃镇 · 第一座古铃醒了","Chapter 1 · Windchime · the first bell wakes"],
  answer:P(["栖蓝","Skye"],"暮铃姐姐，你的铃坠刚才也响了？","Luna, did your pendant just ring too?"),
- question:["镇上的事忙完，就去眠根林找下一座古铃。暮铃的铃坠，为什么会回答你的铃？","Once the town's errands are done, the next bell waits in Rootsleep. Why does Luna's pendant answer your bell?"]});/* first-play fix NEW-1: the card no longer reads as "leave now" while the quest bar still asks for Gran's tassel fights */
+ question:["写信的猫说，它记得你。可它怎么知道，你今天会醒？","The cat who wrote the letter says it remembers you. But how did it know you'd wake today?"]});/* story build: the morning letter (L0) is the chapter-1 hook *//* first-play fix NEW-1: the card no longer reads as "leave now" while the quest bar still asks for Gran's tassel fights */
 export const ch1Card=pick=>Object.freeze({...CH1,reveal:SKYE_ECHO[pick]||null});
+// Story build (morning letters, D2): a card whose question quotes a morning letter asks it only when that letter was opened.
+export function cardFor(card,opened){const q=card?.letterQ;return q&&Array.isArray(opened)&&opened.includes(q.id)?Object.freeze({...card,question:q.question}):card;}
+export const TOMORROW_LINE=Object.freeze(["明早，铃架下还有一封。","Tomorrow morning, another letter under the bell rack."]);
 export const chapterFor=end=>CHAPTERS.find(c=>c.end===end)||null;
 export const chapterById=id=>id==="harbor"?CH1:CHAPTERS.find(c=>c.id===id)||null;
 export const ENDING_SCENE="epilogue:E-03";
 // The 3 endings, decided by how many of the 8 Echoes of Before the player heard.
 export const ENDINGS=Object.freeze({
- dim:Object.freeze({min:0,recap:["暮铃在花园里等你，把旧事慢慢听完。","Luna waits in the garden to hear the old days with you, slowly."],title:["结局一 · 门外的一声","Ending 1 · One note at the gate"],text:["六地的猫都回了家。暮铃攥着你给的钥匙，在门口站了好久，才轻轻走进来。你们之间那七年，还有好多回声没听过。她把多带的一罐罐头推给你：「没关系。我们慢慢听。」","Every cat in the six lands is home. Luna holds the key you gave her and stands at the gate a long while before she steps in. So many Echoes of your seven years are still unheard. She pushes her spare can towards you. \"It's all right. We'll listen slowly.\""]}),
- home:Object.freeze({min:4,recap:["暮铃说：「还没听的旧事，明天接着听。」","Luna says: \"The old days we haven't heard yet: tomorrow.\""],title:["结局二 · 回家","Ending 2 · Home"],text:["六地的猫都回了家。暮铃用你给的钥匙进了花园，和你在铃架下坐了一下午，说起你们听过的那些从前。还没听的几段，她说：「明天接着听。」","Every cat in the six lands is home. Luna lets herself into the garden with the key you gave her and sits with you under the bell frame all afternoon, talking over the Echoes you have heard. The ones still unheard? \"Tomorrow,\" she says."]}),
- true:Object.freeze({min:8,recap:["花园里，你摇小铃，暮铃的铃坠回一声。","In the garden you ring your little bell, and Luna's pendant answers."],title:["真结局 · 花园里的两声","True ending · Two notes in the garden"],text:["八段从前，你们一段不落地听完了。第二天一早，暮铃用你给的钥匙推开花园的门，你摇了一下小铃——叮。她的铃坠，回了一声。她笑了：「说好的，这次你来摇，我来答。」","You two have heard all eight Echoes, every one. Next morning Luna opens the garden gate with the key you gave her. You shake your little bell. Ding. Her pendant answers. She smiles. \"Like we promised. This time you ring, and I answer.\""]})
+ dim:Object.freeze({min:0,recap:["暮铃在花园里等你，把旧事慢慢听完。","Luna waits in the garden to hear the old days with you, slowly."],title:["结局一 · 重新认识","Ending 1 · Meeting again"],text:["七年前的事，你几乎都不记得了。暮铃想了想，向你伸出爪子：「我叫暮铃，修铃的。七年前的我，你再慢慢认识。」","You remember almost nothing from seven years ago. Luna thinks for a moment, then holds out her paw. \"I'm Luna. I mend bells. The Luna of seven years ago: you can get to know her slowly.\""]}),
+ home:Object.freeze({min:4,recap:["暮铃说：「这几段，明天我写给你。」","Luna says: \"These pieces: I'll write them for you tomorrow.\""],title:["结局二 · 回家","Ending 2 · Home"],text:["你们在铃架下坐了一下午，说起找回的那些从前。说到你想不起来的地方，她停下来：「这几段，明天我写给你。」","You sit under the bell rack all afternoon, talking over the old days you found again. Where your memory runs out, she stops. \"These pieces: I'll write them for you tomorrow.\""]}),
+ true:Object.freeze({min:8,recap:["花园里，你摇小铃，暮铃的铃坠回一声。","In the garden you ring your little bell, and Luna's pendant answers."],title:["真结局 · 潮音洞的约定","True ending · The Tide Cave promise"],text:["七年前最要紧的八段，你们一段不落地找了回来。第二天，你们一起走进潮音洞。仿铃精学了一声铃，又早了一拍。暮铃笑了：「真的那一声，总是你。说好的，谁也不许自己进洞。」","You found all eight of the old days that mattered most, every one. Next day you walk into the Tide Cave together. The Mockingtongue copies a bell, a beat too early again. Luna laughs. \"The real one is always you. Like we promised: nobody goes in alone.\""]})/* story build: the endings read by the fresh readers (Ending 1 no longer starts over; the true ending keeps the Tide Cave promise) */
 });
 export const ECHO_TOTAL=8;
 export function endingFor(heard){const n=heard|0;return n>=ENDINGS.true.min?"true":n>=ENDINGS.home.min?"home":"dim";}
