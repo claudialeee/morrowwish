@@ -264,7 +264,7 @@ try{
    const born=await page.evaluate(()=>window.__born);let up=0,miss=0;const hold=born?born.life+400+1500:0;
    if(born){const t0=Date.now();while(Date.now()-t0<hold){const on=await page.evaluate(k=>window.__PA_DEBUG__.state()==="paused"&&window.__PA_FEAT__.growCore.state().pops.some(p=>p.t+"|"+p.id===k),born.k);if(on)up++;else miss++;await page.waitForTimeout(250);}
     await page.evaluate(()=>document.getElementById("resume").click());await page.waitForTimeout(born.life+400+800);}
-   const L2=await log(page),rec2=born&&L2.pops.find(r=>r.kind==="canvas"&&r.t===born.t&&r.id===born.id&&r.t00===born.t0);
+   const L2=await log(page),rec2=born&&L2.pops.filter(r=>r.kind==="canvas"&&r.t===born.t&&r.id===born.id&&r.end>=born.t0).pop();/* the record alive at its birth: a same-text pop it replaced on the same fish merges into one logger record */
    check(`${tag}: a fish's pop paused on the first frame the game draws it stays up through a ${Math.round(hold)} ms pause (longer than its life + fade)`,!!born&&up>0&&miss===0,JSON.stringify({born,up,miss}));
    check(`${tag}: A3 that pop keeps its reading time across the pause`,!!rec2&&rec2.goneState==="playing"&&popVerdict(rec2,lang)==null,rec2?JSON.stringify({v:popVerdict(rec2,lang),ms:Math.round(rec2.ms),life:rec2.life,gone:rec2.goneState}):"no record");
    check(`${tag}: pause race no page errors`,!errors.length,errors.join("; "));
