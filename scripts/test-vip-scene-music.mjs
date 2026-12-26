@@ -86,7 +86,7 @@ const vol=(game,key)=>table(fs.readFileSync(file(game),'utf8'),'TRACKS')[key];
   assert.ok(Math.abs(next.currentTime-(t.start+.1))<.06,'loop deck starts at the first sound '+next.currentTime);
   r.tickEls(1200);assert.equal(cur.paused,true,'old pass paused after the loop crossfade');assert.equal(r.fetched.length,2,'a loop fetches nothing');
   // Back to the map: its blob is kept, nothing is fetched again.
-  r.state.html=[];r.tickEls(450);await r.flush();r.tickEls(1500);assert.equal(r.api().status().file,'pinball-spring-160.mp3');assert.equal(r.fetched.length,2,'a scene played before is not fetched again');
+  r.state.html=[];r.tickEls(450);await r.flush();r.tickEls(1500);assert.equal(r.api().status().file,'pinball-spring-160.mp3');assert.equal(r.api().status().sceneFile,'pinball-spring-160.mp3');assert.equal(r.fetched.length,2,'a scene played before is not fetched again');
   // Stop (hosted pause) is not a blocked autoplay; toggle off and on.
   r.api().stop();assert.equal(r.api().status().blocked,false,'stop is not "tap to play"');assert.equal(r.api().status().playing,false);
   r.api().start();await r.flush();assert.equal(r.api().status().playing,true,'start resumes');

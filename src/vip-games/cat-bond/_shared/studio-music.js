@@ -241,7 +241,7 @@
  try{scene=resolve()||FIRST}catch{}
  if(enabled)play(); // Attempt immediately; browsers may require first user gesture.
  window.MorrowwishMusic={start:play,stop:pause,toggle,sync,switchScene,duckFor,status:()=>({scene,game:slug,enabled,
-  playing:!!cur&&!cur.el.paused,blocked,unavailable,source:cur?.el.currentSrc||'',file:cur?.track?.file||trackOf(scene).file,
+  playing:!!cur&&!cur.el.paused,blocked,unavailable,source:cur?.el.currentSrc||'',file:cur?.track?.file||'',sceneFile:trackOf(scene).file,
   track:(cur?.track||trackOf(scene)).title,volume:cur?.el.volume??0,currentTime:cur?.el.currentTime||0,loop:cur?.el.loop===true,
   fading:!!fade,decks:decks.map(d=>({file:d.track?.file||'',paused:d.el.paused,volume:d.el.volume,time:d.el.currentTime}))
  })};
