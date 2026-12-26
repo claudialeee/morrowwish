@@ -24,7 +24,7 @@
  let scene=FIRST,button=null,credits=null,gestureSeen=false,blocked=false,unavailable=false,duck=1,duckTimer=null,held=false;
  const zh=()=>window.MorrowwishI18n?.get?.()==='zh'||document.documentElement.lang.startsWith('zh');
  const trackOf=s=>TRACKS[SCENES[s]||SCENES[FIRST]];
- // A literal path, so the VIP entrance rewrites it to /vip/content/<game>/music/ like every other game asset.
+ // A literal path, so the VIP entrance rewrites it to the game's VIP content path like every other game asset.
  const ROOT='/flip-dash/music/';
  const urlOf=t=>ROOT+t.file+'?h='+t.h;
  // iOS ignores a media element's volume (it reads back 1): there a crossfade would play both decks at full level,
