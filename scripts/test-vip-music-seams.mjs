@@ -41,7 +41,7 @@ assert.ok(meter(song()).gapMs>1900,'meter sees the silent hole of a plain loop')
 assert.ok(meter(madeLoop()).click>2,'meter sees the wrap tick of a plain loop');
 
 // Cat Bond, Flip Dash and Parcel Panic play long self-hosted songs per scene on two <audio> decks, with the points
-// mwSeamLoop finds stored per track (a 5-minute song is not decoded); scripts/test-vip-scene-music.mjs checks them.
+// mwSeamLoop finds stored per track (a 5-minute song is not decoded); scripts/test-vip-scene-music-cat-flip-parcel.mjs checks them.
 const SCENE_PLAYERS=new Set(['cat-bond','flip-dash','parcel-panic']);
 let first=null;
 for(const [game,file] of Object.entries(PLAYERS)){
@@ -119,4 +119,4 @@ function voiceRig({duration=17,readyState=4,src='/g/_shared/audio/loop.ogg',stat
   r=voiceRig({decode:'fail'});await r.play();assert.equal(r.el.muted,false,'decode error: element audible');
   r=voiceRig({apple:true});assert.equal(r.v,null,'Apple touch devices keep the element');
 }
-console.log('VIP music seams passed: mwSeamLoop in 5 players (song and made-loop shapes gapless, click-free, made loops keep length), seam voice mute/fallback cases; the 3 scene players are checked by test-vip-scene-music.');
+console.log('VIP music seams passed: mwSeamLoop in 5 players (song and made-loop shapes gapless, click-free, made loops keep length), seam voice mute/fallback cases; the 3 scene players are checked by test-vip-scene-music-cat-flip-parcel.');
