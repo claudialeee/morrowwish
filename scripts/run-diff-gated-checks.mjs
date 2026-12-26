@@ -1,5 +1,5 @@
 // Runs the diff-gated game checks (scripts/diff-gated-checks.mjs) that a diff selects.
-//   node scripts/run-diff-gated-checks.mjs --base <ref> [--head <ref>] [--kind node|browser|host]... [--group <g>] [--list|--groups-json]
+//   node scripts/run-diff-gated-checks.mjs --base <ref> [--head <ref>] [--kind node|browser|host]... [--group <g>] [--only <script>] [--list|--groups-json]
 //   node scripts/run-diff-gated-checks.mjs --paths-file <file of NUL- or newline-separated paths> ...
 // --list prints the selection and runs nothing; --groups-json prints the selected CI groups ("node" and one per game with
 // browser checks) as a JSON array. --group runs one group. Without --kind it runs node and browser checks (host checks
@@ -11,7 +11,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { selectChecks } from './diff-gated-checks.mjs';
+import { CHECKS, selectChecks } from './diff-gated-checks.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), opt = name => { const i = args.indexOf(name); return i < 0 ? null : args[i + 1]; };
@@ -28,8 +28,12 @@ const selected = selectChecks(paths, { root });
 if (args.includes('--groups-json')) { console.log(JSON.stringify([...new Set(selected.filter(c => c.kind !== 'host').map(c => c.group))])); process.exit(0); }
 for (const k of ['node', 'browser', 'host']) console.log('diff-gated ' + k + ': ' + (selected.filter(c => c.kind === k).map(c => c.script).join(' ') || '(none)'));
 if (args.includes('--list')) process.exit(0);
-const group = opt('--group');
-const run = selected.filter(c => want.includes(c.kind) && (!group || c.group === group));
+const group = args.includes('--group') ? opt('--group') : null;
+if (group !== null && (!group || !CHECKS.some(c => c.group === group))) { console.error('--group needs one of: ' + [...new Set(CHECKS.map(c => c.group))].join(' ')); process.exit(2); }
+const run = selected.filter(c => want.includes(c.kind) && (group === null || c.group === group));
+// --only <script> narrows the run to one selected check (re-running a failure by hand).
+if (opt('--only')) { const keep = run.filter(c => c.script === opt('--only')); run.length = 0; run.push(...keep); if (!run.length) { console.error('--only ' + opt('--only') + ' is not selected'); process.exit(2); } }
+if (group !== null && !run.length) { console.error('--group ' + group + ' selected no checks for this diff'); process.exit(2); }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
@@ -40,12 +44,12 @@ function serveVipGames() {
   const inside = f => f === base || f.startsWith(base + path.sep);
   const server = http.createServer((req, res) => {
     try {
-      const rel = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+      const raw = new URL(req.url, 'http://127.0.0.1').pathname, rel = decodeURIComponent(raw);
       if (rel.includes('\0')) { res.writeHead(400).end(); return; }
       let file = path.join(base, rel);
       if (!inside(file)) { res.writeHead(403).end(); return; }
       if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
-        if (!rel.endsWith('/')) { res.writeHead(301, { Location: rel + '/' }).end(); return; }
+        if (!rel.endsWith('/')) { res.writeHead(301, { Location: raw.replace(/^\/+/, '/') + '/' }).end(); return; }
         file = path.join(file, 'index.html');
       }
       if (!fs.existsSync(file)) { res.writeHead(404).end(); return; }

@@ -1,7 +1,7 @@
 // Diff-gated game checks: scripts that guard one game's live code and run only when the diff touches that code.
 // None of them is a child of `npm run check` (that runs every one of its children on every change), so nothing here
 // re-runs a check child. Each entry also matches its own script, every relative module it imports (transitively) and
-// every repo file those name as a string literal, whatever its skip list says.
+// every repo file those name as a string literal, and every file a page it loads (`pages`) pulls in, whatever its skip list says.
 //   kind node:    plain node, no dependencies; CI job group "node"
 //   kind browser: Playwright against a loopback static server of src/vip-games/ that the runner starts; one CI job per game
 //   kind host:    needs a local VIP build and harness login; listed only, run on the host with --kind host (never in CI)
@@ -28,7 +28,7 @@ const FULLSCREEN = ['public/game-fullscreen.js', 'public/mini-frame-fullscreen.j
   '**/_shared/game-fullscreen.js', '**/_shared/mini-frame-fullscreen.js', '**/_shared/mini-frame-fullscreen.css', '**/_shared/game-settings.js'];
 
 const node = (script, globs, skip = []) => ({ script, kind: 'node', group: 'node', globs, skip });
-const browser = (script, game, origin, extra = []) => ({ script, kind: 'browser', group: game, globs: ['src/vip-games/' + game + '/**', ...extra], skip: MEDIA, origin });
+const browser = (script, game, origin, pages = []) => ({ script, kind: 'browser', group: game, globs: ['src/vip-games/' + game + '/**'], skip: MEDIA, origin, pages });
 export const CHECKS = [
   // cheap shared guards
   node('test-fullscreen-icon', FULLSCREEN),
@@ -53,6 +53,7 @@ export const CHECKS = [
   browser('check-parcel-panic-vip-day1-card', 'parcel-panic', 'PP_ORIGIN'),
   // VIP Pocket Aquarium (grow is left out, see the header)
   browser('check-pocket-aquarium-vip-day1-card', 'pocket-aquarium', 'PA_ORIGIN'),
+  // P15 loads the public trial page and compares its settings row with the VIP one
   browser('test-pocket-aquarium-vip', 'pocket-aquarium', 'PA_ORIGIN', ['public/pocket-aquarium/index.html']),
   browser('test-pocket-aquarium-vip-gameplay', 'pocket-aquarium', 'PA_ORIGIN'),
   browser('test-pocket-aquarium-vip-pace', 'pocket-aquarium', 'PA_ORIGIN'),
@@ -78,24 +79,36 @@ export function globRe(g) {
 }
 export const matches = (p, globs) => globs.some(g => globRe(g).test(p));
 
-// scripts/<name>.mjs, every relative module it imports (static, dynamic or side-effect import), transitively, and every
-// existing repo file any of them names as a string literal ('src/.../x.js', 'scripts/data/y.json'), as repo paths.
+// scripts/<name>.mjs, every relative module it imports (static, dynamic or side-effect import), transitively, every repo
+// file any of them names as a string literal ('src/.../x.js', 'scripts/data/y.json'; kept even when the diff deletes it),
+// and each page in `pages` with the files its src/href attributes load (root paths map to public/), as repo paths.
 const LITERAL = /['"`]((?:public|src|scripts|docs|promotion|cloudflare-pages)\/[\w.\/-]*\.\w+)['"`]/g;
-export function ownFiles(script, root = '.') {
-  const seen = new Set(), todo = ['scripts/' + script + '.mjs'];
+const IMPORT = /(?:import\s*\(\s*|from\s*|import\s*)['"`](\.\.?\/[\w.\/-]+)[?#'"`]/g;
+export function pageFiles(page, root = '.') {
+  let html = ''; try { html = fs.readFileSync(path.join(root, page), 'utf8'); } catch { return [page]; }
+  const out = [page];
+  for (const m of html.matchAll(/\b(?:src|href)\s*=\s*["']([^"'#?]+)/g)) {
+    const u = m[1]; if (/^[a-z]+:|^\/\//i.test(u)) continue;
+    out.push(u.startsWith('/') ? path.posix.normalize('public' + u) : path.posix.normalize(path.posix.join(path.posix.dirname(page), u)));
+  }
+  return out;
+}
+export function ownFiles(check, root = '.') {
+  const script = typeof check === 'string' ? check : check.script;
+  const seen = new Set(), todo = ['scripts/' + script + '.mjs', ...((check.pages || []).flatMap(p => pageFiles(p, root)))];
   while (todo.length) {
     const f = todo.pop(); if (seen.has(f)) continue; seen.add(f);
     if (!/\.m?js$/.test(f)) continue;
     let s = ''; try { s = fs.readFileSync(path.join(root, f), 'utf8'); } catch { continue; }
-    for (const m of s.matchAll(/(?:import\s*\(\s*|from\s+|import\s+)['"](\.\.?\/[\w.\/-]+)['"]/g)) todo.push(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])));
-    for (const m of s.matchAll(LITERAL)) if (fs.existsSync(path.join(root, m[1]))) seen.add(m[1]);
+    for (const m of s.matchAll(IMPORT)) todo.push(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])));
+    for (const m of s.matchAll(LITERAL)) todo.push(m[1]);
   }
   return seen;
 }
 
 export function selectChecks(paths, { root = '.' } = {}) {
   return CHECKS.filter(c => {
-    const own = ownFiles(c.script, root);
+    const own = ownFiles(c, root);
     return paths.some(p => own.has(p) || (matches(p, c.globs) && !matches(p, c.skip || [])));
   });
 }

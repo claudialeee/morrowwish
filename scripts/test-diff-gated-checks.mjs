@@ -2,7 +2,8 @@
 // exactly the game checks its paths can affect (audio-only edits and other games' files select none).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { CHECKS, selectChecks, matches } from './diff-gated-checks.mjs';
+import { CHECKS, selectChecks, matches, ownFiles } from './diff-gated-checks.mjs';
+import { spawnSync } from 'node:child_process';
 
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const children = new Set(), todo = [...pkg.scripts.check.matchAll(/node\s+scripts\/([\w.-]+\.mjs)/g)].map(m => m[1]);
@@ -56,6 +57,16 @@ for (const p of ['public/elsewhere/fullscreen.js', 'src/vip-games/elsewhere/full
   assert.ok(pick([p]).includes('test-fullscreen-icon'), p);
 // Files a check reads by name select it even outside its game folder or inside its skip list.
 assert.ok(pick(['public/pocket-aquarium/index.html']).includes('test-pocket-aquarium-vip'));
+// ...and the files the public trial page it loads pulls in (P15 compares the settings rows).
+for (const p of ['public/game-settings.js', 'public/telemetry.js', 'public/mini-frame-fullscreen.css'])
+  assert.ok(pick([p]).includes('test-pocket-aquarium-vip'), p);
+// A file a check names is selected even when the diff deletes it (the head has no such file).
+{
+  const tmp = fs.mkdtempSync('/tmp/.diff-gated-root-'); fs.mkdirSync(tmp + '/scripts');
+  fs.copyFileSync('scripts/check-cat-bond-vip-choice-bot.mjs', tmp + '/scripts/check-cat-bond-vip-choice-bot.mjs');
+  assert.ok(ownFiles(CHECKS.find(c => c.script === 'check-cat-bond-vip-choice-bot'), tmp).has('scripts/data/cat-bond-enc23-fight-times.json'));
+  fs.rmSync(tmp, { recursive: true });
+}
 assert.deepEqual(pick(['scripts/data/cat-bond-enc23-fight-times.json']), ['check-cat-bond-vip-choice-bot']);
 assert.ok(pick(['src/casefiles-views.js']).includes('check-casefiles-option-length'), 'a ../ import of an imported module selects it');
 assert.deepEqual(pick(['public/upgrade.js']), ['test-public-seed-banner']);
@@ -73,4 +84,11 @@ assert.deepEqual([...new Set(selectChecks(['src/vip-games/pocket-aquarium/game.j
 const wf = fs.readFileSync('.github/workflows/test-release-contracts.yml', 'utf8');
 const gate = wf.slice(wf.indexOf('\n  merge-gate:'));
 assert.ok(/needs: \[contracts, diff-gated-plan, diff-gated-checks\]/.test(gate) && /CONTRACTS" == success && "\$PLAN" == success/.test(gate), 'merge-gate aggregates both');
+// --group fails closed: a missing value, an unknown group or a group the diff does not select exits 2 without running.
+fs.writeFileSync('/tmp/.diff-gated-test-paths-' + process.pid, 'README.md\n');
+for (const extra of [['--group'], ['--group', ''], ['--group', 'nosuch'], ['--group', 'node']]) {
+  const r = spawnSync(process.execPath, ['scripts/run-diff-gated-checks.mjs', '--paths-file', '/tmp/.diff-gated-test-paths-' + process.pid, ...extra], { encoding: 'utf8' });
+  assert.equal(r.status, 2, extra.join(' ') + ': ' + r.stderr);
+}
+fs.rmSync('/tmp/.diff-gated-test-paths-' + process.pid);
 console.log('diff-gated checks: ' + CHECKS.length + ' entries, none a child of npm run check; per-game, audio-only, shared and own-file selection passed.');
