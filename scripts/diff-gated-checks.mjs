@@ -84,14 +84,19 @@ export const matches = (p, globs) => globs.some(g => globRe(g).test(p));
 // and each page in `pages` with the files its src/href attributes load (root paths map to public/), as repo paths.
 const LITERAL = /['"`]((?:public|src|scripts|docs|promotion|cloudflare-pages)\/[\w.\/-]*\.\w+)['"`]/g;
 const IMPORT = /(?:import\s*\(\s*|from\s*|import\s*)['"`](\.\.?\/[\w.\/-]+)[?#'"`]/g;
-export function pageFiles(page, root = '.') {
-  let html = ''; try { html = fs.readFileSync(path.join(root, page), 'utf8'); } catch { return [page]; }
-  const out = [page];
-  for (const m of html.matchAll(/\b(?:src|href)\s*=\s*["']([^"'#?]+)/g)) {
+// Files a public page or script loads through src/href (markup, or script.src='/x.js' at runtime): root paths map to public/.
+const LOADS = /\b(?:src|href)\s*=\s*["'`]([^"'`#?]+)/g;
+function loads(file, text) {
+  const out = [];
+  for (const m of text.matchAll(LOADS)) {
     const u = m[1]; if (/^[a-z]+:|^\/\//i.test(u)) continue;
-    out.push(u.startsWith('/') ? path.posix.normalize('public' + u) : path.posix.normalize(path.posix.join(path.posix.dirname(page), u)));
+    out.push(u.startsWith('/') ? path.posix.normalize('public' + u) : path.posix.normalize(path.posix.join(path.posix.dirname(file), u)));
   }
   return out;
+}
+export function pageFiles(page, root = '.') {
+  let html = ''; try { html = fs.readFileSync(path.join(root, page), 'utf8'); } catch { return [page]; }
+  return [page, ...loads(page, html)];
 }
 export function ownFiles(check, root = '.') {
   const script = typeof check === 'string' ? check : check.script;
@@ -102,6 +107,7 @@ export function ownFiles(check, root = '.') {
     let s = ''; try { s = fs.readFileSync(path.join(root, f), 'utf8'); } catch { continue; }
     for (const m of s.matchAll(IMPORT)) todo.push(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])));
     for (const m of s.matchAll(LITERAL)) todo.push(m[1]);
+    if (f.startsWith('public/')) todo.push(...loads(f, s));
   }
   return seen;
 }

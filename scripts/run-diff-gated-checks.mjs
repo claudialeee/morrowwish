@@ -32,7 +32,7 @@ const group = args.includes('--group') ? opt('--group') : null;
 if (group !== null && (!group || !CHECKS.some(c => c.group === group))) { console.error('--group needs one of: ' + [...new Set(CHECKS.map(c => c.group))].join(' ')); process.exit(2); }
 const run = selected.filter(c => want.includes(c.kind) && (group === null || c.group === group));
 // --only <script> narrows the run to one selected check (re-running a failure by hand).
-if (opt('--only')) { const keep = run.filter(c => c.script === opt('--only')); run.length = 0; run.push(...keep); if (!run.length) { console.error('--only ' + opt('--only') + ' is not selected'); process.exit(2); } }
+if (args.includes('--only')) { const only = opt('--only'); const keep = only ? run.filter(c => c.script === only) : []; run.length = 0; run.push(...keep); if (!run.length) { console.error('--only ' + (only || '(no value)') + ' is not selected'); process.exit(2); } }
 if (group !== null && !run.length) { console.error('--group ' + group + ' selected no checks for this diff'); process.exit(2); }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
