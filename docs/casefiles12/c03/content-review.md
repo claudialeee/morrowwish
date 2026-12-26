@@ -29,3 +29,14 @@ Split-reader play-test (2 pairs): all 24 answers right, most picked solo; every 
 Option length after the pass: L=2 (act1 甲2, act2 甲1), S=1 (act3 甲1). The three checks pass for c03.
 
 Round 5 (grade fit, 进阶): the re-check had 0-1 false leads alive after act 2 and 祁 settled by act 2 from the sawdust. Moved the sawdust tell to act 3: the 焦毛味/破毡袜, the freshly spread sawdust and the washed bowls left act 2 甲 (焦毛味 and new sawdust now in act 3 甲, bowls dropped), the sawdust on the body moved from act 2 乙 to act 3 乙, and the act 2 甲 sawdust question was replaced by a wrist question (key: the fall is not enough, he used force later; needs 乙's wrist lines). 小赵 got more act-2 support: wet boots on a swept-yard night (乙), "那小子手黑" from 祁 and a clear view of the dorm gate from 祁's door (甲). Act 3 乙 refutes it: the lads say 小赵 hauled water to the unswept back shed; with 甲's patch print and 乙's four patchless boots it needs both books. Act 3 乙1's wrong option is now "小赵，他那双靰鞡也湿了". The 9:00 dark crossing was already act 3 only. Ending/foreshadow follow (dropped the act-3 sawdust foreshadow, added the wrist). L=2, S=1; all three checks pass.
+
+## Logic pass (cf-logic-g2, 2026-12-25)
+
+Frozen checklist K1-K6 (jxianhua's case-1 feedback). Chains per question are in the task evidence (CHAINS-c03.md). Truth, culprit, motive, trick and every key unchanged.
+- Act 1 乙: the deep-in, shallow-out prints now say the walker carried a load; the rails and ballast show no drag marks (rules out "dragged by the train"); the no-blood rule now holds "however cold" (rules out "the blood froze").
+- Act 1 甲2: the cowcatcher option (a term no card used) became "the head wound was the train's", ruled out by 轮子够不着.
+- Act 2 甲: heavy snow overnight covers every print, stated.
+- Act 2 乙: 小赵's palm is scraped and scabbed from a real fall, and the swelling alone is more than a fall (rules out "never fell" and "can't tell without an X-ray").
+- Act 3 甲: the shard bulges on both sides; bottle and lamp shards bulge one way, the bowls are opaque coarse porcelain. Act 3 乙: the glasses case's lenses bulge both sides; the watch stopped when he fell.
+- Scene: 冰枕木 → 结了冰的枕木.
+- Round 2 (readers 12/12 x2; K7): 祁 relays that the price was agreed and paid (rules out 给价低/赊账); the forecast question's wrong options are now other forecasts (大风/回暖); 祁's radio gets the county station; the dorm door was watched because one lad boiled water at the stove by the door; every `needs` clue names its subject (葛三, 老孙, 小赵, 祁大爷, 压道车) so it reads on its own; 上山收金子, 初检单, 这两个冬天.

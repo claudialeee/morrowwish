@@ -19,3 +19,14 @@ What changed:
 
 - Round 7 (PA 18:58Z): 二幕甲 adds 顾老板's line that 周顺 meant to report the 烟土 in 邬先生's trunk, a motive that keeps 邬先生 in frame with his paid alibi (二幕乙 bribe) until 小翠's account and the 柳湾 knife clear him in act 3; the 结案 says why he kept quiet.
 - 第七轮复审三条措辞：Q3A2 解析点明烟土嫌疑与买刀人；结案补“报官的事他压根不知道”；二幕甲改为周顺替他扛箱子时瞧见烟土。
+
+## Logic pass (cf-logic-g2, 2026-12-25)
+
+Frozen checklist K1-K6 (jxianhua's case-1 feedback). Full chains: CHAINS-c13.md in the task evidence. Truth, culprit, motive and trick unchanged.
+- Act 1 乙本: adds 「屋里静悄悄的，没人进来过」 (rules out the 十点多 option of 一-乙2), 「睡着以后起没起过身，你自己一点也说不上来」 (rules out 一-甲1's 「没起过身」), and the lost knife is 「木头柄，光溜溜的没刻字」 (tells it apart from the horn-handled knife).
+- 一-乙1: two wrong options no card line ruled out (邬先生's frame-up knife; 「你给他买的，梦里刻了字又忘了」) replaced by 「周顺丢的那把」 and 「客栈里现成的刀」; 一-甲1 explain no longer uses an unstated rule about sleepwalkers.
+- Act 2 甲本: a local engraver says the brass was cut 「少说是大半年前」; act 2 乙本: 周老汉 says the fiancée 「替他心疼了好些天」 over the lost knife. 二-甲1's 邬 option is now 「出事前两天才买来刻字」, ruled out by the engraving age.
+- 二-甲2: the key no longer claims 阿菱 read the murder passage aloud (she read it after 周顺 fell asleep); it rests on 周顺's loud laugh.
+- Act 3 甲本: 「收了差」 → 「下了差」; adds that 陈立 mentioned the knife photo going north the day before 秋云 said yes, so her overnight change has a visible trigger (三-乙2 explain, needs and the ending updated).
+- Act 3 乙本 title 《客栈里的两个丫头》 → 《客栈里的两个姑娘》 (秋云 is the cook), and 三-甲1's option to match.
+- Round 2 (K7 and reader findings; both fresh readers had 12/12): every `needs` string and its card sentence now names its subject (no leading 那/这/他/她; 小翠's and the doctor's first-person lines turned into narration where they are clues); 大夫 states that a sleepwalker cannot produce a knife the room never had (一-甲1); 阿菱 hears 邬先生 cough next door at ten (二-甲2); 二-乙1 D and 二-乙2 A/C re-cut so a card line rules each out; 阿菱's 何况 reason fixed; 邬先生's court repeat gets a reason (揭了短); his payment to 小翠 moved from the 衙门口 to the inn's back yard; 「瞒了大半宿」→「待了大半宿」, 「这把赔他」→「这把补给他」, 「咱俩这么穷」→「两个人都这么穷」; 二-甲1 and 三-乙2 prompts reworded to match the cards.

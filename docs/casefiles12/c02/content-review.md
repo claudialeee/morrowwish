@@ -30,3 +30,12 @@ Round 2 of the same pass (review and verify follow-up):
 - 孙五 is kept hot: 阿秀 saw him head west with a sickle in the afternoon (act 2 甲本). The village-gossip line is gone.
 
 - Round 3: the bloody shirt in act 2 甲本 is now 阿秀's own, soaked when she held 陈二 at the roadside, so washing it is natural. Sight lines are consistent: 孙五 went west along the 渠埂, not the road, and the ditch is half a person below the road with waist-high weeds on the bank. That hid him from the willow the whole afternoon (act 2 甲本, act 3 乙本 confession, 结案).
+
+## Logic pass (cf-logic-g2, 2026-12-25)
+
+Checked against the frozen K1-K7 list. The chains and the K7 needs table are in CHAINS-c02.md (task evidence). Truth, culprit, motive and trick are unchanged.
+- Act 1 乙: the time of death now rests on rigor alone ("五六个时辰" back from 辰时), not on "血也干透" (K1). Added: a robber had time to search, one man can carry the rice, the cuts are face to face in light enough to see a face, and the road dead-ends at 柳塘村 (so 邻村人 are out). 里正's line now names the 泡烂 field and explains 轮水, the rule that a cut belongs to the field it waters, and 孙五's earlier theft on this card (K1/K2/K7; jxianhua: 「那是孙五家的地，昨夜轮的是李家　这句话没头没脑」). The place is now "打柳树顺着渠往下游走二十来步".
+- Act 2 乙: names 孙五 and 王三 from 阿秀's report; says why 老葛 does not go door to door (K4); sickles are collected in 柳塘村 only; "今早才刷过", because the death was known only at dawn; the 渠口 cut ends on a 青石 with a fresh white mark that 孙五's new notch matches; "早上刷的刀这会儿早干了", so 孙五's wet blade was just scrubbed.
+- Act 1/2 甲: 阿秀 thought 陈二 had stayed at his employer's and forgot the 二更 sighting in the morning's confusion (K4); the shirt dried in full sun and its colour did not come back. The 乙2-2 dog option is replaced (no line ruled it out).
+- Act 3: 乙3-1's options A and B are re-cut so card lines refute them (刷得锃亮; 一只苍蝇也不落). The 差人 says a killed chicken leaves feathers. Every needs string now stands on its own (K7).
+- Wording: 甲本 tag 「陈二的媳妇」; 甲 titles 《两桩梁子》《想起来的事》; 「往年来……今年一个也没来」; 「渠水齐着我膝盖」; 「撇下你，自己先往晒场去了」; 乙3-2 stem 「到底是干什么的」.
