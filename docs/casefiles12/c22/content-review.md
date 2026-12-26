@@ -31,3 +31,7 @@ Play-test c22-p1/p2 scored 12/12 with fun 4/4 and a clear reversal, but the head
 | built | Built text | see task evidence (CASE-STATUS.md) | |
 
 Readers, reports and the transcripts are in the task evidence (PLAN-c22.md, READER-*.md).
+
+## 2026-12-25 logic-chain revision (task cf-logic-c22)
+
+jxianhua's five points, against the frozen checklist K1-K6: the 甲 act-1 card title 「那句牛」 became 「那夜的醉话」; the notice says 「死者亲属速来县衙认尸」 instead of 「尸主」; 周顺 now states that blood dried like this in a cool well is at least four or five days old, against a boast made last night, so the head question no longer leaves the timing to the player; every wrong option in 乙 act 1 is ruled out by a card line (the talk and the well were 杜成's own idea, nobody knew of the silver, the boast named a silk-robed merchant); 严公 now tells 周顺 in private why he posts a reward instead of searching (the head was hidden, a search cannot find it, whoever most wants the case closed will bring it out), and 二幕乙1 asks about that reason. Further K1/K2 gaps closed: the cut is 「是刀砍的」, robbers 「从没见过砍下头带走的」, mourners 「头一句总要问」 what the body looks like, and a wife whose husband is missing 「就得守着」. Truth, culprit, motive and trick are unchanged. The per-question chains are in the task evidence (CHAINS.md), with the two fresh-reader reports.
