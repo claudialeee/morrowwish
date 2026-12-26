@@ -1,4 +1,4 @@
-# c13 cover art prompt (第9案 刻了一半的名字; placeholder in place)
+# c13 cover art prompt (第6案 刻了一半的名字; placeholder in place)
 
 The 28-case library painting no. 13 (a black basin at a rainy kiln-yard stall) belongs to the earlier story. It stays in its slot for the legacy /casefiles/ page and is not changed. The twelve-case collection now uses its own slot:
 
