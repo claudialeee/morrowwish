@@ -46,3 +46,45 @@ Two fresh readers answered 12/12; these fixes close the soft spots they named, p
 - K4: 白传道 checks the garden alone, so 郑巡官 keeps the stick theory without having seen the mud; 窦三 told 秀姑 to soak the winter-vegetable plot; the man 白传道 saw stood on the path below the south wall, matching 甲三.
 - K3: 东南偏南 -> 朝南略偏东; 插捻 -> 搭捻子.
 - Lengths L=3, S=2.
+
+## Logic pass round 3 (cf-logic-g1, 2026-12-26, K8 names, K9 sensible acts, round-2 reader K7 notes)
+- K8: four named people remain: 窦三, 秀姑, 白传道 and 郑巡官.
+  - 刘婆子 becomes 神婆 and 小栓子 becomes 放牛娃 everywhere.
+  - Every card opens with a 人物 paragraph (house format, at most 6 lines).
+- K9:
+  - 窦三's gun aims at the bed because the rest is fixed and the room is narrow, and he trusts the 火绳 on his belt.
+  - 秀姑 and 白传道 each state why they confess.
+  - 白传道 tells 郑巡官 about the path, the prayer and the man on the path; 秀姑 tells him about the 烟袋.
+  - The buyer gets his 烟袋 and flees the shot for fear of a 私酒 charge, as 郑巡官 says on 乙二.
+  - 郑巡官 checks the garden himself.
+  - The mud comes from a night rain, not from ladle-watering.
+- K7:
+  - The 乙 cards gloss 坎 and 药捻子, and 甲一 introduces the buyers as 一高一矮.
+  - The 这事/这话 openings are cut, and the stem now reads 窦三胸口那一枪.
+  - The self-contradicting 撇不清 line is rephrased, 站进 becomes 走进, and 往前 becomes 跨过纸灰到了另一边.
+  - 带一个人进城 becomes 押去县里定罪.
+- Truth unchanged. Content check: c11 passes. Option-length check: all 12 pass (c11 L=3, S=2). Pack warnings: card bodies are now 464-582 characters with the 人物 block (warning only).
+
+## Logic pass round 4 (cf-logic-g1, 2026-12-26, K9 reader yes-defects and K7 notes)
+- K9 fixes:
+  - 窦三 aims the fixed gun at the money chest under his bed to stop thieves. He trusts it because the only flame (the 火绳) is on his belt and he allows no sparks in the 里屋. This is stated on 甲一.
+  - He lays a fuse daily because the broken 龙头 leaves no way to fire fast in the dark.
+  - 郑巡官 no longer says only one confession can be true. He does not believe in curses or prayers, but both confessors hated 窦三, so he will take both to the county unless the cause is found.
+  - The buyer came over the mountain from another county and nobody knows his name, so 郑巡官 has the county search by description.
+  - The incense was thrown out for fear of sparks.
+  - The stick was singed leaning by the brazier.
+- K7: 乙 learns about the fuse (乙二) and 秀姑's doll and the 神婆 (乙一). The buyer's 人物 label matches across cards, 炉灰 is in the act-3 scene, 甲一 says why 白传道 came, and 「谁不在跟前」 and 「离窗远的那边」 name what they refer to. Glosses are added for 烧锅, 苞谷烧 and 香脚.
+- Truth, answers and needs are unchanged. The content check passes, the option-length check passes (c11 L=3, S=2) and k7 flags one item (the 这些年 line). Card bodies are now 510-649 characters (warning only).
+
+## Logic pass round 5 (cf-logic-g1, 2026-12-26, K9 reader and review add-on)
+- Hard contradiction fixed: the gun is nailed in the 木托 as a trap-gun aimed at the money chest under the bed, and it is never carried.
+  - The carry-to-door line is removed.
+  - 一乙2 changes: the stem now reads 「钉在木托里」. Wrong option 3 is now 「有人夜里转过木托」, ruled out by 「钉死在桌上的木托里」, which also replaces the old needs entry.
+  - The 「院里试枪」 line is now 「在里屋试捻子，枪里没装铅子」.
+- Weak reasons, one clause each:
+  - The 火绳 smoulders all night and is put out at dawn, so it is cold at noon.
+  - 白传道 will not lie before God and does not see that the truth hurts him.
+  - The buyer rests before the steep descent.
+  - 郑巡官 cannot ride into the steep woods and must guard the room.
+- Review add-on: 甲三 now says 「枪上盛引火药的药池」, and the 三乙2 needs and explain match.
+- Checks: content pass (card-run included), option-length pass (c11 L=3, S=2), k7 one flag (the 这些年 line, unchanged). Card bodies are 547-659 characters (warning only).

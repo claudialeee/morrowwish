@@ -22,3 +22,21 @@ Input: the split-reader re-measure (staging measure/c04-p1, c04-p2). All 4 playe
   - Act 2 乙 now plants 巡官手下就这俩人 and the 巡官 staying in the station both days (守在所里等信儿). The 二-甲本-2 explain and needs use both.
   - The act 3 乙 card was trimmed to 449 characters to stay under the pack limit (450).
 - Round 3: the 结案 drops "钱庄催得紧", which no card plants; it now says only what act 3 乙 plants (欠钱庄三百大洋，早过了期).
+
+## Logic pass (cases 2-5 logic worker, K1-K9)
+
+Input: the frozen case-logic checklist K1-K9, plus 7 rounds of fresh readers (answer readers 12/12 every round, and K9 readers asking 「这个案子里有没有谁做了蠢事、对自己不利的事、或者没道理的事？」). Truth, culprit, motive, trick and the Poe plot are unchanged.
+
+- K8 names: 杜少亭 shared the victim's surname, so he is now the 外甥 沈少亭 (叔叔/侄子 → 舅舅/外甥 everywhere). Five named people remain: 杜伯年, 沈少亭, 钟兽医, 古长青 and 刘三. Everyone else has one fixed role label, and 老杜, 把头 and 赌局的伙计 are gone. Every card opens with a 人物 list.
+- K1/K2: every wrong option now has a card line against it. Examples: 一乙1 「这回也没捎回一个字」; 三甲2 「巡官只站在一旁，没碰过马」 and 「你天天来给它换药」; 三乙2 「不管你把尸首抬去警察所，还是领多少人去砖窑…」.
+- K7: 胡子 is glossed. The 乙 cards carry 古长青's 哈尔滨 claim and the exit wound, 乙3 spells out 少亭's kiln line, and every needs sentence names its subject.
+- K9: each act now has its reason on a card:
+  - the 巡官 had said his men would check the kiln, and 古长青 repeats it only in a whisper;
+  - the 哈尔滨 story stops the search along the road;
+  - the creditor is a 放债的 who would take the 车马店 on 初三;
+  - the exit hole is hidden under the hair;
+  - 古长青 must dig himself because the horse holds no ball;
+  - 县里 only takes the 巡官's word and won't take 少亭 without a body;
+  - the banquet is the one moment 古长青 cannot reach his pistol;
+  - 刘三 hides his day work for fear of being let go.
+- Card lengths are now 548-930 characters. The pack warns about this, but it is not a check.
