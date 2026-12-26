@@ -88,3 +88,10 @@ Two fresh readers answered 12/12; these fixes close the soft spots they named, p
   - 郑巡官 cannot ride into the steep woods and must guard the room.
 - Review add-on: 甲三 now says 「枪上盛引火药的药池」, and the 三乙2 needs and explain match.
 - Checks: content pass (card-run included), option-length pass (c11 L=3, S=2), k7 one flag (the 这些年 line, unchanged). Card bodies are 547-659 characters (warning only).
+
+Re-check 2 fixes (83741b3a4 re-check, D1-D4; the truth is unchanged):
+- D1 K3: 「郑巡官从窦三胸口抠出铅子，比了比鸟铳的枪膛，大小正对得上」. The 甲1-1 explain and need follow.
+- D2 K1: the 乙1 search now comes first: 「郑巡官翻了床底、翻了箱子，没有人。门闩插着，屋里没人，枪却响了」. Then comes his line 「这一枪用不着人站在跟前放」. No slow-fire hint is given.
+- D3: 乙2 「桌上别处，白天看不出火印」 and 乙3 「你借着油灯贴近了又看一遍桌上的焦印，白天没瞧出来的，这才看清」. The fine burn line no longer contradicts 乙2.
+- D4 K7: every needs string is now the full card sentence it comes from (scripted, verbatim; the packer checks that it is on the partner's cards).
+- Round-10 readers (2 fresh, 12/12 each, no tier-1 K9 item). 「火绳阴着能烧一整夜」 is now 「火绳闷着烧，能烧一整夜」.
