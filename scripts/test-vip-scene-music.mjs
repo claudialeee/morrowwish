@@ -46,7 +46,8 @@ function rig(game,{state={},lang='en',fail=0,slow=false,fixedVolume=false}={}){
     const [id,x]=nx;now=x.t;for(const e of els)if(!e.paused)e.currentTime+=0;if(x.rep)x.t+=x.rep;else timers.delete(id);x.f();}now=end;};
   // Playing elements advance with the clock.
   const tickEls=ms=>{for(let i=0;i<ms;i+=10){for(const e of els)if(!e.paused){e.currentTime+=.01;if(e.loop&&e.currentTime>=e.duration)e.currentTime=0;}advance(10);}};
-  const on=()=>{const l={};return {l,addEventListener:(t,f)=>(l[t]||=[]).push(f),fire(t,ev={}){for(const f of l[t]||[])f({type:t,target:{closest:()=>null},...ev});}};};
+  const on=()=>{const l={};return {l,addEventListener(t,f,o){const g=o?.once?ev=>{this.removeEventListener(t,g);f(ev)}:f;g.orig=f;(l[t]||=[]).push(g)},
+    removeEventListener(t,f){l[t]=(l[t]||[]).filter(x=>x!==f&&x.orig!==f)},fire(t,ev={}){for(const f of [...(l[t]||[])])f({type:t,target:{closest:()=>null},...ev});}};};
   const node=()=>({style:{},dataset:{},children:[],classList:{toggle(){},add(){},contains:()=>false},setAttribute(){},appendChild(c){this.children.push(c);return c},addEventListener(){},textContent:'',
     get firstChild(){return this.children[0]},get lastChild(){return this.children.at(-1)},get childNodes(){return this.children}});
   const creditsOf=h=>{const d=h.children[0];return {head:d.firstChild.textContent,lines:d.lastChild.children.map(x=>x.textContent)};};
@@ -56,7 +57,7 @@ function rig(game,{state={},lang='en',fail=0,slow=false,fixedVolume=false}={}){
     querySelectorAll:()=>state.cards||[],querySelector:q=>q==='#intro'||q==='.game-foot'?home:holder,
     createElement:tag=>{if(tag!=='audio')return node();const e={...node(),...on(),paused:true,ended:false,error:null,_v:1,get volume(){return this._v},set volume(v){if(!fixedVolume)this._v=v},loop:false,muted:false,currentTime:0,duration:400,_src:'',
       get src(){return this._src},set src(v){this._src=v;this.currentTime=0;},get currentSrc(){return this._src},
-      play(){if(state.refuse){return Promise.reject(Object.assign(Error('no'),{name:'NotAllowedError'}));}this.paused=false;this.fire('playing');return Promise.resolve();},
+      play(){if(state.refuse){return Promise.reject(Object.assign(Error('no'),{name:'NotAllowedError'}));}this.paused=false;if(state.deferPlaying)at(()=>{if(!this.paused)this.fire('playing')},state.deferPlaying);else this.fire('playing');return Promise.resolve();},
       pause(){if(!this.paused){this.paused=true;this.fire('pause');}}};els.push(e);return e;}};
   const win={...on(),...state.win};
   let blobs=0;
@@ -157,6 +158,11 @@ const vol=(game,key)=>table(fs.readFileSync(file(game),'utf8'),'TRACKS')[key];
   assert.equal(r.els.filter(e=>!e.paused).length,1,'one deck at a time');assert.equal(r.api().status().fading,false);
   const t=vol('flip-dash','simulacra'),cur=r.els.find(e=>!e.paused);cur.currentTime=t.end-.3;r.tickEls(200);assert.equal(cur.paused,false,'no early restart');
   r.tickEls(200);const next=r.els.find(e=>!e.paused);assert.ok(next!==cur&&cur.paused,'restarted on the other deck at the seam');
+  // A deck that takes time to start: the outgoing one keeps playing until the incoming one is heard (no silent hole).
+  r.state.deferPlaying=300;r.state.html=[];r.tickEls(450);await r.flush();r.tickEls(100);
+  assert.equal(r.els.filter(e=>!e.paused).length,2,'old deck still heard while the new one loads');
+  r.tickEls(400);assert.equal(r.els.filter(e=>!e.paused).length,1,'cut once the new deck plays');assert.equal(r.api().status().file,'pinball-spring-160.mp3');
+  r.state.deferPlaying=0;
   // The first tap primes every deck (muted) so later starts are allowed.
   r.tap();assert.ok(r.els.filter(e=>e.muted&&!e.paused||e.src).length>=3,'three decks after a tap');
 }

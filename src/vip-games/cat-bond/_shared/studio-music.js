@@ -80,15 +80,18 @@
  const apply=d=>{const v=level(d);if(Math.abs(d.el.volume-v)>1e-4)d.el.volume=v;};
  // Equal-power crossfade to d over sec seconds: every other deck still heard (cur, or one still fading out from an
  // earlier change) fades from its own level to silence and pauses at the end, so nothing is cut off mid-sound.
+ // One pending iOS cut at a time: a newer change replaces it (its timer and listener go with it).
+ let pendingCut=null;
+ function dropCut(){if(!pendingCut)return;clearTimeout(pendingCut.timer);pendingCut.el.removeEventListener('playing',pendingCut.cut);pendingCut=null;}
  function crossfade(d,sec){
-  const t0=performance.now(),n0=d.gain;cur=d;
+  const t0=performance.now(),n0=d.gain;cur=d;dropCut();
   if(fade){clearInterval(fade.timer);fade=null;}
   if(FIXED){
    // The outgoing deck stops only once the incoming one is heard (a loop's tail is under -45 dBFS by then), so a
    // deck still loading its file leaves no silent hole.
    d.gain=1;apply(d);const outs=[];for(const x of decks)if(x!==d&&!x.el.paused)outs.push(x);
-   const cut=()=>{for(const x of outs)if(x!==cur&&!x.el.paused){x.el.pause();x.gain=0;}};
-   if(d.live)cut();else{d.el.addEventListener('playing',cut,{once:true});setTimeout(cut,2500);}
+   const cut=()=>{dropCut();for(const x of outs)if(x!==cur&&!x.el.paused){x.el.pause();x.gain=0;}};
+   if(d.live)cut();else{d.el.addEventListener('playing',cut,{once:true});pendingCut={el:d.el,cut,timer:setTimeout(cut,2500)};}
    return;
   }
   const outs=[];for(const x of decks)if(x!==d&&!x.el.paused)outs.push([x,x.gain]);
@@ -246,7 +249,7 @@
   css.textContent='.mw-music-toggle{font:750 12px/1.3 system-ui,sans-serif;background:#f7e9f2;color:#6c5077;border:1px solid #dec6db;border-radius:999px;padding:8px 12px;min-height:35px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px #8a708619}.mw-music-toggle:hover{background:#f0dfed}.mw-music-toggle:focus-visible{outline:3px solid #bca1e0;outline-offset:2px}.mw-music-toggle.mw-music-off{background:#f6f4f2;color:#8b8187;border-color:#e6dedf}@media(max-width:620px){.mw-music-toggle{font-size:10px;padding:7px 9px}}'+
    '.mw-music-credits{font:500 10px/1.4 system-ui,sans-serif!important;color:#7b6f7a;margin:6px auto 0;padding:0 10px;max-width:760px;text-align:center}'+
    '.mw-music-credits>summary{cursor:pointer;display:inline-block;padding:4px 8px;min-height:24px;list-style:none}.mw-music-credits>summary::-webkit-details-marker{display:none}'+
-   '.mw-music-credits>div>span{display:block;margin-top:3px;overflow-wrap:anywhere}';
+   '.mw-music-credits>div{max-height:min(24vh,170px);overflow-y:auto;overscroll-behavior:contain}.mw-music-credits>div>span{display:block;margin-top:3px;overflow-wrap:anywhere}';
   document.head.appendChild(css);
   const holder=document.querySelector('#stage');
   if(holder)holder.appendChild(button);
