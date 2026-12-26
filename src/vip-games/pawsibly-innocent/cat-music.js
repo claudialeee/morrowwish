@@ -113,7 +113,7 @@
   }
   function load(el,t){
    if(!same(el,t.url)){el.preload=on?'auto':'none';el.src=t.url}
-   const p=at[ab(t.url)];seek(el,p>t.start&&p<t.loopEnd-2?p:t.start);el.mwV=t.volume;
+   const p=at[ab(t.url)];seek(el,p>t.start&&p<t.loopEnd-2?p:t.start);el.mwV=t.volume;el.mwT=t;
   }
   // Equal-power fade of one deck's gain from where it is now to 1 (in) or 0 (out); `then` runs when it gets there.
   function fade(el,dir,secs,then){
@@ -131,12 +131,14 @@
   function park(el){if(el===deck())return;const s=el.getAttribute('src');if(s)at[ab(s)]=el.currentTime;el.pause()}
   // Hands over to the idle deck (already loaded): crossfade over `secs`; if it may not play, the old deck stays.
   function swap(secs,prev){
-   const old=deck(),nu=idle();cur=1-cur;laps++;
+   const old=deck(),nu=idle(),asked=nu.mwT;cur=1-cur;laps++;
    if(fixed){old.pause();nu.mwG=1;apply(nu)}else{nu.mwG=0;apply(nu)}
    const p=nu.play();
    // Refused (no tap yet) or failed: back to the old deck and its track, so the next set() or tap tries again.
-   p?.catch?.(e=>{if(deck()!==nu||e?.name==='AbortError')return;cur=1-cur;track=prev;fades=fades.filter(f=>f.el!==nu);nu.pause();nu.mwG=0;apply(nu);
-    if(!on)return;if(fixed){old.mwG=1;apply(old)}else fade(old,1,.3);if(old.paused)old.play()?.catch?.(()=>{});arm()});
+   // A newer scene asked for meanwhile is asked for again from the old deck; the refused track is not retried here.
+   p?.catch?.(e=>{if(deck()!==nu||nu.mwT!==asked||e?.name==='AbortError')return;cur=1-cur;const want=track;track=old.mwT||prev;fades=fades.filter(f=>f.el!==nu);nu.pause();nu.mwG=0;apply(nu);
+    if(!on)return;if(fixed){old.mwG=1;apply(old)}else fade(old,1,.3);if(old.paused)old.play()?.catch?.(()=>{});arm();
+    if(want&&want!==track&&want!==nu.mwT)set(want)});
    if(!fixed){fade(nu,1,secs);fade(old,-1,secs,()=>park(old))}
   }
   function arm(){
@@ -146,7 +148,7 @@
    const x=track.loopStart-track.start,left=(track.loopEnd-x-el.currentTime)/(el.playbackRate||1);
    if(left>8){timer=setTimeout(arm,Math.min(left-6,30)*1000);return}
    const o=idle();if(fades.some(f=>f.el===o)){timer=setTimeout(arm,250);return}
-   if(o.mwPrep!==laps){o.pause();if(!same(o,track.url)){o.src=track.url;o.preload='auto'}seek(o,track.start);o.mwV=track.volume;o.mwG=0;apply(o);o.mwPrep=laps}
+   if(o.mwPrep!==laps){o.pause();o.preload='auto';if(!same(o,track.url))o.src=track.url;seek(o,track.start);o.mwV=track.volume;o.mwT=track;o.mwG=0;apply(o);o.mwPrep=laps}
    if(left>.3){timer=setTimeout(arm,(left-.25)*1000);return}
    timer=setTimeout(()=>{timer=0;if(!on||deck()!==el||el.paused||!same(o,track.url))return;o.mwLap=(el.mwLap||0)+1;swap(x,track)},Math.max(0,left*1000));
   }
@@ -161,13 +163,14 @@
    const o=idle();
    if(fades.some(f=>f.el===o)){
     // The idle deck is still fading out (a quick second change, or a loop wrap): reverse onto it if it holds this track,
-    // else take it to silence in 40 ms before reusing it, never a cut while it is heard.
+    // else take it to silence in 150 ms before reusing it, never a cut while it is heard.
     if(same(o,t.url)){cur=1-cur;laps++;fade(o,1,1.2);fade(old,-1,1.2,()=>park(old));arm();return true}
-    fade(o,-1,.04,()=>{o.pause();if(track===t&&deck()===old&&!old.paused){load(o,t);swap(1.2,prev);arm()}});return true;
+    fade(o,-1,.15,()=>{o.pause();if(track===t&&deck()===old&&!old.paused){load(o,t);swap(1.2,prev);arm()}});return true;
    }
    o.pause();load(o,t);swap(1.2,prev);arm();return true;
   }
-  function play(){on=true;const el=deck();if(!fades.some(f=>f.el===el)){el.mwG=1;apply(el)}const p=el.play();arm();return p}
+  // A change still pending when the player stopped is finished here: the deck always gets the scene's track.
+  function play(){on=true;const el=deck();for(const e of decks)e.preload='auto';if(track&&!same(el,track.url)){load(el,track);el.mwPrep=null}if(!fades.some(f=>f.el===el)){el.mwG=1;apply(el)}const p=el.play();arm();return p}
   function pause(){on=false;clearTimeout(timer);timer=0;fades=[];for(const el of decks){if(el===deck()){el.mwG=1;apply(el)}else{el.mwG=0;apply(el)}el.pause()}}
   function setLevel(v){level=v;for(const el of decks)apply(el)}
   function setDuck(v){duck=v;for(const el of decks)apply(el)}

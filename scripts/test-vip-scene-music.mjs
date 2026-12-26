@@ -88,14 +88,14 @@ const T=(n,v,len)=>({url:'/g/'+n+'.mp3',volume:v,start:.2,loopStart:1.2,loopEnd:
   await r.tick(1300);assert.ok(Math.abs(r.a.volume-.2)<1e-6,'A at full level');assert.equal(r.b.paused,true,'B parked after its fade');
   // three scenes in a row: the fading deck goes to silence in 40 ms before it is reused
   const C=T('c',.15,100);r.d.set(B);await r.tick(300);r.d.set(C);
-  assert.equal(r.a.paused,false,'A not cut while heard');await r.tick(30);assert.ok(r.a.volume<.2*.5,'A fading fast');
-  await r.tick(60);assert.equal(r.a.src,'/g/c.mp3','then reused for C');await r.tick(1500);
+  assert.equal(r.a.paused,false,'A not cut while heard');await r.tick(90);assert.ok(r.a.volume<.2*.75&&r.a.volume>0,'A fading fast: '+r.a.volume);
+  await r.tick(100);assert.equal(r.a.src,'/g/c.mp3','then reused for C');await r.tick(1500);
   assert.equal(r.d.deck(),r.a);assert.ok(Math.abs(r.a.volume-.15)<1e-6);assert.equal(r.b.paused,true);
 }
 { // a scene change during a loop wrap: the tail deck fades out instead of being cut
   const r=rig();const A=T('a',.2,30),B=T('b',.1,100);r.d.set(A);await r.d.play();await r.tick(29300);
   const tail=r.d.decks.find(e=>e!==r.d.deck());assert.equal(tail.paused,false,'mid-wrap: the tail still plays');
-  r.d.set(B);assert.equal(tail.paused,false,'not cut at once');await r.tick(100);assert.equal(tail.src,'/g/b.mp3','reused after its 40 ms fade');
+  r.d.set(B);assert.equal(tail.paused,false,'not cut at once');await r.tick(200);assert.equal(tail.src,'/g/b.mp3','reused after its 150 ms fade');
   await r.tick(1500);assert.equal(r.d.status().src,'/g/b.mp3');
 }
 { // a refused deck: back to the old deck AND its track, so the same scene is tried again later
@@ -110,6 +110,18 @@ const T=(n,v,len)=>({url:'/g/'+n+'.mp3',volume:v,start:.2,loopStart:1.2,loopEnd:
 { // music off: scene changes give the deck its file with preload=none (nothing is downloaded)
   const r=rig();r.d.set(T('a',.2,100));r.d.set(T('b',.1,100));assert.equal(r.a.src,'/g/b.mp3');assert.equal(r.a.preload,'none');
   assert.equal(r.b.src,'','the second deck stays empty');
+}
+{ // a stop while a change is pending: the next play gives the deck the scene's track (no stale scene)
+  const r=rig();const A=T('a',.2,100),B=T('b',.1,100),C=T('c',.15,100);r.d.set(A);await r.d.play();r.d.set(B);await r.tick(300);r.d.set(C);await r.tick(50);
+  r.d.pause();await r.d.play();await r.tick(50);assert.equal(r.d.status().src,'/g/c.mp3','plays C after the stop');assert.equal(r.d.set(C),false);
+}
+{ // a refused deck while a newer change is pending: the newer request wins, nothing names a track no deck holds
+  const r=rig({deny:e=>e._src==='/g/b.mp3'});const A=T('a',.2,100),B=T('b',.1,100),C=T('c',.15,100);r.d.set(A);await r.d.play();
+  r.d.set(B);r.d.set(C);await r.tick(400);await r.tick(1500);assert.equal(r.d.status().src,'/g/c.mp3','C plays');assert.equal(r.d.set(C),false);
+}
+{ // music back on: every deck preloads again
+  const r=rig();r.d.set(T('a',.2,100));await r.d.play();r.d.set(T('b',.1,100));await r.tick(1500);r.d.pause();r.d.set(T('c',.1,100));await r.d.play();
+  for(const e of r.d.decks)assert.equal(e.preload,'auto');
 }
 { // duck multiplies the playing level and comes back
   const r=rig();r.d.set(T('a',.2,100));await r.d.play();r.d.setDuck(.35);assert.ok(Math.abs(r.a.volume-.07)<1e-6);r.d.setDuck(1);assert.ok(Math.abs(r.a.volume-.2)<1e-6);
