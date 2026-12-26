@@ -26,7 +26,7 @@ check('the two reversals are on screen: ch5 (Luna is the cloaked cat; you were t
  const lib=P.chapterById('library'),fin=P.chapterById('finale');
  assert.match(lib.answer.line[0],/你拿自己的记忆当锁/);assert.match(lib.reveal.line[0],/暮铃？原来是你/);
  assert.match(fin.answer.line[0],/封印是我松开的/);
- const canon=JSON.stringify(campaign.scenes);for(const t of ['斗篷换了，铃坠没换','七年前那晚','一人一半，走散了也找得到','第二把钥匙'])assert.ok(canon.includes(t),t);
+ /* story build: B-04's "I remember it all" is cut (the seven-year-old memories are gone); the promise is said on the finale card */const canon=JSON.stringify(campaign.scenes)+JSON.stringify(fin);for(const t of ['斗篷换了，铃坠没换','七年前那晚','一人一半，走散了也找得到','第二把钥匙'])assert.ok(canon.includes(t),t);
 });
 check('the 3 endings by Echoes heard: under 4 dim, 4-7 home, all 8 true; the 8 Echoes exist',()=>{
  assert.equal(VIGNETTES.length,P.ECHO_TOTAL);
@@ -38,7 +38,7 @@ check('the come-back line names the count, the next Echo and why it matters; ful
  assert.equal(P.echoLine(1,nx,true),'你们一起听回了 1/8 段旧事 · 下一段：「潮音洞的约定」（动身去眠根林时） · 听齐了，结局会不一样');
  assert.match(P.echoLine(1,nx,false),/^You two have heard 1\/8 old days again · next: "The Tide Cave promise" .* hear them all and the ending changes$/);
  assert.equal(P.echoLine(1,nx,true,true),'你们一起听回了 1/8 段旧事 · 下一段：「潮音洞的约定」（现在就能在铃谱里听） · 听齐了，结局会不一样');assert.match(P.echoLine(1,nx,false,true),/\(ready in the Bell Score\)/);
- assert.equal(P.nextEcho(VIGNETTES,VIGNETTES.map(v=>v.id)),null);assert.equal(P.echoLine(8,null,true),'你们一起听回了 8/8 段旧事 · 真结局已解锁');assert.match(P.ENDINGS.true.text[0],/这次你来摇，我来答/,'canon B-04/E-03: you ring, Luna answers');assert.match(P.echoLine(5,null,true,false,true),/结局会不一样.*回花园，暮铃每天会说起一件你们一起经历的事$/,'after an ending: the line says the ending can still change, plus the daily garden memory');
+ assert.equal(P.nextEcho(VIGNETTES,VIGNETTES.map(v=>v.id)),null);assert.equal(P.echoLine(8,null,true),'你们一起听回了 8/8 段旧事 · 真结局已解锁');/* story build: the true ending keeps the Tide Cave promise (final text); "you ring, I answer" is said in B-04 */assert.match(P.ENDINGS.true.text[0],/真的那一声，总是你。说好的，谁也不许自己进洞/,'true ending: the Tide Cave promise');assert.ok(JSON.stringify(campaign.scenes).includes('这次，你来摇，我来答'),'canon B-04: you ring, Luna answers');assert.match(P.echoLine(5,null,true,false,true),/结局会不一样.*回花园，暮铃每天会说起一件你们一起经历的事$/,'after an ending: the line says the ending can still change, plus the daily garden memory');
 });
 
 // A tiny fake DOM: enough for shell(), el() and the cards.
@@ -65,7 +65,7 @@ check('scorer B 03:01Z #1/#2: speaker lines one per tap, then a face with title,
 });
 check('scorer B 03:01Z #4: after an ending the title 上次 shows the ending, not the finale hook; postgame win cards keep it',()=>{
  const W0=read('../game/js/rpg/win-card.mjs');assert.match(W0,/function endingRecap\(win,k\)\{try\{win\.localStorage\?\.setItem\(slotKey\(win,RECAP_KEY\),JSON\.stringify\(ENDINGS\[k\]\.recap\)\)/);
- assert.match(W0,/function showEnding\(win,S,k\)\{endingRecap\(win,k\);/);assert.match(W0,/const rc=ENDINGS\[rpg\(S\)\.ending\]\?\.recap\|\|chapterById/);
+ assert.match(W0,/function showEnding\(win,S,k\)\{endingRecap\(win,k\);/);assert.match(W0,/const rc=ENDINGS\[rpg\(S\)\.ending\]\?\.recap\|\|cardFor\(chapterById/);/* story build: the recap asks the letter-aware question (D2) */
  for(const k of ['dim','home','true']){const r=P.ENDINGS[k].recap;assert.ok(r[0]&&r[1]);assert.ok(!r[0].includes('我还能来这里吗'));assert.equal(W.recapLine(JSON.stringify(r),true),'上次：'+r[0]);}
  const dp=read('../game/js/resonance/developer-preview.mjs');for(const id of ['forest-after','forge-after','sky-after','library-after','starfall-after'])assert.ok(dp.includes("'"+id+"'"),id+' scorer map jump');
  assert.match(read('../game/js/state.js'),/localhost\|127\\\.0\\\.0\\\.1\)\$\/\.test\(globalThis\.location\?\.hostname\|\|''\)&&new URLSearchParams\(globalThis\.location\?\.search\|\|''\)\.get\('developer'\)==='1'/,'the jump stays behind the existing developer gate');
@@ -79,7 +79,7 @@ check('wiring: each chapter end fires once per save, the ending once, cards wait
  assert.match(src,/const c=chapterFor\(id\);if\(!c\|\|rpg\(S\)\["ch_"\+c\.id\]\)continue;rpg\(S\)\["ch_"\+c\.id\]=1;rpg\(S\)\.chq=c\.id;save\(\);storyPull\(win,S,c,busy\)/);
  const outside=src.slice(src.indexOf('function whenClear'),src.indexOf('export function install'));assert.doesNotMatch(outside,/rpg\(/,'rpg() lives inside install(); the module-level story helpers must not call it (real-build ReferenceError 01:44Z)');
  assert.match(src,/fresh\(ENDING_SCENE\)&&!ENDINGS\[rpg\(S\)\.ending\]/);assert.match(src,/const busy=\(\)=>talkOpen\(\)\|\|!!doc\.getElementById\("sb-rpg-card"\)/);
- assert.match(src,/if\(busy\(\)\|\|win\.SBPace\?\.wait\?\.\(\)>0\)return whenClear/);/* human pace A5 (PA 12-24): also waits out the 0.6 s after a dialogue close */assert.match(src,/q\.id="intro-next"/);assert.match(src,/chapterById\(rpg\(S\)\.chq\)\?\.question\|\|\(\(S\.resonance\?\.completed\|\|\[\]\)\.includes\("harbor:H-05"\)\?CH1\.question:null\)[^|]*\|\|card\.cliff/);
+ assert.match(src,/if\(busy\(\)\|\|win\.SBPace\?\.wait\?\.\(\)>0\)return whenClear/);/* human pace A5 (PA 12-24): also waits out the 0.6 s after a dialogue close */assert.match(src,/q\.id="intro-next"/);assert.match(src,/cardFor\(chapterById\(rpg\(S\)\.chq\),opened\(S\)\)\?\.question\|\|\(\(S\.resonance\?\.completed\|\|\[\]\)\.includes\("harbor:H-05"\)\?CH1\.question:null\)[^|]*\|\|card\.cliff/);
  assert.doesNotMatch(src,/innerHTML/);assert.doesNotMatch(read('../game/js/rpg/chapter-pulls.mjs'),/import |duel|\.webp|\.png|\.jpg/,'pure text: no art, no duel');
 });
 check('the title come-back line: hidden with no save, shown under the recap for a returning player',()=>{
@@ -101,11 +101,11 @@ check('skill rpg-story-and-exploration: the chapter-1 Skye choice is answered at
  for(const c of P.CHAPTERS.slice(0,5))assert.ok(W0.includes('regional-discoveries.mjs')&&c.id,'land secret source');
 });
 check('supervisor r1 + director 02:08Z: endings agree with canon, secrets are honest, the ending upgrades, the title says the want',()=>{
- for(const k of ['dim','home','true'])assert.match(P.ENDINGS[k].text[0],/你给的钥匙/,'E-03: you give Luna the key');
+ /* story build (final text read by fresh readers): the key is given in E-03 itself; each ending card says what the two of you do with the lost years */assert.ok(JSON.stringify(campaign.scenes).includes('第二把钥匙'),'E-03: you give Luna the key');assert.match(P.ENDINGS.dim.text[0],/我叫暮铃，修铃的/);assert.match(P.ENDINGS.home.text[0],/明天我写给你/);assert.match(P.ENDINGS.true.text[0],/潮音洞/);
  assert.doesNotMatch(JSON.stringify(P.ENDINGS),/想起了一半|雾蒙蒙/,'B-04: you already remember everything');
  assert.match(P.secretLine(['月镜书库','Moonmirror'],['三叶书签','x'],false,true,true),/等星铃修好，再回来找/);
  const W0=read('../game/js/rpg/win-card.mjs');assert.match(W0,/RANK\[k\]>RANK\[R\.ending\]/);assert.match(W0,/later=c\.id==="starfall"&&/);/* director 06:00Z N2: only Starfall waits for the ending */
- const fin=P.chapterById('finale');assert.equal(fin.after.length,5);assert.match(fin.after[0][0],/噬忆兽/);assert.match(fin.after[1][0],/也回到了你身上/,'the title promise (remember who you are) is paid off');assert.match(fin.after[2][0],/谁的记忆都没少/);assert.match(fin.question[0],/我还能来这里吗/);
+ const fin=P.chapterById('finale');assert.equal(fin.after.length,5);assert.match(fin.after[0][0],/噬忆兽/);assert.match(fin.after[1][0],/你这一路的记忆也回来了/,'the journey memories come back');assert.match(fin.after[2][0],/七年前锁住的那些/,'the seven-year-old memories went with the lock (B-04)');assert.match(fin.question[0],/迟迟不敢进来/);
  assert.match(read('../game/js/main.js'),/cb-intro-want/);assert.match(read('../game/index.html'),/id="cb-intro-want">修好碎掉的星铃，找回记忆/);
  const rc=read('../game/js/resonance/regional-combat.mjs');for(const n of ['古根巨兽','裂风幻兽','星蚀幻灵'])assert.ok(rc.includes('凝成了'+n),n+' first-sight line');
 });
@@ -139,7 +139,7 @@ check('supervisor r1 + director 02:08Z: endings agree with canon, secrets are ho
  load(S2);// PA 03:48Z: no priming event; the first resonance event after the load is the B-04 completion itself
  // B-04 in play: the finale card plays one beat per tap (7), then its face, then closes
  S2.resonance.completed=[...S2.resonance.completed,'finale:B-04'];fire();await drain();
- const fin=P.freshPages(P.chapterById('finale'),campaign.scenes),beats=[...[fin.answer,fin.reveal].filter(Boolean).map(p=>p.line),...fin.after];assert.equal(beats.length,6,'director 06:00Z N1: 2/7 is spoken in B-04, so the finale plays 6');
+ const fin=P.freshPages(P.chapterById('finale'),campaign.scenes),beats=[...[fin.answer,fin.reveal].filter(Boolean).map(p=>p.line),...fin.after];assert.equal(beats.length,7,'story build: B-04 no longer says the one-half promise, so the finale card says it and plays all 7');
  for(let k=0;k<beats.length;k++){const r=card();assert.ok(r,'beat '+(k+1)+' on screen');assert.ok(t.includes(beats[k][0]),'beat '+(k+1)+' is its own tap');assert.ok(t.includes((k+1)+'/'+beats.length));await tap(r);}
  {const r=card();assert.ok(t.includes(fin.question[0])&&t.includes(fin.title[0]),'finale face: title + hook');assert.deepEqual(JSON.parse(store.get(W.RECAP_KEY)),[...fin.question]);await tap(r);assert.equal(card(),null);}n++;
  // E-01..E-03 later: the ending card plays and 上次 becomes that ending's line
@@ -232,13 +232,13 @@ check('g N1: a card page that replays its land\'s scene is dropped by rule; ch5 
  assert.equal(f('sky').answer,null);assert.equal(f('sky').reveal,null);
  assert.equal(has(f('library').answer),P.chapterById('library').answer.line[0],'ch5 1/2 (Luna confesses) stays');assert.equal(f('library').reveal,null);
  assert.equal(f('starfall').answer,null);assert.equal(f('starfall').reveal,null);
- assert.ok(f('forest').answer&&f('forest').reveal,'ch2 pages are new lines');assert.ok(f('finale').answer,'finale 1/7 stays');assert.equal(f('finale').reveal,null,'finale 2/7 is spoken in B-04');
+ assert.ok(f('forest').answer&&f('forest').reveal,'ch2 pages are new lines');assert.ok(f('finale').answer,'finale 1/7 stays');assert.ok(f('finale').reveal,'story build: finale 2/7 (the one-half promise) is said on the card, not in B-04');
  for(const pick of ['draw','go']){const c=P.freshPages(P.ch1Card(pick),campaign.scenes);assert.ok(c.answer&&c.reveal,'ch1 '+pick);}
  assert.ok(P.replayShare('所以这次的黑雾，不是自己冒出来的？','封印？……所以这次的黑雾，不是自己冒出来的？')===1);
  assert.ok(P.replayShare('完全不同的一句新台词出现了','所以这次的黑雾')===0);
  const r=W.showLandCard(fakeDoc(),f('forge'),'',null,'','');assert.equal(r.beats,0,'ch3 opens on its face');r.close?.();
  const r5=W.showLandCard(fakeDoc(),f('library'),'',null,'','');assert.equal(r5.beats,1,'ch5 keeps one page');r5.close?.();
- const rf=W.showLandCard(fakeDoc(),f('finale'),'',null,'','');assert.equal(rf.beats,1+P.chapterById('finale').after.length,'finale keeps 1/7 and the resolution beats');rf.close?.();
+ const rf=W.showLandCard(fakeDoc(),f('finale'),'',null,'','');assert.equal(rf.beats,2+P.chapterById('finale').after.length,'finale keeps 1/7, 2/7 (story build) and the resolution beats');rf.close?.();
  assert.match(read('../game/js/rpg/win-card.mjs'),/showLandCard\(win\.document,freshPages\(c,scenes\)/);
 });
 {const D=await import('../game/js/resonance/regional-discoveries.mjs');

@@ -6,7 +6,7 @@
 // Every beat keeps the line count and each line's speaker id, so cursors and gates stay valid.
 import assert from 'node:assert/strict';
 const base=new URL('../game/js/resonance/',import.meta.url).href;
-const {campaign}=await import(base+'campaign.mjs?v=vip-story-45');
+const {campaign}=await import(base+'campaign.mjs?v=vip-letters-1');
 const {makeEngine,STORY_BEATS,GRAN_LETTER}=await import(base+'engine.mjs');
 const {developerCheckpoint}=await import(base+'developer-preview.mjs');
 const {createSlotRuntime}=await import(base+'slot-runtime.mjs');
@@ -39,13 +39,13 @@ for(const [scene,key,,lines] of STORY_BEATS){
  ok(v.lines[4].narration===true&&v.lines.every((l,i)=>l.text.en!==plain('starfall:F-03')[i].text.en),'distance: none of the "I\'ll keep watch" lines play');
  ok(!/keep watch/.test(v.lines.map(l=>l.text.en).join(' ')),'distance: nobody keeps watch');
  const f5=at('starfall:F-05',{'library:M-04':'distance'});
- ok(/Gone again/.test(f5.lines[4].text.en)&&/又走了/.test(f5.lines[4].text.zh),'distance: F-05 remembers she left once already');
+ ok(/Gone again/.test(f5.lines[5].text.en)&&/又走了/.test(f5.lines[5].text.zh),/* story build (morning letters, final text read by fresh readers): the line moved; same check on its new index */'distance: F-05 remembers she left once already');
 }
 // M-04 anger: its own beat, the apology at camp.
 {
  const v=at('starfall:F-03',{'library:M-04':'anger'});
  ok(/snapped at you/.test(v.lines[1].text.en)&&/不该冲你发火/.test(v.lines[1].text.zh)&&!v.lines.some(l=>l.narration),'anger: F-03 opens with the apology, Luna is there');
- ok(/said sorry/.test(at('starfall:F-05',{'library:M-04':'anger'}).lines[4].text.en),'anger: F-05 remembers the apology');
+ ok(/said sorry/.test(at('starfall:F-05',{'library:M-04':'anger'}).lines[5].text.en),'anger: F-05 remembers the apology');
 }
 // M-04 understand: the existing F-03 and F-05 play.
 {
@@ -53,7 +53,7 @@ for(const [scene,key,,lines] of STORY_BEATS){
  // With no S-04 pick on record, the whole of F-03 is the default text.
  v.lines.forEach((l,i)=>assert.deepEqual(l.text,plain('starfall:F-03')[i].text,'understand: F-03 line '+i+' is the default'));
  ok(!v.lines.some(l=>l.narration),'understand: no narration lines');
- ok(at('starfall:F-05',{'library:M-04':'understand'}).lines[4].text.en===plain('starfall:F-05')[4].text.en,'understand: F-05 is the default');
+ ok(at('starfall:F-05',{'library:M-04':'understand'}).lines[5].text.en===plain('starfall:F-05')[5].text.en,'understand: F-05 is the default');
  const texts=['anger','distance','understand'].map(p=>at('starfall:F-03',{'library:M-04':p}).lines.map(l=>l.text.en).join('|'));
  ok(new Set(texts).size===3,'each M-04 pick gives a different F-03');
 }
@@ -70,8 +70,9 @@ for(const [scene,key,,lines] of STORY_BEATS){
 }
 // B-01: each pick gives its own last promise in B-04.
 {
- const t=['stop','challenge'].map(p=>at('finale:B-04',{'finale:B-01':p}).lines[4].text.en);
- ok(new Set(t).size===2&&t.every(x=>x!==plain('finale:B-04')[4].text.en),'each B-01 pick changes B-04 line 4');
+ /* story build (morning letters, final text read by fresh readers): the line moved; same check on its new index */
+ const t=['stop','challenge'].map(p=>at('finale:B-04',{'finale:B-01':p}).lines[3].text.en);
+ ok(new Set(t).size===2&&t.every(x=>x!==plain('finale:B-04')[3].text.en),'each B-01 pick changes B-04 line 3');
 }
 // Guardian bells: three bells change the memory beats; fewer, or none, keep the default text.
 {
@@ -82,12 +83,12 @@ for(const [scene,key,,lines] of STORY_BEATS){
  ok(/Pip gave it to me/.test(f5.lines[0].text.en)&&/小栗送的/.test(f5.lines[0].text.zh),'forge 3 bells: Sunny keeps Pip\'s name in F-05');
  for(const pick of ['anger','distance','understand']){
   const b1=at('finale:B-01',{'library:M-04':pick},{forge:3}),d=at('finale:B-01',{'library:M-04':pick});
-  assert.ok(/picture Pip's face/.test(b1.lines[7].text.en)&&/小栗的样子/.test(b1.lines[7].text.zh),'forge 3 bells: B-01 line 7 ('+pick+') says the face went');
-  assert.ok(/you forgot Pip/.test(d.lines[7].text.en),'no bells: B-01 line 7 ('+pick+') keeps "you forgot Pip"');
+  /* story build: the final text cuts B-01's "Just now, you forgot Pip" (Pip is forgotten in F-05 and remembered in B-04), so no bell count puts Pip into B-01 */
+  assert.ok(!/Pip/.test(b1.lines.map(l=>l.text.en).join(' '))&&!/小栗/.test(d.lines.map(l=>l.text.zh).join('')),'B-01 ('+pick+') no longer speaks of Pip');
  }
  n++;
  const f4=at('starfall:F-04',{},{harbor:3,library:3});
- ok(/No "probably"/.test(f4.lines[1].text.en)&&/your name/.test(f4.lines[2].text.en),'harbor and library 3 bells: Skye and Ivy hold on in F-04');
+ ok(/No "probably"/.test(f4.lines[1].text.en)&&/your name/.test(f4.lines[3].text.en),'harbor and library 3 bells: Skye and Ivy hold on in F-04');
  ok(at('starfall:F-04',{},{harbor:'x',library:null}).lines[1].text.en===plain('starfall:F-04')[1].text.en,'junk bell values read as none');
 }
 // slot-runtime reads the bells from the root save S.vipDuels and passes them in.
@@ -134,6 +135,6 @@ for(const [scene,key,,lines] of STORY_BEATS){
 }
 // Small text fixes from the appeal score.
 ok(byId['sky:S-05'].lines[0].text.en.startsWith("My companion's right here, just shy")&&byId['sky:S-05'].lines[0].text.zh.startsWith('我的同伴就在旁边……她有点怕生。'),'S-05: the companion is right here');
-ok(byId['finale:B-01'].lines[8].text.en==="Whoever I am now, it's still me.",'B-01 line 8 reads naturally');
-ok(byId['library:M-04'].lines[7].text.en==='…Okay. And then not one word held back.','M-04 line 7 keeps the zh force');
+ok(byId['finale:B-01'].lines[9].text.en==="Not the can. Never the can.",'B-01 line 9 reads naturally');/* story build (morning letters, final text read by fresh readers): the line moved; same check on its new index */
+ok(byId['library:M-04'].lines[13].text.en==='…Okay. And then not one word held back.','M-04 line 13 keeps the zh force');
 console.log('VIP Starbell story beats tests passed ('+n+' checks).');

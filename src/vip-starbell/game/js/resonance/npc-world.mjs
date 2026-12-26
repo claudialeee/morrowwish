@@ -1,9 +1,11 @@
 // Canonical NPC presence and companion presentation adapter.
 // Does not duplicate quest, trust, region progression, or the Luna arc.
-import {campaign} from "./campaign.mjs?v=vip-story-45";
-import {hasPendingDialogue} from "./dialogue-ui.mjs?v=vip-pace-19";
-import {homeConversation,mountHomeConversation,mountTrustConversation,skyChapterVisitors} from "./home-conversations.mjs?v=vip-story-45";
+import {campaign} from "./campaign.mjs?v=vip-letters-1";
+import {hasPendingDialogue} from "./dialogue-ui.mjs?v=vip-letters-1";
+import {homeConversation,mountHomeConversation,mountTrustConversation,skyChapterVisitors} from "./home-conversations.mjs?v=vip-letters-1";
 import {gardenTrustReady,gardenFeaturedVisitor,gardenTrustEligible,gardenSmallTalk} from "./garden-trust.mjs";
+import {letterOf,moreAfter,screens as letterScreens} from "./morning-letters.mjs?v=vip-letters-1";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-letters-1";
 const root=new URL("../../assets/npc/",import.meta.url);
 const load=name=>{const img=new Image();img.src=new URL(name,root).href;return img};
 const residentImages=new Map();
@@ -38,16 +40,30 @@ function openingEncounter(api){
  controls.append(next,close);body.append(name,copy,controls);panel.append(art,body);root.append(panel);const skip=document.createElement("button");skip.type="button";skip.className="res-skip-top";root.append(skip);let step=0;
  /* starbell-8 line 0 (director 16:13Z/16:36Z, fight first): the bell's ring wakes the Belltongue Beast, so the garden talk is one
     warning line and the first fight starts from here. Skye and Alder talk after the win. */
- const lines=[
+ /* story build (morning letters, accepted story outline D3/D4): before the warning, the first letter under the bell rack (L0), then
+    Luna's first meeting: she says she is passing through and that she did not write it. Letter steps show at most 2 texts. */
+ const L0=letterScreens(letterOf("L0",false,moreAfter(owner,"L0")))/* "another tomorrow" only if chapter 1 is already done (review r2 #3) */,C=["继续","Continue"];
+ const letterRows=L0.map((sc,k)=>{const first=k===0,last=k===L0.length-1,b=first?["读信","Read it"]:last?["收好信","Keep the letter"]:["翻页","Turn the page"];
+  return first?["","",sc.lines[0].t[0],sc.lines[0].t[1],b[0],b[1],"narr"]:["","","","",b[0],b[1],"letter",sc];});
+ const lines=[...letterRows,
+ ["暮铃","Luna","……你醒了。","...You're awake.",...C],
+ ["你","You","刚才是你回的铃吗？","Was that you, ringing back just now?",...C],
+ ["暮铃","Luna","……风吹的吧。我叫暮铃，修铃的，路过这里。","...The wind, maybe. I'm Luna. I mend bells. Just passing through.",...C],
+ ["你","You","这封信，是你写的吗？","Did you write this letter?",...C],
+ ["","","暮铃把信看了很久，才还给你。","Luna looks at the letter for a long time before she gives it back.",...C,"narr"],
+ ["暮铃","Luna","不是我写的。","I didn't write it.",...C],
  ["暮铃","Luna","喵——小心，有东西被铃声惊醒了！","Mew, careful! The bell woke something!","迎战","Fight it"]/* story-1 (director 06:04Z fix 3): her first word says she is a cat *//* starbell-10 (scorer B 9d en 004, H2): said before it appears, so the line is true */
  ];
 
- const letter=document.createElement("blockquote");letter.className="cb-opening-letter-inline";Object.assign(letter.style,{margin:"4px 0",padding:"8px 10px",background:"#fff3d9",color:"#563d29",border:"1px solid #c9a974",borderRadius:"5px",fontSize:"clamp(13px,2vmin,17px)",lineHeight:"1.45"});body.insertBefore(letter,controls);
+ const letter=document.createElement("blockquote");letter.className="cb-opening-letter-inline";letter.setAttribute("aria-live","polite");Object.assign(letter.style,{margin:"4px 0",padding:"8px 10px",background:"#fff3d9",color:"#563d29",border:"1px solid #c9a974",borderRadius:"5px",fontSize:"clamp(13px,2vmin,17px)",lineHeight:"1.45"});body.insertBefore(letter,controls);
 
  function dispose(){root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.removeEventListener("pagehide",dispose);}
- function render(){if(owner!==window.State.S||window.__game?.scene!=="yard"){dispose();return}const zh=window.MorrowwishI18n?.get?.()==="zh",i=zh?0:1,l=lines[step];const player=l[0]==="你";panel.dataset.speaker=player?"player":"muling";const url=player?new URL("../../assets/core-art-remaster/leads/player.webp",import.meta.url).href:mulingGarden.src;if(art.src!==url)art.src=url;name.textContent=l[i];copy.textContent=l[2+i];letter.hidden=true;letter.textContent="";next.textContent=l[4+i];close.textContent=zh?"返回花园":"Back to garden";skip.textContent=zh?"跳过对白":"Skip dialogue";}
- function advance(){if(owner!==window.State.S||window.__game?.scene!=="yard"||api.view().current?.id!=="prologue:P-05"){dispose();return}if(step<lines.length-1){step++;render();return}const r=api.meetTraveler(token);if(r.ok||api.view().openingMet){dispose();if(!window.State.S?.vipRpg?.firstWin)fightFirstGo();}else copy.textContent=window.MorrowwishI18n?.get?.()==="zh"?"无法保存，请重试。也可以暂时离开。":"Unable to save. Retry or leave for now.";}
- skip.onclick=()=>{step=lines.length-1;advance();};next.onclick=advance;body.addEventListener("click",e=>{if(!e.target.closest("button,select,a,input"))advance()});close.onclick=dispose;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();dispose()}else if((e.key==="Enter"||e.key===" ")&&!e.target.closest("button,select,a,input")){e.preventDefault();advance()}};stage.append(root);window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();next.focus();return true;
+ function render(){if(owner!==window.State.S||window.__game?.scene!=="yard"){dispose();return}const zh=window.MorrowwishI18n?.get?.()==="zh",i=zh?0:1,l=lines[step],kind=l[6]||"say";const player=l[0]==="你";panel.dataset.speaker=kind!=="say"?"narration":player?"player":"muling";root.dataset.step=String(step);root.dataset.kind=kind;const url=player?new URL("../../assets/core-art-remaster/leads/player.webp",import.meta.url).href:mulingGarden.src;if(art.src!==url)art.src=url;art.hidden=kind!=="say";name.hidden=kind!=="say";name.textContent=l[i];copy.hidden=kind==="letter";copy.textContent=l[2+i];
+  /* a letter step: the page (at most 2 paragraphs) in the letter box, the header art on its first page */
+  letter.hidden=kind!=="letter";letter.replaceChildren();if(kind==="letter"){const sc=l[7];if(sc.art){const img=slotImage(sc.art,"width:100%;max-height:min(22vh,170px);object-fit:cover;border-radius:4px;margin-bottom:6px");if(img)letter.append(img);}for(const ln of sc.lines){const p=document.createElement("p");p.style.margin="0 0 4px";if(ln.cls)p.style.fontStyle="italic";p.textContent=ln.t[i];letter.append(p);}}
+  next.textContent=l[4+i];close.textContent=zh?"返回花园":"Back to garden";skip.textContent=zh?"跳过对白":"Skip dialogue";window.SBPace?.mark?.("cb-encounter");}
+ function advance(){if(owner!==window.State.S||window.__game?.scene!=="yard"||api.view().current?.id!=="prologue:P-05"){dispose();return}if(window.SBPace&&!window.SBPace.ready("cb-encounter"))return;/* human pace A2: a tap in the first 0.5 s after a line shows does not count */if(step<lines.length-1){step++;render();return}const r=api.meetTraveler(token);if(r.ok||api.view().openingMet){dispose();if(!window.State.S?.vipRpg?.firstWin)fightFirstGo();}else copy.textContent=window.MorrowwishI18n?.get?.()==="zh"?"无法保存，请重试。也可以暂时离开。":"Unable to save. Retry or leave for now.";}
+ skip.onclick=()=>{if(window.SBPace&&!window.SBPace.ready("cb-encounter"))return;/* review r1 #3: guard first, so a too-early Skip changes nothing */step=lines.length-1;render();};next.onclick=advance;body.addEventListener("click",e=>{if(!e.target.closest("button,select,a,input"))advance()});close.onclick=dispose;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();dispose()}else if((e.key==="Enter"||e.key===" ")&&!e.target.closest("button,select,a,input")){e.preventDefault();advance()}};stage.append(root);window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();next.focus();return true;
 }
 /* starbell-9c (director 20:43Z, rev 159 item 2): the Skye (H-01) and Alder (H-03) replay is cut. After the first win Skye has
    already joined in H-05, so her first-meeting lines contradicted the story. Its goal line moved to the quest bar after wild fight 2. */

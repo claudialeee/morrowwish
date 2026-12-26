@@ -18,7 +18,12 @@ export const ART_SLOTS=Object.freeze({
  "letter-forge":null,         // assets/vip-art/letter-forge.webp  Six-Land Letters header
  "letter-sky":null,           // assets/vip-art/letter-sky.webp  Six-Land Letters header
  "letter-library":null,       // assets/vip-art/letter-library.webp  Six-Land Letters header
- "letter-starfall":null      // assets/vip-art/letter-starfall.webp  Six-Land Letters header
+ "letter-starfall":null,     // assets/vip-art/letter-starfall.webp  Six-Land Letters header
+ /* story build (morning letters): worker placeholders, same name, size and format as the slot; jxianhua replaces each with a painting (PROMPTS.md) */
+ "morning-letter":"assets/vip-art/morning-letter.webp",          // 1200x400  header of the unsigned morning letters (L0-L6)
+ "luna-letter":"assets/vip-art/luna-letter.webp",                // 1200x400  header of Luna's signed letters (after the ending)
+ "courier-bundle":"assets/vip-art/courier-bundle.webp",          // 960x640   S-03: Finn's bundle of letters
+ "starfall-empty-camp":"assets/vip-art/starfall-empty-camp.webp" // 960x640   F-05: the morning Luna is gone (L6)
 });
 // Returns an <img> for a filled slot, or null while the slot is empty.
 export function slotImage(id,css=""){

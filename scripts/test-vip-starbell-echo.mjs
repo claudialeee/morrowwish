@@ -413,18 +413,20 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   const byId=Object.fromEntries(campaign.scenes.map(x=>[x.id,x]));
   const at=(scene,cursor,rev)=>{const {story}=developerCheckpoint(scene);return {...story,cursor,narrativeRevision:rev};};
   const load=snap=>makeEngine(campaign,JSON.parse(JSON.stringify(snap))).snapshot();
-  assert.equal(campaign.narrativeRevision,5,'campaign is at narrative v5');
+  assert.equal(campaign.narrativeRevision,6,'campaign is at narrative v6');/* story build: v6 restarts the scenes the final story text rewrote (narrativeRevisedScenes6); a v4 save passes v5 then v6 */
+  assert.ok(campaign.narrativeRevisedScenes6.length>0&&campaign.narrativeRevisedScenes6.every(id=>byId[id]),'every v6 revised scene exists');
   assert.ok(campaign.narrativeRevisedScenes.length>0&&campaign.narrativeRevisedScenes.every(id=>byId[id]),'every revised scene exists');
   for(const id of campaign.narrativeRevisedScenes){
     if(byId[id].chapter==='library'||byId[id].chapter==='starfall'||byId[id].chapter==='finale')continue; // v4 already rewinds these chapters
-    const m=load(at(id,1,4));assert.equal(m.cursor,0,id+': a v4 save mid-scene replays the rewritten scene');assert.equal(m.narrativeRevision,5,id+': the save is marked v5');
+    const m=load(at(id,1,4));assert.equal(m.cursor,0,id+': a v4 save mid-scene replays the rewritten scene');assert.equal(m.narrativeRevision,6,id+': the save is marked v6');
   }
-  // F-03 grew from 2 to 5 lines and B-01 shrank from 14 to 12; an old cursor past the new end must not survive.
+  // F-03 grew from 2 to 5 lines; an old cursor past the new end must not survive. B-01 (v5: 12 lines, story build: 14) is also a v6
+  // rewritten scene, so a v5 cursor inside it replays (checked below with a v5 save, which v4's finale rewind does not cover).
   assert.equal(load(at('starfall:F-03',2,4)).cursor,0,'F-03: a v4 cursor at the old end replays');
   assert.equal(load(at('finale:B-01',13,4)).cursor,0,'B-01: a v4 cursor past the new end replays');
-  const keep=campaign.scenes.find(x=>!campaign.narrativeRevisedScenes.includes(x.id)&&x.chapter==='forest'&&x.lines.length>1&&x.choiceAt===undefined);
-  const k=load(at(keep.id,1,4));assert.equal(k.cursor,1,keep.id+': an unchanged scene keeps its place');assert.equal(k.narrativeRevision,5);
-  assert.equal(load(at('harbor:H-04',2,5)).cursor,2,'an already-v5 save is not rewound');
+  const keep=campaign.scenes.find(x=>!campaign.narrativeRevisedScenes.includes(x.id)&&!campaign.narrativeRevisedScenes6.includes(x.id)&&x.chapter==='forest'&&x.lines.length>1&&x.choiceAt===undefined);
+  const k=load(at(keep.id,1,4));assert.equal(k.cursor,1,keep.id+': an unchanged scene keeps its place');assert.equal(k.narrativeRevision,6);
+  assert.equal(load(at('harbor:H-04',2,6)).cursor,2,'an already-v6 save is not rewound');assert.equal(load(at('finale:B-01',11,5)).cursor,0,'B-01: a v5 cursor inside the rewritten scene replays');assert.equal(load(at('harbor:H-04',2,5)).cursor,0,'a v5 save inside a v6 rewritten scene replays it');assert.equal(load(at('sky:S-04',1,5)).cursor,1,'a v5 save in a scene v6 left alone keeps its place');
   // A finished campaign stays finished.
   const last=campaign.scenes[campaign.scenes.length-1].id,{story}=developerCheckpoint(last),e=makeEngine(campaign,story);
   const ok=x=>assert.ok(x?.ok,x?.reason);
@@ -488,4 +490,4 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
 }
 console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar walk then act, bell records per save slot, original emoji with no drawn icons, boss level in the phone top bar.');
 // VIP gameplay upgrades (Bell Tones, Guardian Trials, Six-Land Requests) ride the same VIP gate.
-if(!process.argv[2])for(const t of ['tones','trials','requests','duel-integration','ring-back','story-edges','garden-layout','book-tabs','choice-echoes','story-beats','quest-walk','win-card','wild-loop','loop-core','rule-h','card-before-map','fixes-1930','fix5','bench-9c','taps-9c','scorer-b-9b','review-9c','rule-j','refs-9c','w3-9c','duel-grade-9d','review-9c-r3','j-timing-9d','jlock-label-9d','pounce-10','pounce-10c','story-1','starbell7b','starbell8','starbell-13','story-14'])await import(new URL('../src/vip-starbell/tests/'+t+'.test.mjs',import.meta.url).href);
+if(!process.argv[2])for(const t of ['tones','trials','requests','duel-integration','ring-back','story-edges','garden-layout','book-tabs','choice-echoes','story-beats','quest-walk','win-card','wild-loop','loop-core','rule-h','card-before-map','fixes-1930','fix5','bench-9c','taps-9c','scorer-b-9b','review-9c','rule-j','refs-9c','w3-9c','duel-grade-9d','review-9c-r3','j-timing-9d','jlock-label-9d','pounce-10','pounce-10c','story-1','starbell7b','starbell8','starbell-13','story-14','morning-letters','story-letters'/* story build */])await import(new URL('../src/vip-starbell/tests/'+t+'.test.mjs',import.meta.url).href);
