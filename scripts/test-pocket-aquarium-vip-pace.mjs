@@ -36,8 +36,10 @@ const browser=await chromium.launch({headless:true});
 //   PA_PACE_SHORTEN=<factor>    serves game.js with every pop's reading time multiplied by <factor> (a really shortened banner);
 //   PA_PACE_DROP_HOLD=1         serves game.js with HTML pops made without 'hold' (they fade out in 0.9 s but stay in the DOM);
 //   PA_PACE_PAUSE_AGES=1        serves game.js with a fish's pop ageing while paused (its t0 no longer moves on): the game bug
-//                               the pauserace section's held pop must catch.
-const KNOBS={longFrame:Number(process.env.PA_PACE_LONG_FRAME_MS)||0,every:Math.max(1,Number(process.env.PA_PACE_LONG_FRAME_EVERY)||1),atPause:process.env.PA_PACE_LONG_FRAME_AT==="pause",shorten:Number(process.env.PA_PACE_SHORTEN)||0,dropHold:process.env.PA_PACE_DROP_HOLD==="1",pauseAges:process.env.PA_PACE_PAUSE_AGES==="1"};
+//                               the pauserace section's held pop must catch;
+//   PA_PACE_NO_FULL_LIFE=1      judges without the full-life rule for a fish's pop first seen gone on a paused tick (the
+//                               74f8a6102 judge): the pauserace section's forced race must then fail 'went while paused'.
+const KNOBS={longFrame:Number(process.env.PA_PACE_LONG_FRAME_MS)||0,every:Math.max(1,Number(process.env.PA_PACE_LONG_FRAME_EVERY)||1),atPause:process.env.PA_PACE_LONG_FRAME_AT==="pause",shorten:Number(process.env.PA_PACE_SHORTEN)||0,dropHold:process.env.PA_PACE_DROP_HOLD==="1",pauseAges:process.env.PA_PACE_PAUSE_AGES==="1",noFullLife:process.env.PA_PACE_NO_FULL_LIFE==="1"};
 // PA_PACE_SHORTEN / PA_PACE_DROP_HOLD / PA_PACE_PAUSE_AGES: the served game.js is edited; each edit throws if its line is not found.
 async function shorten(ctx){await ctx.route(/\/pocket-aquarium\/game\.js/,async route=>{const r=await route.fetch();let b=await r.text();
  const edit=(from,to,name)=>{if(!b.includes(from))throw new Error(name+": game.js line not found");b=b.replace(from,to);};
@@ -137,14 +139,14 @@ function popVerdict(r,lang,slack=150){if(r.hidden)return r.kind+" '"+r.t+"' not 
  /* the logger's frame runs before the game's in each animation frame, so it reads the fish pops the game drew one frame
     earlier: a pop that ran out its full life (life + fade) in the last playing frame is first seen gone on the first paused
     tick, and is no cut (pauserace forces this; HTML pops have exact DOM removal times) */
- if(r.goneState==="paused"&&r.kind==="canvas"&&r.clock==="timer"&&Number.isFinite(r.ms)&&r.ms>=r.life){if(process.env.PA_PACE_DEBUG)console.log("DEBUG paused-tick full-life "+JSON.stringify(r));return null;}
+ if(!KNOBS.noFullLife&&r.goneState==="paused"&&r.kind==="canvas"&&r.clock==="timer"&&Number.isFinite(r.ms)&&r.ms>=r.life){if(process.env.PA_PACE_DEBUG)console.log("DEBUG paused-tick full-life "+JSON.stringify(r));return null;}
  if(r.goneState==="paused"){if(process.env.PA_PACE_DEBUG)console.log("DEBUG paused-gone "+JSON.stringify(r));return r.kind+" '"+r.t+"' went while paused ("+Math.round(r.ms)+"/"+Math.round(r.life??readS(r.t,lang)*1000)+" ms "+r.clock+(r.kind==="canvas"?", fish "+(gonePaused(r)):"")+")";}
  if(r.goneState!=="playing"||r.endState!=="playing")return null;const need=readS(r.t,lang)*1000;
  if(!Number.isFinite(r.ms)||r.ms<need-slack){if(process.env.PA_PACE_DEBUG)console.log("DEBUG short "+JSON.stringify(r));return r.kind+" '"+r.t+"' "+Math.round(r.ms)+"/"+Math.round(need)+" ("+r.clock+")";}
  return null;}
 function judge(tag,L,lang,{needSulk=false,grow=true}={}){
  const short=[],left=[];const slack=150;
- if(KNOBS.longFrame||KNOBS.shorten||KNOBS.dropHold||KNOBS.pauseAges||process.env.PA_PACE_INFO){/* red-first (PA_PACE_INFO=1: print it on any run): what the old frame-sampled measure would say about the same pops */
+ if(KNOBS.longFrame||KNOBS.shorten||KNOBS.dropHold||KNOBS.pauseAges||KNOBS.noFullLife||process.env.PA_PACE_INFO){/* red-first (PA_PACE_INFO=1: print it on any run): what the old frame-sampled measure would say about the same pops */
   const old=L.pops.filter(r=>r.goneState==="playing"&&r.endState==="playing"&&r.wallMs<readS(r.t,lang)*1000-slack).map(r=>r.kind+" '"+r.t+"' "+Math.round(r.wallMs)+"/"+Math.round(readS(r.t,lang)*1000));
   if(process.env.PA_PACE_DEBUG)for(const r of L.pops)if(r.wallMs<readS(r.t,lang)*1000-slack)console.log("DEBUG old-short "+JSON.stringify(r));
   console.log(`INFO ${tag}: old frame-sampled A3 would ${old.length?"FAIL ("+old.length+"): "+old.slice(0,4).join("; "):"pass"}; frames ${L.frames}`);}
@@ -241,7 +243,8 @@ try{
    await page.evaluate(re=>{const rx=new RegExp(re),g=window.__PA_FEAT__.growCore;let prev=new Map();window.__race=null;
     const w=()=>{if(window.__race)return;const s=window.__PA_DEBUG__.state(),now=performance.now(),cur=new Map();
      if(s==="playing"){const gs=g.state();for(const p of gs.pops)cur.set(p.t+"|"+p.id,p);
-      for(const [k,p] of prev)if(!cur.has(k)&&rx.test(p.t)){window.__race={t:p.t,id:p.id,t0:p.t0,life:p.life,age:now-p.t0,fishStayed:gs.fish.includes(p.id),others:gs.pops.filter(q=>q.id===p.id).map(q=>q.t)};
+      for(const [k,p] of prev)if(!cur.has(k)&&rx.test(p.t)&&now-p.t0>=p.life+400&&gs.fish.includes(p.id)){/* ran out its life + fade; a pop that left with its fish is not this race */
+       window.__race={t:p.t,id:p.id,t0:p.t0,life:p.life,age:now-p.t0,fishStayed:true,others:gs.pops.filter(q=>q.id===p.id).map(q=>q.t)};
        document.getElementById("pause").click();return;}}/* paused before the logger's next frame */
      prev=s==="playing"?cur:new Map();requestAnimationFrame(w);};requestAnimationFrame(w);},sulkRe);
    /* make every fish hungry and feed none: they sulk, and each sulk raises its cause pop */
@@ -249,20 +252,20 @@ try{
    const hit=await page.waitForFunction(()=>window.__race,null,{timeout:60000}).then(()=>true,()=>false);
    const race=await page.evaluate(()=>window.__race),st1=await page.evaluate(()=>window.__PA_DEBUG__.state());
    await page.waitForTimeout(1000);await page.evaluate(()=>document.getElementById("resume").click());await page.waitForTimeout(400);
-   const L1=await log(page),rec1=race&&L1.pops.find(r=>r.kind==="canvas"&&r.t===race.t&&r.id===race.id&&r.t00===race.t0);
+   const L1=await log(page),rec1=race&&L1.pops.find(r=>r.kind==="canvas"&&r.t===race.t&&r.id===race.id&&r.t0===race.t0);/* its last t0 seen */
    check(`${tag}: pause race forced: a sulk pop ran out its life + fade in the last playing frame, the game paused before the next frame, the logger first saw it gone paused`,
-    hit&&st1==="paused"&&race.age>=race.life+400&&race.fishStayed&&!!rec1&&rec1.goneState==="paused",JSON.stringify({hit,st1,race,rec:rec1&&{goneState:rec1.goneState,ms:Math.round(rec1.ms),life:rec1.life,left:rec1.left}}));
+    hit&&st1==="paused"&&!!rec1&&rec1.goneState==="paused",JSON.stringify({hit,st1,race,rec:rec1&&{goneState:rec1.goneState,ms:Math.round(rec1.ms),life:rec1.life,left:rec1.left}}));
    check(`${tag}: A3 a fish's pop that runs out just before a pause is judged on its own timer, not 'went while paused'`,!!rec1&&popVerdict(rec1,lang)==null,rec1?String(popVerdict(rec1,lang)):"no record");
    /* (2) pause on the frame a new pop is born, hold the pause past its life + fade */
    await page.evaluate(()=>{const g=window.__PA_FEAT__.growCore,had=new Set(g.state().pops.map(p=>p.t+"|"+p.id+"|"+p.t0));window.__born=null;
     const w=()=>{if(window.__born)return;if(window.__PA_DEBUG__.state()==="playing"){for(const p of g.state().pops){const k=p.t+"|"+p.id+"|"+p.t0;if(!had.has(k)){
-      window.__born={k:p.t+"|"+p.id,t:p.t,id:p.id,t0:p.t0,life:p.life,age:performance.now()-p.t0};document.getElementById("pause").click();return;}}}requestAnimationFrame(w);};requestAnimationFrame(w);});
+      window.__born={k:p.t+"|"+p.id,t:p.t,id:p.id,t0:p.t0,life:p.life,age:performance.now()-p.t0/* info only: includes the task gap before this frame */};document.getElementById("pause").click();return;}}}requestAnimationFrame(w);};requestAnimationFrame(w);});
    for(let k=0;k<60;k++){if(await page.evaluate(()=>!!window.__born))break;await page.evaluate(k=>{if(window.__PA_DEBUG__.state()!=="playing")return;const g=window.__PA_FEAT__.growCore,i=k%Math.max(1,window.__PA_DEBUG__.peek().fish.length);g.hungry(i);g.feedFish(i);},k);await page.waitForTimeout(250);}
    const born=await page.evaluate(()=>window.__born);let up=0,miss=0;const hold=born?born.life+400+1500:0;
    if(born){const t0=Date.now();while(Date.now()-t0<hold){const on=await page.evaluate(k=>window.__PA_DEBUG__.state()==="paused"&&window.__PA_FEAT__.growCore.state().pops.some(p=>p.t+"|"+p.id===k),born.k);if(on)up++;else miss++;await page.waitForTimeout(250);}
     await page.evaluate(()=>document.getElementById("resume").click());await page.waitForTimeout(born.life+400+800);}
    const L2=await log(page),rec2=born&&L2.pops.find(r=>r.kind==="canvas"&&r.t===born.t&&r.id===born.id&&r.t00===born.t0);
-   check(`${tag}: a fish's pop paused on the frame it shows stays up through a ${Math.round(hold)} ms pause (longer than its life + fade)`,!!born&&born.age<200&&up>0&&miss===0,JSON.stringify({born,up,miss}));
+   check(`${tag}: a fish's pop paused on the first frame the game draws it stays up through a ${Math.round(hold)} ms pause (longer than its life + fade)`,!!born&&up>0&&miss===0,JSON.stringify({born,up,miss}));
    check(`${tag}: A3 that pop keeps its reading time across the pause`,!!rec2&&rec2.goneState==="playing"&&popVerdict(rec2,lang)==null,rec2?JSON.stringify({v:popVerdict(rec2,lang),ms:Math.round(rec2.ms),life:rec2.life,gone:rec2.goneState}):"no record");
    check(`${tag}: pause race no page errors`,!errors.length,errors.join("; "));
   }catch(e){check(`${tag}: section ran`,false,String(e).split("\n")[0].slice(0,900));}finally{await ctx.close().catch(()=>{});}}
