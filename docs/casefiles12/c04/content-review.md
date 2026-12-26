@@ -44,3 +44,14 @@ Input: the frozen case-logic checklist K1-K9, plus 7 rounds of fresh readers (an
 Review round 2: the vet is in the county town on 初四-初五, so 乙3 now says his 徒弟 watched the horse day and night those two days ("从没离过人"); the 三甲2 explain and needs follow. Two needs no longer open with 这/那: 「舅舅这趟出门，一个字也没捎回来」 (1甲) and 「劫大车的胡子扛的都是长枪」 (1乙).
 
 Review round 3: from 初六 the 徒弟 guards the body at night, so the horse was not watched every night. 乙3 now has the vet lock the stable after every dressing and keep the key (「每回换完药就亲手锁上马棚，钥匙揣在身上」; 刘三 waits for him to unlock it, review round 4), with the reason 「马身上的伤是凶手的把柄，你怕有人对它下手」. 三甲2 rules out the 巡官 option on that line. 1甲 now says 舅舅 once (「这一回却连一个字也没捎回来」).
+
+Re-check 1 fixes (83741b3a4 re-check, D1-D7; the truth is unchanged):
+- D1 K1: 甲3 says the wine crate is 「有一人来长」, and 乙3 says 「镇上有手枪的就古长青一个，那把勃朗宁一搜就出来」. Together they carry the 三乙2 crate plan.
+- D2: 乙1 now says 「这个出口你只当寻常，没跟谁提过」. The vet tells the 巡官 about 「枪口烧焦、褡裢叫刀割断的事」, which no longer reads as a contradiction.
+- D3 K7: the pistol line names 古长青, and the vet's guess reads 「你料他舍不得扔」.
+- D4 K3: 「开出尸首」 is now 「叫尸首当众露出来」.
+- D5: 乙2 says 「初四你也去了县城」. The 巡官's two men are 「派去县城查杜伯年搭火车去哈尔滨那句话的」.
+- D6 K9: 甲2 adds 「也不许你跟谁搭话」, so 少亭 cannot check 古长青's kiln lie on the spot.
+- D7 K9: 甲3 says why the horse was shot rather than killed or led off: 「马要是死在路边，或是守在路边，远远一瞅就能找着人；这马认主，生人也牵不走它」.
+- Also from the suggestions: 「只剩拴褡裢的两截带子」.
+- Re-check 1, round-9 readers (2 fresh readers, 12/12 each): 甲2 now says why nobody entered the kiln on 初六. The 巡官 believed the Harbin story, and 大伙 thought his men had already searched it, as he said on 初三. The 巡官's men 「你问他们话也不理」 replaces 「不许你跟谁搭话」, which had contradicted 古长青's whisper. Also: 「把古长青拦着不让进砖窑的事」, 「要了一把铅子儿」, the repeated 勃朗宁 clause cut, and 「眼下还舍不得扔」.

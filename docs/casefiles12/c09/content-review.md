@@ -134,3 +134,12 @@ The truth and answers are unchanged, and all three checks pass.
 Round 6-7 (K9 background): 甲一 now says why the B町 households left their pigs unguarded (屋后矮栏，夜里没人守；四回是四户) and why the railway only checked the curve after the fourth kill (头三回只当是猪自己跑上了铁轨). 甲三 now mentions 长泉's week of fever before 「病好了」. The round-7 reader got 12/12 with no tier-1 K9 defects. The truth and answers are unchanged.
 
 Review round 2: 十方舍老板 fled the curve on foot about 4:45 and the curve is several kilometres from H, so he now gets home 「十一日一早」 rather than before dawn (甲三 and the 三乙1 explain). The act-3 人物 line ties 丰她娘 to 「三年前在天桥底下叫444号轧死的疯女人」, so the person keeps one identity across acts.
+
+Re-check 1 fixes (83741b3a4 re-check, D1-D6; the truth is unchanged):
+- D1 K1: 乙2 adds 「碾子边上还堆着一捆带果子的枝子」, so the shop has the fruit as well as the leaf.
+- D2 K1: in 乙3, 长泉 says 「今年这四回，哪回轧了猪，我礼拜天一下车就上十方舍买花圈」. 三甲2 needs it.
+- D3 K7: the awl is 「细长，只拿来给竹架子打眼，钻不动棺材板」. It no longer contradicts the wound.
+- D4 K7: 「十三日你们是装成买主去的，两家都去了，问的话也一样，哪家也觉不出是冲着它来的」.
+- D5 K3: the Saturday-night pattern now comes from 「B町巡查的单子上」, not from the train crew.
+- D6 K8: 司机长泉 no longer appears anywhere. 人物 lists read 「长泉：444号的司机」, and prose reads 「开车的长泉」. 丰 is now 阿丰 everywhere, including options, explains, needs and the reveal.
+- Re-check 1, round-9 readers (2 fresh readers, 12/12 each, no tier-1 K9 item). Wording fixes: 「还定不下拴猪的人是哪一家的」, 「给她挂了个花圈，挂满七七四十九天」, 「又把一大把花花绿绿的饼子撒在猪跟前。猪刚吃了几块」, 「拴猪的人不用锤子，回回偏用贴菓子、莽草这些古怪东西」.
