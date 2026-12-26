@@ -226,8 +226,47 @@ function audio(){
     for(const f of [146.83,220]){const o=AC.createOscillator();o.type="sine";o.frequency.value=f;o.connect(lp);o.start();padO.push(o);}
     NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;updatePad(state.night?1:0);if(WEATHER==="drizzle")later(()=>setRain(true),0);}
   if(AC.state==="suspended")AC.resume();
+  music();
   return AC;
 }
+// ---------- music: "Life Is" by Scott Buckley (scottbuckley.com.au), CC BY 4.0, the original MP3 self-hosted ----------
+// Fetched whole after the first tap with sound on, decoded at 32 kHz (82 MB of PCM, not 123 MB at 48 kHz), and looped
+// gapless (mwSeamLoop). The synthesized pad stays silent unless the recording cannot load (then it plays as before).
+const MUSIC_URL="/tiny-town/_shared/audio/life-is.mp3?h=1f0387de4216a76a",MUSIC_VOL=.2;
+let musG=null,musSrc=null,musLoading=false,musFailed=false;
+function mwSeamLoop(buffer){
+ if(buffer.mwSeam!==undefined)return buffer.mwSeam;
+ const sr=buffer.sampleRate,n=buffer.length,ch=[];for(let c=0;c<buffer.numberOfChannels;c++)ch.push(buffer.getChannelData(c));
+ let s=n,e=0;
+ for(const a of ch){let i=0;while(i<n&&!(Math.abs(a[i])>=.001))i++;if(i===n)continue;let j=n;while(j>i&&!(Math.abs(a[j-1])>=.001))j--;if(i<s)s=i;if(j>e)e=j;}
+ if(e-s<sr*4){buffer.mwSeam=null;return null;}
+ if(s+n-e<sr*.1){
+  const k=Math.min(Math.round(sr*.008),n>>2);
+  for(const a of ch){const mid=(a[0]+a[n-1])/2,d0=mid-a[0],d1=mid-a[n-1];for(let i=0;i<k;i++){const w=.5+.5*Math.cos(Math.PI*i/(k-1));a[i]+=d0*w;a[n-1-i]+=d1*w;}}
+  return buffer.mwSeam={start:0,loopStart:0,loopEnd:n/sr};
+ }
+ const w=Math.round(sr*.05);
+ for(;e-w>s+sr*2;e-=w){let m=0;for(const a of ch)for(let k=e-w;k<e;k++){const v=Math.abs(a[k]);if(v>m)m=v;}if(m>=.0056)break;}
+ const x=Math.min(sr,Math.floor((e-s)/4));
+ for(const a of ch)for(let k=0;k<x;k++){const t=(k+.5)/x*Math.PI/2;a[e-x+k]=a[e-x+k]*Math.cos(t)+a[s+k]*Math.sin(t);}
+ return buffer.mwSeam={start:s/sr,loopStart:(s+x)/sr,loopEnd:e/sr};
+}
+function music(){
+  if(!S.sound||!AC||musFailed||musSrc||musLoading)return;
+  musLoading=true;
+  musG=AC.createGain();musG.gain.value=0;musG.connect(master);
+  fetch(MUSIC_URL,{credentials:"same-origin"}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
+    .then(b=>new Promise((ok,no)=>{const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;let d=AC;try{if(O)d=new O(2,1,32000)}catch(_){}
+      const p=d.decodeAudioData(b,ok,no);p?.catch?.(()=>{})}))
+    .then(buf=>{
+      const seam=mwSeamLoop(buf),source=AC.createBufferSource();source.buffer=buf;source.loop=true;
+      if(seam){source.loopStart=seam.loopStart;source.loopEnd=seam.loopEnd;}
+      source.connect(musG);source.start(0,seam?seam.start:0);musSrc=source;updatePad(state.night?1:0);
+    })
+    .catch(()=>{musFailed=true;updatePad(state.night?1:0)})
+    .finally(()=>{musLoading=false});
+}
+window.SundayMusic={status:()=>({file:MUSIC_URL,playing:!!musSrc&&AC?.state==="running"&&!!S.sound,failed:musFailed,loading:musLoading,context:AC?.state||"none",time:AC?.currentTime||0})};
 function tone(f,o={}){const ac=audio();if(!ac)return;const {type="sine",vol=.18,a=.006,d=.4,when=0,to=0,dt=.1,lp=0}=o;const t=ac.currentTime+when;
   const os=ac.createOscillator(),gn=ac.createGain();os.type=type;os.frequency.setValueAtTime(f,t);if(to)os.frequency.exponentialRampToValueAtTime(to,t+dt);
   let n=os;if(lp){const fl=ac.createBiquadFilter();fl.type="lowpass";fl.frequency.value=lp;os.connect(fl);n=fl;}
@@ -256,7 +295,8 @@ const SFX={
   tune:(notes,gap=.2,type="triangle")=>notes.forEach((n,k)=>tone(PENTA[n%10],{type,vol:.13,d:.45,when:k*gap}))
 };
 function setRain(on){if(on&&!rainSrc){rainSrc=noise({type:"highpass",f:2500,vol:.05,a:.8,loop:true});}if(!on&&rainSrc){try{rainSrc.gn.gain.setTargetAtTime(.0001,AC.currentTime,.4);const s=rainSrc.s;setTimeout(()=>{try{s.stop();}catch(_){}},1500);}catch(_){}rainSrc=null;}}
-function updatePad(nf){if(!AC||!padG)return;const t=AC.currentTime;padG.gain.setTargetAtTime(S.sound?(state.lying?.012:.022):0,t,.8);
+function updatePad(nf){if(!AC||!padG)return;const t=AC.currentTime;padG.gain.setTargetAtTime(S.sound&&musFailed?(state.lying?.012:.022):0,t,.8);
+  if(musG)musG.gain.setTargetAtTime(S.sound&&musSrc?MUSIC_VOL:0,t,.5);
   padO[0].frequency.setTargetAtTime(146.83-nf*36.83,t,2);padO[1].frequency.setTargetAtTime(220-nf*55.19,t,2);}
 
 // ---------- state ----------
@@ -517,7 +557,9 @@ function boot(){
   renderText();
   setInterval(()=>{if(!document.hidden)loop();else last=performance.now();},120);
   if(firstVisit)openIntro();else if(prevDay&&S.days[prevDay]&&S.days[prevDay].taps)openLetter(false);
-  addEventListener("pagehide",save);document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
+  addEventListener("pagehide",()=>{save();AC?.suspend?.().catch(()=>{});});
+  // The music (and pad) pause while the tab is hidden and go on where they were when it comes back.
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){save();AC?.suspend?.().catch(()=>{});}else if(AC&&S.sound)AC.resume().catch(()=>{});});
   save();
   window.__SUNDAY__={state:()=>({found:Object.keys(S.found).length,ids:Object.keys(S.found),total:M.length,t:state.t,night:state.night,pocket:state.pocket,weather:WEATHER,visitor:VISITOR,bloom:BLOOM,lying:state.lying,lang:lang()})};
 }

@@ -11,6 +11,7 @@ const PLAYERS={
   elsewhere:'src/vip-games/elsewhere/dream-audio.js',
   pawsibly:'src/vip-games/pawsibly-innocent/cat-music.js',
   'tiny-town':'src/vip-games/tiny-town/_shared/studio-music.js',
+  'tiny-town-sunday':'src/vip-games/tiny-town/sunday/sunday.js',
   'pocket-aquarium':'src/vip-games/pocket-aquarium/_shared/studio-music.js',
   'cat-bond':'src/vip-games/cat-bond/_shared/studio-music.js',
   'flip-dash':'src/vip-games/flip-dash/_shared/studio-music.js',
@@ -56,7 +57,7 @@ for(const [game,file] of Object.entries(PLAYERS)){
     assert.ok(m.click<2,game+' '+shape+': wrap tick x'+m.click.toFixed(2));
   }
   // The player has to use the points: Web Audio players set them on the source, element players run the seam voice.
-  if(game==='starbell'||game==='elsewhere')assert.match(src,/source\.loopStart=seam\.loopStart;source\.loopEnd=seam\.loopEnd;/,game+' sets loop points');
+  if(game==='starbell'||game==='elsewhere'||game==='tiny-town-sunday')assert.match(src,/source\.loopStart=seam\.loopStart;source\.loopEnd=seam\.loopEnd;/,game+' sets loop points');
   else{assert.equal(src.split('mwSeamVoice(audio)').length,2,game+' starts one seam voice on its <audio> element');
     assert.equal(fnText(src,'mwSeamVoice'),fnText(fs.readFileSync(PLAYERS.pawsibly,'utf8'),'mwSeamVoice'),game+': same seam voice text');}
 }
@@ -147,4 +148,4 @@ for(const game of ['flip-dash','parcel-panic']){
   assert.ok(fs.statSync('src/vip-games'+url).size>100000,game+' fallback file is in the game folder');
   assert.match(src,/if\(useLocal\(\)\)return;/,game+' falls back on a stream error');
 }
-console.log('VIP music seams passed: mwSeamLoop in 8 players (song and made-loop shapes gapless, click-free, made loops keep length), seam voice mute/fallback cases, Flip Dash and Parcel fall back on a refused or hung stream.');
+console.log('VIP music seams passed: mwSeamLoop in 9 players (song and made-loop shapes gapless, click-free, made loops keep length), seam voice mute/fallback cases, Flip Dash and Parcel fall back on a refused or hung stream.');

@@ -1,14 +1,21 @@
 /* Elsewhere soundscape: licensed recorded music + short original event-triggered SFX.
- * Music: Kevin MacLeod (incompetech.com), CC BY 4.0, self-hosted in music/, re-encoded to mono 96 kbps (credited per
- * track in the footer and the home-screen Music credits panel).
- * https://incompetech.com/music/royalty-free/ | https://creativecommons.org/licenses/by/4.0/
+ * Music: Kevin MacLeod (incompetech.com) and Scott Buckley (scottbuckley.com.au), CC BY 4.0, self-hosted in music/
+ * (Carefree is a mono 96 kbps copy; the others are the original MP3 files), credited per track in the footer and the
+ * home-screen Music credits panel. One recording per world, as picked on 12-26.
+ * https://incompetech.com/music/royalty-free/ | https://www.scottbuckley.com.au/library/ | https://creativecommons.org/licenses/by/4.0/
  * Never claim autoplay works when browsers require an interaction. */
 (()=>{"use strict";
 const KEY="elsewhere.music.enabled",FX_KEY="elsewhere.effects.enabled";
 const ROOT="/elsewhere/music/";
-const tracks={home:"carefree.mp3",amalfi:"bossa-antigua.mp3",paris:"easy-lemon.mp3",
- tokyo:"life-of-riley.mp3",iceland:"porch-swing-days-slower.mp3",
- maldives:"carefree.mp3",swiss:"bossa-antigua.mp3",moon:"porch-swing-days-slower.mp3",monday:"life-of-riley.mp3"};
+const tracks={home:"carefree.mp3",amalfi:"backbay-lounge.mp3",paris:"zazie.mp3",
+ tokyo:"firefly.mp3",iceland:"borealis.mp3",
+ maldives:"moonlight-beach.mp3",swiss:"spy-glass.mp3",moon:"space-jazz.mp3",monday:"the-show-must-be-go.mp3"};
+// A world change crossfades: the old track keeps playing while the new one downloads and decodes, then the two
+// cross over FADE seconds (equal-power curves, so the level does not dip or click).
+const FADE=1.6;
+// Level match: each file's whole-track loudness (BS.1770, measured 12-26: from -25.5 to -12.3 LUFS) is brought to
+// -22.2 LUFS, so a world change never jumps 13 dB. Gain = 10^((-22.2 - LUFS)/20).
+const LEVEL={"carefree.mp3":1.457,"backbay-lounge.mp3":0.887,"zazie.mp3":0.463,"firefly.mp3":0.471,"space-jazz.mp3":0.798,"moonlight-beach.mp3":0.438,"borealis.mp3":0.460,"the-show-must-be-go.mp3":0.319,"spy-glass.mp3":0.509};
 // mw-seam v2: gapless, click-free loop points for a decoded recording (the file itself is untouched).
 // A made loop or hard cut (under 100 ms of silence at its two ends) keeps its exact length; its two ends meet over
 // 8 ms so the wrap has no step. A song ends where its decay drops under -45 dBFS, skips its lead silence, and its last
@@ -35,10 +42,11 @@ const read=(key,defaultOn)=>{try{let v=localStorage.getItem(key);return v===null
 let musicOn=read(KEY,true),fxOn=read(FX_KEY,true),world="home",blocked=false,unavailable=false,retried=false,retryTimer=0,ctx=null;
 // The host answers Range requests with a full 200, which iOS media elements reject, so each track is fetched whole
 // (after a tap, only while music is on), decoded, and looped through Web Audio.
-// Memory: up to three compressed files are kept (≤ 9 MB); one track decodes at a time and only the current
-// world's is kept (the longest, 283 s mono, is about 52 MB of PCM at 48 kHz).
+// Memory: up to two compressed files are kept (≤ 27 MB); one track decodes at a time, at 32 kHz (as Starbell decodes
+// at 24 kHz), and only the current world's decoded track is kept, plus the outgoing one until its crossfade ends
+// (the longest, Borealis, 392 s stereo, is about 100 MB of PCM at 32 kHz; 150 MB at 48 kHz).
 const raw=new Map(),pending={};
-let gestured=false,mctx=null,gain=null,source=null,current=null,decoded=null,decoding=null; // nothing loads before the first tap or key
+let gestured=false,mctx=null,gain=null,source=null,voice=null,current=null,decoded=null,decoding=null,startedAt=0; // nothing loads before the first tap or key
 function musicCtx(){
  if(!mctx){
   const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return null;
@@ -55,7 +63,7 @@ function fetchTrack(file){
  fetch(ROOT+file,{credentials:"same-origin",signal:ctl.signal}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
   .then(data=>{
    raw.set(file,data);
-   for(const f of raw.keys())if(raw.size>3&&f!==file)raw.delete(f);
+   for(const f of raw.keys())if(raw.size>2&&f!==file)raw.delete(f);
    if(tracks[world]===file)decodeTrack(file); // otherwise the player moved on while it downloaded
   })
   .catch(e=>{if(e?.name!=="AbortError"&&tracks[world]===file)failed()})
@@ -68,7 +76,8 @@ function decodeTrack(file){
  const c=musicCtx();if(!c)return;
  decoding=file;
  // decodeAudioData detaches its input, so it gets a copy; old WebKit only has the callback form.
- new Promise((ok,no)=>{const p=c.decodeAudioData(raw.get(file).slice(0),ok,no);p?.catch?.(()=>{})})
+ const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;let dec=c;try{if(O)dec=new O(2,1,32000)}catch{}
+ new Promise((ok,no)=>{const p=dec.decodeAudioData(raw.get(file).slice(0),ok,no);p?.catch?.(()=>{})})
   .then(buf=>{if(tracks[world]!==file)return;mwSeamLoop(buf);decoded={file,buf};if(musicOn)play()})
   .catch(()=>{raw.delete(file);if(tracks[world]===file)failed()})
   .finally(()=>{decoding=null;const f=tracks[world];if(f!==file&&musicOn&&raw.has(f))decodeTrack(f)});
@@ -76,7 +85,7 @@ function decodeTrack(file){
 function failed(){
  // One retry (a dropped connection); after that, report it until the track changes.
  if(!retried){retried=true;retryTimer=setTimeout(()=>{if(musicOn)play()},1500);return}
- unavailable=true;blocked=false;sync();
+ unavailable=true;blocked=false;fadeOut();sync();
 }
 const zh=()=>document.documentElement.lang.startsWith("zh");
 function controls(){
@@ -96,10 +105,18 @@ function sync(){
   b.classList.toggle("muted",!fxOn);
  });
 }
-function stopSource(){
+// Equal-power fade curves (cos/sin), sampled for setValueCurveAtTime.
+const curve=up=>{const n=64,a=new Float32Array(n);for(let i=0;i<n;i++){const t=i/(n-1)*Math.PI/2;a[i]=up?Math.sin(t):Math.cos(t)}return a};
+// Fades the playing track out over FADE seconds and stops it; the next track (if any) fades in over the same span.
+// Each track has two gains: voice.gain (level and fade-in) and voice.out (fade-out, never automated before), so the
+// fade-out never overlaps a fade-in still running.
+function fadeOut(){
  if(!source)return;
- try{source.stop()}catch{}
- source.disconnect();source=null;current=null;
+ const s=source,v=voice;source=null;voice=null;current=null;
+ const t=mctx.currentTime;
+ try{v.out.gain.setValueAtTime(1,t);v.out.gain.setValueCurveAtTime(curve(false),t+.005,FADE);s.stop(t+FADE+.06)}
+ catch{try{v.out.gain.setTargetAtTime(0,t,.05);s.stop(t+.3)}catch{try{s.stop()}catch{}}}
+ s.onended=()=>{s.disconnect();v.disconnect();v.out.disconnect()};
 }
 function play(){
  if(window.__MW_GAMEPIX_PAUSED__||!musicOn||document.hidden||unavailable)return;
@@ -111,11 +128,15 @@ function play(){
  const file=tracks[world],buf=decoded?.file===file?decoded.buf:null;
  if(!buf){fetchTrack(file);return}
  if(current!==file){
-  stopSource();
-  const seam=buf.mwSeam;
+  const fresh=!source;fadeOut();
+  const seam=buf.mwSeam,t=c.currentTime;
   source=c.createBufferSource();source.buffer=buf;source.loop=true;
   if(seam){source.loopStart=seam.loopStart;source.loopEnd=seam.loopEnd;}
-  source.connect(gain);source.start(0,seam?seam.start:0);current=file;
+  // The first track of a visit starts with a 30 ms ramp; a world change fades in under the outgoing track.
+  voice=c.createGain();voice.out=c.createGain();
+  const lvl=LEVEL[file]||1;
+  if(fresh){voice.gain.setValueAtTime(0,t);voice.gain.linearRampToValueAtTime(lvl,t+.03)}else voice.gain.setValueCurveAtTime(curve(true).map(x=>x*lvl),t,FADE);
+  source.connect(voice);voice.connect(voice.out);voice.out.connect(gain);source.start(t,seam?seam.start:0);current=file;startedAt=t;
   retried=false;
  }
  if(c.state==="running"){blocked=false;sync()}
@@ -127,7 +148,10 @@ function setWorld(id){
   const same=tracks[name]===tracks[world];world=name;
   // Worlds sharing a track keep playing instead of restarting and re-downloading it.
   if(!same){
-   clearTimeout(retryTimer);unavailable=false;retried=false;stopSource();decoded=null;
+   // The outgoing track keeps playing until the new one is ready, then play() crossfades. Coming back to the world
+   // whose track still plays (it never faded out) keeps it, without decoding it again.
+   clearTimeout(retryTimer);unavailable=false;retried=false;
+   decoded=current===tracks[name]&&source?{file:current,buf:source.buffer}:null;
    // Stop downloading tracks this world no longer needs.
    for(const f of Object.keys(pending))if(f!==tracks[name]){pending[f].abort();delete pending[f]}
   }
@@ -204,6 +228,6 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();els
 window.addEventListener("pagehide",pause);
 // A track that finished loading during a GamePix pause starts when the game resumes.
 window.addEventListener("mw-gamepix-resume",()=>{if(musicOn)play()});
-window.DreamAudio={controls,sync,setWorld,fx,toggleMusic,toggleFX,start:play,stop:()=>{pause();ctx?.suspend()?.catch?.(()=>{})},status:()=>({world,musicOn,fxOn,blocked,unavailable,paused:!playing(),track:tracks[world],ready:decoded?.file===tracks[world],sampleRate:mctx?.sampleRate||0,engine:"webaudio",playingTrack:current,context:mctx?.state||"none"})};
+window.DreamAudio={controls,sync,setWorld,fx,toggleMusic,toggleFX,start:play,stop:()=>{pause();ctx?.suspend()?.catch?.(()=>{})},status:()=>({world,musicOn,fxOn,blocked,unavailable,paused:!playing(),track:tracks[world],ready:decoded?.file===tracks[world],sampleRate:mctx?.sampleRate||0,engine:"webaudio",playingTrack:current,context:mctx?.state||"none",played:current&&mctx?Math.max(0,mctx.currentTime-startedAt):0})};
 if(musicOn)play();
 })();
