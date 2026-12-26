@@ -686,7 +686,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
    const spots=[[cx,f.y-f.size*.75-28-up],[cx,f.y-f.size*.75-44-up],[cx,f.y+f.size*.6+28],[cap(f.x+f.size+hw,hw,W-hw),f.y-14],[cap(f.x-f.size-hw,hw,W-hw),f.y-14]].map(([x,y])=>[x,cap(y,10,H-9)]);
    const band=([x,y])=>!PACE&&now-gWideLive<900&&y<top()+4,offBub=([x,y])=>!bub.some(b=>Math.abs(b.x-x)<b.hw+hw&&Math.abs(b.y-y)<20),[x,y]=spots.find(p=>free(p[0],p[1],hw,k)&&!band(p))||spots.find(p=>offBub(p)&&!band(p))||spots[0];/* never over a hunger bubble when another spot is off it */
    placed.push({x,y,hw,k,pop:true});c.globalAlpha=el<q.life?1:Math.max(0,1-(el-q.life)/POP_FADE);c.strokeText(q.text,x,y);c.fillStyle=q.bad?'#ffc4af':'#ffdfa1';c.fillText(q.text,x,y);c.globalAlpha=1;
-   lastPops.push({t:q.text,k,x:Math.round(x),y:Math.round(y),hw:Math.round(hw)});}
+   lastPops.push({t:q.text,k,x:Math.round(x),y:Math.round(y),hw:Math.round(hw),t0:q.t0,life:q.life,id:f.id});}/* t0/life/id: the pop's own timer and its fish, for the pace test (debug state only) */
   c.font='800 12px ui-rounded,system-ui,sans-serif';
   for(const k of fs.map((_,k)=>k).sort((a,b)=>(roles?pri[roles[a].kind]:1)-(roles?pri[roles[b].kind]:1))){if(k===gTk)continue;/* the taught fish's label sits on it */const f=fs[k],ro=roles&&roles[k];
    const role=ro?tr(l.growRole[ro.kind],{t:l.growTags[ro.target]}):'',s0=f.stage||0,nm=tr(l.growTagFmt,{s:'',n:f.growth||0,m:GROW_AT[ro&&ro.target>0?ro.target:Math.min(3,s0+1)]}).trim();
@@ -721,7 +721,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   feedFish:i=>{const f=run?.fish[i];if(!f||state!=='playing')return false;feed(f,{x:f.x,y:f.y,type:f.type});return true;},
   trade:()=>tradeToggle(),
   state:()=>{const g=G();return {armed:!!g&&g.armed,trades:g?g.trades:0,traded:g?g.traded:0,left:g?tradesLeft(g):0,overfed:g?g.overfed:0,
-   streak:run?run.streak:0,combo:run?run.combo:0,sludge:run?run.sludge.length:0,tags:[...lastTags],placed:lastPlaced.map(q=>({...q})),pops:lastPops.map(q=>({...q})),bubbles:lastBub.map(q=>({...q})),teach:typeof lastTeach==='undefined'?null:lastTeach};}}});
+   streak:run?run.streak:0,combo:run?run.combo:0,sludge:run?run.sludge.length:0,tags:[...lastTags],placed:lastPlaced.map(q=>({...q})),pops:lastPops.map(q=>({...q})),fish:run?run.fish.map(f=>f.id):[],bubbles:lastBub.map(q=>({...q})),teach:typeof lastTeach==='undefined'?null:lastTeach};}}});
 }
 // ======== end grow: core ========
 // ======== grow: days (visitors, orders, stars, map, album, unlocks) ========
