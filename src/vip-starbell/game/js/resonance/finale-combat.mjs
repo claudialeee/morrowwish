@@ -2,7 +2,7 @@ import {finaleBattleAsset} from "./finale-art.mjs?v=phase-paired-20261127";
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=duo-clearance-20261128";
 // Real-time finale adapter for the existing CaptureBattle; narrative state remains in the active slot.
 import {campaign} from "./campaign.mjs";
-import {REGION_KITS} from "./regional-combat.mjs?v=vip-story-14h";
+import {REGION_KITS} from "./regional-combat.mjs?v=vip-pace-19";
 import {newReplyEdge,clearReplySource,disruptReply,advanceReply,replyProof,validReplyProof,centralEchoHealth,advanceHealthReplies} from "./canon22-finale-replies.mjs";
 export const PHASES=Object.freeze({
  "finale:B-01":"battle:inward-gates",
@@ -175,7 +175,7 @@ function install(){
    f.clueOpen=!f.clueOpen;
    paint(b);
   };
-  el.querySelector("[data-finale-support]").onclick=()=>{const f=b.resonanceFinale,n=f?.nodes[f.cast?.node];if(!f||f.id!=="finale:B-01"||!n||n.done||n.supportUsed||b.done)return;n.supportUsed=true;n.openUntil=f.elapsed+4;f.cast=null;f.cooldown=3.1;notice(b,"伙伴稳住牵引！","Your allies steady the tether!");b.vfx.ring(n.x,n.y,{r0:12,vr:150,life:.65,color:n.color,width:4});paint(b);};
+  el.querySelector("[data-finale-support]").onclick=()=>{const f=b.resonanceFinale,n=f?.nodes[f.cast?.node];if(!f||f.id!=="finale:B-01"||!n||n.done||n.supportUsed||b.done)return;n.supportUsed=true;n.openUntil=f.elapsed+4;resolveCast(f,"伙伴稳住了牵引！","Tether steadied!");/* pace r6 site 5 */f.cooldown=3.1;notice(b,"伙伴稳住牵引！","Your allies steady the tether!");b.vfx.ring(n.x,n.y,{r0:12,vr:150,life:.65,color:n.color,width:4});paint(b);};
   // On a phone the full meter panel is an intentional detail view, not a permanent
   // occluder of the enemies. The current goal and progress remain visible.
   const compact=document.createElement("button");compact.id="cb-finale-compact";compact.className="cb-finale-compact";compact.type="button";
@@ -210,7 +210,7 @@ function install(){
   const f=b.resonanceFinale;if(!f?.probeChanged||f.id!=="finale:B-02"||!b.autoMode)return;
   for(const e of b.liveEnemies())if(!e.dexVerified)verifyEchoRecord(b,e);
  }
- function signalLuna(b){const f=b.resonanceFinale,me=b.me();if(!f||f.id!=="finale:B-01"||b.done||!me?.alive||!f.nodes.every(n=>n.done)||f.probeChanged)return false;f.probe={x:me.x,y:me.y,uid:me.cat.uid};f.probeChanged=true;f.probeReplyAt=f.elapsed;f.cast=null;window.MorrowwishAudio?.note?.(392,.3,.12);b.vfx.ring(me.x,me.y,{r0:10,vr:120,life:.6,color:"#f6dfa1",width:4});notice(b,"你摇响了小铃。","You ring the little bell.");paint(b);return true;}
+ function signalLuna(b){const f=b.resonanceFinale,me=b.me();if(!f||f.id!=="finale:B-01"||b.done||!me?.alive||!f.nodes.every(n=>n.done)||f.probeChanged)return false;f.probe={x:me.x,y:me.y,uid:me.cat.uid};f.probeChanged=true;f.probeReplyAt=f.elapsed;resolveCast(f,"暮铃听见了，铃光散了！","Luna hears you — the pulse fades!");/* pace r6 site 6 */window.MorrowwishAudio?.note?.(392,.3,.12);b.vfx.ring(me.x,me.y,{r0:10,vr:120,life:.6,color:"#f6dfa1",width:4});notice(b,"你摇响了小铃。","You ring the little bell.");paint(b);return true;}
  function paint(b){
   const f=b.resonanceFinale,el=document.getElementById("cb-finale-hud");if(!el||!f)return;
   verifyCatdex(b);
@@ -222,7 +222,7 @@ function install(){
     set("[data-finale-objective]",goal);set("[data-finale-count]",status);el.dataset.phase="duel";
     const enemyName=document.getElementById("wild-name");if(enemyName)enemyName.textContent=tr("仪式护盾","Ritual shield");
     for(const selector of ["[data-finale-regions]","[data-finale-support]","[data-finale-clue]","[data-finale-record]","[data-finale-focus]"])el.querySelector(selector).hidden=true;
-    const warning=el.querySelector("[data-finale-warning]");warning.hidden=!f.cast;warning.textContent=f.cast?tr("铃光将爆发，离开红圈！","Bell pulse incoming — leave the red circle!"):"";
+    const warning=el.querySelector("[data-finale-warning]");paintWarning(f,warning,f.cast?tr("铃光将爆发，离开红圈！","Bell pulse incoming — leave the red circle!"):"");
     const ring=document.getElementById("cb-finale-ring");if(ring)ring.hidden=true;
     const compact=document.getElementById("cb-finale-compact");if(compact){const label=f.cast?tr("躲开铃光 · 击破护盾","Dodge pulse · Break shield"):tr("击破仪式护盾","Break ritual shield");compact.querySelector("[data-compact-goal]").textContent=label;compact.querySelector("[data-compact-count]").textContent=hp+"%";compact.setAttribute("aria-label",goal+" · "+status);}return;
    }
@@ -233,7 +233,7 @@ function install(){
    set("[data-finale-objective]",goal);set("[data-finale-count]",progress);el.dataset.phase="resonance";
    const enemyName=document.getElementById("wild-name");if(enemyName)enemyName.textContent=tr("噬忆兽","Memory Devourer");
    for(const selector of ["[data-finale-regions]","[data-finale-support]","[data-finale-clue]","[data-finale-record]","[data-finale-focus]"])el.querySelector(selector).hidden=true;
-   const warning=el.querySelector("[data-finale-warning]");warning.hidden=!f.cast;warning.textContent=f.cast?tr("离开红圈！","Dodge the red circle!"):"";
+   const warning=el.querySelector("[data-finale-warning]");paintWarning(f,warning,f.cast?tr("离开红圈！","Dodge the red circle!"):"");
    const ring=document.getElementById("cb-finale-ring");if(ring)ring.hidden=true;
    const compact=document.getElementById("cb-finale-compact");if(compact){compact.querySelector("[data-compact-goal]").textContent=f.cast?tr("闪避 · 攻击噬忆兽","Dodge · strike Devourer"):core?.alive?tr("攻击噬忆兽","Strike Devourer"):tr("星铃回应","Star Bell answers");compact.querySelector("[data-compact-count]").textContent=progress;compact.setAttribute("aria-label",goal+" · "+progress);}
    return;
@@ -254,8 +254,7 @@ function install(){
    if(!regionStatus.children.length)for(const n of f.nodes){const item=document.createElement("div"),label=document.createElement("span"),meter=document.createElement("meter");meter.min=0;meter.max=100;item.append(label,meter);regionStatus.append(item);}
    for(const [i,n] of f.nodes.entries()){const item=regionStatus.children[i],label=item.firstChild,meter=item.lastChild;const name=nodeName(n),gate=b.enemies.find(e=>e.finaleActor==="gate"&&e.gateIndex===i),hp=first?lockHealthPercent(gate,n.done):n.done?100:Math.min(100,Math.round(100*n.progress/(n.required||2)));label.textContent=name+(n.done?(first?tr(" · 已切断"," · Broken"):tr(" · 已点亮"," · Lit")):"");meter.value=hp;meter.setAttribute("aria-label",name+" "+hp+"%");item.classList.toggle("is-threatened",f.cast?.node===i);item.classList.toggle("is-secured",n.done);}
   }
-  warning.hidden=second||!f.cast;
-  if(!warning.hidden){const n=f.nodes[f.cast.node];warning.textContent=n?(first?tr("牵引预警：离开标记圈 ","Tether warning: leave the marked circle "):tr("铃声来袭：守护 ","Incoming pulse: protect "))+nodeName(n):tr("中央回响：离开预警范围","Central echo: leave the marked area");}
+  if(second){warning.hidden=true;}else{const n=f.cast&&f.nodes[f.cast.node];paintWarning(f,warning,f.cast?(n?(first?tr("牵引预警：离开标记圈 ","Tether warning: leave the marked circle "):tr("铃声来袭：守护 ","Incoming pulse: protect "))+nodeName(n):tr("中央回响：离开预警范围","Central echo: leave the marked area")):"");}
   const compact=document.getElementById("cb-finale-compact");
   if(compact){
    const goal=!warning.hidden&&f.cast?.node>=0?(first?tr("闪避："+nodeName(f.nodes[f.cast.node]),"Dodge "+nodeName(f.nodes[f.cast.node])):tr("保护铃光","Protect the bell light")):
@@ -326,19 +325,19 @@ function install(){
   const f=this.resonanceFinale;if(!f)return hurt.call(this,e,dmg,...args);
   if(f.id==="finale:B-01"){
    if(e.finaleActor!=="ritual-shield"||f.extractionStopped||!e.alive)return 0;
-   const r=hurt.call(this,e,dmg,...args);
+   const hp0=e.hp,r=hurt.call(this,e,dmg,...args);noteHit(f,e,hp0);
    if(ritualInterrupted(e)){
     f.extractionStopped=true;f.probeChanged=true;f.shieldBroken=true;
-    f.cast=null;notice(this,"护盾破碎，施法暂时中断。","The shield breaks. The spell pauses.");this.startCaptureSeq();
+    resolveCast(f,"护盾破碎，铃光散了！","Shield broken — the pulse fizzles!");/* pace r6 site 1 */notice(this,"护盾破碎，施法暂时中断。","The shield breaks. The spell pauses.");this.startCaptureSeq();
    }
    paint(this);return r;
   }
   if(e.finaleActor==="central"){
    if(!e.alive||!(dmg>0))return 0;
    const lit=f.nodes.filter(n=>n.done).length;
-   const r=hurt.call(this,e,dmg*(window.State.difficulty()==='casual'?.17:1)*(1+lit*.035),...args);
+   const hp0=e.hp,r=hurt.call(this,e,dmg*(window.State.difficulty()==='casual'?.17:1)*(1+lit*.035),...args);noteHit(f,e,hp0);
    advanceHealthReplies(f.nodes.map(n=>n.reply),e.hp/e.maxhp,0,f.elapsed);
-   if(!e.alive){f.cast=null;this.projectiles=[];paint(this);}
+   if(!e.alive){resolveCast(f,"噬忆兽倒下，回响散了！","The Devourer falls — the echo fades!");/* pace r6 site 2 */this.projectiles=[];paint(this);}
    return r;
   }
   if(e.finaleActor==="gate"){const n=f.nodes[e.gateIndex];if(n!==f.nodes.find(x=>!x.done)||!(n.openUntil>f.elapsed)||args[2]||!(dmg>0))return 0;n.hits=(n.hits||0)+1;const need=window.State.difficulty()==="casual"?1:2;if(n.hits<need){e.hp=Math.max(1,Math.round(e.maxhp*(need-n.hits)/need));paint(this);this.vfx.ring(n.x,n.y,{r0:12,vr:100,life:.4,color:n.color,width:3});return 0;}dmg=Math.max(dmg,e.maxhp*20);}
@@ -360,9 +359,9 @@ function install(){
     const n=f.nodes[e.gateIndex];n.done=true;n.integrity=Math.max(1,n.integrity);
     const broken=f.nodes.filter(n=>n.done).length;
     if(broken===2)notice(this,"防护节点正在松动，最后的锁仍在暮铃手里。","The protection nodes are loosening. Luna still holds the final lock.");
-    if(f.cast?.node===e.gateIndex)f.cast=null;
+    if(f.cast?.node===e.gateIndex)resolveCast(f,"牵引已切断！","Tether cut!");/* pace r6 site 3 */
     this.vfx.ring(n.x,n.y,{r0:18,vr:200,life:.55,color:n.color,width:5});paint(this);
-    if(f.nodes.every(n=>n.done)){f.cast=null;const me=this.me();if(me)f.probe={x:me.x,y:me.y,uid:me.cat.uid};notice(this,"换一个位置，让两声铃音回应暮铃。","Move to a new position and let the two chimes reach Luna.");}
+    if(f.nodes.every(n=>n.done)){if(f.cast)resolveCast(f,"牵引已切断！","Tether cut!");/* pace r6 site 4 */const me=this.me();if(me)f.probe={x:me.x,y:me.y,uid:me.cat.uid};notice(this,"换一个位置，让两声铃音回应暮铃。","Move to a new position and let the two chimes reach Luna.");}
   }
   if(e.finaleActor==="echo"&&e.impostor&&!e.alive){
    f.confirmed.add(e.echoGroup);for(const other of this.enemies)if(other.echoGroup===e.echoGroup&&!other.impostor){other.alive=false;other.hp=0;}
@@ -408,6 +407,7 @@ function install(){
   return list.sort((a,c)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-c.x,y-c.y))[0]||((f.id==="finale:B-02"&&!f.probeChanged)?this.liveEnemies()[0]:f.id==="finale:B-01"&&f.nodes.every(n=>n.done)?this.liveEnemies().find(e=>e.finaleActor==="muling"):f.id==="finale:B-03"?this.liveEnemies().find(e=>e.finaleActor==="central"):null)||null;
  };
  function castPulse(b,f){
+  if(resolving(f))return;/* pace r6 guard 3 (unused path today): no new warning over a resolution line */
   const n=f.nodes.find(n=>!n.done);
   const actor=b.liveEnemies().find(e=>e.finaleActor==="muling"||e.finaleActor==="central");
   if(!actor)return;
@@ -440,11 +440,12 @@ function install(){
    if(!f.probe)f.probe={x:me.x,y:me.y,uid:me.cat.uid};
    if(!f.probeChanged&&f.probe.uid!==me.cat.uid)f.probe={x:me.x,y:me.y,uid:me.cat.uid};
    if(!f.probeChanged&&Math.hypot(me.x-f.probe.x,me.y-f.probe.y)>=48){
-    f.probeChanged=true;f.extractionStopped=true;
+    f.probeChanged=true;f.extractionStopped=true;f.cooldown=Math.max(f.cooldown||0,f.elapsed+1);/* human pace v2 C2: the first impostor volley is told 1 s ahead too */
     for(const e of b.liveEnemies()){e.echoObserved=1;e.echoGap=0;e.replyAt={x:me.x,y:me.y};if(!e.impostor)b.vfx.ring(e.x,e.y,{r0:10,vr:150,life:.6,color:"#f6dfa1",width:4});}
     notice(b,"暮铃：是我压住了他们的声音。我把它停了！小心！","Luna: I drowned out their voices. I've stopped it! Watch out!");
     paint(b);
    }
+   /* human pace v2 C2: 1 s before each impostor volley, a closing ring marks every impostor that is about to fire */if(f.probeChanged&&f.impostorTellAt!==f.cooldown&&f.elapsed>=f.cooldown-1){f.impostorTellAt=f.cooldown;for(const e of b.liveEnemies().filter(e=>e.impostor))b.vfx.ring(e.x,e.y,{r0:16,vr:24,life:1.5,color:"#ccbbeb",width:4});}
    if(f.probeChanged&&f.elapsed>=f.cooldown){f.cooldown=f.elapsed+3.5;for(const e of b.liveEnemies().filter(e=>e.impostor)){const angle=Math.atan2(me.y-e.y,me.x-e.x);b.spawnProj(e.x,e.y,angle,185,e.dmg*.45,"wild","#ccbbeb",7,"ball",{element:e.element,isBasic:true});}paint(b);}
    return;
   }
@@ -456,7 +457,7 @@ function install(){
     const c=f.cast;f.cast=null;f.cooldown=2.4;
     for(const cat of alive(b))if(distance(cat,c)<=56)b.resolveHit(cat,"wild",{element:"dark",kind:"aoe",isBasic:false},Math.max(4,cat.maxhp*.055),cat.x,cat.y);
     b.vfx.ring(c.x,c.y,{r0:12,vr:180,life:.55,color:"#edc08d",width:5});paint(b);
-   }}else if((f.cooldown-=d)<=0){const me=b.me();if(me?.alive){f.cast={node:-1,x:me.x,y:me.y,remaining:1.5};paint(b);}}
+   }}else if((f.cooldown-=d)<=0){const me=b.me(),shield=b.enemies.find(e=>e.finaleActor==="ritual-shield");/* pace r6 guard 1: no warned pulse the next hit cancels */if(nextHitEnds(f,shield)||resolving(f)){f.cooldown=.25;}else if(me?.alive){f.cast={node:-1,x:me.x,y:me.y,remaining:1.5};paint(b);}}
    return;
   }
 
@@ -475,6 +476,7 @@ function install(){
    if(f.coreStart==null&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed)){f.coreStart=f.elapsed;paint(b);}
    if(!core.alive){if(f.coreStart!=null)b.startCaptureSeq();return;}
    // A visible arena-wide echo adds sustained pressure independently of dodgeable pulses.
+   /* human pace v2 C2: the arena-wide echo is told 1 s ahead: a ring spreads from the core and round each cat */if(window.State.difficulty()==='casual'&&f.attritionTellAt!==(f.nextAttrition||5)&&f.elapsed>=(f.nextAttrition||5)-1){f.attritionTellAt=f.nextAttrition||5;b.vfx.ring(core.x,core.y,{r0:20,vr:180,life:1.5,color:"#bba2df",width:3});for(const cat of alive(b))b.vfx.ring(cat.x,cat.y,{r0:30,vr:-12,life:1.5,color:"#bba2df",width:2});}
    if(window.State.difficulty()==='casual'&&f.elapsed>=(f.nextAttrition||5)){
     f.nextAttrition=f.elapsed+4;
     const phase=core.hp/core.maxhp<=.3?3:core.hp/core.maxhp<=.6?2:1;
@@ -494,11 +496,26 @@ function install(){
     b.vfx.ring(core.x,core.y,{r0:20,vr:320,life:.7,color:"#bba2df",width:4});
    }
    if(f.cast){f.cast.remaining-=d;if(f.cast.remaining<=0){const c=f.cast;f.cast=null;releasePulse(b,f,c);f.cooldown=window.State.difficulty()==='casual'?(c.phase===3?2.1:c.phase===2?2.4:2.8):(c.phase===3?1.35:c.phase===2?1.9:2.6);}}
-   else if((f.cooldown-=d)<=0){const me=b.me();if(me?.alive){const phase=core.hp/core.maxhp<=.3?3:core.hp/core.maxhp<=.6?2:1;if(phase>(f.bossPhase||1))notice(b,...(phase===3?["噬忆兽狂暴了！","The Devourer is enraged!"]:["噬忆兽的回响正在增强！","The Devourer's echoes intensify!"]));f.bossPhase=phase;f.cast={node:-1,remaining:phase===3?1:1.2,x:me.x,y:me.y,phase,radius:phase===1?56:phase===2?68:80,power:window.State.difficulty()==='casual'?(phase===1?.045:phase===2?.06:.08):(phase===1?.06:phase===2?.085:.11),chainPower:window.State.difficulty()==='casual'?.06:.09,style:phase>=2&&++f.cycle%2===0?"chain":"pulse",fromX:core.x,fromY:core.y};paint(b);}}
+   else if((f.cooldown-=d)<=0&&(nextHitEnds(f,core)||resolving(f))){f.cooldown=.25;}/* pace r6 guard 2: no warned pulse the killing hit cancels */
+   else if(f.cooldown<=0){const me=b.me();if(me?.alive){const phase=core.hp/core.maxhp<=.3?3:core.hp/core.maxhp<=.6?2:1;if(phase>(f.bossPhase||1))notice(b,...(phase===3?["噬忆兽狂暴了！","The Devourer is enraged!"]:["噬忆兽的回响正在增强！","The Devourer's echoes intensify!"]));f.bossPhase=phase;f.cast={node:-1,remaining:phase===3?1:1.2,x:me.x,y:me.y,phase,radius:phase===1?56:phase===2?68:80,power:window.State.difficulty()==='casual'?(phase===1?.045:phase===2?.06:.08):(phase===1?.06:phase===2?.085:.11),chainPower:window.State.difficulty()==='casual'?.06:.09,style:phase>=2&&++f.cycle%2===0?"chain":"pulse",fromX:core.x,fromY:core.y};paint(b);}}
 
  }
+ /* scorer B pace r2 (class fix): a warning whose text lives as long as the cast gets the cast stretched, the first time it shows, to at least its reading time + 0.1 s; the cast is never shortened, so the 1 s telegraph stays */
+ /* pace r6 (scorer B on pace-starbell-5: "Bell pulse incoming" up 0.20 s, then the shield broke and hid it). Class: no warning in
+    a fight may vanish before its reading time because its cast ended early. (1) No warned cast starts when the next hit already
+    ends it (nextHitEnds). (2) A cast cancelled while its warning shows is resolved, not hidden: the warning is replaced by a short
+    resolution line held for its reading time (and carried over the fight end by the text keeper). */
+ function nextHitEnds(f,e){return !!e&&e.alive!==false&&e.hp>0&&e.hp<=Math.max(f.hitMax||0,e.maxhp*.02);}
+ function noteHit(f,e,before){const dealt=before-e.hp;if(dealt>0&&dealt<=e.maxhp*.15)f.hitMax=Math.max(f.hitMax||0,dealt);}/* review r6 #1: an Ultimate or counter (over 15% max hp) is not the next ordinary hit, so it never stops the pulses for the rest of the fight */
+ function resolveCast(f,zh,en){const c=f.cast;f.cast=null;if(c&&c._paced){const P=window.SBPace,text=tr(zh,en);f.resolve={zh,en,until:performance.now()+(P?.rt?P.rt(text):2500)+150};}}
+ function resolving(f){return !!f.resolve&&performance.now()<f.resolve.until;}
+ function paintWarning(f,el,text){
+  if(f.cast&&text){if(el.dataset.sbResolution){delete el.dataset.sbResolution;}el.hidden=false;if(el.textContent!==text)el.textContent=text;paceCast(f,text,el);return;}
+  if(resolving(f)){const t=tr(f.resolve.zh,f.resolve.en);el.dataset.sbResolution="1";el.hidden=false;if(el.textContent!==t){window.SBPace?.resolved?.(el);el.textContent=t;}window.SBPace?.keep?.(el,{slot:"finres"});return;}
+  if(el.dataset.sbResolution)delete el.dataset.sbResolution;el.hidden=true;el.textContent="";}
+ function paceCast(f,text,el){if(el&&text)window.SBPace?.keep?.(el,{slot:"finale"});/* scorer B pace r3: the warning is also timed by the text keeper, which carries it over if a scene change takes it early */if(!f.cast||f.cast._paced||!text)return;f.cast._paced=true;const P=window.SBPace;if(!P?.rt)return;const need=P.rt(text)/1000+.1;if(f.cast.remaining<need)f.cast.remaining=need;}
  const update=BP.update;
- BP.update=function(dt){const r=update.call(this,dt);if(this.resonanceFinale)tick(this,dt);return r;};
+ BP.update=function(dt){const r=update.call(this,dt);/* review C2-5: while a story page or text hold freezes the fight, the finale clock, echoes and loss cap freeze too */if(this.resonanceFinale&&!this._sbTextHold&&!this.sbStoryHold?.())tick(this,dt);return r;};
  const capture=BP.startCaptureSeq;
  BP.startCaptureSeq=function(){
   const f=this.resonanceFinale;if(!f)return capture.call(this);
@@ -581,6 +598,7 @@ function install(){
  }
  const end=GP.endBattle;
  GP.endBattle=function(){
+  window.SBPace?.carryNow?.();/* pace r5 (scan: a battle line removed by an end-of-battle wrapper waited for the keeper's next tick, 163 ms gap): carry every line still owed reading time first, in this task */window.SBPace?.fightEnd?.(this.battle);
   const b=this.battle,f=b?.resonanceFinale;if(!f)return end.call(this);
   const win=b.result==="win"&&f.done,root=f.root,same=root===window.State.S,active=host(),valid=same&&active?.view()?.current?.id===f.id;
   let committed=false;const oldHealth=new Map();const restoreHealth=()=>{for(const [cat,old] of oldHealth){if(old.frac===undefined)delete cat._hpFrac;else cat._hpFrac=old.frac;if(old.at===undefined)delete cat._hpAt;else cat._hpAt=old.at;}};

@@ -609,7 +609,7 @@ for (const lang of ['zh', 'en']) {
     check((d.vipMood.shyPips || 0) === 0, lang + ': supervisor 1: a Duo hit after the Ultimate is the KO, no pip (' + (d.vipMood.shyPips || 0) + ')'); }
 }
 { const bs = fs.readFileSync(root + 'battle.js', 'utf8'), g = fs.readFileSync(root + 'game.js', 'utf8'), v = fs.readFileSync(root + 'vip-befriend.js', 'utf8');
-  check(/if \(lessonPending && e\.hp - scaled < 1\) \{ this\._coachHeldAt = this\.t;/.test(bs) && /e\.swipeCd = e\.swipeCd > 0 \? Math\.min\(e\.swipeCd, \.65\) : \.65/.test(bs) && /this\.coach\.dodgeLesson&&heldLong/.test(bs) && /它还不服：躲开这一扑/.test(bs), 'C RETURN item 2: a held spirit makes the wild cat pounce at once and says why');
+  check(/if \(lessonPending && e\.hp - scaled < 1\) \{ this\._coachHeldAt = this\.t;/.test(bs) && /e\.swipeCd = e\.swipeCd > 0 \? Math\.min\(e\.swipeCd, \.95\) : \.95/.test(bs) && /this\.coach\.dodgeLesson&&heldLong/.test(bs) && /它还不服：躲开这一扑/.test(bs), 'C RETURN item 2: a held spirit makes the wild cat pounce at once and says why');
   check(/c\._stepT > \(c\.short \? 25 : 12\)/.test(bs), 'PA 22:44Z: every coach step still has its skip failsafe');
   check(/finish line starts, never only after it ends[\s\S]{0,200}manualTutorialSeen: true/.test(bs), 'b2-sloppy zh: the tutorial counts as seen when the finish line starts');
   check(/f === this\.me\(\) && \(!this\.coach\?\.short \|\| \(this\.enemies \|\| \[\]\)\.some\(e => this\.warnCue\(e, f\)\)\)\) this\._coachDodged = true/.test(bs), 'supervisor 3: the coach dodge counts only at a 「！」');
@@ -658,7 +658,7 @@ for (const lang of ['zh', 'en']) {
   r = run(0.6); check(r.texts.join() === ok, `${lang}: an earlier dodge at the 「！」 says ${ok} (${r.texts.join()})`);
   r = run(0.2, true, 0.2); check(r.texts.join() === best, `${lang}: a dodge in a telegraph's last 0.25 s says ${best} (${r.texts.join()})`);
   r = run(0.2, false); check(!r.texts.length, `${lang}: no 「！」 (cat out of reach): no word (${r.texts.join()})`);
-  r = run(0.9); check(!r.texts.length, `${lang}: no 「！」 yet (swipe 0.9 s away): no word (${r.texts.join()})`);
+  r = run(1.2); check(!r.texts.length, `${lang}: no 「！」 yet (swipe 1.2 s away; the 「！」 is the last 1.0 s, human pace C2): no word (${r.texts.join()})`);
   check(r.fish === 0, `${lang}: the words pay nothing (fish ${r.fish})`);
 }
 console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP fish-loop checks passed');

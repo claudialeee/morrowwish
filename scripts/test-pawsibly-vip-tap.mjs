@@ -22,7 +22,7 @@ function boot({seed={act:{tut:1}},lang='en',tall=false,measure=false,lessons=tru
  const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element(id));return nodes.get(id)},createElement:element,createTextNode:t=>({textContent:t}),querySelector:()=>null,querySelectorAll:()=>[],documentElement:element('html')};
  const window={MorrowwishI18n:{get:()=>lang},arcadeMetric:nop,innerWidth:tall?390:0,innerHeight:tall?844:0,addEventListener(n,h){listeners[n]=h}};
  let frames=0;
- vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:{language:'en-US'},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
+ vm.runInNewContext(source,{PAWSIBLY_PACE:Number(process.env.PAWSIBLY_PACE||1),PAWSIBLY_PEN_WARN:Number(process.env.PAWSIBLY_PEN_WARN||0)/* logic checks at pace 1; test-pawsibly-vip-pace.mjs checks the shipped pace */,window,document,performance:{now:()=>1000},navigator:{language:'en-US'},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
   localStorage:{getItem:k=>saved[k]??null,setItem:(k,v)=>saved[k]=v,removeItem:k=>delete saved[k]},
   requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:()=>1,clearTimeout:nop},{timeout:2500});
  const test=window.__PAWSIBLY_TEST__;test.cfg.windup=0;if(lessons&&test.stage===0&&test.cfg.fishOnly){test.cfg.fishOnly=false;test.cfg.noGuard=false;test.reset()}
@@ -384,7 +384,7 @@ check('F1 (plan rev 3): the x6 fish says "Lure the owner first" on the fish and 
 check('F3 (plan rev 3): the first time ever a route shows stripes, one line says what they mean; never again after',()=>{
  for(const lang of ['en','zh']){const g=boot({lang}),s=g.s(),X=g.test.strings[lang];assert.equal(X.hatchSee,lang==='en'?'Stripes: the owner looks here soon':'斜纹 = 主人马上会看这里');
   place(g,1.5,6.5);pin(g,8.5,6.5,180);g.tap(5.5,6.5);assert.equal(g.test.hold(),true,'scenario: a risky route');assert.ok(g.test.walk().risky.some(Boolean),'it has stripes');g.test.step(.05);
-  assert.equal(g.test.coach(),X.hatchSee+'\n'+X.riskyTap,lang+': the stripe line, with the risky line at once (fresh player: no wait)');g.test.step(2.6);assert.equal(g.test.coach(),X.riskyTap,lang+': then the risky line');
+  assert.equal(g.test.coach(),X.hatchSee+'\n'+X.riskyTap,lang+': the stripe line, with the risky line at once (fresh player: no wait)');g.test.step(6.5);assert.equal(g.test.coach(),X.hatchSee+'\n'+X.riskyTap,lang+': C1 (pace spec v2): the stripe line stays while the walk is held, the decision still open');
   assert.ok(lang==='en'?X.hatchSee.split(/\s+/).length<=8:[...X.hatchSee].filter(ch=>/\p{Script=Han}/u.test(ch)).length<=12,'short');
   const g2=boot({lang,seed:JSON.parse(g.saved?.[SAVE]||'null')||{act:{tut:1,hatchSeen:1}}}),s2=g2.s();place(g2,1.5,6.5);pin(g2,8.5,6.5,180);g2.tap(5.5,6.5);g2.test.step(.05);
   assert.equal(g2.test.coach(),X.riskyTap,lang+': once only')}
@@ -394,7 +394,8 @@ check('F5 (plan rev 3): one floating pop at a time (the next waits its turn), an
  const g=boot(),s=g.s(),t=g.test;s.started=true;s.played=10;const texts=['+150','Lured!','Phew!'];t.pop(2.5,2.5,texts[0]);t.pop(6.5,3.5,texts[1]);t.pop(4.5,5.5,texts[2]);
  const shown=()=>{g.fonts.length=0;t.draw(2000);return g.fonts.map(f=>f[0]).filter(x=>texts.includes(x))};
  assert.equal(shown().join(),'+150','only the first pop floats');t.step(.6);assert.equal(shown().join(),'+150','still one');
- let seen=[];for(let i=0;i<240;i++){t.step(1/60);const n=shown();assert.ok(n.length<=1,'never two at once: '+n);if(n[0]&&seen.at(-1)!==n[0])seen.push(n[0])}assert.equal(seen.join(),texts.join(),'each one in turn');assert.equal(s.pops.length,0,'all done');
+ let seen=[],on={};for(let i=0;i<600;i++){t.step(1/60);const n=shown();assert.ok(n.length<=1,'never two at once: '+n);if(n[0]){on[n[0]]=(on[n[0]]||0)+1/60;if(seen.at(-1)!==n[0])seen.push(n[0])}}assert.equal(seen.join(),texts.join(),'each one in turn');assert.equal(s.pops.length,0,'all done');
+ assert.ok(on['Lured!']>=2.5-1/30&&on['Phew!']>=2.5-1/30,'A3 (pace spec): a word pop shows at least 2.5 s: '+JSON.stringify(on));assert.ok(on['+150']<1.5,'a score number stays short');
  t.pop(2.5,2.5,'+150');const red=t.strings.en.star3Lost;t.pop(4.5,4.5,red,'#ae3e60');assert.equal(s.pops[0].text,red,'a warning goes first (H1)');s.pops.length=0;
  const gd=s.guard;t.pop(gd.x,gd.y,'+900');assert.ok(s.pops.at(-1).k>=1,'by the x6 fish the pop is lifted over its label');
 });

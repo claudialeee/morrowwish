@@ -1807,12 +1807,27 @@ function showCard(b,opts={}){
  // A backdrop takes every tap while the card is up, so no tap under it starts a fight. (The map itself only pauses
  // for #panel; calm() and flush() wait for the cat to stand still before a card shows.)
  const bd=document.createElement('div');bd.className='cbs-backdrop';bd.appendChild(el);
+ // r20: the one exit. A card that comes due while a line is being read (or in a fight, or under a panel) is held
+ // hidden; the tick shows it once that line has had its reading time, and its tap guard starts then.
+ bd.hidden=cardBlocked(true);bd._shownAt=bd.hidden?0:Date.now();
  (document.getElementById('stage')||document.body).appendChild(bd);
- el.querySelector('.cbs-ok')?.addEventListener('click',()=>{closeCard();opts.done?.();});
- el.querySelectorAll('[data-pick]').forEach(btn=>btn.addEventListener('click',()=>{closeCard();opts.done?.(btn.dataset.pick);}));
+ // Human pace A2: a tap in the first 0.5 s after the card shows does not close it (a tap meant for the game).
+ // C4: on a card with one Continue button, a tap anywhere on the card or its backdrop continues (no extra confirm);
+ // a card with a choice waits for a choice button.
+ const early=()=>!bd._shownAt||Date.now()-bd._shownAt<CARD_GUARD_MS;
+ const ok=()=>{if(early()||card!==bd)return;closeCard();opts.done?.();};
+ el.querySelector('.cbs-ok')?.addEventListener('click',e=>{e.stopPropagation();ok();});
+ if(!opts.choice)bd.addEventListener('click',ok);
+ el.querySelectorAll('[data-pick]').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();if(early()||card!==bd)return;closeCard();opts.done?.(btn.dataset.pick);}));
  card=bd;
 }
-function closeCard(){card?.remove();card=null;}
+// Human pace A2/A5: the tap guard on a new card, and the quiet gap after a card or result panel closes before the next card.
+const CARD_GUARD_MS=500,CARD_GAP_MS=600;let lastClose=0;
+// r20: a story card is held while a fight runs, a panel or the befriend card is open, or (for a card not yet shown) a
+// timed line is being read. A card already on screen is never hidden by a new line (toasts queue while it is up).
+const lineRead=()=>!!window.Game?.lineBeingRead?.();
+function cardBlocked(notShown){const g=game();return !!(g&&(g.scene==='battle'||g.battle))||!!document.querySelector('#panel.open,#cb-befriend')||(!!notShown&&lineRead());}
+function closeCard(){if(card)lastClose=Date.now();card?.remove();card=null;}
 function chapterName(ch){const c=TEXT.chapters.find(x=>x.id===ch);return c?L(c).name:'';}
 // The card for a beat after the save's own variants (key cat already home, the chapter-2 slip in chapter 4).
 function beatFor(id){
@@ -1827,6 +1842,7 @@ function beatFor(id){
  return beat;
 }
 function showPlay(){const v=V();if(!v||!TEXT.play||v.seen.c1_play||!v.playDue)return false;
+ if(lineRead())return false;   // r15/r20: the calm tick shows it once the line is read
  v.seen.c1_play=Date.now();delete v.playDue;save();
  showCard(TEXT.play,{id:'c1_play',chapter:en()?'Tips':'提示',done:()=>{save();refreshAll();}});return true;}
 function playBeat(id){
@@ -1843,7 +1859,7 @@ function playBeat(id){
   if(isLast){v.choice=pick==='a'?'corinne':'yard';endingCheck(true);}
   save();refreshAll();
   // First-play steer (PA 12-24): the title's four gameplay lines move to right after fight 1, each glossed (纽带, 觉醒, 工坊).
-  if(id==='c1_note')showPlay();
+  if(id==='c1_note')setTimeout(showPlay,CARD_GAP_MS+50);   // A5: 0.6 s of quiet before the Tips card
  }});
  save();
 }
@@ -1879,7 +1895,11 @@ function letterState(){
  const done=!!def&&(def.kind==='fight'?battles()>l.start.battles:(S().catchCount|0)>l.start.catch);
  return {idx,def,done,claimed:!!l.claimed,all};
 }
+// Scorer B at aa40dfaba (zh 390 late run: a letter opened from the Story panel during a fight was hidden after 0.2-0.67 s,
+// because a card never shows over a fight, A4): the letter button is not offered while a fight runs.
+function inFight(){const g=game();return !!(g&&(g.battle||g.scene==='battle'));}
 function claimLetter(){
+ if(inFight())return;
  const st=letterState();if(!st||!st.def||!st.done||st.claimed)return;
  const v=V();v.letters.claimed=true;const s=S();s.fish=(s.fish|0)+LETTER_FISH;
  const t=L(st.def);
@@ -1957,7 +1977,7 @@ function openStory(){
   return '<li class="'+(done?'done':open?'now':'locked')+'"><b>'+st+' '+esc(L(c).name)+'</b><span>'+(open||n===cur?esc(L(c).want):(E?'Locked: finish the chapter before it':'未解锁：先读完上一章'))+'</span></li>';}).join('');
  const ends=['B','A','C'].map(e=>{const got=v.endings?.[e];return '<li class="'+(got?'done':'locked')+'"><b>'+(got?'✓ '+esc(L(TEXT.endings[e]).title):'🔒 ？？？')+'</b></li>';}).join('');
  const st=letterState();
- const letter=st?.all?'<p>'+esc(letterLine())+'</p>':'<p>'+esc(letterLine())+'</p>'+(st?.done&&!st.claimed?'<button type="button" class="btn gold" id="cbs-open-letter">'+(E?'Open today\'s letter 🐠+'+LETTER_FISH:'拆开今天的信 🐠+'+LETTER_FISH)+'</button>':'');
+ const letter=st?.all?'<p>'+esc(letterLine())+'</p>':'<p>'+esc(letterLine())+'</p>'+(st?.done&&!st.claimed&&!inFight()?'<button type="button" class="btn gold" id="cbs-open-letter">'+(E?'Open today\'s letter 🐠+'+LETTER_FISH:'拆开今天的信 🐠+'+LETTER_FISH)+'</button>':'');
  UI.panel('<span class="card-close">×</span><h2>📖 '+(E?'Story':'故事')+' <span class="tiny">VIP</span></h2>'+
   '<p class="sub">'+(E?'Cats in the yard: <b>'+k+'/'+GOAL+'</b> by mid-autumn, or the yard is sold. Kittens born in the warm nest count too.':'院里的猫：<b>'+k+'/'+GOAL+'</b> 种。中秋前住不满，院子就要卖掉。暖窝里生的小猫也算。')+'</p>'+
   '<section class="cbs-letters"><h3>'+(E?'Grandma\'s letters':'外婆的信')+' <span class="tiny">'+Math.min(TEXT.letters.length,(v.letters.opened|0)+(v.letters.claimed?1:0))+'/'+TEXT.letters.length+'</span></h3>'+letter+'</section>'+
@@ -1966,7 +1986,7 @@ function openStory(){
     return '<li class="'+(got?'done':'locked')+'"><b>'+(got?'✓ '+esc(L(TEXT.lore[r]).title):'🔒 '+esc(place)+(E?': find the glowing ✨ thing on its map':'：去它的地图上找发光的 ✨'))+'</b></li>';}).join('')+'</ul></section>'+
   '<section class="cbs-chapters"><h3>'+(E?'Chapters':'章节')+'</h3><ol>'+rows+'</ol></section>'+
   '<section class="cbs-endings"><h3>'+(E?'Endings':'结局')+'</h3><ul>'+ends+'</ul></section>');
- document.getElementById('cbs-open-letter')?.addEventListener('click',()=>{UI.closeAll?.();claimLetter();});
+ document.getElementById('cbs-open-letter')?.addEventListener('click',()=>{if(inFight())return;UI.closeAll?.();claimLetter();});
 }
 function save(){if(!window.__CAT_BOND_STARTED__)return;try{window.State?.save?.();}catch(e){}}
 function refreshAll(){try{titleBlock();pill();}catch(e){}}
@@ -1986,7 +2006,7 @@ function hintFor(ch,i){let h=TEXT.hints[ch][i];const k=keyNew(ch)&&TEXT.hintFoun
  const swap=(b,kk)=>({...b,...(kk.title?{title:kk.title}:{}),...(kk.next?{next:kk.next}:{}),lines:b.lines.map((l,j)=>kk.lines&&kk.lines[j]?{...l,text:kk.lines[j]}:l)});
  return {...h,zh:swap(h.zh,k.zh),en:swap(h.en,k.en)};}
 function showHint(ch,i,chain){const v=V(),k=ch+'_'+i;v.hint=v.hint||{};v.hint[k]=Date.now();
- showCard(hintFor(ch,i),{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();if(chain){flushPos=null;flush();}}});save();}
+ showCard(hintFor(ch,i),{id:'hint_'+k,chapter:chapterName(ch),done:()=>{save();refreshAll();if(chain)setTimeout(()=>{flushPos=null;flush();},CARD_GAP_MS+50);}});save();}
 // A chapter that ends before its clue cards were seen (the key cat befriended right after the reveal) plays the unseen
 // clue cards first, one per card, then the end card. The key cat is never held back, so no chapter can stall.
 function cluesFirst(id){
@@ -2027,8 +2047,8 @@ function tick(){
   if(rid){const want=wantCat(rid);if(want)try{window.WorldMap?.ensureStoryCat?.(want);}catch(e){}
    if(cuedAt!==rid&&!card&&cueLore(rid)&&!document.querySelector('#panel.open,#cb-befriend')){cuedAt=rid;g.toast?.({zh:'✨ 这里有个发光的东西：走过去捡起来，看看外婆藏了什么。',en:'✨ Something here is glowing: walk over and pick it up to find Grandma\'s secret.'});}}
  }else if(g&&g.scene==='yard')cuedAt=null;
- if(card){card.hidden=!!(g&&(g.scene==='battle'||g.battle))||!!document.querySelector('#panel.open,#cb-befriend');return;}
- if(!calm()){calmFor=0;return;}
+ if(card){const hide=cardBlocked(card.hidden);if(card.hidden&&!hide)card._shownAt=Date.now();card.hidden=hide;return;}   // r20: a held card comes back only once no line is being read
+ if(!calm()||lineRead()){calmFor=0;return;}   // r15/r20: a line being read is not calm (Tips opened over 开始探索)
  calmFor+=dt;if(calmFor<1.2)return;
  if(showPlay()){calmFor=0;return;}
  if(endingCheck(false))return;
@@ -2044,8 +2064,10 @@ let flushPos=null;
 const mapPos=()=>{const g=game(),w=g&&g.scene==='map'&&window.WorldMap?.view;return w?{x:w.px,y:w.py}:null;};
 function flush(){
  const g=game(),v=V();if(!g||!v||card||document.hidden||g.battle||(g.scene!=='yard'&&g.scene!=='map'))return null;
+ if(Date.now()-lastClose<CARD_GAP_MS)return null;   // A5: at least 0.6 s of quiet after a card or result closes
  const intro=document.getElementById('intro');if(intro&&!intro.classList.contains('hide'))return null;
  if(document.querySelector('#panel.open,#cb-befriend'))return null;
+ if(lineRead())return null;   // r13/r20: never over a line being read
  // Supervisor (story-6 r2): never show a card mid-walk, the walk can end in an encounter under the card (calm()'s rule).
  if(g.scene==='map'){const w=window.WorldMap?.view;if(!w||w.target)return null;
   const moved=flushPos&&Math.hypot(w.px-flushPos.x,w.py-flushPos.y)>0.5;flushPos={x:w.px,y:w.py};if(moved)return null;}
@@ -2063,8 +2085,11 @@ function watchResult(){
  let result=false;
  const tryFlush=last=>{if(!result||panel.classList.contains('open'))return;const r=flush();if(r===true||(last&&r===false))result=false;};
  let wasOpen=false;
- new MutationObserver(()=>{if(panel.classList.contains('open')){wasOpen=true;if(panel.querySelector('#cr-ok,#battle-recovery-ok'))result=true;}
-  else if(wasOpen){wasOpen=false;if(!result)return;flushPos=mapPos();tryFlush(false);if(result){setTimeout(()=>tryFlush(false),400);setTimeout(()=>tryFlush(false),1200);setTimeout(()=>tryFlush(true),2500);}}})
+ // Human pace A2: a result card's buttons ignore taps in its first 0.5 s (the last battle tap must not close it unread).
+ let resBtn=null,resAt=0;
+ panel.addEventListener('click',e=>{if(Date.now()-resAt<CARD_GUARD_MS&&e.target?.closest?.('button')){e.preventDefault();e.stopImmediatePropagation();}},true);
+ new MutationObserver(()=>{if(panel.classList.contains('open')){wasOpen=true;const rb=panel.querySelector('#cr-ok,#battle-recovery-ok');if(rb){result=true;if(rb!==resBtn){resBtn=rb;resAt=Date.now();}}}
+  else if(wasOpen){wasOpen=false;lastClose=Date.now();if(!result)return;flushPos=mapPos();if(result){setTimeout(()=>tryFlush(false),CARD_GAP_MS+50);setTimeout(()=>tryFlush(false),1200);setTimeout(()=>tryFlush(true),2500);}}})
   .observe(panel,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
 }
 const style=document.createElement('style');

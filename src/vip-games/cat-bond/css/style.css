@@ -1614,6 +1614,7 @@ html[data-mw-fullscreen-game="cat-bond"] #stage #battle-ui #ult-wrap{
 }
 
 
+#stage:has(#battle-ui.on) #toasts > .toast{flex-shrink:0}   /* r9 review: a second line gets its own row, never a squeezed one */
 /* Combat text is an unobtrusive SINGLE-LINE ticker beneath the top HUD,
    never a stack of skill labels hiding cats, enemy HP, or touch controls. */
 #stage:has(#battle-ui.on) #toasts{
@@ -5187,7 +5188,7 @@ h2 .cb-ico-named{width:1.1em;height:1.1em}
 #panel .card.prep-first .prep-mode-line{display:none}
 /* VIP cb-8 (GAMEPLAY-PLAN addendum cb-8, lines 1, 2, 4, 6, 8): the fish chip, the price chips, the steer line, the encounter-1
    lit approach, and phone fit. No toast shows while the befriend card is open. */
-body.cb-befriend-open #toasts{visibility:hidden}
+body.cb-befriend-open #toasts .toast:not(.cb-live){visibility:hidden}   /* r9: a line still being read stays until read (PA ruling 12-25); new lines wait in the queue */
 #battle-fish{transition:opacity .2s;position:absolute;left:84px;top:calc(100% + 6px);height:44px;min-width:64px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 12px;border-radius:22px;background:#fffaf0f2;border:2px solid #e3cbb8;box-shadow:0 2px 8px #3b28461f;color:#4a3c52;font:850 17px system-ui,sans-serif;pointer-events:none;z-index:5}
 #battle-fish .bf-ico{font-size:19px}
 #battle-fish.is-pop{animation:bf-pop .5s ease-out}
@@ -5263,8 +5264,8 @@ html[lang^="zh"] #battle-ui .move.is-new::after{content:'新'}
 #panel>.card.cr-split>.cr-body{padding-bottom:14px;-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}
 /* day7 hard bar B (at most 2 instruction texts while playing): a battle notice takes the steer line's place, and the
    befriend card is the only text while it is open. */
-body:has(#toasts .toast-battle) #battle-steer{visibility:hidden}
-body:has(#cb-befriend) #battle-steer,body:has(#cb-befriend) #battle-coach-card,body:has(#cb-befriend) #toasts .toast-battle{visibility:hidden}
+body:has(#toasts .toast-battle) #battle-steer:not(.bs-reading):not(.cb-live),#battle-steer.bs-covered:not(.cb-live){visibility:hidden}   /* the steer keeps its reading time first (vip-befriend .bs-reading); covered while notices wait */
+body:has(#cb-befriend) #battle-steer:not(.cb-live),body:has(#cb-befriend) #battle-coach-card:not(.cb-live),body:has(#cb-befriend) #toasts .toast-battle:not(.cb-live){visibility:hidden}   /* r9: the card waits for a line still being read */
 /* C RETURN c5a5e4dd item 1 (PA list): fight 1 teaches attack only. 毛球出击, the two skills, the Ultimate button and its
    meter are hidden (not dimmed); holding the right side (touch) or left-click attacks. Grid cells are kept, so Lock and
    Dodge do not move. */
@@ -5293,7 +5294,7 @@ html.cb-no-dodge #battle-ui .move-bar>#mv-dodge,html.cb-no-dodge #mv-dodge{visib
 #panel>.card.cr-split.cr-tighter .cr-sil-row{display:none}
 #panel>.card.cr-split.cr-tightest #cr{width:88px!important;height:66px!important}
 #panel>.card.cr-split.cr-tightest h2{margin:2px 0!important;font-size:19px}
-#panel>.card.cr-split.cr-tightest .cr-dex>small{display:none}
+#panel>.card.cr-split.cr-nodex .cr-dex>small{display:none}
 #panel>.card.cr-split.cr-tightest>.card-toast{margin:0 0 4px;padding:4px 10px;font-size:12px}
 #panel>.card.cr-split.cr-tightest .duo-unlock p,#panel>.card.cr-split.cr-tightest .first-adventure-tip{margin:3px 0;font-size:12px;line-height:1.35}
 /* Still too tall (very short phones): a soft fade and a small bouncing chevron at the body's foot say "scroll". */
@@ -5338,4 +5339,62 @@ html.cb-no-dodge #battle-ui .move-bar>#mv-dodge,html.cb-no-dodge #mv-dodge{visib
  html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-name{font-size:11.5px!important;line-height:1.08!important}
  html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-icon{font-size:20px!important}
  html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-k{font-size:10px!important}
+}
+/* Tablet icons (PA 12-24, release-23 leftover): at 768-1024 px wide the skill icons drew at ~23 px, too small to aim a
+   finger at. Every icon gets a 40x40 box (glyph 34 px, the same emoji/glyph art) in a taller cell; names keep 11.5 px.
+   Touch tablets up to 1100 px wide only (the 6d 1280 grid, phones and the cb-cg portal are unchanged); a mouse window of
+   the same width gets the same 40 px icons in its one-row bar. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:701px) and (max-width:1100px),(pointer:coarse) and (orientation:landscape) and (min-height:531px) and (max-width:1100px){
+ html:not(.cb-cg) #stage #battle-ui .move-bar{grid-template-rows:repeat(2,92px)!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move{height:92px!important;min-height:92px!important;padding:3px 3px!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-icon{display:flex!important;align-items:center;justify-content:center;width:40px!important;height:40px!important;font-size:34px!important;line-height:1!important;flex:none;margin-left:auto!important;margin-right:auto!important}
+}
+@media (min-width:701px) and (max-width:1100px) and (min-height:531px) and (pointer:fine){
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move{height:auto!important;min-height:62px}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-icon{display:flex!important;align-items:center;justify-content:center;width:40px!important;height:40px!important;font-size:34px!important;line-height:1!important;flex:none;margin-left:auto!important;margin-right:auto!important}
+}
+/* Touch battle header (PA 12-24 acceptance: every battle control tappable): Controls, Manual/Auto and Retreat measured
+   30-76 x 31 px at 320-1280 touch. On a touch screen each is at least 40x40; text and icons unchanged. */
+@media (pointer:coarse){
+ html:not(.cb-cg) #stage #battle-ui #battle-help-toggle,html:not(.cb-cg) #stage #battle-ui #btn-auto,html:not(.cb-cg) #stage #battle-ui #btn-flee{min-height:40px!important;min-width:40px!important;max-height:none!important;height:auto!important}
+}
+/* Phone skill names (PA ruling 12-25 00:01Z on scorer C's NOT SHIP): portrait phones drew names at 8.5-9.6 px in 52 px
+   cells. Three cells per row left 54-70 px for a name, and a one-word name (Photosynthesis is 80 px at 11 px) is never
+   split, so it still shrank below 11 px. Portrait phones now use two columns and three rows: q e / lock basic / dodge ult,
+   cells up to 104 px wide (88 px at 320) and still right of the joystick, so every name is at least 11 px on one or two
+   lines under its icon. Lock's "Next" line is 11 px too. */
+@media(max-width:700px) and (pointer:coarse) and (orientation:portrait){
+ html:not(.cb-cg) #stage #battle-ui .move-bar{grid-template-columns:repeat(2,min(104px,calc((100vw - 145px) / 2)))!important;grid-template-rows:repeat(3,52px)!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move{width:100%!important;height:52px!important;min-width:0!important;min-height:52px!important;padding:3px 2px!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-name{font-size:11px!important;line-height:1.18!important;letter-spacing:-.02em;max-height:none!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-icon{font-size:16px!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar #mv-lock .mv-k{font-size:11px!important;line-height:1.1!important}
+ /* zh 锁定 (scorer C at cfb481ccf: 10 px at 320/360/390): the Chinese fallback font makes the name's line box taller
+    than line-height, the flex column squeezed the name, and fitSkillNames stepped it down. Lock's two short lines keep
+    their full height (no squeeze, no clip) and its icon line is 2 px shorter, so both fit the 52 px cell at 11 px. */
+ html:not(.cb-cg) #stage #battle-ui .move-bar #mv-lock .mv-name,html:not(.cb-cg) #stage #battle-ui .move-bar #mv-lock .mv-k{flex:0 0 auto!important;overflow:visible!important;-webkit-line-clamp:unset!important;display:block!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar #mv-lock .mv-icon{font-size:14px!important;line-height:1!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar #mv-q{grid-column:1!important;grid-row:1!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar #mv-e{grid-column:2!important;grid-row:1!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar #mv-lock{grid-column:1!important;grid-row:2!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar #mv-basic{grid-column:2!important;grid-row:2!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar #mv-dodge{grid-column:1!important;grid-row:3!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar #ult-btn{grid-column:2!important;grid-row:3!important}
+}
+/* 360 px and under: 4 px more per cell and 1 px side padding, so a one-word name (Photosynthesis) fits at 11 px at 320
+   (ti3 on 6aedf3e91 measured 10.5 px in an 82 px name box); the grid still starts 2 px right of the joystick. */
+@media(max-width:360px) and (pointer:coarse) and (orientation:portrait){
+ html:not(.cb-cg) #stage #battle-ui .move-bar{grid-template-columns:repeat(2,calc((100vw - 139px) / 2))!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move{padding:3px 1px!important}
+ html:not(.cb-cg) #stage #battle-ui .move-bar .move .mv-name{letter-spacing:-.03em}
+}
+/* "Ready to fight?" help card (scorer C at 72a0f81d0): the x was 32x32 and "practice controls first" 28 px tall; at 320
+   the x sat over the header Retreat. Both are at least 40 px at every width, and on phones the card starts below the
+   battle header (the x can no longer cover Retreat). */
+html:not(.cb-cg) #stage #battle-ui #battle-help-close{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;top:4px!important;right:4px!important}
+html:not(.cb-cg) #stage #battle-ui #battle-tutorial-practice{min-height:40px!important;padding-top:10px!important;padding-bottom:10px!important}
+html:not(.cb-cg) #stage #battle-ui .battle-help-content h3{padding-right:42px!important}
+@media(max-width:700px) and (orientation:portrait){
+ html:not(.cb-cg) #stage #battle-ui .battle-help-sheet{padding-top:calc(env(safe-area-inset-top,0px) + 104px)!important;align-items:flex-start!important}
+ html:not(.cb-cg) #stage #battle-ui .battle-help-content{max-height:calc(100% - 4px)!important}
 }

@@ -26,7 +26,7 @@ function boot({tutorial=false,windup=false,rules='base',seed=null,lang='en',widt
  let current=lang;const i18n={get:()=>current,set:l=>{current=l;i18n.setTo=l}};
  const window={MorrowwishI18n:i18n,arcadeMetric:(name,payload)=>metrics.push([name,payload]),innerWidth:width,innerHeight:height,addEventListener(name,handler){listeners[name]=handler}};
  let frames=0;
- vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:{language:navLang},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
+ vm.runInNewContext(source,{PAWSIBLY_PACE:Number(process.env.PAWSIBLY_PACE||1),PAWSIBLY_PEN_WARN:Number(process.env.PAWSIBLY_PEN_WARN||0)/* logic checks at pace 1; test-pawsibly-vip-pace.mjs checks the shipped pace */,window,document,performance:{now:()=>1000},navigator:{language:navLang},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
   localStorage:{getItem:key=>saved[key]??null,setItem:(key,value)=>saved[key]=value,removeItem:key=>delete saved[key]},
   requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:(fn,ms)=>timers.push({fn,ms}),clearTimeout:nop},{timeout:2500});
  const test=window.__PAWSIBLY_TEST__;if(rules==='base'&&test.stage<=1){Object.assign(test.cfg,BASE_RULES);if(test.stage===0)test.reset()}if(!tutorial)test.skipTutorial();if(!windup)test.cfg.windup=0;
@@ -308,7 +308,7 @@ check('the goal is on screen in the opening, with the controls (first room) or t
  start(h);h.test.step(.1);assert.equal(c2.textContent,h.test.strings.en.intro_noise,'the room\'s new rule comes at the first move, alone in the row');
  {const q=boot({rules:'room',seed:{act:{unlocked:7,stage:3,turnSeen:1}}});q.test.step(.1);assert.equal(q.nodes.get('coach').textContent,q.test.strings.en.intro_caught,'room 4: its one new rule (being caught)')}
  {const q=bootStage(4,{rules:'room'});start(q);q.test.step(.1);assert.equal(q.test.coach().split('\n')[0],q.test.strings.en.intro_evidence,'the evidence rule is taught where it starts (room 5)')}
- h.test.step(6.5);assert.equal(h.el('todo').hidden,false,'then the to-do strip alone');assert.equal(c2.hidden,true);
+ h.test.step(6.5);assert.equal(c2.textContent,h.test.strings.en.intro_noise,'C1 (pace spec v2): the rule stays past 6 s until the player has crashed something');h.s().broken=1;h.test.step(.1);assert.equal(h.el('todo').hidden,false,'then the to-do strip alone');assert.equal(c2.hidden,true);
  const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/^Room 6 · Arms full: the basket blocks half their view$/);
 });
 

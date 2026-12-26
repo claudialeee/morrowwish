@@ -32,8 +32,8 @@ html.pi-tall .act-field canvas{aspect-ratio:588/840}
 .act-coach{flex:1;min-width:0;min-height:44px;margin:0;display:flex;align-items:center;background:#48364e;color:#fff;border-radius:14px;padding:4px 12px;font:900 14px/1.22 Nunito,system-ui,sans-serif;pointer-events:none}
 .act-coach.prompt{font-size:16px;background:#7a4b8c;box-shadow:0 0 0 3px #ffcf4d88}
 .act-freeze{flex:none;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:72px;height:56px;border:0;border-radius:16px;background:#f68d99;color:#fff;font:900 14px/1 Nunito,system-ui,sans-serif;box-shadow:0 4px 0 #de728a;touch-action:manipulation}
-.act-freeze:disabled{background:#f1e4ea;color:#ae94a6;box-shadow:0 4px 0 #e4d3dc}
-.act-freeze:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #de728a}
+.act-freeze:disabled,.act-freeze.idle{background:#f1e4ea;color:#ae94a6;box-shadow:0 4px 0 #e4d3dc}
+.act-freeze:active:not(:disabled):not(.idle){transform:translateY(3px);box-shadow:0 1px 0 #de728a}
 .act-freeze.glow{animation:pi-freeze-glow .7s ease-in-out infinite alternate}
 @keyframes pi-freeze-glow{from{box-shadow:0 4px 0 #de728a,0 0 0 0 #ffcf4d}to{box-shadow:0 4px 0 #de728a,0 0 0 6px #ffcf4dcc}}
 /* The play-music prompt lives in the menu (change 11): any first tap starts the music anyway (cat-music.js). */

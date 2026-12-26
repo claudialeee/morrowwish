@@ -1,6 +1,7 @@
 import {campaign} from "./campaign.mjs?v=vip-story-45";
 import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-45";
-import {mountResonanceCinematics,starfallReleaseReady,buildCanonicalScene} from "../resonance-cinematic.mjs?v=vip-story-45";
+import {mountResonanceCinematics,starfallReleaseReady,buildCanonicalScene} from "../resonance-cinematic.mjs?v=vip-pace-19";
+const paceInteractive=(t,stop)=>{for(let x=t;x&&x!==stop;x=x.parentNode)if(/^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY|DETAILS|LABEL)$/.test(x.tagName||""))return true;return false;};
 
 const language=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const manifestURL=new URL("../../assets/cinematics/asset-manifest.json",import.meta.url);
@@ -59,7 +60,11 @@ async function play(sceneId){
    const cleanup=()=>{window.removeEventListener("morrowwish-language-change",localize);panel.remove();};
    window.addEventListener("morrowwish-language-change",localize);
    controller.cancelAcknowledgement=()=>{cleanup();resolve(false);};
-   button.addEventListener("click",()=>{if(!current()){cleanup();resolve(false);return;}if(ring)playReply();cleanup();controller.cancelAcknowledgement=null;resolve(true);},{once:true});
+   /* human pace (SPEC A2): a tap in the first 0.5 s after the card shows does not count, so the tap that closed one line cannot skip the next; A5: the close starts the 0.6 s quiet time */
+   const P=window.SBPace,shownAt=performance.now();let used=false;
+   const act=()=>{if(used)return;if(!current()){used=true;cleanup();resolve(false);return;}if(performance.now()-shownAt<(P?.GUARD??500))return;used=true;if(ring)playReply();cleanup();P?.closed?.();controller.cancelAcknowledgement=null;resolve(true);};
+   /* human pace v2 C4: a tap anywhere on the card or its backdrop goes on, like 继续 (same 0.5 s guard); a button or link does its own job */
+   button.addEventListener("click",act);panel.addEventListener("click",e=>{if(paceInteractive(e.target,panel))return;act();});
   });
  }
 

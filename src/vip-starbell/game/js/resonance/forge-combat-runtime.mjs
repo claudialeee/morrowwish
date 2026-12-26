@@ -1,5 +1,5 @@
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
-import {createForgeState,tickForgeState,useForgeSupport,forgeDamageScale,FORGE_ENCOUNTER} from "./forge-combat-rules.mjs";
+import {createForgeState,tickForgeState,useForgeSupport,forgeDamageScale,FORGE_ENCOUNTER} from "./forge-combat-rules.mjs?v=vip-pace-19";
 (() => {
 "use strict";
 if(!window.Battle?.CaptureBattle||!window.Game)return;
@@ -11,6 +11,7 @@ for(const [key,file] of Object.entries({background:"emberforge-painted.webp",gua
 }
 const tr=(zh,en)=>window.MorrowwishI18n?.get?.()==="zh"?zh:en;
 const toast=(game,zh,en)=>game?.toast?.({zh,en});
+const FORGE_OBJECTIVE={hammerfall:["重锤锁定 · 躲开标记区域","Hammerfall · dodge the marked impact"],"slag-fan":["熔渣扇击 · 横向闪避","Slag fan · move sideways"],"steam-vents":["蒸汽喷口 · 远离标记区域","Steam vents · escape the marked zones"]};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function bossSpecies(){
   const base=window.GameData?.speciesById?.("jinwu");
@@ -20,7 +21,7 @@ function bossSpecies(){
 function aliveTarget(b,e){
   return (b.team||[]).filter(f=>f.alive).sort((a,c)=>dist(a,e)-dist(c,e))[0]||null;
 }
-function addHazard(e,h){(e.forgeHazards||(e.forgeHazards=[])).push({...h,age:0,tick:h.delay??0,hitCounts:{}});}
+function addHazard(e,h){(e.forgeHazards||(e.forgeHazards=[])).push({...h,age:0,tick:h.delay??0,delay0:h.delay||0,hitCounts:{}});}
 function impact(b,e,x,y,r,damage,kind="impact",delay=.38,life=.62){
   addHazard(e,{x,y,r,damage,kind,delay,life,tick:delay});
 }
@@ -58,12 +59,14 @@ function processEvents(b,e,events){
     }else if(event.type==="windup"){
       e.forgeCast=event.cast;
       const labels={
-        "hammerfall":["重锤锁定：离开地面红圈！","Hammerfall: leave the marked ground!"],
-        "slag-fan":["熔渣扇击：横向移动躲避！","Slag fan: move sideways to evade!"],
-        "steam-vents":["蒸汽喷口：注意三处地面标记！","Steam vents: watch the three marked zones!"]
+        "hammerfall":["⚠ 重锤锁定：离开地面红圈！","⚠ Hammerfall: leave the marked ground!"],
+        "slag-fan":["⚠ 熔渣扇击：横向移动躲避！","⚠ Slag fan: move sideways to evade!"],
+        "steam-vents":["⚠ 蒸汽喷口：注意三处地面标记！","⚠ Steam vents: watch the three marked zones!"]
       };
       const line=labels[event.cast.kind]||labels["hammerfall"];
       toast(b.game,line[0],line[1]);
+      /* scorer B pace r2 (class fix): the wind-up label and the objective line live as long as the cast; the live cast lasts at least the longer reading time + 0.1 s (never shortened, so the 1 s telegraph stays) */
+      {const P=window.SBPace,live=b.forgeState?.cast;if(P?.rt&&live){const need=Math.max(P.rt({zh:line[0],en:line[1]}),P.rt({zh:(FORGE_OBJECTIVE[event.cast.kind]||line)[0],en:(FORGE_OBJECTIVE[event.cast.kind]||line)[1]}))/1000+.1;if(live.remaining<need){live.remaining=need;if(e.forgeCast)e.forgeCast.remaining=need;}}}
       window.MorrowwishAudio?.effect?.("combat_hurt");
     }else if(event.type==="release"){
       e.forgeCast=null;releaseAttack(b,e,event.cast);
@@ -72,7 +75,7 @@ function processEvents(b,e,events){
     }else if(event.type==="pressure-burst"){
       for(let i=0;i<3;i++){
         const a=i*Math.PI*2/3;
-        impact(b,e,e.x+Math.cos(a)*118,e.y+Math.sin(a)*76,94,e.dmg*.9,"pressure",.56,.88);
+        impact(b,e,e.x+Math.cos(a)*118,e.y+Math.sin(a)*76,94,e.dmg*.9,"pressure",1.0,1.32);/* human pace v2 C2: the marked zones wait 1 s before they hurt (was .56, same .32 s active window) */
       }
       toast(b.game,"炉压爆发！远离守卫周围。","Pressure burst! Get away from the guardian.");
       window.MorrowwishAudio?.effect?.("combat_hurt");
@@ -192,7 +195,7 @@ function drawBossEffects(ctx,b){
     ctx.beginPath();ctx.ellipse(h.x,h.y,h.r,h.r*.42,0,0,Math.PI*2);ctx.fill();
     ctx.globalAlpha=.8;ctx.strokeStyle=ready?"#ffb06b":"#f1d4a0";ctx.lineWidth=ready?3:2;
     ctx.setLineDash(ready?[]:[8,7]);ctx.beginPath();ctx.ellipse(h.x,h.y,h.r*(ready?1:.72),h.r*.42*(ready?1:.72),0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-    if(!ready){ctx.globalAlpha=.85;ctx.strokeStyle="#fff0cf";ctx.lineWidth=3;ctx.beginPath();ctx.arc(h.x,h.y,h.r*.72,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-h.delay/(h.kind==="steam" ? 0.82 : 0.56)));ctx.stroke();}
+    if(!ready){ctx.globalAlpha=.85;ctx.strokeStyle="#fff0cf";ctx.lineWidth=3;ctx.beginPath();ctx.arc(h.x,h.y,h.r*.72,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-h.delay/(h.delay0||(h.kind==="steam" ? 0.82 : 0.56))));ctx.stroke();}
     ctx.globalAlpha=fade;
   }
   const state=b.forgeState;
@@ -257,7 +260,7 @@ function renderHud(game,b){
   if(button){button.disabled=s.supportCharges<=0||open;button.textContent=open?(en?"CORE EXPOSED":"炉心暴露中"):en?("VENT · "+s.supportCharges):("协力泄压 · "+s.supportCharges);}
   set("[data-forge-support-title]",en?"Ember & Pip":"烬婆与小栗");
   p.dataset.assist=s.assist;p.dataset.exposed=String(open);p.dataset.pressureAlert=String(s.pressure>=75&&!open);set("[data-forge-support-note]",s.assist==="xiaomao"?(en?"Pip · extra pressure relief":"小栗 · 额外泄压"):(en?"Ember · extra cooling":"烬婆 · 额外冷却"));
-  const objective=p.querySelector("[data-forge-objective]");if(objective)objective.textContent=open?(en?"Core exposed · "+Math.ceil(s.ventOpen)+"s — strike now!":"炉心暴露 · "+Math.ceil(s.ventOpen)+"秒，立即攻击！"):s.cast?(en?({hammerfall:"Hammerfall · dodge the marked impact", "slag-fan":"Slag fan · move sideways", "steam-vents":"Steam vents · escape the marked zones"}[s.cast.kind]):({hammerfall:"重锤锁定 · 躲开标记区域", "slag-fan":"熔渣扇击 · 横向闪避", "steam-vents":"蒸汽喷口 · 远离标记区域"}[s.cast.kind])):(en?"Protect the test rig. Vent before striking the core.":"保护试验炉，先泄压再攻击炉心。");
+  const objective=p.querySelector("[data-forge-objective]");if(objective){const ft=open?(en?"Core exposed — strike now!":"炉心暴露，立即攻击！")/* scorer B pace r2: no ticking seconds */:s.cast?(FORGE_OBJECTIVE[s.cast.kind]?.[en?1:0]||""):(en?"Protect the test rig. Vent before striking the core.":"保护试验炉，先泄压再攻击炉心。");if(window.SBPace?.label)window.SBPace.label(objective,ft,{slot:"forgeobj"});else objective.textContent=ft;}/* scorer B pace r4: a state label, changed only once read (text keeper) */
 }
 function removeHud(){document.getElementById("cb-forge-hud")?.remove();}
 function showResult(game,b,outcome,returnToMap){
@@ -344,6 +347,7 @@ function finishEncounter(game,b){
 }
 const originalEnd=GP.endBattle;
 GP.endBattle=function(){
+  window.SBPace?.carryNow?.();/* pace r5 (scan: a battle line removed by an end-of-battle wrapper waited for the keeper's next tick, 163 ms gap): carry every line still owed reading time first, in this task */window.SBPace?.fightEnd?.(this.battle);
   const b=this.battle;if(!b?.forgeState)return originalEnd.call(this);
   return finishEncounter(this,b);
 };

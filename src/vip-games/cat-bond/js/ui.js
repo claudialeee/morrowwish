@@ -1275,7 +1275,12 @@ const UI = {
       .map(list=>list.scrollTop):[];
     const expandedSkillGroups=preserveScroll?[...(before?.querySelectorAll('details.skill-extra-options')||[])]
       .map(group=>group.open):[];
+    // r9 (PA ruling 12-25, review of r8): a notice inside its reading time survives a re-render as the same element.
+    const liveSlot=p.classList.contains('open')?[...(before?.querySelectorAll?.(':scope > .card-toast')||[])].filter(t=>(t._minEnd||0)>performance.now()):[];
     p.innerHTML = `<div class="card">${html}</div><button type="button" class="panel-dismiss" aria-label="关闭面板 / Close panel" title="关闭 / Close">×</button>`;
+    for(const t of liveSlot)t.style.animation='none';   // the same line, not a new one: no second fade-in
+    if(liveSlot.length){const card=p.querySelector(':scope > .card'),close=card?.querySelector(':scope > .card-close');
+      if(card){if(close)close.after(...liveSlot);else card.prepend(...liveSlot);}}
     if(preserveScroll){
       const after=p.querySelector(':scope > .card');
       // Keep an expanded "more unlocked skills" group open after equipping a
@@ -1323,6 +1328,8 @@ const UI = {
     p.onclick = e => { if (e.target === p) this.dismissPanel(); };
   },
   closeAll() {
+    // r9 (review of r8: Go on the fight prep card hid a carried line): a live notice in the card goes back to the toast layer.
+    if(document.getElementById('panel')?.classList.contains('open'))this.game?.carryCardToastsOut?.();
     this._localePanelRoute=null;
     this.resetNavigation();
     this._teaseFromCatDetail=false;
@@ -2993,7 +3000,9 @@ const UI = {
   },
 
   openCapturePrep(wildSp) {
-    document.querySelectorAll('#toasts .toast').forEach(t=>t.remove()); // the card names the cat; nothing sits on its title
+    // The card names the cat, so nothing sits on its title: finished toasts go, and a line still inside its reading time
+    // moves into the card's notice slot as the same element (PA ruling 12-25: a hand-over carries the line).
+    this.game?.clearToastsKeepLive?.();requestAnimationFrame(()=>this.game?.carryToastsIntoCard?.());
     wildSp={...wildSp,encounterRoll:wildSp.encounterRoll??Math.random(),encounterRegion:'yard'};
     const cats = State.S.cats;
     const rar = GameData.RARITY[wildSp.rarity];
@@ -3333,8 +3342,11 @@ const UI = {
   fitResultCard(keep=false){
     const card=document.querySelector('#panel .card.cr-split'),body=card?.querySelector(':scope > .cr-body');if(!body)return;
     const over=()=>body.scrollHeight>body.clientHeight+1;
-    if(!keep)card.classList.remove('cr-tight','cr-tighter','cr-tightest');
+    if(!keep)card.classList.remove('cr-tight','cr-tighter','cr-tightest','cr-nodex');
     for(const c of ['cr-tight','cr-tighter','cr-tightest'])if(over())card.classList.add(c);
+    // r11 (PA ruling 12-25, slot scan: 「还有 31 种猫等你交朋友」 hidden 0.29 s in when a notice came): only the fit made as the
+    // card opens may drop the dex line; a later refit (a notice arriving, keep) tightens spacing but never hides text.
+    if(!keep&&card.classList.contains('cr-tightest'))card.classList.add('cr-nodex');
     const cue=()=>body.classList.toggle('cr-more',body.scrollTop+body.clientHeight<body.scrollHeight-4);
     cue();if(!body._crCue){body._crCue=true;body.addEventListener('scroll',cue,{passive:true});}
   },

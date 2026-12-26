@@ -72,8 +72,10 @@ window.FD_LEVELS=[
   {t:"boost",x:5400,w:310},
   // Scorer A cf475779/8664055c item 3: both rails blocked here, the open-side rule does not help: pass mid-flip.
   // It starts after the lone floor block at 4750 (review 39) and before the 5400 boost (its toast hides the coach row
-  // while the x2 speed lasts); x 5870 so it goes (x+200) as the runner reaches the pair, not after it.
-  {t:"text",x:5870,y:250,from:4800,en:"BLOCKS ON BOTH SIDES: FLIP, PASS THROUGH THE MIDDLE",cn:"两边都有方块：翻转，从中间穿过"},
+  // while the x2 speed lasts); x 5870 so it goes (x+200) as the runner reaches the pair, not after it. stop: it goes
+  // there even short of its reading time (the guided hold at the pair gives it that time; after the pair it would
+  // name a lone block).
+  {t:"text",x:5870,y:250,from:4800,stop:true,en:"BLOCKS ON BOTH SIDES: FLIP, PASS THROUGH THE MIDDLE",cn:"两边都有方块：翻转，从中间穿过"},
   {t:"block",x:6050,y:144},
   {t:"block",x:6050,y:450},
   {t:"wall",x:6450,from:"floor",n:1},
@@ -177,15 +179,15 @@ window.FD_LEVELS=[
   {t:"boost",x:2129,w:340},
   {t:"text",x:2401,y:250,en:"BLINKING = WARNING · SOLID = FIRING",cn:"闪烁是预警 · 实线才伤人"},
   {t:"boss",x:2945,n:38},
-  {t:"laser",x:3149,w:272,y0:84,y1:236,on:0.8,off:0.8,phase:0},
-  {t:"laser",x:3761,w:272,y0:300,y1:452,on:0.8,off:0.8,phase:0},
+  {t:"laser",x:3149,w:272,y0:84,y1:236,on:0.8,off:0.8,phase:0.0},
+  {t:"laser",x:3761,w:272,y0:300,y1:452,on:0.8,off:0.8,phase:0.0},
   {t:"shield",x:4250,y:410},
   {t:"laser",x:4373,w:34,y0:84,y1:120,on:0,off:0,phase:0},
   {t:"laser",x:4373,w:34,y0:416,y1:452,on:0,off:0,phase:0},
   {t:"star",x:4373,y:268},
   {t:"laser",x:4985,w:34,y0:84,y1:130,on:0,off:0,phase:0},
   {t:"laser",x:4985,w:34,y0:406,y1:452,on:0,off:0,phase:0},
-  {t:"laser",x:5529,w:408,y0:84,y1:236,on:0.3,off:0.9,phase:0},
+  {t:"laser",x:5529,w:408,y0:84,y1:236,on:0.3,off:0.9,phase:0.0},
   {t:"laser",x:5529,w:408,y0:300,y1:452,on:0.3,off:0.9,phase:0.6},
   {t:"text",x:6017,y:250,en:"LIT RAILS: STAY ON THE BRIDGE",cn:"发光轨道：待在桥上"},
   {t:"shield",x:6141,y:126},
@@ -201,22 +203,22 @@ window.FD_LEVELS=[
   {t:"laser",x:8420,w:34,y0:84,y1:130,on:0,off:0,phase:0},
   {t:"laser",x:8420,w:34,y0:406,y1:452,on:0,off:0,phase:0},
   {t:"star",x:8420,y:268},
-  {t:"laser",x:8793,w:306,y0:84,y1:236,on:0.8,off:0.8,phase:0.4},
+  {t:"laser",x:8793,w:306,y0:84,y1:236,on:0.8,off:0.8,phase:0.14},
   {t:"wall",x:8929,from:"floor",n:1},
-  {t:"laser",x:9405,w:306,y0:300,y1:452,on:0.8,off:0.8,phase:0.4},
+  {t:"laser",x:9405,w:306,y0:300,y1:452,on:0.8,off:0.8,phase:0.14},
   {t:"wall",x:9541,from:"ceil",n:1},
   {t:"text",x:9850,y:250,en:"THE WAVE ROLLS IN: KEEP TO THE DARK LANE",cn:"光波压过来：走没亮的那条道"},
-  {t:"laser",x:10085,w:34,y0:84,y1:220,on:0.25,off:0.95,phase:0},
-  {t:"laser",x:10085,w:34,y0:316,y1:452,on:0.25,off:0.95,phase:0.6},
+  {t:"laser",x:10085,w:34,y0:84,y1:220,on:0.25,off:0.95,phase:0.94},
+  {t:"laser",x:10085,w:34,y0:316,y1:452,on:0.25,off:0.95,phase:0.34},
   {t:"star",x:10085,y:268},
-  {t:"laser",x:10425,w:34,y0:84,y1:220,on:0.25,off:0.95,phase:0.2},
-  {t:"laser",x:10425,w:34,y0:316,y1:452,on:0.25,off:0.95,phase:0.8},
-  {t:"laser",x:10765,w:34,y0:84,y1:220,on:0.25,off:0.95,phase:0.4},
-  {t:"laser",x:10765,w:34,y0:316,y1:452,on:0.25,off:0.95,phase:1.0},
-  {t:"laser",x:11105,w:34,y0:84,y1:220,on:0.25,off:0.95,phase:0.6},
-  {t:"laser",x:11105,w:34,y0:316,y1:452,on:0.25,off:0.95,phase:1.2},
-  {t:"laser",x:11581,w:544,y0:84,y1:236,on:0.4,off:0.8,phase:0.3},
-  {t:"laser",x:11581,w:544,y0:300,y1:452,on:0.4,off:0.8,phase:0.9},
+  {t:"laser",x:10425,w:34,y0:84,y1:220,on:0.25,off:0.95,phase:1.14},
+  {t:"laser",x:10425,w:34,y0:316,y1:452,on:0.25,off:0.95,phase:0.54},
+  {t:"laser",x:10765,w:34,y0:84,y1:220,on:0.25,off:0.95,phase:0.14},
+  {t:"laser",x:10765,w:34,y0:316,y1:452,on:0.25,off:0.95,phase:0.74},
+  {t:"laser",x:11105,w:34,y0:84,y1:220,on:0.25,off:0.95,phase:0.34},
+  {t:"laser",x:11105,w:34,y0:316,y1:452,on:0.25,off:0.95,phase:0.94},
+  {t:"laser",x:11581,w:544,y0:84,y1:236,on:0.4,off:0.8,phase:0.04},
+  {t:"laser",x:11581,w:544,y0:300,y1:452,on:0.4,off:0.8,phase:0.64},
   {t:"star",x:12108,y:268},
   {t:"plat",x:12193,y:268,w:952,dy:0,period:0},
   {t:"laser",x:12448,w:85,y0:84,y1:140,on:0,off:0,phase:0},
@@ -278,7 +280,7 @@ window.FD_LEVELS=[
   {t:"block",x:12450,y:442},
   {t:"boost",x:12750,w:300}
  ]},
- {id:"L07",name:{en:"Underpass",cn:"桥下通道"},forkSave:1.4,speed:360,timeLimit:35.5,length:15120,boss:false,objects:[
+ {id:"L07",name:{en:"Underpass",cn:"桥下通道"},forkSave:1.4,speed:360,timeLimit:36.8,length:15120,boss:false,objects:[
   {t:"text",x:585,y:250,en:"RIDE UNDER THE RAIL FOR THE GOLD",cn:"贴着滑轨下方拿金星"},
   {t:"plat",x:1593,y:268,w:1584,dy:0,period:0},
   {t:"laser",x:1863,w:450,y0:396,y1:452,on:0,off:0,phase:0},
@@ -491,7 +493,7 @@ window.FD_LEVELS=[
   {t:"star",x:17151,y:126},
   {t:"text",x:17385,y:250,en:"TWIN EYES CLOSED!",cn:"双眼闭上了！"}
  ]},
- {id:"L11",name:{en:"Drawbridge",cn:"吊桥"},speed:395,timeLimit:40.2,length:17380,boss:false,objects:[
+ {id:"L11",name:{en:"Drawbridge",cn:"吊桥"},speed:395,timeLimit:41.0,length:17380,boss:false,objects:[
   {t:"text",x:620,y:250,en:"BRIDGE TO BRIDGE · DO NOT TOUCH THE LIT RAILS",cn:"桥接桥 · 别碰发光轨道"},
   {t:"plat",x:1726,y:240,w:1580,dy:8,period:2},
   {t:"laser",x:2022,w:415,y0:84,y1:140,on:0,off:0,phase:0},
@@ -543,7 +545,7 @@ window.FD_LEVELS=[
   {t:"block",x:14682,y:106},
   {t:"block",x:14682,y:430}
  ]},
- {id:"L12",name:{en:"Pulse Runner",cn:"脉冲疾跑"},speed:400,timeLimit:41,length:17600,boss:false,objects:[
+ {id:"L12",name:{en:"Pulse Runner",cn:"脉冲疾跑"},speed:400,timeLimit:41.9,length:17600,boss:false,objects:[
   {t:"text",x:625,y:250,en:"READ THE PULSE, THEN COMMIT",cn:"看准节奏，再出手"},
   {t:"laser",x:1745,w:560,y0:84,y1:236,on:0.4,off:0.8,phase:0},
   {t:"laser",x:1745,w:560,y0:300,y1:452,on:0.4,off:0.8,phase:0.6},
@@ -594,7 +596,7 @@ window.FD_LEVELS=[
   {t:"laser",x:14865,w:34,y0:406,y1:452,on:0,off:0,phase:0},
   {t:"wall",x:15425,from:"ceil",n:1}
  ]},
- {id:"L13",name:{en:"Block Maze",cn:"方块迷宫"},speed:405,timeLimit:39.4,length:17820,boss:false,objects:[
+ {id:"L13",name:{en:"Block Maze",cn:"方块迷宫"},speed:405,timeLimit:41.0,length:17820,boss:false,objects:[
   {t:"text",x:630,y:250,en:"TWO ROADS · THE STARS PICK ONE",cn:"两条路 · 星星选一条"},
   {t:"block",x:1764,y:268},
   {t:"block",x:1821,y:268},
@@ -658,7 +660,7 @@ window.FD_LEVELS=[
   {t:"star",x:15858,y:126},
   {t:"wall",x:15858,from:"floor",n:1}
  ]},
- {id:"L14",name:{en:"Overdrive",cn:"超速"},speed:415,timeLimit:40.1,length:18260,boss:false,objects:[
+ {id:"L14",name:{en:"Overdrive",cn:"超速"},speed:415,timeLimit:41.4,length:18260,boss:false,objects:[
   {t:"text",x:640,y:250,en:"NO NEW TRICKS · JUST ALL OF THEM",cn:"没有新招 · 全部一起来"},
   {t:"laser",x:1802,w:100,y0:84,y1:130,on:0,off:0,phase:0},
   {t:"laser",x:1802,w:100,y0:406,y1:452,on:0,off:0,phase:0},
@@ -712,7 +714,7 @@ window.FD_LEVELS=[
   {t:"star",x:15373,y:268},
   {t:"wall",x:15912,from:"floor",n:1}
  ]},
- {id:"L15",name:{en:"Laser Boss: Core",cn:"激光首领：核心"},intro:{en:"THE CORE SETS THE BEAT · COUNTER IT TO THE END",cn:"核心掌控节拍 · 反着它跑到最后"},defeat:{en:"THE CORE GOES DARK · GRAVITY IS YOURS",cn:"核心熄灭 · 重力归你了"},speed:420,timeLimit:50.1,length:22680,boss:true,objects:[
+ {id:"L15",name:{en:"Laser Boss: Core",cn:"激光首领：核心"},intro:{en:"THE CORE SETS THE BEAT · COUNTER IT TO THE END",cn:"核心掌控节拍 · 反着它跑到最后"},defeat:{en:"THE CORE GOES DARK · GRAVITY IS YOURS",cn:"核心熄灭 · 重力归你了"},speed:420,timeLimit:51.4,length:22680,boss:true,objects:[
   {t:"text",x:645,y:250,en:"FINAL BOSS · EVERYTHING YOU LEARNED",cn:"最终首领 · 用上学过的一切"},
   {t:"beat",x:1230,w:1300,every:1},
   {t:"wall",x:1821,from:"floor",n:1},

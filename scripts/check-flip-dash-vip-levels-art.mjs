@@ -38,8 +38,8 @@ import fs from 'node:fs';
 // rail (a boost that counts on one rail only: floor "f" or ceiling "c"; its dashes on that rail only).
 // locks beats every zoneAt turn RX0 k0 k1 (rule zones: a gravity lock drops taps; an auto-flip beat flips gravity at
 // x + k*every*speed; turn is the shared flip physics, RX0 the runner's world x at the start of a step).
-export const LEVELS_WINDOW=['mwMiniStats','addEventListener','FDVIP','FD_LEVELS','__flipDashLevels','__fdModeName'];
-export const LEVELS_NAMES=`FD_LEVELS doomAt midWay O sp up mid ok b2 stRow st idleEnd mkFrom mkTo quiet lmk lmk0 mark late flipSafeIn crashN guideOn hintOn narW bud lsee lnear lkind lshow stOn lq story nar letter hook sty narOn nz lt tgL q idleW IDLE_T byTap lab steady st FDGRAVITY_SKINS __flipDashLevels levelStart skin skins objectsView index id x y vy dir
+export const LEVELS_WINDOW=['mwMiniStats','addEventListener','FDVIP','FD_LEVELS','__flipDashLevels','__fdModeName','__fdStorySeen'];
+export const LEVELS_NAMES=`FD_LEVELS unshift qP cH cHon busy cOn wait hw stop doomAt midWay O sp up mid ok b2 stRow st idleEnd mkFrom mkTo quiet lmk lmk0 mark late flipSafeIn crashN guideOn hintOn narW bud fz cut readT lineT tToast qT tBack nt pr crashLab crashT Lf hT tapIn dlg age calm hold holdT h0 dt0 narSeen VMAX_RUN cj Za match replace sh lb z0 lsee lnear lkind lshow stOn lq story nar letter hook sty narOn nz lt tgL q idleW IDLE_T byTap lab steady st FDGRAVITY_SKINS __flipDashLevels __fdStorySeen levelStart skin skins objectsView index id x y vy dir
  cleared stars got total shieldTouched boss speed boost timeLimit length objects plat wall block star laser from w dy
  period y0 y1 on off phase body glow eye trail need starsGot starsTotal time
  ceil tShow __fdModeName
@@ -165,7 +165,7 @@ export function runLevelsPass(d){
   const fdvip={levelStart:()=>cur.level,skin:()=>cur.skin,emit:(n,data)=>emits.push([n,data]),L:(en,cn)=>lang==='zh'?cn:en,mods:()=>({}),
    profile:()=>(prof.levels.skin=cur.skin.id,prof),save:()=>{},fieldArt:()=>FIELD_ART};
   const g=makeGame(d.file,P,lang,false,true,{name:'flip-dash-levels',src:d.levelsSrc,cover:hit,windowOk:LEVELS_WINDOW,envKey:'levels',
-   win:{FD_LEVELS:levels,FDVIP:fdvip},ctx:{FDGRAVITY_SKINS:skins,Math:M},level:1,finishStops:true});
+   win:{FD_LEVELS:levels,FDVIP:fdvip,__fdStorySeen:true},ctx:{FDGRAVITY_SKINS:skins,Math:M},level:1,finishStops:true});
   g.reseed=()=>{x=7;};return g;};
  const G0={false:{en:mk(false,'en'),zh:mk(false,'zh')},true:{en:mk(true,'en'),zh:mk(true,'zh')}};
  let count=levels.length;
@@ -293,6 +293,13 @@ export function runLevelsPass(d){
  for(const P of [false,true]){const O=P?'upright':'landscape';
   // The start screen draws the board before the run (running false, no tick).
   for(const lang of ['en','zh']){const g=G0[P][lang],pub=makeGame('public/upgrade.js',P,lang,false,true);cur.skin=def||skins[0];g.ctx.running=false;g.game.init(1);check(g,pub,P,lang,'levels '+O+'/'+lang+' start screen');}
+  // Human pace: the plays below skip the story line before a level's first try (__fdStorySeen); here it is drawn on
+  // L01 and the last level with a story line, en+zh: at run time 0 (both backdrops at 0), with its continue cue after 0.6 s (the run
+  // still, so the backdrop still matches public at 0), and in the 0.6 s calm after the closing tap.
+  for(const lang of ['en','zh'])for(const l of [...new Set([1,Math.max(1,levels.reduce((m,lv,i)=>lv&&lv.story&&lv.story.nar?i+1:m,1))])]){const g=G0[P][lang],pub=makeGame('public/upgrade.js',P,lang,false,true),w='levels '+O+'/'+lang+' L'+l+' story line';
+   cur.skin=def||skins[0];g.win.__fdStorySeen=false;g.ctx.running=true;g.reseed();initL(g,l);check(g,pub,P,lang,w+' t=0');
+   for(let i=0;i<36;i++)g.game.tick(DT);check(g,pub,P,lang,w+' with its cue');g.game.down();for(let i=0;i<30;i++)g.game.tick(DT);check(g,pub,P,lang,w+' calm');
+   g.win.__fdStorySeen=true;g.ctx.running=false;}
   for(let l=1;l<=count;l++){plays=0;const id=(initL(G0[P].en,l),S(G0[P].en).id)||'#'+l,sol=solve(G0[P].en,l);
    report.push(O+' '+id+': '+(sol.r.end==='cleared'?'cleared':'not cleared ('+sol.r.end+' at '+(sol.r.tick*DT).toFixed(1)+' s)')+', '+sol.flips.length+' flips, '+sol.sims+' tries');
    const tag=lang=>'levels '+O+'/'+lang+' '+id;

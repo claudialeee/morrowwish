@@ -387,6 +387,7 @@ console.log('Seven game analytics cards, compact acquisition channels and action
 
 console.log('Morrow Wish Cloudflare Pages source, Analytics, branding and game labels checked.');
 // The Elsewhere life checks run before the Pawsibly act test, which ends the process (process.exit) when it finishes.
+await import('./test-vip-music-seams.mjs');
 await import('./check-elsewhere-vip-moon.mjs');
 await import('./check-elsewhere-vip-amalfi.mjs');
 await import('./check-elsewhere-vip-maldives.mjs');
@@ -394,6 +395,7 @@ await import('./check-elsewhere-vip-paris.mjs');
 await import('./check-elsewhere-vip-tokyo.mjs');
 await import('./check-elsewhere-vip-picker.mjs');
 await import('./test-elsewhere-vip-thread.mjs');
+await import('./check-elsewhere-vip-pace.mjs');
 await import('./check-skill-registry-drift.mjs');
 await import('./check-pawsibly.mjs');
 await import('./test-pawsibly-vip-pounce.mjs');
@@ -411,6 +413,8 @@ await import('./test-pawsibly-vip-pulse.mjs');
 await import('./test-pawsibly-vip-act.mjs');
 await import('./test-pawsibly-vip-tap.mjs');
 await import('./test-pawsibly-vip-tutorial.mjs');
+await import('./test-pawsibly-vip-pace.mjs');
+await import('./test-pawsibly-vip-bugs.mjs');
 await import('./check-cat-bond.mjs');
 await import('./check-cat-bond-host.mjs');
 await import('./check-cat-bond-map-return.mjs');

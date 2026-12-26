@@ -1,7 +1,7 @@
 // Canonical NPC presence and companion presentation adapter.
 // Does not duplicate quest, trust, region progression, or the Luna arc.
 import {campaign} from "./campaign.mjs?v=vip-story-45";
-import {hasPendingDialogue} from "./dialogue-ui.mjs?v=vip-story-14g";
+import {hasPendingDialogue} from "./dialogue-ui.mjs?v=vip-pace-19";
 import {homeConversation,mountHomeConversation,mountTrustConversation,skyChapterVisitors} from "./home-conversations.mjs?v=vip-story-45";
 import {gardenTrustReady,gardenFeaturedVisitor,gardenTrustEligible,gardenSmallTalk} from "./garden-trust.mjs";
 const root=new URL("../../assets/npc/",import.meta.url);
@@ -27,7 +27,7 @@ function drawResident(ctx,id,{x,y,scale=1,time=0,uniformHeight=false}){
 /* starbell-8 line 0: after the warning line the cat goes straight to the beast (Windchime's bell-house arena), no exit walk. */
 /* director 17:15Z on ad429686f: the garden bell card stayed over the fight HUD (joystick, 闪避); it is closed as fight 1 starts. */
 function closeBellCard(){window.CatBondTitlePrologue?.dispose?.();document.getElementById("cb-player-first-intro")?.remove();}/* review r3 #1: the owner's dispose stops its timers and listeners first */
-function fightFirstGo(){const g=window.__game;closeBellCard();if(g?.scene==="yard"&&typeof g.openWorldMap==="function"){/* story-1 (director 08:4xZ, FUN-CHECK r7, 3 of 3: "Fight it opened a map"): the town map stays hidden until fight 1 starts; the motive box shows on a dark stage, then the fight. wild-loop clears it at every battle start; 15 s failsafe */const h=document.documentElement;h.dataset.sbFightCurtain="1";clearTimeout(window.__sbCurtainT);window.__sbCurtainT=setTimeout(()=>h.removeAttribute("data-sb-fight-curtain"),15000);/* verify r8 #5: one timer, long enough to read the motive box */g.openWorldMap("harbor");}}
+function fightFirstGo(){const g=window.__game;closeBellCard();if(g?.scene==="yard"&&typeof g.openWorldMap==="function"){/* story-1 (director 08:4xZ, FUN-CHECK r7, 3 of 3: "Fight it opened a map"): the town map stays hidden until fight 1 starts; the motive box shows on a dark stage, then the fight. wild-loop clears it at every battle start; 15 s failsafe */const h=document.documentElement;h.dataset.sbFightCurtain="1";clearTimeout(window.__sbCurtainT);window.__sbCurtainT=setTimeout(()=>h.removeAttribute("data-sb-fight-curtain"),15000);/* verify r8 #5: one timer, long enough to read the motive box *//* pace r5 (scan A1: the card stayed painted 0.7-1.4 s after "Fight it" while the map was built in the same task): the card is gone and the stage dark at once; the map is built after that paint */let went=false;const owner=window.State?.S;const go=()=>{if(went)return;went=true;if(g.scene==="yard"&&window.State?.S===owner)g.openWorldMap("harbor");else h.removeAttribute("data-sb-fight-curtain");};requestAnimationFrame(()=>setTimeout(go,0));setTimeout(go,250);}}
 function openingEncounter(api){
  const owner=window.State.S,token=api.captureAction(),stage=document.getElementById("stage");if(!stage||api.view().current?.id!=="prologue:P-05"||api.view().openingMet||window.__game?.scene!=="yard")return false;
  if(document.getElementById("cb-traveler-encounter"))return true;
@@ -92,9 +92,9 @@ function install(){
  let warnTimer=0;
  const autoWarn=(tries=0)=>{if(warnTimer)return;warnTimer=setTimeout(()=>{warnTimer=0;const v=api.view(),g=window.__game;if(window.State.S?.vipRpg?.firstWin||v.current?.id!=="prologue:P-05"||v.openingMet||g?.scene!=="yard")return;
   const intro=document.getElementById("cb-player-first-intro"),busy=(intro&&!intro.hidden&&intro.getClientRects().length>0)||g?.worldDialogueOpen?.()||[...document.querySelectorAll("#panel.open,[aria-modal=\"true\"]")].some(d=>!d.hidden&&d.getClientRects().length>0&&getComputedStyle(d).visibility!=="hidden");/* review r2 F1: only dialogs actually shown count; #battle-help and #cb-system-menu always carry aria-modal */
-  if(busy){if(tries<150)autoWarn(tries+1);return;}openingEncounter(api);},450);};
+  if(busy){if(tries<150)autoWarn(tries+1);return;}openingEncounter(api);},Math.max(450,window.SBPace?.wait()||0)/* human pace A5: 0.6 s after a dialogue closes */);};
  window.addEventListener("cat-bond-garden-entered",()=>autoWarn());
  /* starbell-9: the Skye/Alder replay also listens for story changes, so it plays at the first quiet moment in Windchime after the win. */
- let lateTimer=0;window.addEventListener("cat-bond-resonance-changed",()=>{if(lateTimer)return;lateTimer=setTimeout(()=>{lateTimer=0;const R=window.State.S?.vipRpg,g=window.__game;if(!R?.firstWin||R.lateTalkDone||!R.lateTalk?.length||g?.scene!=="map"||g.battle||window.State.S?.resonanceExploration?.location!=="harbor"||document.querySelector("#panel.open,#sb-rpg-card,.res-dialogue[aria-modal=true],.cb-story-overlay.is-visible"))return;replayLateTalk();},700);});
+ let lateTimer=0;window.addEventListener("cat-bond-resonance-changed",()=>{if(lateTimer)return;lateTimer=setTimeout(()=>{lateTimer=0;const R=window.State.S?.vipRpg,g=window.__game;if(!R?.firstWin||R.lateTalkDone||!R.lateTalk?.length||g?.scene!=="map"||g.battle||window.State.S?.resonanceExploration?.location!=="harbor"||document.querySelector("#panel.open,#sb-rpg-card,.res-dialogue[aria-modal=true],.cb-story-overlay.is-visible"))return;replayLateTalk();},Math.max(700,window.SBPace?.wait()||0)/* human pace A5: 0.6 s after a dialogue closes */);});
 }
 if(document.readyState==="complete")install();else document.addEventListener("DOMContentLoaded",install,{once:true});

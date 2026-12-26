@@ -149,6 +149,12 @@ const PLAY={
           if(res.approach!==want||res.right!==true)throw new Error(`vip befriend: mood ${res.mood} picked ${res.approach} right=${res.right}`);
           card.right=true;
         }else if(!st.open&&!st.res){
+          // Desktop aims at the mouse (battle.js readInput; touch auto-aims), and fight 1 says "Hold left-click to attack":
+          // a player keeps the pointer on the wild cat. Without this the pointer stayed where #cp-go was clicked, the yarn
+          // flew one fixed way, and a wild cat parked off that line took no hits until the 85 s cap (release lead, 12-25).
+          if(!touch){const pt=await page.evaluate(()=>{const b=__game.battle,e=(b?.enemies||[]).find(x=>x.alive),r=document.querySelector("#scene").getBoundingClientRect();
+            return e?{x:r.left+e.x*r.width/(b.W||r.width),y:r.top+e.y*r.height/(b.H||r.height)}:null;});
+            if(pt)await page.mouse.move(pt.x,pt.y);}
           await hold(true);
           if(await atk.count())await (touch?atk.tap({timeout:2000}):atk.click({timeout:2000})).catch(()=>{});
         }
@@ -200,6 +206,20 @@ const PLAY={
       const start=page.locator('[data-act="start"]').first();
       if(await start.isVisible().catch(()=>false))await tap(page,start,touch);
       // the invitation records the answer now (I'll try / Maybe not); older builds used a plain close
+      // VIP Day 0 (Quit Day): the stake card leads to the office fights. Check the fight layer opens and teaches the first fight,
+      // then take a break from its pause button (progress kept) and check the settings from the title.
+      const quit=page.locator('[data-act="quitGo"]').first();
+      if(await quit.waitFor({state:"visible",timeout:3000}).then(()=>true,()=>false)){
+        await tap(page,quit,touch);await page.locator("#tfStage").waitFor({state:"visible",timeout:15000});
+        for(let i=0;i<30&&!await page.locator("#tfStage.tf-qin").count();i++){
+          const nb=page.locator("#tfCard .tf-btns:not([hidden]) .lw-btn.primary, #tfCard .nz-step-more:not([hidden])").first();
+          await page.waitForTimeout(650);if(await nb.isVisible().catch(()=>false))await tap(page,nb,touch);}
+        await page.locator("#tfStage.tf-qin #tfAct").waitFor({state:"visible",timeout:10000});
+        await page.waitForTimeout(700);await tap(page,page.locator("#tfPause"),touch);
+        const brk=page.locator('#tfCard .tf-btns [data-i="1"]');await page.waitForTimeout(650);
+        for(let i=0;i<10&&!await brk.isVisible().catch(()=>false);i++){await tap(page,page.locator("#tfCard .tf-dialog"),touch);await page.waitForTimeout(650)}
+        await tap(page,brk,touch);await page.locator('[data-act="start"]').first().waitFor({state:"visible",timeout:10000});
+      }else{
       const close=page.locator('[data-act="inviteYes"],[data-act="closeModal"].primary,[data-act="closeModal"]').first();
       if(await close.isVisible({timeout:3000}).catch(()=>false))await tap(page,close,touch);
       // tap the bakery when it is on screen; at 320 the camera (whole rows, tip card up) can frame it just out of view: then walk up with the pad
@@ -212,6 +232,7 @@ const PLAY={
       // during play on a phone the studio toolbar (sound, language, full screen) lives in the menu
       const sfx0=page.locator(".mw-settings-sfx").first();
       if(!await sfx0.isVisible().catch(()=>false)){const mb=page.locator('.nz-hud [data-act="menu"]').first();if(await mb.isVisible().catch(()=>false))await tap(page,mb,touch)}
+      }
     }else{
       const start=page.locator('[data-act="start"]').first();
       if(await start.isVisible().catch(()=>false))await tap(page,start,touch);
@@ -224,6 +245,8 @@ const PLAY={
     const now=await sfx.getAttribute("aria-pressed");
     return {progress:{sfx:now,was},async restored(p){
       const b=p.locator(".mw-settings-sfx").first();
+      // an unfinished Day 0 reopens on its fight layer (the settings sit underneath it): read the saved setting directly
+      if(await p.locator("#tfRoot").waitFor({state:"attached",timeout:8000}).then(()=>true,()=>false)){await b.waitFor({state:"attached",timeout:15000});return now!==was&&await b.getAttribute("aria-pressed")===now}
       // a resumed stroll opens in play, where the studio toolbar sits in the menu
       await p.locator('.mw-settings-sfx:visible, .nz-hud [data-act="menu"]:visible').first().waitFor({state:"visible",timeout:15000});
       if(!await b.isVisible().catch(()=>false)){const mb=p.locator('.nz-hud [data-act="menu"]').first();if(await mb.isVisible().catch(()=>false))await tap(p,mb,touch)}
@@ -342,13 +365,16 @@ async function playStarbellFirst(page,touch){
   }};
 }
 // VIP Elsewhere opens on the Moon life: tap the ringed target or the bar's primary button, else a choice, until an ending.
+// Human pace (SPEC-human-pace A1/A2): a line waits for its tap, a tap in its first 0.5 s only finishes the fade, and new
+// choices ignore taps for 0.6 s, so the run is bounded by time (3 min), not by a count of taps.
 async function playElsewhereMoon(page,touch){
   // elsewhere-story-3: the lobby's main button follows the story thread (the first unlived life), so the Moon life is
   // opened from its own life card when the main button points elsewhere.
   await tap(page,page.locator('#home .big-btn[data-world="moon"], #home .life-card[data-world="moon"]').first(),touch);
   await page.locator("#life .lf").first().waitFor({state:"visible",timeout:20000});
   const end=page.locator("#life .lf-end");
-  for(let step=0;step<400&&!await end.count();step++){
+  const t0=Date.now(),deadline=t0+180000;
+  for(let step=0;Date.now()<deadline&&!await end.count();step++){
     const pick=await page.evaluate(n=>{const q=s=>document.querySelector(s);document.querySelectorAll("[data-vip-bot]").forEach(e=>e.removeAttribute("data-vip-bot"));
       let el=q("#life .is-ring");if(el&&(el.tagName==="SUMMARY"||el.tagName==="DIV"))el=null;
       el=el||q("#life .lf-bar .big-btn");
@@ -359,7 +385,7 @@ async function playElsewhereMoon(page,touch){
   }
   await end.first().waitFor({state:"visible",timeout:15000});
   const raw=await page.evaluate(()=>localStorage.getItem("elsewhere_life_moon_v1"));const found=JSON.parse(raw||"{}").found||[];
-  return {key:"elsewhere_life_moon_v1",progress:{found},async restored(p){
+  return {key:"elsewhere_life_moon_v1",progress:{found,ms:Date.now()-t0},async restored(p){
     // After the reload the home page lists the Moon in the album with the ending just found.
     const home=p.locator("[data-home]").first();if(await home.isVisible().catch(()=>false))await tap(p,home,touch);
     await p.locator("#home [data-world]").first().waitFor({timeout:20000});

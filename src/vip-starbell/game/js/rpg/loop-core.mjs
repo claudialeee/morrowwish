@@ -57,17 +57,21 @@ function install(win){
  const ultBtn=()=>doc.getElementById("ult-btn");
  const priceTag=b=>{const btn=ultBtn();if(!btn)return;let t=btn.querySelector(".sb-fp-price");if(!t){t=doc.createElement("span");t.className="sb-fp-price";btn.append(t);}t.textContent=tr(narrow()?TXT.ultShort:TXT.ult);btn.classList.add("sb-fp-pulse");};
  /* starbell-10 plan item 10 / row 52 (H3): the hand finish names its price on its own control too */const handTag=n=>{const btn=doc.getElementById("mv-basic");if(!btn)return;let t=btn.querySelector(".sb-fp-keep");if(!t){t=doc.createElement("span");t.className="sb-fp-price sb-fp-keep";btn.append(t);}const v=tr(TXT.handShort(n));if(t.textContent!==v)t.textContent=v;};
- const clearTag=()=>{doc.getElementById("battle-ui")?.classList.remove("sb-fp-open");const btn=ultBtn();btn?.querySelector(".sb-fp-price")?.remove();btn?.classList.remove("sb-fp-pulse");doc.getElementById("mv-basic")?.querySelector(".sb-fp-keep")?.remove();};
+ /* VIP human pace (ACCEPTANCE P2/P3, A3/A6): the pick names its by-hand price in one steady line that stays until the pick resolves (no float re-drawn every 0.9 s); after 6 s idle the same line adds the "pick one" hint, so it is never a 0.85 s toast */
+ const fpLabel=b=>{const f=b._fp,ui=doc.getElementById("battle-ui");if(!f?.open||!ui)return;let d=doc.getElementById("sb-fp-label");if(!d){d=doc.createElement("div");d.id="sb-fp-label";d.setAttribute("role","status");d.style.cssText="position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);z-index:8;width:max-content;max-width:calc(100% - 40px);box-sizing:border-box;padding:6px 14px;border-radius:14px;background:#2b2116e6;color:#ffe9a8;font:800 16px/1.3 var(--cb-font-body);text-align:center;pointer-events:none";ui.append(d);}
+  const v=(f.said?tr(TXT.idle)+" · ":"")+tr(narrow()?TXT.handShort(f.n):TXT.hand(f.n));if(d.textContent!==v)d.textContent=v;win.SBPace?.claim?.("fp",400);};
+ const clearTag=()=>{doc.getElementById("sb-fp-label")?.remove();win.SBPace?.release?.("fp");doc.getElementById("battle-ui")?.classList.remove("sb-fp-open");const btn=ultBtn();btn?.querySelector(".sb-fp-price")?.remove();btn?.classList.remove("sb-fp-pulse");doc.getElementById("mv-basic")?.querySelector(".sb-fp-keep")?.remove();};
  function openPick(b){
   const e=b.liveEnemies()[0];const n=keepOf(b.ult);
   b._fp={open:true,n,at:b.t||0,idleAt:b.t||0,said:false,choice:null,ringAt:-9};
   b.slowmo=Math.max(b.slowmo||0,PICK.slow);priceTag(b);handTag(n);doc.getElementById("battle-ui")?.classList.add("sb-fp-open");/* story-1 (supervisor r4 #3b): on phones the claw button shows only while the pick names its by-hand price */
-  b.vfx?.text?.(e.x,e.y-82,tr(narrow()?TXT.handShort(n):TXT.hand(n)),"#ffe9a8",18);
+  fpLabel(b);
  }
  function tickPick(b){
   const f=b._fp;if(!f?.open)return;const e=b.liveEnemies()[0];if(!e)return;f.n=keepOf(b.ult);handTag(f.n);/* N is live: it follows the meter */
-  if((b.t||0)-f.ringAt>.9){f.ringAt=b.t||0;b.vfx?.ring?.(e.x,e.y,{r0:(e.r||24)+18,vr:0,life:.85,color:"#ffd36b",width:4});b.vfx?.text?.(e.x,e.y-82,tr(narrow()?TXT.handShort(f.n):TXT.hand(f.n)),"#ffe9a8",17);}
-  if(!f.said&&(b.t||0)-f.idleAt>=PICK.idle){f.said=true;b.game?.toast?.({zh:TXT.idle[0],en:TXT.idle[1]});}
+  if((b.t||0)-f.ringAt>.9){f.ringAt=b.t||0;b.vfx?.ring?.(e.x,e.y,{r0:(e.r||24)+18,vr:0,life:.85,color:"#ffd36b",width:4});}
+  if(!f.said&&(b.t||0)-f.idleAt>=PICK.idle)f.said=true;
+  fpLabel(b);
  }
  const upd=BP.update;
  BP.update=function(dt){const r=upd.call(this,dt);
@@ -113,19 +117,19 @@ function install(win){
  }).observe(panel,{attributes:true,attributeFilter:["class"],childList:true,subtree:true});
  function lure(card,go,s){
   const R=rpg(s),C=chimes(),bal=C?.chimeState?.()?.bal|0;
-  const box=doc.createElement("div");box.className="sb-bench sb-lure";box.setAttribute("role","group");
+  const box=doc.createElement("div");box.className="sb-bench sb-lure";box.setAttribute("role","group");/* VIP human pace (P8, A2): a tap in the first 0.5 s does not choose */const gk="sb-lure";win.SBPace?.mark?.(gk);
   const h=doc.createElement("h3");h.textContent=tr(TXT.lureTitle);const p=doc.createElement("p");p.className="sub";p.textContent=tr(TXT.lureHave(bal));box.append(h,p);
   const row=(key,label,primary,disabled)=>{const b=doc.createElement("button");b.type="button";b.className="btn "+(primary?"gold":"ghost")+" sb-lure-"+key;b.textContent=label+(disabled?" "+tr(TXT.noChime):"");b.disabled=!!disabled;
-   b.onclick=()=>{if(key==="lure"&&!C?.spendChimes?.(1))return;R.w1Go=1;R.w1Lure=key==="lure"?1:0;save();box.remove();go.hidden=false;go.click?.();};return b;};
+   b.onclick=()=>{if(win.SBPace&&!win.SBPace.ready(gk))return;if(key==="lure"&&!C?.spendChimes?.(1))return;R.w1Go=1;R.w1Lure=key==="lure"?1:0;save();box.remove();go.hidden=false;go.click?.();};return b;};
   box.append(row("fight",tr(TXT.lureGo),true),row("lure",tr(TXT.lure),false,bal<1));
   go.hidden=true;let slot=go;while(slot.parentElement&&slot.parentElement!==card)slot=slot.parentElement;(slot.parentElement===card?slot:go).before(box);
  }
  function bench(card,go,s){
   const R=rpg(s),me=(s.cats||[]).find(c=>c?.protagonist)||s.cats?.[0],carry=R.carry?.[me?.uid]??1,C=chimes(),bal=C?.chimeState?.()?.bal|0;
-  const box=doc.createElement("div");box.className="sb-bench";box.setAttribute("role","group");
+  const box=doc.createElement("div");box.className="sb-bench";box.setAttribute("role","group");/* VIP human pace (P8, A2) */const gk="sb-bench";win.SBPace?.mark?.(gk);
   const h=doc.createElement("h3");h.textContent=tr(TXT.benchTitle);const p=doc.createElement("p");p.className="sub";p.textContent=tr(TXT.benchHp(Math.round(enterHp(carry,null)*100)));box.append(h,p);
   const row=(key,label,primary,disabled)=>{const b=doc.createElement("button");b.type="button";b.className="btn "+(primary?"gold":"ghost")+" sb-bench-"+key;b.textContent=label+(disabled?" "+tr(TXT.noChime):"");b.disabled=!!disabled;
-   b.onclick=()=>{if(key==="heal"&&!C?.spendChimes?.(1))return;R.bench=key;save();box.remove();go.hidden=false;go.click?.();};return b;};
+   b.onclick=()=>{if(win.SBPace&&!win.SBPace.ready(gk))return;if(key==="heal"&&!C?.spendChimes?.(1))return;R.bench=key;save();box.remove();go.hidden=false;go.click?.();};return b;};
   const at=o=>tr(TXT.enter(Math.round(100*enterHp(carry,o))));box.append(row("rest",tr(TXT.rest(Math.round(100*enterHp(carry,"rest"))-Math.round(100*enterHp(carry,null)),Math.round(100*enterHp(carry,null))>=100))+at("rest"),true),row("heal",tr(TXT.heal)+at("heal"),false,bal<1),row("go",tr(TXT.go)+at(null),false));
   /* starbell-9b blocker (lane 4, 58ab6e053): #bp-go sits inside a row, and the :has(.sb-bench) rule hides every direct child of the card but the bench, so a bench placed beside #bp-go was hidden with its row and wild fight 3 could not start. The bench is now a direct child of the card. */
   go.hidden=true;let slot=go;while(slot.parentElement&&slot.parentElement!==card)slot=slot.parentElement;(slot.parentElement===card?slot:go).before(box);

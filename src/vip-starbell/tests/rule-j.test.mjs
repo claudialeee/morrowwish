@@ -6,7 +6,7 @@ let n=0;const bad=[];const check=(name,fn)=>{try{fn();n++;}catch(e){bad.push(nam
 const rc=src('js/resonance/regional-combat.mjs'),bj=src('js/battle.js'),ui=src('js/ui.js'),wc=src('js/rpg/win-card.mjs'),css=src('css/vip-polish.css');
 const words=s=>s.trim().split(/\s+/).length,zhLen=s=>[...s.replace(/[：:，、！!·\s0-9+]/g,'')].length;
 check('J2 (starbell-10; story-1: lunges until 2 are dodged): 2 perfect dodges earn +1 Chime once per save; the prep card names the 2-dodge goal (story-1) and the HUD shows 躲开 n/3 · 准 n/2',()=>{
- assert.match(rc,/const J=Object\.freeze\(\{dodges:2\/\*[^*]*\*\/,lunges:4,second:\.6,glow:\.8,/);
+ assert.match(rc,/const J=Object\.freeze\(\{dodges:2\/\*[^*]*\*\/,lunges:4,second:1\.0\/\*[^*]*\*\/,glow:1\.0\/\*[^*]*\*\/,/);
  assert.match(rc,/if\(guidedFirst\(b\)&&\(b\._sbDodges\|0\)>=J\.dodges\)return false;/);
  assert.match(rc,/if\(!b\._sbJMark&&\(L\.perfects\|0\)>=POUNCE\.need\)\{b\._sbJMark=true;\}/);assert.doesNotMatch(rc,/bonusChimes\("j:perfect2"/);/* story-1 supervisor #1: no Chime bonus in the one-lesson fight */
  assert.match(ui,/j\.className='sub sb-j-prep';j\.textContent=en\?'Dodge 2 lunges to break it':'躲开 2 次扑击，就能打穿它';/);
@@ -14,7 +14,7 @@ check('J2 (starbell-10; story-1: lunges until 2 are dodged): 2 perfect dodges ea
  assert.ok(words('2 Perfects: +1 Chime')<=8&&zhLen('准 2 次：+1 铃音')<=8,'mark within 8 words');});
 check('J3: the 3rd and 4th lunges dash twice, 0.6 s apart, named once by a short line; one lunge is dodged only if both dashes miss',()=>{
  assert.match(rc,/L\.double=guidedFirst\(b\)&&\(L\.count\|0\)>=2;/);
- assert.match(rc,/if\(L\.double&&!L\.second(?:&&!\(\(e\.staggerT\|\|0\)>POUNCE\.earlyStagger\))?\)\{L\.second=true;me\.dodgeCd=0;\/\* starbell-9d \(H2\): Dodge is ready for the second dash \*\/L\.anyHit=hit;L\.phase="glow";L\.t=J\.second;/);assert.match(rc,/hit=hit\|\|!!L\.anyHit;/);
+ assert.match(rc,/if\(L\.double&&!L\.second(?:&&!\(\(e\.staggerT\|\|0\)>POUNCE\.earlyStagger\))?\)\{L\.second=true;me\.dodgeCd=0;\/\* starbell-9d \(H2\): Dodge is ready for the second dash \*\/L\.anyHit=hit;\/\*[^*]*\*\/if\(textBusy\(b\)\)\{L\.phase="gap";return true;\}secondDash\(b,L,e,me\);return true;\}/);assert.match(rc,/function secondDash\(b,L,e,me\)\{L\.phase="glow";L\.t=J\.second;/);/* pace r3: the second dash waits for "Dodged!" (gap phase), then runs the same set-up */assert.match(rc,/hit=hit\|\|!!L\.anyHit;/);
  assert.match(rc,/angry:\["它更凶了：连扑两次！","Angrier now: it lunges twice!"\]/);assert.ok(words('Angrier now: it lunges twice!')<=8);});
 check('J1 + rule H (starbell-10): no hidden hold; every hit shows its number, and the armour says why in the centre line',()=>{
  assert.doesNotMatch(bj,/_sbJHold/);assert.doesNotMatch(rc,/_sbJHold|jLock|sb-j-open/);

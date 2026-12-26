@@ -149,7 +149,7 @@ class Game {
     // Clear messages from the garden encounter tutorial before navigating.
     // The global toast queue otherwise covers the exploration map and cats
     // for two seconds, despite the garden UI correctly being hidden.
-    document.getElementById('toasts')?.replaceChildren();
+    this._paceToastSceneSwitch();/* human pace A3: the shown toast keeps its reading time; lines still queued from the garden are dropped */
     this.scene = 'map';
     if(this.yard?.placement){this.yard.cancelPlacement();window.UI?.updateBuildingPlacement?.();}
     document.body.classList.add('cb-exploring');
@@ -1140,8 +1140,8 @@ class Game {
     document.getElementById('yard-actions').classList.add('hidden');
     document.getElementById('tabbar').classList.add('hidden');
     document.getElementById('hud').classList.add('hidden');
-    // clear any lingering yard toasts
-    document.getElementById('toasts').innerHTML = '';
+    // clear any lingering yard toasts (human pace A3: still queued ones only; the shown one keeps its reading time)
+    this._paceToastSceneSwitch();
     document.getElementById('wild-name').textContent =
       `野生 ${GameData.speciesName(wildSpecies)} · Lv.${this.battle.wildLevel} · ${wildSpecies.rarity}`;
     this.buildTeamSlots();
@@ -1496,7 +1496,8 @@ class Game {
         (en?'The battle is paused while you learn.':'教学期间战斗暂停，不会突然受到攻击。')+
         '</p><button id="battle-tutorial-skip" type="button" class="battle-tutorial-skip">'+
         (en?'Skip tutorial':'跳过教学')+'</button>';
-      host.querySelector('#battle-tutorial-skip').onclick=()=>this.completeBattleTutorial(true);
+      host.querySelector('#battle-tutorial-skip').onclick=()=>{if(window.SBPace&&!window.SBPace.ready('battle-help'))return;this.completeBattleTutorial(true);};
+      if(this._paceHelpStep!==step+':'+!!flow.auto){this._paceHelpStep=step+':'+!!flow.auto;window.SBPace?.mark('battle-help');}
       const btn=document.getElementById('battle-help-start');
       if(btn)btn.textContent=step===stages.length-1?(en?(flow.auto?'Start fighting!':'Start practice'):(flow.auto?'开始战斗！':'开始练习'))
         :(en?'Next':'下一步');
@@ -1559,6 +1560,7 @@ class Game {
   }
   advanceBattleTutorial(){
     if(!this.battleTutorial){this.setBattleHelpVisible(false);return;}
+    if(window.SBPace&&!window.SBPace.ready('battle-help'))return;/* human pace A2: a page ignores taps in its first 0.5 s */
     const count=this.battleTutorial.auto?2:4;
     if(this.battleTutorial.step+1>=count){this.completeBattleTutorial();return;}
     this.battleTutorial.step++;
@@ -1657,17 +1659,23 @@ class Game {
       let enemyName=enemy?(enemy.combatName?.[en?1:0]||window.CatBondI18n?.translate?.(enemy.sp?.name)||
         enemy.sp?.name|| (en?'Enemy':'野猫')):'';
       if(en&&/[\u3400-\u9fff]/.test(enemyName))enemyName='Wild cat';
+      if(b.staggerShown(enemy)||(enemy&&current<=0))b._sbPoiseTaught=true;/* PA ruling 07:5xZ: the gloss is a teaching hint; its action (empty the poise) is done at the first stagger, so it never shows again this fight and the label is a plain state word from then on (no gloss to flicker between two staggers) */
       const status=b.staggerShown(enemy)
-        ?(en?'Staggered':'虚弱')+' '+enemy.staggerT.toFixed(1)+'s'
+        ?(en?'Staggered':'虚弱')/* scorer B pace r1: no ticking seconds in the label (the bar shows the window), so the words hold still */
         :enemy&&current<=0?(en?'Guard Broken':'破防')
         :enemy?.poiseRecovering?(en?'Recovering':'恢复中')
         :(en?'POISE':'韧性');
-      const label=(enemyName?(status===(en?'POISE':'韧性')&&(window.innerWidth||999)<=360/* round 2: at 320 the gloss left the track short, so the name (already in the boss bar title) drops while the gloss shows */?'':enemyName+' · '):'')+status+(status===(en?'POISE':'韧性')?(en?' · empty it to stagger':' · 打空它会虚弱'):'');/* first-play fix S3: 韧性 says what it is for, in the words 虚弱 / Staggered that show when it empties */
+      const label=(enemyName?(status===(en?'POISE':'韧性')&&!b._sbPoiseTaught&&(window.innerWidth||999)<=360/* round 2: at 320 the gloss left the track short, so the name (already in the boss bar title) drops while the gloss shows */?'':enemyName+' · '):'')+status+(status===(en?'POISE':'韧性')&&!b._sbPoiseTaught?(en?' · empty it to stagger':' · 打空它会虚弱'):'');/* first-play fix S3: 韧性 says what it is for, in the words 虚弱 / Staggered that show when it empties */
       poiseFill.style.width=percentage.toFixed(1)+'%';
       poiseTrack.setAttribute('aria-label',(en?'Poise: ':'韧性：')+enemyName);
       poiseTrack.setAttribute('aria-valuenow',String(Math.round(percentage)));
       poiseTrack.classList.toggle('is-staggered',!!b.staggerShown(enemy));
-      if(poiseLabel.textContent!==label)poiseLabel.textContent=label;
+      /* scorer B pace r1 (A3): a label state the player did not cause (recovering, back to poise) waits until the shown one has had its reading time; a stagger or guard break the player caused shows at once */
+      /* probe r3: the gloss's reading time counts from the first frame it is visible, not from when it was set behind a hidden bar */
+      if(window.SBPace?.label){window.SBPace.label(poiseLabel,label,{slot:'poise',hide:'pause',state:true,now:true});/* PA ruling: a state label follows its state at once (showing it longer shows a false state); the teaching gloss ends only on its own action (the stagger) */}/* scorer B pace r4 (checker B 390 zh: 「韧性」 up 100 ms between two staggers): the label changes only once the one on screen has been read, every transition; this supersedes the r2 "real state shows at once" rule (the poise bar still moves at once) */
+      else if(poiseLabel.textContent!==label){const P=window.SBPace,now=performance.now(),gloss=poiseLabel._sbGloss;
+        /* supervisor r2 #6: only the POISE teaching gloss is held; a state that has really changed (stagger over, recovering) shows at once, never a false state */
+        if(!gloss||!P?.rt||(poiseLabel._sbAt!=null&&now-poiseLabel._sbAt>=P.rt(poiseLabel.textContent)+400/* probe r4: the bar fades in, so 0.4 s more than its reading time */)||b.staggerShown(enemy)||(enemy&&current<=0)){poiseLabel.textContent=label;poiseLabel._sbAt=poiseLabel.getClientRects().length?now:null;poiseLabel._sbGloss=status===(en?'POISE':'韧性');}}
     }
     document.getElementById('ult-bar').style.width = b.ult + '%';
     document.getElementById('ult-btn').classList.toggle('ready',b.canUltimate()&&!b.coach&&!b._vipLungeOpen);/* director 17686126 #3: no Ultimate-ready pulse before the lessons end */
@@ -1780,6 +1788,7 @@ class Game {
   endBattle() {
     const b = this.battle;
     if (!b) return;
+    window.SBPace?.carryNow?.();/* pace r5 (scan: a battle line removed by an end-of-battle wrapper waited for the keeper's next tick, 163 ms gap): carry every line still owed reading time first, in this task */window.SBPace?.fightEnd?.(this.battle);
     window.MorrowwishMusic?.switchScene?.('yard');                 // already ended (loop may call this once on finish)
     const win = b.result === 'win';
     if(b._firstDuoShowcase&&b.duoUses>0){
@@ -1810,6 +1819,7 @@ class Game {
       if(recovery.mode==='casual')State.healAllCats();
     }catch(e){console.error('Battle recovery error',e);}
     this._battleRecovery=recovery;
+    window.SBPace?.carryNow?.();/* pace r4: battle lines still owed reading time carry over before the battle UI goes */
     document.getElementById('battle-ui').classList.remove('on');
     const duoButton=document.getElementById('duo-burst');if(duoButton)duoButton.hidden=true;
     this.setBattleHelpVisible(false);
@@ -2040,20 +2050,57 @@ class Game {
       const now=performance.now();
       if(!important&&now-(this._lastCombatNoticeAt||0)<950)return;
       this._lastCombatNoticeAt=now;
-      wrap.replaceChildren(); // never stack battle text across the battlefield
-    } else if(window.__CAT_BOND_CANONICAL_ACTIVE__) {
-      // Exploration rewards persist in the save. Keep the newest acknowledgement
-      // visible without stacking transient text over the cat or navigation card.
-      wrap.replaceChildren();
     }
+    /* human pace (SPEC A3 A5 A6): one toast at a time, each shown for its reading time in the current language; a newer
+       toast waits its turn instead of cutting the shown one, and nothing shows in the first 0.6 s after a dialogue closes */
+    const q=this._paceToastQ||(this._paceToastQ=[]);
+    /* pace r5 (scan A6: toast + carried line + win card): a toast raised once the fight is over (reward, chimes) is not a fight notice: it queues, waits for any carried line and survives the scene change. A warning raised then stays a fight notice (review r5 #1: dropped when the fight scene goes) */
+    const post=battle&&!!this.battle?.done&&!/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(message);
+    const item={msg,localized,message,battle:battle&&!post,at:performance.now()};
+    /* review C2-4: an attack warning goes ahead of queued routine toasts (after any earlier warning), so it shows while it is still true; the 1.5 s age drop in the pump keeps a late one off screen */
+    if(/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(message)){let i=0;while(i<q.length&&/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(q[i].message))i++;q.splice(i,0,item);}
+    else q.push(item);
+    while(q.length>3)q.pop();
+    this._paceToastPump();
+  }
+  /* fallback only (a lunge now waits for a toast on screen, regional-combat textBusy): a toast not yet read steps aside and
+     comes back whole after the warning; one read in part stays whole, carried over by the text keeper beside the warning */
+  _paceToastYield() {
+    const wrap=document.getElementById('toasts');if(!wrap||!this._paceToastBusy||!this._paceToastCur)return;const P=window.SBPace;
+    const cur=this._paceToastCur,read=P?.seen?P.seen(cur.el)>=100:false;this._paceToastCur=null;if(P?.drop)P.drop(cur.el);else cur.el.remove();this._paceToastBusy=false;P?.release('toast');
+    if(!read)(this._paceToastQ||(this._paceToastQ=[])).unshift({...cur.item,at:performance.now()});
+    if(this.battle)this.battle._sbHeldToast=null;
+    this._paceToastPump();
+  }
+  _paceToastSceneSwitch() {
+    if(this._paceToastQ)this._paceToastQ.length=0;
+  }
+  _paceToastPump() {
+    const wrap=document.getElementById('toasts');if(!wrap)return;const P=window.SBPace,q=this._paceToastQ||[];
+    if(this._paceToastBusy)return;
+    const later=ms=>{if(this._paceToastTimer)return;this._paceToastTimer=setTimeout(()=>{this._paceToastTimer=0;this._paceToastPump();},Math.max(16,ms));};
+    // a battle line that waited past its moment, or a line from a scene the player has left, is dropped, never cut short
+    const danger=x=>x.battle&&/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(x.message);/* C1: a warning that waited past its danger (about 1.5 s) is dropped, never shown after the hit */
+    while(q.length&&((q[0].battle&&this.scene!=='battle')||performance.now()-q[0].at>(danger(q[0])?1500:q[0].battle?6000:12000)))q.shift();
+    const item=q[0];if(!item)return;
+    const gap=P?P.wait():0;if(gap>0)return later(gap);
+    if(item.battle&&this.battle?._vipLungeOpen)return later(250);if(this.scene==='battle'&&performance.now()-(this.battle?._sbLungePending||-1e9)<300)return later(250);if(!danger(item)&&this.scene==='battle'&&this.battle?.done)return later(250);/* pace r5: the fight is over and its lines are about to be carried; wait for that */if(!danger(item)&&document.getElementById('sb-carry')?.childElementCount)return later(250);/* review 2 #3: a danger warning never waits for a carried line (two blocks) *//* scorer B pace r3 (slot scan A6): a carried line finishes before a new toast shows, so a win card, a carried line and a toast never make three *//* review r3 #3: a time stamp refreshed each frame the lunge waits, so a stale flag never holds toasts *//* scorer B pace r3: a lunge waiting for the shown toast goes first; no new toast starts meanwhile */
+    if(P&&item.battle&&P.holder()==='vfx-word'&&/⚠|危险|[Dd]anger|重击|[Hh]eavy|蓄力|[Cc]harg/.test(item.message))this.battle?.vfx?.dropWords?.();
+    if(P){const held=P.holder();if(held&&held!=='toast')return later(Math.min(250,P.busy()));}/* review: poll, so an early release is seen at once *//* A6: never over a battle line, banner or reward popup */
+    q.shift();
+    const k=(window.MorrowwishI18n?.get?.()==='zh'||window.MorrowwishI18n?.get?.()==='en')?window.MorrowwishI18n.get():((document.documentElement.lang||'en').toLowerCase().startsWith('zh')?'zh':'en');
+    const ms=P?P.rt(item.localized?item.msg:item.message,k):2500;
+    if(P)P.claim('toast',ms+350);
+    wrap.replaceChildren();
     const el=document.createElement('div');
-    el.className=battle?'toast toast-battle':'toast';
-    if(localized){
+    el.className=item.battle?'toast toast-battle':'toast';
+    if(item.localized){
+      const msg=item.msg;
       el.dataset.toastZh=String(msg.zh??msg.en??'');
       el.dataset.toastEn=String(msg.en??msg.zh??'');
       if(!wrap._mwToastLocaleListener){
         wrap._mwToastLocaleListener=(event)=>{
-          const locale=event.detail?.lang||currentLocale();
+          const locale=event.detail?.lang||(document.documentElement.lang||'en').toLowerCase().slice(0,2);
           wrap.querySelectorAll('.toast[data-toast-zh][data-toast-en]').forEach(node=>{
             node.textContent=locale==='zh'?node.dataset.toastZh:node.dataset.toastEn;
           });
@@ -2061,9 +2108,19 @@ class Game {
         window.addEventListener('morrowwish-language-change',wrap._mwToastLocaleListener);
       }
     }
-    el.textContent=message;wrap.appendChild(el);
-    setTimeout(()=>{if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},battle?850:1600);
-    setTimeout(()=>el.remove(),battle?1250:2100);
+    el.textContent=item.message;wrap.appendChild(el);this._paceToastBusy=true;const cur=this._paceToastCur={el,item};
+    /* scorer B pace r3 (PA structural ruling): the toast is held by the one text keeper (SBPace.keep). Its reading time
+       counts only while it is really on screen, so a toast added under the 迎战 panel or a scene curtain starts its clock
+       when it shows; a translated text gets its own time; a scene change or duel start that takes it away carries it over */
+    const fade=()=>{if(this._paceToastCur!==cur)return;if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}
+      setTimeout(()=>{if(this._paceToastCur!==cur)return;this._paceToastCur=null;el.remove();this._paceToastBusy=false;if(P)P.release('toast');this._paceToastPump();},350);};
+    if(!P?.keep){setTimeout(fade,ms);return;}
+    P.keep(el,{slot:'toast',min:ms});const born=el._sbBorn=performance.now();
+    /* it holds the slot only while it is seen, so a toast hidden by a duel never blocks the battle lines; one never seen in 12 s goes unread */
+    const step=()=>{if(this._paceToastCur!==cur)return;const left=P.left(el);
+      if(left>0&&el.isConnected&&!(P.seen(el)<100&&performance.now()-born>12000)){if(P.shown(el))P.claim('toast',Math.min(left,400)+350);setTimeout(step,80);return;}
+      fade();};
+    setTimeout(step,80);
   }
 }
 

@@ -95,18 +95,21 @@ function paintResult(){
 window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";lastRunSeconds=seconds;lastWin=w;overAt=performance.now();
  // A tap meant for a dock as the run ends must not land on a result-card button: see the click guard below (no
  // pointer-events switch or timer, so a click made once the card is up always reaches its button).
- const ov=document.getElementById("overlay");ov.style.pointerEvents="";paintResult();paintGoal();
+ const ov=document.getElementById("overlay");ov.style.pointerEvents="";cardAt=evNow();paintResult();paintGoal();
  // The card opens at its top: a page scrolled down during play would otherwise leave its title and stars behind the HUD.
  requestAnimationFrame(()=>{if(!overPanel)return;ov.scrollTop=0;overPanel.scrollTop=0;const hb=document.querySelector(".mw-mini-frame-hud")?.getBoundingClientRect(),
   floor=hb&&hb.top<=8&&hb.bottom<innerHeight/2?hb.bottom:0,top=overPanel.getBoundingClientRect().top;if(top<floor+4||top>innerHeight*.6)window.scrollBy(0,top-floor-12);});
 replayLabel();replay.onclick=()=>{event("instant_replay");start();};burst(cv.width/2,cv.height*.32,w?"#a4ffde":"#ff8cac",30);vibrate(w?20:40);if(!window.MorrowwishAudio)tone(w?710:230);};
-// Result-card click guard: only a click whose press began before the card opened is dropped (it was meant for the
-// board). Keyed on event order, not on a clock: a 400 ms window dropped the first NEXT DAY tap whenever the page
-// clock had not moved 400 ms since the card opened (a frozen test clock, a stalled tab).
-let pressOnCard=false;
-window.addEventListener("pointerdown",()=>{pressOnCard=!extras.hidden;},true);
+// Result-card click guard: a click whose press began before the card opened is dropped (it was meant for the board),
+// and so is a press in the card's first 0.5 s (SPEC-human-pace A2: a tap right as the card appears must not skip it).
+// The 0.5 s is measured on the browser's own event clock (e.timeStamp against document.timeline), not performance.now
+// or Date, so a frozen or stubbed page clock cannot hold the card shut (the old 400 ms window on the page clock did).
+let pressOnCard=false,pressAt=0,cardAt=null;
+const evNow=()=>document.timeline&&document.timeline.currentTime!=null?+document.timeline.currentTime:performance.now();
+window.addEventListener("pointerdown",e=>{pressOnCard=!extras.hidden;pressAt=e.timeStamp;},true);
 over.addEventListener("click",e=>{if(extras.hidden||!e.detail||!e.target?.closest?.("button,a"))return;
- if(!pressOnCard){e.preventDefault();e.stopImmediatePropagation();}},true);
+ const at=pressOnCard&&pressAt?pressAt:e.timeStamp,early=cardAt!=null&&at-cardAt<500;
+ if(!pressOnCard||early){e.preventDefault();e.stopImmediatePropagation();}},true);
 // A key pressed while the last parcel lands must not skip the result card.
 window.addEventListener("keydown",e=>{if(!running&&!extras.hidden&&(e.key===" "||e.key==="Enter")&&e.target?.tagName!=="BUTTON"){e.preventDefault();if(performance.now()-overAt>700)replay.click();}});
 if(!first)localStorage.setItem("lab-first-"+id,dt);else if(first!==dt){const days=Math.round((Date.parse(dt)-Date.parse(first))/86400000);if(days===1&&!localStorage.getItem("lab-day1-"+id)){localStorage.setItem("lab-day1-"+id,"yes");event("day1_return");}event("return_visit");}

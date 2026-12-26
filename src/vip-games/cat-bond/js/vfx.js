@@ -149,12 +149,16 @@ class VFX {
     // Nearby duplicate events coalesce instead of piling into a word cloud.
     const clean=String(str||'').trim();
     if(!clean)return;
-    const alive=this.fx.filter(e=>e.type==='text'&&e.life>.16);
-    if(alive.length>=5)return;
-    const nearby=alive.find(e=>Math.hypot(e.x-x,e.y-y)<42&&e.life>.4);
+    // Human pace (SPEC A3, PA ruling 4): a WORD callout stays its reading time (>= 2.5 s) and rises slowly; damage
+    // and heal numbers are visuals and keep 0.52 s. Words and numbers have their own caps (A6: at most 2 words).
+    const word=VFX.isWordCallout(clean);
+    const alive=this.fx.filter(e=>e.type==='text'&&e.life>.16&&!!e.word===word);
+    if(alive.length>=(word?2:5))return;
+    const nearby=alive.find(e=>Math.hypot(e.x-x,e.y-y)<42&&(e.max-e.life)<.12);
     if(nearby)return;
-    this.fx.push({type:'text',x,y,str:clean.slice(0,11),color:color||'#fff',
-      size:Math.min(14,Math.max(10,size||12)),life:.52,max:.52});
+    const life=word?Math.max(2.5,((window.Game?.readMs?.(clean)||2500)+300)/1000):.52;   // r17: + the 0.3 s holdLine margin
+    this.fx.push({type:'text',x,y,str:clean.slice(0,11),color:color||'#fff',word,
+      size:Math.min(14,Math.max(10,size||12)),life,max:life});
   }
   // orbiting glyph for charge/buff
   orb(x, y, color, n) {
@@ -178,6 +182,7 @@ class VFX {
   update(dt) {
     this._t += dt;                        // drives lightning flicker/reseed
     for (const e of this.fx) {
+      if (this.holdWords && e.type === 'text' && e.word) continue;   // r21: a word callout waits under a cut-in band
       e.life -= dt;
       if (e.type === 'spark' || e.type === 'fade') {
         if (e.vx != null) { e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= (1 - (e.drag || 0) * dt); e.vy = e.vy * (1 - (e.drag || 0) * dt) + (e.grav || 0) * dt; }
@@ -187,7 +192,7 @@ class VFX {
         // alive would pass a negative radius to Canvas.arc and leak save states.
         if (!Number.isFinite(e.r) || e.r <= 0) e.life = 0;
       }
-      else if(e.type==='text'){ e.y-=34*dt; }
+      else if(e.type==='text'){ e.y-=(e.word?10:34)*dt; }
     }
     this.fx = this.fx.filter(e => e.life > 0);
   }
@@ -370,4 +375,6 @@ class VFX {
   }
 }
 
+// A callout is a WORD (reading time) unless it is a number: "-12", "+8", "↑3", "×2", "12".
+VFX.isWordCallout=function(s){const t=String(s||'').trim();return !!t&&!/^[-+−↑↓×x]?\s*\d/.test(t)&&/[A-Za-z\u3400-\u9fff]/.test(t);};
 window.VFX = VFX;
