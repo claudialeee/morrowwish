@@ -117,6 +117,8 @@ if(typeof start0==="function")window.start=function(){
  let out;try{out=start0.apply(this,arguments);}finally{if(dailyLive)window.FD_LEVELS=list;}
  fitBoard();return out;
 };
+// The level index of the daily run now playing (its speeded copy lives only in the engine), else -1; the music reads it.
+F.dailyLevel=()=>dailyLive?base:-1;
 // Desktop (mouse) fit: when a run starts, scroll just enough that the whole board is on screen (Q1 item 4: at
 // 1280x860 the board's bottom rail sat below the fold). Phones keep their own layout.
 function fitBoard(){try{if(!window.matchMedia||!window.matchMedia("(pointer:fine)").matches)return;

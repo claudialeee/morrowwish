@@ -24,21 +24,32 @@
  let scene=FIRST,button=null,credits=null,gestureSeen=false,blocked=false,unavailable=false,duck=1,duckTimer=null,held=false;
  const zh=()=>window.MorrowwishI18n?.get?.()==='zh'||document.documentElement.lang.startsWith('zh');
  const trackOf=s=>TRACKS[SCENES[s]||SCENES[FIRST]];
- const urlOf=t=>'/'+slug+'/music/'+t.file+'?h='+t.h;
+ // A literal path, so the VIP entrance rewrites it to /vip/content/<game>/music/ like every other game asset.
+ const ROOT='/flip-dash/music/';
+ const urlOf=t=>ROOT+t.file+'?h='+t.h;
+ // iOS ignores a media element's volume (it reads back 1): there a crossfade would play both decks at full level,
+ // so scene changes cut at once and a loop restarts at its seam point, where the closing decay is under -45 dBFS.
+ const FIXED=(()=>{try{const a=document.createElement('audio');a.volume=.5;return Math.abs(a.volume-.5)>.01}catch{return false}})();
  // Downloaded files are kept as blobs (a few, LRU): the VIP host sends no-store, so a loop or a return to a scene
  // must not fetch the file again, and a blob also plays on iOS, whose media element rejects a whole-file answer.
- const blobs=new Map(),loading=new Map(),KEEP=4;let failures=0,retry=null;
+ const toBlobRef=URL.createObjectURL.bind(URL),dropBlobRef=URL.revokeObjectURL.bind(URL);
+ // Kept: up to 48 MB of files, least recently used dropped first, never one a deck still plays.
+ const blobs=new Map(),loading=new Map(),CAP=48e6;let failures=0,retry=null;
  function fetchTrack(t){
   const u=urlOf(t);
-  if(blobs.has(u)){const b=blobs.get(u);blobs.delete(u);blobs.set(u,b);return Promise.resolve(b);}
-  if(loading.has(u))return loading.get(u);
-  const p=fetch(u,{credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.blob()}).then(b=>{
-    const url=URL.createObjectURL(b.type?b:new Blob([b],{type:'audio/mpeg'}));blobs.set(u,url);
-    for(const [k,v] of blobs){if(blobs.size<=KEEP)break;if(decks.some(d=>d.blob===v))continue;URL.revokeObjectURL(v);blobs.delete(k);}
-    return url;
-   }).finally(()=>loading.delete(u));
-  loading.set(u,p);return p;
+  if(blobs.has(u)){const b=blobs.get(u);blobs.delete(u);blobs.set(u,b);return Promise.resolve(b.ref);}
+  if(loading.has(u))return loading.get(u).p;
+  const ctl=new AbortController();
+  const p=fetch(u,{credentials:'same-origin',signal:ctl.signal}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.blob()}).then(b=>{
+    const ref=toBlobRef(b.type?b:new Blob([b],{type:'audio/mpeg'}));blobs.set(u,{ref,size:b.size||0});
+    let total=0;for(const x of blobs.values())total+=x.size;
+    for(const [k,x] of blobs){if(total<=CAP||k===u)break;if(decks.some(d=>d.blob===x.ref))continue;dropBlobRef(x.ref);blobs.delete(k);total-=x.size;}
+    return ref;
+   }).finally(()=>{if(loading.get(u)?.p===p)loading.delete(u)});
+  loading.set(u,{p,ctl});return p;
  }
+ // A scene left before its file arrived stops downloading it.
+ function abortLoads(keep){for(const [u,x] of loading)if(u!==keep){x.ctl.abort();loading.delete(u);}}
  // Two decks: the one heard (cur) and the one fading in. Each deck plays one track from its blob.
  const decks=[];let cur=null,fade=null,want=null;
  function deck(){
@@ -48,18 +59,25 @@
   // A pause the player did not ask for (the browser stopped it) asks for a tap; stop() and crossfades do not.
   el.addEventListener('pause',()=>{if(d===cur&&enabled&&!held&&!document.hidden&&!el.ended&&!fade&&!el.error){blocked=true;sync()}});
   el.addEventListener('error',()=>{if(d===cur&&d.blob){unavailable=true;blocked=false;sync()}});
+  // A song that ran past its seam (a late timer) starts again at its first sound instead of stopping.
+  el.addEventListener('ended',()=>{if(d===cur&&d.track&&enabled&&!held){startOn(d,d.track,d.blob,d.track.start);d.gain=1;apply(d);}});
   decks.push(d);return d;
  }
  // A deck that is silent and paused, or a new one (at most three: one heard, one fading out, one fading in).
- const free=()=>decks.find(x=>x!==cur&&x.el.paused)||(decks.length<3?deck():decks.find(x=>x!==cur&&x.gain===Math.min(...decks.filter(y=>y!==cur).map(y=>y.gain))));
+ function free(){
+  const idle=decks.find(x=>x!==cur&&x.el.paused);if(idle)return idle;
+  if(decks.length<3)return deck();
+  let q=null;for(const x of decks)if(x!==cur&&(!q||x.gain<q.gain))q=x;return q;
+ }
  const level=d=>Math.max(0,Math.min(1,(d.track?.vol||0)*d.gain*duck));
  const apply=d=>{const v=level(d);if(Math.abs(d.el.volume-v)>1e-4)d.el.volume=v;};
  // Equal-power crossfade to d over sec seconds: every other deck still heard (cur, or one still fading out from an
  // earlier change) fades from its own level to silence and pauses at the end, so nothing is cut off mid-sound.
  function crossfade(d,sec){
   const t0=performance.now(),n0=d.gain;cur=d;
-  if(fade)clearInterval(fade.timer);
-  const outs=decks.filter(x=>x!==d&&!x.el.paused).map(x=>[x,x.gain]);
+  if(fade){clearInterval(fade.timer);fade=null;}
+  if(FIXED){for(const x of decks)if(x!==d){if(!x.el.paused)x.el.pause();x.gain=0;}d.gain=1;apply(d);return;}
+  const outs=[];for(const x of decks)if(x!==d&&!x.el.paused)outs.push([x,x.gain]);
   const step=()=>{
    const p=Math.min(1,(performance.now()-t0)/(sec*1000)),a=p*Math.PI/2;
    d.gain=Math.max(n0,Math.sin(a));apply(d);
@@ -79,7 +97,7 @@
  // Loop watch: before the end of a song-shaped track, the other deck starts it again at its first sound.
  setInterval(()=>{
   const d=cur;if(!d||!d.track||d.track.made||d.el.paused||fade)return;
-  const t=d.track;if(d.el.currentTime<t.end-XF)return;
+  const t=d.track;if(d.el.currentTime<t.end-(FIXED?.06:XF))return;
   const o=free();startOn(o,t,d.blob,t.start);crossfade(o,Math.max(.2,t.end-d.el.currentTime));
  },50);
  function show(){
@@ -91,7 +109,7 @@
    return true;
   }
   if(want===t)return true;
-  want=t;
+  want=t;abortLoads(urlOf(t));
   fetchTrack(t).then(url=>{
    failures=0;
    if(want!==t)return;want=null;
@@ -101,7 +119,8 @@
    const d=free();
    startOn(d,t,url,t.start);
    if(heard)crossfade(d,SWAP);else{if(cur&&cur!==d){cur.el.pause();cur.gain=0;}cur=d;d.gain=1;apply(d);}
-  },()=>{
+  },e=>{
+   if(e?.name==='AbortError')return; // the scene changed again, or music was stopped
    if(want===t)want=null;
    // One retry (a dropped connection); after that the button says so until the scene changes.
    if(++failures<2){clearTimeout(retry);retry=setTimeout(()=>{if(enabled)show()},1500);return;}
@@ -130,15 +149,16 @@
    button.setAttribute('aria-pressed',String(enabled));
    button.classList.toggle('mw-music-off',!enabled);
   }
-  if(credits){const txt=creditText();if(credits.textContent!==txt)credits.textContent=txt;credits.lang=zh()?'zh-CN':'en';}
+  if(credits){const words=creditText();if(credits.textContent!==words)credits.textContent=words;credits.lang=zh()?'zh-CN':'en';}
  }
  function play(){
   if(!enabled||document.hidden)return false;
   held=false;unavailable=false;return show();
  }
  function pause(){
-  held=true;want=null;if(fade){clearInterval(fade.timer);fade=null;}
-  for(const d of decks){if(!d.el.paused)d.el.pause();if(d!==cur)d.gain=0;}
+  // A crossfade cut short ends at its target: the incoming deck at full level, the others silent.
+  held=true;want=null;abortLoads();if(fade){clearInterval(fade.timer);fade=null;}
+  for(const d of decks){if(!d.el.paused)d.el.pause();d.gain=d===cur?1:0;apply(d);}
   blocked=false;sync();
  }
  function setEnabled(on){
@@ -148,7 +168,8 @@
   sync();return enabled;
  }
  function toggle(){
-  if(enabled&&(blocked||!cur||cur.el.paused))return play();
+  // Music on but not heard (refused autoplay, or never started) plays; on and heard, or still downloading, turns off.
+  if(enabled&&(blocked||(cur?cur.el.paused:!want)))return play();
   return setEnabled(!enabled);
  }
  function switchScene(next){
@@ -177,15 +198,16 @@
  function resolve(){
   if(!document.documentElement.classList.contains('fd-running'))return 'map';
   if(window.__fdModeName?.()!=='levels')return 'daily';
-  const lv=window.FD_LEVELS?.[window.__flipDashLevels?.state?.index];
-  return lv?.daily?'daily':lv?.boss?'boss':'levels';
+  const i=window.__flipDashLevels?.state?.index,lv=window.FD_LEVELS?.[i];
+  // The daily level runs a speeded copy that the engine keeps to itself; vip-levels-ui names its index.
+  return window.FDVIP?.dailyLevel?.()===i?'daily':lv?.boss?'boss':'levels';
  }
  setInterval(tick,400);
  function mount(){
   if(button)return;
   button=document.createElement('button');button.type='button';
   button.className='mw-music-toggle';button.dataset.mwMusic='true';
-  button.addEventListener('click',evt=>{evt.stopPropagation();gestureSeen=true;toggle()});
+  button.addEventListener('click',evt=>{evt.stopPropagation();gestureSeen=true;prime();toggle()});
   const css=document.createElement('style');
   css.textContent='.mw-music-toggle{font:750 12px/1.3 system-ui,sans-serif;background:#f7e9f2;color:#6c5077;border:1px solid #dec6db;border-radius:999px;padding:8px 12px;min-height:35px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px #8a708619}.mw-music-toggle:hover{background:#f0dfed}.mw-music-toggle:focus-visible{outline:3px solid #bca1e0;outline-offset:2px}.mw-music-toggle.mw-music-off{background:#f6f4f2;color:#8b8187;border-color:#e6dedf}@media(max-width:620px){.mw-music-toggle{font-size:10px;padding:7px 9px}}'+
    '.mw-music-credits{font:500 10px/1.35 system-ui,sans-serif;color:#7b6f7a;margin:6px auto 0;padding:0 10px;max-width:760px;text-align:center;overflow-wrap:anywhere}';
@@ -199,15 +221,30 @@
   (home||document.body).appendChild(credits);
   sync();
  }
+ // iOS lets a media element play later (a scene change, a loop) only once it has played inside a tap: each deck plays
+ // muted once, a tiny silent clip if it has no file yet.
+ let silent='';
+ function silence(){
+  if(silent)return silent;
+  const n=400,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,x)=>{for(let i=0;i<x.length;i++)b[o+i]=x.charCodeAt(i)};
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
+  let x='';for(const c of b)x+=String.fromCharCode(c);return silent='data:audio/wav;base64,'+btoa(x);
+ }
+ function prime(){
+  while(decks.length<3)deck();
+  for(const d of decks){
+   if(d===cur||d.primed||!d.el.paused)continue;d.primed=true;
+   if(!d.blob)d.el.src=silence();
+   d.el.muted=true;const r=d.el.play();
+   r?.then?.(()=>{if(d!==cur&&d.el.muted)d.el.pause()},()=>{d.primed=false});
+  }
+ }
  function unlock(evt){
   if(evt.type==='keydown'&&['Tab','Escape','Shift','Alt','Control','Meta'].includes(evt.key))return;
   if(evt.target?.closest?.('[data-mw-music]'))return; // Prevent pointerdown + click double-toggle.
   gestureSeen=true;
-  // iOS lets a media element play later only after it played inside a tap: prime the deck that is not heard.
-  // Muted, as iOS ignores volume; startOn unmutes it.
-  const prime=d=>{d.el.muted=true;d.el.play()?.then?.(()=>{if(d!==cur)d.el.pause()},()=>{});};
-  for(const d of decks)if(d!==cur&&d.el.paused&&d.blob)prime(d);
-  while(cur&&cur.blob&&decks.length<3){const d=deck();d.el.src=cur.blob;d.blob=cur.blob;d.track=cur.track;prime(d);}
+  prime();
   if(enabled&&(!cur||cur.el.paused))play();
  }
  document.addEventListener('pointerdown',unlock,{capture:true,passive:true});
