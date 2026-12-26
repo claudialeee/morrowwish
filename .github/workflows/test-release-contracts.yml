@@ -64,6 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/test-pr-merge-scope.mjs
+          node scripts/test-diff-gated-checks.mjs
           node scripts/test-workflow-vip-secret.mjs
           while IFS= read -r -d '' p; do
             if [[ -f "$p" && ( "$p" == *.js || "$p" == *.mjs || "$p" == *.cjs ) ]]; then node --check "$p"; fi
@@ -73,8 +74,12 @@ jobs:
         run: node scripts/test-vip-access.mjs
       - name: Casefiles access, isolated session, and role flow
         if: steps.scope.outputs.casefiles == 'true'
+        env:
+          BROWSER: ${{ steps.scope.outputs.casefilesBrowser }}
         run: |
-          node scripts/test-casefiles-access.mjs
+          # The twelve-case player flow step runs this same script with CASEFILES_BROWSER_QA=1, which runs its node
+          # access, content and save checks first; run them here only when that step is skipped.
+          if [[ "$BROWSER" != true ]]; then node scripts/test-casefiles-access.mjs; fi
           node scripts/test-starbell-site-entry.mjs
           node scripts/test-attribution-links.mjs
       - name: Actual twelve-case player flow on mobile and desktop
@@ -180,3 +185,38 @@ jobs:
             GAME_TEST_SCOPE="$game" node scripts/fullscreen-smoke.mjs
           done
 
+  # Game checks outside npm run check, picked by the diff (scripts/diff-gated-checks.mjs). A separate job, so they run
+  # beside the merge gate instead of after it. No secrets, no production traffic: browser checks read src/vip-games/
+  # from a loopback static server the runner starts.
+  diff-gated-checks:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Select checks for the proposed merge
+        id: pick
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git diff --no-renames --name-only -z "$PR_BASE" HEAD > "$RUNNER_TEMP/pr-paths"
+          node scripts/run-diff-gated-checks.mjs --paths-file "$RUNNER_TEMP/pr-paths" --list | tee "$RUNNER_TEMP/pick"
+          echo "node=$(sed -n 's/^diff-gated node: //p' "$RUNNER_TEMP/pick" | sed 's/^(none)$//')" >> "$GITHUB_OUTPUT"
+          echo "browser=$(sed -n 's/^diff-gated browser: //p' "$RUNNER_TEMP/pick" | sed 's/^(none)$//')" >> "$GITHUB_OUTPUT"
+      - name: Node game checks
+        if: steps.pick.outputs.node != ''
+        run: node scripts/run-diff-gated-checks.mjs --paths-file "$RUNNER_TEMP/pr-paths" --kind node
+      - name: Install Chromium for browser game checks
+        if: steps.pick.outputs.browser != ''
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Browser game checks
+        if: steps.pick.outputs.browser != ''
+        run: node scripts/run-diff-gated-checks.mjs --paths-file "$RUNNER_TEMP/pr-paths" --kind browser
