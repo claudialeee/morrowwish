@@ -26,18 +26,19 @@ const browser=await chromium.launch({headless:true});
 //   The scoop marker has no game timer: it is bracketed by the frame before it shows and the frame it is gone, so load
 //   can only lengthen it.  Each record keeps the old frame span as wallMs, for comparison.
 // Red-first knobs (the result is still judged on the game clock):
-//   PA_PACE_LONG_FRAME_MS=<ms>  every frame busy-waits <ms> (a forced long frame; host load without the host);
+//   PA_PACE_LONG_FRAME_MS=<ms>  a frame busy-waits <ms> (a forced long frame; host load without the host), every
+//                               PA_PACE_LONG_FRAME_EVERY-th frame (default 1: every frame);
 //   PA_PACE_SHORTEN=<factor>    serves game.js with every pop's reading time multiplied by <factor> (a really shortened banner).
-const KNOBS={longFrame:Number(process.env.PA_PACE_LONG_FRAME_MS)||0,shorten:Number(process.env.PA_PACE_SHORTEN)||0};
+const KNOBS={longFrame:Number(process.env.PA_PACE_LONG_FRAME_MS)||0,every:Math.max(1,Number(process.env.PA_PACE_LONG_FRAME_EVERY)||1),shorten:Number(process.env.PA_PACE_SHORTEN)||0};
 // PA_PACE_SHORTEN: the served game.js gives every pop (HTML and canvas) factor x its reading time.
 async function shorten(ctx){await ctx.route(/\/pocket-aquarium\/game\.js/,async route=>{const r=await route.fetch();const b=await r.text(),from="life=PACE?readS(it.text)*1000:";
  if(!b.includes(from))throw new Error("PA_PACE_SHORTEN: popShow's life line not found");await route.fulfill({response:r,body:b.replace(from,"life=PACE?readS(it.text)*1000*"+KNOBS.shorten+":")});});}
 // The page logger: runs from the first script, before the game.
-const LOGGER=({longFrame=0}={})=>{const L=window.__paceLog={pausedPops:0,pops:[],coach:[],minus:[],hides:[],hunger:[],maxCall:0,maxBlocks:0,worst:null,frames:0};
+const LOGGER=({longFrame=0,every=1}={})=>{const L=window.__paceLog={pausedPops:0,pops:[],coach:[],minus:[],hides:[],hunger:[],maxCall:0,maxBlocks:0,worst:null,frames:0};
  const tg=Object.getOwnPropertyDescriptor(Node.prototype,"textContent").get,live=new Map(),cpop=new Map();let coachRun=null,ovHidden=null,fishSeen=new Map(),n=0;
  const st=()=>window.__PA_DEBUG__?window.__PA_DEBUG__.state():"";
  const vis=e=>{if(!e||!e.isConnected)return false;const s=getComputedStyle(e),b=e.getBoundingClientRect();return s.display!=="none"&&s.visibility!=="hidden"&&b.width>0&&Number(s.opacity)>0.05;};
- if(longFrame){const spin=()=>{const t=performance.now();while(performance.now()-t<longFrame);requestAnimationFrame(spin);};requestAnimationFrame(spin);}
+ if(longFrame){let f=0;const spin=()=>{if(++f%every===0){const t=performance.now();while(performance.now()-t<longFrame);}requestAnimationFrame(spin);};requestAnimationFrame(spin);}
  // HTML pops on the game's banner timer: added (e._out set by then: the observer runs after popShow's task), out, removed.
  const hpop=new Map();
  new MutationObserver(ms=>{const now=performance.now(),s=st();for(const m of ms){
