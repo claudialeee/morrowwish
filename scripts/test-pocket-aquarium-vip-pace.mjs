@@ -135,7 +135,10 @@ function judge(tag,L,lang,{needSulk=false,grow=true}={}){
   console.log(`INFO ${tag}: old frame-sampled A3 would ${old.length?"FAIL ("+old.length+"): "+old.slice(0,4).join("; "):"pass"}; frames ${L.frames}`);}
  for(const r of L.pops){if(r.hidden){short.push(r.kind+" '"+r.t+"' not visible "+r.hidden+" ms after it showed, before its time");continue;}
   if(r.left){left.push(r.t);continue;}/* left with its fish: not a reading-time cut */
-  if(r.goneState==="paused"){short.push(r.kind+" '"+r.t+"' went while paused");continue;}if(r.goneState!=="playing"||r.endState!=="playing")continue;const need=readS(r.t,lang)*1000;
+  /* a canvas pop is seen gone one tick after the frame that dropped it: one that ran out its full life in the last frame
+     before a pause is seen gone on a paused tick, and is no cut (HTML pops have exact DOM removal times) */
+  if(r.goneState==="paused"&&r.kind==="canvas"&&r.clock==="timer"&&Number.isFinite(r.ms)&&r.ms>=r.life){if(process.env.PA_PACE_DEBUG)console.log("DEBUG paused-tick full-life "+JSON.stringify(r));continue;}
+  if(r.goneState==="paused"){if(process.env.PA_PACE_DEBUG)console.log("DEBUG paused-gone "+JSON.stringify(r));short.push(r.kind+" '"+r.t+"' went while paused");continue;}if(r.goneState!=="playing"||r.endState!=="playing")continue;const need=readS(r.t,lang)*1000;
   if(!Number.isFinite(r.ms)||r.ms<need-slack){if(process.env.PA_PACE_DEBUG)console.log("DEBUG short "+JSON.stringify(r));short.push(r.kind+" '"+r.t+"' "+Math.round(r.ms)+"/"+Math.round(need)+" ("+r.clock+")");}}
  check(`${tag}: A3 every pop and banner stays its reading time (${L.pops.length} seen${left.length?", "+left.length+" left with their fish":""})`,L.pops.length>0&&!short.length,short.slice(0,6).join("; "));
  const ms=[];for(const r of L.minus){if(r.hidden){ms.push("'"+r.t+"' not visible "+r.hidden+" ms after it showed");continue;}if(r.goneState!=="playing")continue;if(!Number.isFinite(r.ms)||r.ms<2500-slack)ms.push("'"+r.t+"' "+Math.round(r.ms));}
