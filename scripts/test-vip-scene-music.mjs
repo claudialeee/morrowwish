@@ -80,6 +80,37 @@ const T=(n,v,len)=>({url:'/g/'+n+'.mp3',volume:v,start:.2,loopStart:1.2,loopEnd:
   r.d.set(T('b',.1,30));assert.equal(r.a.paused,true,'cut');assert.equal(r.b.paused,false);
   await r.tick(40000);assert.equal(r.d.deck(),r.b,'element loop wraps (no deck swap)');
 }
+{ // a quick second change (menu opened and closed at once): the still-heard deck is never cut, it fades back
+  const r=rig();const A=T('a',.2,100),B=T('b',.1,100);r.d.set(A);await r.d.play();await r.tick(5000);
+  r.d.set(B);await r.tick(300);const ta=r.a.currentTime;r.d.set(A);
+  assert.equal(r.a.paused,false,'A keeps playing');assert.equal(r.d.deck(),r.a);assert.ok(Math.abs(r.a.currentTime-ta)<.05,'no seek back');
+  const g0=r.a.volume;await r.tick(100);assert.ok(r.a.volume>=g0,'A rises from where it was, not from 0');
+  await r.tick(1300);assert.ok(Math.abs(r.a.volume-.2)<1e-6,'A at full level');assert.equal(r.b.paused,true,'B parked after its fade');
+  // three scenes in a row: the fading deck goes to silence in 40 ms before it is reused
+  const C=T('c',.15,100);r.d.set(B);await r.tick(300);r.d.set(C);
+  assert.equal(r.a.paused,false,'A not cut while heard');await r.tick(30);assert.ok(r.a.volume<.2*.5,'A fading fast');
+  await r.tick(60);assert.equal(r.a.src,'/g/c.mp3','then reused for C');await r.tick(1500);
+  assert.equal(r.d.deck(),r.a);assert.ok(Math.abs(r.a.volume-.15)<1e-6);assert.equal(r.b.paused,true);
+}
+{ // a scene change during a loop wrap: the tail deck fades out instead of being cut
+  const r=rig();const A=T('a',.2,30),B=T('b',.1,100);r.d.set(A);await r.d.play();await r.tick(29300);
+  const tail=r.d.decks.find(e=>e!==r.d.deck());assert.equal(tail.paused,false,'mid-wrap: the tail still plays');
+  r.d.set(B);assert.equal(tail.paused,false,'not cut at once');await r.tick(100);assert.equal(tail.src,'/g/b.mp3','reused after its 40 ms fade');
+  await r.tick(1500);assert.equal(r.d.status().src,'/g/b.mp3');
+}
+{ // a refused deck: back to the old deck AND its track, so the same scene is tried again later
+  let deny=true;const r=rig({deny:e=>deny&&e._src==='/g/b.mp3'});const A=T('a',.2,100),B=T('b',.1,100);
+  r.d.set(A);await r.d.play();r.d.set(B);await r.tick(50);assert.equal(r.d.deck(),r.a);
+  deny=false;assert.equal(r.d.set(B),true,'the refused scene is not taken as current');await r.tick(1500);assert.equal(r.d.status().src,'/g/b.mp3');
+}
+{ // a made loop (start = loopStart) keeps the element's own loop: no deck swap at its end
+  const r=rig();r.d.set({url:'/g/m.mp3',volume:.1,start:0,loopStart:0,loopEnd:20});await r.d.play();await r.tick(25000);
+  assert.equal(r.d.deck(),r.a);assert.equal(r.d.status().lap,0);assert.equal(r.b.src,'','idle deck untouched');
+}
+{ // music off: scene changes give the deck its file with preload=none (nothing is downloaded)
+  const r=rig();r.d.set(T('a',.2,100));r.d.set(T('b',.1,100));assert.equal(r.a.src,'/g/b.mp3');assert.equal(r.a.preload,'none');
+  assert.equal(r.b.src,'','the second deck stays empty');
+}
 { // duck multiplies the playing level and comes back
   const r=rig();r.d.set(T('a',.2,100));await r.d.play();r.d.setDuck(.35);assert.ok(Math.abs(r.a.volume-.07)<1e-6);r.d.setDuck(1);assert.ok(Math.abs(r.a.volume-.2)<1e-6);
 }

@@ -445,14 +445,16 @@ function guardCard(){const g=!!screen?.guard,on=g&&performance.now()<guardUntil;
  overlay.querySelectorAll('button').forEach(b=>{if(on&&!b.disabled){b.disabled=true;b.dataset.guard='1';b.classList.add('guarded');}else if(!on&&b.dataset.guard){b.disabled=false;delete b.dataset.guard;b.classList.remove('guarded');}});}
 function guardTick(){const left=guardUntil-performance.now();if(left>0){guardTimer=setTimeout(guardTick,left+5);return;}guardCard();}
 new MutationObserver(()=>{if(screen?.guard&&performance.now()<guardUntil)guardCard();}).observe(overlay,{childList:true,subtree:true});
-// Scene music (studio-music.js switchScene): the festival result, Mina's story cards and showcase results, the tank by its
-// place while a day runs (still water = tank, current / shy shallows / big tide = currents), else the journey map.
+// Scene music (studio-music.js switchScene): the classic journey's festival ending and a cleared Grow & Show Day 12 =
+// festival; Mina's story cards and Grow & Show showcase results = story; the tank by its place while a day runs (still
+// water = tank, current / shy shallows / big tide = currents); everything else (maps, album, the classic journey, Open
+// Tank and Daily Tide result cards) = the journey map track.
 // Screens defined further down may not exist yet while the page boots, hence the try.
 function musicScene(){try{
  const s=screen;
- if(s&&s===resultScreen)return result?.ending==='festival'?'festival':'story';
+ if(s&&s===resultScreen)return result?.ending==='festival'?'festival':'menu';
  if(s&&s===growResultScreen)return run?.cfg?.finale&&result?.stars>0?'festival':'story';
- if(s&&(s===growTaleScreen||s===growAlbumScreen))return 'story';
+ if(s&&s===growTaleScreen)return 'story';
  if(run&&!run.ended&&(state==='playing'||s===pauseScreen||s===confirmScreen))return run.place>0?'currents':'tank';
 }catch(e){}return 'menu';}
 function musicFollow(){try{window.MorrowwishMusic?.switchScene?.(musicScene());}catch(e){}}

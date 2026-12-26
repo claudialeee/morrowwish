@@ -90,7 +90,10 @@
  // no-store VIP host) loops by the points mwSeamLoop gives its decoded buffer, measured once and written in the track
  // table ({start,loopStart,loopEnd}): at loopEnd-(loopStart-start) the idle deck starts the head at .start and the two
  // crossfade over that span, so the wrap has neither the tail silence nor a click, and the overlap is about a second, so
- // the file is not fetched twice over. Each deck keeps loop=true, so a late timer still wraps instead of going silent.
+ // the second deck streams the file again from its head only for the next lap (the host sends no-store, so each scene visit
+ // and each lap is one download, as plain streaming would be). A made loop (start=loopStart) keeps the element's own loop.
+ // Each deck keeps loop=true, so a late timer still wraps instead of going silent. While the player is off, a deck gets
+ // its src with preload=none, so music that is switched off downloads nothing.
  // Where an element's volume is fixed (iOS), fades cannot be heard: scene changes cut and the element loop wraps.
  // A deck that may not play yet (no tap so far) leaves the other one playing.
  function mwSceneDecks(a){
@@ -109,7 +112,7 @@
    el.addEventListener('seeked',()=>{if(el===deck())arm()});
   }
   function load(el,t){
-   if(!same(el,t.url)){el.src=t.url;el.preload='auto'}
+   if(!same(el,t.url)){el.preload=on?'auto':'none';el.src=t.url}
    const p=at[ab(t.url)];seek(el,p>t.start&&p<t.loopEnd-2?p:t.start);el.mwV=t.volume;
   }
   // Equal-power fade of one deck's gain from where it is now to 1 (in) or 0 (out); `then` runs when it gets there.
@@ -127,32 +130,42 @@
   }
   function park(el){if(el===deck())return;const s=el.getAttribute('src');if(s)at[ab(s)]=el.currentTime;el.pause()}
   // Hands over to the idle deck (already loaded): crossfade over `secs`; if it may not play, the old deck stays.
-  function swap(secs){
+  function swap(secs,prev){
    const old=deck(),nu=idle();cur=1-cur;laps++;
    if(fixed){old.pause();nu.mwG=1;apply(nu)}else{nu.mwG=0;apply(nu)}
    const p=nu.play();
-   p?.catch?.(e=>{if(deck()!==nu||e?.name==='AbortError')return;cur=1-cur;fades=fades.filter(f=>f.el!==nu);nu.pause();nu.mwG=0;apply(nu);
-    if(fixed){old.mwG=1;apply(old)}else fade(old,1,.3);if(old.paused)old.play()?.catch?.(()=>{})});
+   // Refused (no tap yet) or failed: back to the old deck and its track, so the next set() or tap tries again.
+   p?.catch?.(e=>{if(deck()!==nu||e?.name==='AbortError')return;cur=1-cur;track=prev;fades=fades.filter(f=>f.el!==nu);nu.pause();nu.mwG=0;apply(nu);
+    if(!on)return;if(fixed){old.mwG=1;apply(old)}else fade(old,1,.3);if(old.paused)old.play()?.catch?.(()=>{});arm()});
    if(!fixed){fade(nu,1,secs);fade(old,-1,secs,()=>park(old))}
   }
   function arm(){
    clearTimeout(timer);timer=0;
-   if(fixed||!on||!track||!(track.loopEnd>track.start))return;
+   if(fixed||!on||!track||!(track.loopEnd>track.start)||track.loopStart-track.start<.05)return;
    const el=deck();if(el.paused||!same(el,track.url))return;
-   const x=Math.max(.03,track.loopStart-track.start),left=(track.loopEnd-x-el.currentTime)/(el.playbackRate||1);
+   const x=track.loopStart-track.start,left=(track.loopEnd-x-el.currentTime)/(el.playbackRate||1);
    if(left>8){timer=setTimeout(arm,Math.min(left-6,30)*1000);return}
    const o=idle();if(fades.some(f=>f.el===o)){timer=setTimeout(arm,250);return}
    if(o.mwPrep!==laps){o.pause();if(!same(o,track.url)){o.src=track.url;o.preload='auto'}seek(o,track.start);o.mwV=track.volume;o.mwG=0;apply(o);o.mwPrep=laps}
    if(left>.3){timer=setTimeout(arm,(left-.25)*1000);return}
-   timer=setTimeout(()=>{timer=0;if(!on||deck()!==el||el.paused||!same(o,track.url))return;o.mwLap=(el.mwLap||0)+1;swap(x)},Math.max(0,left*1000));
+   timer=setTimeout(()=>{timer=0;if(!on||deck()!==el||el.paused||!same(o,track.url))return;o.mwLap=(el.mwLap||0)+1;swap(x,track)},Math.max(0,left*1000));
   }
   // Plays this track for the scene. Returns false when it is already the scene's track.
   function set(t){
    if(track&&track.url===t.url)return false;
-   const old=deck();if(track)at[ab(track.url)]=old.currentTime;
+   const old=deck(),prev=track;if(track&&same(old,track.url))at[ab(track.url)]=old.currentTime;
    track=t;
    if(!on||old.paused){if(!same(old,t.url))load(old,t);old.mwV=t.volume;old.mwG=1;apply(old);if(on)old.play()?.catch?.(()=>{});arm();return true}
-   const o=idle();o.pause();load(o,t);swap(1.2);arm();return true;
+   // Back to the track the playing deck still holds (a pending change was undone): it fades back up.
+   if(same(old,t.url)){fade(old,1,.3);arm();return true}
+   const o=idle();
+   if(fades.some(f=>f.el===o)){
+    // The idle deck is still fading out (a quick second change, or a loop wrap): reverse onto it if it holds this track,
+    // else take it to silence in 40 ms before reusing it, never a cut while it is heard.
+    if(same(o,t.url)){cur=1-cur;laps++;fade(o,1,1.2);fade(old,-1,1.2,()=>park(old));arm();return true}
+    fade(o,-1,.04,()=>{o.pause();if(track===t&&deck()===old&&!old.paused){load(o,t);swap(1.2,prev);arm()}});return true;
+   }
+   o.pause();load(o,t);swap(1.2,prev);arm();return true;
   }
   function play(){on=true;const el=deck();if(!fades.some(f=>f.el===el)){el.mwG=1;apply(el)}const p=el.play();arm();return p}
   function pause(){on=false;clearTimeout(timer);timer=0;fades=[];for(const el of decks){if(el===deck()){el.mwG=1;apply(el)}else{el.mwG=0;apply(el)}el.pause()}}
@@ -193,7 +206,8 @@ let scene=sceneNow();player.set(TRACKS[scene]);
 function follow(){const next=sceneNow();if(next===scene)return;scene=next;player.set(TRACKS[scene])}
 if(window.MutationObserver&&!classic){const mo=new MutationObserver(follow);for(const el of [document.getElementById('overlay'),document.getElementById('gameMenu'),document.body])if(el)mo.observe(el,{attributes:true,attributeFilter:['hidden','data-day']})}
 let blocked=false,duckT=0;
-if(wanted&&audio.networkState===0)audio.load();
+// The page's element has preload=none, so a player who switched music off downloads nothing.
+if(wanted){audio.preload='auto';if(audio.networkState<=1)audio.load()}
 const lang=()=>window.MorrowwishI18n?.get?.()==='zh'||document.documentElement.lang.startsWith('zh')?'zh':'en';
 // Credits: every recording this page can play, with its CC BY 4.0 attribution line (the line is the license's own words).
 const credited=classic?['classic']:['menu','day1','day2','result'];
@@ -257,7 +271,8 @@ document.addEventListener('keydown',gesture,true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(wanted&&started)start()});
 window.addEventListener('pagehide',stop);
 window.addEventListener('morrowwish-language-change',sync);
-for(const el of player.decks)el.addEventListener('error',()=>{if(el===player.deck()){error='Audio asset unavailable';stop()}});
+// An error comes before the refused play() that sends the player back to the old deck: decide after it.
+for(const el of player.decks)el.addEventListener('error',()=>setTimeout(()=>{if(el===player.deck()&&el.error){error='Audio asset unavailable';stop()}},0));
 window.MorrowwishCatMusic={start,stop,toggle,status,sync,duck,scene:()=>scene};
 sync();
 // On browsers that explicitly permit autoplay (e.g. returning players), start at once;
