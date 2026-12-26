@@ -25,6 +25,13 @@ check('after the ending: late letters first (with the late line), then L7, then 
  const l7=next();assert.equal(l7.id,'L7');assert.ok(l7.luna&&l7.sign);
  const d1=next();assert.equal(d1.id,'D');assert.equal(d1.echo,'first-bell','first Echo not heard');
  const d2=next();assert.equal(d2.echo,'root-nap','a heard Echo is skipped');});
+check('scorer B: a late letter names Finn only after S-03 (where he is met as the courier) or the ending',()=>{const FINN=/远帆|Finn/;
+ const S=save(CH.slice(0,2));M.stamp(S,'2026-12-25');const d=M.due(S,'2026-12-26');assert.equal(d.late,true,'ch2 done: L1 is late');
+ const c=M.compose(S,d);assert.ok(c.intro,'late line shown');assert.doesNotMatch(c.intro.join(' '),FINN,'no Finn before S-03');assert.match(c.intro[0],/晚到/);assert.match(c.intro[1],/late/);
+ const T=save([...CH.slice(0,3),'sky:S-01','sky:S-02','sky:S-03']);M.stamp(T,'2026-12-25');assert.deepEqual(M.compose(T,M.due(T,'2026-12-26')).intro,M.LATE,'after S-03: Finn');
+ const U=save([...CH.slice(0,3),'sky:S-01','sky:S-02']);M.stamp(U,'2026-12-25');assert.doesNotMatch(M.compose(U,M.due(U,'2026-12-26')).intro.join(' '),FINN,'S-02 is not enough');
+ for(const id of ['L0','L1','L2','L3','L4','L5','L6']){const L=M.LETTERS[id];for(const p of [L.intro,L.seal,...L.pages.flat()].filter(Boolean))assert.doesNotMatch(p.join(' '),FINN,id+' names Finn');}
+ assert.ok(!FINN.test(M.letterOf('L1',true).intro.join(' ')),'a bare late letterOf stays neutral');});
 check('the title line: today when due, tomorrow when a letter is coming, none when nothing is coming',()=>{const S=save(['harbor:H-05']);M.stamp(S,'2026-12-25');
  assert.deepEqual(M.titleLine(M.titleRecord(S),'2026-12-25'),M.UI.titleTomorrow);assert.deepEqual(M.titleLine(M.titleRecord(S),'2026-12-26'),M.UI.titleToday);
  M.markOpened(S,M.compose(S,M.due(S,'2026-12-26')),'2026-12-26');assert.equal(M.titleLine(M.titleRecord(S),'2026-12-27'),null,'ch2 not done: no promise');});
