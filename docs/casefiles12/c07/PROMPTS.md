@@ -1,4 +1,4 @@
-# c07 cover art prompt (第10案 半夜送来的首饰匣; placeholder in place)
+# c07 cover art prompt (第8案 半夜送来的首饰匣; placeholder in place)
 
 The 28-case library painting no. 07 (public/art/casefiles/c07.webp, a dim 20th-century apartment hallway with mailboxes) belongs to the earlier story. It stays in its slot for the legacy /casefiles/ page and is not changed. The twelve-case collection now uses its own slot:
 

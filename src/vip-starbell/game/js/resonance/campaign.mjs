@@ -480,20 +480,6 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "你怎么知道，铃会再响一声？",
-            "en": "How did you know the bell would ring a second time?"
-          }
-        },
-        {
-          "speaker": "muling",
-          "text": {
-            "zh": "……猜的。修铃的猫，耳朵好。",
-            "en": "…A guess. Bell-menders have good ears."
-          }
-        },
-        {
-          "speaker": "player",
-          "text": {
             "zh": "阿婆还在找回家的路……我们回去看看她吧。",
             "en": "Gran's still looking for her way home… let's go check on her."
           }
@@ -556,8 +542,8 @@ export const campaign = {
         {
           "speaker": "jiedeng",
           "text": {
-            "zh": "拿着栖蓝画的地图。我看过了，一个圈都没绕。阿婆门铃的铃锤也被雾卷走了，我慢慢找。",
-            "en": "Take Skye's map. I checked it, and there isn't a single circle on it. The mist took the clapper of Gran's doorbell too. I'll keep looking."
+            "zh": "拿着栖蓝画的地图。我看过了，一个圈都没绕。阿婆门铃的铃锤，我慢慢修。",
+            "en": "Take Skye's map. I checked it, and there isn't a single circle on it. Gran's doorbell clapper: I'll mend it, slowly."
           }
         },
         {
@@ -592,8 +578,22 @@ export const campaign = {
         {
           "speaker": "yahe",
           "text": {
-            "zh": "终于有别的猫来啦！大家都忙着找回家的路，好几天没猫陪我说话了。别踩那儿——小苔今天心情不好，根桥也刚转过去。",
-            "en": "Finally, another cat! Everyone's busy finding their way home, and nobody's talked to me in days. Don't step there. Mossy's in a mood, and the root bridge just moved."
+            "zh": "终于有别的猫来啦！大家都忙着找回家的路，好几天没猫陪我说话了。别踩那儿！那块苔藓今天心情不好，根桥也刚转过去。",
+            "en": "Finally, another cat! Everyone's busy finding their way home, and nobody's talked to me in days. Don't step there! That moss is in a mood today, and the root bridge just moved."
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "你是说小苔？信里说过，它心情不好会咬脚。",
+            "en": "You mean Mossy? The letter said it bites feet when it's in a mood."
+          }
+        },
+        {
+          "speaker": "yahe",
+          "text": {
+            "zh": "你怎么知道它叫小苔？只有我这么叫它。……不对，七年前也有只猫这么叫它。",
+            "en": "How do you know its name is Mossy? Only I call it that. ...No, wait. Seven years ago, another cat called it that too."
           }
         },
         {
@@ -670,6 +670,20 @@ export const campaign = {
           "text": {
             "zh": "……要是又走散了，就摇一下。我听得见。",
             "en": "…If we get separated again, ring once. I'll hear it."
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "你听得见？隔着整片林子？",
+            "en": "You can hear it? Across the whole forest?"
+          }
+        },
+        {
+          "speaker": "muling",
+          "text": {
+            "zh": "……修铃的猫，耳朵好。",
+            "en": "...Bell-menders have good ears."
           }
         }
       ],
@@ -949,8 +963,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "那只歪耳朵的又探出头啦！",
-            "en": "There's the crooked-eared one again!"
+            "zh": "那只歪耳朵的影子猫又探出头啦！",
+            "en": "There's that crooked-eared shadow cat again!"
           }
         },
         {
@@ -977,8 +991,36 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "那只猫当年是怎么做到的？找到了，这次就有救。",
-            "en": "How did that cat do it back then? If we find out, we can save everyone this time."
+            "zh": "有只猫托我带句话：那年的灯火节，对不起，也谢谢。",
+            "en": "A cat asked me to pass something on: about that year's lantern festival, sorry, and thank you."
+          }
+        },
+        {
+          "speaker": "jinpo",
+          "text": {
+            "zh": "……你从哪儿听来的？这句话，只有那只提灯的猫说得出来。",
+            "en": "...Where did you hear that? Only the cat with the lantern could say that."
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "是信里写的。每天早上，铃架下都有一封。",
+            "en": "It was in a letter. Every morning there's one under the bell rack."
+          }
+        },
+        {
+          "speaker": "jinpo",
+          "text": {
+            "zh": "……灯一晃就叮当响。你这只小铃的声音，跟那年一模一样。",
+            "en": "...That lantern jingled whenever it swung. Your little bell sounds exactly like it did that year."
+          }
+        },
+        {
+          "speaker": "jinpo",
+          "text": {
+            "zh": "替我跟写信的猫说：那句谢谢，我欠了七年。",
+            "en": "Tell the cat who writes them: I've owed that thank-you for seven years."
           }
         },
         {
@@ -1163,6 +1205,100 @@ export const campaign = {
             "repair:sky",
             "melody:sky"
           ]
+        },
+        {
+          "speaker": "yuanfan",
+          "text": {
+            "zh": "你就是花园那位？铃架下的信是我送的！羽毛是我的记号。",
+            "en": "You're the one from the garden? I deliver the letters under the bell rack! The feather's my mark."
+          }
+        },
+        {
+          "speaker": "yuanfan",
+          "text": {
+            "zh": "七年前有只猫寄存了一捆，说好等花园的铃响两声那天，开始一天送一封。",
+            "en": "Seven years ago a cat left a whole bundle with us. The deal: the day the garden bell rings twice, start delivering, one a day."
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "寄信的是谁？",
+            "en": "Who sent them?"
+          }
+        },
+        {
+          "speaker": "yuanfan",
+          "text": {
+            "zh": "信差规矩，不能说。……不过，她摇的小铃，跟你这只一模一样。",
+            "en": "Courier rules. Can't say. ...But the little bell she rang was just like yours."
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "你低头看着爪子里的小铃。",
+            "en": "You look down at the little bell in your paw."
+          },
+          "narration": true
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "……是我。信是我写给我自己的。",
+            "en": "...It was me. I wrote the letters to myself."
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "暮铃别过头，轻轻点了两下铃坠。",
+            "en": "Luna looks away and taps her pendant twice."
+          },
+          "narration": true
+        },
+        {
+          "speaker": "yuanfan",
+          "text": {
+            "zh": "还有一封要单独给你。",
+            "en": "And there's one more, just for you."
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "信封上写着：「她不在的那天再拆。」",
+            "en": "On the envelope: \"Open it on the day she isn't here.\""
+          },
+          "narration": true
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "……『她』是谁？",
+            "en": "...\"She\"? Who's she?"
+          }
+        },
+        {
+          "speaker": "yuanfan",
+          "text": {
+            "zh": "信差只送，不拆。",
+            "en": "Couriers deliver. We don't open."
+          }
+        },
+        {
+          "speaker": "lingyu",
+          "text": {
+            "zh": "……花园那么远，这些天，你一直一个人飞？",
+            "en": "...The garden's so far. All these days, you've been flying it alone?"
+          }
+        },
+        {
+          "speaker": "yuanfan",
+          "text": {
+            "zh": "嗯。我的第一条航线。",
+            "en": "Yep. My first route."
+          }
         }
       ],
       "requires": [
@@ -1634,6 +1770,49 @@ export const campaign = {
       "previous": "library:M-03",
       "lines": [
         {
+          "speaker": "player",
+          "text": {
+            "zh": "白笺翻开借阅簿。七个冬天前那一行，没有字，只画了两只铃，一大一小。",
+            "en": "Ivy opens the ledger. The line from seven winters ago has no words, only two bells drawn in ink, one big and one small."
+          },
+          "narration": true
+        },
+        {
+          "speaker": "baikan",
+          "text": {
+            "zh": "名字不能外传。不过这一行，本来就没有名字。那年的守铃者不写名字，签名就画一只铃。",
+            "en": "Names don't leave this library. But this line never had any. That year's Bellkeepers didn't write names. Each signed with a bell."
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "大的那只，跟每封信末尾画的一模一样。",
+            "en": "The big one is exactly like the bell at the end of every letter."
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "信里托我跟你道声谢：那年，你什么也没问。",
+            "en": "A letter asked me to thank you: that year, you asked nothing."
+          }
+        },
+        {
+          "speaker": "baikan",
+          "text": {
+            "zh": "……那年的守铃者，也这么客气。",
+            "en": "...That year's Bellkeeper was just as polite."
+          }
+        },
+        {
+          "speaker": "muling",
+          "text": {
+            "zh": "你总把铃画得太大。小的那只，是我画的。",
+            "en": "You always draw bells too big. The small one is mine."
+          }
+        },
+        {
           "speaker": "baikan",
           "text": {
             "zh": "……暮铃？原来是你。斗篷换了，铃坠没换。",
@@ -1643,8 +1822,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "前些天借封印旧谱的，是你？",
-            "en": "You were the one who borrowed the seal score?"
+            "zh": "暮铃，前些天借封印旧谱的，也是你？",
+            "en": "Luna, the one who borrowed the seal score the other day: was that you too?"
           }
         },
         {
@@ -1740,7 +1919,7 @@ export const campaign = {
         "explore:routing-record"
       ],
       "choiceTiming": "afterDialogue",
-      "choiceAt": 8,
+      "choiceAt": 14,
       "choiceResponses": {
         "anger": [
           {
@@ -2023,6 +2202,13 @@ export const campaign = {
           }
         },
         {
+          "speaker": "qilan",
+          "text": {
+            "zh": "檐灯托我带句话：那天在铃房他就听出来了，铃坠在回你。",
+            "en": "Alder asked me to tell you: that day in the bell house, he heard it already. The pendant was answering you."
+          }
+        },
+        {
           "speaker": "baikan",
           "text": {
             "zh": "这一声我记下了——日期写今天。",
@@ -2105,6 +2291,14 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
+            "zh": "天亮了。",
+            "en": "Morning comes."
+          },
+          "narration": true
+        },
+        {
+          "speaker": "player",
+          "text": {
             "zh": "暮铃？……她去哪儿了？只剩下她的笔记。",
             "en": "Luna? …Where did she go? Only her notes are left."
           }
@@ -2129,6 +2323,22 @@ export const campaign = {
             "zh": "不行。这次谁都不许替我选！",
             "en": "No. This time nobody chooses for me!"
           }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "你从包里摸出那个信封。「她不在的那天再拆。」",
+            "en": "You take the envelope out of your bag. \"Open it on the day she isn't here.\""
+          },
+          "narration": true
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "你拆开了。",
+            "en": "You open it."
+          },
+          "narration": true
         }
       ],
       "requires": [
@@ -2186,29 +2396,37 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "两条路都要六座古铃。只有你的铃唤得醒它们——我那半还勾在封印上。",
-            "en": "Both ways need the six bells. Only your bell can wake them. My half is still hooked to the seal."
-          }
-        },
-        {
-          "speaker": "player",
-          "text": {
-            "zh": "所以你一路陪着我，是为了这个？",
-            "en": "So that's why you came with me all this way?"
+            "zh": "交换要六座古铃一起响，只有你的铃叫得醒它们。",
+            "en": "The trade needs all six bells ringing at once, and only your bell can wake them."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "一开始是。后来不是了。……刚才你连小栗都忘了。",
-            "en": "At first, yes. Later, no. …Just now, you forgot Pip."
+            "zh": "一开始，我陪着你，就是为了这个。",
+            "en": "At first, that's why I stayed with you."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "现在的我也是我。",
-            "en": "Whoever I am now, it's still me."
+            "zh": "你沉默了很久。",
+            "en": "You say nothing for a long time."
+          },
+          "narration": true
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "……那一罐呢？也是为了这个？",
+            "en": "...And the can? Was that for this too?"
+          }
+        },
+        {
+          "speaker": "muling",
+          "text": {
+            "zh": "那一罐不是。从来都不是。",
+            "en": "Not the can. Never the can."
           }
         },
         {
@@ -2219,10 +2437,18 @@ export const campaign = {
           }
         },
         {
+          "speaker": "player",
+          "text": {
+            "zh": "暮铃把铃坠按得紧紧的。",
+            "en": "Luna holds her pendant down tight."
+          },
+          "narration": true
+        },
+        {
           "speaker": "muling",
           "text": {
-            "zh": "上次你也这么说。……星铃已经护住我了，我输不起第二次。",
-            "en": "You said that last time too. …The Star Bell is shielding me now. I can't lose you a second time."
+            "zh": "这层光谁也进不来。上一次，我把你弄丢了。不能再丢一次。",
+            "en": "No one gets through this light. Last time, I lost you. I won't lose you again."
           }
         },
         {
@@ -2259,7 +2485,7 @@ export const campaign = {
       "lineGate": [],
       "choiceTiming": "afterDialogue",
       "orderedRequires": true,
-      "choiceAt": 9,
+      "choiceAt": 10,
       "choiceResponses": {
         "stop": [
           {
@@ -2270,10 +2496,18 @@ export const campaign = {
             }
           },
           {
+            "speaker": "player",
+            "text": {
+              "zh": "暮铃把铃坠按得紧紧的。",
+              "en": "Luna holds her pendant down tight."
+            },
+            "narration": true
+          },
+          {
             "speaker": "muling",
             "text": {
-              "zh": "上次你也这么说。……星铃已经护住我了，我输不起第二次。",
-              "en": "You said that last time too. …The Star Bell is shielding me now. I can't lose you a second time."
+              "zh": "这层光谁也进不来。上一次，我把你弄丢了。不能再丢一次。",
+              "en": "No one gets through this light. Last time, I lost you. I won't lose you again."
             }
           },
           {
@@ -2288,15 +2522,23 @@ export const campaign = {
           {
             "speaker": "player",
             "text": {
-              "zh": "这次我自己选：我不换。旧谱上写着，两半一起敲，就能打败它。",
-              "en": "This time I choose: no trade. The old score says ring both halves together and it's beaten."
+              "zh": "这一次，谁也别替谁选。旧谱上写着，两半一起敲，就能打败它。",
+              "en": "This time, nobody chooses for anybody. The old score says both halves together can beat it."
             }
+          },
+          {
+            "speaker": "player",
+            "text": {
+              "zh": "暮铃把铃坠按得紧紧的。",
+              "en": "Luna holds her pendant down tight."
+            },
+            "narration": true
           },
           {
             "speaker": "muling",
             "text": {
-              "zh": "上次你也这么说。……星铃已经护住我了，我输不起第二次。",
-              "en": "You said that last time too. …The Star Bell is shielding me now. I can't lose you a second time."
+              "zh": "这层光谁也进不来。上一次，我把你弄丢了。不能再丢一次。",
+              "en": "No one gets through this light. Last time, I lost you. I won't lose you again."
             }
           },
           {
@@ -2321,8 +2563,36 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "把爪子给我。",
-            "en": "Give me your paw."
+            "zh": "把爪子给我。七年前，我没问你就走了。对不起。",
+            "en": "Give me your paw. Seven years ago, I left without asking you. I'm sorry."
+          }
+        },
+        {
+          "speaker": "muling",
+          "text": {
+            "zh": "……你都想起来了？",
+            "en": "...You remember it all?"
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "没有。是信告诉我的。",
+            "en": "No. The letter told me."
+          }
+        },
+        {
+          "speaker": "muling",
+          "text": {
+            "zh": "……那一整捆，你写了多久？",
+            "en": "...That whole bundle. How long did it take you to write?"
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "不记得了。信里说，每一封都写了好久。",
+            "en": "I don't remember. A letter said each one took a long time."
           }
         },
         {
@@ -2340,25 +2610,57 @@ export const campaign = {
           }
         },
         {
+          "speaker": "player",
+          "text": {
+            "zh": "暮铃松开了按着铃坠的爪子。",
+            "en": "Luna lets go of her pendant."
+          },
+          "narration": true
+        },
+        {
           "speaker": "muling",
           "text": {
-            "zh": "你看，铃坠我松开了。不换了。",
-            "en": "Look, I've let go of the pendant. No more trading."
+            "zh": "……不换了。",
+            "en": "...No more trading."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "它被挤出来了！六座古铃都在回应。",
-            "en": "It's been forced out! All six bells are answering."
+            "zh": "封印的缝一下子裂开了，一团把光都吞掉的黑雾挤了出来。",
+            "en": "The crack in the seal splits wide, and a mist that swallows all the light squeezes out."
+          },
+          "narration": true
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "它出来了！六座古铃都在回应。",
+            "en": "It's out! All six bells are answering."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "这次一起。你摇铃，我来答！",
-            "en": "Together this time. You ring, and I'll answer!"
+            "zh": "这次一起。……那年你要是叫上我，这一声，七年前就摇响了。",
+            "en": "Together this time. ...If you'd called me that year, this bell would have rung seven years ago."
           }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "那团雾开口了，学你这一路上忘事时说过的话：",
+            "en": "The mist speaks, in the words you said each time you forgot something on the way:"
+          },
+          "narration": true
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "「芽……芽什么来着？」「这盏歪耳灯……是谁送我的？」",
+            "en": "\"What was her name?\" \"This crooked-ear lantern… who gave it to me?\""
+          },
+          "narration": true
         }
       ],
       "requires": [],
@@ -2398,37 +2700,68 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "暮铃！我摸了摸歪耳朵——想起来了：小栗的歪耳灯，你留的那一罐。",
-            "en": "Luna! I touched the crooked ear — and I remember: Pip's lantern, and the can you saved me."
+            "zh": "两半铃舌一起响的那一刻，噬忆兽一下子散了。",
+            "en": "The moment both halves ring together, the Devourer comes apart."
+          },
+          "narration": true
+        },
+        {
+          "speaker": "muling",
+          "text": {
+            "zh": "锁跟着它一起散了。锁里的那些……你七年前的记忆，回不来了。",
+            "en": "The lock went with it. What was inside... your memories from seven years ago won't come back."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "你都记得……",
-            "en": "You remember…"
+            "zh": "所以我才一直不肯两半一起摇。要是按我的法子换，本来能换回来的。",
+            "en": "That's why I never wanted to ring both halves. My way, the trade would have brought them back."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "都记得。七年前那晚，铃舌碎成两半。我把一半装进你给我做的小铃，一半按进你的铃坠。我说：一人一半，走散了也找得到。",
-            "en": "All of it. That night seven years ago, the tongue broke in two. I put one half in the little bell you made me and pressed the other into your pendant. I said: one each, so we can always find each other."
+            "zh": "那也不换。我们一起找回来的那几段，还在。",
+            "en": "Still no trade. The pieces we found together are still here."
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "你摸了摸歪耳灯的耳朵，想起来了：芽禾、小栗，还有暮铃给你留的那一罐。",
+            "en": "You touch the lantern's crooked ear, and it comes back: Fern, Pip, and the can Luna saved for you."
+          },
+          "narration": true
+        },
+        {
+          "speaker": "muling",
+          "text": {
+            "zh": "七年前的呢？",
+            "en": "And seven years ago?"
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "七年前的事，我只记得和你一起找回的那几段。剩下的……你讲给我听。",
+            "en": "From seven years ago, I only have the pieces we found together. The rest... you tell me."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "对不起。……这次，你来摇，我来答。可以吗？",
-            "en": "I'm sorry. …This time you ring, and I'll answer. Is that okay?"
+            "zh": "……这次，你来摇，我来答。可以吗？",
+            "en": "...This time, you ring, and I'll answer. Is that okay?"
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "当然可以。以后谁都不替谁选。",
-            "en": "Of course. From now on, neither of us chooses for the other."
-          }
+            "zh": "你摇了一下小铃。她的铃坠回了一声。这一次，她没有按住它。",
+            "en": "You ring your little bell. Her pendant answers. This time, she doesn't hold it down."
+          },
+          "narration": true
         },
         {
           "speaker": "muling",
@@ -2485,8 +2818,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "檐灯还在找那个铃锤。我给阿婆做一个新的，亲手挂上。",
-            "en": "Alder's still hunting for that doorbell clapper. I'll make Gran a new one and hang it myself."
+            "zh": "檐灯还在修那个铃锤。我给阿婆做一个新的，亲手挂上。",
+            "en": "Alder's still mending that doorbell clapper. I'll make Gran a new one and hang it myself."
           }
         },
         {
@@ -2509,6 +2842,22 @@ export const campaign = {
             "zh": "谢谢。我去找阿婆。",
             "en": "Thank you. I'll go find Gran."
           }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "暮铃在阿婆门口站了一下午，才敢敲门。",
+            "en": "Luna stands at Gran's door all afternoon before she dares to knock."
+          },
+          "narration": true
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "「门铃又响了。……这回，我认得是我家。」阿婆说。",
+            "en": "\"The doorbell rings again. ...This time, I know it's my house,\" Gran says."
+          },
+          "narration": true
         }
       ],
       "requires": [
@@ -2561,6 +2910,22 @@ export const campaign = {
               "zh": "嗯。我去找阿婆。",
               "en": "Mm. I'll go find Gran."
             }
+          },
+          {
+            "speaker": "player",
+            "text": {
+              "zh": "暮铃在阿婆门口站了一下午，才敢敲门。",
+              "en": "Luna stands at Gran's door all afternoon before she dares to knock."
+            },
+            "narration": true
+          },
+          {
+            "speaker": "player",
+            "text": {
+              "zh": "「门铃又响了。……这回，我认得是我家。」阿婆说。",
+              "en": "\"The doorbell rings again. ...This time, I know it's my house,\" Gran says."
+            },
+            "narration": true
           }
         ],
         "help": [
@@ -2577,6 +2942,22 @@ export const campaign = {
               "zh": "好。道歉的话，我自己去说。",
               "en": "Okay. The apology, though, I'll say myself."
             }
+          },
+          {
+            "speaker": "player",
+            "text": {
+              "zh": "暮铃在阿婆门口站了一下午，才敢敲门。",
+              "en": "Luna stands at Gran's door all afternoon before she dares to knock."
+            },
+            "narration": true
+          },
+          {
+            "speaker": "player",
+            "text": {
+              "zh": "「门铃又响了。……这回，我认得是我家。」阿婆说。",
+              "en": "\"The doorbell rings again. ...This time, I know it's my house,\" Gran says."
+            },
+            "narration": true
           }
         ],
         "space": [
@@ -2593,6 +2974,22 @@ export const campaign = {
               "zh": "嗯。等她愿意了，我再去。",
               "en": "Mm. I'll go when she's ready."
             }
+          },
+          {
+            "speaker": "player",
+            "text": {
+              "zh": "暮铃在阿婆门前站了一下午，最后把一封道歉信放在门口。",
+              "en": "Luna stands before Gran's door all afternoon, then leaves a letter of apology on the step."
+            },
+            "narration": true
+          },
+          {
+            "speaker": "player",
+            "text": {
+              "zh": "门没有开。暮铃说，等阿婆想好了，她再来。",
+              "en": "The door stays shut. Luna will come again when Gran is ready."
+            },
+            "narration": true
           }
         ]
       }
@@ -2933,7 +3330,7 @@ export const campaign = {
   "runtimeRevision": "starbell-story-causality-v3",
   "eventTimingRevision": 1,
   "storyRevision": 3,
-  "narrativeRevision": 5,
+  "narrativeRevision": 6,
   "narrativeRevisedScenes": [
     "harbor:H-04",
     "forest:R-03",
@@ -2946,5 +3343,19 @@ export const campaign = {
     "finale:B-01",
     "finale:B-04",
     "epilogue:E-03"
+  ],
+  "narrativeRevisedScenes6": [
+    "harbor:H-04",
+    "forest:R-01",
+    "forest:R-02",
+    "forge:E-04",
+    "sky:S-03",
+    "library:M-04",
+    "starfall:F-04",
+    "starfall:F-05",
+    "finale:B-01",
+    "finale:B-02",
+    "finale:B-04",
+    "epilogue:E-02"
   ]
 };

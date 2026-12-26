@@ -1,6 +1,6 @@
 # c23 cover art prompt
 
-Slot: `docs/casefiles12/c23/cover-placeholder.webp`, 720x480 lossy WebP (3:2), the same as the other twelve-case covers. It is the twelve-case cover for 第8案 《一匹夏布》: the library card, start page and desk hero (`/casefiles12/c23/cover.webp`).
+Slot: `docs/casefiles12/c23/cover-placeholder.webp`, 720x480 lossy WebP (3:2), the same as the other twelve-case covers. It is the twelve-case cover for 第3案 《一匹夏布》: the library card, start page and desk hero (`/casefiles12/c23/cover.webp`).
 
 The file in the slot now is a flat placeholder: a night canal, a woman with a lantern on the landing, an empty ferry boat, and the moon in mist. It has no text and no spoilers.
 

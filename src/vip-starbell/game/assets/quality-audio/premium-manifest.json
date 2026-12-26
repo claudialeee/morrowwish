@@ -3,9 +3,9 @@
   "review": "cozy-fantasy-candidate-not-listening-approved",
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
   "scenes": {
-    "title": "tomorrow",
+    "title": "echoes-of-home",
     "opening": "childhood",
-    "garden": "life-in-silico",
+    "garden": "solstice",
     "atlas": "concerning-hobbits",
     "harbor": "morning",
     "forest": "enchanted-valley",
@@ -13,21 +13,21 @@
     "sky": "discovery",
     "library": "reverie",
     "starfall": "golden-hour",
-    "betrayal": "reverie",
+    "betrayal": "phase-shift",
     "battle": "jubilee",
-    "boss-harbor": "into-the-wilds",
-    "boss-forest": "into-the-wilds",
-    "boss-forge": "into-the-wilds",
-    "boss-sky": "into-the-wilds",
-    "boss-library": "into-the-wilds",
-    "boss-starfall": "into-the-wilds",
+    "boss-harbor": "rites-of-passage",
+    "boss-forest": "rites-of-passage",
+    "boss-forge": "rites-of-passage",
+    "boss-sky": "rites-of-passage",
+    "boss-library": "rites-of-passage",
+    "boss-starfall": "rites-of-passage",
     "finale1": "into-the-wilds",
     "finale2": "call-to-adventure",
     "finale3": "where-stars-fall",
-    "muling": "childhood",
-    "ending": "life-in-silico",
-    "identity": "reverie",
-    "postgarden": "life-in-silico"
+    "muling": "moonlight",
+    "ending": "monomyth-the-restoration",
+    "identity": "memories-of-stone",
+    "postgarden": "simplicity"
   },
   "tracks": {
     "tomorrow": {
@@ -36,9 +36,7 @@
       "license": "CC BY 4.0",
       "source": "https://www.scottbuckley.com.au/library/tomorrow/",
       "notes": "Bright, playful orchestral fantasy; Windchime Town uses its cheerful village exploration theme.",
-      "scenes": [
-        "title"
-      ],
+      "scenes": [],
       "sourceSha256": "d2af250a3756b827b45e3b463486c09b2d314de02876b3489e4423e8caeb2da7",
       "edits": "1.2s equal-power loop join, two-pass loudness normalization, 44.1 kHz stereo MP3",
       "file": "premium-tomorrow.mp3",
@@ -56,10 +54,9 @@
       "license": "CC BY 4.0",
       "source": "https://www.scottbuckley.com.au/library/childhood/",
       "scenes": [
-        "opening",
-        "muling"
+        "opening"
       ],
-      "notes": "Tender, innocent piano and strings for story and Muling; sadness must remain gentle and resolve toward hope.",
+      "notes": "Tender, innocent piano and strings for the opening; sadness must remain gentle and resolve toward hope.",
       "sourceSha256": "7bc1a9bf1d57d1eb96dcfd9ead5d31371d378fa6c238fe7f59700cd6e5936460",
       "edits": "1.2s equal-power loop join, two-pass loudness normalization, 44.1 kHz stereo MP3",
       "file": "premium-childhood.mp3",
@@ -77,11 +74,7 @@
       "license": "CC BY 4.0",
       "source": "https://www.scottbuckley.com.au/library/life-in-silico/",
       "notes": "Bubbly piano and strings for domestic warmth; check that the bittersweet ending does not dominate.",
-      "scenes": [
-        "garden",
-        "ending",
-        "postgarden"
-      ],
+      "scenes": [],
       "sourceSha256": "63c98d71edb0071e143fc68b529cedac43b3f3eb9ebf9737b9f701d610db8f86",
       "edits": "1.2s equal-power loop join, two-pass loudness normalization, 44.1 kHz stereo MP3",
       "file": "premium-life-in-silico.mp3",
@@ -197,11 +190,9 @@
       "license": "CC BY 4.0",
       "source": "https://www.scottbuckley.com.au/library/reverie/",
       "scenes": [
-        "library",
-        "betrayal",
-        "identity"
+        "library"
       ],
-      "notes": "Dreamlike intimacy for library and revelations; no horror or persistent melancholy.",
+      "notes": "Dreamlike intimacy for the library; no horror or persistent melancholy.",
       "sourceSha256": "ca1e7194d7d6f49127c77ff2f4011d07182525c826bb7ded3d3944e69ca678d2",
       "edits": "1.2s equal-power loop join, two-pass loudness normalization, 44.1 kHz stereo MP3",
       "file": "premium-reverie.mp3",
@@ -260,12 +251,6 @@
       "source": "https://www.scottbuckley.com.au/library/into-the-wilds/",
       "notes": "Heroic fantasy combat with positive momentum; reject sustained threat or excessive brass.",
       "scenes": [
-        "boss-harbor",
-        "boss-forest",
-        "boss-forge",
-        "boss-sky",
-        "boss-library",
-        "boss-starfall",
         "finale1"
       ],
       "sourceSha256": "a06467d9779841950c897e9023984fcf2bbc0ee2609fb15230f660cc922941b8",
@@ -336,6 +321,187 @@
       "sha256": "3367959fe26f7bc0c8b85221dc4a9df05962c1ce7f45c483a2ccdc6eed9749d4",
       "channels": 2,
       "sampleRate": 44100
+    },
+    "echoes-of-home": {
+      "title": "Echoes Of Home",
+      "author": "Scott Buckley",
+      "license": "CC BY 4.0",
+      "source": "https://www.scottbuckley.com.au/library/echoes-of-home/",
+      "scenes": [
+        "title"
+      ],
+      "notes": "Warm, nostalgic orchestral invitation for the title screen.",
+      "sourceSha256": "b980963ac01d5211e2729906e2f5e74915a9d5df22fc8744e2d95045bb120e8e",
+      "edits": "none: the original MP3 bytes; level set in the player by gainDb (to about -19.2 LUFS, true peak kept under -1 dBTP)",
+      "file": "premium-echoes-of-home.mp3",
+      "seconds": 291.762,
+      "bytes": 11672796,
+      "sha256": "b980963ac01d5211e2729906e2f5e74915a9d5df22fc8744e2d95045bb120e8e",
+      "integratedLUFS": -14.54,
+      "truePeakDBTP": -1.06,
+      "gainDb": -4.66,
+      "channels": 2,
+      "sampleRate": 44100,
+      "attribution": "\"Echoes Of Home\" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+    },
+    "moonlight": {
+      "title": "Moonlight",
+      "author": "Scott Buckley",
+      "license": "CC BY 4.0",
+      "source": "https://www.scottbuckley.com.au/library/moonlight/",
+      "scenes": [
+        "muling"
+      ],
+      "notes": "Simple nostalgic piano and strings while Luna waits with the extra can.",
+      "sourceSha256": "7feb8c703983dbdfc97018f004cfebad8f03b86f2382c58c0ad24e375d4c17f5",
+      "edits": "none: the original MP3 bytes; level set in the player by gainDb (to about -19.2 LUFS, true peak kept under -1 dBTP)",
+      "file": "premium-moonlight.mp3",
+      "seconds": 254.38,
+      "bytes": 10177523,
+      "sha256": "7feb8c703983dbdfc97018f004cfebad8f03b86f2382c58c0ad24e375d4c17f5",
+      "integratedLUFS": -14.97,
+      "truePeakDBTP": -0.6,
+      "gainDb": -4.23,
+      "channels": 2,
+      "sampleRate": 44100,
+      "attribution": "\"Moonlight\" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+    },
+    "solstice": {
+      "title": "Solstice",
+      "author": "Scott Buckley",
+      "license": "CC BY 4.0",
+      "source": "https://www.scottbuckley.com.au/library/solstice/",
+      "scenes": [
+        "garden"
+      ],
+      "notes": "Uplifting cycling piano, strings and accordion for the home garden (jxianhua chose it over Life in Silico).",
+      "sourceSha256": "2a8ec70a5d907d1381b468a9b8fe566a810fcfa08a0d86f9773c0567baee4094",
+      "edits": "none: the original MP3 bytes; level set in the player by gainDb (to about -19.2 LUFS, true peak kept under -1 dBTP)",
+      "file": "premium-solstice.mp3",
+      "seconds": 189.153,
+      "bytes": 7568391,
+      "sha256": "2a8ec70a5d907d1381b468a9b8fe566a810fcfa08a0d86f9773c0567baee4094",
+      "integratedLUFS": -15.23,
+      "truePeakDBTP": -0.01,
+      "gainDb": -3.97,
+      "channels": 2,
+      "sampleRate": 44100,
+      "attribution": "\"Solstice\" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+    },
+    "simplicity": {
+      "title": "Simplicity",
+      "author": "Scott Buckley",
+      "license": "CC BY 4.0",
+      "source": "https://www.scottbuckley.com.au/library/simplicity/",
+      "scenes": [
+        "postgarden"
+      ],
+      "notes": "Calm, uplifting folk-pop piano for the garden after the epilogue.",
+      "sourceSha256": "71cfdd6d81765a0624f6b48704a26cfbeb095f83190c1d52d9fcfba3fe1afb0b",
+      "edits": "none: the original MP3 bytes; level set in the player by gainDb (to about -19.2 LUFS, true peak kept under -1 dBTP)",
+      "file": "premium-simplicity.mp3",
+      "seconds": 184.555,
+      "bytes": 7384513,
+      "sha256": "71cfdd6d81765a0624f6b48704a26cfbeb095f83190c1d52d9fcfba3fe1afb0b",
+      "integratedLUFS": -13.85,
+      "truePeakDBTP": -0.91,
+      "gainDb": -5.35,
+      "channels": 2,
+      "sampleRate": 44100,
+      "attribution": "\"Simplicity\" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+    },
+    "monomyth-the-restoration": {
+      "title": "Monomyth – The Restoration",
+      "author": "Scott Buckley",
+      "license": "CC BY 4.0",
+      "source": "https://www.scottbuckley.com.au/library/the-restoration/",
+      "scenes": [
+        "ending"
+      ],
+      "notes": "The return home and restored calm, for the Star Bell reply and the epilogue.",
+      "sourceSha256": "00d343a7ac4b94d41cd7dffdc38bbcf95ce2684047cb312c676e15a55a85a55e",
+      "edits": "none: the original MP3 bytes; level set in the player by gainDb (capped by its true peak at -1 dBTP, so about -20.05 LUFS)",
+      "file": "premium-monomyth-the-restoration.mp3",
+      "seconds": 187.69,
+      "bytes": 7509851,
+      "sha256": "00d343a7ac4b94d41cd7dffdc38bbcf95ce2684047cb312c676e15a55a85a55e",
+      "integratedLUFS": -26.45,
+      "truePeakDBTP": -7.4,
+      "gainDb": 6.4,
+      "channels": 2,
+      "sampleRate": 44100,
+      "attribution": "\"Monomyth – The Restoration\" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+    },
+    "memories-of-stone": {
+      "title": "Memories Of Stone",
+      "author": "Scott Buckley",
+      "license": "CC BY 4.0",
+      "source": "https://www.scottbuckley.com.au/library/memories-of-stone/",
+      "scenes": [
+        "identity"
+      ],
+      "notes": "Peaceful, bittersweet strings and brass for the old-painting revelation.",
+      "sourceSha256": "1ad908e4c0e0c2a311300f6b69f2587f9161e15990ee01f18e00992f25d1b252",
+      "edits": "none: the original MP3 bytes; level set in the player by gainDb (to about -19.2 LUFS, true peak kept under -1 dBTP)",
+      "file": "premium-memories-of-stone.mp3",
+      "seconds": 330.371,
+      "bytes": 13217159,
+      "sha256": "1ad908e4c0e0c2a311300f6b69f2587f9161e15990ee01f18e00992f25d1b252",
+      "integratedLUFS": -14.61,
+      "truePeakDBTP": -0.96,
+      "gainDb": -4.59,
+      "channels": 2,
+      "sampleRate": 44100,
+      "attribution": "\"Memories Of Stone\" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+    },
+    "phase-shift": {
+      "title": "Phase Shift",
+      "author": "Scott Buckley",
+      "license": "CC BY 4.0",
+      "source": "https://www.scottbuckley.com.au/library/phase-shift/",
+      "scenes": [
+        "betrayal"
+      ],
+      "notes": "Introspective, melancholy piano and strings for the betrayal scenes.",
+      "sourceSha256": "5b05e101737b7ebcd83343923e34801be533aea3383fa5a6daea7a4351af49aa",
+      "edits": "none: the original MP3 bytes; level set in the player by gainDb (to about -19.2 LUFS, true peak kept under -1 dBTP)",
+      "file": "premium-phase-shift.mp3",
+      "seconds": 362.945,
+      "bytes": 14520141,
+      "sha256": "5b05e101737b7ebcd83343923e34801be533aea3383fa5a6daea7a4351af49aa",
+      "integratedLUFS": -22.07,
+      "truePeakDBTP": -8.24,
+      "gainDb": 2.87,
+      "channels": 2,
+      "sampleRate": 44100,
+      "attribution": "\"Phase Shift\" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+    },
+    "rites-of-passage": {
+      "title": "Rites of Passage",
+      "author": "Scott Buckley",
+      "license": "CC BY 4.0",
+      "source": "https://www.scottbuckley.com.au/library/rites-of-passage/",
+      "scenes": [
+        "boss-harbor",
+        "boss-forest",
+        "boss-forge",
+        "boss-sky",
+        "boss-library",
+        "boss-starfall"
+      ],
+      "notes": "Sweeping adventurous hybrid orchestra for the six regional guardian fights.",
+      "sourceSha256": "b7c05f20329781f947ba8fdf1ca00fb2b4c91a3b8da12d527d5dca866d406059",
+      "edits": "none: the original MP3 bytes; level set in the player by gainDb (to about -19.2 LUFS, true peak kept under -1 dBTP)",
+      "file": "premium-rites-of-passage.mp3",
+      "seconds": 336.248,
+      "bytes": 13452261,
+      "sha256": "b7c05f20329781f947ba8fdf1ca00fb2b4c91a3b8da12d527d5dca866d406059",
+      "integratedLUFS": -14.47,
+      "truePeakDBTP": -0.93,
+      "gainDb": -4.73,
+      "channels": 2,
+      "sampleRate": 44100,
+      "attribution": "\"Rites of Passage\" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
     }
   }
 }

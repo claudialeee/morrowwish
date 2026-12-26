@@ -387,7 +387,10 @@ console.log('Seven game analytics cards, compact acquisition channels and action
 
 console.log('Morrow Wish Cloudflare Pages source, Analytics, branding and game labels checked.');
 // The Elsewhere life checks run before the Pawsibly act test, which ends the process (process.exit) when it finishes.
+await import('./test-vip-scene-music-cat-flip-parcel.mjs');
 await import('./test-vip-music-seams.mjs');
+await import('./test-vip-scene-music.mjs');
+await import('./test-vip-scene-music-tt-ew.mjs');
 await import('./check-elsewhere-vip-moon.mjs');
 await import('./check-elsewhere-vip-amalfi.mjs');
 await import('./check-elsewhere-vip-maldives.mjs');
@@ -423,6 +426,7 @@ await import('./check-cat-bond-invariants.mjs');
 await import('./check-cat-bond-combat-matrix.mjs');
 await import('./check-cat-bond-skill-targets.mjs');
 await import('./check-cat-bond-premium-21x3.mjs');
+await import('./test-vip-starbell-music.mjs');
 await import('./check-flip-dash-vip-original-art.mjs');
 
 // Prevent decorative starburst glyphs from leaking back into any published page,

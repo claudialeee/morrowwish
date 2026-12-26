@@ -7,11 +7,11 @@
 // Pure helpers are exported for tests; install() hooks the game only in the browser.
 const tr=pair=>globalThis.MorrowwishI18n?.get?.()==="zh"?pair[0]:pair[1];
 export const GRAN=Object.freeze({
- // The contradiction: she forgets her way home, yet remembers the tassel she braided herself (done line).
+ // The contradiction: she forgets her way home, yet knows the sound of your little bell (done line).
  /* story-1 (director 07:46Z rulings c, d): Gran is met on screen on Skye's card, with one line; her doorbell part is a clapper, never a second tongue */
- meet:["回家的路我想不起来了……广场上的野猫还叼走了我的铃穗。","I can't remember my way home… and the square's wild cats took my tassel."],
- goal:n=>["在广场赢野猫战，帮阿婆拿回铃穗（"+n+"/2）","Win wild-cat fights in the square to get Gran's tassel back ("+n+"/2)"],
- done:["铃穗拿回来了！阿婆把它系回门铃上：「这个我记得……是我自己编的。」","You got the tassel back! Gran ties it to her doorbell: \"This I remember… I braided it myself.\""]
+ meet:["回家的路我想不起来了……广场上的野猫还叼走了我家门铃的铃锤。门铃不响，我认不出哪扇门是我家的。","I can't remember my way home… and the square's wild cats took the clapper from my doorbell. Without its ring, I can't tell which door is mine."],/* story build: the tassel became the doorbell clapper (final text), so E-02's new clapper and "the doorbell rings again" pay it off */
+ goal:n=>["去广场打赢野猫，帮阿婆拿回铃锤（"+n+"/2）","Beat the wild cats in the square to get Gran's clapper back ("+n+"/2)"],
+ done:["铃锤拿回来了，可已经被雾啃坏了一半。阿婆摸着铃锤，侧耳听你的小铃：「这声音……我听过。很久以前，有只猫天天摇着这样一只小铃，从我家门口过。」","You got the clapper back, but the mist has gnawed half of it away. Gran runs a paw over it and listens to your little bell: \"That sound… I know it. Long ago, a cat went past my door every day ringing a little bell just like that.\""]
 });
 export const SLOT2=Object.freeze({lesson:n=>["新按钮「"+n+"」：点一下试试它","New button "+n+": tap it once to try it"],toast:n=>["新技能槽：技能二「"+n+"」已解锁！","Second skill slot unlocked: "+n+"!"],did:n=>["这一战你多了一招：技能二「"+n+"」。","This fight gave you a second skill: "+n+"."]});
 /* starbell-9c fix 5: Skill 1 is first taught in the first wild fight, _vipWild=2 (fight 1 teaches only the dodge and the claw counter). */

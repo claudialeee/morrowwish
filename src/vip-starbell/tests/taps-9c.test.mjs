@@ -14,7 +14,7 @@ check('H-04 and H-05 merge into one card with one Continue after the first win',
 check('director 20:43Z: the Skye/Alder replay is cut (it contradicted H-05) and its goal moved to the quest bar after wild fight 2',()=>{
  assert.match(npc,/function replayLateTalk\(\)\{const R=window\.State\?\.S\?\.vipRpg;if\(R&&Array\.isArray\(R\.lateTalk\)&&!R\.lateTalkDone\)\{R\.lateTalkDone=true;try\{window\.State\.save\?\.\(\);\}catch\{\}\}return false;\}/);
  assert.doesNotMatch(npc,/cb-late-talk|没见过你呢/);
- assert.match(src('js/resonance/world-runtime.mjs'),/label=n>=1\?tr\("帮阿婆拿回铃穗 · 在广场再赢 1 场野猫战（"\+n\+"\/2）","Gran's tassel · win 1 more wild-cat fight in the square \("\+n\+"\/2\)"\):/);});
+ /* story build: tassel -> clapper (review r2 #2) */assert.match(src('js/resonance/world-runtime.mjs'),/label=n>=1\?tr\("帮阿婆拿回铃锤 · 在广场再赢 1 场野猫战（"\+n\+"\/2）","Gran's clapper · win 1 more wild-cat fight in the square \("\+n\+"\/2\)"\):/);});
 check('every game script the 9c edits touch parses (a split word in world-runtime.mjs broke the whole map at b288d02c1)',()=>{
  for(const f of ['js/resonance/world-runtime.mjs','js/resonance/npc-world.mjs','js/resonance/dialogue-ui.mjs','js/resonance/regional-combat.mjs','js/rpg/loop-core.mjs','js/rpg/wild-loop.mjs','js/rpg/win-card.mjs','js/battle.js','js/vfx.js','js/ui.js','js/game.js','js/world.js','js/sunlit-garden.js','js/resonance/title-entry.mjs']){const r=spawnSync(process.execPath,['--check',path.join(root,f)],{encoding:'utf8'});assert.equal(r.status,0,f+': '+(r.stderr||'').split('\n').slice(0,4).join(' '));}});
 console.log('taps-9c: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

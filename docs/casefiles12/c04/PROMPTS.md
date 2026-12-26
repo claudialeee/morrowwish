@@ -1,4 +1,4 @@
-# c04 cover art prompt (第2案 马自己跑回来了; placeholder in place)
+# c04 cover art prompt (第11案 马自己跑回来了; placeholder in place)
 
 The 28-case library painting no. 04 (a roast goose and a blue sapphire) belongs to an earlier story. It stays in its slot for the legacy /casefiles/ page and is not changed. The twelve-case collection now uses its own slot:
 

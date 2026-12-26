@@ -188,7 +188,7 @@ window.addEventListener('DOMContentLoaded', () => {
     // Playbook E3: a returning player sees the daily reason on the title (the Book's 签到 Daily check-in). A new player does not (text budget A2).
     try{const has=(State.listSaveSlots?.()||[]).some(s=>s.readable),acts=document.querySelector('.cb-intro-actions');let d=document.getElementById('intro-daily');
      const intro=document.getElementById('intro');if(intro&&!d){d=document.createElement('p');d.id='intro-daily';/* train-22 residual: the line is the last row of the title's button block (full width under Continue Story), so it can never sit over a button at any size; it stays click-through */if(acts){d.style.cssText='grid-column:1/-1;justify-self:center;display:block;margin:0;pointer-events:none;max-width:100%;box-sizing:border-box;text-align:center';for(const [k,v] of [['padding','6px 12px'],['border-radius','999px'],['background','#fff8e9e6'],['font-size','14px'],['line-height','1.35'],['color','#5b4a2e'],['text-shadow','none'],['width','fit-content']])d.style.setProperty(k,v,'important');/* the title's own !important text rules would strip the pill and leave dark text on the art */acts.append(d);}else{d.style.cssText='position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;margin:0;pointer-events:none;max-width:92%;box-sizing:border-box;padding:6px 12px;border-radius:999px;background:#fff8e9e6;font-size:14px;line-height:1.35;color:#5b4a2e;text-align:center';intro.append(d);}} // the else branch is only a fallback for a page without the button block; the line stays click-through either way
-     if(d){const en=window.MorrowwishI18n?.get?.()!=='zh';d.textContent=en?'Daily check-in: day 7 of a streak brings bonus fish':'每日签到：连签第 7 天有额外小鱼';d.hidden=!has;}}catch{}
+     if(d){const en=window.MorrowwishI18n?.get?.()!=='zh';/* story build: a returning player's daily reason is the morning letter while one is coming (one line, same pill) */let lt=null;try{lt=window.SBLetterTitle?.(en)||null;}catch{}d.textContent=lt||(en?'Daily check-in: day 7 of a streak brings bonus fish':'每日签到：连签第 7 天有额外小鱼');d.hidden=!has;}}catch{}
     /* first-play fix S1: the title is two short lines, who you are and the goal; the bell's lore is on the first two story cards */
     const who=document.getElementById('cb-intro-who');/* story-1 (director 06:04Z fix 3): the first screen says plainly that you are a cat */
     if(who)who.textContent=en?'You are Sunny, a little cat who remembers nothing.':'你是小猫小曦，什么都不记得了。';/* OPENING-30S item 1 */
@@ -199,7 +199,7 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('intro-slot-close')?.setAttribute('aria-label',en?'Close':'关闭');
   };
   renderIntroLocale();
-  window.addEventListener('morrowwish-language-change',renderIntroLocale);
+  window.addEventListener('morrowwish-language-change',renderIntroLocale);window.addEventListener('sb-letter-title',renderIntroLocale);
   if(window.__STARBELL_DEVELOPER__){const open=()=>{if(window.StarbellDeveloper&&window.CatBondResonance&&window.CatBondCanonicalWorld){beginGame(State.listSaveSlots().some(s=>s.id==='slot1'&&s.readable)?'continue':'new','slot1');}else setTimeout(open,50);};setTimeout(open,50);}
   // First play (GAME-CRAFT F2): with no save at all, one tap goes straight into play in slot 1; the slot picker
   // only appears once there is a save to keep or overwrite.
@@ -392,6 +392,7 @@ function installCatBondSystemMenu(){
   }
   if(menuPage==='credits'){
    const credit=document.createElement('p');credit.className='cb-music-credit';
+   credit.append(document.createTextNode(t('音乐：Scott Buckley（scottbuckley.com.au）与 Kevin MacLeod（incompetech.com）的录音，CC BY 4.0。','Music: recordings by Scott Buckley (scottbuckley.com.au) and Kevin MacLeod (incompetech.com), CC BY 4.0.')),document.createElement('br'));
    credit.append(document.createTextNode('Music: Enchanted Valley — Kevin MacLeod (incompetech.com), '));
    const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by/4.0/';license.target='_blank';license.rel='noopener noreferrer';license.textContent='CC BY 4.0';credit.append(license,document.createTextNode(' · Opus transcode'));
    const soundtrack=document.createElement('a');soundtrack.href='assets/quality-audio/music-credits.html';soundtrack.target='_blank';soundtrack.rel='noopener noreferrer';soundtrack.textContent=t('全部音乐候选试听与署名','Soundtrack auditions & credits');credit.append(document.createElement('br'),soundtrack);

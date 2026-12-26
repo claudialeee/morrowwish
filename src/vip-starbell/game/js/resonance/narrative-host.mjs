@@ -1,9 +1,9 @@
 import "./adventure-play.mjs?v=vip-story-45";
 import {companionTalents} from "./companion-talents.mjs";
-import {campaign} from "./campaign.mjs?v=vip-story-45";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-45";
-import {slotImage} from "./vip-art-slots.mjs?v=vip-story-45";
-import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=vip-pace-19";
+import {campaign} from "./campaign.mjs?v=vip-letters-1";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-letters-1";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-letters-1";
+import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=vip-letters-1";
 import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
 import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=vip-story-45";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
@@ -31,6 +31,21 @@ function showSixthBell(root){
  button.onclick=()=>{if(performance.now()-shownAt<(window.SBPace?.GUARD??500))return;close();};/* human pace v2 C4: a tap anywhere on the card listens too */card.addEventListener("click",e=>{if(e.target.closest?.("button,a"))return;button.onclick();});window.addEventListener("morrowwish-language-change",paint);paint();root.append(card);button.focus();
  const notes=[392,440,493.88,523.25,587.33,659.25],clock=window.StarbellGamePix?.clock||window;
  notes.forEach((n,i)=>clock.setTimeout(()=>{if(card.isConnected)window.MorrowwishAudio?.note?.(n,.22,.1)},still?i*120:350+i*450));
+}
+/* story build (ART-ROWS courier-bundle): when Finn says a cat left a bundle of letters with him (S-03 line 5), the bundle card shows
+   first: the slot picture and one button, so the line under it is read after the picture, at the reader's pace. */
+function showSceneArt(root,id,onClose){
+ if(!root||root.querySelector(".res-scene-art"))return;const img=slotImage(id,"width:min(420px,86vw);max-height:56vh;object-fit:contain;margin:0 auto 14px;border-radius:12px");if(!img)return;
+ const card=document.createElement("div");card.className="res-scene-art";card.dataset.art=id;
+ Object.assign(card.style,{position:"absolute",inset:"0",zIndex:"6",display:"grid",placeItems:"center",background:"rgba(18,15,36,.86)",padding:"16px"});
+ const box=document.createElement("div");box.style.cssText="max-width:440px;text-align:center";const button=document.createElement("button");button.type="button";
+ button.style.cssText="min-height:44px;padding:10px 32px;border:0;border-radius:999px;background:#ffd98a;color:#3a2a10;font:700 1rem/1 inherit;cursor:pointer";box.append(img,button);card.append(box);
+ const paint=()=>{button.textContent=lang()==="zh"?"继续":"Continue";};
+ const close=()=>{window.removeEventListener("morrowwish-language-change",paint);card.remove();window.SBPace?.closed?.();onClose?.();};
+ const shownAt=performance.now();button.onclick=()=>{if(performance.now()-shownAt<(window.SBPace?.GUARD??500))return;close();};
+ card.addEventListener("click",e=>{e.stopPropagation();if(e.target.closest?.("button,a"))return;button.onclick();});
+ card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.stopPropagation();e.preventDefault();button.onclick();}},true);
+ window.addEventListener("morrowwish-language-change",paint);paint();root.append(card);window.SBPace?.mark?.("res-scene-art");button.focus();
 }
 function install(){
  const stage=document.getElementById("stage"),State=window.State;
@@ -72,9 +87,11 @@ function install(){
   let reconciliationArt=null,reconciliationGeneration=0;
   if(openedScene==="finale:B-02")root.classList.add("res-reconciliation-illustrated");
   const reconciliationReady=()=>openedScene!=="finale:B-02"||!root?.dataset.reconciliationLoading;
+  /* review r1 #2: the "release" picture starts at the line where Luna lets go of her pendant (line 7 since the story build), found by text, not index */
+  const releaseAt=(()=>{const i=campaign.scenes.find(x=>x.id==="finale:B-02")?.lines.findIndex(l=>/松开了按着铃坠/.test(l.text?.zh||""));return i>=0?i:3;})();
   function showReconciliationArt(cursor){
    if(openedScene!=="finale:B-02"||!root)return;
-   const owner=root,phase=cursor>=3?"release":"paw",portrait=window.matchMedia("(orientation:portrait) and (max-width:700px)").matches,key=phase+(portrait?"-portrait":"-wide");
+   const owner=root,phase=cursor>=releaseAt?"release":"paw",portrait=window.matchMedia("(orientation:portrait) and (max-width:700px)").matches,key=phase+(portrait?"-portrait":"-wide");
    if(owner.dataset.reconciliationRequested===key)return;
    owner.dataset.reconciliationRequested=key;owner.dataset.reconciliationLoading="true";const generation=++reconciliationGeneration;
    const active=()=>root===owner&&owner.isConnected&&generation===reconciliationGeneration;
@@ -88,7 +105,7 @@ function install(){
   const boundEngine={view:()=>runtime.isCurrentAction(action)?runtime.view():{current:null},choose:id=>runtime.choose(id,action),nextLine:()=>runtime.nextLine(action)};
   showReconciliationArt(v.cursor);
   if(openedScene==="starfall:F-04"&&v.cursor===0&&v.lineReady)showSixthBell(root);
-  dialogue=mountDialogue({root,engine:boundEngine,campaign,language:lang,resolvePortrait:portrait,canAdvance:reconciliationReady,onRender:(view,k)=>{showReconciliationArt(view.cursor);libraryReveal?.render(view,k);if(openedScene==="sky:S-03"&&view.cursor===2&&!root.dataset.sharedSignal){root.dataset.sharedSignal="true";window.MorrowwishAudio?.note?.(392,.24,.12);const owner=root;(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.12)},260);}if(openedScene==="harbor:H-03"&&view.cursor===1&&!root.dataset.bellResponse){root.dataset.bellResponse="true";const cue=document.createElement("div");cue.setAttribute("aria-hidden","true");cue.style.cssText="position:absolute;top:28%;left:50%;transform:translate(-50%,-50%);width:clamp(100px,24vw,200px);aspect-ratio:1;pointer-events:none;z-index:0;border:3px solid #f9d788;border-radius:50%;box-shadow:0 0 48px #f8d77caa";root.prepend(cue);const a=cue.animate?.([{opacity:0,transform:"translate(-50%,-50%) scale(.5)"},{opacity:.9,transform:"translate(-50%,-50%) scale(1)"},{opacity:0,transform:"translate(-50%,-50%) scale(1.8)"}],{duration:900});a?.finished.then(()=>cue.remove(),()=>cue.remove());(window.StarbellGamePix?.clock||window).setTimeout(()=>cue.remove(),1000);window.MorrowwishAudio?.note?.(392,.24,.14);const owner=root;(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.14)},260);}},onPersist:()=>{},onClose:close,onLanguage:value=>window.MorrowwishI18n?.set?.(value),onAwaitAction:()=>{scheduleFinish()}});
+  dialogue=mountDialogue({root,engine:boundEngine,campaign,language:lang,resolvePortrait:portrait,canAdvance:()=>reconciliationReady()&&!root?.querySelector(".res-scene-art")/* review r2 #1: Auto dialogue waits under the bundle card */,onRender:(view,k)=>{showReconciliationArt(view.cursor);if(openedScene==="sky:S-03"&&view.cursor===5&&!root.dataset.bundleArt){root.dataset.bundleArt="1";showSceneArt(root,"courier-bundle",()=>{window.SBPace?.mark?.("dialogue");dialogue?.render();}/* review r3 #1: line 5 shows now, so its 0.5 s guard starts now */);}libraryReveal?.render(view,k);if(openedScene==="sky:S-03"&&view.cursor===2&&!root.dataset.sharedSignal){root.dataset.sharedSignal="true";window.MorrowwishAudio?.note?.(392,.24,.12);const owner=root;(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.12)},260);}if(openedScene==="harbor:H-03"&&view.cursor===1&&!root.dataset.bellResponse){root.dataset.bellResponse="true";const cue=document.createElement("div");cue.setAttribute("aria-hidden","true");cue.style.cssText="position:absolute;top:28%;left:50%;transform:translate(-50%,-50%);width:clamp(100px,24vw,200px);aspect-ratio:1;pointer-events:none;z-index:0;border:3px solid #f9d788;border-radius:50%;box-shadow:0 0 48px #f8d77caa";root.prepend(cue);const a=cue.animate?.([{opacity:0,transform:"translate(-50%,-50%) scale(.5)"},{opacity:.9,transform:"translate(-50%,-50%) scale(1)"},{opacity:0,transform:"translate(-50%,-50%) scale(1.8)"}],{duration:900});a?.finished.then(()=>cue.remove(),()=>cue.remove());(window.StarbellGamePix?.clock||window).setTimeout(()=>cue.remove(),1000);window.MorrowwishAudio?.note?.(392,.24,.14);const owner=root;(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.14)},260);}},onPersist:()=>{},onClose:close,onLanguage:value=>window.MorrowwishI18n?.set?.(value),onAwaitAction:()=>{scheduleFinish()}});
   return true;
  }
  function showAccountability(action){

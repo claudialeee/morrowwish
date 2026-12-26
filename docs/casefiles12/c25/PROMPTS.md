@@ -1,4 +1,4 @@
-# c25 cover art prompt (第11案 明早八点; placeholder in place)
+# c25 cover art prompt (第9案 明早八点; placeholder in place)
 
 The 28-case library painting no. 25 belongs to the earlier story (死人寄来的平安信). It stays in its slot for the legacy /casefiles/ page and is not changed. The twelve-case collection now uses its own slot:
 

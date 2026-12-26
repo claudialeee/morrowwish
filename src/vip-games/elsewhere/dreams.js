@@ -107,7 +107,9 @@ const V={
  starHelps:L("第 3–5 幕藏着的 ✦ 也能让%r +1。"," The hidden ✦ in moments 3–5 also adds +1 %r."),
  rule:L("玩法：每个选择会让「%a / %b / %c」其中一项 +1。结局跟随整段人生攒得最多的那一项（并列时看更晚的选择），它至少要 3 点，才能收下这一生的结局明信片。","How it works: every choice adds +1 to %a, %b or %c. Your ending follows the strength your whole life built most (a tie goes to your later choice), and it needs 3 to earn this life's postcard."),
  credits:L("音乐与授权","Music credits"),
- creditLine:L('《%t》 作者 <a href="https://incompetech.com/music/royalty-free/" target="_blank" rel="noopener noreferrer">Kevin MacLeod（incompetech.com）</a> · 采用 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> 授权 · 本版已转码为单声道 96 kbps','“%t” by <a href="https://incompetech.com/music/royalty-free/" target="_blank" rel="noopener noreferrer">Kevin MacLeod (incompetech.com)</a> · Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · re-encoded to mono 96 kbps for this edition'),
+ creditLine:L('《%t》 作者 <a href="https://incompetech.com/music/royalty-free/" target="_blank" rel="noopener noreferrer">Kevin MacLeod（incompetech.com）</a> · 采用 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> 授权','“%t” by <a href="https://incompetech.com/music/royalty-free/" target="_blank" rel="noopener noreferrer">Kevin MacLeod (incompetech.com)</a> · Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>'),
+ creditLineSB:L('《%t》 作者 <a href="https://www.scottbuckley.com.au/library/" target="_blank" rel="noopener noreferrer">Scott Buckley（scottbuckley.com.au）</a> · 采用 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> 授权','“%t” by <a href="https://www.scottbuckley.com.au/library/" target="_blank" rel="noopener noreferrer">Scott Buckley (scottbuckley.com.au)</a> · Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>'),
+ creditMono:L(' · 本版已转码为单声道 96 kbps',' · re-encoded to mono 96 kbps for this edition'),
  echoAhead:L("✧ 这一幕的选择，会在两幕之后回来找你。","✧ What you choose here comes back two moments later."),
  lifeAhead:L("✧ 到目前为止，你这一生攒得最多的是%r（%m 点）。结局会跟随最后最多的那一项。","✧ So far your life holds the most %r (%m). Your ending follows whichever strength ends highest."),
  leadsTo:L("通往%r结局","LEADS TO %r"),leadsLegend:L("通往传奇结局","LEADS TO LEGENDARY"),leadsAlmost:L("差一点","ALMOST"),
@@ -120,9 +122,10 @@ const V={
  echo:L("回响 · 第 %n 幕","ECHO · MOMENT %n"),
  ruleAmalfi:L("玩法：每个选择会让「%a / %b / %c」其中一项 +1。结局跟随整段人生攒得最多的那一项（并列时看更晚的选择）。这一生没有失败结局，每条路都能收下明信片。","How it works: every choice adds +1 to %a, %b or %c. Your ending follows the strength your whole life built most (a tie goes to your later choice). This life has no bad ending; every path earns a postcard.")
 };
-// The five tracks dream-audio.js plays (files in music/); one attribution line each.
-const MUSIC=["Carefree","Bossa Antigua","Easy Lemon","Life of Riley","Porch Swing Days (slower)"];
-const creditsHtml=()=>MUSIC.map(t=>'<span class="music-track">'+fill(T(V.creditLine),{t:esc(t)})+'</span>').join("");
+// The nine tracks dream-audio.js plays (files in music/), in world order; one attribution line each.
+// [title, author (km Kevin MacLeod, sb Scott Buckley), re-encoded copy]
+const MUSIC=[["Carefree","km",1],["Backbay Lounge","km"],["Zazie","km"],["Firefly","sb"],["Space Jazz","km"],["Moonlight Beach","km"],["Borealis","sb"],["The Show Must Be Go","km"],["Spy Glass","km"]];
+const creditsHtml=()=>MUSIC.map(([t,by,mono])=>'<span class="music-track">'+fill(T(by==="sb"?V.creditLineSB:V.creditLine),{t:esc(t)})+(mono?T(V.creditMono):"")+'</span>').join("");
 const fill=(s,map)=>String(s).replace(/%(\w)/g,(m,k)=>k in map?map[k]:m);
 const TEASE={tokyo:{2:L("灯光还亮着，可后台有人正在改写你的今晚……","The lights are still on, but someone backstage is rewriting your night..."),4:L("倒计时开始了，可这场演出的剧本还不在你手里……","The countdown has started, but the script for this show still isn't yours...")}};
 let lang=(()=>{const q=new URLSearchParams(location.search).get("lang");if(q==="zh"||q==="en"){try{localStorage.setItem("morrowwish.language",q)}catch{}return q}

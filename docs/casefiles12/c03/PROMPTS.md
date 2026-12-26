@@ -1,4 +1,4 @@
-# c03 cover art prompt (第6案 弯道上的一溜脚印; placeholder in place)
+# c03 cover art prompt (第7案 弯道上的一溜脚印; placeholder in place)
 
 The 28-case library painting no. 03 belongs to the earlier story. It stays in its slot for the legacy /casefiles/ page and is not changed. The twelve-case collection now uses its own slot:
 

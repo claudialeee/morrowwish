@@ -23,7 +23,7 @@ check('fix 7: the en first-win card is shorter (short lines; stat gains fold int
 const nh=src('js/resonance/narrative-host.mjs'),wl=src('js/rpg/wild-loop.mjs');
 check('fix 7 (from vip9-starbell-region1 e3c905843): one join toast, with no "pick them in Party" hint',()=>{assert.doesNotMatch(nh,/pick them in Party before a fight/);assert.match(nh,/const talent=detail\.joined\.map\(id=>companionTalents\[id\]\)/);});
 check('fix 7 (from 135d433f9, story-1 4bbdbf526 rulings c, d): Gran is met on Skye\'s card with one short line and no doorbell tongue; the first card folds the waiting talent point into Details (starbell-10 item 8)',()=>{
- assert.match(wl,/meet:\["回家的路我想不起来了……广场上的野猫还叼走了我的铃穗。","I can't remember my way home… and the square's wild cats took my tassel\."\]/);assert.doesNotMatch(wl,/doorbell's tongue|cliff:\[/);
+ /* story build: the tassel is the doorbell clapper in the final text */assert.match(wl,/meet:\["回家的路我想不起来了……广场上的野猫还叼走了我家门铃的铃锤。门铃不响，我认不出哪扇门是我家的。","I can't remember my way home… and the square's wild cats took the clapper from my doorbell\. Without its ring, I can't tell which door is mine\."\]/);assert.doesNotMatch(wl,/doorbell's tongue|cliff:\[/);
  assert.match(wc,/box\.append\(face\(GRAN_ART,SKYE\.gran,GRAN\.meet\)/);
  assert.match(wc,/waiting:first&&points\(S\)>0/);assert.match(wc,/if\(card\.waiting\)\(zh\(\)&&!F\?box:more\)\.append\(el\(doc,"div","rc-small",tr\(WAITING\)\)\);/);});
 check('residual from starbell-7 (from 87173fe3a): the cooldown badge sits on the button corner, clear of Dodge and two-line names',()=>{assert.match(css,/\.move \.cd\{top:-7px!important;bottom:auto!important;left:auto!important;right:-5px!important;transform:none!important/);});

@@ -6,7 +6,7 @@ const assetRoot=new URL('../assets/audio/',document.currentScript.src);
 let manifestTask=null;const recordedIds=new Set();
  const qualityRoot=new URL('../assets/quality-audio/',document.currentScript.src);
  const forestOriginal=/(?:^|[?&])forestAudio=original(?:&|$)/.test(window.location?.search||'');
- const premiumIds=new Map();let premiumManifestTask=null;const qualityBuffers=new Map(),qualityNodes=new Set();
+ const premiumIds=new Map(),premiumGain=new Map();let premiumManifestTask=null;const qualityBuffers=new Map(),qualityNodes=new Set();
  const qualityNames=['bell-g4','bell-c5','bell-e5','water-splash'];
  async function decodeQuality(id){const response=await fetch(new URL(id+'.ogg',qualityRoot));if(!response.ok)throw Error('Quality audio HTTP '+response.status);const bytes=await response.arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext;return new O(2,1,24000).decodeAudioData(bytes);}
  function preloadQuality(){for(const id of qualityNames)if(!qualityBuffers.has(id)){qualityBuffers.set(id,null);decodeQuality(id).then(b=>qualityBuffers.set(id,b)).catch(()=>qualityBuffers.delete(id));}}
@@ -51,8 +51,9 @@ async function loadPremium(id){
  const mobile=window.matchMedia?.('(pointer:coarse)')?.matches,rate=mobile?32000:44100;
  const b=await new O(2,1,rate).decodeAudioData(await r.arrayBuffer());
  if(b.duration<40||Math.abs(b.duration-e.seconds)>1)throw Error('premium duration mismatch');
- mwSeamLoop(b);premiumIds.set(id,name);recordedIds.add(id);return b;
- }catch{premiumIds.delete(id);return null;}
+ // gainDb: original-bytes recordings are level-matched here, not re-encoded (capped at +7 dB).
+ mwSeamLoop(b);premiumIds.set(id,name);premiumGain.set(id,Number.isFinite(e.gainDb)?10**(Math.max(-12,Math.min(7,e.gainDb))/20):1);recordedIds.add(id);return b;
+ }catch{premiumIds.delete(id);premiumGain.delete(id);return null;}
 }
 async function loadRecorded(id){const premium=await loadPremium(id);if(premium)return premium;
  if(id==='forest'&&!forestOriginal){try{const b=await decodeQuality('enchanted-valley');mwSeamLoop(b);recordedIds.add(id);return b;}catch{}}
@@ -130,7 +131,7 @@ function select(id){
   if(token!==serial)return;if(desired!==id||!prefs.enabled||hidden||paused||stopped){pending=null;return;}
   pending=null;const old=active;
   const source=ctx.createBufferSource(),gain=ctx.createGain(),switchTime=now(),t=switchTime;
-  source.buffer=buffer;source.loop=!id.startsWith('song-');const seam=source.loop?buffer.mwSeam:null;if(seam){source.loopStart=seam.loopStart;source.loopEnd=seam.loopEnd;}gain.gain.setValueAtTime(0,t);if(id==='title'){gain.gain.linearRampToValueAtTime(.52,t+.5);}else gain.gain.linearRampToValueAtTime(1,t+.65);const filters=connectMusic(source,gain,id);
+  source.buffer=buffer;source.loop=!id.startsWith('song-');const seam=source.loop?buffer.mwSeam:null;if(seam){source.loopStart=seam.loopStart;source.loopEnd=seam.loopEnd;}gain.gain.setValueAtTime(0,t);const level=premiumGain.get(id)??1;if(id==='title'){gain.gain.linearRampToValueAtTime(.52*level,t+.5);}else gain.gain.linearRampToValueAtTime(level,t+.65);const filters=connectMusic(source,gain,id);
   const next={id,source,gain,buffer,filters,started:t,stopping:false};musicSources.add(next);source.onended=()=>{musicSources.delete(next);if(retiring===next)retiring=null;source.disconnect();gain.disconnect();for(const filter of filters)filter.disconnect();if(active===next){active=null;if(ceremony?.id===id){if(ceremony.visual&&ceremony.root===root)performedVisual.add(ceremony.region);ceremony=null;}tick();}trimCache(desired);};
   if(retiring&&retiring!==old){try{retiring.gain.gain.setValueAtTime(0,now());retiring.source.stop(now());}catch{}}try{source.start(t,seam?seam.start:0);}catch(e){musicSources.delete(next);source.disconnect();gain.disconnect();for(const f of filters)f.disconnect();throw e;}active=next;retiring=old;dispose(old,id==='title'?1.4:.65,switchTime);blocked=ctx.state!=='running';unavailable=false;
   if(ceremony?.id===id)ceremony.started=true;
@@ -285,7 +286,7 @@ document.addEventListener('pointerdown',gesture,{capture:true,passive:true});doc
 document.addEventListener('visibilitychange',visibility);window.addEventListener('focus',()=>{if(!document.hidden&&started&&!stopped){hidden=false;recoverAudio();tick();}});window.addEventListener('pagehide',()=>{hidden=true;stopQuality();++serial;pending=null;ctx?.suspend().catch(()=>{});});window.addEventListener('pageshow',visibility);
 window.addEventListener('cat-bond-resonance-changed',tick);window.addEventListener('cat-bond-active-save-changed',()=>{clear();root=null;ceremony=null;tick();});
 setInterval(tick,250);
-window.MorrowwishMusic=Object.freeze({start,stop:()=>{stopped=true;stopVoices();clear();},toggle:()=>setEnabled(!prefs.enabled),setEnabled,setVolume,setEffectsVolume,sync,cue,qualityCue,stopQuality,skipCeremony,cancelCinematicSounds,switchScene:tick,duckFor:(ms=2200)=>{duckUntil=Math.max(duckUntil,now()+Math.min(6,Math.max(.3,ms/1000)));mix();},status:()=>({game:'cat-bond',enabled:prefs.enabled,volume:prefs.music,effectsVolume:prefs.fx,scene:desired,track:active?.id||null,source:active?(premiumIds.has(active.id)?'premium-mp3:'+premiumIds.get(active.id):(recordedIds.has(active.id)?'recorded-mp3:':'original-score:')+active.id):null,playing:!!active&&ctx?.state==='running'&&prefs.enabled&&!hidden&&!paused&&!stopped&&prefs.music>0,blocked,unavailable,loop:!!active?.source.loop,currentTime:active?now()-active.started:0,duration:active?.buffer?.duration||0,audioState:ctx?.state||'not-created',cache:cache.size,decodedCacheBytes:[...cacheBytes.values()].reduce((n,b)=>n+b,0),activeMusicSources:musicSources.size,pending:pending?.id||null,ambient:ambId,ceremony:ceremony?.region||null,regionalResponses:[...supportSeen],responseVoices:voiceNodes.size,qualitySamplesReady:qualityNames.filter(id=>!!qualityBuffers.get(id)).length,qualityVoices:qualityNodes.size})});
+window.MorrowwishMusic=Object.freeze({start,stop:()=>{stopped=true;stopVoices();clear();},toggle:()=>setEnabled(!prefs.enabled),setEnabled,setVolume,setEffectsVolume,sync,cue,qualityCue,stopQuality,skipCeremony,cancelCinematicSounds,switchScene:tick,duckFor:(ms=2200)=>{duckUntil=Math.max(duckUntil,now()+Math.min(6,Math.max(.3,ms/1000)));mix();},status:()=>({game:'cat-bond',enabled:prefs.enabled,volume:prefs.music,effectsVolume:prefs.fx,scene:desired,track:active?.id||null,source:active?(premiumIds.has(active.id)?'premium-mp3:'+premiumIds.get(active.id):(recordedIds.has(active.id)?'recorded-mp3:':'original-score:')+active.id):null,level:active?(premiumGain.get(active.id)??1):null,playing:!!active&&ctx?.state==='running'&&prefs.enabled&&!hidden&&!paused&&!stopped&&prefs.music>0,blocked,unavailable,loop:!!active?.source.loop,currentTime:active?now()-active.started:0,duration:active?.buffer?.duration||0,audioState:ctx?.state||'not-created',cache:cache.size,decodedCacheBytes:[...cacheBytes.values()].reduce((n,b)=>n+b,0),activeMusicSources:musicSources.size,pending:pending?.id||null,ambient:ambId,ceremony:ceremony?.region||null,regionalResponses:[...supportSeen],responseVoices:voiceNodes.size,qualitySamplesReady:qualityNames.filter(id=>!!qualityBuffers.get(id)).length,qualityVoices:qualityNodes.size})});
 // Decode the title in parallel with page loading, even when autoplay is blocked.
 // resume() may remain pending until a real gesture; pointerup/click also cover touch browsers.
 if(prefs.enabled&&!window.__CAT_BOND_STARTED__){getBuffer('title').catch(()=>{});if(!hidden)start();else started=true;}
