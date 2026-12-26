@@ -302,7 +302,7 @@ console.log('Retired unrelated panels and snow-case audio mapping verified.');
 // duplicate of the 24-case shelf. It must never link back to its own gate.
 // A case packed by scripts/casefiles12-pack.mjs (content.selected) is rendered at
 // serve time by the shared renderer; any other case keeps its legacy pages.
-const TOP12=['c25','c22','c23','c11','c09','c13','c03','c07','c12','c15','c04','c02'];
+const TOP12=['c12','c22','c23','c11','c09','c13','c03','c07','c25','c15','c04','c02'];
 const pack=await import('./casefiles12-pack.mjs');
 const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16).padStart(8,'0')};
 const escHTML=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
