@@ -47,7 +47,9 @@ function rig(game,{state={},lang='en',fail=0,slow=false,fixedVolume=false}={}){
   // Playing elements advance with the clock.
   const tickEls=ms=>{for(let i=0;i<ms;i+=10){for(const e of els)if(!e.paused){e.currentTime+=.01;if(e.loop&&e.currentTime>=e.duration)e.currentTime=0;}advance(10);}};
   const on=()=>{const l={};return {l,addEventListener:(t,f)=>(l[t]||=[]).push(f),fire(t,ev={}){for(const f of l[t]||[])f({type:t,target:{closest:()=>null},...ev});}};};
-  const node=()=>({style:{},dataset:{},classList:{toggle(){},add(){},contains:()=>false},setAttribute(){},appendChild(c){this.children=(this.children||[]).concat(c)},addEventListener(){},textContent:''});
+  const node=()=>({style:{},dataset:{},children:[],classList:{toggle(){},add(){},contains:()=>false},setAttribute(){},appendChild(c){this.children.push(c);return c},addEventListener(){},textContent:'',
+    get firstChild(){return this.children[0]},get lastChild(){return this.children.at(-1)},get childNodes(){return this.children}});
+  const creditsOf=h=>{const d=h.children[0];return {head:d.firstChild.textContent,lines:d.lastChild.children.map(x=>x.textContent)};};
   const holder=node(),home=node();
   const doc={...on(),readyState:'complete',hidden:false,documentElement:{lang,classList:{contains:c=>!!state.html?.includes(c)}},head:{appendChild(){}},body:node(),
     getElementById:id=>id==='intro'?{classList:{contains:c=>c==='hide'?!state.intro:false}}:null,
@@ -68,7 +70,7 @@ function rig(game,{state={},lang='en',fail=0,slow=false,fixedVolume=false}={}){
   if(state.mode)g.mode=state.mode;
   vm.createContext(g);vm.runInContext(fs.readFileSync(file(game),'utf8'),g);
   const flush=async()=>{for(let i=0;i<30;i++)await Promise.resolve();};
-  return {g,win,els,fetched,state,home,tickEls,flush,release:()=>release(),api:()=>win.MorrowwishMusic,tap:()=>doc.fire('pointerdown')};
+  return {g,win,els,fetched,state,home,creditsOf,tickEls,flush,release:()=>release(),api:()=>win.MorrowwishMusic,tap:()=>doc.fire('pointerdown')};
 }
 const vol=(game,key)=>table(fs.readFileSync(file(game),'utf8'),'TRACKS')[key];
 
@@ -104,11 +106,11 @@ const vol=(game,key)=>table(fs.readFileSync(file(game),'utf8'),'TRACKS')[key];
   r.win.__flipDashLevels={state:{index:0}};r.win.FDVIP.dailyLevel=()=>1;r.tickEls(450);assert.equal(r.api().status().scene,'levels','NEXT LEVEL after a daily is a level');
   assert.match(fs.readFileSync('src/vip-games/flip-dash/_shared/vip-levels-ui.js','utf8'),/F\.dailyLevel=\(\)=>dailyLive\?base:-1;/,'vip-levels-ui names the daily level');
   // Credits line in the footer, zh and en.
-  assert.match(r.home.children[0].textContent,/^Music: "Pinball Spring 160" Kevin MacLeod.*"Laserpack"/);
+  {const c=r.creditsOf(r.home);assert.equal(c.head,'♫ Music credits (4 tracks)');assert.equal(c.lines.length,4);assert.match(c.lines[0],/^"Pinball Spring 160" Kevin MacLeod/);assert.match(c.lines[3],/^"Laserpack"/);}
 }
 { // Autoplay refused: the button asks for a tap; the tap starts it.
   const r=rig('flip-dash',{state:{html:[],refuse:true,win:{}},lang:'zh-CN'});await r.flush();
-  assert.equal(r.api().status().blocked,true,'refused autoplay says tap to play');assert.match(r.home.children[0].textContent,/^音乐：/);
+  assert.equal(r.api().status().blocked,true,'refused autoplay says tap to play');assert.equal(r.creditsOf(r.home).head,'♫ 音乐鸣谢（4 首）');
   r.state.refuse=false;r.tap();await r.flush();assert.equal(r.api().status().playing,true,'first tap plays');
 }
 { // A failed download is retried once, then reported.
@@ -170,6 +172,6 @@ const vol=(game,key)=>table(fs.readFileSync(file(game),'utf8'),'TRACKS')[key];
   // A game call naming a scene reads the state it ends in (a map battle returns to its region, not the yard).
   game.scene='map';W.currentRegion='volcano';r.api().switchScene('yard');r.tickEls(20);assert.equal(r.api().status().scene,'volcano');
   assert.ok(r.fetched.every(u=>/^\/cat-bond\/music\/[a-z0-9-]+\.mp3\?h=[0-9a-f]{16}$/.test(u)),'own folder only');
-  assert.match(r.home.children[0].textContent,/"Amberlight" by Scott Buckley.*"Born Of The Sky"/);
+  {const c=r.creditsOf(r.home);assert.equal(c.lines.length,11);assert.match(c.lines[0],/^"Amberlight" by Scott Buckley/);assert.match(c.lines[10],/^"Born Of The Sky"/);}
 }
 console.log('VIP scene music passed: 20 scenes on their picked self-hosted files (sha256, under 25 MiB, credits), crossfaded scene changes and loop seams, made loops, retry, tap unlock, scene reading for Cat Bond, Flip Dash and Parcel Panic.');

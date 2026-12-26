@@ -136,10 +136,10 @@
   if(blocked)return zh()?'♫ 点击播放音乐':'♫ Tap to play music';
   return zh()?'♫ 音乐：开':'♫ Music: On';
  };
- function creditText(){
+ function creditLines(){
   const seen=new Set(),parts=[];
   for(const s of Object.keys(SCENES)){const t=TRACKS[SCENES[s]];if(seen.has(t))continue;seen.add(t);parts.push(t.credit);}
-  return (zh()?'音乐：':'Music: ')+parts.join(zh()?'；':'; ');
+  return parts;
  }
  function sync(){
   if(button){
@@ -150,7 +150,12 @@
    button.setAttribute('aria-pressed',String(enabled));
    button.classList.toggle('mw-music-off',!enabled);
   }
-  if(credits){const words=creditText();if(credits.textContent!==words)credits.textContent=words;credits.lang=zh()?'zh-CN':'en';}
+  if(credits){
+   const lines=creditLines(),head=zh()?'♫ 音乐鸣谢（'+lines.length+' 首）':'♫ Music credits ('+lines.length+' tracks)';
+   credits.lang=zh()?'zh-CN':'en';
+   if(credits.firstChild.textContent!==head)credits.firstChild.textContent=head;
+   const body=credits.lastChild;if(body.childNodes.length!==lines.length)for(const l of lines){const x=document.createElement('span');x.textContent=l;body.appendChild(x);}
+  }
  }
  function play(){
   if(!enabled||document.hidden)return false;
@@ -212,13 +217,18 @@
   button.addEventListener('click',evt=>{evt.stopPropagation();gestureSeen=true;prime();toggle()});
   const css=document.createElement('style');
   css.textContent='.mw-music-toggle{font:750 12px/1.3 system-ui,sans-serif;background:#f7e9f2;color:#6c5077;border:1px solid #dec6db;border-radius:999px;padding:8px 12px;min-height:35px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px #8a708619}.mw-music-toggle:hover{background:#f0dfed}.mw-music-toggle:focus-visible{outline:3px solid #bca1e0;outline-offset:2px}.mw-music-toggle.mw-music-off{background:#f6f4f2;color:#8b8187;border-color:#e6dedf}@media(max-width:620px){.mw-music-toggle{font-size:10px;padding:7px 9px}}'+
-   '.mw-music-credits{font:500 10px/1.35 system-ui,sans-serif;color:#7b6f7a;margin:6px auto 0;padding:0 10px;max-width:760px;text-align:center;overflow-wrap:anywhere}';
+   '.mw-music-credits{font:500 10px/1.4 system-ui,sans-serif!important;color:#7b6f7a;margin:6px auto 0;padding:0 10px;max-width:760px;text-align:center}'+
+   '.mw-music-credits>summary{cursor:pointer;display:inline-block;padding:4px 8px;min-height:24px;list-style:none}.mw-music-credits>summary::-webkit-details-marker{display:none}'+
+   '.mw-music-credits>div>span{display:block;margin-top:3px;overflow-wrap:anywhere}';
   document.head.appendChild(css);
   const holder=document.querySelector('.scoreboard');
   if(holder)holder.appendChild(button);
   else{button.classList.add('mw-music-fixed');css.textContent+='.mw-music-fixed{position:fixed;bottom:100px;right:12px;z-index:9999}';document.body.appendChild(button)}
-  // CC BY 4.0 asks for the credit where the music is used: one small line with every track this game plays.
-  credits=document.createElement('p');credits.className='mw-music-credits';credits.dataset.mwMusicCredits='true';
+  // CC BY 4.0 asks for the credit where the music is used: a small "Music credits" line that opens to every track's
+  // attribution (one line each), so the title or footer stays short.
+  credits=document.createElement('details');credits.className='mw-music-credits';credits.dataset.mwMusicCredits='true';
+  credits.appendChild(document.createElement('summary'));credits.appendChild(document.createElement('div'));
+  credits.addEventListener('click',e=>e.stopPropagation());
   const home=document.querySelector('.game-foot');
   (home||document.body).appendChild(credits);
   sync();
