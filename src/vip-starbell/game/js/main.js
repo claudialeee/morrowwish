@@ -392,6 +392,7 @@ function installCatBondSystemMenu(){
   }
   if(menuPage==='credits'){
    const credit=document.createElement('p');credit.className='cb-music-credit';
+   credit.append(document.createTextNode(t('音乐：Scott Buckley（scottbuckley.com.au）与 Kevin MacLeod（incompetech.com）的录音，CC BY 4.0。','Music: recordings by Scott Buckley (scottbuckley.com.au) and Kevin MacLeod (incompetech.com), CC BY 4.0.')),document.createElement('br'));
    credit.append(document.createTextNode('Music: Enchanted Valley — Kevin MacLeod (incompetech.com), '));
    const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by/4.0/';license.target='_blank';license.rel='noopener noreferrer';license.textContent='CC BY 4.0';credit.append(license,document.createTextNode(' · Opus transcode'));
    const soundtrack=document.createElement('a');soundtrack.href='assets/quality-audio/music-credits.html';soundtrack.target='_blank';soundtrack.rel='noopener noreferrer';soundtrack.textContent=t('全部音乐候选试听与署名','Soundtrack auditions & credits');credit.append(document.createElement('br'),soundtrack);
