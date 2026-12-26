@@ -1,279 +1,308 @@
-/* Morrow Wish: four distinct bright CC0 game recordings.
- * Replaces overly bass-heavy, similar-sounding Lo-fi with lighter genres.
- * Source: FreePD (public-domain music), available via its FreePD mirror.
- * https://en.freepd.cn/music — CC0 / commercial use permitted.
- * Existing game sound effects are separate; no synthesised one-note music. */
+/* Morrow Wish VIP music: one recorded track per scene, self-hosted in this game's own music/ folder as the original
+ * MP3 bytes (no stream from another site: freepd.com closed on 12-25 and its mirror refuses this site).
+ * Kevin MacLeod (incompetech.com) and Scott Buckley (scottbuckley.com.au) tracks are CC BY 4.0 and credited in the
+ * music button's tooltip and the Music credits line; the FreePD tracks (Kevin MacLeod) are CC0, from the Internet
+ * Archive copy of freepd.com. Existing game sound effects are separate; nothing here is synthesised. */
 (()=>{'use strict';
- // mw-seam v2: gapless, click-free loop points for a decoded recording (the file itself is untouched).
- // A made loop or hard cut (under 100 ms of silence at its two ends) keeps its exact length; its two ends meet over
- // 8 ms so the wrap has no step. A song ends where its decay drops under -45 dBFS, skips its lead silence, and its last
- // second is blended into its head with an equal-power crossfade, in place in the decoded buffer.
- // Play from .start once, then loop [.loopStart,.loopEnd).
- function mwSeamLoop(buffer){
-  if(buffer.mwSeam!==undefined)return buffer.mwSeam;
-  const sr=buffer.sampleRate,n=buffer.length,ch=[];for(let c=0;c<buffer.numberOfChannels;c++)ch.push(buffer.getChannelData(c));
-  let s=n,e=0;
-  for(const a of ch){let i=0;while(i<n&&!(Math.abs(a[i])>=.001))i++;if(i===n)continue;let j=n;while(j>i&&!(Math.abs(a[j-1])>=.001))j--;if(i<s)s=i;if(j>e)e=j;}
-  if(e-s<sr*4){buffer.mwSeam=null;return null;}
-  if(s+n-e<sr*.1){
-   const k=Math.min(Math.round(sr*.008),n>>2);
-   for(const a of ch){const mid=(a[0]+a[n-1])/2,d0=mid-a[0],d1=mid-a[n-1];for(let i=0;i<k;i++){const w=.5+.5*Math.cos(Math.PI*i/(k-1));a[i]+=d0*w;a[n-1-i]+=d1*w;}}
-   return buffer.mwSeam={start:0,loopStart:0,loopEnd:n/sr};
-  }
-  const w=Math.round(sr*.05);
-  for(;e-w>s+sr*2;e-=w){let m=0;for(const a of ch)for(let k=e-w;k<e;k++){const v=Math.abs(a[k]);if(v>m)m=v;}if(m>=.0056)break;}
-  const x=Math.min(sr,Math.floor((e-s)/4));
-  for(const a of ch)for(let k=0;k<x;k++){const t=(k+.5)/x*Math.PI/2;a[e-x+k]=a[e-x+k]*Math.cos(t)+a[s+k]*Math.sin(t);}
-  return buffer.mwSeam={start:s/sr,loopStart:(s+x)/sr,loopEnd:e/sr};
- }
- // mw-seam-voice v3: the <audio> element stays the player (autoplay rules, events, volume, ducking); while it plays,
- // this Web Audio voice plays the same file as a gapless loop (mwSeamLoop) and the element is muted.
- // It only takes a blob: URL or a same-origin file of at most 60 s (or, when the element cannot tell its length, of at
- // most 1.5 MB by Content-Length): the VIP host sends no-store, so fetching a longer file again would cost real data.
- // Any failure (no Web Audio, fetch or decode error, a context that is not running) leaves the element audible, as
- // before. Apple touch devices keep the element only (silent-switch rules).
- function mwSeamVoice(el){
-  const AC=window.AudioContext||window.webkitAudioContext,U=window.URL;
-  if(!el||!AC||!U||navigator.maxTouchPoints>1&&/Mac|iP(hone|ad|od)/.test(navigator.platform||navigator.userAgent))return null;
-  let ctx=null,gain=null,url='',buf=null,src=null,fade=null,seam=null,failed='',ctl=null,t0=0,at=0,handover=0;
-  const own=u=>{try{const p=new U(u,location.href);return p.protocol==='blob:'||p.origin===location.origin}catch{return false}};
-  const audible=on=>{if(el.muted!==!on)el.muted=!on};
-  // Stops the voice and unmutes the element; handBack also moves the element to where the listener stopped hearing it.
-  function stop(handBack){
-   clearTimeout(handover);
-   if(src){
-    const p=at+Math.max(0,ctx.currentTime-t0),len=seam.loopEnd-seam.loopStart,q=p<seam.loopEnd?p:seam.loopStart+(p-seam.loopEnd)%len;
-    try{src.stop()}catch{}src.disconnect();fade.disconnect();src=null;
-    if(handBack)try{el.currentTime=q}catch{}
-   }
-   audible(true);
-  }
-  function drop(){url='';buf=null;ctl?.abort();ctl=null;stop(false)}
-  function load(u){
-   drop();
-   if(!u||failed===u||!own(u))return;
-   const blob=u.startsWith('blob:'),d=el.duration;
-   if(!blob&&d>60&&d<Infinity){failed=u;return}
-   if(!blob&&!(d>0)&&el.readyState<1)return; // length not known yet: decide at the next media event
-   url=u;const ab=ctl=new AbortController(),sized=blob||d>0&&d<=60;
-   fetch(u,{credentials:'same-origin',signal:ab.signal}).then(r=>{
-     const n=r.headers.get('Content-Length');if(!r.ok||!sized&&!(n&&+n<=1.5e6))throw Error('skip');return r.arrayBuffer()})
-    .then(b=>new Promise((ok,no)=>{const p=ctx.decodeAudioData(b,ok,no);p?.catch?.(()=>{})}))
-    .then(b=>{if(url!==u)return;if(!mwSeamLoop(b))throw Error('short');buf=b;sync()})
-    .catch(()=>{if(url===u&&ctl===ab){ab.abort();ctl=null;failed=u;buf=null;stop(false)}});
-  }
-  function sync(){
-   const u=el.currentSrc||el.getAttribute('src')||'',on=!el.paused&&!el.ended;
-   if(on&&!ctx){try{ctx=new AC();gain=ctx.createGain();gain.connect(ctx.destination);ctx.onstatechange=sync}catch{ctx=null;return}}
-   if(!ctx)return;
-   if(u!==url){if(on)load(u);else drop()}
-   gain.gain.value=el.volume;
-   if(!on||!buf){stop(!on);if(!on&&ctx.state==='running')ctx.suspend().catch(()=>{});return}
-   if(ctx.state!=='running'){stop(true);ctx.resume().then(()=>{},()=>{});return}
-   if(src)return;
-   seam=buf.mwSeam;const t=el.currentTime||0;at=t<seam.loopEnd?Math.max(seam.start,t):seam.loopStart;
-   src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=seam.loopStart;src.loopEnd=seam.loopEnd;
-   // A 30 ms fade-in (starting mid-song at full level would click); the element is muted only once the voice is heard.
-   t0=ctx.currentTime;fade=ctx.createGain();fade.gain.setValueAtTime(0,t0);fade.gain.linearRampToValueAtTime(1,t0+.03);
-   src.connect(fade);fade.connect(gain);src.start(0,at);
-   const mine=src;handover=setTimeout(()=>{if(src===mine)audible(false)},40+1000*(ctx.outputLatency||ctx.baseLatency||0));
-  }
-  for(const ev of ['playing','pause','ended','volumechange','emptied','loadstart','loadedmetadata','durationchange'])el.addEventListener(ev,sync);
-  el.addEventListener('error',()=>{const u=url;drop();failed=u||failed});
-  // A context created during autoplay starts suspended; the player's next tap or key resumes it.
-  for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,()=>{if(ctx&&ctx.state!=='running'&&!el.paused)ctx.resume().then(()=>{},()=>{})},true);
-  sync();
-  return {status:()=>({engine:src&&el.muted?'webaudio-seam':'element',seam:buf?.mwSeam||null,failed:!!failed})};
- }
- let voice=null;
- const pathParts=['cat-bond'];
- const vipIndex=pathParts.indexOf('content');
- const slug=vipIndex>=0?(pathParts[vipIndex+1]||''):(pathParts[0]||'');
- const catalog={
-   'tiny-town': {
-     title:'Happy Whistling Ukulele',zh:'开心的口哨与尤克里里',genre:'bright acoustic',
-     url:'https://en.freepd.cn/api/music/5570626561742f48617070792057686973746c696e6720556b756c656c652e6d7033',
-     volume:.14
-   },
-   'flip-dash': {
-     title:'Inventing Flight',zh:'轻快飞行',genre:'uplifting adventure',
-     url:'https://en.freepd.cn/api/music/5570626561742f496e76656e74696e6720466c696768742e6d7033',
-     volume:.13
-   },
-   'parcel-panic': {
-     title:'Funshine',zh:'阳光好心情',genre:'light upbeat',
-     url:'https://en.freepd.cn/api/music/5570626561742f46756e7368696e652e6d7033',
-     volume:.09
-   },
-   'cat-bond': {
-     title:'My Giant Bunny Friend',zh:'小动物的欢乐庭院',genre:'gentle playful acoustic',
-     // Recorded CC0 track (Comedy collection); distinct from the other games.
-     url:'https://en.freepd.cn/api/music/436f6d6564792f4d79204769616e742042756e6e7920467269656e642e6d7033',
-     volume:.10
-   },
-   'pocket-aquarium': {
-     title:'Connecting Rainbows',zh:'彩虹相连',genre:'gentle world music',
-     url:'https://en.freepd.cn/api/music/576f726c642f436f6e6e656374696e67205261696e626f77732e6d7033',
-     volume:.11
-   }
+ const slug="cat-bond";
+ // Each track: file, sha256 prefix (keys the browser copy), level, and its loop points. The points are what
+ // mwSeamLoop (music-seams work) finds in the decoded file: start = first sound, end = where the closing decay drops
+ // under -45 dBFS; the last second before end is crossfaded (equal power) into the second after start, as mwSeamLoop
+ // blends it, here between two <audio> decks so a 5-minute song needs no 100 MB decode. made = the file is itself a
+ // loop (no edge silence), so the element loops it natively.
+ const TRACKS={
+  "amberlight":{"file": "amberlight.mp3", "h": "3cce8ecd622a870c", "title": "Amberlight", "zh": "琥珀微光", "credit": "\"Amberlight\" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/", "vol": 0.14, "start": 0.845, "end": 281.806},
+  "my-giant-bunny-friend":{"file": "my-giant-bunny-friend.mp3", "h": "696d1e335debd934", "title": "My Giant Bunny Friend", "zh": "小动物的欢乐庭院", "credit": "\"My Giant Bunny Friend\" by Kevin MacLeod, FreePD.com (CC0)", "vol": 0.1, "start": 0, "end": 160.932},
+  "on-my-way":{"file": "on-my-way.mp3", "h": "4e5c1789ecd9ee44", "title": "On My Way", "zh": "在路上", "credit": "\"On My Way\" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/", "vol": 0.091, "start": 0, "end": 247.848},
+  "senbazuru":{"file": "senbazuru.mp3", "h": "354a4ed1a0f908a9", "title": "Senbazuru", "zh": "千纸鹤", "credit": "\"Senbazuru\" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/", "vol": 0.128, "start": 0.405, "end": 91.538},
+  "solace":{"file": "solace.mp3", "h": "bb54696d9b49e60d", "title": "Solace", "zh": "慰藉", "credit": "\"Solace\" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/", "vol": 0.112, "start": 1.132, "end": 354.668},
+  "river-of-io":{"file": "river-of-io.mp3", "h": "f7c36c66bb764ce9", "title": "River of Io", "zh": "木卫一之河", "credit": "\"River of Io\" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/", "vol": 0.132, "made": true},
+  "melodie-victoria":{"file": "melodie-victoria.mp3", "h": "b498c08bcb79f000", "title": "Melodie Victoria", "zh": "维多利亚旋律", "credit": "\"Melodie Victoria\" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/", "vol": 0.079, "start": 0.311, "end": 238.724},
+  "almost-new":{"file": "almost-new.mp3", "h": "3cb29102881aa9cb", "title": "Almost New", "zh": "几乎全新", "credit": "\"Almost New\" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/", "vol": 0.324, "start": 0.012, "end": 199.356},
+  "reawakening":{"file": "reawakening.mp3", "h": "59923ffab0832c3a", "title": "Reawakening", "zh": "再次苏醒", "credit": "\"Reawakening\" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/", "vol": 0.114, "start": 0.64, "end": 251.967},
+  "jungle-mission":{"file": "jungle-mission.mp3", "h": "241703a79c0313c2", "title": "Jungle Mission", "zh": "猫猫战斗", "credit": "\"Jungle Mission\" by Kevin MacLeod, FreePD.com (CC0)", "vol": 0.042, "start": 0.189, "end": 184.527},
+  "born-of-the-sky":{"file": "born-of-the-sky.mp3", "h": "0d2f6a8b048a0f1a", "title": "Born Of The Sky", "zh": "生于天空", "credit": "\"Born Of The Sky\" by Scott Buckley (scottbuckley.com.au), licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/", "vol": 0.037, "start": 0.636, "end": 184.091}
  };
- const track=catalog[slug];if(!track)return;
- // CC0 battle cue, quieter than the garden track so paw/element SFX stay clear.
- const combatTrack={title:'Jungle Mission',zh:'猫猫战斗',genre:'playful pursuit',
-  url:'https://en.freepd.cn/api/music/436f6d6564792f4a756e676c65204d697373696f6e2e6d7033',volume:.042};
- let scene='yard',duckTimer=null;
- // Bundled CC0 recording used when the streamed track errors or stalls; kept for the rest of the session.
- const localTrack={title:'Happy Clappy Loop',zh:'欢乐拍手',credit:'OwlishMedia · OpenGameArt CC0',url:'/cat-bond/_shared/audio/cat-happy-clappy.ogg'};
- let cdnFailed=false,stallTimer=null,everPlayed=false; // everPlayed: the current source has started at least once
- const active=()=>slug==='cat-bond'&&scene==='battle'?combatTrack:track;
- const srcFor=()=>slug==='cat-bond'&&cdnFailed?localTrack.url:active().url;
+ const SCENES={"intro": "amberlight", "yard": "my-giant-bunny-friend", "map": "on-my-way", "sakura": "senbazuru", "creek": "solace", "volcano": "river-of-io", "ruins": "melodie-victoria", "story": "almost-new", "ending": "reawakening", "battle": "jungle-mission", "finale": "born-of-the-sky"};
+ const FIRST="intro";
+ const XF=1,SWAP=1.2; // loop crossfade and scene-change crossfade, seconds
  const KEY='morrowwish-music-enabled';
  let enabled=true;try{enabled=localStorage.getItem(KEY)!=='0'}catch{}
- let audio=null,button=null,gestureSeen=false,blocked=false,unavailable=false;
- const zh=()=>slug==='pocket-aquarium'?
-  (document.querySelector('.languages button.active')?.id==='zh'):
-  (window.MorrowwishI18n?.get?.()==='zh'||document.documentElement.lang.startsWith('zh'));
+ let scene=FIRST,button=null,credits=null,gestureSeen=false,blocked=false,unavailable=false,duck=1,duckTimer=null,held=false;
+ const zh=()=>window.MorrowwishI18n?.get?.()==='zh'||document.documentElement.lang.startsWith('zh');
+ const trackOf=s=>TRACKS[SCENES[s]||SCENES[FIRST]];
+ // A literal path, so the VIP entrance rewrites it to the game's VIP content path like every other game asset.
+ const ROOT='/cat-bond/music/';
+ const urlOf=t=>ROOT+t.file+'?h='+t.h;
+ // iOS ignores a media element's volume (it reads back 1): there a crossfade would play both decks at full level,
+ // so scene changes cut at once and a loop restarts at its seam point, where the closing decay is under -45 dBFS.
+ const FIXED=(()=>{try{const a=document.createElement('audio');a.volume=.5;return Math.abs(a.volume-.5)>.01}catch{return false}})();
+ // Downloaded files are kept as blobs (a few, LRU): the VIP host sends no-store, so a loop or a return to a scene
+ // must not fetch the file again, and a blob also plays on iOS, whose media element rejects a whole-file answer.
+ const toBlobRef=URL.createObjectURL.bind(URL),dropBlobRef=URL.revokeObjectURL.bind(URL);
+ // Kept: up to 48 MB of files, least recently used dropped first, never one a deck still plays.
+ const blobs=new Map(),loading=new Map(),CAP=48e6;let failures=0,retry=null;
+ function fetchTrack(t){
+  const u=urlOf(t);
+  if(blobs.has(u)){const b=blobs.get(u);blobs.delete(u);blobs.set(u,b);return Promise.resolve(b.ref);}
+  if(loading.has(u))return loading.get(u).p;
+  const ctl=new AbortController();
+  const p=fetch(u,{credentials:'same-origin',signal:ctl.signal}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.blob()}).then(b=>{
+    const ref=toBlobRef(b.type?b:new Blob([b],{type:'audio/mpeg'}));blobs.set(u,{ref,size:b.size||0});
+    let total=0;for(const x of blobs.values())total+=x.size;
+    for(const [k,x] of blobs){if(total<=CAP||k===u)break;if(decks.some(d=>d.blob===x.ref))continue;dropBlobRef(x.ref);blobs.delete(k);total-=x.size;}
+    return ref;
+   }).finally(()=>{if(loading.get(u)?.p===p)loading.delete(u)});
+  loading.set(u,{p,ctl});return p;
+ }
+ // A scene left before its file arrived stops downloading it.
+ function abortLoads(keep){for(const [u,x] of loading)if(u!==keep){x.ctl.abort();loading.delete(u);}}
+ // Two decks: the one heard (cur) and the one fading in. Each deck plays one track from its blob.
+ const decks=[];let cur=null,fade=null,want=null;
+ function deck(){
+  const el=document.createElement('audio');el.preload='auto';el.setAttribute('playsinline','');el.setAttribute('aria-hidden','true');
+  const d={el,blob:'',track:null,gain:0};
+  el.addEventListener('playing',()=>{d.live=true;if(d===cur){blocked=false;unavailable=false;sync()}});
+  // A pause the player did not ask for (the browser stopped it) asks for a tap; stop() and crossfades do not.
+  el.addEventListener('pause',()=>{if(d===cur&&enabled&&!held&&!document.hidden&&!el.ended&&!fade&&!el.error){blocked=true;sync()}});
+  el.addEventListener('error',()=>{if(d===cur&&d.blob){unavailable=true;blocked=false;sync()}});
+  // A song that ran past its seam (a late timer) starts again at its first sound instead of stopping.
+  el.addEventListener('ended',()=>{if(d===cur&&d.track&&enabled&&!held){startOn(d,d.track,d.blob,d.track.start);d.gain=1;apply(d);}});
+  decks.push(d);return d;
+ }
+ // A deck that is silent and paused, or a new one (at most three: one heard, one fading out, one fading in).
+ function free(){
+  const idle=decks.find(x=>x!==cur&&x.el.paused);if(idle)return idle;
+  if(decks.length<3)return deck();
+  let q=null;for(const x of decks)if(x!==cur&&(!q||x.gain<q.gain))q=x;return q;
+ }
+ const level=d=>Math.max(0,Math.min(1,(d.track?.vol||0)*d.gain*duck));
+ const apply=d=>{const v=level(d);if(Math.abs(d.el.volume-v)>1e-4)d.el.volume=v;};
+ // Equal-power crossfade to d over sec seconds: every other deck still heard (cur, or one still fading out from an
+ // earlier change) fades from its own level to silence and pauses at the end, so nothing is cut off mid-sound.
+ // One pending iOS cut at a time: a newer change replaces it (its timer and listener go with it).
+ let pendingCut=null;
+ function dropCut(){if(!pendingCut)return;clearTimeout(pendingCut.timer);pendingCut.el.removeEventListener('playing',pendingCut.cut);pendingCut=null;}
+ function crossfade(d,sec){
+  const t0=performance.now(),n0=d.gain;cur=d;dropCut();
+  if(fade){clearInterval(fade.timer);fade=null;}
+  if(FIXED){
+   // The outgoing deck stops only once the incoming one is heard (a loop's tail is under -45 dBFS by then), so a
+   // deck still loading its file leaves no silent hole.
+   d.gain=1;apply(d);const outs=[];for(const x of decks)if(x!==d&&!x.el.paused)outs.push(x);
+   const cut=()=>{dropCut();for(const x of outs)if(x!==cur&&!x.el.paused){x.el.pause();x.gain=0;}};
+   if(d.live)cut();else{d.el.addEventListener('playing',cut,{once:true});pendingCut={el:d.el,cut,timer:setTimeout(cut,2500)};}
+   return;
+  }
+  const outs=[];for(const x of decks)if(x!==d&&!x.el.paused)outs.push([x,x.gain]);
+  const step=()=>{
+   const p=Math.min(1,(performance.now()-t0)/(sec*1000)),a=p*Math.PI/2;
+   d.gain=Math.max(n0,Math.sin(a));apply(d);
+   for(const [x,g0] of outs){x.gain=g0*Math.cos(a);apply(x);}
+   if(p>=1){clearInterval(fade.timer);fade=null;for(const [x] of outs){x.el.pause();x.gain=0;}}
+  };
+  fade={timer:setInterval(step,30)};step();
+ }
+ function startOn(d,t,url,at){
+  if(d.blob!==url){d.el.src=url;d.blob=url;}
+  d.track=t;d.el.loop=!!t.made;d.el.muted=false;
+  try{d.el.currentTime=at}catch{}
+  d.gain=0;apply(d);d.live=false;
+  const r=d.el.play();
+  if(r&&r.then)r.then(()=>{if(d===cur){blocked=false;sync()}},e=>{if(d===cur&&enabled){blocked=e?.name==='NotAllowedError'||e?.name==='AbortError';sync()}});
+ }
+ // Loop watch: before the end of a song-shaped track, the other deck starts it again at its first sound.
+ setInterval(()=>{
+  const d=cur;if(!d||!d.track||d.track.made||d.el.paused||fade)return;
+  const t=d.track;if(d.el.currentTime<t.end-(FIXED?.06:XF))return;
+  const o=free();startOn(o,t,d.blob,t.start);crossfade(o,Math.max(.2,t.end-d.el.currentTime));
+ },50);
+ function show(){
+  // Plays the current scene's track: crossfades from what is heard, or starts it on the first deck.
+  if(window.__CAT_BOND_HOSTED_PAUSED__||window.__MW_GAMEPIX_PAUSED__||!enabled||document.hidden)return false;
+  const t=trackOf(scene);
+  if(cur&&cur.track===t&&!fade){
+   if(want){abortLoads(urlOf(t));want=null;} // back to the heard track before another scene's file arrived
+   if(cur.el.paused){const r=cur.el.play();r?.then?.(()=>{blocked=false;sync()},e=>{blocked=e?.name==='NotAllowedError';sync()});}
+   return true;
+  }
+  if(want===t)return true;
+  want=t;abortLoads(urlOf(t));
+  fetchTrack(t).then(url=>{
+   failures=0;
+   if(want!==t)return;want=null;
+   if(!enabled||document.hidden||trackOf(scene)!==t)return;
+   if(cur&&cur.track===t){if(cur.el.paused)cur.el.play()?.catch?.(()=>{});return;}
+   const heard=cur&&!cur.el.paused;
+   const d=free();
+   startOn(d,t,url,t.start);
+   if(heard)crossfade(d,SWAP);else{if(cur&&cur!==d){cur.el.pause();cur.gain=0;}cur=d;d.gain=1;apply(d);}
+  },e=>{
+   if(e?.name==='AbortError')return; // the scene changed again, or music was stopped
+   if(want===t)want=null;
+   // One retry (a dropped connection); after that the button says so until the scene changes.
+   if(++failures<2){clearTimeout(retry);retry=setTimeout(()=>{if(enabled)show()},1500);return;}
+   unavailable=true;blocked=false;sync();
+  });
+  return true;
+ }
+ function nameOf(t){return zh()?t.zh:t.title}
  const label=()=>{
   if(!enabled)return zh()?'♫ 音乐：关':'♫ Music: Off';
   if(unavailable)return zh()?'♫ 音乐暂不可用':'♫ Music unavailable';
   if(blocked)return zh()?'♫ 点击播放音乐':'♫ Tap to play music';
   return zh()?'♫ 音乐：开':'♫ Music: On';
  };
+ function creditLines(){
+  const seen=new Set(),parts=[];
+  for(const s of Object.keys(SCENES)){const t=TRACKS[SCENES[s]];if(seen.has(t))continue;seen.add(t);parts.push(t.credit);}
+  return parts;
+ }
  function sync(){
-  if(!button)return;
-  button.textContent=label();
-  const now=slug==='cat-bond'&&cdnFailed?localTrack:active();
-  button.title=(zh()?'轻盈配乐：':'Light background music: ')+(zh()?now.zh:now.title)+' · '+(now.credit||'FreePD CC0');
-  button.setAttribute('aria-label',label());
-  button.setAttribute('aria-pressed',String(enabled));
-  button.classList.toggle('mw-music-off',!enabled);
- }
- function ensureAudio(){
-  if(audio)return audio;
-  // HTMLMediaElement handles browser sleep, uninterrupted playback and looping
-  // natively; the old Web Audio scheduler could get stuck after suspension.
-  audio=document.createElement('audio');
-  audio.preload='auto';audio.loop=true;audio.volume=active().volume;
-  audio.setAttribute('playsinline','');
-  audio.setAttribute('aria-hidden','true');
-  audio.src=srcFor();
-  audio.addEventListener('playing',()=>{everPlayed=true;clearTimeout(stallTimer);stallTimer=null;blocked=false;unavailable=false;sync()});
-  // A stream that started and then hangs (waiting/stalled for 8 s) also falls back; a short rebuffer does not.
-  const armStall=()=>{if(slug!=='cat-bond'||cdnFailed||stallTimer||!enabled)return;
-   stallTimer=setTimeout(()=>{stallTimer=null;if(enabled&&!document.hidden&&!audio.paused&&audio.readyState<3)useLocalTrack();},8000);};
-  audio.addEventListener('waiting',armStall);audio.addEventListener('stalled',armStall);
-  audio.addEventListener('pause',()=>{if(enabled&&!document.hidden&&!audio.ended){blocked=!audio.error;sync()}});
-  audio.addEventListener('error',()=>{
-   if(useLocalTrack())return;
-   unavailable=true;blocked=false;sync();
-  });
-  voice=mwSeamVoice(audio);
-  return audio;
- }
- function useLocalTrack(){
-  if(slug!=='cat-bond'||cdnFailed||!audio)return false;
-  cdnFailed=true;clearTimeout(stallTimer);stallTimer=null;
-  audio.src=localTrack.url;audio.load();sync();
-  // Autoplay may already be allowed; if it is refused, the next gesture plays the paused bundled track.
-  if(enabled)play();
-  return true;
+  if(button){
+   const t=trackOf(scene);
+   button.textContent=label();
+   button.title=(zh()?'配乐：':'Music: ')+nameOf(t)+' · '+t.credit;
+   button.setAttribute('aria-label',label());
+   button.setAttribute('aria-pressed',String(enabled));
+   button.classList.toggle('mw-music-off',!enabled);
+  }
+  if(credits){
+   const lines=creditLines(),head=zh()?'♫ 音乐鸣谢（'+lines.length+' 首）':'♫ Music credits ('+lines.length+' tracks)';
+   credits.lang=zh()?'zh-CN':'en';
+   if(credits.firstChild.textContent!==head)credits.firstChild.textContent=head;
+   const body=credits.lastChild;if(body.childNodes.length!==lines.length)for(const l of lines){const x=document.createElement('span');x.textContent=l;body.appendChild(x);}
+  }
  }
  function play(){
-  if(window.__CAT_BOND_HOSTED_PAUSED__||!enabled||document.hidden||unavailable)return false;
-  const player=ensureAudio();
-  if(!player.paused){blocked=false;sync();return true}
-  // A host that hangs instead of failing never fires 'error'. Each play attempt (including the
-  // first tap after a blocked autoplay) gets 8 s to start before the bundled track takes over.
-  if(slug==='cat-bond'&&!cdnFailed){
-   clearTimeout(stallTimer);
-   stallTimer=setTimeout(()=>{
-    stallTimer=null;
-    if(enabled&&!document.hidden&&player.readyState<3)useLocalTrack();
-   },8000);
-  }
-  try{
-   const result=player.play();
-   if(result&&typeof result.then==='function'){
-    result.then(()=>{blocked=false;unavailable=false;sync()}).catch(e=>{
-     if(e?.name==='NotAllowedError'){clearTimeout(stallTimer);stallTimer=null;} // refused, not stalled
-     if(enabled){blocked=e?.name==='NotAllowedError'||e?.name==='AbortError';sync()}
-    });
-   }else{blocked=false;sync()}
-  }catch{blocked=true;sync();return false}
-  return true;
+  if(!enabled||document.hidden)return false;
+  held=false;unavailable=false;return show();
  }
- function switchScene(next){
-  if(slug!=='cat-bond')return false;
-  const desired=next==='battle'?'battle':'yard';
-  if(scene===desired)return true;
-  scene=desired;
-  if(duckTimer){clearTimeout(duckTimer);duckTimer=null;}
-  // The bundled fallback serves both scenes: keep it playing and only change the volume.
-  if(audio&&cdnFailed){audio.volume=active().volume;sync();if(enabled&&gestureSeen&&audio.paused)play();return true;}
-  if(audio){
-   audio.pause();clearTimeout(stallTimer);stallTimer=null;
-   audio.src=srcFor();everPlayed=false;audio.volume=active().volume;audio.load();
-  }
-  unavailable=false;blocked=false;sync();
-  if(enabled&&gestureSeen)play();
-  return true;
- }
- function duckFor(ms=2200){
-  if(slug!=='cat-bond'||scene!=='battle'||!audio)return;
-  if(duckTimer)clearTimeout(duckTimer);
-  audio.volume=Math.min(active().volume,.016);
-  duckTimer=setTimeout(()=>{duckTimer=null;if(audio)audio.volume=active().volume;},
-    Math.max(300,Math.min(4500,ms)));
- }
- function pause(){
-  if(audio&&!audio.paused)audio.pause();
+ function pause(drop){
+  // A crossfade cut short ends at its target: the incoming deck at full level, the others silent. A hidden page or a
+  // hosted pause lets a download finish into the cache; only turning music off (drop) stops it.
+  held=true;want=null;if(drop)abortLoads();if(fade){clearInterval(fade.timer);fade=null;}
+  for(const d of decks){if(!d.el.paused)d.el.pause();d.gain=d===cur?1:0;apply(d);}
   blocked=false;sync();
  }
  function setEnabled(on){
   enabled=!!on;
   try{localStorage.setItem(KEY,enabled?'1':'0')}catch{}
-  if(enabled){unavailable=false;play()}else pause();
+  if(enabled){unavailable=false;failures=0;play()}else pause(true);
   sync();return enabled;
  }
  function toggle(){
-  if(enabled&&(blocked||audio?.paused||!audio))return play();
+  // Music on but not heard (refused autoplay, or never started) plays; on and heard, or still downloading, turns off.
+  if(enabled&&(blocked||(!want&&(!cur||cur.el.paused))))return play();
   return setEnabled(!enabled);
  }
+ function switchScene(next){
+  // The scene is always read from the game's state (resolve()), on the next tick: a game that names a scene while it
+  // is still changing state (Cat Bond names 'yard' before it returns a map battle to its region) gets the scene it ends in.
+  setTimeout(tick,0);return true;
+ }
+ function tick(){
+  let s;try{s=resolve()}catch{return}
+  if(!SCENES[s]||s===scene)return;
+  scene=s;unavailable=false;failures=0;sync();
+  if(duckTimer&&!DUCK.has(scene)){clearTimeout(duckTimer);duckTimer=null;duck=1;}
+  if(enabled&&(gestureSeen||cur))show();
+  return true;
+ }
+ const DUCK=new Set(["battle", "finale"]);
+ function duckFor(ms=2200){
+  if(!DUCK.has(scene)||!cur)return;
+  if(duckTimer)clearTimeout(duckTimer);
+  duck=Math.min(1,.016/(cur.track.vol||.016));for(const d of decks)apply(d);
+  duckTimer=setTimeout(()=>{duckTimer=null;duck=1;for(const d of decks)apply(d);},Math.max(300,Math.min(4500,ms)));
+ }
+ // Scene from the game's state, read every 400 ms (the games set no single scene variable).
+ // Cat Bond: the title screen, then battle (a duo finale move or a legendary SSR foe makes it the finale for the rest of
+ // that fight), a story card over the yard or map, the world map, a region, else the yard. Sunlit Garden is the yard.
+ const finales=new WeakSet();
+ function resolve(){
+  const intro=document.getElementById('intro');
+  if(intro&&!intro.classList.contains('hide'))return 'intro';
+  const g=window.UI?.game,W=window.WorldMap;
+  if(g?.scene==='battle'){
+   const b=g.battle;if(b&&(b.duoCinematic||b.rarIdx>=3))finales.add(b);
+   return b&&finales.has(b)?'finale':'battle';
+  }
+  const card=[...document.querySelectorAll('.cbs-backdrop')].find(bd=>!bd.hidden)?.querySelector('.cbs-card[data-beat]');
+  const beat=card?.dataset.beat||'';
+  if(/^end_/.test(beat))return 'ending';
+  if(beat==='c1_open'||beat==='letter')return 'intro';
+  if(/^c[1-5]_(open|note|reveal|end)$/.test(beat))return 'story';
+  if(g?.scene==='map'&&W){
+   if(W.mode==='map')return 'map';
+   const r=W.currentRegion;if(r==='sakura'||r==='creek'||r==='volcano'||r==='ruins')return r;
+  }
+  // First run: the yard waits (calm, 2-3 s) before the opening card c1_open; the title music carries on through it.
+  try{if(g?.scene!=='map'&&window.CBStory?.nextBeat?.()==='c1_open')return 'intro';}catch{}
+  return 'yard';
+ }
+ setInterval(tick,400);
  function mount(){
   if(button)return;
   button=document.createElement('button');button.type='button';
   button.className='mw-music-toggle';button.dataset.mwMusic='true';
-  button.addEventListener('click',evt=>{evt.stopPropagation();gestureSeen=true;toggle()});
+  button.addEventListener('click',evt=>{evt.stopPropagation();gestureSeen=true;prime();toggle()});
   const css=document.createElement('style');
-  css.textContent='.mw-music-toggle{font:750 12px/1.3 system-ui,sans-serif;background:#f7e9f2;color:#6c5077;border:1px solid #dec6db;border-radius:999px;padding:8px 12px;min-height:35px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px #8a708619}.mw-music-toggle:hover{background:#f0dfed}.mw-music-toggle:focus-visible{outline:3px solid #bca1e0;outline-offset:2px}.mw-music-toggle.mw-music-off{background:#f6f4f2;color:#8b8187;border-color:#e6dedf}@media(max-width:620px){.mw-music-toggle{font-size:10px;padding:7px 9px}}';
+  css.textContent='.mw-music-toggle{font:750 12px/1.3 system-ui,sans-serif;background:#f7e9f2;color:#6c5077;border:1px solid #dec6db;border-radius:999px;padding:8px 12px;min-height:35px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px #8a708619}.mw-music-toggle:hover{background:#f0dfed}.mw-music-toggle:focus-visible{outline:3px solid #bca1e0;outline-offset:2px}.mw-music-toggle.mw-music-off{background:#f6f4f2;color:#8b8187;border-color:#e6dedf}@media(max-width:620px){.mw-music-toggle{font-size:10px;padding:7px 9px}}'+
+   '.mw-music-credits{font:500 10px/1.4 system-ui,sans-serif!important;color:#7b6f7a;margin:6px auto 0;padding:0 10px;max-width:760px;text-align:center}'+
+   '.mw-music-credits>summary{cursor:pointer;display:inline-block;padding:4px 8px;min-height:24px;list-style:none}.mw-music-credits>summary::-webkit-details-marker{display:none}'+
+   '.mw-music-credits>div{max-height:min(24vh,170px);overflow-y:auto;overscroll-behavior:contain}.mw-music-credits>div>span{display:block;margin-top:3px;overflow-wrap:anywhere}';
   document.head.appendChild(css);
-  const holder=slug==='cat-bond'?document.querySelector('#stage'):
-    slug==='tiny-town'?document.querySelector('.top-actions'):
-    slug==='pocket-aquarium'?document.querySelector('header'):document.querySelector('.scoreboard');
+  const holder=document.querySelector('#stage');
   if(holder)holder.appendChild(button);
   else{button.classList.add('mw-music-fixed');css.textContent+='.mw-music-fixed{position:fixed;bottom:100px;right:12px;z-index:9999}';document.body.appendChild(button)}
+  // CC BY 4.0 asks for the credit where the music is used: a small "Music credits" line that opens to every track's
+  // attribution (one line each), so the title or footer stays short.
+  credits=document.createElement('details');credits.className='mw-music-credits';credits.dataset.mwMusicCredits='true';
+  credits.appendChild(document.createElement('summary'));credits.appendChild(document.createElement('div'));
+  credits.addEventListener('click',e=>e.stopPropagation());
+  const home=document.querySelector('#intro');
+  (home||document.body).appendChild(credits);
   sync();
+ }
+ // iOS lets a media element play later (a scene change, a loop) only once it has played inside a tap: each deck plays
+ // muted once, a tiny silent clip if it has no file yet.
+ let silent='';
+ function silence(){
+  if(silent)return silent;
+  const n=400,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,x)=>{for(let i=0;i<x.length;i++)b[o+i]=x.charCodeAt(i)};
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
+  let x='';for(const c of b)x+=String.fromCharCode(c);return silent='data:audio/wav;base64,'+btoa(x);
+ }
+ function prime(){
+  while(decks.length<3)deck();
+  for(const d of decks){
+   if(d===cur||d.primed||!d.el.paused)continue;d.primed=true;
+   if(!d.blob)d.el.src=silence();
+   d.el.muted=true;const r=d.el.play();
+   r?.then?.(()=>{if(d!==cur&&d.el.muted)d.el.pause()},()=>{d.primed=false});
+  }
  }
  function unlock(evt){
   if(evt.type==='keydown'&&['Tab','Escape','Shift','Alt','Control','Meta'].includes(evt.key))return;
   if(evt.target?.closest?.('[data-mw-music]'))return; // Prevent pointerdown + click double-toggle.
   gestureSeen=true;
-  if(enabled&&(!audio||audio.paused))play();
-  // A stream that never started and has no stall timer left falls back on the next gesture; a brief rebuffer of a
-  // stream that already played does not.
-  else if(enabled&&slug==='cat-bond'&&!cdnFailed&&!stallTimer&&!everPlayed&&audio.readyState<3)useLocalTrack();
+  prime();
+  if(enabled&&(!cur||cur.el.paused))play();
  }
  document.addEventListener('pointerdown',unlock,{capture:true,passive:true});
  document.addEventListener('keydown',unlock,true);
- document.addEventListener('visibilitychange',()=>{if(document.hidden){audio?.pause();sync()}else if(enabled)play()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){pause()}else if(enabled)play()});
  window.addEventListener('pageshow',()=>{if(enabled)play()});
- window.addEventListener('pagehide',()=>{audio?.pause()});
+ window.addEventListener('pagehide',()=>{pause()});
  window.addEventListener('morrowwish-language-change',()=>setTimeout(sync,0));
- if(slug==='pocket-aquarium')document.addEventListener('click',e=>{if(e.target.closest?.('.languages'))setTimeout(sync,0)});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+ try{scene=resolve()||FIRST}catch{}
  if(enabled)play(); // Attempt immediately; browsers may require first user gesture.
- window.MorrowwishMusic={start:play,stop:pause,toggle,sync,switchScene,duckFor,status:()=>({scene,volume:audio?.volume??active().volume,
-  game:slug,enabled,playing:!!audio&&!audio.paused,blocked,unavailable,source:audio?.currentSrc||audio?.src||track.url,
-  track:active().title,currentTime:audio?.currentTime||0,loop:audio?.loop===true,seam:voice?.status()||null
+ window.MorrowwishMusic={start:play,stop:()=>pause(),toggle,sync,switchScene,duckFor,status:()=>({scene,game:slug,enabled,
+  playing:!!cur&&!cur.el.paused,blocked,unavailable,source:cur?.el.currentSrc||'',file:cur?.track?.file||'',sceneFile:trackOf(scene).file,
+  track:(cur?.track||trackOf(scene)).title,volume:cur?.el.volume??0,currentTime:cur?.el.currentTime||0,loop:cur?.el.loop===true,
+  fading:!!fade,decks:decks.map(d=>({file:d.track?.file||'',paused:d.el.paused,volume:d.el.volume,time:d.el.currentTime}))
  })};
 })();
