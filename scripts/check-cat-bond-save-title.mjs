@@ -10,6 +10,8 @@ const dirs = [['public', process.env.CB_PUBLIC_DIR || path.join(root, 'public/ca
 let fail = 0;
 for (const [label, dir] of dirs) {
   const ok = (c, m) => { if (!c) { fail++; console.error('FAIL ' + label + ': ' + m); } else console.log('ok   ' + label + ': ' + m); };
+  // A copy that throws fails its own pass; the other copy is still checked.
+  try {
   const store = new Map();
   const localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
   const real = JSON.stringify({ cats: Array.from({ length: 7 }, (_, i) => ({ uid: 'c' + i, species: 'k' + i, learned: [], battlesWon: 0 })), coins: 4321, fish: 9, dex: {} });
@@ -32,6 +34,7 @@ for (const [label, dir] of dirs) {
   // An explicit reset still clears the save.
   State.hardReset();
   ok(JSON.parse(store.get('catbond_save_v1')).cats.length === 0, 'hardReset() still writes the empty save');
+  } catch (e) { ok(false, 'the check threw: ' + String(e && e.message || e).slice(0, 200)); }
 }
 if (fail) { console.error(fail + ' save-title check(s) failed'); process.exit(1); }
 console.log('cat-bond save-title: ok (public and vip)');

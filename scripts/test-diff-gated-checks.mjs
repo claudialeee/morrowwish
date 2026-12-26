@@ -19,6 +19,8 @@ for (const c of CHECKS) {
   assert.ok(!children.has(c.script + '.mjs'), c.script + ' is a child of npm run check, which already runs it');
   assert.ok(['node', 'browser', 'host'].includes(c.kind), c.script + ' kind');
   if (c.kind === 'browser') assert.match(c.origin, /^[A-Z]+_ORIGIN$/, c.script + ' origin variable');
+  assert.match(c.group, /^[a-z-]+$/, c.script + ' group');
+  assert.equal(c.group === 'node', c.kind === 'node', c.script + ' node checks share the node group');
 }
 const pick = (paths, kind) => selectChecks(paths).filter(c => !kind || c.kind === kind).map(c => c.script).sort();
 
@@ -31,8 +33,12 @@ assert.ok(matches('public/x/_shared/game-settings.js', ['**/_shared/game-setting
 const cbv = pick(['src/vip-games/cat-bond/js/battle.js']);
 assert.equal(cbv.length, 14, cbv.join(' '));
 assert.ok(cbv.every(s => s.startsWith('check-cat-bond-vip-') || s === 'check-cat-bond-save-title'), cbv.join(' '));
-// Audio-only VIP edits (music players, tracks, the premium manifest) select no game logic check.
-assert.deepEqual(pick(['src/vip-games/cat-bond/js/vip-music.js', 'src/vip-games/tiny-town/audio/a.mp3', 'src/vip-games/pocket-aquarium/premium-manifest.json', 'src/vip-games/flip-dash/js/flip-audio.js']), []);
+// Audio-only VIP edits (music players, tracks, the premium manifest) select no node logic check.
+assert.deepEqual(pick(['src/vip-games/cat-bond/js/vip-music.js', 'src/vip-games/tiny-town/audio/a.mp3', 'src/vip-games/pocket-aquarium/premium-manifest.json', 'src/vip-games/flip-dash/js/flip-audio.js'], 'node'), []);
+// Media files select nothing at all; the audio and music players run in the page, so they select the browser checks.
+assert.deepEqual(pick(['src/vip-games/parcel-panic/music/a.mp3', 'src/vip-games/pocket-aquarium/music/b.ogg', 'src/vip-games/pocket-aquarium/premium-manifest.json', 'src/vip-games/tiny-town/music/c.mp3']), []);
+assert.deepEqual(pick(['src/vip-games/parcel-panic/_shared/studio-audio.js']), ['check-parcel-panic-vip-day1-card']);
+assert.equal(pick(['src/vip-games/pocket-aquarium/_shared/studio-music.js'], 'browser').length, 4);
 // Public Cat Bond selects the 8 public locks, save-title and the title guide (it reads public too), never a VIP-only bar.
 const cb = pick(['public/cat-bond/js/vfx.js']);
 assert.ok(cb.includes('check-cat-bond-ring-collapse') && cb.includes('check-cat-bond-save-title') && cb.includes('check-cat-bond-vip-title-guide'), cb.join(' '));
@@ -46,7 +52,12 @@ assert.deepEqual(pick(['src/vip-games/tiny-town/css/style.css'], 'host'), ['test
 assert.equal(pick(['src/vip-games/tiny-town/css/style.css'], 'node').length, 4);
 assert.deepEqual(pick(['src/vip-games/elsewhere/game.js', 'src/vip-games/pawsibly-innocent/game.js', 'src/vip-starbell/game/js/a.js']), [], 'Elsewhere, Pawsibly and Starbell are covered by npm run check');
 // Shared guards, the case report and the analytics fixture.
-assert.deepEqual(pick(['public/elsewhere/fullscreen.js']), ['test-fullscreen-icon']);
+for (const p of ['public/elsewhere/fullscreen.js', 'src/vip-games/elsewhere/fullscreen.js', 'public/pawsibly-innocent/single-screen.css', 'src/vip-games/pawsibly-innocent/classic/single-screen.css', 'src/vip-starbell/game/_shared/mini-frame-fullscreen.css', 'src/vip-games/flip-dash/_shared/mini-frame-fullscreen.js'])
+  assert.ok(pick([p]).includes('test-fullscreen-icon'), p);
+// Files a check reads by name select it even outside its game folder or inside its skip list.
+assert.ok(pick(['public/pocket-aquarium/index.html']).includes('test-pocket-aquarium-vip'));
+assert.deepEqual(pick(['scripts/data/cat-bond-enc23-fight-times.json']), ['check-cat-bond-vip-choice-bot']);
+assert.ok(pick(['src/casefiles-views.js']).includes('check-casefiles-option-length'), 'a ../ import of an imported module selects it');
 assert.deepEqual(pick(['public/upgrade.js']), ['test-public-seed-banner']);
 assert.deepEqual(pick(['src/casefiles-payload-15.js']), ['check-casefiles-option-length']);
 assert.deepEqual(pick(['src/analytics.js']), ['check-social-campaign-validation']);
@@ -56,4 +67,10 @@ assert.deepEqual(pick(['scripts/social-campaign-validation.mjs']), ['check-socia
 assert.ok(pick(['scripts/casefiles12-pack.mjs']).includes('check-casefiles-option-length'));
 // Docs, tests of other areas and the release tooling select nothing.
 assert.deepEqual(pick(['README.md', 'scripts/test-pr-merge-scope.mjs', '.github/workflows/test-release-contracts.yml']), []);
+// Groups: one CI job for node checks and one per game with browser checks.
+assert.deepEqual([...new Set(selectChecks(['src/vip-games/pocket-aquarium/game.js', 'src/vip-games/parcel-panic/game.js', 'src/vip-games/tiny-town/game.js']).filter(c => c.kind !== 'host').map(c => c.group))].sort(), ['node', 'parcel-panic', 'pocket-aquarium']);
+// merge-gate passes only when contracts and the diff-gated checks pass.
+const wf = fs.readFileSync('.github/workflows/test-release-contracts.yml', 'utf8');
+const gate = wf.slice(wf.indexOf('\n  merge-gate:'));
+assert.ok(/needs: \[contracts, diff-gated-plan, diff-gated-checks\]/.test(gate) && /CONTRACTS" == success && "\$PLAN" == success/.test(gate), 'merge-gate aggregates both');
 console.log('diff-gated checks: ' + CHECKS.length + ' entries, none a child of npm run check; per-game, audio-only, shared and own-file selection passed.');

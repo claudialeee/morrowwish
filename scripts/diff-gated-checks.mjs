@@ -1,29 +1,34 @@
 // Diff-gated game checks: scripts that guard one game's live code and run only when the diff touches that code.
 // None of them is a child of `npm run check` (that runs every one of its children on every change), so nothing here
-// re-runs a check child. Each entry also matches its own script and every ./ module it imports, transitively.
-//   kind node:    plain node, no dependencies (PR merge gate, job diff-gated-checks)
-//   kind browser: Playwright against a loopback static server of src/vip-games/ that the runner starts (same job)
-//   kind host:    needs a local VIP build and harness login (host release runner only; never in CI)
+// re-runs a check child. Each entry also matches its own script, every relative module it imports (transitively) and
+// every repo file those name as a string literal, whatever its skip list says.
+//   kind node:    plain node, no dependencies; CI job group "node"
+//   kind browser: Playwright against a loopback static server of src/vip-games/ that the runner starts; one CI job per game
+//   kind host:    needs a local VIP build and harness login; listed only, run on the host with --kind host (never in CI)
 // Left out on purpose: test-pocket-aquarium-vip-grow (19 min, and its glob would be all of the Aquarium copy),
 // test-vip-play (the host release runner selects its rows by game and file kind), check-cat-bond-band-fitness
 // (a research harness for scripts/rsi, not a pass/fail gate), and the casefiles image-width full matrix (by hand).
 import fs from 'node:fs';
 import path from 'node:path';
 
+// Audio-only edits move no game logic a node check reads. Browser checks load the page, and the audio and music players
+// run in it, so they skip only the media files and the premium track list.
 const AUDIO = ['**/*.mp3', '**/*.ogg', '**/*music*.js', '**/*-audio.js', '**/premium-manifest.json'];
+const MEDIA = ['**/*.mp3', '**/*.ogg', '**/premium-manifest.json'];
 const CB = ['public/cat-bond/**'];
 const CBV = ['src/vip-games/cat-bond/**'];
 const PPV = ['src/vip-games/parcel-panic/**'];
-const AQV = ['src/vip-games/pocket-aquarium/**'];
 const TTV = ['src/vip-games/tiny-town/**'];
 const FDV = ['src/vip-games/flip-dash/**'];
 const ANALYTICS = ['src/analytics*.js', 'src/*-native.js', 'src/social-*.js', 'public/telemetry.js', 'public/studio-insights/**',
   'promotion/social-metrics-snapshot.json', 'public/promo/social-release-status.json', 'cloudflare-pages/*.sql', 'scripts/social-campaign-validation.mjs'];
+// Every fullscreen-button site test-fullscreen-icon reads (its js and css lists), plus any copy of the shared modules.
 const FULLSCREEN = ['public/game-fullscreen.js', 'public/mini-frame-fullscreen.js', 'public/game-settings.js', 'public/elsewhere/fullscreen.js',
-  '**/_shared/game-fullscreen.js', '**/_shared/mini-frame-fullscreen.js', '**/_shared/game-settings.js'];
+  'public/pawsibly-innocent/single-screen.css', 'src/vip-games/elsewhere/fullscreen.js', 'src/vip-games/pawsibly-innocent/classic/single-screen.css',
+  '**/_shared/game-fullscreen.js', '**/_shared/mini-frame-fullscreen.js', '**/_shared/mini-frame-fullscreen.css', '**/_shared/game-settings.js'];
 
-const node = (script, globs, skip = []) => ({ script, kind: 'node', globs, skip });
-const browser = (script, globs, skip, origin) => ({ script, kind: 'browser', globs, skip, origin });
+const node = (script, globs, skip = []) => ({ script, kind: 'node', group: 'node', globs, skip });
+const browser = (script, game, origin, extra = []) => ({ script, kind: 'browser', group: game, globs: ['src/vip-games/' + game + '/**', ...extra], skip: MEDIA, origin });
 export const CHECKS = [
   // cheap shared guards
   node('test-fullscreen-icon', FULLSCREEN),
@@ -45,13 +50,15 @@ export const CHECKS = [
   node('check-flip-dash-levels', FDV, AUDIO),
   // VIP Parcel Panic
   node('check-parcel-panic-vip-pace', PPV, AUDIO),
-  browser('check-parcel-panic-vip-day1-card', PPV, AUDIO, 'PP_ORIGIN'),
+  browser('check-parcel-panic-vip-day1-card', 'parcel-panic', 'PP_ORIGIN'),
   // VIP Pocket Aquarium (grow is left out, see the header)
-  ...['check-pocket-aquarium-vip-day1-card', 'test-pocket-aquarium-vip', 'test-pocket-aquarium-vip-gameplay', 'test-pocket-aquarium-vip-pace']
-    .map(s => browser(s, AQV, AUDIO, 'PA_ORIGIN')),
+  browser('check-pocket-aquarium-vip-day1-card', 'pocket-aquarium', 'PA_ORIGIN'),
+  browser('test-pocket-aquarium-vip', 'pocket-aquarium', 'PA_ORIGIN', ['public/pocket-aquarium/index.html']),
+  browser('test-pocket-aquarium-vip-gameplay', 'pocket-aquarium', 'PA_ORIGIN'),
+  browser('test-pocket-aquarium-vip-pace', 'pocket-aquarium', 'PA_ORIGIN'),
   // VIP Tiny Town
   ...['test-tiny-town-vip-tt13-strings', 'test-tiny-town-vip-tt14-strings', 'test-tiny-town-vip-stroll', 'test-tiny-town-vip-story'].map(s => node(s, TTV, AUDIO)),
-  { script: 'test-tiny-town-vip-nose-art', kind: 'host', globs: TTV, skip: AUDIO },
+  { script: 'test-tiny-town-vip-nose-art', kind: 'host', group: 'host', globs: TTV, skip: MEDIA },
 ];
 
 // Minimal glob: ** spans directories, * stays inside one segment.
@@ -71,13 +78,17 @@ export function globRe(g) {
 }
 export const matches = (p, globs) => globs.some(g => globRe(g).test(p));
 
-// scripts/<name>.mjs plus every ./ module it imports, transitively, as repo paths.
+// scripts/<name>.mjs, every relative module it imports (static, dynamic or side-effect import), transitively, and every
+// existing repo file any of them names as a string literal ('src/.../x.js', 'scripts/data/y.json'), as repo paths.
+const LITERAL = /['"`]((?:public|src|scripts|docs|promotion|cloudflare-pages)\/[\w.\/-]*\.\w+)['"`]/g;
 export function ownFiles(script, root = '.') {
   const seen = new Set(), todo = ['scripts/' + script + '.mjs'];
   while (todo.length) {
     const f = todo.pop(); if (seen.has(f)) continue; seen.add(f);
+    if (!/\.m?js$/.test(f)) continue;
     let s = ''; try { s = fs.readFileSync(path.join(root, f), 'utf8'); } catch { continue; }
-    for (const m of s.matchAll(/(?:import\s*\(\s*|from\s+)['"]\.\/([\w.\/-]+\.m?js)['"]/g)) todo.push(path.posix.join(path.posix.dirname(f), m[1]));
+    for (const m of s.matchAll(/(?:import\s*\(\s*|from\s+|import\s+)['"](\.\.?\/[\w.\/-]+)['"]/g)) todo.push(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])));
+    for (const m of s.matchAll(LITERAL)) if (fs.existsSync(path.join(root, m[1]))) seen.add(m[1]);
   }
   return seen;
 }

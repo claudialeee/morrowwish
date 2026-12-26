@@ -9,7 +9,8 @@ concurrency:
   group: pr-merge-gate-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
-  merge-gate:
+  # merge-gate (the last job) passes only when contracts and the diff-gated game checks pass.
+  contracts:
     # Drafts wait; ready_for_review starts the gate on the same head.
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
@@ -185,13 +186,15 @@ jobs:
             GAME_TEST_SCOPE="$game" node scripts/fullscreen-smoke.mjs
           done
 
-  # Game checks outside npm run check, picked by the diff (scripts/diff-gated-checks.mjs). A separate job, so they run
-  # beside the merge gate instead of after it. No secrets, no production traffic: browser checks read src/vip-games/
-  # from a loopback static server the runner starts.
-  diff-gated-checks:
+  # Game checks outside npm run check, picked by the diff (scripts/diff-gated-checks.mjs): one job for the node checks
+  # and one per game with browser checks, beside contracts. No secrets, no production traffic: browser checks read
+  # src/vip-games/ from a loopback static server the runner starts.
+  diff-gated-plan:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 5
+    outputs:
+      groups: ${{ steps.pick.outputs.groups }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -206,17 +209,52 @@ jobs:
         run: |
           set -euo pipefail
           git diff --no-renames --name-only -z "$PR_BASE" HEAD > "$RUNNER_TEMP/pr-paths"
-          node scripts/run-diff-gated-checks.mjs --paths-file "$RUNNER_TEMP/pr-paths" --list | tee "$RUNNER_TEMP/pick"
-          echo "node=$(sed -n 's/^diff-gated node: //p' "$RUNNER_TEMP/pick" | sed 's/^(none)$//')" >> "$GITHUB_OUTPUT"
-          echo "browser=$(sed -n 's/^diff-gated browser: //p' "$RUNNER_TEMP/pick" | sed 's/^(none)$//')" >> "$GITHUB_OUTPUT"
-      - name: Node game checks
-        if: steps.pick.outputs.node != ''
-        run: node scripts/run-diff-gated-checks.mjs --paths-file "$RUNNER_TEMP/pr-paths" --kind node
+          node scripts/run-diff-gated-checks.mjs --paths-file "$RUNNER_TEMP/pr-paths" --list
+          groups=$(node scripts/run-diff-gated-checks.mjs --paths-file "$RUNNER_TEMP/pr-paths" --groups-json)
+          node -e 'const g=JSON.parse(process.argv[1]);if(!Array.isArray(g)||!g.every(x=>/^[a-z-]+$/.test(x)))process.exit(1)' "$groups"
+          echo "groups=$groups" >> "$GITHUB_OUTPUT"
+
+  diff-gated-checks:
+    needs: diff-gated-plan
+    if: needs.diff-gated-plan.outputs.groups != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.diff-gated-plan.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Install Chromium for browser game checks
-        if: steps.pick.outputs.browser != ''
+        if: matrix.group != 'node'
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
-      - name: Browser game checks
-        if: steps.pick.outputs.browser != ''
-        run: node scripts/run-diff-gated-checks.mjs --paths-file "$RUNNER_TEMP/pr-paths" --kind browser
+      - name: Game checks (${{ matrix.group }})
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
+          git diff --no-renames --name-only -z "$PR_BASE" HEAD > "$RUNNER_TEMP/pr-paths"
+          node scripts/run-diff-gated-checks.mjs --paths-file "$RUNNER_TEMP/pr-paths" --group "$GROUP"
+
+  merge-gate:
+    needs: [contracts, diff-gated-plan, diff-gated-checks]
+    if: always() && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Contracts and diff-gated game checks passed
+        env:
+          CONTRACTS: ${{ needs.contracts.result }}
+          PLAN: ${{ needs.diff-gated-plan.result }}
+          CHECKS: ${{ needs.diff-gated-checks.result }}
+        run: |
+          echo "contracts=$CONTRACTS diff-gated-plan=$PLAN diff-gated-checks=$CHECKS"
+          [[ "$CONTRACTS" == success && "$PLAN" == success && ( "$CHECKS" == success || "$CHECKS" == skipped ) ]]
