@@ -104,7 +104,7 @@
   let cur=0,track=null,on=false,level=1,duck=1,fades=[],tick=0,timer=0,laps=0;
   const deck=()=>decks[cur],idle=()=>decks[1-cur],ab=u=>{try{return new URL(u||'',location.href).href}catch{return ''}};
   const same=(el,u)=>!!u&&ab(el.getAttribute('src'))===ab(u);
-  function apply(el){const v=Math.max(0,Math.min(1,level*duck*(el.mwV||0)*(el.mwG||0)));if(!fixed&&Math.abs(el.volume-v)>1e-4)el.volume=v}
+  function apply(el){const v=Math.max(0,Math.min(1,level*duck*(el.mwV||0)*(el.mwG||0)));if(!fixed&&el.volume!==v)el.volume=v}
   function seek(el,t){el.mwAt=null;if(el.readyState>=1){try{el.currentTime=t}catch{}}else el.mwAt=t}
   for(const el of decks){
    el.loop=true;
