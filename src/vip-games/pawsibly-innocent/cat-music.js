@@ -136,7 +136,7 @@
    const p=nu.play();
    // Refused (no tap yet) or failed: back to the old deck and its track, so the next set() or tap tries again.
    // A newer scene asked for meanwhile is asked for again from the old deck; the refused track is not retried here.
-   p?.catch?.(e=>{if(deck()!==nu||nu.mwT!==asked||e?.name==='AbortError')return;cur=1-cur;const want=track;track=old.mwT||prev;fades=fades.filter(f=>f.el!==nu);nu.pause();nu.mwG=0;apply(nu);
+   p?.catch?.(e=>{if(deck()!==nu||nu.mwT!==asked&&!nu.paused||e?.name==='AbortError')return;cur=1-cur;const want=track;track=old.mwT||prev;fades=fades.filter(f=>f.el!==nu);nu.pause();nu.mwG=0;apply(nu);
     if(!on)return;if(fixed){old.mwG=1;apply(old)}else fade(old,1,.3);if(old.paused)old.play()?.catch?.(()=>{});arm();
     if(want&&want!==track&&want!==nu.mwT)set(want)});
    if(!fixed){fade(nu,1,secs);fade(old,-1,secs,()=>park(old))}
@@ -148,7 +148,7 @@
    const x=track.loopStart-track.start,left=(track.loopEnd-x-el.currentTime)/(el.playbackRate||1);
    if(left>8){timer=setTimeout(arm,Math.min(left-6,30)*1000);return}
    const o=idle();if(fades.some(f=>f.el===o)){timer=setTimeout(arm,250);return}
-   if(o.mwPrep!==laps){o.pause();o.preload='auto';if(!same(o,track.url))o.src=track.url;seek(o,track.start);o.mwV=track.volume;o.mwT=track;o.mwG=0;apply(o);o.mwPrep=laps}
+   if(o.mwPrep!==laps||o.mwT!==track){o.pause();o.preload='auto';if(!same(o,track.url))o.src=track.url;seek(o,track.start);o.mwV=track.volume;o.mwT=track;o.mwG=0;apply(o);o.mwPrep=laps}
    if(left>.3){timer=setTimeout(arm,(left-.25)*1000);return}
    timer=setTimeout(()=>{timer=0;if(!on||deck()!==el||el.paused||!same(o,track.url))return;o.mwLap=(el.mwLap||0)+1;swap(x,track)},Math.max(0,left*1000));
   }
@@ -170,7 +170,7 @@
    o.pause();load(o,t);swap(1.2,prev);arm();return true;
   }
   // A change still pending when the player stopped is finished here: the deck always gets the scene's track.
-  function play(){on=true;const el=deck();for(const e of decks)e.preload='auto';if(track&&!same(el,track.url)){load(el,track);el.mwPrep=null}if(!fades.some(f=>f.el===el)){el.mwG=1;apply(el)}const p=el.play();arm();return p}
+  function play(){on=true;const el=deck();for(const e of decks)e.preload='auto';if(track&&el.paused&&!same(el,track.url)){load(el,track);el.mwPrep=null}if(!fades.some(f=>f.el===el)){el.mwG=1;apply(el)}const p=el.play();arm();return p}
   function pause(){on=false;clearTimeout(timer);timer=0;fades=[];for(const el of decks){if(el===deck()){el.mwG=1;apply(el)}else{el.mwG=0;apply(el)}el.pause()}}
   function setLevel(v){level=v;for(const el of decks)apply(el)}
   function setDuck(v){duck=v;for(const el of decks)apply(el)}

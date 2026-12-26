@@ -13,7 +13,7 @@ const decksText=fnText(fs.readFileSync(FILES.pawsibly,'utf8'),'mwSceneDecks');
 assert.ok(decksText,'Pawsibly has mwSceneDecks');
 assert.equal(fnText(fs.readFileSync(FILES['pocket-aquarium'],'utf8'),'mwSceneDecks'),decksText,'same mwSceneDecks text in both players');
 
-function rig({fixedVolume=false,deny=()=>false}={}){
+function rig({fixedVolume=false,deny=()=>false,late=()=>false}={}){
   let now=0,seq=0;const timers=new Map();
   const setT=(f,ms)=>{const id=++seq;timers.set(id,{f,t:now+Math.max(0,+ms||0),every:0});return id;};
   const setI=(f,ms)=>{const id=++seq;timers.set(id,{f,t:now+ms,every:ms});return id;};
@@ -27,7 +27,7 @@ function rig({fixedVolume=false,deny=()=>false}={}){
     get src(){return this._src},set src(v){this._src=v;this.readyState=0;this.currentTime=0;},get currentSrc(){return this._src},
     getAttribute(k){return k==='src'?this._src:this.attrs[k]??null},setAttribute(k,v){this.attrs[k]=v},hasAttribute(k){return k in this.attrs},removeAttribute(k){delete this.attrs[k]},
     addEventListener:(t,f)=>(l[t]||=[]).push(f),fire(t){for(const f of l[t]||[])f({type:t});},
-    load(){},play(){this.plays++;if(deny(this))return Promise.reject(Object.assign(Error('no'),{name:'NotAllowedError'}));this.paused=false;if(!this.readyState){this.readyState=4;this.fire('loadedmetadata');}this.fire('playing');return Promise.resolve();},
+    load(){},play(){this.plays++;if(late(this)){this.paused=false;const me=this;return new Promise((ok,no)=>setT(()=>{me.paused=true;no(Object.assign(Error('net'),{name:'NotSupportedError'}))},10));}if(deny(this))return Promise.reject(Object.assign(Error('no'),{name:'NotAllowedError'}));this.paused=false;if(!this.readyState){this.readyState=4;this.fire('loadedmetadata');}this.fire('playing');return Promise.resolve();},
     pause(){if(!this.paused){this.paused=true;this.fire('pause');}}};
     if(fixedVolume)Object.defineProperty(e,'volume',{get:()=>1,set(){}});
     els.push(e);return e;}
@@ -118,6 +118,18 @@ const T=(n,v,len)=>({url:'/g/'+n+'.mp3',volume:v,start:.2,loopStart:1.2,loopEnd:
 { // a refused deck while a newer change is pending: the newer request wins, nothing names a track no deck holds
   const r=rig({deny:e=>e._src==='/g/b.mp3'});const A=T('a',.2,100),B=T('b',.1,100),C=T('c',.15,100);r.d.set(A);await r.d.play();
   r.d.set(B);r.d.set(C);await r.tick(400);await r.tick(1500);assert.equal(r.d.status().src,'/g/c.mp3','C plays');assert.equal(r.d.set(C),false);
+}
+{ // a play that fails late while a newer scene is asked: the newer scene is asked again from the old deck
+  const r=rig({late:e=>e._src==='/g/b.mp3'});const A=T('a',.2,100),B=T('b',.1,100),C=T('c',.15,100);r.d.set(A);await r.d.play();await r.tick(2000);
+  r.d.set(B);await r.tick(5);r.d.set(C);await r.tick(20);await r.tick(1600);assert.equal(r.d.status().src,'/g/c.mp3','C plays after the retry');assert.equal(r.d.status().playing,true);
+}
+{ // every new deck refused (no tap yet) and a second change before the refusal lands: the old deck keeps playing
+  const r=rig({deny:e=>e._src!=='/g/a.mp3'});const A=T('a',.2,100);r.d.set(A);await r.d.play();r.d.set(T('b',.1,100));r.d.set(T('c',.15,100));
+  await r.tick(50);await r.tick(1500);assert.equal(r.a.paused,false,'A still heard');assert.ok(Math.abs(r.a.volume-.2)<1e-6,'at full level: '+r.a.volume);
+}
+{ // a lap prep left on the idle deck by an earlier track is redone for the new track (measured wrap still runs)
+  const r=rig();r.d.set(T('a',.2,40));await r.d.play();await r.tick(35000);r.d.pause();r.d.set(T('c',.15,40));await r.d.play();await r.tick(42000);
+  assert.ok(r.d.status().lap>=1,'C wrapped at its seam: lap '+r.d.status().lap);
 }
 { // music back on: every deck preloads again
   const r=rig();r.d.set(T('a',.2,100));await r.d.play();r.d.set(T('b',.1,100));await r.tick(1500);r.d.pause();r.d.set(T('c',.1,100));await r.d.play();
